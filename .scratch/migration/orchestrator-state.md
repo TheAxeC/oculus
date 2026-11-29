@@ -23,7 +23,10 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 ```
 
 ```yaml
-dispatch: []        # steps in flight, up to six (Z632)
+dispatch:           # steps in flight, up to six (Z632)
+- step: O201
+  brief_check: "running: a706961de9ac6003d"
+  landing: preparing
 ```
 
 ## The standing demands (from Axel, in force)
