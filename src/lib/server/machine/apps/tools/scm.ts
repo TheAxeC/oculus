@@ -155,7 +155,8 @@ export function scmHost(host: HostTools): ScmHost {
             const { id, label, rootUri } = read.data;
             if (!id.startsWith(`${app.row.name}.`)) throw new Refused('not_declared');
             if (held.has(id)) throw new Refused('refused:registered');
-            const placed = host.scope.place(app, rootUri);
+            // The root is a folder, so a workspace folder places the control in its own root.
+            const placed = host.scope.place(app, rootUri, true);
             held.set(id, {
                 app: app.id,
                 id,

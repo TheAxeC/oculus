@@ -1,9 +1,10 @@
 // Layer 2, server test. The source controls an app's host creates (lib/server/machine/apps/tools/
 // scm.ts, routes.ts) over the real runner: a control id starts with the app's name, a second
-// control of one id is refused, a resource is placed in a root of the app's scope or carries none,
-// and what the reader does (typing, accept, a press, a menu command, the quick diff's original)
-// reaches the host only for a command the app declares. These are the source control rows of G49
-// and G77.
+// control of one id is refused, a control is placed in the root its folder lies in, a workspace
+// folder in its own root and the deepest root first, or in none outside the scope or in a closed
+// folder, a resource is placed in a root of the app's scope or carries none, and what the reader
+// does (typing, accept, a press, a menu command, the quick diff's original) reaches the host only
+// for a command the app declares. These are the source control rows of G49 and G77.
 //
 // Every folder is synthetic, under the system temporary directory. What this does NOT cover: the
 // Repositories view that draws the control (tests/state/system/apps-tools/).
@@ -131,6 +132,65 @@ describe('the source control an app creates', () => {
         expect([rows, counted]).toEqual([
             ['r:a.txt', 'r:dir/b.txt', ':', ':'],
             [4, 'Message', 'Notes']
+        ]);
+    }, 60000);
+
+    it('is placed in the root its folder lies in, a workspace folder in its own root and a nested root first, and in none outside the scope or in a closed folder', async () => {
+        const look = {
+            keys: 'activation: [onTab]\n',
+            host: `
+export function activate(oculus) {
+  const folders = oculus.workspace.workspaceFolders;
+  const root = folders[0].uri;
+  const make = (id, uri) => oculus.scm.createSourceControl('look.' + id, id, uri);
+  make('folder', root);
+  make('subfolder', oculus.Uri.joinPath(root, 'dir'));
+  make('elsewhere', oculus.Uri.file('/elsewhere'));
+  make('closed', oculus.Uri.joinPath(root, 'secrets'));
+  make('nested', folders.find((one) => one.name === 'inner').uri);
+}
+`
+        };
+        const mine = {
+            keys: 'activation: [onTab]\n',
+            host: `
+export function activate(oculus) {
+  oculus.scm.createSourceControl('mine.own', 'own', oculus.workspace.workspaceFolders[0].uri);
+}
+`
+        };
+        const w = world(
+            { look },
+            {},
+            {
+                real: true,
+                approve: ['look', 'mine'],
+                roots: {
+                    r: {
+                        'dir/b.txt': 'b\n',
+                        'secrets/key.txt': 'k\n',
+                        'inner/c.txt': 'c\n',
+                        ...asRootApp('mine', mine)
+                    }
+                },
+                more: (base) => [{ key: 's', dir: join(base, 'roots/r/inner') }]
+            }
+        );
+        const placed = async (id: string, count: number) => {
+            await w.hosts.tab(id);
+            await w.until(() => (w.hosts.tools.source(id)?.states() ?? []).length === count);
+            const states = w.hosts.tools.source(id)?.states() ?? [];
+            return Object.fromEntries(states.map((one) => [one.label, one.root]));
+        };
+        const machine = await placed('app:look', 5);
+        const rootApp = await placed(
+            w.held().apps.find((one) => one.row.name === 'mine')?.id ?? '',
+            1
+        );
+        await w.hosts.close();
+        expect([machine, rootApp]).toEqual([
+            { folder: 'r', subfolder: 'r', elsewhere: '', closed: '', nested: 's' },
+            { own: 'r' }
         ]);
     }, 60000);
 });

@@ -1,10 +1,11 @@
-In flight (1 of 6 slots in use): O200, building (builder ac5dbbc314cc2b64c, from base 1f5cbaebd).
+In flight (0 of 6 slots in use): none.
 
-In flight: O200 (an app's source control rooted at a workspace folder gets its root), building. Queued: none. Owed: none.
+In flight: none. Queued: O201 (a file opened in the editor subscribes to its own channel alone). Owed: none.
 
 Owed looks: none.
 
 Landed, newest first:
+- O200 (an app's source control rooted at a workspace folder gets its root, so its Open Changes and hunk-bar actions show), 2026-11-29.
 - O199 (a view's header holds icon actions only: Career, Collection, Person, Refactor Preview and the app headers bare, words and chips in the bar), 2026-11-29.
 - O198 (the Claude usage bars rebuilt without holding the server's thread: only the status files of the last week read, all account reads in the usage thread), 2026-11-29.
 - `~/Applications/oculus.app` replaced by the build of O197 (23e182023), 2026-11-29, no release.

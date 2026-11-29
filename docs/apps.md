@@ -751,7 +751,7 @@ An app holds at most 32 terminals, only its own, with `cwd` inside its scope.
 
 ### Source control
 
-`oculus.scm.createSourceControl(id, label, rootUri?)` adds a row to the Repositories list, with `inputBox`, `count`, `acceptInputCommand`, `statusBarCommands`, `quickDiffProvider` and `createResourceGroup(id, label)`. The `scm/` menus run the app's commands. It is no git repository.
+`oculus.scm.createSourceControl(id, label, rootUri?)` adds a row to the Repositories list, with `inputBox`, `count`, `acceptInputCommand`, `statusBarCommands`, `quickDiffProvider` and `createResourceGroup(id, label)`. The `scm/` menus run the app's commands. It is no git repository. The control belongs to the workspace folder `rootUri` lies in (the deepest one, the folder itself included), and with a `quickDiffProvider` the editor offers Open Changes against it on every file of that workspace folder; a control with no `rootUri`, or one outside the app's scope or in a closed folder, offers it on no file.
 
 ### File decorations
 

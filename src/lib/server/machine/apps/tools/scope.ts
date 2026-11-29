@@ -137,11 +137,14 @@ export class ToolsScope {
     }
 
     /**
-     * The root and path of a URI in the app's scope, the file existing or not, or null for a URI
-     * outside the scope or in a closed or private place.
+     * The root and path of a URI in the app's scope, the file existing or not when the folder above
+     * it exists, or null for a URI outside the scope or in a closed or private place. `folder` asks
+     * for the place of a folder, so a workspace folder of the scope that is not closed answers its
+     * own root with the empty path; without it the segment rule refuses the empty path and a
+     * workspace folder answers null. Every other URI answers the same either way.
      */
-    place(app: HeldApp, uri: unknown): { root: string; path: string } | null {
-        const found = this.resolve(app, uri);
+    place(app: HeldApp, uri: unknown, folder = false): { root: string; path: string } | null {
+        const found = this.resolve(app, uri, folder);
         if (found.ok) return { root: found.file.root.key, path: found.file.path };
         if (found.word !== 'missing') return null;
         const absolute = ToolsScope.pathOf(uri);
