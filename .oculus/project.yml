@@ -32,6 +32,7 @@ cv:
     about: 'An open-source desktop workbench that brings the projects, manuscripts, grants, data and code of a research hub into one VS Code-like app.'
     rank: 9
 code_availability:
-  status: none
+  status: deposited
+  url: "https://github.com/TheAxeC/oculus"
 reproduced:
   status: none
