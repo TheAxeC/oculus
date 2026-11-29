@@ -32,6 +32,7 @@ dispatch:           # steps in flight, up to six (Z632)
   base: 9da7bce2d
   launched: 2026-11-29
   report: .scratch/migration/agents/reviews/O198-report.md
+  builder_usage: "first run: 155206 tokens, 27 tool uses, 8m 40s"
   brief_check: ".scratch/migration/agents/reviews/O198-brief-check.md, a9102dd4a2d36e242 (claude-opus-5-5), 155047 tokens, 34 tool uses, 6m 22s"
   landing: not-started
   round: 0
