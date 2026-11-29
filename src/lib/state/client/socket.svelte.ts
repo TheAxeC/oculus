@@ -174,18 +174,20 @@ export function createSocket(entities: EntitiesStore, writes: WritesStore): Sock
      * Open the socket and subscribe to these channels, reconnecting until disconnect() is called.
      */
     function connect(names: string[]): void {
-        channels = [...names];
         wanted = true;
-        if (live === null) {
-            // A reconnect may already be waiting; it is dropped so that one connect is one socket.
-            if (retry !== null) clearTimeout(retry);
-            retry = null;
-            open();
+        if (live?.readyState === WebSocket.OPEN) {
+            // Already connected: every channel the list holds stays subscribed on the server until
+            // the socket closes, so the list keeps them and a subscribe message names the added
+            // ones alone, as subscribe() sends it.
+            subscribe(names);
             return;
         }
-        // Already connected: the server takes a second subscribe message as more channels on the
-        // same sink and sends the current message of each.
-        if (live.readyState === WebSocket.OPEN) live.send(JSON.stringify(subscription()));
+        channels = [...new Set(names)];
+        if (live !== null) return;
+        // A reconnect may already be waiting; it is dropped so that one connect is one socket.
+        if (retry !== null) clearTimeout(retry);
+        retry = null;
+        open();
     }
 
     /** Close the socket and stop reconnecting. */
@@ -205,9 +207,9 @@ export function createSocket(entities: EntitiesStore, writes: WritesStore): Sock
 
     // The token goes with the subscription rather than with each message: the server remembers
     // which socket carried it, and a socket without it reads every channel and writes to none.
-    function subscription(): Subscription {
+    function subscription(names: string[]): Subscription {
         sentToken = writes.writeToken();
-        return { type: 'subscribe', channels, token: sentToken };
+        return { type: 'subscribe', channels: names, token: sentToken };
     }
 
     // A token installed after the socket subscribed (the page's load run again after a restart or
@@ -233,19 +235,19 @@ export function createSocket(entities: EntitiesStore, writes: WritesStore): Sock
     }
 
     /**
-     * Add channels to the subscription. The server takes a second subscribe message as more
-     * channels on the same sink, and the list is remembered so a reconnect asks for them again.
-     * `again` asks for channels the list already holds as well, in a message of those alone, so
-     * the server answers them as it answers a load: a `pty:` channel with its terminal's screen.
+     * Add channels to the subscription, each once, and the list remembers them so a reconnect asks
+     * for them again. The server takes a second subscribe message as more channels on the same sink
+     * and sends the current message of each channel it names, so the message names only the
+     * channels the list did not hold, and none is sent when there are none. `again` names every
+     * channel given, held or not, so the server answers them as it answers a load: a `pty:` channel
+     * with its terminal's screen.
      */
     function subscribe(names: string[], again = false): void {
-        const added = names.filter((name) => !channels.includes(name));
-        if (added.length > 0) {
-            channels = [...channels, ...added];
-            send(subscription());
-            return;
-        }
-        if (again && names.length > 0) send({ ...subscription(), channels: names });
+        const given = [...new Set(names)];
+        const added = given.filter((name) => !channels.includes(name));
+        channels = [...channels, ...added];
+        const named = again ? given : added;
+        if (named.length > 0) send(subscription(named));
     }
 
     /**
@@ -297,7 +299,7 @@ export function createSocket(entities: EntitiesStore, writes: WritesStore): Sock
                 entities.reconnected();
             }
             opened = true;
-            ws.send(JSON.stringify(subscription()));
+            ws.send(JSON.stringify(subscription(channels)));
             // The listeners hear the open after the subscription is written, so a frame they
             // write follows the token on the wire.
             link(() => {

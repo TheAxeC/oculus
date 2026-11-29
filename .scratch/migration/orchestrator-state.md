@@ -23,18 +23,7 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 ```
 
 ```yaml
-dispatch:           # steps in flight, up to six (Z632)
-- step: O201
-  executor: agent
-  worker: claude:opus
-  session_id: a43e82c8fb3459439 (claude-opus-5-5)
-  worktree: .agents/worktrees/migration-O201
-  base: 79e2ed836
-  launched: 2026-11-29
-  report: .scratch/migration/agents/reviews/O201-report.md
-  brief_check: ".scratch/migration/agents/reviews/O201-brief-check.md (a706961de9ac6003d, claude-opus-5-5, 164769 tokens, 41 tool uses, 7m 44s)"
-  landing: not-started
-  round: 0
+dispatch: []        # steps in flight, up to six (Z632)
 ```
 
 ## The standing demands (from Axel, in force)
@@ -182,6 +171,7 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
+- Open item 805 (2026-11-29, O201's look, no unticked step to fold it into): with the resend gone, a file opened in the editor still takes 0.4 to 1.0 s of the page's main thread in long frames in the 5 s after the open, all of it the editor's own work: a `ReadableStreamDefaultReader.read.then` handler in `build/client/_app/immutable/chunks/DCwtSfT0.js` (a 479812-byte chunk that holds katex and a stream read) of 117 to 185 ms per open, `setTimeout` handlers in the page node `nodes/2.eYe0Rnrm.js` of 72 to 125 ms, a `Response.json.then` in `chunks/CIkapcxl.js` of 83 ms, and smaller ones. Measured in Chrome on a scratch server on 8797 built with O201, over a copy of the research hub (`CLAUDE.md` 394 ms in 5 frames, `revision-roadmap.md` 1021 ms in 12 frames, a Python file 1035 ms in 12 frames). Which code these are is not yet read. (a) A new step: read which code each of those handlers is (the stream read first), and move it off the open's path or cut it, measured before and after with the same probe on the same opens. Pro: ends the editor slowdown Axel asked about, which is now the larger part of an open. Con: the cause is not yet known, so the step starts with finding it. (b) No step; the lazy option, since an open still blocks the page for up to a second. Recommendation (a).
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
@@ -920,6 +910,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-11-29 (O201 landed; no step in flight). O201 landed on main from base 79e2ed836 (wip commit baf55bd03) with the fixes at landing (the `connect` comment, three test rows, the WebSocket stand-in moved into `tests/state/client/socket-fixture.ts` for the duplication check), 6 paths, booked and ticked in `plan.md` (503 of 547 step lines) with its landing report `agents/reviews/O201-landing.md`. Open items: 805 (the editor's own work per open). Next: Axel's ruling on 805; the app is rebuilt from main and installed.
 - 2026-11-29 (O200 landed; O201 next). O200 landed on main from base 1f5cbaebd (wip commit 952bed950) with two fixes at landing (`docs/apps.md`'s source control sentence, the doc comment of `place`), 4 paths, 74 insertions and 10 deletions, booked and ticked in `plan.md` (502 of 547 step lines) with its landing report `agents/reviews/O200-landing.md`. Axel ruled open item 804 (a), written as O201; O201's /spec runs next. Open items: none.
 - 2026-11-29 (O199 landed; no step in flight). O199 landed on main from base bdfa17414 (wip commit 12f5ba77f, replayed onto main's head as 47f03a047) with the fixes at landing (Pane's head comment and `bar` prop doc, six comment paragraphs rewrapped), 20 paths, 229 insertions and 92 deletions, booked and ticked in `plan.md` (501 of 545 step lines) with its landing report `agents/reviews/O199-landing.md`. The gate at 5bd488146 passed test:quick (51.6 s); main's staged diff equals the gate's. The look on a scratch server on 8797 measured every changed header control at 20x20, bare, in a 22 px header. Next: the editor's own load and highlighting time measured (Axel's question of 2026-11-29); then the app rebuilt from main and copied over `~/Applications/oculus.app`. Open items: none; 803 ruled (a) and written as O200, queued.
 - 2026-11-29 (O198 landed; O199 landing next). O198 landed on main from base 9da7bce2d (wip commit 7a670c254) with the fix at landing in `fold-worker.ts` (no account rows once the watcher has closed), 5 paths, 154 insertions and 75 deletions, booked and ticked in `plan.md` (500 of 545 step lines) with its landing report `agents/reviews/O198-landing.md`. The gate at f7e6bebb0 passed test:quick (71.6 s); main's staged diff equals the gate's. Item 5 on a scratch server on 8797: 1.25 ms of main-thread time under `#heard` in 30 s with forced rebuilds, and 875 health answers in 90 s, max 128.0 ms. `.agents/plan.yaml`'s paths are relative to `.agents/` (f7e6bebb0). Next: /land O199 (fixes at landing from its refuter's Closed heading, the gate, each changed header measured in Chrome on a TEST page of a scratch server); then the editor's own load and highlighting time measured. Open items: none.

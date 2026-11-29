@@ -1,10 +1,11 @@
-In flight (1 of 6 slots in use): O201, building (builder a43e82c8fb3459439, from base 79e2ed836).
+In flight (0 of 6 slots in use): none.
 
-In flight: O201 (a file opened in the editor subscribes to its own channel alone), building. Queued: none. Owed: none.
+In flight: none. Queued: none. Owed: none.
 
 Owed looks: none.
 
 Landed, newest first:
+- O201 (a file opened in the editor subscribes to its own channel alone, so the server no longer resends every channel at each open), 2026-11-29.
 - O200 (an app's source control rooted at a workspace folder gets its root, so its Open Changes and hunk-bar actions show), 2026-11-29.
 - O199 (a view's header holds icon actions only: Career, Collection, Person, Refactor Preview and the app headers bare, words and chips in the bar), 2026-11-29.
 - O198 (the Claude usage bars rebuilt without holding the server's thread: only the status files of the last week read, all account reads in the usage thread), 2026-11-29.

@@ -9,62 +9,24 @@
 //
 // It does not cover the grid drawing the screen, which the look does.
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSocket } from '../../../../src/lib/state/client/socket.svelte.ts';
-import type { EntitiesStore } from '../../../../src/lib/state/client/entities.svelte.ts';
-import type { WritesStore } from '../../../../src/lib/state/client/writes.svelte.ts';
+import { describe, expect, it, vi } from 'vitest';
 import { createPtyWire } from '../../../../src/lib/state/sessions/terminal/pty/pty-wire.ts';
 import { createPtyOrder } from '../../../../src/lib/state/sessions/terminal/pty/pty-subscribe.ts';
+import {
+    connectedSocket,
+    newest,
+    onFakePage,
+    TOKEN,
+    type Recorded
+} from '../../client/socket-fixture.ts';
 
-/** A WebSocket that records what the page sends and opens or closes when the test says. */
-class Recorded {
-    static readonly OPEN = 1;
-    readyState = 0;
-    sent: unknown[] = [];
-    readonly #heard = new Map<string, (() => void)[]>();
-    addEventListener(name: string, fn: () => void): void {
-        this.#heard.set(name, [...(this.#heard.get(name) ?? []), fn]);
-    }
-    send(text: string): void {
-        this.sent.push(JSON.parse(text));
-    }
-    close(): void {
-        this.readyState = 3;
-        for (const fn of this.#heard.get('close') ?? []) fn();
-    }
-    open(): void {
-        this.readyState = Recorded.OPEN;
-        for (const fn of this.#heard.get('open') ?? []) fn();
-    }
-}
-
-const TOKEN = 'token-1';
 const CHANNEL = 'pty:t1';
 const SIZE = () => ({ cols: 80, rows: 24 });
 
-/** The WebSocket class a page builds, which puts every socket it makes into `made`. */
-function madeInto(made: Recorded[]) {
-    return class extends Recorded {
-        constructor() {
-            super();
-            made.push(this);
-        }
-    };
-}
-
 /** A page's socket, opened, and the pty wire over it; its sockets go into `made`. */
 function page(made: Recorded[]) {
-    vi.stubGlobal('WebSocket', madeInto(made));
-    const entities = { reconnected: () => undefined } as unknown as EntitiesStore;
-    const writes = {
-        writeToken: () => TOKEN,
-        onToken: () => undefined,
-        renewToken: () => Promise.resolve()
-    } as unknown as WritesStore;
-    const socket = createSocket(entities, writes);
-    socket.connect([]);
-    const ws = made.at(-1);
-    if (ws === undefined) throw new Error('no socket');
+    const socket = connectedSocket(made, []);
+    const ws = newest(made);
     ws.open();
     const wire = createPtyWire(
         socket,
@@ -87,15 +49,7 @@ function asked(ws: Recorded): unknown[] {
 /** Let the order's resize answers and subscribes run. */
 const settle = () => vi.advanceTimersByTimeAsync(0);
 
-beforeEach(() => {
-    vi.useFakeTimers();
-    vi.stubGlobal('location', { host: 'page.test', href: 'http://page.test/' });
-});
-
-afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-});
+onFakePage();
 
 describe('a Terminal pane that arrives in a page by a move', () => {
     it('asks for the screen while another pane of the page reads the terminal', async () => {
