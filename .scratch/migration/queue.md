@@ -1,6 +1,6 @@
 In flight (0 of 6 slots in use): none.
 
-Queued, in order: O198 (the Claude usage bars rebuilt without holding the server's thread), O199 (a view's header holds icon actions only), both to be prepared by /spec. Owed: none.
+In flight: O198 (the Claude usage bars rebuilt without holding the server's thread, builder running), O199 (a view's header holds icon actions only, builder running). Queued: none. Owed: none.
 
 Owed looks: none.
 
