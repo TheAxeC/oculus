@@ -1,6 +1,6 @@
 In flight (0 of 6 slots in use): none.
 
-In flight: none. Queued: none. Owed: none.
+In flight: none. Queued: O200 (an app's source control rooted at a workspace folder gets its root). Owed: none.
 
 Owed looks: none.
 
