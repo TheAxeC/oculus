@@ -1,0 +1,9 @@
+# O199, the ruling on the builder's first run (round 0)
+
+The builder stopped before any change on Case 12 and raised a premise gap and one call. The orchestrator's rulings, each inside the step's part:
+
+1. Case 12 reads: a header control the Toolbar's `overflow` moves into its popover is drawn there with its icon in a `--header-action` box (20 px at scale 1), its tooltip and `aria-label` kept, as the bare header actions are today; no `more` button is drawn when every control fits. The premise is corrected the same way: the popover sets `--bare-box: var(--header-action)` (`src/lib/ui/frame/toolbar/Toolbar.svelte:312-313`), so a bare button there is 20 px; `--tab-action` (22 px) is the fallback outside a header and outside the popover. `Toolbar.svelte` stays unchanged.
+2. AppTree's and AppFrame's headers hold no Toolbar (`AppTree.svelte:250-269`, `AppFrame.svelte:392-404`), so they have no overflow popover. Option A is taken: each header is wrapped in a `<Toolbar label=... overflow>`, and `ActionStrip` gains the shape a header needs, drawing the icon actions and the More Actions list as direct children of that Toolbar with no wrapper of its own and no `role="toolbar"` inside another, so each control is measured and moved into the popover on its own. Its word actions go to the Pane's bar, as item 5 says. Every caller outside a header keeps today's drawing (Case 11). Case 12 holds for both headers. Option B was smaller but moves the strip as a whole and nests one toolbar in another; option C was the lazy option.
+3. AppFrame's Revoke (`AppFrame.svelte:394`, `compact` without `bare`) is made `compact bare`, as AppTree's collapse button is, so it draws no brackets under a terminal palette (Case 15). The report lists it under item 6.
+
+Go on with items 1 to 8, run verify 1 to 8, and write `.scratch/migration/agents/reviews/O199-report.md` with the first run and these rulings.
