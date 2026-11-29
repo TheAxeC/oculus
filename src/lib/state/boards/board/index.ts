@@ -81,6 +81,8 @@ export {
     isStale,
     noPicks,
     offersMine,
+    oneValueFacets,
+    oneValueHeld,
     parseBoardState,
     withCategory,
     withExclude,

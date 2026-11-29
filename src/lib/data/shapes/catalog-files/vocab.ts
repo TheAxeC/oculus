@@ -267,6 +267,37 @@ const tierWord = z.strictObject({
     )
 });
 
+/** The flag that leaves a word off a project card's tags. */
+const unmarkedTag = z
+    .boolean()
+    .optional()
+    .describe("true leaves the word off a project card's tags; any number of words may carry it.");
+
+/**
+ * One word of `deposit_statuses`, a state a manifest's `code_availability.status` takes: its words
+ * and the flags the code reads. `push` is any text, since a value other than `public` and `private`
+ * makes the word one Push writes for neither visibility.
+ */
+const depositWord = z.strictObject({
+    label: text.optional().describe('The words the status is drawn with.'),
+    push: text
+        .optional()
+        .describe(
+            'The visibility of the repository Push writes the word for, `public` or `private`, carried by one word per value at most: with none, or two (a finding), Push writes no status for that visibility.'
+        ),
+    shipped: flag("A deposit made, which the audit's deposit-before-reproduction check reads."),
+    unmarked: unmarkedTag
+});
+
+/** One word of `reproduced_statuses`, a state a manifest's `reproduced.status` takes. */
+const reproducedWord = z.strictObject({
+    label: text.optional().describe('The words the status is drawn with.'),
+    dated: flag(
+        "A run that has a date: a card's details draw its date and note, a deck reads its date, the deposit-before-reproduction check reads it, and the audit finds one at the word without a date."
+    ),
+    unmarked: unmarkedTag
+});
+
 /** The tiers the audit's research rules leave alone. */
 const researchAudit = z.strictObject({
     skip_tiers: z
@@ -475,6 +506,18 @@ export const vocabFileShape = z.strictObject({
         .optional()
         .describe(
             "The kinds of project a manifest's `tier` names, each with its words; the one carrying `default` is the tier of a new project whose write names none."
+        ),
+    deposit_statuses: z
+        .record(z.string(), depositWord)
+        .optional()
+        .describe(
+            "The states a manifest's `code_availability.status` takes, in the order the form and the Code group list them, each with its words and the flags that say what it decides."
+        ),
+    reproduced_statuses: z
+        .record(z.string(), reproducedWord)
+        .optional()
+        .describe(
+            "The states a manifest's `reproduced.status` takes, in the order the form and the Reproduced group list them, each with its words and the flags that say what it decides."
         ),
     research_audit: researchAudit
         .optional()

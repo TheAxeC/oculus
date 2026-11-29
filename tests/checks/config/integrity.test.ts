@@ -89,7 +89,7 @@ function writtenEquations(text: string): number {
  * reads a project's facts.
  */
 function noRecords(merged: Record<string, unknown>): FactWords {
-    return { record: () => undefined, vocab: merged, catalog: textCatalog(merged) };
+    return { record: () => undefined, vocab: merged };
 }
 
 /**

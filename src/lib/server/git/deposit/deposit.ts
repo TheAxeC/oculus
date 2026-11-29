@@ -23,7 +23,9 @@
 // are deposit-routes.ts, itself reached only from POST /api/deposit with the write token, and the
 // Zenodo actions (zenodo.ts), which read a project's deposit through `depositFor`. `push` writes
 // the GitHub keys of `code_availability` (`status`, `url`, `date`) field by field and no other,
-// so the Zenodo keys stand as the Zenodo actions wrote them.
+// so the Zenodo keys stand as the Zenodo actions wrote them; `status` is the one word of the hub's
+// `deposit_statuses` whose `push` names the repository's visibility, and with no such word, or
+// two, Push writes `url` and `date` alone.
 //
 // Whether a path lies in a folder is read from server/core/paths.ts (`below`); the records of
 // `status --porcelain=v1 -z` are taken one by one as git writes them, through deposit-git.ts's
@@ -90,6 +92,8 @@ import { target, writeManifest, type Carried, type WriteTarget } from '../../edi
 import { routed, type Routed } from '../../edit/writes/hubs.ts';
 import type { Account } from '../../core/reader/request.ts';
 import { hubId } from '../../../data/helpers/hub-names.ts';
+import { DEPOSIT_STATUSES } from '../../../data/shapes/project-facts.ts';
+import { oneWordValued } from '../../../data/shapes/vocab-keys.ts';
 import { below } from '../../core/paths.ts';
 import { words } from '../../core/words.ts';
 
@@ -481,12 +485,14 @@ export async function push(
         if (!edited.ok) return edited;
     }
 
-    const status = deposit.visibility === 'private' ? 'review-anon' : 'deposited';
     const home = routed(into, id, null);
     if (home === null) return failed(words(text, 'server.deposit.no_project', id));
     const { into: at, id: inner } = home;
+    // The status is the one word of the hub's `deposit_statuses` whose `push` is the repository's
+    // visibility; with none, or two (a finding of the vocabulary), no status is written.
+    const status = oneWordValued(at.config.merged, DEPOSIT_STATUSES, 'push', deposit.visibility);
     const outcome = writeManifest(at.hub, at.config, inner, {
-        'code_availability.status': status,
+        ...(status === undefined ? {} : { 'code_availability.status': status }),
         'code_availability.url': url,
         'code_availability.date': today()
     });

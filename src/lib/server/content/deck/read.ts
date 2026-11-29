@@ -98,8 +98,7 @@ export function readDeck(
             const held = byKey(source.entities(kind) ?? {}, id);
             return isMap(held) ? held : undefined;
         },
-        vocab: config.merged,
-        catalog: config.text
+        vocab: config.merged
     };
     const reader = deckReader({
         hub: { key: hub.key, dir: hub.dir, config },

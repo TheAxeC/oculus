@@ -107,6 +107,8 @@ export const VOCAB_SHAPES: Readonly<Record<string, InPlace>> = {
     focus_lane_tones: MAP,
     facet_tones: MAP,
     tiers: MAP,
+    deposit_statuses: MAP,
+    reproduced_statuses: MAP,
     research_audit: MAP,
     roles: WHOLE,
     categories: { kind: 'rows', field: 'key' },

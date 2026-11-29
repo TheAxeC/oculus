@@ -177,7 +177,7 @@ function itemOf(
                 ? []
                 : [{ id, label: one.name, kind: one.kind, order: one.order }];
         }),
-        reproduced: project.reproduced !== undefined,
+        reproduced: project.reproduced?.status ?? '',
         year: project.year === undefined ? '' : String(project.year),
         sessions: sessionsOf(project),
         chips: project.form === undefined ? project.chips : [project.form, ...project.chips],

@@ -202,6 +202,8 @@ describe("oculus's own config directory", () => {
             'ticker_categories',
             'facet_tones',
             'tiers',
+            'deposit_statuses',
+            'reproduced_statuses',
             'research_audit',
             'roles',
             'categories',

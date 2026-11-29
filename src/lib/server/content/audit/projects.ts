@@ -1,12 +1,13 @@
 // Layer 2, server. The audit's sections over the projects and collections: the open markers left in
 // a document, a manifest field a live project has not filled in, a manifest naming no lead, a
-// project no board takes, a project at a terminal stage carrying the chip of a Focus chip lane, a
-// field long enough to stop being a glance, a collection entry whose period or link wants doing,
-// and the conventions the hub's own `audit:` setting names (setting.ts): a file a project must
-// hold, a heading a file must hold while a manifest key has a value, the folders a project at a
-// stage is kept under, and every part of the setting that is not of its shape. A hub that sets no
-// `audit:` is held to none of those conventions. A stage word or a form written as a chip, and a
-// tier that is missing or no word of `tiers`, are the manifest check's findings
+// deposit dated before the reproduction of its project, a reproduced status that carries `dated`
+// with no date, a project no board takes, a project at a terminal stage carrying the chip of a
+// Focus chip lane, a field long enough to stop being a glance, a collection entry whose period or
+// link wants doing, and the conventions the hub's own `audit:` setting names (setting.ts): a file a
+// project must hold, a heading a file must hold while a manifest key has a value, the folders a
+// project at a stage is kept under, and every part of the setting that is not of its shape. A hub
+// that sets no `audit:` is held to none of those conventions. A stage word or a form written as a
+// chip, and a tier that is missing or no word of `tiers`, are the manifest check's findings
 // (data/snapshot/validate.ts and the manifest schema), drawn in the Findings view, and are not
 // scanned here.
 //
@@ -177,7 +178,11 @@ function relative(hub: string, path: string): string {
     return path.startsWith(root) ? path.slice(root.length) : path;
 }
 
-/** The manifest gaps of every project: what a live project has not filled in. */
+/**
+ * The manifest gaps of every project: what a live project has not filled in, a reproduced status
+ * carrying `dated` with no date or one that does not read as a date, and a deposit at a status
+ * carrying `shipped` dated before the dated reproduction of the project.
+ */
 export function gaps(input: AuditInput, add: (f: Raised) => void): void {
     const { rules } = input;
     for (const project of input.projects) {
@@ -244,11 +249,21 @@ export function gaps(input: AuditInput, add: (f: Raised) => void): void {
             }
         }
         const deposit = project.codeAvailability;
-        const reproduced = asDate(project.reproduced?.date);
+        const run = project.reproduced?.status ?? '';
+        const dated = rules.datedRuns.has(run);
+        const reproduced = dated ? asDate(project.reproduced?.date) : null;
         const deposited = asDate(deposit?.date);
+        if (dated && reproduced === null) {
+            add({
+                scope,
+                where: 'project.yml',
+                kind: 'data',
+                ...fileIn(input.hub, project, project.file),
+                ...sentence('audit.msg_reproduced_undated', run)
+            });
+        }
         if (
-            deposit !== undefined &&
-            (deposit.status === 'deposited' || deposit.status === 'review-anon') &&
+            rules.shippedDeposits.has(deposit?.status ?? '') &&
             deposited !== null &&
             reproduced !== null &&
             deposited < reproduced

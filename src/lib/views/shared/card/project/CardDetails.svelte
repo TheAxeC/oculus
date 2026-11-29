@@ -8,7 +8,9 @@
     // and REPRODUCED are written line by line and are drawn as their Markdown
     // (../text/FieldMarkdown.svelte); STATUS, RESULTS and IDEAS / AVENUES are one value each and
     // are drawn through CodeText, so a backticked word is code and a web address in the other words
-    // is a link.
+    // is a link. REPRODUCED is drawn for a project with a reproduced status: the run's date and its
+    // note for a word that carries `dated`, the word's label and the note for any other
+    // (`reproducedWords`).
     //
     // DISSEMINATED IN lists the entries of the collections flagged `dissemination` that name the
     // project, each a press that opens that entry's page in the current pane
@@ -23,6 +25,8 @@
     import type { BoardItem, Dissemination } from '$lib/state/boards/board';
     import { pageView } from '$lib/state/forms/page-entry';
     import { t } from '$lib/state/shared/words/text';
+    import { datedRun, reproducedLabel } from '$lib/state/shared/words/tones';
+    import { rootOf } from '$lib/state/shared/page/hubs';
     import CardDocs from '../CardDocs.svelte';
     import FieldMarkdown from '../text/FieldMarkdown.svelte';
     import RecordDetails from '../record/RecordDetails.svelte';
@@ -57,12 +61,21 @@
     }
 
     /**
-     * REPRODUCED's words: the date and the note on one line, or, when the note holds a line break,
-     * the date and then the note's blocks after a blank line.
+     * REPRODUCED's words, for a project with a reproduced status: the run's date for a word of
+     * `reproduced_statuses` of its hub's words that carries `dated` and has a date, else the word's
+     * label (tones.ts `reproducedLabel`), and then the note, on one line, or, when the note holds a
+     * line break, after a blank line.
      */
-    function reproducedWords(date: string | undefined, note: string | undefined): string {
-        const parts = [date, note].filter((part) => part !== undefined && part !== '');
-        return parts.join(note?.includes('\n') === true ? '\n\n' : ' | ');
+    function reproducedWords(
+        status: string,
+        date: string | undefined,
+        note: string | undefined
+    ): string {
+        const hub = rootOf(item.project);
+        const day = datedRun(status, hub) ? (date ?? '') : '';
+        const head = day === '' ? reproducedLabel(status, hub) : day;
+        if (note === undefined || note === '') return head;
+        return [head, note].join(note.includes('\n') ? '\n\n' : ' | ');
     }
 </script>
 
@@ -119,11 +132,15 @@
 {/snippet}
 
 {#snippet right()}
-    {#if item.project.reproduced}
+    {#if item.reproduced !== ''}
         <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
         {@render longField(
             t('project.card.reproduced'),
-            reproducedWords(item.project.reproduced.date, item.project.reproduced.note)
+            reproducedWords(
+                item.reproduced,
+                item.project.reproduced?.date,
+                item.project.reproduced?.note
+            )
         )}
     {/if}
     {#if shows.length > 0}

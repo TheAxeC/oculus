@@ -33,11 +33,11 @@ import {
 } from '../../shared/words/tones.ts';
 import { tierWords } from '../../../data/shapes/boards/tiers.ts';
 import { BOARD_SORT, stageRank } from '../../../data/shapes/boards/order.ts';
+import { DEPOSIT_STATUSES, REPRODUCED_STATUSES } from '../../../data/shapes/project-facts.ts';
+import { vocabKeys } from '../../../data/shapes/vocab-keys.ts';
 import {
-    CODE_VALUES,
     FACETS,
     NONE,
-    REPRODUCED_VALUES,
     SESSIONS_VALUES,
     compareCards,
     shortWords,
@@ -167,8 +167,16 @@ function orderValues(
         named.sort((a, b) => at(a).label.localeCompare(at(b).label) || at(a).order - at(b).order);
         return has(NONE) ? [...named, NONE] : named;
     }
-    if (facet === 'code') return CODE_VALUES.filter(has);
-    if (facet === 'reproduced') return REPRODUCED_VALUES.filter(has);
+    if (facet === 'code' || facet === 'reproduced') {
+        // The statuses in the order of their list of every hub's words, then a word the list does
+        // not name, by its key, and the value for none last.
+        const list = facet === 'code' ? DEPOSIT_STATUSES : REPRODUCED_STATUSES;
+        const listed = vocabKeys(vocabOf()[list]);
+        const other = [...counts.keys()].filter(
+            (one) => has(one) && one !== NONE && !listed.includes(one)
+        );
+        return listedThenNone([...listed, ...other.sort()]);
+    }
     if (facet === 'sessions') return SESSIONS_VALUES.filter(has);
     const values = [...counts.keys()].filter(has);
     // A year axis reads newest first; every other free facet reads by weight, and by its own value
@@ -276,14 +284,14 @@ function without(filters: Record<string, string[]>, facet: string): Record<strin
  * every other facet's included and excluded values leave carry it, 0 where they leave none, so a
  * facet's own include and exclude do not narrow its counts and an excluded value's row shows how
  * many projects carry it; given none, it is how many of the board's projects carry it. A facet with
- * one value is offered as that one value: a filter that selects everything is still the board
- * saying what its one value is, and the reader can read it, except where that value is the value
- * for none, whose group filter-menu.ts `filterGroups` draws only while it is included or excluded.
- * The role facet is offered only while a person is marked as the user (`named`), since without one
- * no project has a role. The hub facet is offered only while the workspace has more than one hub,
- * and lists the hubs of `hubs` (their names, in the workspace's order, empty with one hub) whether
- * or not a project of the board is of it, each named by itself. A value with a hue of its own
- * carries it: a slice its slice's, a domain its domain's and a pillar its pillar's.
+ * one value is offered as that one value; the bar draws no group for a facet whose one value every
+ * project it is drawn over holds before any filter, while nothing of it is picked (filter-menu.ts
+ * `filterGroups`, state.ts `oneValueFacets`). The role facet is offered only while a person is
+ * marked as the user (`named`), since without one no project has a role. The hub facet is offered
+ * only while the workspace has more than one hub, and lists the hubs of `hubs` (their names, in the
+ * workspace's order, empty with one hub) whether or not a project of the board is of it, each named
+ * by itself. A value with a hue of its own carries it: a slice its slice's, a domain its domain's
+ * and a pillar its pillar's.
  */
 export function facets(
     items: BoardItem[],

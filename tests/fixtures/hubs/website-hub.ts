@@ -404,7 +404,7 @@ export const MANIFESTS: Record<string, string> = {
         'published',
         'conference',
         'rivera-lab',
-        'publication:\n  authors: A. Rivera\ncode_availability:\n  status: none\n  doi: 10.5281/zenodo.300\n  zenodo_status: deposited\n'
+        'publication:\n  authors: A. Rivera\ncode_availability:\n  status: pending\n  doi: 10.5281/zenodo.300\n  zenodo_status: deposited\n'
     ),
     'doi-alone': manifest(
         'doi-alone',

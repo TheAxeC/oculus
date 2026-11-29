@@ -51,7 +51,7 @@ text:
         push_create: Create Repository
         push_create_confirm: Create the repository {0} and push the mirror to it?
         push_create_title: Make the GitHub repository and push the mirror to it
-        push_detail: The manifest's code_availability gets the status, the URL and today's date.
+        push_detail: The manifest's code_availability gets the status deposit_statuses names for the repository's visibility, the URL and today's date.
         push_title: Push the mirror to {0}
         remote_none: no remote yet
         retry: Try Again

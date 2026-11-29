@@ -27,20 +27,22 @@ import { waitingValue } from '../waiting.ts';
 import { toggled } from '../../shared/lists/lists.ts';
 
 /**
- * The values one item carries for one facet. Eleven facets give a project with nothing there the
+ * The values one item carries for one facet. Twelve facets give a project with nothing there the
  * value for none (`NONE`), so a pick of it finds such a project: Form (a project with no form),
  * Situation (`status`, no chip), Year (no year), Domain (no domain), Venue (no venue), Waiting on
  * (`waiting`, nothing waited on), Pillar (no pillar), Funding (no funding scheme), Datasets
- * (`dataset`, no dataset), Compute (no resource) and Code (no code deposit); a domain, a venue, a
- * pillar, a funding scheme, a dataset or a resource no registry holds is dropped before the board
- * reads it, so a project naming only such a key carries the value for none too. The other facets
- * leave a project with nothing there under no value: the slice facet a project with no stage, the
- * Role facet a project on which the user has no role, the Hub facet a project that carries no hub
- * name (`root`) and the Tier facet a project with no `tier`; the Reproduced and Sessions facets
- * give every project one value. The Situation facet reads the project's own chips and the Form
- * facet its form, apart; a venue is its key, so a venue two hubs catalogue is one value; and the
- * Waiting on facet holds each value of the item's `waiting` once, by state/boards/waiting.ts
- * `waitingValue`, a person or a project by its key and a value that names neither as it is written.
+ * (`dataset`, no dataset), Compute (no resource), Code (no deposit status) and Reproduced (no
+ * reproduced status, whatever the manifest's `reproduced.date`); a domain, a venue, a pillar, a
+ * funding scheme, a dataset or a resource no registry holds is dropped before the board reads it,
+ * so a project naming only such a key carries the value for none too. The Code and Reproduced
+ * facets give a status by its word, one their list lacks included. The other facets leave a
+ * project with nothing there under no value: the slice facet a project with no stage, the Role
+ * facet a project on which the user has no role, the Hub facet a project that carries no hub name
+ * (`root`) and the Tier facet a project with no `tier`; the Sessions facet gives every project one
+ * value. The Situation facet reads the project's own chips and the Form facet its form, apart; a
+ * venue is its key, so a venue two hubs catalogue is one value; and the Waiting on facet holds
+ * each value of the item's `waiting` once, by state/boards/waiting.ts `waitingValue`, a person or
+ * a project by its key and a value that names neither as it is written.
  */
 export function facetValues(item: BoardItem, facet: string): string[] {
     const ids = (tags: { id: string }[]): string[] => tags.map((tag) => keyOf(tag.id));
@@ -75,7 +77,7 @@ export function facetValues(item: BoardItem, facet: string): string[] {
         case 'compute':
             return orNone(ids(item.compute));
         case 'reproduced':
-            return [item.reproduced ? '1' : '0'];
+            return [item.reproduced === '' ? NONE : item.reproduced];
         case 'code':
             return [item.code === '' ? NONE : item.code];
         case 'sessions':
@@ -83,6 +85,38 @@ export function facetValues(item: BoardItem, facet: string): string[] {
         default:
             return [];
     }
+}
+
+/**
+ * Whether the items `items` hold one value between them, as `valuesOf` gives an item's values, and
+ * every one of them holds it: a filter group over them would offer one choice that keeps them all.
+ * An item with no value, or a second value, makes it false, and so does no item.
+ */
+export function oneValueHeld<T>(
+    items: readonly T[],
+    valuesOf: (item: T) => readonly string[]
+): boolean {
+    const held = new Set<string>();
+    for (const item of items) {
+        const values = valuesOf(item);
+        if (values.length === 0) return false;
+        for (const value of values) held.add(value);
+        if (held.size > 1) return false;
+    }
+    return held.size === 1;
+}
+
+/**
+ * The facets of `FACETS` whose values (`facetValues`) the projects `items` hold one of between
+ * them and every one of them holds, the value for none counted as a value: the groups a bar drawn
+ * over `items` leaves out while none of their values is included or excluded (filter-menu.ts
+ * `filterGroups`). `items` are the projects the bar is drawn over before any filter, so a search,
+ * a quick filter or a pick never hides a group.
+ */
+export function oneValueFacets(items: readonly BoardItem[]): ReadonlySet<string> {
+    return new Set(
+        FACETS.filter((facet) => oneValueHeld(items, (item) => facetValues(item, facet)))
+    );
 }
 
 /**

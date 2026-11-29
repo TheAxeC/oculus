@@ -12,6 +12,7 @@ import { projectDocList } from '../../../data/sources/config/settings/hub-rows.t
 import { settingReader } from '../../../data/sources/config/settings/reader.ts';
 import { filledText } from '../../../data/shapes/shapes.ts';
 import { skippedTiers, wordsWith } from '../../../data/shapes/vocab-keys.ts';
+import { DEPOSIT_STATUSES, REPRODUCED_STATUSES } from '../../../data/shapes/project-facts.ts';
 import { rolesOf, type Role } from '../../../data/shapes/boards/roles.ts';
 import { boardsTaking, takeContext } from '../../../data/shapes/boards/takes.ts';
 import type { Holders } from '../../../data/helpers/hub-names.ts';
@@ -94,6 +95,17 @@ export type AuditRules = {
     negativeStages: Set<string>;
     /** The stages of dead ends, the stages carrying `dead_end`. */
     deadEndStages: Set<string>;
+    /**
+     * The deposit statuses of a deposit made, which the deposit-before-reproduction check reads:
+     * the words of `deposit_statuses` carrying `shipped`.
+     */
+    shippedDeposits: Set<string>;
+    /**
+     * The reproduced statuses of a run that has a date, which the deposit-before-reproduction check
+     * reads and which a manifest gives a date for: the words of `reproduced_statuses` carrying
+     * `dated`.
+     */
+    datedRuns: Set<string>;
 };
 
 /** A list written `['a', 'b']`, the form an audit message quotes a list in. */
@@ -195,7 +207,9 @@ export function auditRules(
         boardsOf: (project, self) => boardsTaking(project, takeContext(config, self)),
         publicStages: flagged('stages', 'public'),
         negativeStages: flagged('stages', 'negative'),
-        deadEndStages: flagged('stages', 'dead_end')
+        deadEndStages: flagged('stages', 'dead_end'),
+        shippedDeposits: flagged(DEPOSIT_STATUSES, 'shipped'),
+        datedRuns: flagged(REPRODUCED_STATUSES, 'dated')
     };
 }
 

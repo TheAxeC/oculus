@@ -1,7 +1,9 @@
 // Layer 1, data. What is wrong with the words of config/catalogs/vocab.yml as the merged config
 // holds them, past the shape of each file (data/shapes/catalog-files/vocab.ts), as findings of the
 // file the caller files each key in: a flag that names the one word a write or a control takes
-// (`SINGLE_USE`) carried by two words or more, filed under the place of the second word; a row of
+// (`SINGLE_USE`) carried by two words or more, filed under the place of the second word; a
+// visibility of `push` in `deposit_statuses`, which names the one word Push writes for it, carried
+// by two words or more, filed the same way, or carried by none, filed under the map; a row of
 // `focus_clusters` whose key an earlier row that reads holds, or whose `label` or `glyph` names no
 // word of the text catalog; a Focus lane naming no cluster or one the board does not draw, which no
 // row of `focus_clusters` that reads has; and a lane's `move_writes` naming both a stage and a
@@ -18,7 +20,8 @@ import { findingText, type TextCatalog } from '../../../helpers/finding-text.ts'
 import { isMap } from '../../../helpers/guards.ts';
 import type { Finding } from '../../../model/index.ts';
 import { FOCUS_CLUSTERS, readClusterRows } from '../../../shapes/boards/focus-clusters.ts';
-import { vocabKeys, wordsWith } from '../../../shapes/vocab-keys.ts';
+import { DEPOSIT_STATUSES } from '../../../shapes/project-facts.ts';
+import { vocabKeys, wordsValued, wordsWith } from '../../../shapes/vocab-keys.ts';
 
 /**
  * The flags that name the one word a write or a control takes, each with the vocabulary map that
@@ -42,6 +45,9 @@ const SINGLE_USE: readonly { key: string; flag: string }[] = [
     { key: 'radar_buckets', flag: 'default' },
     { key: 'radar_relevance', flag: 'default' }
 ];
+
+/** The visibilities of a repository Push writes a word of `deposit_statuses` for, by `push`. */
+const PUSH_VALUES = ['public', 'private'];
 
 /** The list of the Focus board's lanes. */
 const LANES = 'focus_lanes';
@@ -81,6 +87,29 @@ function flagFindings(config: Record<string, unknown>, note: Note, catalog: Text
             wordPlace(config, key, words[1]),
             findingText(catalog, 'findings.config.flag_twice', flag, words.join(', '))
         );
+    }
+}
+
+/**
+ * One finding for each visibility of `PUSH_VALUES` that two or more words of `deposit_statuses`
+ * carry as `push`, naming the visibility and every word carrying it, filed under the place of the
+ * second word, and one for each visibility no word carries, filed under the map: Push then writes
+ * no status for a repository of that visibility (server/git/deposit/deposit.ts `push`).
+ */
+function pushFindings(config: Record<string, unknown>, note: Note, catalog: TextCatalog): void {
+    for (const value of PUSH_VALUES) {
+        const words = wordsValued(config, DEPOSIT_STATUSES, 'push', value);
+        if (words.length === 0) {
+            note(DEPOSIT_STATUSES, findingText(catalog, 'findings.config.push_none', value));
+        } else if (words.length > 1) {
+            const sentence = findingText(
+                catalog,
+                'findings.config.push_twice',
+                value,
+                words.join(', ')
+            );
+            note(wordPlace(config, DEPOSIT_STATUSES, words[1]), sentence);
+        }
     }
 }
 
@@ -203,8 +232,9 @@ function laneFindings(
 
 /**
  * The findings of the vocabulary's words in the merged config: the single-use flags carried by more
- * than one word, the rows of `focus_clusters`, and each Focus lane's cluster and `move_writes`.
- * `fileOf` gives the file a finding on a key is filed in, handed the key cut at its first `[n]`.
+ * than one word, the visibilities of `push` carried by more than one word or by none, the rows of
+ * `focus_clusters`, and each Focus lane's cluster and `move_writes`. `fileOf` gives the file a
+ * finding on a key is filed in, handed the key cut at its first `[n]`.
  */
 export function vocabFindings(
     config: Record<string, unknown>,
@@ -216,6 +246,7 @@ export function vocabFindings(
         found.push({ file: fileOf(key.replace(/\[\d+\].*$/, '')), key, message });
     };
     flagFindings(config, note, catalog);
+    pushFindings(config, note, catalog);
     const clusters = clusterFindings(config, note, catalog);
     laneFindings(config, clusters, note, catalog);
     return found;

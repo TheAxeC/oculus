@@ -197,12 +197,13 @@ export type Chip = string;
 export type AnonymizeRow = { term: string; as?: string };
 
 /**
- * A project's code deposit, the `code_availability` map of a manifest. `status` is the word the
- * card's badge reads (`deposited`, `review-anon`, `none`) and, with `date`, `url` and `repo`, is
- * the GitHub repository's; `doi`, `reviewLink` (the review copy's share link), `zenodoStatus` and
- * `zenodoDate` are the Zenodo deposit's, and `anonymize` the words its review copy replaces. The
- * manifest's remaining keys under that map (the repo's description, homepage, topics and
- * visibility) are the deposit tool's and no view reads them, so they are not carried.
+ * A project's code deposit, the `code_availability` map of a manifest. `status` is a word of the
+ * list `deposit_statuses` of config/catalogs/vocab.yml, which the card's tag reads, and, with
+ * `date`, `url` and `repo`, is the GitHub repository's; `doi`, `reviewLink` (the review copy's
+ * share link), `zenodoStatus` and `zenodoDate` are the Zenodo deposit's, and `anonymize` the words
+ * its review copy replaces. The manifest's remaining keys under that map (the repo's description,
+ * homepage, topics and visibility) are the deposit tool's and no view reads them, so they are not
+ * carried.
  */
 export type CodeAvailability = {
     status?: string;
@@ -372,8 +373,14 @@ export type RepositoryBlock = {
     clones: string[];
 };
 
-/** When the pipeline was last re-run to regenerate the committed numbers, and what that covered. */
+/**
+ * Whether the pipeline was re-run to regenerate the committed numbers, the `reproduced` map of a
+ * manifest: `status`, a word of the list `reproduced_statuses` of config/catalogs/vocab.yml, and
+ * for a run when it was and what it covered. A map with no status, or an empty one, is no status,
+ * whatever its date.
+ */
 export type Reproduced = {
+    status?: string;
     date?: string;
     note?: string;
 };

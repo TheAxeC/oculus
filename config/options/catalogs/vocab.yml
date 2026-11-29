@@ -1,7 +1,7 @@
 # ===========================================================================
 # options/catalogs/vocab.yml
 # Every list of catalogs/vocab.yml a hub sets, described once. loadConfig() reads it into the merged map under `options`, named catalogs/vocab.yml, each entry carrying as its `default` the value catalogs/vocab.yml holds at its key. The shape of an entry is the one the head of options/appearance.yml gives.
-# A hub sets these keys in its own .oculus/config.yml, and lays its value over oculus's by shape (src/lib/data/sources/config/merge/in-place.ts). A map family (palette, stages, forms, chips, statuses, lead_statuses, focus_lane_tones, ticker_categories, facet_tones, tiers, research_audit, leads_fit, data_access, venue_ranks, venue_costs and radar_relevance) merges by word: a word the hub names replaces oculus's row of that word in oculus's place, a new word comes after oculus's words in the hub's order, and `<word>: null` takes one of oculus's words out. `categories` merges by `key`: a row naming oculus's key replaces it in place, a new key comes after oculus's rows, and `{ key: <key>, removed: true }` takes one out. focus_clusters, focus_lanes, fund_stages, position_stages, teaching_stages, roles, venue_categories, pillar_kinds, venue_tiers, venue_biennial, venue_no_jif, radar_buckets and deck_order are replaced whole, since their order is their meaning, a hub's list other than focus_clusters with a row of the wrong kind or with two rows naming one key (one label in a list of stages, one text in deck_order, venue_biennial or venue_no_jif) being a finding with oculus's list standing, focus_clusters being read row by row, and rail_color, a colour written #rrggbb, replaces oculus's. A word the hub's values no longer give, taken out with `<word>: null` or left out of a list the hub replaces whole (roles), is also taken out of every word list that names it, each field described below or in another options file with a `from` naming that list (a board's tier or role among them): in oculus's own values a row left with no word stays, a single word of a field that takes a list becomes an empty list and a word of a lane's move_writes is taken out of it, and in a list or a row the hub writes itself each such word is a finding naming the hub's file at the word's place there, and the word is not read. The defaults Settings shows lose the word the same way. The Settings view writes the hub file as the inverse of the merge and offers no reorder of a word or a category, since the merge keeps oculus's order.
+# A hub sets these keys in its own .oculus/config.yml, and lays its value over oculus's by shape (src/lib/data/sources/config/merge/in-place.ts). A map family (palette, stages, forms, chips, statuses, lead_statuses, focus_lane_tones, ticker_categories, facet_tones, tiers, deposit_statuses, reproduced_statuses, research_audit, leads_fit, data_access, venue_ranks, venue_costs and radar_relevance) merges by word: a word the hub names replaces oculus's row of that word in oculus's place, a new word comes after oculus's words in the hub's order, and `<word>: null` takes one of oculus's words out. `categories` merges by `key`: a row naming oculus's key replaces it in place, a new key comes after oculus's rows, and `{ key: <key>, removed: true }` takes one out. focus_clusters, focus_lanes, fund_stages, position_stages, teaching_stages, roles, venue_categories, pillar_kinds, venue_tiers, venue_biennial, venue_no_jif, radar_buckets and deck_order are replaced whole, since their order is their meaning, a hub's list other than focus_clusters with a row of the wrong kind or with two rows naming one key (one label in a list of stages, one text in deck_order, venue_biennial or venue_no_jif) being a finding with oculus's list standing, focus_clusters being read row by row, and rail_color, a colour written #rrggbb, replaces oculus's. A word the hub's values no longer give, taken out with `<word>: null` or left out of a list the hub replaces whole (roles), is also taken out of every word list that names it, each field described below or in another options file with a `from` naming that list (a board's tier or role among them): in oculus's own values a row left with no word stays, a single word of a field that takes a list becomes an empty list and a word of a lane's move_writes is taken out of it, and in a list or a row the hub writes itself each such word is a finding naming the hub's file at the word's place there, and the word is not read. The defaults Settings shows lose the word the same way. The Settings view writes the hub file as the inverse of the merge and offers no reorder of a word or a category, since the merge keeps oculus's order.
 # ===========================================================================
 
 options:
@@ -295,6 +295,37 @@ options:
                 control: toggle
             default:
                 help: 'the default tier: a new project whose write names no tier gets it, and a board naming several tiers makes New project in it when it is one of them; one tier carries it at most, and two carrying it are a finding under which there is no default tier'
+                control: toggle
+    deposit_statuses:
+        heading: boards
+        section: Vocabulary
+        help: "The words a manifest's code_availability.status takes, the state of the deposit of the project's code, each with its words and the flags that say what it decides, in the order the form and the Code group list them."
+        fields:
+            key: the word a manifest's code_availability.status writes
+            label: the words the status is drawn with on a card, in the Code group, in the form and in a deck
+            push:
+                help: 'the visibility of the repository Push writes the word for, public or private; one word carries each value at most, and with none, or two (a finding), Push writes no status for that visibility'
+                control: choice
+                options: [public, private]
+                empty: true
+            shipped:
+                help: a deposit made, which the audit's deposit-before-reproduction check reads
+                control: toggle
+            unmarked:
+                help: on leaves the status off a project card's tags
+                control: toggle
+    reproduced_statuses:
+        heading: boards
+        section: Vocabulary
+        help: "The words a manifest's reproduced.status takes, whether the whole pipeline was run again from the raw data, each with its words and the flags that say what it decides, in the order the form and the Reproduced group list them."
+        fields:
+            key: the word a manifest's reproduced.status writes
+            label: the words the status is drawn with on a card, in the Reproduced group, in the form and in a deck
+            dated:
+                help: "a run that has a date: a card's details draw its date and note, a deck reads its date, and the audit finds one at the word without a date"
+                control: toggle
+            unmarked:
+                help: on leaves the status off a project card's tags
                 control: toggle
     research_audit:
         heading: boards

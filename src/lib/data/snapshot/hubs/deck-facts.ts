@@ -52,7 +52,7 @@ export function hubProjects(
     manifests: readonly RawManifest[],
     own: HubRecords,
     others: readonly HubRecords[],
-    config: Pick<PortfolioConfig, 'merged' | 'text'>
+    config: Pick<PortfolioConfig, 'merged'>
 ): HubProjects {
     const hubs = [own, ...others];
     const tiers = vocabKeys(config.merged.tiers);
@@ -80,8 +80,7 @@ export function hubProjects(
             const record = byKey(hubs.find((one) => one.key === hub)?.records[kind] ?? {}, key);
             return isMap(record) ? record : undefined;
         },
-        vocab: config.merged,
-        catalog: config.text
+        vocab: config.merged
     };
     const ids = (kind: FactRecordKind, keys: readonly string[]): Id[] =>
         keys.flatMap((key) => {

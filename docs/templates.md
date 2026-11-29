@@ -676,6 +676,26 @@ The hub's own settings. A key of oculus's `config/catalogs/vocab.yml` set here i
 #     teaching: { label: Teaching, default: true }
 #     research: { label: Research, unmarked: true }
 
+# The words a manifest's `code_availability.status` takes, each with its label and its flags. A
+# word named here replaces oculus's row of that word whole. `push: public` and `push: private` name
+# the word Push writes for a repository of that visibility, one word each; `shipped: true` marks a
+# deposit made, which the audit's deposit-before-reproduction check reads; `unmarked: true` leaves
+# the word off a project card's tags.
+# deposit_statuses: {}
+#   example:
+#   deposit_statuses:
+#     archived: { label: archived, shipped: true }
+#     legacy: null
+
+# The words a manifest's `reproduced.status` takes, each with its label and its flags. A word named
+# here replaces oculus's row of that word whole. `dated: true` marks a run with a date, which the
+# card's details and a deck draw and the audit asks for; `unmarked: true` leaves the word off a
+# project card's tags.
+# reproduced_statuses: {}
+#   example:
+#   reproduced_statuses:
+#     partial: { label: partly reproduced, dated: true }
+
 # The tiers the audit's research rules leave alone, and whose projects the Orphans card leaves out.
 # research_audit: {}
 #   example:
@@ -1247,7 +1267,7 @@ stage: nascent          # nascent, scoping, umbrella, de-risking, exploring, in-
 
 # --- Deposit and compute
 # code_availability:
-#   status: none        # the GitHub repository's: none, review-anon or deposited
+#   status: pending     # the GitHub repository's, a word of deposit_statuses in vocab.yml: deposited, review-anon, pending, legacy or none
 #   date: YYYY-MM-DD    # the GitHub repository's
 #   url: ""
 #   doi: ""             # the deposit's DOI: For review and Publish write the Zenodo concept DOI, a DOI of another service is typed here
@@ -1268,7 +1288,8 @@ stage: nascent          # nascent, scoping, umbrella, de-risking, exploring, in-
 #   date: YYYY-MM-DD
 # compute: []           # resources registry
 # reproduced:
-#   date: YYYY-MM-DD
+#   status: reproduced  # a word of reproduced_statuses in vocab.yml: reproduced, legacy or none
+#   date: YYYY-MM-DD    # the day of the run, for a status that carries dated
 #   note: ""
 
 # --- Outcome

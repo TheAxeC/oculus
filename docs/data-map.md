@@ -382,9 +382,9 @@ The keys of `project.yml` are the fields of `config/schemas/manifest-schema.yml`
 | `waiting-on`, `related` | people or projects it waits on, and the projects it builds on or feeds |
 | `deadline`, `submitted`, `snooze` | the next deadline, the day the paper was last submitted to the venue that holds it now (drawn with the days since on its cards while the stage carries `pauses_countdown`), and the day before which the project stays off the ticker |
 | `followup`, `subtasks` | the follow-up notes and the checklist, written from the project's card |
-| `code_availability.*` | the code deposit: `status`, `date`, `url`, `doi`, `repo`, `description`, `homepage`, `topics`, `visibility`, `anonymize`, `review_link`, `zenodo_status`, `zenodo_date` |
+| `code_availability.*` | the code deposit: `status` (a word of `deposit_statuses` in vocab.yml), `date`, `url`, `doi`, `repo`, `description`, `homepage`, `topics`, `visibility`, `anonymize`, `review_link`, `zenodo_status`, `zenodo_date` |
 | `repository.*` | the repository on its remote: `url`, `visibility`, `description`, `homepage`, `topics`, `date` |
-| `reproduced.date`, `reproduced.note` | the last run of the whole pipeline from the raw data |
+| `reproduced.status`, `reproduced.date`, `reproduced.note` | whether the whole pipeline was run again from the raw data (`status`, a word of `reproduced_statuses` in vocab.yml), and for a run its date and what it needed |
 | `outcome`, `doi` | how the project ended, and the published paper's DOI |
 | `paths` | where a document is kept away from its usual place, and `cluster`, the project's folder on the cluster |
 | `publication.*` | the website's publications entry, every key of the record whose value is not null held as the file gives it; the rows of `website.paper_fields` say which are written |

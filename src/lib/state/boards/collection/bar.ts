@@ -23,17 +23,18 @@
 // `project_pillar`. Category lists the rows of `categories:` of every hub's words, the rows
 // carrying `archival` left out, then "other" for the projects in no row; Stage lists the stages as
 // the Map's Stage group does (state/boards/structure/map-bar.ts `stageGroup`); the other four are a
-// board's facets over the Map's preset (`facets`, `filterGroups`). A project pick, included or
-// excluded, narrows every card's strip to the projects every project group with a pick keeps
-// (`strip`), and hides an entry, or the No funding card, whose strip held projects and keeps none
-// of them. A card with no project is hidden while a project group includes a value and shown while
-// the section holds no value or only excluded ones, since it carries none of an excluded value
-// (state/boards/board/state.ts `facetKeeps`); a project the section does not read, one of a row
-// carrying `archival`, is left out of a strip by an include and kept by excludes alone, by the
-// same rule. A project value is counted as how many distinct projects of the strips of the entries
-// the other groups leave, and of the No funding card while its slice keeps it, carry it under the
-// other project groups' picks; the entry groups and the status slices are counted over the entries
-// the project picks leave.
+// board's facets over the Map's preset (`facets`, `filterGroups`). A project group with nothing
+// included or excluded whose one value every project of the strips holds, no project holding
+// another, is not drawn, as on a board's bar. A project pick, included or excluded, narrows every
+// card's strip to the projects every project group with a pick keeps (`strip`), and hides an entry,
+// or the No funding card, whose strip held projects and keeps none of them. A card with no project
+// is hidden while a project group includes a value and shown while the section holds no value or
+// only excluded ones, since it carries none of an excluded value (state/boards/board/state.ts
+// `facetKeeps`); a project the section does not read, one of a row carrying `archival`, is left out
+// of a strip by an include and kept by excludes alone, by the same rule. A project value is counted
+// as how many distinct projects of the strips of the entries the other groups leave, and of the No
+// funding card while its slice keeps it, carry it under the other project groups' picks; the entry
+// groups and the status slices are counted over the entries the project picks leave.
 
 import { periodValueOrder } from '../../../data/helpers/dates.ts';
 import { isMap } from '../../../data/helpers/guards.ts';
@@ -66,6 +67,8 @@ import {
     facetKeeps,
     facetListsOf,
     facetValues,
+    oneValueFacets,
+    oneValueHeld,
     type FacetLists,
     type FilterPicks
 } from '../board/state.ts';
@@ -305,7 +308,8 @@ function projectRules(preset: BoardPreset, layout: ProjectLayout): Rule<BoardIte
  * project of `whole` is in, in their order and drawn in their colour, the rows carrying `archival`
  * left out, then "other" for the projects in no row; each counted over `counted`, included or
  * excluded by `lists`, and an included or excluded value none of `whole` carries listed at 0 after
- * them. Its id is `id`.
+ * them. Its id is `id`. While every project of `whole` is in one row, or every one is in none, and
+ * no value is included or excluded, the group is not drawn (`oneValueHeld`), so the list is empty.
  */
 function categoryGroup(
     id: string,
@@ -313,8 +317,9 @@ function categoryGroup(
     counted: readonly BoardItem[],
     preset: BoardPreset,
     lists: FacetLists
-): FilterGroup {
+): FilterGroup[] {
     const rule = categoryRule(preset, id);
+    if (!hasPicks(lists) && oneValueHeld(whole, rule.values)) return [];
     const held = countsOf(whole, rule);
     const counts = countsOf(counted, rule);
     const rows = preset.categories.filter((row) => !row.archival && held.has(row.key));
@@ -331,7 +336,7 @@ function categoryGroup(
             ? other
             : (preset.categories.find((row) => row.key === value)?.label ?? value);
     const listed = withGone(values, lists, label);
-    return groupOf(id, t('collection.project_category'), namedTone(''), listed, lists);
+    return [groupOf(id, t('collection.project_category'), namedTone(''), listed, lists)];
 }
 
 /**
@@ -339,7 +344,9 @@ function categoryGroup(
  * its own), then its board facets over the Map's preset, each value included or excluded by
  * `lists`. `whole` is every project the bar is over, which the values are listed from; `left` the
  * projects that the picks of every project group but those of `skip` leave, which the values are
- * counted over. A group with no value is not drawn.
+ * counted over. A group with no value is not drawn, and neither is a group with nothing included
+ * or excluded whose one value every project of `whole` holds, no project holding another
+ * (state/boards/board/state.ts `oneValueHeld`, filter-menu.ts `filterGroups`).
  */
 function projectGroups(
     whole: readonly BoardItem[],
@@ -377,7 +384,7 @@ function projectGroups(
                 }))
             };
         });
-    const board = filterGroups(merged, picks, preset, named);
+    const board = filterGroups(merged, picks, preset, named, [], oneValueFacets(whole));
     const own = shown.flatMap((facet) =>
         board
             .filter((group) => group.id === facet)
@@ -386,7 +393,9 @@ function projectGroups(
                 id: idOf(facet)
             }))
     );
-    return [category, { ...stage, id: stageId }, ...own].filter((group) => group.items.length > 0);
+    return [...category, ...stage.map((group) => ({ ...group, id: stageId })), ...own].filter(
+        (group) => group.items.length > 0
+    );
 }
 
 /**

@@ -209,3 +209,220 @@ Cases of the brief's "Cases", as restated by the ruling:
 - The 9 skipped tests (real-hub cases): they skip without `OCULUS_TEST_HUB`, which is unset here, so they were not run.
 
 Reviewer usage: adbffa1a7d144a8fd, claude-opus-5-5, 292752 tokens, 93 tool uses, 862 s.
+
+## Repair round 1, refuted
+
+Every command ran from the worktree root `/Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O197`. The round's delta is the `diff -u` of each `files.txt` path against `/Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O197-round-1/`, plus `git diff 5f58b51e6 -- docs/HELP.md`. Five snapshot paths differ, and every changed line in them is a `//` comment line except the two lines added to `docs/data-map.md`: `docs/data-map.md` (lines 97-98 added), the head comments of `src/lib/data/shapes/vocab-keys.ts`, `src/lib/server/content/audit/projects.ts` and `src/lib/state/boards/board/filter-menu.ts`, and the rewrap of `src/lib/state/boards/collection/bar.ts` (head comment). `docs/HELP.md` gains one line, 127. The changed-file list is the `M` rows of `git status --short` without `docs/diagrams/*`: 47 files, of which 35 are `.ts`/`.svelte`, 8 are YAML and 25 are under `src`.
+
+```
+1. env -u TMPDIR nice -n 10 npx vitest run --maxWorkers 4 --reporter=dot <the 57 files the report names: its 53 plus tests/checks/source/history.test.ts, tests/routes/docs/docs.test.ts, tests/views/shared/prose/doc-link.test.ts, tests/routes/git/deposit.test.ts>
+ FAIL  |unit| tests/checks/source/history.test.ts > no history in code > names no package id, date or session in any comment
+Error: Test timed out in 5000ms.
+ Test Files  1 failed | 56 passed (57)
+      Tests  1 failed | 1097 passed | 9 skipped (1107)
+
+The red file, run once alone:
+env -u TMPDIR nice -n 10 npx vitest run --maxWorkers 4 --reporter=dot tests/checks/source/history.test.ts
+ FAIL  |unit| tests/checks/source/history.test.ts > no history in code > names no package id, date or session in any comment
+Error: Test timed out in 5000ms.
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 passed (6)
+uptime: load averages: 6.87 5.88 5.25
+
+A reviewer probe (vitest, testTimeout 120000, in .agents/scratch/O197, now removed): it applied the test's own HISTORY pattern, proseLines rule and treeFiles walk over src, tests, utils and config, the same as commentHits:
+probe files read: 2916
+probe ms: 6228
+probe hits: 0
+
+2. nice -n 10 npx prettier --check <47 files>
+All matched files use Prettier code style!
+   nice -n 10 npx eslint <35 .ts/.svelte files>
+eslint exit 0
+
+3. LC_ALL=C perl -ne '<the rules file's ASCII gate>' $(find src tests bin config -type f ! -name local.yml)
+ascii exit 0   (no output)
+   the same perl test, without the config exception, over docs/HELP.md docs/data-map.md docs/decks.md docs/templates.md and the builder's report
+docs ascii exit 0   (no output)
+
+4. python3 -c "import yaml,sys; [yaml.safe_load(open(f)) for f in sys.argv[1:]]" <8 YAML files>
+yaml exit 0
+
+5. nice -n 10 npm run check
+COMPLETED 4690 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
+
+6. sh utils/unused-exports.sh > <scratch>/unused.txt; diff ../migration-O197-base/unused-exports.txt <scratch>/unused.txt
+script exit 0
+diff exit 0
+
+7. grep -n -E "['\"](deposited|review-anon|pending|legacy|none|reproduced|0|1)['\"]|code_pending|code_anon|code_deposited|repro_yes|REPRODUCED_VALUES|CODE_VALUES" <the 25 changed src files>
+src/lib/data/shapes/project-facts.ts:63:    | 'reproduced'
+src/lib/state/boards/board/filter-menu.ts:101:    if (facet === 'reproduced') return t('board.facet_reproduced');
+src/lib/state/boards/board/filter-menu.ts:154:    if (facet === 'reproduced') return t('board.repro_no');
+src/lib/state/boards/board/filter-menu.ts:167:    if (facet === 'reproduced') return reproducedLabel(value.value);
+src/lib/state/boards/board/facets.ts:170:    if (facet === 'code' || facet === 'reproduced') {
+src/lib/state/boards/board/state.ts:79:        case 'reproduced':
+src/lib/state/boards/board/presets.ts:323:    'reproduced',
+src/lib/state/boards/board/presets.ts:370:export const SESSIONS_NONE = 'none';
+(the report's 8 hits, the same; each is a facet key, a FactProject field name or the Sessions value)
+
+The report's case-run program, taken verbatim from the report into .agents/scratch/O197/after.case.ts and run under a scratch vitest project config:
+ Test Files  1 passed (1)
+68 `case` lines; diff against the report's 68 printed lines: diff exit 0
+
+Ruling 5, bar.ts rewrap: python textwrap at 97 (100 less "// "), code spans kept whole, over bar.ts:19-37 -> same
+Ruling 6 (c), the reuse grep: grep -rn -w -E "wordsValued|oneWordValued|oneValueHeld|oneValueFacets|listedWords|isDatedRun|statusTag|codeTag|reproducedTag|datedRun" src
+  the definition and caller lines match the report's (vocab-keys.ts:125,144,150; state.ts:95,116,118; filter-menu.ts:314; collection/bar.ts:322,387; map-bar.ts:158,199; project-facts.ts:97,108,117,121,137,162; tones.ts:377,378,385,399,400,408,409; deposit.ts:493; sections/vocab.ts:101; CardFacts.svelte:83-84; CardDetails.svelte:75)
+Ruling 6 (d), the keys: grep -rn -E "^(deposit_statuses|reproduced_statuses):" config
+config/catalogs/vocab.yml:267:deposit_statuses:
+config/catalogs/vocab.yml:278:reproduced_statuses:
+  grep -rn -E "^\s+(push_twice|push_none|msg_reproduced_undated):" config/text
+  findings.yml:221 push_twice, findings.yml:222 push_none, audit.yml:40 msg_reproduced_undated, and views/sessions/changes.yml:72 push_none under another path
+  yaml load: deposit_statuses has five words, reproduced_statuses has three, and every label is non-empty
+Ruling 6 (a), the history words: git diff -U0 5f58b51e6 -- src config tests | grep added comment lines
+  247 lines; grep -i -w of "used to|no longer|still|previously|formerly|anymore|now|as before|always has been|always had|the step adds" finds only "A word a hub's values no longer give" in the two vocab.yml head comments, which describes a word that the merge at run time removes
+HELP probe (scratch, removed), board 'projects', two projects, no session running, a = recent, b = none:
+probe sessions, no session running, a recent and b none: items: [["a","recent"],["b","none"]]
+probe sessions, no session running: groups: ["sessions"]
+probe sessions, a session running in every folder: groups: []
+probe map, no stage pick, m3 published: groups: [["stage",[["exploring",2],["published",1]]],["code",[["pending",2]]]]
+rm -rf .agents/scratch; ls -a .agents -> . .. plan.yaml
+```
+
+### Verdicts
+
+Items of the brief's "What to build", for the whole diff since the base:
+
+- 1: holds. The yaml load shows both lists with the brief's words and labels. The `case 10` and `case 28` lines give `push_twice` and `push_none`, and `case 18 vocab choices` gives the labels. The round changed none of this.
+- 2: holds. `case 18 form fields` gives `reproduced.status` before `reproduced.date`. `case 19` and `case 20` read a map with no status as no status.
+- 3: holds. The case lines 13 to 16, 19, 20, 24 and 26 are identical to the report's. Verify 7 gives only facet keys. Ruling 6 (b) rewrote the head comment of `vocab-keys.ts`, and it is true of `wordsValued` (`vocab-keys.ts:125-135`). The audit head comment is true of `gaps` (`audit/projects.ts:252-270`).
+- 4: holds. Cases 1, 5 to 9, 21, 25, 27 and 30 give their results (68 lines identical). The `collection/bar.ts:19-37` comment now passes the wrap check (first refuter's Standards 1, closed). The `filter-menu.ts` head comment states the rule and is true of `filterGroups:232`.
+- 5: holds. The first refuter checked the `docs/decks.md`, `docs/data-map.md` and `docs/templates.md` lines. The round added `docs/data-map.md:97-98` in the form of their neighbours (comment column 27, `(by word)`).
+- 6: holds. No test file is among the round's diffs, so the tests and fixtures are as the first refuter found them.
+- 7: holds. The look section names views and states for cases 1, 5, 6, 9, 13, 14, 21, 24, 25 and 30, and now gives the three behaviour changes of ruling 8. One of its bullets repeats the false Sessions example (Standards 1 below).
+
+Cases of the brief's "Cases", as the cases ruling states them. The evidence is the report's 68 lines, which the reviewer's run of its program reproduced (`diff exit 0`):
+
+- 1: met. `case 1 groups: []`, and both cards' tags are `null`. The drawn part is for the look.
+- 2: met. 'deposited', 'pending' and 'missing code', 1 each.
+- 3: met. Both include lines give `["a"]`.
+- 4: met. `["b"]`.
+- 5: met. On the Projects board `groups` holds no Role group. The Coauthor input (collaborator and other) draws `role`.
+- 6: met. The include draws the Code group with its row. With no pick, "no group".
+- 7: met. The Tier group is drawn.
+- 8: met. `case 8 sessions none: groups: ["code"]`.
+- 9: met as ruled. The Map gives `["stage"]` and no Code group. The collection draws no `project_tier` with one tier and draws it with two.
+- 10: met. `deposited` and `review-anon`. A hub that adds `archived` gets `push_twice` and no status.
+- 11: met. Raised for `deposited` and `review-anon` only.
+- 12: met. `r` gets `msg_reproduced_undated`. `legacy` gets nothing.
+- 13: met by the helpers and by reading `CardDetails.svelte:68-79`. The drawn field is for the look.
+- 14: met.
+- 15: met.
+- 16: met as ruled. The `no_key` sentence, the tag `depositd`, and the word listed before 'missing code'.
+- 17: met.
+- 18: met.
+- 19: met. No facts, the facet value `__none__`, no tag.
+- 20: met.
+- 21: met for the search, Mine only, another group's pick and the Map's Stage pick.
+- 22: met as ruled. 'deposited', 'archived', 'missing code'.
+- 23: met.
+- 24: met.
+- 25: met. One hub of two gives `[]`, both hubs draw the group, and the Present view reaches the rule through `boardFilter` (`filter.svelte.ts:107`, read).
+- 26: met.
+- 27: met. `["status"]`.
+- 28: met.
+- 29: met.
+- 30: met. Map `[]`, collection `[]`.
+- Implied inputs: met. ` pending`, `constructor` and `__none__` are drawn as themselves. `__none__` is counted under 'missing code'. With no public word, Push writes no status.
+
+### Findings
+
+#### 1. Spec
+
+- `docs/HELP.md:127`: "A filter group whose one value every project of the bar holds, before any filter, is not drawn while none of its values is included or excluded: Role on a board where you lead every project, Tier on a board of one tier, Sessions while no session runs. The Present view, the Map and a collection page's Projects section draw their groups by the same rule."
+  - What is wrong: ruling 6 asked for the Mine only sentence at `docs/HELP.md:105` to be rewritten. The ruling's premise is wrong. Line 105 is in the Focus section, and the Focus Filter list does not use the rule: `src/lib/state/boards/focus/filter.ts` imports neither `filterGroups` nor `oneValueHeld`, and `FocusFilter.svelte:77` and `:93` draw Mine only under `named` and Role under `named && roles.length > 0`. None of these files is in the diff, so line 105 is still true. The builder did not stop on the wrong premise. It added a new bullet to the Project boards section, a line no ruling names. The rules file ("After changing a name...") allows a step to add to `docs/HELP.md` only a line Axel ruled into its brief. The builder states the deviation plainly in its second paragraph and in Round 1, ruling 6.
+  - Failure scenario: HELP ships a bullet nobody ruled, and one of its three examples is false (Standards 1).
+  - Verdict: none.
+
+#### 2. Proof
+
+- `tests/checks/source/history.test.ts:159`, verify 1: "names no package id, date or session in any comment", `Error: Test timed out in 5000ms.`
+  - What is wrong: verify 1 is red. The reviewer reproduced it in the 57-file run and in a run of the file alone (`Tests  1 failed | 5 passed (6)`). The report's claim of this red reproduces, and its first line says NOT DONE, as the rules file's Report section asks. The reviewer's probe settles the content: the test's own pattern over the same 2916 files gives `probe hits: 0` and takes `probe ms: 6228`, over the 5000 ms limit. The step adds no file under `src`, `tests`, `utils` or `config` (`git status --short` shows only `M` rows there). In the reviewer's judgment, the red is the walk's run time at load average 6.87, and no line the step wrote causes it. Whether the base tree also times out is not verified.
+  - Decision that rests on it: whether the step lands with this red verify line, or takes the exception round for a red verification command.
+  - Failure scenario: the landing's `npm run test:quick` runs this file. If it times out there too, the landing is red with no hit in the tree to fix.
+  - Verdict: none.
+
+#### 3. Standards
+
+- `docs/HELP.md:127`: "Sessions while no session runs".
+  - What is wrong: the example is false. The Sessions facet has three values (`selectors.svelte.ts:456-460`): `live` (a session running in the folder now), `recent` (a session in the payload's two-day window, none running) and `none`. A board where no session runs, but where a project had a session in the window, holds `recent` and `none`, and its Sessions group is drawn (`probe sessions, no session running: groups: ["sessions"]`). A board where a session runs in every project's folder holds `live` alone, and no Sessions group is drawn (`probe sessions, a session running in every folder: groups: []`). The rule hides the group when every project holds one Sessions value, as case 8 states it. The other examples and the closing sentence hold:
+    - Role on a board you lead: case 5.
+    - Tier on a one-tier board: case 1.
+    - The Present view: `filter.svelte.ts:107` calls `boardFilter`.
+    - The Map: `map-bar.ts:158`, `:199`.
+    - A collection's Projects section: `collection/bar.ts:322`, `:387`.
+  - Failure scenario: a reader who worked in one project's folder yesterday opens a board, sees a Sessions group although no session runs, and reads it as a defect or a stale bar. The report's look bullet "Across every board: ... (for example Sessions while no session runs, ...)" carries the same example. At the look, the orchestrator expects no Sessions group, and a correct bar then reads as a failure.
+  - Verdict: none.
+- `src/lib/data/shapes/vocab-keys.ts:6`: "// `blocked: true`, and a field with a text narrows a map to the words whose row holds that text,".
+  - What is wrong: the rules file ("What every package obeys") says a comment the step edits is rewrapped as a whole paragraph at 100 columns. This line is 97 columns, and the next word `so` fits on it at 100. A rewrap that keeps code spans whole gives "...holds that text, so". The round rewrote this paragraph under ruling 6 (b).
+  - Failure scenario: the head comment keeps a line that ends short inside a sentence, which is the same defect the round closed in `collection/bar.ts`.
+  - Verdict: none.
+- `.scratch/migration/agents/reviews/O197-report.md`, "Round 1", ruling 7: "the git commands run are `git status`, `git diff`, `git show`, `git grep` and `git rev-parse --short HEAD` (reading only). The round's lists and outputs ... were written to the session scratchpad `/private/tmp/claude-502/.../scratchpad`, outside the worktree".
+  - What is wrong: the rules file ("Where you work") names `rev-parse` among the git commands a builder never runs, and says "You write nothing outside your worktree: not the main checkout, not the user's data, not the session scratchpad." Both breaches happened in this round, after ruling 7 had noted the first build's `git archive`. `git grep` is the brief's own verify 1 and verify 7 form, so it is no breach. The report states both breaches openly.
+  - Failure scenario: a builder writes outside the worktree, where the orchestrator's diff and the scratch removal do not reach. Thirteen files stood in a folder no step owns until the builder removed them, and their removal rests on the report alone.
+  - Verdict: none.
+
+#### 4. Behaviour
+
+- none. The three changes the first refuter named (the REPRODUCED field on `none` and `legacy` projects, the two Settings, Vocabulary editors, and the deck placeholders) are now in "Host- and user-visible changes, for the look", each with its before and after (read). The `repro_tip` change is there too (ruling 2).
+
+Closure claims of the round, each against the reviewer's own run or read:
+
+- Rulings 1 and 2: accepted as built, and the code is unchanged (`diff -u` shows only comment lines).
+- Ruling 3: the Verify 9 row now says that the base-copy run was of the unchanged test (read).
+- Ruling 4: closed. The red reproduces (Proof 1), and the first line and the row say NOT DONE.
+- Ruling 5: closed (the wrap check gives same).
+- Ruling 6:
+  - (a), (c) and (d) reproduce.
+  - (b): the data-map lines are added. The three head comments are rewritten and true, with `vocab-keys.ts:6` short (Standards 2). The HELP half is Spec 1 and Standards 1.
+- Ruling 7: no `git archive` and no mid-work run of the list are claimed. Standards 3 covers the new breaches.
+- Ruling 8: closed (read).
+- No finding was closed by removing a check.
+
+### Declined to judge
+
+- Whether the round's ruling 6, written by the orchestrator, counts as "a line Axel ruled into a step's brief" under the rules file: that is the orchestrator's and Axel's call. It decides whether any `docs/HELP.md` edit of this step ships, or comes to Axel as Doc text.
+- The Map's start view. `oneValueFacets(items)` reads every Map item, including the terminal-stage projects the Map hides while no stage is included (`HELP.md:420`). The probe shows a Code group with the one row `pending` (2) when a hidden published project is `deposited`. This follows brief item 4 ("every project of the Map (its items, before the Stage picks)"). Whether the default terminal rule should count as a filter for the group rule is the user's call.
+- Whether `tests/checks/source/history.test.ts` times out on the base tree: settling it needs a run on a tree at 5f58b51e6. No base copy holds one, and the reviewer's git is limited to three commands.
+- Whether the 13 files in the session scratchpad are gone: the report gives the path cut with "...", so the reviewer cannot list it.
+- `docs/data-map.md:64` ("may set these 69 keys"), which is unchanged and now further from the block's line count. The rules file bars a reviewer from raising an unchanged line of that page. The builder named it for the orchestrator to book.
+- `tests/checks/diagrams/diagrams.test.ts`, which compares the committed `docs/diagrams` with the source: it is not in the brief's verify 1 list and was not run. The round changed no import, since its source changes are comment lines.
+- The drawn parts of cases 1, 5, 6, 9, 13, 14, 21, 24, 25 and 30: only a page shows them, so they are left to the look at landing.
+- Item 7's landing work (the research hub's manifests and `~/.oculus/views.json`): it is the orchestrator's, and the reviewer touches neither.
+- The 9 skipped tests (real-hub cases): they skip without `OCULUS_TEST_HUB`, which is unset here.
+
+Reviewer usage: ab6d4cead9164a14d, claude-opus-5-5, 242081 tokens, 61 tool uses, 709 s.
+
+## Closed
+
+Each finding of the first review and of the review over round 1, with how it ended.
+
+First review:
+
+- Spec 1 (the argument `filterGroups` takes): accepted as built, round 1 ruling 1.
+- Spec 2 (`repro_tip` 'Reproduced: {0}'): accepted as built, round 1 ruling 2, with its before and after in the report.
+- Proof 1 (the `config-folder.test.ts` expected keys): judged by reading, round 1 ruling 3.
+- Proof 2 (the report's first line over a red row): closed in round 1, ruling 4; the report's first line now follows its run.
+- Standards 1 (`collection/bar.ts` head comment wrap): closed in round 1, ruling 5.
+- Standards 2 (four missing report parts): closed in round 1, ruling 6.
+- Standards 3 (`git archive` and the mid-work run of the whole list): noted at landing, round 1 ruling 7.
+- Behaviour 1 to 3: closed in round 1, ruling 8, each in the report's "Host- and user-visible changes".
+
+Review over round 1:
+
+- Spec 1 (the `docs/HELP.md` bullet no ruling of Axel's names): taken out at landing, since `agents/spec.md` lets a step write `docs/HELP.md` only for a line Axel ruled; the two lines the round added to `docs/data-map.md` (the vocab key list) are taken out for the same reason. Both texts are raised to Axel as open item 796.
+- Proof 1 (`tests/checks/source/history.test.ts` timed out): the landing gate ran it; every file of the gate that failed passed on its rerun (`agents/reviews/O197-landing.md`, Verification).
+- Standards 1 (the false Sessions example): the bullet is out of the landing; the text raised in open item 796 drops the example.
+- Standards 2 (`vocab-keys.ts:6` ends short): rewrapped at landing as one paragraph at 100 columns, the code span `blocked: true` kept whole.
+- Standards 3 (`git rev-parse` and the session scratchpad in round 1): noted in the booking; nothing written there is used.
+- Declined to judge, the Map's start view counting the terminal projects it hides: raised to Axel as open item 798.
+- Declined to judge, `docs/data-map.md:64` ('69 keys'): raised to Axel as open item 797.

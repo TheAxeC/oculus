@@ -59,7 +59,7 @@ function item(id: string, over: Record<string, unknown> = {}): BoardItem {
         datasets: [],
         chips: [],
         compute: [],
-        reproduced: false,
+        reproduced: '',
         code: '',
         sessions: 'none',
         waiting: [],

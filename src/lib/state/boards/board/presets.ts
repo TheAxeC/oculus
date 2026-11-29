@@ -189,7 +189,8 @@ export type BoardItem = {
      * name in the facet menu.
      */
     compute: { id: string; label: string; kind: Resource['kind']; order: number }[];
-    reproduced: boolean;
+    /** The reproduced status, or the empty string when the manifest names none. */
+    reproduced: string;
     /** The year as text, or the empty string when the manifest has none. */
     year: string;
     /** `live`, `recent` or `none`: what the sessions payload says about the project's folder. */
@@ -361,16 +362,13 @@ export function compareCards(
  * The values of the sessions facet: a session running in the project's folder now, one in the
  * payload's own two-day window with none running, or none at all. It is the one facet whose value
  * is not in the snapshot, so boardItems is handed a function that reads it from the sessions
- * payload; a board built without one has `none` everywhere, which is one value and is not offered.
+ * payload; a board built without one has `none` everywhere, one value every project holds, so the
+ * bar draws no Sessions group (filter-menu.ts `filterGroups`).
  */
 export const SESSIONS_LIVE = 'live';
 export const SESSIONS_RECENT = 'recent';
 export const SESSIONS_NONE = 'none';
 export const SESSIONS_VALUES = [SESSIONS_LIVE, SESSIONS_RECENT, SESSIONS_NONE];
-
-/** The fixed values of the facets that have them, in the order their menu lists them. */
-export const CODE_VALUES = ['deposited', 'review-anon', 'none', NONE];
-export const REPRODUCED_VALUES = ['1', '0'];
 
 /**
  * How near a deadline has to be for the badge to count days rather than show the date. It remains

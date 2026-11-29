@@ -3,9 +3,11 @@
 // (state/forms/schema.ts) and the code that decides by a word's flag all read them: a list gives
 // one key for each entry that has one, and a map gives its own keys. A field narrows either to the
 // rows that carry it as `true`, so `chips` with `blocked` is the chip words that carry
-// `blocked: true`. A word a list does not hold is answered with the list's closest word when that
-// word is within half the written word's length in single-letter changes, rounded down. The tiers
-// the research audit skips are read here too, as the audit and the Orphans card read them.
+// `blocked: true`, and a field with a text narrows a map to the words whose row holds that text, so
+// `deposit_statuses` with `push` and `public` is the words that carry `push: public`. A word a list
+// does not hold is answered with the list's closest word when that word is within half the written
+// word's length in single-letter changes, rounded down. The tiers the research audit skips are read
+// here too, as the audit and the Orphans card read them.
 //
 // Every helper reads the config or the value its caller passes, with no state of its own: a caller
 // drawing one record passes the words of that record's hub, and a caller drawing a list over the
@@ -112,6 +114,40 @@ export function oneWordWith(
     flag: string
 ): string | undefined {
     const words = wordsWith(config, key, flag);
+    return words.length === 1 ? words[0] : undefined;
+}
+
+/**
+ * The words of a vocabulary map of the merged config whose row holds `value` as the text of
+ * `field`, in the map's order: of `deposit_statuses` with `push`, the words Push writes for a
+ * repository of one visibility.
+ */
+export function wordsValued(
+    config: Record<string, unknown>,
+    key: string,
+    field: string,
+    value: string
+): string[] {
+    const map = readAs(mapShape, Object.hasOwn(config, key) ? config[key] : undefined) ?? {};
+    return Object.keys(map).filter((word) => {
+        const row = readAs(mapShape, map[word]);
+        return row !== null && Object.hasOwn(row, field) && row[field] === value;
+    });
+}
+
+/**
+ * The one word of a vocabulary map of the merged config whose row holds `value` for a field that
+ * names one word per value (`push` of `deposit_statuses`), or none: none when no word holds it and
+ * none when two or more do, which is a finding of the vocabulary
+ * (data/sources/config/sections/vocab.ts), so no place in the map decides which word is written.
+ */
+export function oneWordValued(
+    config: Record<string, unknown>,
+    key: string,
+    field: string,
+    value: string
+): string | undefined {
+    const words = wordsValued(config, key, field, value);
     return words.length === 1 ? words[0] : undefined;
 }
 

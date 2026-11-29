@@ -79,7 +79,7 @@ const WITH_DEPOSIT: [string, Partial<Project>][] = [
 
 const WITHOUT_DEPOSIT: [string, Partial<Project>][] = [
     ['no code folder and no code_availability', {}],
-    ['a code_availability naming neither repo nor url', { codeAvailability: { status: 'none' } }]
+    ['a code_availability naming neither repo nor url', { codeAvailability: { status: 'pending' } }]
 ];
 
 describe('the Deposit tab of a workbench page', () => {

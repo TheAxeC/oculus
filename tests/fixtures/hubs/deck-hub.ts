@@ -109,7 +109,7 @@ const PROJECTS: Record<string, { manifest: string[]; slide: string }> = {
             'title: Ghost',
             'lead: [dana-example, nobody-known, nameless]',
             'venue: unknownvenue',
-            'reproduced: { note: rerun }'
+            'reproduced: { status: reproduced, note: rerun }'
         ],
         slide: '# Ghost\n\nVenue {{project.venue}}.\n'
     },

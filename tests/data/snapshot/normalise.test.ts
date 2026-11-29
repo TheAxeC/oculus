@@ -121,7 +121,7 @@ function portfolio(): RawPortfolio {
                         repo: 'alpha-code',
                         visibility: 'public'
                     },
-                    reproduced: { date: '2026-08-02', note: 'needs a GPU' }
+                    reproduced: { status: 'reproduced', date: '2026-08-02', note: 'needs a GPU' }
                 },
                 'alpha'
             ),
@@ -364,7 +364,7 @@ describe('normalise, the field mapping', () => {
                 doi: '10.0/code',
                 repo: 'alpha-code'
             },
-            reproduced: { date: '2026-08-02', note: 'needs a GPU' },
+            reproduced: { status: 'reproduced', date: '2026-08-02', note: 'needs a GPU' },
             relatedIds: ['beta'],
             venueId: 'bspc',
             fundingIds: ['FAIR'],

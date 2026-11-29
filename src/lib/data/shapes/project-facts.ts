@@ -10,13 +10,14 @@
 // The word rules the card and the strip share are here too, and the card reads them from here: a
 // person by the name of their record, else the key; a pillar and a domain by their title, else the
 // key; the venue by its short name, else its name; a word of a vocabulary list by its row's
-// `label`, else the word; a code status by its catalog word. A reference no record answers is
-// left out, as the merge leaves it out of the snapshot.
+// `label`, else the word, a deposit status of `deposit_statuses` and a reproduced status of
+// `reproduced_statuses` among them. A reference no record answers is left out, as the merge leaves
+// it out of the snapshot.
 
 import { byKey, isMap, str } from '../helpers/guards.ts';
-import type { TextCatalog } from '../helpers/finding-text.ts';
 import { keyOf } from '../helpers/hub-names.ts';
 import { FACT_FIELDS, type FactField, type Project, type ProjectFact } from '../model/index.ts';
+import { hasWord } from './vocab-keys.ts';
 
 /** The registries whose records a project's facts name. */
 export type FactRecordKind =
@@ -25,15 +26,22 @@ export type FactRecordKind =
 /** The records of one hub that a project's facts name, by kind and by their key in the hub. */
 export type FactRecords = Record<FactRecordKind, Readonly<Record<string, object>>>;
 
-/** What a project's ids are read against: the hub's records, its words and the catalog. */
+/** What a project's ids are read against: the hub's records and its words. */
 export type FactWords = {
     /** The record of a registry by the id a project names it by, nothing for one it lacks. */
     record: (kind: FactRecordKind, id: string) => Record<string, unknown> | undefined;
-    /** The merged config of the hub, whose `stages`, `forms`, `chips` and `tiers` give words. */
+    /**
+     * The merged config of the hub, whose `stages`, `forms`, `chips`, `tiers`, `deposit_statuses`
+     * and `reproduced_statuses` give words.
+     */
     vocab: Record<string, unknown>;
-    /** The text catalog, for the code status's words and the yes word of reproduced. */
-    catalog: TextCatalog;
 };
+
+/** The vocabulary list of the words a manifest's `code_availability.status` takes. */
+export const DEPOSIT_STATUSES = 'deposit_statuses';
+
+/** The vocabulary list of the words a manifest's `reproduced.status` takes. */
+export const REPRODUCED_STATUSES = 'reproduced_statuses';
 
 /** The fields of a project its facts are read from. */
 export type FactProject = Pick<
@@ -72,20 +80,46 @@ export function venueWords(short: string | undefined, name: string): string {
 }
 
 /**
- * A word of a vocabulary list (`stages`, `forms`, `chips`, `tiers`) as it is drawn: the `label` of
- * its row when the row is a map holding one as text, else the word itself.
+ * A word of a vocabulary list (`stages`, `forms`, `chips`, `tiers`, `deposit_statuses`,
+ * `reproduced_statuses`) as it is drawn: the `label` of its row when the row is a map holding one
+ * as text, else the word itself.
  */
 export function vocabWords(row: unknown, word: string): string {
     const label = isMap(row) ? str(row.label) : undefined;
     return label ?? word;
 }
 
-/** The words of a code-deposit state, read from the catalog by `catalogText`. */
-export function codeWords(status: string, catalogText: (key: string) => string): string {
-    if (status === 'deposited') return catalogText('board.code_deposited');
-    if (status === 'review-anon') return catalogText('board.code_anon');
-    if (status === 'none') return catalogText('board.code_pending');
-    return catalogText('board.code_none');
+/**
+ * A word of the vocabulary list `list` of the words `words` as it is drawn (`vocabWords`): a word
+ * the list holds by its row's label, and a word it lacks, one named like a key every object has
+ * (`constructor`) among them, as itself.
+ */
+function listedWords(words: Record<string, unknown>, list: string, word: string): string {
+    const rows = byKey(words, list);
+    return vocabWords(isMap(rows) ? byKey(rows, word) : undefined, word);
+}
+
+/**
+ * The words of a deposit status in the words `words` of the project's hub: its row's label in
+ * `deposit_statuses`, the status itself for a word the list lacks. A project with no status has no
+ * words here; the Code group names it with the catalog's words for none.
+ */
+export function codeWords(status: string, words: Record<string, unknown>): string {
+    return listedWords(words, DEPOSIT_STATUSES, status);
+}
+
+/**
+ * The words of a reproduced status in the words `words` of the project's hub: its row's label in
+ * `reproduced_statuses`, the status itself for a word the list lacks. A project with no status has
+ * no words here; the Reproduced group names it with the catalog's words for none.
+ */
+export function reproducedWords(status: string, words: Record<string, unknown>): string {
+    return listedWords(words, REPRODUCED_STATUSES, status);
+}
+
+/** Whether a reproduced status, compared as written, carries `dated` in the words `words`. */
+export function isDatedRun(status: string, words: Record<string, unknown>): boolean {
+    return hasWord(words, REPRODUCED_STATUSES, 'dated', status);
 }
 
 /** The fields whose facts carry their keys, for a hue or a glyph. */
@@ -99,10 +133,10 @@ type Word = { word: string; key: string };
  * A word that comes out empty is left out, and a field left with no word is not given.
  */
 export function projectFacts(project: FactProject, words: FactWords): ProjectFact[] {
-    const listed = (list: string, word: string): Word => {
-        const rows = words.vocab[list];
-        return { word: vocabWords(isMap(rows) ? byKey(rows, word) : undefined, word), key: word };
-    };
+    const listed = (list: string, word: string): Word => ({
+        word: listedWords(words.vocab, list, word),
+        key: word
+    });
     const held = (
         kind: FactRecordKind,
         ids: readonly string[],
@@ -121,11 +155,11 @@ export function projectFacts(project: FactProject, words: FactWords): ProjectFac
         word: titleWords(str(record.title), keyOf(id)),
         key: id
     });
-    /** A word of the catalog, the key itself for a key the catalog lacks. */
-    const catalogText = (key: string): string => byKey(words.catalog, key) ?? key;
     const year = project.yearWritten === undefined ? '' : String(project.yearWritten);
-    const reproduced = project.reproduced;
     const status = project.codeAvailability?.status ?? '';
+    const run = project.reproduced?.status ?? '';
+    // A run whose word carries `dated` reads as its date, and as its word's label with none.
+    const date = isDatedRun(run, words.vocab) ? (project.reproduced?.date ?? '') : '';
     const fields: Record<FactField, Word[]> = {
         form: project.form === undefined ? [] : [listed('forms', project.form)],
         stage: project.stage === undefined ? [] : [listed('stages', project.stage)],
@@ -150,19 +184,11 @@ export function projectFacts(project: FactProject, words: FactWords): ProjectFac
             word: str(record.name) ?? '',
             key: str(record.kind) ?? ''
         })),
-        code: status === '' ? [] : [{ word: codeWords(status, catalogText), key: status }],
+        code: status === '' ? [] : [{ word: codeWords(status, words.vocab), key: status }],
         reproduced:
-            reproduced === undefined
+            run === ''
                 ? []
-                : [
-                      {
-                          word:
-                              reproduced.date === undefined || reproduced.date === ''
-                                  ? catalogText('board.repro_yes')
-                                  : reproduced.date,
-                          key: ''
-                      }
-                  ],
+                : [{ word: date === '' ? reproducedWords(run, words.vocab) : date, key: '' }],
         tier: project.tier === undefined ? [] : [listed('tiers', project.tier)]
     };
     return FACT_FIELDS.flatMap((field) => {

@@ -23,18 +23,26 @@
 // A name is looked up among the record's own keys, so a name every object has, such as
 // `constructor`, finds nothing.
 //
-// One word here is the catalog's: `codeLabel`, the words of a code-deposit state, read from the
-// text catalog by the rule data/shapes/project-facts.ts holds for the server too (`codeWords`).
+// A deposit status and a reproduced status are drawn by their rows' labels in `deposit_statuses`
+// and `reproduced_statuses` of the record's hub (`codeLabel`, `reproducedLabel`), by the rule
+// data/shapes/project-facts.ts holds for the server too (`codeWords`, `reproducedWords`); a card
+// draws no tag for a word that carries `unmarked` (`codeTag`, `reproducedTag`).
 
 import { z } from 'zod';
 import type { HubVocabs } from '../../../data/model/index.ts';
 import { byKey, scalar } from '../../../data/helpers/guards.ts';
 import { splitHubId } from '../../../data/helpers/hub-names.ts';
 import { mapOfShape, mapShape, readAs } from '../../../data/shapes/shapes.ts';
-import { unionWords } from '../../../data/shapes/vocab-keys.ts';
-import { codeWords, vocabWords } from '../../../data/shapes/project-facts.ts';
+import { hasWord, unionWords } from '../../../data/shapes/vocab-keys.ts';
+import {
+    DEPOSIT_STATUSES,
+    REPRODUCED_STATUSES,
+    codeWords,
+    isDatedRun,
+    reproducedWords,
+    vocabWords
+} from '../../../data/shapes/project-facts.ts';
 import { configGeneration } from './generation.svelte.ts';
-import { t } from './text.ts';
 
 /** The tone anything unknown gets: a hue every theme defines and nothing means. */
 export const UNKNOWN_TONE = 'grey';
@@ -346,9 +354,59 @@ export function chipLabel(chip: string, hub?: string): string {
     return byKey(wordsOf(hub).legend.words, chip)?.label ?? chip;
 }
 
-/** The words of a code-deposit state, as the card, the filter menu and the strip give them. */
-export function codeLabel(status: string): string {
-    return codeWords(status, t);
+/**
+ * The words of a deposit status, as the card and the filter menu give them, in the words of the
+ * hub `hub`, or of every hub's words with none: its row's label, the status itself without one.
+ */
+export function codeLabel(status: string, hub?: string): string {
+    return codeWords(status, wordsOf(hub).raw);
+}
+
+/**
+ * The words of a reproduced status, as the card and the filter menu give them, in the words of the
+ * hub `hub`, or of every hub's words with none: its row's label, the status itself without one.
+ */
+export function reproducedLabel(status: string, hub?: string): string {
+    return reproducedWords(status, wordsOf(hub).raw);
+}
+
+/**
+ * Whether a reproduced status, compared as written, carries `dated` in the words of the hub `hub`:
+ * a run whose date the card's details draw.
+ */
+export function datedRun(status: string, hub: string): boolean {
+    return isDatedRun(status, wordsOf(hub).raw);
+}
+
+/**
+ * The words of a project card's tag for a status of the list `list` in the words of the hub `hub`,
+ * none for no status and for a word that carries `unmarked`.
+ */
+function statusTag(
+    list: string,
+    status: string,
+    hub: string,
+    label: (status: string, hub: string) => string
+): string | undefined {
+    if (status === '' || hasWord(wordsOf(hub).raw, list, 'unmarked', status)) return undefined;
+    return label(status, hub);
+}
+
+/**
+ * The words of a project card's tag for its deposit status in the words of its hub `hub`
+ * (`codeLabel`), none for no status and for a word of `deposit_statuses` that carries `unmarked`.
+ */
+export function codeTag(status: string, hub: string): string | undefined {
+    return statusTag(DEPOSIT_STATUSES, status, hub, codeLabel);
+}
+
+/**
+ * The words of a project card's tag for its reproduced status in the words of its hub `hub`
+ * (`reproducedLabel`), none for no status and for a word of `reproduced_statuses` that carries
+ * `unmarked`.
+ */
+export function reproducedTag(status: string, hub: string): string | undefined {
+    return statusTag(REPRODUCED_STATUSES, status, hub, reproducedLabel);
 }
 
 /**

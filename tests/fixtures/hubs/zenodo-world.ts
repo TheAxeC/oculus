@@ -89,7 +89,7 @@ function manifestText(setup: ManifestSetup): string {
             : `    - { term: ${JSON.stringify(one.term)}, as: ${JSON.stringify(one.as)} }`
     );
     const code = Object.entries({
-        status: 'none',
+        status: 'pending',
         description: 'Code of the paper.',
         ...setup.code
     }).map(([key, value]) => `  ${key}: ${JSON.stringify(value)}`);

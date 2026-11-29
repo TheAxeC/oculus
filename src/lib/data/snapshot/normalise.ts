@@ -224,7 +224,11 @@ function repository(value: unknown): RepositoryBlock | undefined {
 /** The reproduction record, from the manifest's `reproduced` map. */
 function reproduced(value: unknown): Reproduced | undefined {
     if (!isMap(value)) return undefined;
-    return present<Reproduced>({ date: str(value.date), note: str(value.note) });
+    return present<Reproduced>({
+        status: str(value.status),
+        date: str(value.date),
+        note: str(value.note)
+    });
 }
 
 /** The calendar day a moment falls on, as the midnight that day is measured from. */

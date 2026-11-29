@@ -13,10 +13,7 @@ text:
         cell_title: Project
         cell_venue: Venue
         cell_with: With
-        code_anon: anon
-        code_deposited: deposited
-        code_none: no code
-        code_pending: pending
+        code_none: missing code
         columns: Columns
         columns_always: '{0} is always shown'
         compute_none: unset
@@ -91,7 +88,6 @@ text:
         record_waiting_tip: 'Open the projects waiting on {0}'
         record_waiting_title: 'Waiting on {0}'
         repro_no: not reproduced
-        repro_yes: reproduced
         search_default: Search
         section_other: other
         sessions_live: working now

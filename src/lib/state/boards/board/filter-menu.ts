@@ -1,10 +1,11 @@
 // Layer 2, client state. A project board's bar as data: a group per facet, headed by the facet's
-// name and drawn in the facet's hue, a choice per value with its words, its count, its hue and
-// whether it is included or excluded; the words of the button that opens a group, which carry its
-// included and excluded values; the slices folded off the bar's second line as groups headed by
-// their category; and the words of the counts the controls carry (the deadline toggle, the waiting
-// toggle, the Situation badge, the Venue mark, the end of the second line); and the cells of the
-// list's Columns menu, with which of them are drawn. A collection view's bar
+// name and drawn in the facet's hue, a facet whose one value every project of the bar holds left
+// out while none of its values is picked (`filterGroups`), a choice per value with its words, its
+// count, its hue and whether it is included or excluded; the words of the button that opens a
+// group, which carry its included and excluded values; the slices folded off the bar's second line
+// as groups headed by their category; and the words of the counts the controls carry (the deadline
+// toggle, the waiting toggle, the Situation badge, the Venue mark, the end of the second line); and
+// the cells of the list's Columns menu, with which of them are drawn. A collection view's bar
 // (state/boards/collection/bar.ts) and the Map's (state/boards/structure/map-bar.ts) are made in
 // the same shapes: the collection's reads the facets' hues from here (`facetToneIn`), the Map's its
 // facet groups (`filterGroups`).
@@ -24,7 +25,7 @@ import { byKey } from '../../../data/helpers/guards.ts';
 import type { ListedColumn } from '../../../data/shapes/boards/columns.ts';
 import { mapOfShape, readAs, wordShape } from '../../../data/shapes/shapes.ts';
 import { plural, t } from '../../shared/words/text.ts';
-import { codeLabel, namedTone } from '../../shared/words/tones.ts';
+import { codeLabel, namedTone, reproducedLabel } from '../../shared/words/tones.ts';
 import { facetLabel, facets, sliceGroups, type SliceGroup } from './facets.ts';
 import {
     FACETS,
@@ -46,6 +47,7 @@ import {
     applyFilters,
     facetListsOf,
     offersMine,
+    oneValueFacets,
     parseBoardState,
     type FacetLists,
     type FilterPicks
@@ -132,9 +134,10 @@ function sessionsLabel(value: string): string {
 }
 
 /**
- * The words of a facet's value for none, for the facets whose words are the board's own; Code's are
- * `codeLabel`'s. The keys are literal so tests/checks/source/keys.test.ts can see every one of
- * them.
+ * The words of a facet's value for none, for the facets whose words are the board's own: Code's
+ * and Reproduced's are the catalog's words for a project with no status, since a status is drawn
+ * by its row's label (`valueLabel`). The keys are literal so tests/checks/source/keys.test.ts can
+ * see every one of them.
  */
 function noneWords(facet: string): string | undefined {
     if (facet === 'form') return t('board.no_form');
@@ -147,17 +150,21 @@ function noneWords(facet: string): string | undefined {
     if (facet === 'funding') return t('board.no_funding');
     if (facet === 'dataset') return t('board.no_dataset');
     if (facet === 'compute') return t('board.compute_none');
+    if (facet === 'code') return t('board.code_none');
+    if (facet === 'reproduced') return t('board.repro_no');
     return undefined;
 }
 
-/** The words of a facet value that is vocabulary rather than data. */
+/**
+ * The words of a facet value that is vocabulary rather than data: a deposit or a reproduced status
+ * by its row's label in every hub's words, each word with the row of the first hub that holds it,
+ * a word no list holds as itself.
+ */
 export function valueLabel(facet: string, value: FacetValue): string {
     const none = value.value === NONE ? noneWords(facet) : undefined;
     if (none !== undefined) return none;
     if (facet === 'code') return codeLabel(value.value);
-    if (facet === 'reproduced') {
-        return value.value === '1' ? t('board.repro_yes') : t('board.repro_no');
-    }
+    if (facet === 'reproduced') return reproducedLabel(value.value);
     if (facet === 'sessions') return sessionsLabel(value.value);
     return value.label;
 }
@@ -198,16 +205,20 @@ function choicesOf(
  * facet gives it, which is the value itself where the config names none, so every value that
  * narrows the board can be taken out in its group's list; a facet with such a value and no other
  * draws its group with that value alone. A facet with no values draws no group, and neither does a
- * facet whose only value, offered or picked, is the value for none (`NONE`), since its one choice
- * would keep every project whose values the facet lists; while the value for none is included or
- * excluded, its group is drawn with that one row, so the pick can be taken out.
+ * facet of `oneValued` while none of its values is included or excluded: a facet one value of
+ * which every project the bar is drawn over holds before any filter, no project holding another,
+ * the value for none counted as a value (state.ts `oneValueFacets`), since its one choice would
+ * keep every project. The Role group, which lists every role, and the Hub group, which lists every
+ * hub, are judged by the values the projects hold. While a value of such a facet is included or
+ * excluded, its group is drawn, so the pick can be taken out.
  */
 export function filterGroups(
     counted: Facet[],
     picks: FilterPicks,
     preset: BoardPreset,
     named: boolean,
-    hubs: readonly string[] = []
+    hubs: readonly string[],
+    oneValued: ReadonlySet<string>
 ): FilterGroup[] {
     const shown = (facet: string): boolean =>
         facet !== 'slice' && (named || facet !== 'role') && (hubs.length > 0 || facet !== 'hub');
@@ -219,8 +230,8 @@ export function filterGroups(
             .filter((value) => !offered.some((one) => one.value === value))
             .map((value) => ({ value, label: facetLabel(facet, value, preset), count: 0 }));
         const values = [...offered, ...gone];
-        // No value, or the value for none alone and not picked: the facet draws no group.
-        if (values.every((one) => one.value === NONE) && !picked.includes(NONE)) return [];
+        // No value, or one value every project holds and nothing picked: the facet draws no group.
+        if (values.length === 0 || (oneValued.has(facet) && picked.length === 0)) return [];
         const tone = facetTone(facet, preset);
         return [
             {
@@ -300,7 +311,7 @@ export function boardFilter(
         mine,
         slices,
         counted,
-        groups: filterGroups(counted, held, preset, named, hubs),
+        groups: filterGroups(counted, held, preset, named, hubs, oneValueFacets(items)),
         shown: applyFilters(items, filters, held.search, quick, excluded)
     };
 }

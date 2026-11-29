@@ -67,7 +67,7 @@ function manifest(id: string, repo: string, url = ''): string {
         'status:',
         '  line: "the line"',
         'code_availability:',
-        `  status: ${url === '' ? 'none' : 'deposited'}`,
+        `  status: ${url === '' ? 'pending' : 'deposited'}`,
         `  url: "${url}"`,
         '  date: ""',
         ...(repo === '' ? [] : [`  repo: ${repo}`]),

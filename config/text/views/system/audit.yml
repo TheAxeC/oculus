@@ -37,6 +37,7 @@ text:
         msg_required_section: 'has a value at `{0}` but {1} has no heading `{2}`'
         msg_docs_ahead: 'docs changed {0}, {1}d after the manifest; refresh project.yml'
         msg_deposit_before_reproduction: 'deposit dated {0} predates the from-scratch reproduction {1}: the reproduced code may not be what was deposited; deposit it again and bump `code_availability.date`'
+        msg_reproduced_undated: 'reproduced `{0}` but `reproduced.date` is no date: a run at that status is dated; add the day it was reproduced as YYYY-MM-DD'
         msg_collection_missing: collection file missing
         msg_entry_no_title: missing title
         msg_entry_no_status: missing status

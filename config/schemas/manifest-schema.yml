@@ -77,7 +77,7 @@ manifest_schema:
     submitted:     { label: "Submitted", type: date, section: Dates, help: "The day the paper was last submitted to the venue that holds it now, written YYYY-MM-DD. While the stage is submitted, the project's card and its Focus lane card show it with the days since." }
     followup:      { label: "Follow-ups", type: keymap, section: Dates, help: "Notes of things to do later, each with what to do, the date before which it stays hidden, whether it is done and the people it names as lead, supervisors and collaborators; an open note shows in the Follow-ups group on the Focus board. Add, change, mark done and delete them on the project's card; this form does not change them." }
     snooze:        { label: "Snooze until", type: date, section: Dates, help: "Pick a date to keep this project off the ticker until then; clear it to bring the project back." }
-    "code_availability.status": { label: "Code deposit", type: select, options: [none, review-anon, deposited], section: "Deposit & compute", help: "Whether the code's GitHub repository is not made, private for anonymous review or public. The Deposit view's Push writes it; the Zenodo deposit has its own, Zenodo status." }
+    "code_availability.status": { label: "Code deposit", type: select, foreign_key: vocab.deposit_statuses, section: "Deposit & compute", help: "The state of the code's GitHub deposit, one word of the deposit_statuses list in vocab.yml: deposited (the public repository), anon (a private repository for anonymous review), pending (not deposited yet), legacy (will not be deposited) or no deposit (not applicable). The Deposit view's Push writes the word the list names for the repository's visibility; the Zenodo deposit has its own, Zenodo status." }
     "code_availability.date": { label: "Deposit date", type: date, section: "Deposit & compute", help: "The date the code's GitHub repository was pushed. The Deposit view's Push fills it in; the Zenodo deposit has its own, Zenodo date." }
     "code_availability.url": { label: "Deposit URL", type: text, section: "Deposit & compute", help: "The web address of the deposit." }
     "code_availability.doi": { label: "Deposit DOI", type: text, section: "Deposit & compute", help: "The DOI the deposit was given." }
@@ -97,6 +97,7 @@ manifest_schema:
     "repository.topics": { label: "Remote topics", type: tags, section: "Deposit & compute", help: "The topics of the repository on the remote, one per entry." }
     "repository.date": { label: "Remote created", type: date, section: "Deposit & compute", help: "The date the repository was created on the remote." }
     compute:       { label: "Compute", type: chips, foreign_key: resources, section: "Deposit & compute", help: "The clusters, machines and storage the project runs on, picked from the resources list." }
+    "reproduced.status": { label: "Reproduced (status)", type: select, foreign_key: vocab.reproduced_statuses, section: "Deposit & compute", help: "Whether the whole pipeline was run again from the raw data, one word of the reproduced_statuses list in vocab.yml: reproduced (a run, with its date), legacy (will not be reproduced) or not applicable. A project with no status is not reproduced, whatever its date." }
     "reproduced.date": { label: "Reproduced (date)", type: date, section: "Deposit & compute", help: "The date the whole pipeline was last run again from the raw data to regenerate the reported numbers." }
     "reproduced.note": { label: "Reproduced (note)", type: textarea, section: "Deposit & compute", help: "What was run again, and anything a rerun needs, such as a GPU cluster or credentialed data." }
     outcome:       { label: "Outcome (citation / why-not)", type: textarea, section: Outcome, help: "How the project ended, as a citation for a published project or the reason for one that was stopped. Any project may carry it." }
@@ -132,6 +133,6 @@ groups:
   status: "Where the project stands: the chips shown on its card and the one line read at a glance."
   code_availability: "The deposit of the project's code: whether and where it is deposited, the public repository it is deposited in, and its Zenodo record with the words its anonymous copy leaves out."
   repository: "The project's repository on its remote: its address, visibility, description, homepage, topics and the date it was created."
-  reproduced: "The last run of the whole pipeline again from the raw data: its date and what it needed."
+  reproduced: "Whether the whole pipeline was run again from the raw data, one word of the reproduced_statuses list in vocab.yml, and for a run its date and what it needed."
   publication: "The entry the website's publications list the paper with: the authors, the venue, the research lines, the links, the abstract and the entry's place in its section."
   cv: "The row the CV's projects list the project with: its title, address, period, text, role and place, and whether the CV leaves it out."

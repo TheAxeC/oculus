@@ -382,8 +382,8 @@ Led by {{project.lead}}, for {{project.venue}}.
 | `venue` | `venue`, by the venue's short name, else its name |
 | `funding` | `funding`, each by its key |
 | `compute` | `compute`, each by the resource's name |
-| `code` | `code_availability.status`: deposited, anon for `review-anon`, pending for `none`, no code for any other |
-| `reproduced` | `reproduced.date`, else the word reproduced |
+| `code` | `code_availability.status`, by its label in `deposit_statuses:` (deposited, anon, pending, legacy (will not be deposited), no deposit (not applicable)), a word the list lacks as itself; no status gives no value, which the filter calls missing code |
+| `reproduced` | `reproduced.status`, by its label in `reproduced_statuses:`, the `reproduced.date` for a word that carries `dated` and has one; no status gives no value |
 | `tier` | `tier`, by its label in `tiers:` |
 
 - A word with no label, or a record with no name or title, is shown as its key. A reference to a missing record is left out.

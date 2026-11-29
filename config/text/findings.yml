@@ -218,6 +218,8 @@ text:
             focus_section_unknown: 'focus.sections names {0}, which is no section of the Focus board; it is not drawn'
             focus_section_twice: 'focus.sections names {0} more than once; it is drawn once'
             flag_twice: '{1} each carry {0}, which one word carries at most; none of them is read for it'
+            push_twice: '{1} each carry push: {0}, which one word carries at most; Push writes no status for a {0} repository'
+            push_none: 'no word of deposit_statuses carries push: {0}; Push writes no status for a {0} repository'
             cluster_none: 'the Focus lane {0} names no cluster; the lane is not drawn'
             cluster_unknown: 'the Focus lane {0} names the cluster {1}, which no readable row of focus_clusters has; the lane is not drawn'
             cluster_repeated: 'a second row of focus_clusters has the key {0}; the row is not read'

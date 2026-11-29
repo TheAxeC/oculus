@@ -121,7 +121,7 @@ text:
             related: related
             related_glyph: code
             repro_glyph: check
-            repro_tip: Reproduced
+            repro_tip: 'Reproduced: {0}'
             reproduced: Reproduced
             role_glyph: author
             show_less: Show less

@@ -33,7 +33,7 @@ function item(id: string, root?: string): BoardItem {
         datasets: [],
         chips: [],
         compute: [{ id: key('utwente'), label: 'UTwente HPC', kind: 'hpc', order: 1 }],
-        reproduced: false,
+        reproduced: '',
         code: '',
         sessions: 'none',
         waiting: [{ id: key('amir'), label: 'Amir', kind: 'person' }],

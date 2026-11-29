@@ -23,22 +23,7 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 ```
 
 ```yaml
-dispatch:           # steps in flight, up to six (Z632)
-- step: O197
-  landing: not-started
-  base: 5f58b51e6
-  worktree: .agents/worktrees/migration-O197
-  executor: agent
-  worker: claude:opus
-  session_id: a5f047cb9f1e9833a (claude-opus-5-5)
-  launched: 2026-11-29
-  report: .scratch/migration/agents/reviews/O197-report.md
-  builder_usage: "first run, stopped at cases 22 and 16: 295442 tokens, 93 tool uses, 678 s; round 0 build: 112491 tokens, 288 tool uses, 2037 s"
-  reviewer_report: ".scratch/migration/agents/reviews/O197-refuter.md (adbffa1a7d144a8fd, claude-opus-5-5, 292752 tokens, 93 tool uses, 862 s)"
-  round: 1
-  round_brief: .scratch/migration/agents/briefs/O197-round-1.md
-  cases_ruling: .scratch/migration/agents/briefs/O197-cases.md
-  brief_check: ".scratch/migration/agents/reviews/O197-brief-check.md (a36a3714feb658303, claude-opus-5-5, 183829 tokens, 59 tool uses, 500 s)"
+dispatch: []        # steps in flight, up to six (Z632)
 ```
 
 ## The standing demands (from Axel, in force)
@@ -186,15 +171,10 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
-
-
-
-
-
-
-
-
-
+- Open item 796 (2026-11-29, O197's landing): two doc lines O197's repair round wrote that no ruling of Axel's names, taken out at landing, since `agents/spec.md` lets a step write `docs/HELP.md` and `docs/data-map.md` only for a line Axel ruled. The text: in `docs/HELP.md`'s Project boards section, after the bullet "Within a group a project is kept...", the bullet "A filter group whose one value every project of the bar holds, before any filter, is not drawn while none of its values is included or excluded: Role on a board where you lead every project, Tier on a board of one tier. The Present view, the Map and a collection page's Projects section draw their groups by the same rule."; in `docs/data-map.md`'s list of the vocab keys a hub sets, after `tiers:`, the lines `deposit_statuses:` "the statuses of a project's code deposit, with their words and flags (by word)" and `reproduced_statuses:` "the statuses of a project's reproduction, with their words and flags (by word)". (a) Both written as they stand, at once, in one commit. Pro: the guide states the rule a reader meets on every board, and the key list holds the two keys a hub can now set. Con: none beyond the reading. (b) Neither written; the lazy option: the guide is silent on why a group is missing, and the list lacks two keys. Recommendation (a).
+- Open item 797 (2026-11-29, O197's landing): `docs/data-map.md:64` says the hub's settings file may set "69 keys", the block under it lists 89, and `HUB_LIST` in `src/lib/data/shapes/hub-keys.ts` holds 113, of which 25 are not in the block (among them `audit.*`, `slurm.*` and `venue_*`); this was so at O197's base 5f58b51e6. (a) A new step that rewrites the block and its count from `HUB_LIST`, under a ruling that lets it write `docs/data-map.md`. Pro: the page lists every key a hub can set. Con: one more step. (b) Left as it is; the lazy option, the page stays wrong. Recommendation (a).
+- Open item 798 (2026-11-29, O197's landing): the Map's start view. The rule that a filter group whose projects all hold one value is not drawn counts every project of the Map before its Stage picks, as O197's brief item 4 says, the terminal-stage projects the Map hides while no stage is included among them. So a Map whose shown projects all hold `pending` and whose hidden published project is `deposited` draws a Code group with the one row 'pending' (2), a choice that keeps every card shown (the review over round 1's probe). (a) Kept as built. Pro: a pick of the hidden value is still offered. Con: the start view draws a group of one choice, the thing ruling 793's filter-bar option 2 removes. (b) A new step: the Map judges the rule over the projects its start view shows, the terminal ones left out while no stage is included. Pro: no group on the Map keeps every card shown. Con: one more step, and a hidden value is offered only once a stage is included. Recommendation (b).
+- Open item 799 (2026-11-29, O197's landing): `projects/archive/published/2026/dongho-ecg-clustering` is in the archive now, with `code_availability.status: deposited` and a dated `reproduced` map. Ruling 793 writes `legacy` for both fields on the archive projects with glassbox-decision-pipelines as the one exception, and gives each of the 15 dated runs `status: reproduced`, this project among them; the two parts disagree on it. Its manifest is left as it was; it reads as deposited and not reproduced until the ruling. (a) Written as glassbox-decision-pipelines: the deposit kept, `reproduced.status: reproduced`. Pro: its real deposit and run stay readable. (b) `legacy` for both, the run's date and note kept beside `legacy`. Con: a deposit and a dated run read as never to happen. Recommendation (a).
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
@@ -928,6 +908,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-11-29 (O197 landed; app rebuild next). O197 landed on main from base 5f58b51e6, the whole range (wip commit e1ec05ef4, the build and repair round 1) with the fixes at landing (`vocab-keys.ts`'s head comment rewrapped; the round's `docs/HELP.md` bullet and two `docs/data-map.md` key lines taken out, open item 796), 58 paths, 3737 insertions and 3289 deletions, booked and ticked in `plan.md` (499 of 543 step lines) with its landing report `agents/reviews/O197-landing.md`. The gate's test:quick failed 62 tests under load, 50 of them timeouts, and every failed file passed on its rerun. The look took the Personal, Archive, Coauthor and Projects boards, the Map, the Funding page, the Present view and Settings, Vocabulary on a scratch server on 8797. The research hub's 92 manifests are rewritten by ruling 793, uncommitted until Axel's word; dongho-ecg-clustering is left as it was (open item 799). Next: the app rebuilt from main and copied over `~/Applications/oculus.app`, with `~/.oculus/views.json`'s saved Reproduced pick `["0"]` rewritten to `["__none__"]` while the app is closed. Open items: 796 to 799. No step is in flight.
 - 2026-11-28 (O197 prepared). Open item 795 is ruled (b) and booked. /spec O197 wrote the brief, its brief check (a36a3714feb658303, claude-opus-5-5) found 16 Names hits, 7 step-line points, 8 premise points and 9 implied inputs, each closed in the brief under the report's Closed heading; preparation commit 5f58b51e6 is the base; the worktree `.agents/worktrees/migration-O197` has `npm ci` and `svelte-kit sync`, and the base list of unused exports is `.agents/worktrees/migration-O197-base/unused-exports.txt` (225 exports). No base binaries: `bench: []`. The builder a5f047cb9f1e9833a (ordo-high, claude-opus-5-5) stopped after its first run of the cases with cases 22 and 16 wrong in the brief (its report saved at `agents/reviews/O197-report.md`); the orchestrator ruled both inside the step's part, with case 9 and two paths (`agents/briefs/O197-cases.md`), and resumed the same builder at round 0; it built the step, the refuter (adbffa1a7d144a8fd) found nine points, and the orchestrator ruled them in `agents/briefs/O197-round-1.md`, the one repair round, sent to the same builder. Next: its round report read, the refuter run over round 1, then /land O197. O197 is in flight at `landing: not-started`.
 - 2026-11-26 (app replaced after O196). `~/Applications/oculus.app` is the build of b03f42f3b (`npm run app:release` in the gate, `oculus-1.1.0-darwin-arm64.zip`, 307820109 bytes): the running app quit, the old copy moved to the Trash by Finder, the new one copied with `ditto`, `codesign --verify --deep --strict` ok, `diff -rq` against the build identical, the build holding `form-refused`, and the app opened. Next: the research hub's O195 lines wait for Axel's word on a hub commit. No step is in flight.
 - 2026-11-26 (O196 landed; app rebuild next). O196 landed on main from base c4dae5477, the whole range (wip commit ef9386128, the build and repair round 1) with the fixes at landing (Behaviour 1 to 3 and Proof 1 of the review over round 1; the refused text box's layout; the app setting's reset refused by `writeAppSetting`; open item 792 (a), a draft that does not read back withdraws its change), 17 paths, 1031 insertions and 81 deletions, booked and ticked in `plan.md` (498 of 542 step lines) with its landing report `agents/reviews/O196-landing.md`. Next: the app rebuilt from main and copied over `~/Applications/oculus.app`. No step is in flight. The research hub's O195 lines wait, uncommitted, for Axel's word on a hub commit.

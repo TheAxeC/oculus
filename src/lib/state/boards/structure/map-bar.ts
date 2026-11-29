@@ -13,9 +13,11 @@
 // Its picks are stored under `filters.stage` and `excluded.stage`, which `applyFilters` does not
 // read, so the stage rule is applied here. Every count is taken over what the other filters leave,
 // the Stage group's under every filter but its own, the other groups' over the projects the stage
-// rule keeps. The Stage group's listing (`stageGroup`) is also the Stage group of a collection's
-// Projects section in More (state/boards/collection/bar.ts), which applies no stage rule of its
-// own.
+// rule keeps. A group, the Stage group among them, is not drawn while none of its values is picked
+// and the Map's projects, before the Stage picks and every other filter, hold one value of it
+// between them and every one of them holds it (state/boards/board/filter-menu.ts `filterGroups`).
+// The Stage group's listing (`stageGroup`) is also the Stage group of a collection's Projects
+// section in More (state/boards/collection/bar.ts), which applies no stage rule of its own.
 
 import type { Snapshot } from '../../../data/model/index.ts';
 import { hasWord, recordWords, type WordsOf } from '../../../data/shapes/vocab-keys.ts';
@@ -28,6 +30,8 @@ import {
     facetListsOf,
     facets,
     filterGroups,
+    oneValueFacets,
+    oneValueHeld,
     shortWords,
     sliceGroups,
     type BoardItem,
@@ -129,20 +133,29 @@ function stageKeeps(
     return lists.included.length > 0 || stage === undefined || !terminal(item, config, wordsOf);
 }
 
+/** The stage of a project as a list of values: none for a project at no stage. */
+function stageOf(item: BoardItem): string[] {
+    return item.project.stage === undefined ? [] : [item.project.stage];
+}
+
 /**
  * The Stage group: every stage a project of `items` is at, in the order of `order` (the stages of
  * every hub's words), then the rest by name, an included or excluded stage (`lists`) that no
  * project is at listed at 0 after them; each counted over `counted`, drawn in its stage's hue, its
- * words cut at the first " (" with its whole words in its tip.
+ * words cut at the first " (" with its whole words in its tip. `items` are the projects the bar is
+ * drawn over before any filter: while every one of them is at one stage and no stage is included or
+ * excluded, the group is not drawn (state/boards/board/state.ts `oneValueHeld`), so the list is
+ * empty.
  */
 export function stageGroup(
     items: BoardItem[],
     counted: BoardItem[],
     order: readonly string[],
     lists: FacetLists
-): FilterGroup {
-    const at = new Set(items.flatMap((item) => item.project.stage ?? []));
+): FilterGroup[] {
+    const at = new Set(items.flatMap(stageOf));
     const picked = [...lists.included, ...lists.excluded];
+    if (picked.length === 0 && oneValueHeld(items, stageOf)) return [];
     const listed = [
         ...order.filter((stage) => at.has(stage)),
         ...[...at].filter((stage) => !order.includes(stage)).sort(),
@@ -165,7 +178,7 @@ export function stageGroup(
             tone: stageTone(stage)
         };
     });
-    return { id: STAGE_FACET, heading: t('map.stage'), tone: namedTone(''), items: choices };
+    return [{ id: STAGE_FACET, heading: t('map.stage'), tone: namedTone(''), items: choices }];
 }
 
 /** The Map's bar for its items and its state. */
@@ -182,8 +195,8 @@ export function mapBar(input: MapBarInput): MapBar {
     const others = applyFilters(items, filters, input.search, quick, excluded);
     return {
         groups: [
-            stageGroup(items, others, preset.stageOrder, stages),
-            ...filterGroups(counted, picks, preset, input.named, input.hubs)
+            ...stageGroup(items, others, preset.stageOrder, stages),
+            ...filterGroups(counted, picks, preset, input.named, input.hubs, oneValueFacets(items))
         ],
         slices: sliceGroups(items, preset),
         counted,
