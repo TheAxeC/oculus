@@ -1,10 +1,12 @@
 In flight (0 of 6 slots in use): none.
 
-Queued, in order: O197 (deposit and reproduced statuses; filter groups that keep every project), to be prepared by /spec. Owed: none.
+Queued, in order: none. Every step of the plan is landed, removed or folded into another. Owed: none.
 
 Owed looks: none.
 
 Landed, newest first:
+- `~/Applications/oculus.app` replaced by the build of O197 (23e182023), 2026-11-29, no release.
+- O197 (the deposit and reproduction statuses as words of the vocabulary; a filter group that keeps every project left out; the Map's groups judged over its start view), 2026-11-29, 1e87304fd and e43cda87b; hub ffed2d4ef; the oculus manifests of ordo 804eb7a, cathedra d2415c97, game-engine 78a8d8b, scotoma 51140af, officium e9c87b3, youtube-downloader 16cb001, theaxec.github.io 3a1a70e and oculus 23e182023.
 - `~/Applications/oculus.app` replaced by the build of O196 (b03f42f3b), 2026-11-26, no release.
 - O196 (a Save that lands leaves no unsaved change; a card's text field refused at its box), 2026-11-26, b03f42f3b.
 - `~/Applications/oculus.app` replaced by the build of O195 (08bceadcc), 2026-11-26, no release.

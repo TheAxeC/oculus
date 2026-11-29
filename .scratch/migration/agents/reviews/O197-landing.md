@@ -108,3 +108,9 @@ Open items 796 to 799 were ruled after the landing commit 1e87304fd: 796 (a), 79
 - dongho-ecg-clustering (Supervision board) keeps `deposited` and gets `reproduced.status: reproduced`; the seven other workspace folders' manifests get `none` for both fields. Both uncommitted in their repositories.
 
 Checks: prettier and eslint pass; vitest over the five related files `Test Files  5 passed (5)`; history.test.ts passes with a 60 s run timeout and exceeds its 5 s limit (6.9 s). Look: with every project the Map shows at `pending` it draws no Code group; with Stage 'published' included it draws Code with 'deposited' 3, 'legacy (will not be deposited)' 17 and 'no deposit (not applicable)' 10.
+
+## After the landing
+
+- Ruling 793 is removed (19dc0c2ff); ruling 800 judges each project's deposit and reproduction status from its own facts, never by board, folder or tier.
+- The research hub's 94 manifests are committed (ffed2d4ef), and the oculus manifests of ordo, cathedra, game-engine, scotoma, officium, youtube-downloader, theaxec.github.io and oculus are committed in their repositories.
+- `~/Applications/oculus.app` is the build of 23e182023, verified with `codesign --verify --deep --strict` and `diff -rq` against the build.
