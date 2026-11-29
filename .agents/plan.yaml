@@ -1,12 +1,12 @@
 # The project specifics the plan skills read (/plan, /spec, /refute, /land, /ordo-help, plan-orchestration).
-# The repository holds oculus alone, so the keys stand at the top and a plan is named by its entry. Every path is relative to the repository root.
-roadmap: .scratch/ROADMAP.md # the roadmap beside the ledger: where each item lands in oculus; oculus's own roadmap replaces it when written
-verification: .scratch/migration/orchestrator-state.md # the verify block of the running migration plan is the page that defines the green check until oculus has a building page
-rules: .scratch/migration/agents/spec.md # the standing spec is the change standard until it is moved to a durable path
-standards: [.scratch/migration/agents/spec.md]
-ledger_root: .scratch
-archive_root: .scratch/archive
-worktree_root: .agents/worktrees
+# The repository holds oculus alone, so the keys stand at the top and a plan is named by its entry. Every path is relative to this file's folder, .agents/, as the plan skills read it.
+roadmap: ../.scratch/ROADMAP.md # the roadmap beside the ledger: where each item lands in oculus; oculus's own roadmap replaces it when written
+verification: ../.scratch/migration/orchestrator-state.md # the verify block of the running migration plan is the page that defines the green check until oculus has a building page
+rules: ../.scratch/migration/agents/spec.md # the standing spec is the change standard until it is moved to a durable path
+standards: [../.scratch/migration/agents/spec.md]
+ledger_root: ../.scratch
+archive_root: ../.scratch/archive
+worktree_root: worktrees
 worker: claude:opus # Opus 5.5 builders, the model the state file's configuration block names
 reviewer: claude:opus
 libraries: check
