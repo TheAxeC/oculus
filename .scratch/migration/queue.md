@@ -1,6 +1,6 @@
-In flight (0 of 6 slots in use): none.
+In flight (1 of 6 slots in use): O201, building (builder a43e82c8fb3459439, from base 79e2ed836).
 
-In flight: none. Queued: O201 (a file opened in the editor subscribes to its own channel alone). Owed: none.
+In flight: O201 (a file opened in the editor subscribes to its own channel alone), building. Queued: none. Owed: none.
 
 Owed looks: none.
 
