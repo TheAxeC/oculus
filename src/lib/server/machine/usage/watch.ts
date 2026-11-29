@@ -4,12 +4,13 @@
 //
 // The debounce is lodash's, with a quiet (USAGE_DEBOUNCE) and a maximum wait (USAGE_MAX_WAIT) so a
 // source written more often than the quiet is still rebuilt. It is handed a function that starts
-// the rebuild and returns at once, since lodash does not wait on a promise. The fold of a rebuild
-// runs in a worker thread held here (machine/threads/held.ts), and the accounts are read and the
-// payload published on the server's thread when it has answered. At most one rebuild runs and one
-// waits, which every refresh in that time joins, so a fold slower than the maximum wait under
-// steady writes leaves one rebuild queued, built from what is on disk when it starts, not one per
-// maximum wait.
+// the rebuild and returns at once, since lodash does not wait on a promise. A rebuild runs in a
+// worker thread held here (machine/threads/held.ts): the thread folds the transcripts and then
+// reads every file behind the accounts' rows. When it has answered, the server's thread joins that
+// answer with the plan labels and the refresher's state, which live here and read no file, and
+// publishes the payload. At most one rebuild runs and one waits, which every refresh in that time
+// joins, so a fold slower than the maximum wait under steady writes leaves one rebuild queued,
+// built from what is on disk when it starts, not one per maximum wait.
 
 import { mkdirSync, watch } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
@@ -22,8 +23,13 @@ import type {
 import type { Hub } from '../../core/channels.ts';
 import { ownFolder } from '../lsp/servers.ts';
 import { HeldWorker } from '../threads/held.ts';
-import { claudeAccountFile, defaultUsageRoot, usageAccounts, type UsageTiers } from './accounts.ts';
-import type { FoldAsk, UsageFold } from './transcripts.ts';
+import {
+    claudeAccountFile,
+    defaultUsageRoot,
+    joinUsageAccounts,
+    type UsageTiers
+} from './accounts.ts';
+import type { FoldAnswer, FoldAsk } from './transcripts.ts';
 
 /** Milliseconds of quiet after the last change before one rebuild starts. */
 export const USAGE_DEBOUNCE = 500;
@@ -90,27 +96,29 @@ export function watchUsage(hub: Hub, options: UsageWatchOptions): UsageWatcher {
     let tiers = options.tiers;
     const handles: { close(): void }[] = [];
     let closed = false;
-    /** The moment of the rebuild that runs. */
-    let at = 0;
+    /**
+     * What the rebuild that runs asked of the thread; its accounts are a copy, so the answer's rows
+     * pair with them in order.
+     */
+    let asked: FoldAsk = { accounts: [], now: 0, usageRoot };
 
-    const folds = new HeldWorker<'fold', FoldAsk, UsageFold>({
+    const folds = new HeldWorker<'fold', FoldAsk, FoldAnswer>({
         file: join(ownFolder(), 'src/lib/server/machine/usage/fold-worker.ts'),
         request: () => {
-            at = now();
-            return { accounts: options.accounts, now: at };
+            asked = { accounts: [...options.accounts], now: now(), usageRoot };
+            return asked;
         },
         join: (waiting) => waiting,
-        answered: (daily) => {
+        answered: (answer) => {
             const payload: UsagePayload = {
-                accounts: usageAccounts(
-                    options.accounts,
+                accounts: joinUsageAccounts(
+                    answer.accounts,
+                    asked.accounts,
                     tiers,
-                    usageRoot,
-                    at,
                     options.refresherFor
                 ),
-                days: daily.rows,
-                builtAt: new Date(at).toISOString()
+                days: answer.fold.rows,
+                builtAt: new Date(asked.now).toISOString()
             };
             hub.publish('usage', payload);
         },

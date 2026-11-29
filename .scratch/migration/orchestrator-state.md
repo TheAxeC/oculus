@@ -24,18 +24,6 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
-- step: O198
-  executor: agent
-  worker: claude:opus
-  session_id: a28f57bcbc04af5de (claude-opus-5-5)
-  worktree: .agents/worktrees/migration-O198
-  base: 9da7bce2d
-  launched: 2026-11-29
-  report: .scratch/migration/agents/reviews/O198-report.md
-  builder_usage: "first run: 155206 tokens, 27 tool uses, 8m 40s"
-  brief_check: ".scratch/migration/agents/reviews/O198-brief-check.md, a9102dd4a2d36e242 (claude-opus-5-5), 155047 tokens, 34 tool uses, 6m 22s"
-  landing: not-started
-  round: 0
 - step: O199
   executor: agent
   worker: claude:opus
@@ -44,7 +32,8 @@ dispatch:           # steps in flight, up to six (Z632)
   base: bdfa17414
   launched: 2026-11-29
   report: .scratch/migration/agents/reviews/O199-report.md
-  builder_usage: "first run: 194145 tokens, 35 tool uses, 4m 33s"
+  reviewer_report: ".scratch/migration/agents/reviews/O199-refuter.md (a09b4645625dba25e, claude-opus-5-5, 201650 tokens, 54 tool uses, 10m 49s)"
+  builder_usage: "first run: 194145 tokens, 35 tool uses, 4m 33s; after the round-0 ruling: 332686 tokens, 151 tool uses, 20m 59s"
   brief_check: ".scratch/migration/agents/reviews/O199-brief-check.md, a51ce33c01ac4f598 (claude-opus-5-5), 208659 tokens, 54 tool uses, 7m 31s"
   landing: not-started
   round: 0
@@ -929,6 +918,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-11-29 (O198 landed; O199 landing next). O198 landed on main from base 9da7bce2d (wip commit 7a670c254) with the fix at landing in `fold-worker.ts` (no account rows once the watcher has closed), 5 paths, 154 insertions and 75 deletions, booked and ticked in `plan.md` (500 of 545 step lines) with its landing report `agents/reviews/O198-landing.md`. The gate at f7e6bebb0 passed test:quick (71.6 s); main's staged diff equals the gate's. Item 5 on a scratch server on 8797: 1.25 ms of main-thread time under `#heard` in 30 s with forced rebuilds, and 875 health answers in 90 s, max 128.0 ms. `.agents/plan.yaml`'s paths are relative to `.agents/` (f7e6bebb0). Next: /land O199 (fixes at landing from its refuter's Closed heading, the gate, each changed header measured in Chrome on a TEST page of a scratch server); then the editor's own load and highlighting time measured. Open items: none.
 - 2026-11-29 (O198 and O199 in flight). Both prepared by /spec with their brief checks closed (agents/reviews/O198-brief-check.md, O199-brief-check.md); preparation commits 9da7bce2d (O198) and bdfa17414 (O199); builders running in .agents/worktrees/migration-O198 and migration-O199, launch commits 23d1dab39 and 9da1341d0. The two steps write disjoint paths. Next: read each report and diff, /refute, one repair round at most, /land each with the look (O198: the step line's profile and health probe on a scratch server; O199: each changed header measured in Chrome on a TEST page of a scratch server). After O198 lands, measure the editor's own load and highlighting time.
 - 2026-11-29 (O197 finished; the queue is empty). The research hub's 94 manifests are committed (ffed2d4ef) with each project's deposit and reproduction status judged per project (ruling 800; ruling 793 removed in 19dc0c2ff), and the oculus manifests of ordo, cathedra, game-engine, scotoma, officium, youtube-downloader, theaxec.github.io and oculus are committed in their repositories. `~/Applications/oculus.app` is the build of 23e182023 (`npm run app:release` in the gate, `oculus-1.1.0-darwin-arm64.zip`, 307833071 bytes): the running app quit, the old copy moved to the Trash by Finder, the new one copied with `ditto`, `codesign --verify --deep --strict` ok, `diff -rq` against the build identical, the catalog holding 'legacy (will not be deposited)', and the app answering on 8790. `~/.oculus/views.json` holds no Reproduced pick, so it needed no rewrite. `queue.md` rewritten: nothing queued. Open items: none. No step is in flight.
 - 2026-11-29 (O197's fixes at landing on Axel's rulings). Open items 796 to 799 ruled and carried out on main: the guide's filter-rule bullet, the data map's key block from `HUB_LIST` (153 keys), the Map's groups judged over its start view (`shownBefore`), ruling 793 (4) quoting Axel's words by board; booked under O197 in `plan.md`. Uncommitted, waiting for Axel's word: the research hub's 93 manifests (ruling 793 and dongho-ecg-clustering) and the `.oculus/project.yml` of ordo, cathedra, game-engine, scotoma, officium, youtube-downloader and theaxec.github.io. Next: the app rebuilt from main and copied over `~/Applications/oculus.app`, with `~/.oculus/views.json`'s saved Reproduced pick `["0"]` rewritten to `["__none__"]` while the app is closed. Open items: none. No step is in flight.

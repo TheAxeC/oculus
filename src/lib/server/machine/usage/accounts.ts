@@ -1,5 +1,11 @@
 // Layer 2, server. Read the five safe Claude account fields, Claude status-line snapshots, and
 // Codex rollout rate windows.
+//
+// The reads run in the usage worker (fold-worker.ts): `readUsageAccounts` answers what the disk
+// holds of each account as plain data, and `joinUsageAccounts` adds, on the server's thread, the
+// plan label from the tiers in force and the refresher's state, which both live there. A Claude
+// account's status folder gains a file per session and keeps every one, so only the files written
+// within the longest window are read; an older file holds only windows that have reset.
 
 import {
     closeSync,
@@ -34,6 +40,21 @@ export type ClaudeStatusSnapshot = {
     observedAt: string;
 };
 
+/**
+ * What the usage worker reads of one account: its row without the plan label and the refresher,
+ * which the server's thread adds (`joinUsageAccounts`).
+ */
+export type AccountRead = Omit<UsageAccount, 'tierLabel' | 'refresher'>;
+
+/**
+ * The longest window `latestWindows` keeps, in minutes: `seven_day`, as long as the cache's
+ * `weekly_model`. A status file last written longer ago holds only windows that have reset.
+ */
+const LONGEST_WINDOW_MINUTES = 10080;
+
+/** How long a status file's session counts as live after its last write. */
+const LIVE_MS = 60 * 60 * 1000;
+
 /** The JSON a file holds, or null for a file that is missing or is not JSON. */
 function jsonFile(path: string): unknown {
     try {
@@ -41,12 +62,6 @@ function jsonFile(path: string): unknown {
     } catch {
         return null;
     }
-}
-
-/** The JSON object a file holds, or null for a file that is missing, not JSON or no object. */
-function jsonMap(path: string): Record<string, unknown> | null {
-    const value = jsonFile(path);
-    return isMap(value) ? value : null;
 }
 
 /** A text field: a string as it is, and the empty text for anything else. */
@@ -185,14 +200,14 @@ export function claudeCachedUsage(dir: string): ClaudeUsageCache {
         if (limit.kind === 'session') {
             windows.push({ name: 'five_hour', windowMinutes: 300, ...common });
         } else if (limit.kind === 'weekly_all') {
-            windows.push({ name: 'seven_day', windowMinutes: 10080, ...common });
+            windows.push({ name: 'seven_day', windowMinutes: LONGEST_WINDOW_MINUTES, ...common });
         } else if (limit.kind === 'weekly_scoped') {
             const model = limit.scope?.model?.display_name ?? '';
             if (model !== '') {
                 windows.push({
                     name: 'weekly_model',
                     model,
-                    windowMinutes: 10080,
+                    windowMinutes: LONGEST_WINDOW_MINUTES,
                     ...common
                 });
             }
@@ -249,7 +264,7 @@ function claudeWindows(data: Record<string, unknown>, observedAt: string): Usage
             name: 'seven_day',
             usedPercent: seven.used_percentage,
             resetsAt: seven.resets_at,
-            windowMinutes: 10080,
+            windowMinutes: LONGEST_WINDOW_MINUTES,
             observedAt
         });
     }
@@ -312,7 +327,12 @@ export function mergeClaudeWindows(cached: UsageWindow[], status: UsageWindow[])
     return [...merged, ...cached.filter((window) => window.name === 'weekly_model')];
 }
 
-function statusFiles(dir: string): { path: string; mtimeMs: number }[] {
+/**
+ * The status files of a folder last written within the longest window of `now`, newest first. A
+ * file whose time is ahead of `now` is inside it.
+ */
+function statusFiles(dir: string, now: number): { path: string; mtimeMs: number }[] {
+    const window = LONGEST_WINDOW_MINUTES * 60 * 1000;
     try {
         return readdirSync(dir)
             .filter((name) => name.endsWith('.json'))
@@ -324,14 +344,16 @@ function statusFiles(dir: string): { path: string; mtimeMs: number }[] {
                     return [];
                 }
             })
+            .filter((file) => now - file.mtimeMs <= window)
             .sort((left, right) => right.mtimeMs - left.mtimeMs);
     } catch {
         return [];
     }
 }
 
-function liveClaude(path: string, mtimeMs: number): UsageLiveSession | null {
-    const parsed = claudeStatusShape.safeParse(jsonFile(path));
+/** The live session a status file's JSON describes, or null for one that describes none. */
+function liveClaude(value: unknown, path: string, mtimeMs: number): UsageLiveSession | null {
+    const parsed = claudeStatusShape.safeParse(value);
     if (!parsed.success) return null;
     const data = parsed.data;
     if (data.session_name.startsWith(USAGE_PREFIX)) return null;
@@ -346,21 +368,22 @@ function liveClaude(path: string, mtimeMs: number): UsageLiveSession | null {
     };
 }
 
-function claudeUsage(
-    account: UsageAccountConfig,
-    tiers: UsageTiers,
-    usageRoot: string,
-    now: number,
-    refresherFor?: (account: UsageAccountConfig) => UsageRefresher
-): UsageAccount {
+/**
+ * What the disk holds of a Claude account: its account file, and its status files of the longest
+ * window, each parsed once for both its windows and, when written within the hour, its live
+ * session.
+ */
+function claudeRead(account: UsageAccountConfig, usageRoot: string, now: number): AccountRead {
     const identity = claudeAccount(account.dir);
     const cached = claudeCachedUsage(account.dir);
-    const files = statusFiles(join(usageRoot, basename(account.dir)));
+    const files = statusFiles(join(usageRoot, basename(account.dir)), now).map((file) => ({
+        ...file,
+        value: jsonFile(file.path)
+    }));
     const live = files
-        .filter((file) => now - file.mtimeMs <= 60 * 60 * 1000)
-        .map((file) => liveClaude(file.path, file.mtimeMs))
+        .filter((file) => now - file.mtimeMs <= LIVE_MS)
+        .map((file) => liveClaude(file.value, file.path, file.mtimeMs))
         .filter((row): row is UsageLiveSession => row !== null);
-    const refresher = refresherFor?.(account);
     return {
         tool: account.tool,
         label: account.label,
@@ -369,20 +392,18 @@ function claudeUsage(
         email: identity.email,
         organisation: identity.organisation,
         tier: identity.tier,
-        tierLabel: tierLabel(identity.tier, tiers),
         billing: identity.billing,
         fetchedAt: cached.fetchedAt,
         windows: mergeClaudeWindows(
             cached.windows,
             latestWindows(
                 files.map((file) => ({
-                    data: jsonMap(file.path),
+                    data: isMap(file.value) ? file.value : null,
                     observedAt: new Date(file.mtimeMs).toISOString()
                 }))
             )
         ),
-        live,
-        ...(refresher === undefined ? {} : { refresher })
+        live
     };
 }
 
@@ -518,10 +539,10 @@ function codexWindows(limits: z.output<typeof codexLimitsShape>): UsageWindow[] 
     return rows;
 }
 
-function codexUsage(account: UsageAccountConfig, tiers: UsageTiers): UsageAccount {
+/** What the disk holds of a Codex account: the rate limits of its newest rollouts. */
+function codexRead(account: UsageAccountConfig): AccountRead {
     const parsed = codexLimitsShape.safeParse(newestCodexLimits(account.dir));
     const limits = parsed.success ? parsed.data : codexLimitsShape.parse({});
-    const tier = limits.plan_type;
     return {
         tool: account.tool,
         label: account.label,
@@ -529,24 +550,55 @@ function codexUsage(account: UsageAccountConfig, tiers: UsageTiers): UsageAccoun
         dir: account.dir,
         email: '',
         organisation: '',
-        tier,
-        tierLabel: tierLabel(tier, tiers),
+        tier: limits.plan_type,
         billing: '',
         windows: codexWindows(limits),
         live: []
     };
 }
 
-export function usageAccounts(
+/**
+ * What the disk holds of each account at `now`, in the order of the accounts; this does every read
+ * of a usage rebuild's rows, so it runs in the usage worker. The answer is plain data, which the
+ * worker's port copies whole.
+ */
+export function readUsageAccounts(
     accounts: UsageAccountConfig[],
+    usageRoot: string,
+    now: number
+): AccountRead[] {
+    return accounts.map((account) =>
+        account.tool === 'claude' ? claudeRead(account, usageRoot, now) : codexRead(account)
+    );
+}
+
+/**
+ * The rows of the accounts read, joined on the server's thread with what lives there: the plan
+ * label from `tiers`, and for a Claude account the refresher's state from `refresherFor`. `asked`
+ * is the accounts the reads were asked for, in their order; nothing here reads a file.
+ */
+export function joinUsageAccounts(
+    reads: AccountRead[],
+    asked: UsageAccountConfig[],
     tiers: UsageTiers,
-    usageRoot: string = defaultUsageRoot(),
-    now: number = Date.now(),
     refresherFor?: (account: UsageAccountConfig) => UsageRefresher
 ): UsageAccount[] {
-    return accounts.map((account) =>
-        account.tool === 'claude'
-            ? claudeUsage(account, tiers, usageRoot, now, refresherFor)
-            : codexUsage(account, tiers)
-    );
+    return reads.map((read, index) => {
+        const refresher = read.tool === 'claude' ? refresherFor?.(asked[index]) : undefined;
+        return {
+            tool: read.tool,
+            label: read.label,
+            ...hubMark(read),
+            dir: read.dir,
+            email: read.email,
+            organisation: read.organisation,
+            tier: read.tier,
+            tierLabel: tierLabel(read.tier, tiers),
+            billing: read.billing,
+            ...(read.fetchedAt === undefined ? {} : { fetchedAt: read.fetchedAt }),
+            windows: read.windows,
+            live: read.live,
+            ...(refresher === undefined ? {} : { refresher })
+        };
+    });
 }

@@ -22,6 +22,7 @@ import {
     type UsageEvent,
     type UsageTotals
 } from '../../transcripts/usage.ts';
+import type { AccountRead } from './accounts.ts';
 
 export const USAGE_DAYS = 7;
 
@@ -42,16 +43,22 @@ type HeldFile = {
     rows: Map<string, UsageDay>;
 };
 
-/** One fold as its thread is asked for it (fold-worker.ts). */
-export type FoldAsk = { accounts: UsageAccountConfig[]; now: number };
+/**
+ * One usage rebuild as its thread is asked for it (fold-worker.ts): the accounts and the moment of
+ * the fold and of the accounts' reads, and the folder their status files are read from.
+ */
+export type FoldAsk = { accounts: UsageAccountConfig[]; now: number; usageRoot: string };
 
-export type UsageFold = {
+type UsageFold = {
     rows: UsageDay[];
     files: number;
     bytes: number;
     readFiles: number;
     readBytes: number;
 };
+
+/** What the thread answers a rebuild: the fold, and what the disk holds of each account asked. */
+export type FoldAnswer = { fold: UsageFold; accounts: AccountRead[] };
 
 function dayStart(now: number): number {
     const date = new Date(now);

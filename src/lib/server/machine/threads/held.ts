@@ -1,6 +1,7 @@
 // Layer 2, server. A worker thread a watcher holds for work that would keep the server's one thread
-// from its requests: the sessions scan (scan-worker.ts) and the usage fold (usage/fold-worker.ts).
-// The worker's end of the port is serve.ts.
+// from its requests: the sessions scan (scan-worker.ts), and the usage rebuild
+// (usage/fold-worker.ts), which folds the transcripts and reads the accounts' files. The worker's
+// end of the port is serve.ts.
 //
 // At most one request runs and one waits. A request asked while one runs waits for it, and every
 // later one joins the waiting one, whose kind is then the two joined by the owner's rule, so asks
