@@ -124,6 +124,7 @@ The projects a board's rule takes, as cards or as a list: Projects, Supervision,
 - A board draws one section per row of `categories` that holds a project, the first row holding it, in that order, then "other". Inside a section the pinned projects come first, then each follows the row's `sort`.
 - A click on a value in a filter group's list includes it; the minus button at the row's end, or Shift+Enter, excludes it, and Alt-click excludes a slice of the second line.
 - Within a group a project is kept when it carries an included value and hidden when it carries an excluded one, an exclude winning; the groups combine, and the Present view, the Map and a collection page filter the same way.
+- A filter group whose one value every project of the bar holds, before any filter, is not drawn while none of its values is included or excluded: Role on a board where you lead every project, Tier on a board of one tier. The Present view, the Map and a collection page's Projects section draw their groups by the same rule.
 - New project writes the project's manifest, `<folder>/<id>/project.yml`, with a README, the board's tier and you in the field of the board's role, in the folder `new_project_dir` gives for the tier. It is on the boards whose rule takes the project it writes.
 - A project card's title opens the project page beside the board as a preview tab, which the next project opened from the board replaces.
 - A project no board takes, a manifest without `lead:` and a `tier` that is no word of `tiers` are findings.

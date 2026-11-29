@@ -96,3 +96,15 @@ All on claude-opus-5-5. The builder's first report did not pass its bar: the rev
 - The app is rebuilt from main and copied over `~/Applications/oculus.app`.
 - While the app is closed, the saved Reproduced pick in `~/.oculus/views.json` is rewritten.
 - Open items 796 to 799 and the hub commit wait for Axel.
+
+## Fixes at landing on Axel's rulings
+
+Open items 796 to 799 were ruled after the landing commit 1e87304fd: 796 (a), 797 (a) at landing, 798 (b) at landing, 799 withdrawn. Carried out on main in the next commit:
+
+- `docs/HELP.md`: the filter-rule bullet of 796.
+- `docs/data-map.md`: the key block lists every key of `HUB_LIST` and says 153 keys (797), the two vocab key lines of 796 among them.
+- `src/lib/state/boards/structure/map-bar.ts`: `shownBefore`, the Map's groups other than Stage judged over the projects its start view shows (798).
+- `.oculus/project.yml`: oculus's own manifest, on the Software board, gets `none` for both fields by ruling 793 (4).
+- dongho-ecg-clustering (Supervision board) keeps `deposited` and gets `reproduced.status: reproduced`; the seven other workspace folders' manifests get `none` for both fields. Both uncommitted in their repositories.
+
+Checks: prettier and eslint pass; vitest over the five related files `Test Files  5 passed (5)`; history.test.ts passes with a 60 s run timeout and exceeds its 5 s limit (6.9 s). Look: with every project the Map shows at `pending` it draws no Code group; with Stage 'published' included it draws Code with 'deposited' 3, 'legacy (will not be deposited)' 17 and 'no deposit (not applicable)' 10.

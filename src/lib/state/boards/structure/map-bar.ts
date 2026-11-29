@@ -13,9 +13,11 @@
 // Its picks are stored under `filters.stage` and `excluded.stage`, which `applyFilters` does not
 // read, so the stage rule is applied here. Every count is taken over what the other filters leave,
 // the Stage group's under every filter but its own, the other groups' over the projects the stage
-// rule keeps. A group, the Stage group among them, is not drawn while none of its values is picked
-// and the Map's projects, before the Stage picks and every other filter, hold one value of it
-// between them and every one of them holds it (state/boards/board/filter-menu.ts `filterGroups`).
+// rule keeps. A group is not drawn while none of its values is picked and every project it is
+// judged over holds the one value of it they hold between them (state/boards/board/filter-menu.ts
+// `filterGroups`): the Stage group is judged over every project of the Map, so a terminal stage can
+// always be included, and every other group over the projects the Map shows before any filter but
+// the Stage includes (`shownBefore`), the terminal ones left out while no stage is included.
 // The Stage group's listing (`stageGroup`) is also the Stage group of a collection's Projects
 // section in More (state/boards/collection/bar.ts), which applies no stage rule of its own.
 
@@ -133,6 +135,22 @@ function stageKeeps(
     return lists.included.length > 0 || stage === undefined || !terminal(item, config, wordsOf);
 }
 
+/**
+ * The projects the Map shows before every filter but the Stage includes: every project while a
+ * stage is included, and otherwise those at a stage that does not carry `terminal` or at no stage.
+ */
+function shownBefore(
+    items: BoardItem[],
+    lists: FacetLists,
+    config: Record<string, unknown>,
+    wordsOf?: WordsOf
+): BoardItem[] {
+    if (lists.included.length > 0) return items;
+    return items.filter(
+        (item) => item.project.stage === undefined || !terminal(item, config, wordsOf)
+    );
+}
+
 /** The stage of a project as a list of values: none for a project at no stage. */
 function stageOf(item: BoardItem): string[] {
     return item.project.stage === undefined ? [] : [item.project.stage];
@@ -196,7 +214,14 @@ export function mapBar(input: MapBarInput): MapBar {
     return {
         groups: [
             ...stageGroup(items, others, preset.stageOrder, stages),
-            ...filterGroups(counted, picks, preset, input.named, input.hubs, oneValueFacets(items))
+            ...filterGroups(
+                counted,
+                picks,
+                preset,
+                input.named,
+                input.hubs,
+                oneValueFacets(shownBefore(items, stages, config, wordsOf))
+            )
         ],
         slices: sliceGroups(items, preset),
         counted,

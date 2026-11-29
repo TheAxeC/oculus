@@ -61,18 +61,27 @@ The Files view's menu of a folder writes these files, each from its template:
 
 ## The hub's settings
 
-`.oculus/config.yml` may set these 69 keys. Oculus skips any other key and reports it as a finding.
+`.oculus/config.yml` may set these 153 keys. Oculus skips any other key and reports it as a finding.
 
 ```yaml
 scan:                     # the folders projects are found in
 portfolio_deck:           # the folder of the hub's own deck
 collections:              # the data files, the registries and the feeds, each a key, a file and the fields of what it is
 chat_context:             # the collections whose files a chat's index holds for the hub
+feed_registries:          # the registry words of the collections whose files are feeds, each read by its feed view
+leads_run_word:           # the word a line of the leads feed's meta.log holds after its date for a run of the position scout
+update_tasks:             # the update tasks the update tray offers, in the tray's order
+project_docs:             # the documents a project card marks a project for, each a file of the project and its label
+code_dir:                 # the folder of a project that holds its code, relative to the project folder
+deck_dir:                 # the folder of a project that holds its deck, relative to the project folder
 new_project_dir:          # the folder a new project is made in, per tier
 linkedin_dir:             # the website's LinkedIn folder
+linkedin_idea_prefix:     # the start of a LinkedIn file name that marks an idea not yet posted
 career_file:              # the career file
 memories_dir:             # the pictures of the Memories view
 wallpaper_dir:            # the wallpaper images
+secrets_dir:              # the folder of the hub that holds its secrets, relative to the hub
+notes_dir:                # the folder of the hub that holds its notes, relative to the hub
 bookmarks:                # where your bookmarks are kept
 schedules:                # where the schedules are kept
 apps_dir:                 # where the machine's apps are kept
@@ -91,9 +100,10 @@ fund_stages:              # the stages stacked in the Focus Funding column, in o
 position_stages:          # the stages stacked in the Focus Job applications column, in order (whole)
 teaching_stages:          # the stages stacked in the Focus Teaching & supervision column, in order (whole)
 focus_lane_tones:         # the colour of each collection lane bar of Focus (by word)
-ticker_categories:        # the command center's deadline groups, with their words (by word)
 facet_tones:              # the colour of each filter group of a board's bar (by word)
 tiers:                    # the kinds of project a manifest's tier names (by word)
+deposit_statuses:         # the statuses of a project's code deposit, with their words and flags (by word)
+reproduced_statuses:      # the statuses of a project's reproduction, with their words and flags (by word)
 research_audit:           # the tiers the audit's research rules skip (by word)
 roles:                    # your roles on a project, highest first (whole)
 categories:               # the categories a project is filed under, each with its colour (by key)
@@ -104,19 +114,34 @@ data_access:              # the colour of a dataset's access chip (by word)
 venue_categories:         # the categories of venues, in order (whole)
 pillar_kinds:             # the kinds of pillar lines, in order (whole)
 venue_tiers:              # the tiers of venues, in order (whole)
+venue_ranks:              # the colour of a venue's rank tag, by a fragment of its quartile (by word)
+venue_costs:              # the colour of a venue's cost tag, by a fragment of its fee text (by word)
+venue_biennial:           # the texts that say a venue runs every other year (whole)
+venue_no_jif:             # the texts a venue's jif is written as when it has no impact factor (whole)
 radar_buckets:            # the buckets of Lit Watch, in order (whole)
+radar_relevance:          # the words a Lit Watch entry's relevance takes, closest first, with their colours (by word)
+ticker_categories:        # the command center's deadline groups, with their words (by word)
 manifest_fields:          # the fields the hub adds to the form of its own projects (by row)
 slurm.resource:           # the clusters Live HPC polls, in order
+slurm.cluster_folder:     # the folder on the cluster a Submit copies a project's code to and runs its job in
+slurm.unsent:             # the globs of the code folder's files a Submit does not copy to the cluster
+slurm.log_dirs:           # where the log of a finished job is looked for under its working folder, in order
+slurm.scratch_roots:      # each cluster's per-job scratch folder, by its key in slurm.resource
 clusters.key_type:        # the type of the key Account setup makes for a cluster
 clusters.key_file:        # the path of that key, with {type} and {resource} put in
 connections.failures:     # the rows that tell a failed ssh or git connection apart (by kind)
 sign_in:                  # the providers you sign in with: google, microsoft and git hosts (by key)
 recover.node_download:    # the folder of Node.js's releases Recover's cluster side downloads from
+recover.data_dir:         # the folder under the home folder that holds the datasets, here and on every cluster
+recover.partitions:       # the Slurm partition of Recover's jobs, by cluster
 lint.writing_skip:        # the files the writing rules skip
 lint.writing_glyphs:      # the files the writing rules let draw arrows as icons
 audit.required_files:     # the files the audit asks a project to hold
 audit.required_sections:  # the headings a project's file must hold while a manifest key has a value
 audit.stage_folders:      # the folders a project at a stage is kept under
+audit.markers:            # the open markers the audit looks for in a project's documents and in every collection entry
+audit.provisional_mark:   # the mark that tags a manifest result as not final
+audit.skip_folders:       # the folders of a project whose files never change what the audit finds
 website.folder:           # the website's folder, which Write the website writes its three files into
 website.cv:               # the command run in that folder after a write
 website.kinds:            # the sections of the website's publications, by stage and form
@@ -129,13 +154,14 @@ website.author_places.collaborator: # the same, as collaborator
 website.code_statuses.deposited:    # the word of a published code deposit's status
 website.code_statuses.review_copy:  # the word of the anonymous review copy's status
 website.doi_origin:       # the address a DOI resolves at
+website.schema_section:   # the section word of a collection schema's fields that feed the website
 website.file_header:      # the comment line each generated file opens with
 website.site_programs:    # the key of the website's own file whose map holds the research lines
 website.cv_sections:      # the CV's sections in order, each with its fields, period and record fields
 website.cv_lists:         # the lists of the career file the CV prints, each with its section
 website.cv_entry_fields:  # the fields of a collection entry the CV takes
 website.cv_fields.<role>: # the field each role of the CV reads, one key per role
-website.cv_words.months:     # the twelve month words of the CV's periods
+website.cv_words.months:  # the twelve month words of the CV's periods
 website.cv_words.open_end:   # the CV's word for a period with no end
 website.cv_words.award_time: # the time and zone after the day of a CV timestamp
 website.files.site:       # the website's own file, relative to its folder
@@ -148,6 +174,7 @@ literature.prefer:        # the order of the sources a merged paper takes its fi
 recover.sources:          # the reader rows Recover lists a dataset's files with, one per source kind (by key)
 venues.browser:           # the reader row of the hub's journal browser
 links:                    # the addresses page links are built from (by key)
+deposit.default_ignore:   # the patterns the deposit's generated .gitignore adds when the code folder holds no .depositignore
 deposit.zenodo.address:   # the address every call of the Deposit view is built from
 deposit.zenodo.timeout_s: # the seconds one upload of a project's zip is given
 deposit.zenodo.auth:      # the header, prefix and downloads row of the token every Zenodo call carries
