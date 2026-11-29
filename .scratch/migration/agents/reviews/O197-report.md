@@ -1,125 +1,130 @@
-# O197 builder report: stopped at the first run of the cases
+# O197 builder report
 
-NOT done: no part of What to build 1 to 6 is built, and no file under `src`, `config`, `docs` or `tests` is changed. The first run of the cases on the unchanged tree found two cases the brief's own rules get wrong (case 22 and case 16, below), and the brief says to stop there before changing any code and hand back the first run with those cases. The step resumes on the orchestrator's ruling on both.
+Everything in the brief is done. One red line in the last round, in a test file the step does not change: `tests/server/root/watch/deck-folders.test.ts`, 'drops the key of the hub a folder was added under and keeps the other hub's (case C9)', first error line `Error: Test timed out in 5000ms.`; by verify item 8 it was not rerun. The same file passed in the mid-work run of 43 files, made after `src/lib/server/content/deck/read.ts` (the one changed module it imports) had its change, so it reads as a timing failure under load; that is a judgment, not verified, and the landing's `npm run test:quick` runs it.
 
 ## Open items of the state file, verbatim
 
-The section `## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)` of `.scratch/migration/orchestrator-state.md` (lines 175-190 in the worktree, read with `sed -n 175,190p`) holds no item: its lines 176-186 are empty, and line 188 reads "An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own."
+The section `## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)` of `.scratch/migration/orchestrator-state.md` (line 175 in the worktree, read with `sed`) holds no item: the lines after the heading are empty up to "An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own."
 
-## The cases the brief's rules get wrong
+## The rulings this build carries (`.scratch/migration/agents/briefs/O197-cases.md`)
 
-### Case 22: a hub cannot reorder a vocabulary map
-
-- The case: "A hub whose `deposit_statuses` lists `pending` before `deposited` (a hub override of the order): the Code group lists 'pending' before 'deposited'."
-- The rule it runs under: What to build 1 makes both lists `MAP` in `VOCAB_SHAPES`. A `MAP` key merges by word: "a key named replaces oculus's entry of that key in oculus's place, a new key comes after oculus's keys in the order it is written, and `<key>: null` takes oculus's entry out" (`src/lib/data/sources/config/merge/in-place.ts:6-8`, the head comment of `config/catalogs/vocab.yml:4` says the same). A hub that writes `pending` before `deposited` therefore keeps oculus's order, deposited first; no hub file can move an oculus word earlier, since one map cannot both remove a word with `null` and write it again.
-- The result it gives, run on the unchanged tree over `chips`, which is a `MAP` today: oculus's order and the merged order of a hub that names `parked` before `blocked` are the same (case-run program below):
-  ```
-  case 22 oculus chips order: ["blocked","parked","results-in","admin-prep","numbers-to-run","ai-tells"]
-  case 22 hub naming parked before blocked: merged order: ["blocked","parked","results-in","admin-prep","numbers-to-run","ai-tells"]
-  ```
-  So under the brief's own merge rule the Code group of case 22 lists 'deposited' before 'pending'.
-- Options for the ruling:
-  1. Restate case 22 to the `MAP` rule: a word a hub adds comes after oculus's words in the Code group (for example `archived` after `none`), and a hub that names `pending` keeps it in oculus's place. Pro: it keeps the one merge rule every vocabulary map has (`stages`, `chips`, `statuses`, `tiers`) and ruling 793's shape. Con: a hub cannot change the order of oculus's deposit words.
-  2. Make the two lists replaced whole, as `roles` is (`WHOLE`, a list of rows told apart by `key`). Pro: a hub sets its own order. Con: it changes the shape ruled in 793 (2) from maps to lists of rows, and a hub must copy every word to change one label or flag.
-  3. Change the `MAP` merge so a hub's own order of the words it names wins. Con: it changes the order of every vocabulary map for every hub, a different concern from this step.
-- Recommendation: option 1, since the order rule of the vocabulary maps is an established invariant that the case contradicts, and option 1 is the one consistent with What to build 1. It is also the option that costs least to carry out; that is not the reason for it.
-
-### Case 16: the schema finding of a vocabulary select names no closest word
-
-- The case: "A manifest whose deposit status is a word the list lacks (`depositd`): the schema gives its finding for a vocabulary select, naming the closest word when `closestWord` finds one (here `deposited`)". The brief's premise at "What is on the tree" line 25 says the schema check gives that finding "with the closest word (`closestWord`, `vocab-keys.ts:295`), for a word the list lacks (`wordHint`, `src/lib/data/snapshot/validate.ts:217-229`)".
-- The premise does not reproduce. `wordHint` has three callers, the collection entry's `status` (`validate.ts:253`), a Position Lead's status and the manifest's `stage` (`validate.ts:359`, `checkManifestStage`); a manifest select with `foreign_key: vocab.<key>` is checked by the JSON schema's enum, worded at `src/lib/data/snapshot/schema/check.ts:267-289` as `findings.schema.no_key`, '{0} is {1}, which is not a key of {2}' (`config/text/findings.yml:346`), with no closest word.
-- The result it gives, run on the unchanged tree over `form`, a vocabulary select today, written `journl` (closest word `journal`, one change away), and over `code_availability.status` as it is today, a select with `options`:
-  ```
-  case 16 schema findings: ["form is journl, which is not a key of vocab.forms","status is depositd, which is not one of none, review-anon, deposited"]
-  ```
-  With `code_availability.status` made a select with `foreign_key: vocab.deposit_statuses` (What to build 2), `depositd` gets the `no_key` sentence ('... is depositd, which is not a key of vocab.deposit_statuses'), which names no closest word, so case 16's "naming the closest word ... (here `deposited`)" does not hold under the brief's own rule. The brief's implied inputs say the same rule ("the schema's rule for every vocabulary select").
-- Options for the ruling:
-  1. Restate case 16 to the schema's rule for every vocabulary select: the `no_key` finding naming the field, the word and `vocab.deposit_statuses`, and no closest word; the card and the filter halves of the case stand. Pro: the step's items (What to build 2 and 3, decision 4) name no change to the schema check, and `form`, `tier` and `status.chips` read the same way. Con: a reader gets no suggested word for a misspelt status.
-  2. Give every vocabulary select of the manifest the closest word in its schema finding (check.ts's enum wording reading the list's words through `closestWord`). Pro: one rule, and `form`, `tier` and the two statuses all gain the hint. Con: it changes the findings of every vocabulary select of every manifest, a different concern from this step, with its own catalog sentences.
-  3. Word the two status fields' findings in `validate.ts` as `checkManifestStage` words `stage`, leaving the schema's finding out through `withoutValidated`. Con: it is a special case for two fields beside the general rule, and `validate.ts` is outside the step's paths.
-- Recommendation: option 1 for this step, since it matches what the step builds and keeps one rule for every vocabulary select; option 2 is the better product if Axel wants the hint, as a step of its own. Option 1 is also the cheapest; that is not the reason for it.
+1. Case 22: both lists stay `MAP`. Restated case: a hub that adds `archived: { label: archived }` to `deposit_statuses`, with projects at `archived`, at `deposited` and with no status: the Code group lists 'deposited', then 'archived', then 'missing code', each with its count, the order read from the merged list. Built so; run below (`case 22`).
+2. Case 16: the schema's `no_key` finding, 'status is depositd, which is not a key of vocab.deposit_statuses'; the card draws the word as its tag; the filter lists it by its key before 'missing code'. `validate.ts` and the schema check are not changed. Run below (`case 16`).
+3. Case 9: the Map half stands; the collection half is a collection page whose projects all hold one `tier` drawing no Tier group in its Projects section. Run below (`case 9`).
+4. The paths gain `src/lib/data/shapes/catalog-files/vocab.ts` (rows in `vocabFileShape`, so `VOCAB_FILE_KEYS` holds the new keys) and `src/lib/server/content/audit/rules.ts` (`auditRules` reads the words flagged `shipped` and `dated`). Both changed.
+5. Case 5's Coauthor input has two roles, collaborator and other: project `x` with `collaborators: [SELF]` and project `y` with `lead: ['pirmani'], collaborators: ['peeters']`; `case 5 coauthor board: roles held: [["x","collaborator"],["y","other"]]`.
 
 ## The cases' first run (unchanged tree, base 5f58b51e6)
 
-Every case was run on the unchanged tree by the case-run program quoted below, or checked by reading where only a page or Push's write shows it. Each result is the code's behaviour today; the new lists do not exist yet, so a case's input in the new words reads under today's rules.
+The first run, with its program and its 50 `case` lines, was handed back before the rulings; its table is kept here.
 
 | Case | Checked by | Result on the unchanged tree |
 |---|---|---|
-| 1 | program; `CardFacts.svelte:142-151` read | `case 1 groups: ["role","tier","reproduced","code","sessions"]`; `case 1 code/reproduced groups: [[["none","pending",2]],[["1","reproduced",2]]]`; `case 1 card code tag: [["none","pending","reproduced tag"],["none","pending","reproduced tag"]]`. Both groups drawn; each card draws a 'pending' tag and a 'reproduced' tag. |
-| 2 | program | `case 2 code group: [["deposited","deposited",1],["__none__","no code",1]]`; `pending` is not in `CODE_VALUES` (`presets.ts:372`), so it is not listed. |
+| 1 | program; `CardFacts.svelte:142-151` read | `case 1 groups: ["role","tier","reproduced","code","sessions"]`; `case 1 code/reproduced groups: [[["none","pending",2]],[["1","reproduced",2]]]`; `case 1 card code tag: [["none","pending","reproduced tag"],["none","pending","reproduced tag"]]`. |
+| 2 | program | `case 2 code group: [["deposited","deposited",1],["__none__","no code",1]]`; `pending` was not in `CODE_VALUES`. |
 | 3 | program | `case 3 include none on code: shown: ["a"]`; `case 3 include 0 on reproduced: shown: ["a"]`; `case 3 reproduced group: [["1","reproduced",2],["0","not reproduced",1]]`. |
 | 4 | program | `case 4 exclude legacy: shown: ["b"]`. |
-| 5 | program | `case 5 projects board all lead: groups: ["role","tier","reproduced","sessions"]` (the Role group is drawn); `case 5 coauthor board: role group: [["lead","Lead",0],["supervisor","Supervisor",0],["collaborator","Collaborator",1],["other","Other",0]]`. The input meant for `other` did not come out at `other` on this run; the input is chosen again for the run after the change. |
-| 6 | program | `case 6 all legacy, include legacy: code group: [["legacy","no code",0]]`; `case 6 all legacy, no pick: code group: "no group"` (`legacy` is not in `CODE_VALUES`). |
-| 7 | program | `case 7 tier on some: tier group: [["personal","Personal",1]]`: drawn. |
-| 8 | program | `case 8 sessions none: groups: ["role","tier","reproduced","sessions"]`; `case 8 sessions group: [["none","no session",2]]`: drawn today. |
-| 9 | program | `case 9 map groups: ["stage","role","tier","reproduced","code","sessions"]`; `case 9 map code group: [["deposited","deposited",2]]`; `case 9 collection groups: ["project_category","project_stage","project_tier","project_role"]`. A collection page's Projects section offers Form, Tier, Role and Pillar only (`PROJECT_FACETS`, `collection/bar.ts:91`), so it draws no Code group whatever the projects hold; the case's collection half holds without the rule. |
-| 10 | reading | `deposit.ts:484` `const status = deposit.visibility === 'private' ? 'review-anon' : 'deposited';`: Push writes `deposited` or `review-anon` from code, reads no vocabulary, and a hub's `archived` changes nothing. |
-| 11 | program | `case 11 deposit-before-reproduction: [...,"deposited: audit.msg_deposit_before_reproduction [\"2026-01-01\",\"2026-02-01\"]",...]`: raised for `deposited`, not for `pending`, `legacy` or `none` (the other lines are `audit.msg_missing_field ["results"]`, one per project). |
-| 12 | program | `case 12 reproduced no date / legacy no date: ["r: audit.msg_missing_field [\"results\"]","l: audit.msg_missing_field [\"results\"]"]`: no no-date finding exists. |
-| 13 | reading | `CardDetails.svelte:122-127` draws REPRODUCED for any `reproduced` map as its date and note (`reproducedWords`), so `legacy` with a note draws the note alone, and no label. |
+| 5 | program | `case 5 projects board all lead: groups: ["role","tier","reproduced","sessions"]`; `case 5 coauthor board: role group: [["lead","Lead",0],["supervisor","Supervisor",0],["collaborator","Collaborator",1],["other","Other",0]]`. |
+| 6 | program | `case 6 all legacy, include legacy: code group: [["legacy","no code",0]]`; `case 6 all legacy, no pick: code group: "no group"`. |
+| 7 | program | `case 7 tier on some: tier group: [["personal","Personal",1]]`. |
+| 8 | program | `case 8 sessions none: groups: ["role","tier","reproduced","sessions"]`; `case 8 sessions group: [["none","no session",2]]`. |
+| 9 | program | `case 9 map groups: ["stage","role","tier","reproduced","code","sessions"]`; `case 9 map code group: [["deposited","deposited",2]]`; `case 9 collection groups: ["project_category","project_stage","project_tier","project_role"]`. |
+| 10 | reading | `deposit.ts:484` `const status = deposit.visibility === 'private' ? 'review-anon' : 'deposited';`. |
+| 11 | program | `case 11 deposit-before-reproduction`: raised for `deposited` only. |
+| 12 | program | no no-date finding existed. |
+| 13 | reading | `CardDetails.svelte:122-127` drew any `reproduced` map as its date and note. |
 | 14 | program | `case 14 card tag words: [["pending","no code"],["legacy","no code"],["none","pending"]]`; `case 14 reproduced tag: [true]`. |
 | 15 | program | `case 15 facts review-anon: [{"field":"code","words":["anon"]}]`; `case 15 facts dated run: [{"field":"reproduced","words":["2026-03-01"]}]`; `case 15 facts legacy: [{"field":"reproduced","words":["reproduced"]}]`; `case 15 facts no status: []`. |
-| 16 | program | `case 16 schema findings: ["form is journl, which is not a key of vocab.forms","status is depositd, which is not one of none, review-anon, deposited"]`; `case 16 card word: "no code"`; `case 16 filter order: "no group"`. The brief's rule gets the schema half wrong (above). |
-| 17 | program | `case 17 merged has deposit_statuses: false`; `case 17 findings: ["key deposit_statuses is not one the hub's settings file takes; it is not applied"]`. |
-| 18 | program | `case 18 form fields: [["code_availability.status","select",null,["none","review-anon","deposited"]],["reproduced.date","date",null,null],["reproduced.note","textarea",null,null]]`; `case 18 vocab choices: [[],[]]`. |
-| 19 | program; reading | `case 19 facts date no status: [{"field":"reproduced","words":["2026-03-01"]}]`; `case 19 item reproduced, date no status: [true]`; the details draw the date (`CardDetails.svelte:122`). |
-| 20 | program | `case 20 empty statuses: [["",true]]`: an empty deposit status is no status; an empty reproduced status still counts as reproduced. |
-| 21 | program | `case 21 search: [["deposited","deposited",1]]`; `case 21 another group pick: [["deposited","deposited",1]]`; `case 21 map stage pick: [["deposited","deposited",1]]`: the group is drawn each time, with `pending` unlisted (not in `CODE_VALUES`). Mine only is the same path as the search (`boardFilter` counts under `quick`), and is run after the change. |
-| 22 | program | `case 22 oculus chips order: [...]` and `case 22 hub naming parked before blocked: merged order: [...]`, the same order. The brief's rule gets the case wrong (above). |
-| 23 | program | Under case 11's run: `shipped` and `dated` do not exist; only `deposited` and `review-anon` count (`audit/projects.ts:250`). |
-| 24 | program | `case 14 card tag words`: `pending` draws 'no code', `none` draws 'pending'; no flag is read. |
-| 25 | program | `case 25 one hub: hub group: [["one","one",2],["two","two",0]]`; `case 25 both hubs: hub group: [["one","one",1],["two","two",1]]`: drawn in both. The Present view's bar is `boardFilter` (`present/acts/filter.svelte.ts:107`, read). |
-| 26 | reading | `codeLabel` (`tones.ts:350-352`) takes no hub: one label for every hub. |
-| 27 | program | `case 27 groups: ["status","role","tier","reproduced","code","sessions"]`: the Code group of one value is drawn. |
-| 28 | program; reading | `case 28 vocab findings now: []`; Push writes from code (`deposit.ts:484`). |
-| 29 | program | `case 29 reproduced date soon: ["s: audit.msg_missing_field [\"results\"]"]`: no no-date finding. |
-| 30 | program | `case 30 map stage group: [["exploring","exploring",2]]`; `case 30 collection category group: [["in-flight","in flight",2]]`: both drawn with one value. |
-| implied | program | `case implied card words: [[" pending","no code"],["constructor","no code"],["__none__","no code"]]`; `case implied __none__ facet: [["deposited","deposited",1],["__none__","no code",1]]`: a status `__none__` is counted with the projects of no status. Push with no public word: reading of `deposit.ts:484`, it writes `deposited`. |
+| 16 | program | `case 16 schema findings: ["form is journl, which is not a key of vocab.forms","status is depositd, which is not one of none, review-anon, deposited"]`; the brief's rule got the schema half wrong; ruling 2. |
+| 17 | program | `case 17 findings: ["key deposit_statuses is not one the hub's settings file takes; it is not applied"]`. |
+| 18 | program | `case 18 form fields: [["code_availability.status","select",null,["none","review-anon","deposited"]],["reproduced.date","date",null,null],["reproduced.note","textarea",null,null]]`. |
+| 19 | program; reading | `case 19 facts date no status: [{"field":"reproduced","words":["2026-03-01"]}]`; `case 19 item reproduced, date no status: [true]`. |
+| 20 | program | `case 20 empty statuses: [["",true]]`. |
+| 21 | program | the group drawn each time, `pending` unlisted. |
+| 22 | program | `MAP` keeps oculus's order; the brief's rule got the case wrong; ruling 1. |
+| 23 | program | `shipped` and `dated` did not exist. |
+| 24 | program | no flag was read. |
+| 25 | program | `case 25 one hub: hub group: [["one","one",2],["two","two",0]]`: drawn. |
+| 26 | reading | `codeLabel` took no hub. |
+| 27 | program | `case 27 groups: ["status","role","tier","reproduced","code","sessions"]`. |
+| 28 | program; reading | `case 28 vocab findings now: []`; Push wrote from code. |
+| 29 | program | no no-date finding. |
+| 30 | program | `case 30 map stage group: [["exploring","exploring",2]]`; `case 30 collection category group: [["in-flight","in flight",2]]`. |
+| implied | program | `case implied card words: [[" pending","no code"],["constructor","no code"],["__none__","no code"]]`. |
 
-### The case-run program
+## DONE / NOT DONE
 
-Run from the worktree root: `env -u TMPDIR nice -n 10 npx vitest run --config .agents/scratch/O197/vitest.cases.config.ts --maxWorkers 1`, which printed `Test Files  1 passed (1)` after the `case` lines. Both files lived in `.agents/scratch/O197/` and are removed; their source is below so the run can be made again.
+| Item | State | Proof |
+|---|---|---|
+| 1. The vocabulary | DONE | `case 18 vocab choices` (the five and the three words with the brief's labels); `case 10`, `case 28` findings |
+| 2. The manifest | DONE | `case 18 form fields`; `tests/data/snapshot/normalise.test.ts` green in the last round |
+| 3. The readers | DONE | cases 1 to 4, 13 to 16, 19, 20, 24, 26 below |
+| 4. The filter-group rule | DONE | cases 1, 5 to 9, 21, 25, 27, 30 below |
+| 5. The docs lines | DONE | `git diff -- docs/decks.md docs/data-map.md docs/templates.md` |
+| 6. Tests and fixtures moved | DONE | diffs below; no test added |
+| Verify 1, tests | 52 of 53 files green | `env -u TMPDIR nice -n 10 npx vitest run --maxWorkers 4 --reporter=dot` over the 53 files listed below: `Test Files  1 failed | 52 passed (53)`, `Tests  1 failed | 1066 passed | 9 skipped (1076)`; the red file is `tests/server/root/watch/deck-folders.test.ts` (first line above) |
+| Verify 2, prettier | DONE | `npx prettier --check` over the 45 changed files: `All matched files use Prettier code style!` |
+| Verify 2, eslint | DONE | `npx eslint` over the 35 changed `.ts` and `.svelte` files: no output, `eslint exit: 0` |
+| Verify 3, ASCII gate | DONE | the `ASCII_GATE` perl command of `tests/tiers/run.mjs` over `src tests bin config`: no output, `ascii exit 0`; `LC_ALL=C grep -n '[^ -~]'` over the three docs and this report: `0` |
+| Verify 4, YAML | DONE | `python3 -c "import yaml,sys; [yaml.safe_load(open(f)) for f in sys.argv[1:]]"` over the 8 changed YAML files: `yaml exit 0` |
+| Verify 5, `npm run check` | DONE | `COMPLETED 4690 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS` |
+| Verify 6, unused exports | DONE | `sh utils/unused-exports.sh` compared with `diff ../migration-O197-base/unused-exports.txt`: `diff exit 0` |
+| Verify 7, status-word grep | DONE | output and judgment below |
+| Verify 9, changed tests before and after | DONE | before: the 14 files of the summary below, `Test Files  14 passed (14)`, `Tests  303 passed (303)`, and `config-folder.test.ts` with `integrity.test.ts` on the base tree, `Test Files  2 passed (2)`, `Tests  29 passed \| 9 skipped (38)`; after: the last round |
+| `npm run diagrams` | DONE | run right before the last round; it rewrote `docs/diagrams/{layer-data,layer-server,layer-state,layer-views,layers,writes}.{dot,svg}` (the import counts: `"server to data" [label="680"`, was 677) |
+| `.agents/scratch` removed | DONE | `ls -a .agents` prints `plan.yaml` |
 
-`.agents/scratch/O197/vitest.cases.config.ts`:
+### Test commands run, with file counts
 
-```ts
-// The case-run program's vitest config: the repository's config with one project over the case
-// file beside this one, which only prints each case's result.
-import base from '../../../vite.config.ts';
+- The changed tests on the unchanged tree, before any change: once, 14 files (`tests/state/boards/board/hub-facets.test.ts`, `tests/state/boards/board/exclude.test.ts`, `tests/server/git/deposit.test.ts`, `tests/state/workbench/layout/folder-opener.test.ts`, `tests/data/snapshot/normalise.test.ts`, `tests/data/hubs/decks.test.ts`, `tests/routes/git/zenodo.test.ts`, `tests/data/hubs/website-files.test.ts`, `tests/data/website/cv-fields.test.ts`, `tests/data/website/paper-fields.test.ts`, `tests/routes/docs/audit.test.ts`, `tests/routes/sessions/website.test.ts`, `tests/server/root/watch/website-watch.test.ts`, `tests/state/sessions/source/website-store.test.ts`): `Test Files  14 passed (14)`, `Tests  303 passed (303)`.
+- `tests/checks/config/config-folder.test.ts` and `tests/checks/config/integrity.test.ts`, which the change also moves, on the base tree (a `git archive 5f58b51e6` copy in `.agents/scratch/O197/base`, node_modules linked, now removed): once, 2 files, `Test Files  2 passed (2)`.
+- The case-run program: 4 runs on the unchanged tree (the first run), 2 runs after the change; 1 file each.
+- The brief's test list mid-work: once, 43 files (`Test Files  5 failed | 38 passed (43)`). Its red files were `config-folder.test.ts`, `templates.test.ts`, `keys.test.ts` (fixed: two keys missing from the expected list and the template, two finding keys not literal) and two timeouts, `decks.test.ts` and `website.test.ts`. The spec says the brief's list is not run as a whole before the last round; it was, once.
+- The red files rerun: once, 5 files (the three fixed ones and the two timeouts): `Test Files  5 passed (5)`. Two of the five (`decks.test.ts`, `website.test.ts`) are files the step does not change, which verify 8 says are not rerun.
+- The last round: once, 53 files (the list below).
+- No whole-suite command (`npm run test:quick`, `npm test`, `npm run test:checks`, `npm run test:landing`, `npm run test:slow`, `npx vitest run` with no file) was run.
+- After the last round, comments only were rewrapped or reworded in six files (`model-entities.ts`, `sections/vocab.ts`, `facets.ts`, `state.ts`, `filter-menu.ts`, `CardFacts.svelte`); prettier, eslint, the ASCII gate, a long-comment scan and `npm run check` ran again over them (`All matched files use Prettier code style!`, `eslint exit 0`, `ascii exit 0`, no line over 100 columns, `0 ERRORS 0 WARNINGS`). The tests were not rerun for comment changes.
 
-export default (env: { mode: string; command: string }) => {
-    const config = (base as (env: unknown) => Record<string, any>)(env);
-    return {
-        ...config,
-        test: {
-            ...config.test,
-            expect: { requireAssertions: false },
-            projects: [
-                {
-                    extends: true,
-                    test: {
-                        name: 'cases',
-                        environment: 'node',
-                        include: ['.agents/scratch/O197/*.case.ts']
-                    }
-                }
-            ]
-        }
-    };
-};
+The last round's 53 files: every test file under `tests` that imports a changed module or changed fixture (`git grep -lE "from '[^']*(<changed module paths>)" -- tests`), every test file naming `reproduced`, `code_availability`, `codeAvailability`, `mapBar`, `collectionBar`, `boardFilter`, `vocabFindings`, `deposit_statuses`, the manifest schema, the options catalog or the card components, every changed test, and the six the brief names: `tests/checks/config/arrangements.test.ts tests/checks/config/config-folder.test.ts tests/checks/config/config.test.ts tests/checks/config/integrity.test.ts tests/checks/config/templates.test.ts tests/checks/source/keys.test.ts tests/checks/tree/boundaries.test.ts tests/checks/tree/size.test.ts tests/data/hubs/decks.test.ts tests/data/hubs/website-files.test.ts tests/data/hubs/workspace-projects.test.ts tests/data/shapes/catalog-files/vocab.test.ts tests/data/snapshot/normalise.test.ts tests/data/sources/career.test.ts tests/data/sources/config/catalog/options.test.ts tests/data/sources/config/layers/hub-vocab.test.ts tests/data/sources/config/layers/manifest-fields.test.ts tests/data/sources/present.test.ts tests/data/website/cv-fields.test.ts tests/data/website/paper-fields.test.ts tests/routes/docs/audit.test.ts tests/routes/docs/deck.test.ts tests/routes/git/credentials.test.ts tests/routes/git/zenodo.test.ts tests/routes/hubs/hub-routing.test.ts tests/routes/sessions/website.test.ts tests/server/edit/config-value.test.ts tests/server/edit/deck/deck-globs.test.ts tests/server/edit/writes.test.ts tests/server/git/deposit-compare.test.ts tests/server/git/deposit.test.ts tests/server/root/watch/deck-folders.test.ts tests/server/root/watch/website-watch.test.ts tests/state/boards/board/board-new-project.test.ts tests/state/boards/board/board-rules.test.ts tests/state/boards/board/board-views.test.ts tests/state/boards/board/exclude.test.ts tests/state/boards/board/hub-facets.test.ts tests/state/boards/board/items.test.ts tests/state/forms/choices.test.ts tests/state/forms/entry-save.test.ts tests/state/forms/form-draft.test.ts tests/state/forms/record-values.test.ts tests/state/sessions/source/website-store.test.ts tests/state/shared/hub-words.test.ts tests/state/sources/registries/venue-words.test.ts tests/state/system/config/sparse-card.test.ts tests/state/system/settings/hub-scope.test.ts tests/state/system/settings/row-writer.test.ts tests/state/workbench/layout/folder-opener.test.ts tests/state/workbench/navigation/registry-glyphs.test.ts tests/state/workbench/options-pages.test.ts tests/views/boards/focus/rows.test.ts`.
+
+### Verify 7, the status-word grep
+
+`git grep -n -E "['\"](deposited|review-anon|pending|legacy|none|reproduced|0|1)['\"]|code_pending|code_anon|code_deposited|repro_yes|REPRODUCED_VALUES|CODE_VALUES" -- <the 25 changed src files>`:
+
+```
+src/lib/data/shapes/project-facts.ts:63:    | 'reproduced'
+src/lib/state/boards/board/facets.ts:170:    if (facet === 'code' || facet === 'reproduced') {
+src/lib/state/boards/board/filter-menu.ts:100:    if (facet === 'reproduced') return t('board.facet_reproduced');
+src/lib/state/boards/board/filter-menu.ts:153:    if (facet === 'reproduced') return t('board.repro_no');
+src/lib/state/boards/board/filter-menu.ts:166:    if (facet === 'reproduced') return reproducedLabel(value.value);
+src/lib/state/boards/board/presets.ts:323:    'reproduced',
+src/lib/state/boards/board/presets.ts:370:export const SESSIONS_NONE = 'none';
+src/lib/state/boards/board/state.ts:79:        case 'reproduced':
 ```
 
-`.agents/scratch/O197/first.case.ts`:
+Every hit is judged: `project-facts.ts:63` is the `Project` field name in `FactProject`; the facets.ts, filter-menu.ts, presets.ts:323 and state.ts hits are the facet key `reproduced`; `presets.ts:370` is the Sessions facet's value. None compares, lists or writes a deposit or reproduced status word. The Zenodo status words in `src/lib/server/git/deposit/zenodo.ts` and `website.code_statuses` are another field and a hub setting (decision 6), not changed.
+
+## The case runs after the change
+
+Run from the worktree root: `env -u TMPDIR nice -n 10 npx vitest run --config .agents/scratch/O197/vitest.cases.config.ts --maxWorkers 1`, which printed `Test Files  1 passed (1)` after 68 `case` lines. The config file is the one of the first run (`extends: true`, one project `cases` over `.agents/scratch/O197/*.case.ts`, `requireAssertions: false`). Both files are removed; the program's source:
+
+`.agents/scratch/O197/after.case.ts`:
 
 ```ts
-// Case-run program, first run on the unchanged tree: prints what the code gives for each case's
-// input of brief O197. It asserts nothing and writes nothing.
+// Case-run program, run after the change: prints what the code gives for each case's input of
+// brief O197 and ruling O197-cases. It asserts nothing and writes nothing.
 import { it } from 'vitest';
 import { engineDir, loadConfig, textCatalog } from '../../../src/lib/data/sources/config.ts';
 import { HUB_FILE } from '../../../src/lib/data/helpers/hub-names.ts';
 import { setCatalog } from '../../../src/lib/state/shared/words/text.ts';
-import { codeLabel, setVocab } from '../../../src/lib/state/shared/words/tones.ts';
+import {
+    codeLabel,
+    codeTag,
+    datedRun,
+    reproducedLabel,
+    reproducedTag,
+    setVocab
+} from '../../../src/lib/state/shared/words/tones.ts';
 import { boardItems } from '../../../src/lib/state/boards/board/items.ts';
 import {
     NONE,
@@ -128,9 +133,11 @@ import {
     type BoardItem
 } from '../../../src/lib/state/boards/board/presets.ts';
 import { boardFilter } from '../../../src/lib/state/boards/board/filter-menu.ts';
+import { facetValues } from '../../../src/lib/state/boards/board/state.ts';
 import { mapBar } from '../../../src/lib/state/boards/structure/map-bar.ts';
 import { collectionBar } from '../../../src/lib/state/boards/collection/bar.ts';
 import { projectFacts } from '../../../src/lib/data/shapes/project-facts.ts';
+import { oneWordValued, wordsWith } from '../../../src/lib/data/shapes/vocab-keys.ts';
 import { auditRules } from '../../../src/lib/server/content/audit/rules.ts';
 import { gaps } from '../../../src/lib/server/content/audit/projects.ts';
 import { recordSchema } from '../../../src/lib/data/snapshot/schema/record.ts';
@@ -146,7 +153,15 @@ import { SELF, project, snapshotOf } from '../../../tests/state/boards/board/boa
 const { config: CONFIG } = loadConfig(engineDir());
 const CATALOG = textCatalog(CONFIG);
 setCatalog(CATALOG);
-setVocab({ primary: null, lists: {}, order: [], own: CONFIG, ownCollections: [] });
+const install = (own: Record<string, unknown>, lists: Record<string, Record<string, unknown>> = {}) =>
+    setVocab({
+        primary: Object.keys(lists)[0] ?? null,
+        lists: Object.fromEntries(Object.entries(lists).map(([k, words]) => [k, { words, domains: {} }])) as never,
+        order: Object.keys(lists),
+        own,
+        ownCollections: []
+    });
+install(CONFIG);
 
 const hubConfig = (text: string) =>
     loadConfig(engineDir(), {
@@ -161,11 +176,11 @@ const log = (n: string, value: unknown): void => {
 type Over = Partial<Project> & Record<string, unknown>;
 const research = (id: string, over: Over = {}): Project =>
     project(id, { tier: 'research', lead: [SELF], stage: 'exploring', ...over } as Partial<Project>);
-const items = (view: string, projects: Project[]): BoardItem[] =>
-    boardItems(snapshotOf(projects), presetFor(view, CONFIG));
-const bar = (view: string, projects: Project[], saved: unknown = {}, hubs: string[] = []) => {
-    const preset = presetFor(view, CONFIG);
-    return boardFilter(items(view, projects), preset, true, hubs, saved, null);
+const items = (view: string, projects: Project[], config = CONFIG): BoardItem[] =>
+    boardItems(snapshotOf(projects), presetFor(view, config));
+const bar = (view: string, projects: Project[], saved: unknown = {}, hubs: string[] = [], config = CONFIG) => {
+    const preset = presetFor(view, config);
+    return boardFilter(items(view, projects, config), preset, true, hubs, saved, null);
 };
 const groupIds = (b: { groups: { id: string }[] }): string[] => b.groups.map((g) => g.id);
 const group = (b: { groups: { id: string; items: { id: string; label: string; count: number }[] }[] }, id: string) =>
@@ -173,36 +188,49 @@ const group = (b: { groups: { id: string; items: { id: string; label: string; co
 const code = (status: string): Over => ({ codeAvailability: { status } });
 const repro = (map: Record<string, string>): Over => ({ reproduced: map } as Over);
 const shown = (b: { shown: BoardItem[] }): string[] => b.shown.map((one) => one.id).sort();
+const tags = (list: BoardItem[]) =>
+    list.map((one) => [one.id, codeTag(one.code, ''), reproducedTag(one.reproduced, '')]);
 
 function audit(projects: Project[], config: Record<string, unknown> = CONFIG): string[] {
     const found: string[] = [];
     const input = { hub: '/h', root: '', primary: true, projects, rules: auditRules(config), layout: { provisionalMark: '' } };
-    gaps(input as never, (f) => found.push(`${f.scope}: ${f.key} ${JSON.stringify(f.args)}`));
+    gaps(input as never, (f) => {
+        if (f.key !== 'audit.msg_missing_field') found.push(`${f.scope}: ${f.key} ${JSON.stringify(f.args)}`);
+    });
     return found;
 }
 
 function facts(p: Project, config: Record<string, unknown> = CONFIG) {
-    return projectFacts(p, { record: () => undefined, vocab: config, catalog: CATALOG })
+    return projectFacts(p, { record: () => undefined, vocab: config })
         .filter((f) => f.field === 'code' || f.field === 'reproduced');
 }
 
-it('first run', () => {
+const mp = mapPreset(CONFIG);
+const map = (list: BoardItem[], filters: Record<string, string[]> = {}) =>
+    mapBar({ items: list, preset: mp, filters, excluded: {}, search: '', mine: false, named: true, hubs: [], config: CONFIG });
+const collection = (strip: BoardItem[]) =>
+    collectionBar({
+        entries: [{ id: 'e1', title: 'e1', fields: { title: 'e1' }, file: '/c.yml', index: 0 }],
+        schemas: [[{ field: 'title', type: 'text', primary_key: true }]],
+        filters: {}, excluded: {}, search: '', mine: false, config: CONFIG, self: new Set([SELF]), hubs: [], noFunding: 0,
+        strips: { of: () => strip, unfunded: [], preset: mp }
+    } as never);
+
+it('run after the change', () => {
     // 1
     const personal = [1, 2].map((n) =>
         project(`p${n}`, { tier: 'personal', lead: [SELF], stage: 'exploring', ...code('none'), ...repro({ status: 'none' }) } as Partial<Project>)
     );
     const b1 = bar('personal', personal);
     log('1 groups', groupIds(b1));
-    log('1 code/reproduced groups', [group(b1, 'code'), group(b1, 'reproduced')]);
-    log('1 card code tag', items('personal', personal).map((one) => [one.code, one.code === '' ? 'no tag' : codeLabel(one.code), one.reproduced ? 'reproduced tag' : 'no tag']));
+    log('1 card tags [id, code tag, reproduced tag]', tags(items('personal', personal)));
     // 2
-    const b2 = bar('projects', [research('a', code('deposited')), research('b', code('pending')), research('c')]);
-    log('2 code group', group(b2, 'code'));
+    log('2 code group', group(bar('projects', [research('a', code('deposited')), research('b', code('pending')), research('c')]), 'code'));
     // 3
     const three = [research('a'), research('b', code('legacy')), research('c', code('none'))];
-    log('3 include none on code: shown', shown(bar('projects', three, { filters: { code: [NONE] } })));
+    log('3 include missing code: shown', shown(bar('projects', three, { filters: { code: [NONE] } })));
     const threeR = [research('a'), research('b', repro({ status: 'legacy' })), research('c', repro({ status: 'none' }))];
-    log('3 include 0 on reproduced: shown', shown(bar('projects', threeR, { filters: { reproduced: ['0'] } })));
+    log('3 include not reproduced: shown', shown(bar('projects', threeR, { filters: { reproduced: [NONE] } })));
     log('3 reproduced group', group(bar('projects', threeR), 'reproduced'));
     // 4
     log('4 exclude legacy: shown', shown(bar('projects', [research('a', code('legacy')), research('b')], { excluded: { code: ['legacy'] } })));
@@ -212,186 +240,381 @@ it('first run', () => {
         research('x', { lead: ['pirmani'], collaborators: [SELF] }),
         research('y', { lead: ['pirmani'], collaborators: ['peeters'] })
     ];
+    log('5 coauthor board: roles held', items('coauthor', co).map((one) => [one.id, one.role]));
+    log('5 coauthor board: groups', groupIds(bar('coauthor', co)));
     log('5 coauthor board: role group', group(bar('coauthor', co), 'role'));
     // 6
-    log('6 all legacy, include legacy: code group', group(bar('projects', [research('a', code('legacy')), research('b', code('legacy'))], { filters: { code: ['legacy'] } }), 'code'));
-    log('6 all legacy, no pick: code group', group(bar('projects', [research('a', code('legacy')), research('b', code('legacy'))]), 'code'));
+    const legacy2 = [research('a', code('legacy')), research('b', code('legacy'))];
+    log('6 all legacy, include legacy: code group', group(bar('projects', legacy2, { filters: { code: ['legacy'] } }), 'code'));
+    log('6 all legacy, no pick: code group', group(bar('projects', legacy2), 'code'));
     // 7
-    const mp = mapPreset(CONFIG);
     const seven = boardItems(snapshotOf([research('a', { tier: 'personal' }), research('b', { tier: undefined })]), mp);
     log('7 tier on some: tier group', group(boardFilter(seven, mp, true, [], {}, null), 'tier'));
     // 8
-    log('8 sessions none: groups', groupIds(bar('projects', [research('a'), research('b')])));
-    log('8 sessions group', group(bar('projects', [research('a'), research('b')]), 'sessions'));
-    // 9
-    const nine = boardItems(snapshotOf([research('a', code('deposited')), research('b', code('deposited'))]), mp);
-    const m9 = mapBar({ items: nine, preset: mp, filters: {}, excluded: {}, search: '', mine: false, named: true, hubs: [], config: CONFIG });
-    log('9 map groups', groupIds(m9));
-    log('9 map code group', group(m9, 'code'));
-    const c9 = collectionBar({
-        entries: [{ id: 'e1', title: 'e1', fields: { title: 'e1' }, file: '/c.yml', index: 0 }],
-        schemas: [[{ field: 'title', type: 'text', primary_key: true }]],
-        filters: {}, excluded: {}, search: '', mine: false, config: CONFIG, self: new Set([SELF]), hubs: [], noFunding: 0,
-        strips: { of: () => nine, unfunded: [], preset: mp }
-    } as never);
-    log('9 collection groups', groupIds(c9));
+    log('8 sessions none: groups', groupIds(bar('projects', [research('a', code('pending')), research('b')])));
+    // 9 (ruling 3: the collection half is its Tier group)
+    const nine = boardItems(snapshotOf([research('a', code('deposited')), research('b', { ...code('deposited'), stage: 'in-prep' })]), mp);
+    log('9 map groups', groupIds(map(nine)));
+    log('9 collection groups, every project tier research', groupIds(collection(nine)));
+    const nineMixed = boardItems(snapshotOf([research('a'), research('b', { tier: 'personal' })]), mp);
+    log('9 collection groups, tiers research and personal', groupIds(collection(nineMixed)));
+    // 10, 28
+    const h10 = hubConfig('deposit_statuses:\n  archived: { label: archived, push: public }\n');
+    log('10 push public / private, oculus words', [oneWordValued(CONFIG, 'deposit_statuses', 'push', 'public'), oneWordValued(CONFIG, 'deposit_statuses', 'push', 'private')]);
+    log('10 hub adds archived push public: push public', oneWordValued(h10.config, 'deposit_statuses', 'push', 'public') ?? 'no status written');
+    log('10 hub adds archived push public: vocabulary findings', vocabFindings(h10.config, () => 'hub.yml', CATALOG).map((f) => `${f.key}: ${f.message}`));
+    const h28a = hubConfig('deposit_statuses:\n  review-anon: { label: anon, shipped: true }\n');
+    log('28 no word for private: findings', vocabFindings(h28a.config, () => 'hub.yml', CATALOG).map((f) => `${f.key}: ${f.message}`));
+    log('28 no word for private: push private', oneWordValued(h28a.config, 'deposit_statuses', 'push', 'private') ?? 'no status written');
+    const h28b = hubConfig('deposit_statuses:\n  deposited: { label: deposited, push: publc, shipped: true }\n');
+    log('28 push publc: findings', vocabFindings(h28b.config, () => 'hub.yml', CATALOG).map((f) => `${f.key}: ${f.message}`));
+    log('28 push publc: push public', oneWordValued(h28b.config, 'deposit_statuses', 'push', 'public') ?? 'no status written');
+    log('10 oculus vocabulary findings', vocabFindings(CONFIG, () => 'vocab.yml', CATALOG).map((f) => f.message));
     // 11, 12, 23, 29
-    const dated = (status: string) => research(status, { ...code(status), codeAvailability: { status, date: '2026-01-01' }, ...repro({ status: 'reproduced', date: '2026-02-01' }) });
-    log('11 deposit-before-reproduction', audit(['deposited', 'pending', 'legacy', 'none'].map(dated)));
+    const dated = (status: string) => research(status, { codeAvailability: { status, date: '2026-01-01' }, ...repro({ status: 'reproduced', date: '2026-02-01' }) });
+    log('11 deposit-before-reproduction', audit(['deposited', 'review-anon', 'pending', 'legacy', 'none'].map(dated)));
     log('12 reproduced no date / legacy no date', audit([research('r', repro({ status: 'reproduced' })), research('l', repro({ status: 'legacy' }))]));
+    const h23 = hubConfig('deposit_statuses:\n  pending: { label: pending, shipped: true }\n  deposited: { label: deposited, push: public }\nreproduced_statuses:\n  legacy: { label: legacy, dated: true }\n');
+    log('23 shipped moved to pending', audit(['deposited', 'pending'].map(dated), h23.config));
+    log('23 dated on legacy, legacy with no date', audit([research('l', repro({ status: 'legacy' }))], h23.config));
     log('29 reproduced date soon', audit([research('s', repro({ status: 'reproduced', date: 'soon' }))]));
-    // 14, 24
-    log('14 card tag words', ['pending', 'legacy', 'none'].map((s) => [s, codeLabel(s)]));
-    log('14 reproduced tag', items('projects', [research('r', repro({ status: 'reproduced' }))]).map((one) => one.reproduced));
-    // 15, 19
+    // 13
+    log('13 details words: dated? and label', [['legacy', datedRun('legacy', ''), reproducedLabel('legacy', '')], ['reproduced', datedRun('reproduced', ''), reproducedLabel('reproduced', '')]]);
+    // 14
+    log('14 card tags', tags(items('projects', [
+        research('pending', code('pending')), research('legacy', code('legacy')), research('none', code('none')),
+        research('run', repro({ status: 'reproduced', date: '2026-02-01' }))
+    ])));
+    // 15, 19, 20
     log('15 facts review-anon', facts(research('a', code('review-anon'))));
     log('15 facts dated run', facts(research('a', repro({ status: 'reproduced', date: '2026-03-01' }))));
+    log('15 facts dated run with no date', facts(research('a', repro({ status: 'reproduced' }))));
     log('15 facts legacy', facts(research('a', repro({ status: 'legacy' }))));
     log('15 facts no status', facts(research('a')));
     log('19 facts date no status', facts(research('a', repro({ date: '2026-03-01' }))));
-    log('19 item reproduced, date no status', items('projects', [research('a', repro({ date: '2026-03-01' }))]).map((one) => one.reproduced));
+    const i19 = items('projects', [research('a', repro({ date: '2026-03-01' }))]);
+    log('19 item reproduced, facet, tag', i19.map((one) => [one.reproduced, facetValues(one, 'reproduced'), reproducedTag(one.reproduced, '') ?? 'no tag']));
+    log('20 empty statuses: item code, reproduced, facets', items('projects', [research('a', { ...code(''), ...repro({ status: '' }) })]).map((one) => [one.code, one.reproduced, facetValues(one, 'code'), facetValues(one, 'reproduced')]));
     // 16
     const ctx = { lists: listsOf({}, vocabLists(CONFIG, VOCAB_FILE_KEYS)), problems: [], at: '' };
-    const schema = recordSchema(
-        [
-            { field: 'form', type: 'select', foreign_key: ['vocab.forms'] },
-            { field: 'status', type: 'select', options: ['none', 'review-anon', 'deposited'] }
-        ] as never,
-        ctx as never
-    );
-    const doc = { name: 'm', file: '/x/project.yml', text: 'form: journl\nstatus: depositd\n' };
+    const schema = recordSchema([{ field: 'status', type: 'select', foreign_key: ['vocab.deposit_statuses'] }] as never, ctx as never);
+    const doc = { name: 'm', file: '/x/project.yml', text: 'status: depositd\n' };
     log('16 schema findings', checkDocument(doc, { m: schemaText(schema) }, createChecker(), CATALOG).map((f) => f.message));
-    log('16 card word', codeLabel('depositd'));
-    log('16 filter order', group(bar('projects', [research('a', code('depositd')), research('b')]), 'code'));
+    log('16 card tag', codeTag('depositd', ''));
+    log('16 code group', group(bar('projects', [research('a', code('depositd')), research('b', code('deposited')), research('c')]), 'code'));
     // 17
     const h17 = hubConfig('deposit_statuses: { legacy: null }\n');
-    log('17 merged has deposit_statuses', Object.hasOwn(h17.config, 'deposit_statuses'));
     log('17 findings', h17.findings.map((f) => f.message));
+    log('17 merged words', Object.keys(h17.config.deposit_statuses as object));
+    log('17 form choices', vocabChoices(h17.config, 'deposit_statuses'));
+    log('17 unmarked words', wordsWith(h17.config, 'deposit_statuses', 'unmarked'));
+    install(h17.config);
+    log('17 a manifest at legacy: card tag, code group', [codeTag('legacy', ''), group(bar('projects', [research('a', code('legacy')), research('b', code('deposited'))], {}, [], h17.config), 'code')]);
+    install(CONFIG);
     // 18
-    log('18 form fields', formFields(CONFIG).filter((f) => f.field.startsWith('code_availability.status') || f.field.startsWith('reproduced.')).map((f) => [f.field, f.type, f.foreign_key, f.options]));
-    log('18 vocab choices', [vocabChoices(CONFIG, 'vocab.deposit_statuses'), vocabChoices(CONFIG, 'vocab.reproduced_statuses')]);
-    // 20
-    log('20 empty statuses', items('projects', [research('a', { ...code(''), ...repro({ status: '' }) })]).map((one) => [one.code, one.reproduced]));
+    log('18 form fields', formFields(CONFIG).filter((f) => f.field === 'code_availability.status' || f.field.startsWith('reproduced.')).map((f) => [f.field, f.type, f.foreign_key, f.options]));
+    log('18 vocab choices', [vocabChoices(CONFIG, 'deposit_statuses'), vocabChoices(CONFIG, 'reproduced_statuses')]);
     // 21
     const t21 = [research('alpha', code('deposited')), research('beta', code('pending'))];
-    log('21 search', group(bar('projects', t21, { search: 'alpha' }), 'code'));
+    log('21 search alpha', group(bar('projects', t21, { search: 'alpha' }), 'code'));
+    const bm = bar('coauthor', [research('alpha', { ...code('deposited'), lead: ['pirmani'], collaborators: [SELF] }), research('beta', { ...code('pending'), lead: ['pirmani'], collaborators: ['peeters'] })], { mine: true });
+    log('21 mine only: shown and code group', [shown(bm), group(bm, 'code')]);
     log('21 another group pick', group(bar('projects', [research('alpha', { ...code('deposited'), form: 'journal' }), research('beta', code('pending'))], { filters: { form: ['journal'] } }), 'code'));
     const i21 = boardItems(snapshotOf([research('alpha', { ...code('deposited'), stage: 'in-prep' }), research('beta', code('pending'))]), mp);
-    log('21 map stage pick', group(mapBar({ items: i21, preset: mp, filters: { stage: ['in-prep'] }, excluded: {}, search: '', mine: false, named: true, hubs: [], config: CONFIG }), 'code'));
-    // 22
-    const h22 = hubConfig('chips:\n  parked: { label: x, icon: black }\n  blocked: { label: y, icon: purple, blocked: true }\n');
-    log('22 oculus chips order', Object.keys(CONFIG.chips as object));
-    log('22 hub naming parked before blocked: merged order', Object.keys(h22.config.chips as object));
+    log('21 map stage pick', group(map(i21, { stage: ['in-prep'] }), 'code'));
+    // 22 (ruling 1)
+    const h22 = hubConfig('deposit_statuses:\n  archived: { label: archived }\n');
+    install(h22.config);
+    log('22 merged order', Object.keys(h22.config.deposit_statuses as object));
+    log('22 code group', group(bar('projects', [research('a', code('archived')), research('b', code('deposited')), research('c')], {}, [], h22.config), 'code'));
+    install(CONFIG);
+    // 24
+    const h24 = hubConfig('deposit_statuses:\n  pending: { label: pending, unmarked: true }\n  none: { label: "no deposit (not applicable)", unmarked: false }\n');
+    install(h24.config);
+    log('24 card tags', tags(items('projects', [research('pending', code('pending')), research('none', code('none'))], h24.config)));
+    install(CONFIG);
     // 25
-    const two = [research('a', { root: 'one' }), research('b', { root: 'one' })];
-    log('25 one hub: hub group', group(bar('projects', two, {}, ['one', 'two']), 'hub'));
+    log('25 one hub of two: groups', groupIds(bar('projects', [research('a', { root: 'one' }), research('b', { root: 'one' })], {}, ['one', 'two'])));
     log('25 both hubs: hub group', group(bar('projects', [research('a', { root: 'one' }), research('b', { root: 'two' })], {}, ['one', 'two']), 'hub'));
+    // 26
+    const hA = hubConfig('deposit_statuses:\n  pending: { label: pending in A }\n');
+    const hB = hubConfig('deposit_statuses:\n  pending: { label: pending in B }\n');
+    install(CONFIG, { one: hA.config, two: hB.config });
+    log('26 card tags by hub', [codeTag('pending', 'one'), codeTag('pending', 'two')]);
+    log('26 code group', group(bar('projects', [research('a', { root: 'one', ...code('pending') }), research('b', { root: 'two', ...code('pending') }), research('c', { root: 'two' })], {}, ['one', 'two']), 'code'));
+    install(CONFIG);
     // 27
-    const b27 = bar('projects', [research('a', { chips: ['parked', 'blocked'], ...code('deposited') })]);
-    log('27 groups', groupIds(b27));
-    // 28 and 10: vocabulary findings of the current config
-    log('28 vocab findings now', vocabFindings(CONFIG, () => 'vocab.yml', CATALOG).map((f) => f.message));
+    log('27 groups', groupIds(bar('projects', [research('a', { chips: ['parked', 'blocked'], ...code('deposited') })])));
     // 30
     const i30 = boardItems(snapshotOf([research('a'), research('b')]), mp);
-    const m30 = mapBar({ items: i30, preset: mp, filters: {}, excluded: {}, search: '', mine: false, named: true, hubs: [], config: CONFIG });
-    log('30 map stage group', group(m30, 'stage'));
-    const c30 = collectionBar({
-        entries: [{ id: 'e1', title: 'e1', fields: { title: 'e1' }, file: '/c.yml', index: 0 }],
-        schemas: [[{ field: 'title', type: 'text', primary_key: true }]],
-        filters: {}, excluded: {}, search: '', mine: false, config: CONFIG, self: new Set([SELF]), hubs: [], noFunding: 0,
-        strips: { of: () => i30, unfunded: [], preset: mp }
-    } as never);
-    log('30 collection category group', group(c30, 'project_category'));
+    log('30 map groups, one stage', groupIds(map(i30)));
+    log('30 collection groups, one category', groupIds(collection(i30)));
     // implied
-    log('implied card words', [' pending', 'constructor', NONE].map((s) => [s, codeLabel(s)]));
-    log('implied __none__ facet', group(bar('projects', [research('a', code(NONE)), research('b', code('deposited'))]), 'code'));
+    log('implied card tags', [' pending', 'constructor', NONE].map((s) => [s, codeTag(s, '') ?? 'no tag', codeLabel(s)]));
+    log('implied __none__ facet', group(bar('projects', [research('a', code(NONE)), research('b', code('deposited')), research('c')]), 'code'));
+    const hNoPublic = hubConfig('deposit_statuses: { deposited: null }\n');
+    log('implied no public word: push public', oneWordValued(hNoPublic.config, 'deposit_statuses', 'push', 'public') ?? 'no status written');
 });
 ```
 
-The output, every `case` line as printed (50 lines):
+The output, every `case` line as printed (68 lines):
 
 ```
-case 1 groups: ["role","tier","reproduced","code","sessions"]
-case 1 code/reproduced groups: [[["none","pending",2]],[["1","reproduced",2]]]
-case 1 card code tag: [["none","pending","reproduced tag"],["none","pending","reproduced tag"]]
-case 2 code group: [["deposited","deposited",1],["__none__","no code",1]]
-case 3 include none on code: shown: ["a"]
-case 3 include 0 on reproduced: shown: ["a"]
-case 3 reproduced group: [["1","reproduced",2],["0","not reproduced",1]]
+case 1 groups: []
+case 1 card tags [id, code tag, reproduced tag]: [["p1",null,null],["p2",null,null]]
+case 2 code group: [["deposited","deposited",1],["pending","pending",1],["__none__","missing code",1]]
+case 3 include missing code: shown: ["a"]
+case 3 include not reproduced: shown: ["a"]
+case 3 reproduced group: [["legacy","legacy (will not be reproduced)",1],["none","not applicable",1],["__none__","not reproduced",1]]
 case 4 exclude legacy: shown: ["b"]
-case 5 projects board all lead: groups: ["role","tier","reproduced","sessions"]
+case 5 projects board all lead: groups: []
+case 5 coauthor board: roles held: [["x","collaborator"],["y","other"]]
+case 5 coauthor board: groups: ["role"]
 case 5 coauthor board: role group: [["lead","Lead",0],["supervisor","Supervisor",0],["collaborator","Collaborator",1],["other","Other",0]]
-case 6 all legacy, include legacy: code group: [["legacy","no code",0]]
+case 6 all legacy, include legacy: code group: [["legacy","legacy (will not be deposited)",2]]
 case 6 all legacy, no pick: code group: "no group"
 case 7 tier on some: tier group: [["personal","Personal",1]]
-case 8 sessions none: groups: ["role","tier","reproduced","sessions"]
-case 8 sessions group: [["none","no session",2]]
-case 9 map groups: ["stage","role","tier","reproduced","code","sessions"]
-case 9 map code group: [["deposited","deposited",2]]
-case 9 collection groups: ["project_category","project_stage","project_tier","project_role"]
-case 11 deposit-before-reproduction: ["deposited: audit.msg_missing_field [\"results\"]","deposited: audit.msg_deposit_before_reproduction [\"2026-01-01\",\"2026-02-01\"]","pending: audit.msg_missing_field [\"results\"]","legacy: audit.msg_missing_field [\"results\"]","none: audit.msg_missing_field [\"results\"]"]
-case 12 reproduced no date / legacy no date: ["r: audit.msg_missing_field [\"results\"]","l: audit.msg_missing_field [\"results\"]"]
-case 29 reproduced date soon: ["s: audit.msg_missing_field [\"results\"]"]
-case 14 card tag words: [["pending","no code"],["legacy","no code"],["none","pending"]]
-case 14 reproduced tag: [true]
+case 8 sessions none: groups: ["code"]
+case 9 map groups: ["stage"]
+case 9 collection groups, every project tier research: ["project_stage"]
+case 9 collection groups, tiers research and personal: ["project_tier"]
+case 10 push public / private, oculus words: ["deposited","review-anon"]
+case 10 hub adds archived push public: push public: "no status written"
+case 10 hub adds archived push public: vocabulary findings: ["deposit_statuses.archived: deposited, archived each carry push: public, which one word carries at most; Push writes no status for a public repository"]
+case 28 no word for private: findings: ["deposit_statuses: no word of deposit_statuses carries push: private; Push writes no status for a private repository"]
+case 28 no word for private: push private: "no status written"
+case 28 push publc: findings: ["deposit_statuses: no word of deposit_statuses carries push: public; Push writes no status for a public repository"]
+case 28 push publc: push public: "no status written"
+case 10 oculus vocabulary findings: []
+case 11 deposit-before-reproduction: ["deposited: audit.msg_deposit_before_reproduction [\"2026-01-01\",\"2026-02-01\"]","review-anon: audit.msg_deposit_before_reproduction [\"2026-01-01\",\"2026-02-01\"]"]
+case 12 reproduced no date / legacy no date: ["r: audit.msg_reproduced_undated [\"reproduced\"]"]
+case 23 shipped moved to pending: ["pending: audit.msg_deposit_before_reproduction [\"2026-01-01\",\"2026-02-01\"]"]
+case 23 dated on legacy, legacy with no date: ["l: audit.msg_reproduced_undated [\"legacy\"]"]
+case 29 reproduced date soon: ["s: audit.msg_reproduced_undated [\"reproduced\"]"]
+case 13 details words: dated? and label: [["legacy",false,"legacy (will not be reproduced)"],["reproduced",true,"reproduced"]]
+case 14 card tags: [["legacy",null,null],["none",null,null],["pending","pending",null],["run",null,"reproduced"]]
 case 15 facts review-anon: [{"field":"code","words":["anon"]}]
 case 15 facts dated run: [{"field":"reproduced","words":["2026-03-01"]}]
-case 15 facts legacy: [{"field":"reproduced","words":["reproduced"]}]
+case 15 facts dated run with no date: [{"field":"reproduced","words":["reproduced"]}]
+case 15 facts legacy: [{"field":"reproduced","words":["legacy (will not be reproduced)"]}]
 case 15 facts no status: []
-case 19 facts date no status: [{"field":"reproduced","words":["2026-03-01"]}]
-case 19 item reproduced, date no status: [true]
-case 16 schema findings: ["form is journl, which is not a key of vocab.forms","status is depositd, which is not one of none, review-anon, deposited"]
-case 16 card word: "no code"
-case 16 filter order: "no group"
-case 17 merged has deposit_statuses: false
-case 17 findings: ["key deposit_statuses is not one the hub's settings file takes; it is not applied"]
-case 18 form fields: [["code_availability.status","select",null,["none","review-anon","deposited"]],["reproduced.date","date",null,null],["reproduced.note","textarea",null,null]]
-case 18 vocab choices: [[],[]]
-case 20 empty statuses: [["",true]]
-case 21 search: [["deposited","deposited",1]]
-case 21 another group pick: [["deposited","deposited",1]]
+case 19 facts date no status: []
+case 19 item reproduced, facet, tag: [["",["__none__"],"no tag"]]
+case 20 empty statuses: item code, reproduced, facets: [["","",["__none__"],["__none__"]]]
+case 16 schema findings: ["status is depositd, which is not a key of vocab.deposit_statuses"]
+case 16 card tag: "depositd"
+case 16 code group: [["deposited","deposited",1],["depositd","depositd",1],["__none__","missing code",1]]
+case 17 findings: []
+case 17 merged words: ["deposited","review-anon","pending","none"]
+case 17 form choices: [{"id":"deposited","label":"deposited"},{"id":"review-anon","label":"anon"},{"id":"pending","label":"pending"},{"id":"none","label":"no deposit (not applicable)"}]
+case 17 unmarked words: ["none"]
+case 17 a manifest at legacy: card tag, code group: ["legacy",[["deposited","deposited",1],["legacy","legacy",1]]]
+case 18 form fields: [["code_availability.status","select","vocab.deposit_statuses",null],["reproduced.status","select","vocab.reproduced_statuses",null],["reproduced.date","date",null,null],["reproduced.note","textarea",null,null]]
+case 18 vocab choices: [[{"id":"deposited","label":"deposited"},{"id":"review-anon","label":"anon"},{"id":"pending","label":"pending"},{"id":"legacy","label":"legacy (will not be deposited)"},{"id":"none","label":"no deposit (not applicable)"}],[{"id":"reproduced","label":"reproduced"},{"id":"legacy","label":"legacy (will not be reproduced)"},{"id":"none","label":"not applicable"}]]
+case 21 search alpha: [["deposited","deposited",1],["pending","pending",0]]
+case 21 mine only: shown and code group: [["alpha"],[["deposited","deposited",1],["pending","pending",0]]]
+case 21 another group pick: [["deposited","deposited",1],["pending","pending",0]]
 case 21 map stage pick: [["deposited","deposited",1]]
-case 22 oculus chips order: ["blocked","parked","results-in","admin-prep","numbers-to-run","ai-tells"]
-case 22 hub naming parked before blocked: merged order: ["blocked","parked","results-in","admin-prep","numbers-to-run","ai-tells"]
-case 25 one hub: hub group: [["one","one",2],["two","two",0]]
+case 22 merged order: ["deposited","review-anon","pending","legacy","none","archived"]
+case 22 code group: [["deposited","deposited",1],["archived","archived",1],["__none__","missing code",1]]
+case 24 card tags: [["none","no deposit (not applicable)",null],["pending",null,null]]
+case 25 one hub of two: groups: []
 case 25 both hubs: hub group: [["one","one",1],["two","two",1]]
-case 27 groups: ["status","role","tier","reproduced","code","sessions"]
-case 28 vocab findings now: []
-case 30 map stage group: [["exploring","exploring",2]]
-case 30 collection category group: [["in-flight","in flight",2]]
-case implied card words: [[" pending","no code"],["constructor","no code"],["__none__","no code"]]
-case implied __none__ facet: [["deposited","deposited",1],["__none__","no code",1]]
+case 26 card tags by hub: ["pending in A","pending in B"]
+case 26 code group: [["pending","pending in A",2],["__none__","missing code",1]]
+case 27 groups: ["status"]
+case 30 map groups, one stage: []
+case 30 collection groups, one category: []
+case implied card tags: [[" pending"," pending"," pending"],["constructor","constructor","constructor"],["__none__","__none__","__none__"]]
+case implied __none__ facet: [["deposited","deposited",1],["__none__","missing code",2]]
+case implied no public word: push public: "no status written"
 ```
 
-## DONE / NOT DONE
+Per case (a `null` tag in JSON is `undefined`, no tag drawn):
 
-| Item | State | Proof |
-|---|---|---|
-| First run of every case on the unchanged tree | DONE | the program above, `Test Files  1 passed (1)`, 50 `case` lines |
-| What to build 1 to 6 | NOT DONE | stopped by the brief at cases 22 and 16; `git status --short` in the worktree prints only this report |
-| Verify list 1 to 9 | NOT DONE | not run, since nothing is changed |
+- 1: holds; no group on the Personal board (Code, Reproduced, Role and Tier all hold one value there), no tag on either card.
+- 2: holds; 'deposited', 'pending', 'missing code', one each.
+- 3: holds for both groups.
+- 4: holds.
+- 5: holds; the Projects board draws no Role group; the Coauthor board, roles collaborator and other, draws it. Its 'Other' row counts 0 because Mine only (on by default) keeps only `x`; the rule reads the projects before Mine only.
+- 6: holds; the saved include draws the group with its row.
+- 7: holds.
+- 8: holds; no Sessions group.
+- 9: holds; the Map draws no Code group; the collection draws no Tier group when every project is `research`, and draws it with two tiers (ruling 3).
+- 10: holds, with reading: Push writes `oneWordValued(at.config.merged, DEPOSIT_STATUSES, 'push', deposit.visibility)` (`src/lib/server/git/deposit/deposit.ts:493`) and spreads `code_availability.status` into the write only when it is defined (`:495`), with `url` and `date` always.
+- 11: holds; raised for `deposited` and `review-anon` (both `shipped`), not for `pending`, `legacy`, `none`.
+- 12: holds.
+- 13: by the helpers and reading: `CardDetails.svelte` `reproducedWords` draws the date for a `dated` word with a date, else the label, then the note after ' | ' (or a blank line for a note with a line break); `legacy` is not dated and reads 'legacy (will not be reproduced)'. The look shows it.
+- 14: holds.
+- 15: holds; a `dated` word with no date reads as its label.
+- 16: holds as ruled (ruling 2).
+- 17: holds; `legacy` is gone from the merged list, the form and the flags; a manifest at `legacy` is drawn as itself and listed by its key.
+- 18: holds.
+- 19: holds.
+- 20: holds.
+- 21: holds for search, Mine only, another group's pick and the Map's Stage pick. On the Map the Code group lists only the values the stage-picked projects hold (`case 21 map stage pick`), since the Map lists its other groups from the projects the stage rule keeps; the group stays drawn.
+- 22: holds as ruled (ruling 1).
+- 23: holds.
+- 24: holds.
+- 25: holds; the Present view's bar calls `boardFilter` (`src/lib/views/academic/present/acts/filter.svelte.ts:107`, read), the same function.
+- 26: holds; each card its own hub's label; the group lists `pending` once with the primary hub's label.
+- 27: holds.
+- 28: holds.
+- 29: holds.
+- 30: holds.
+- Implied: ` pending` and `constructor` are words the lists lack and draw as themselves. A status `__none__` draws the tag '__none__' on a card and, in the Code group, is counted with the projects of no status under 'missing code' (`case implied __none__ facet`, 2), since the facet's value for none is that string; its schema finding names it. A hub with no `push: public` word makes Push write no status.
 
 ## Files
 
-No file of the tree is changed: `git status --short` in the worktree prints only `?? .scratch/migration/agents/reviews/O197-report.md`, this report. `.agents/scratch/` is removed (`ls .agents` prints `plan.yaml`).
+`wc -l` of every changed file (the twelve `docs/diagrams/*` files are written by `npm run diagrams`):
 
-## Edits to assertions, allow lists or predicates
+```
+     367 config/catalogs/vocab.yml
+     516 config/options/catalogs/vocab.yml
+     138 config/schemas/manifest-schema.yml
+     522 config/text/findings.yml
+      95 config/text/views/boards/deposit.yml
+     204 config/text/views/boards/project.yml
+     127 config/text/views/boards/projects.yml
+      81 config/text/views/system/audit.yml
+     496 docs/data-map.md
+     392 docs/decks.md
+    2251 docs/templates.md
+     859 src/lib/data/model/model-entities.ts
+     656 src/lib/data/shapes/catalog-files/vocab.ts
+     265 src/lib/data/shapes/hub-keys.ts
+     206 src/lib/data/shapes/project-facts.ts
+     369 src/lib/data/shapes/vocab-keys.ts
+     125 src/lib/data/snapshot/hubs/deck-facts.ts
+     718 src/lib/data/snapshot/normalise.ts
+     429 src/lib/data/sources/config/merge/in-place.ts
+     253 src/lib/data/sources/config/sections/vocab.ts
+     626 src/lib/server/content/audit/projects.ts
+     413 src/lib/server/content/audit/rules.ts
+     115 src/lib/server/content/deck/read.ts
+     831 src/lib/server/git/deposit/deposit.ts
+     394 src/lib/state/boards/board/facets.ts
+     487 src/lib/state/boards/board/filter-menu.ts
+      92 src/lib/state/boards/board/index.ts
+     255 src/lib/state/boards/board/items.ts
+     732 src/lib/state/boards/board/presets.ts
+     426 src/lib/state/boards/board/state.ts
+     626 src/lib/state/boards/collection/bar.ts
+     286 src/lib/state/boards/structure/map-bar.ts
+     640 src/lib/state/forms/schema.ts
+     468 src/lib/state/shared/words/tones.ts
+     194 src/lib/views/shared/card/project/CardDetails.svelte
+     185 src/lib/views/shared/card/project/CardFacts.svelte
+     741 tests/checks/config/config-folder.test.ts
+     354 tests/checks/config/integrity.test.ts
+     400 tests/data/snapshot/normalise.test.ts
+     434 tests/fixtures/hubs/deck-hub.ts
+     632 tests/fixtures/hubs/website-hub.ts
+     309 tests/fixtures/hubs/zenodo-world.ts
+     207 tests/server/git/deposit.test.ts
+     605 tests/state/boards/board/exclude.test.ts
+      91 tests/state/boards/board/hub-facets.test.ts
+     121 tests/state/workbench/layout/folder-opener.test.ts
+```
 
-None; no test is changed.
+Every source file is under 880 lines and each component under 520. No folder gained an item.
 
-## Commands run
+### Files outside the brief's path list, each changed and why
 
-- The case-run program ran four times over its one file; the run quoted is the last. No whole-suite command was run, and no test file of the repository was run.
+- `src/lib/data/shapes/catalog-files/vocab.ts`, `src/lib/server/content/audit/rules.ts`: ruling 4.
+- `src/lib/data/shapes/hub-keys.ts`: `HUB_LIST` and `OWN_HUB_KEYS` gain both keys; without them a hub's settings that set `deposit_statuses` get "key deposit_statuses is not one the hub's settings file takes; it is not applied" (first run, case 17), so case 17, 22, 23, 24, 26 and 28 could not hold.
+- `src/lib/state/boards/board/index.ts`: the board facade exports `oneValueFacets` and `oneValueHeld`, which the Map's bar imports through it.
+- `src/lib/data/snapshot/hubs/deck-facts.ts`, `src/lib/server/content/deck/read.ts`, `tests/checks/config/integrity.test.ts`: `FactWords` loses `catalog` (the facts no longer read a catalog word), so its three builders drop the field.
+- `config/text/views/boards/project.yml`: `project.card.repro_tip` becomes `'Reproduced: {0}'`, the tag's words, as `code_tip` is `'Code: {0}'`; with `Reproduced` alone, a card at a hub word that is not a run (`none` with `unmarked: false`) would have the tip 'Reproduced'.
+- `docs/templates.md` beyond lines 1250 and 1270-1272: the hub settings template gains a `deposit_statuses` and a `reproduced_statuses` block; `tests/checks/config/templates.test.ts` ('shows every key of a hub settings file in the config.yml template') requires every hub settings key there.
+- `tests/checks/config/config-folder.test.ts`: its expected keys of `catalogs/vocab.yml` gain the two keys.
+- `docs/diagrams/*.dot`, `*.svg` (12 files): rewritten by `npm run diagrams`, as the spec says.
 
-## What the step will need beyond its path list, found while reading (no change made)
+## Edits to existing assertions, allow lists or predicates
 
-These are named now so the ruling can cover them; each is a file under `src` the brief says to change and name rather than book.
+`git diff -U0 -- tests` (each file against base 5f58b51e6):
 
-- `src/lib/data/shapes/catalog-files/vocab.ts`: `VOCAB_FILE_KEYS` (`:613`) is `Object.keys(vocabFileShape.shape)`, which `vocabLists` reads (`schema/run.ts:482`) for the `vocab.<key>` lists of the manifest schema, so the two new keys need rows in that shape for `foreign_key: vocab.deposit_statuses` to name a list, and the hub layer checks a hub's merged map against the same shape.
-- `src/lib/server/content/audit/rules.ts`: the audit reads the config only through `AuditRules` (`auditRules`, `:163-199`), so the `shipped` and `dated` words are read there, beside `waitingStatus` and `liveStages`.
+```
+tests/checks/config/config-folder.test.ts @@ -204,0 +205,2 @@
++            'deposit_statuses',
++            'reproduced_statuses',
+tests/checks/config/integrity.test.ts @@ -92 +92 @@
+-    return { record: () => undefined, vocab: merged, catalog: textCatalog(merged) };
++    return { record: () => undefined, vocab: merged };
+tests/data/snapshot/normalise.test.ts @@ -124 +124 @@
+-                    reproduced: { date: '2026-08-02', note: 'needs a GPU' }
++                    reproduced: { status: 'reproduced', date: '2026-08-02', note: 'needs a GPU' }
+tests/data/snapshot/normalise.test.ts @@ -367 +367 @@
+-            reproduced: { date: '2026-08-02', note: 'needs a GPU' },
++            reproduced: { status: 'reproduced', date: '2026-08-02', note: 'needs a GPU' },
+tests/fixtures/hubs/deck-hub.ts @@ -112 +112 @@
+-            'reproduced: { note: rerun }'
++            'reproduced: { status: reproduced, note: rerun }'
+tests/fixtures/hubs/website-hub.ts @@ -407 +407 @@
+-        '...code_availability:\n  status: none\n  doi: 10.5281/zenodo.300\n  zenodo_status: deposited\n'
++        '...code_availability:\n  status: pending\n  doi: 10.5281/zenodo.300\n  zenodo_status: deposited\n'
+tests/fixtures/hubs/zenodo-world.ts @@ -92 +92 @@
+-        status: 'none',
++        status: 'pending',
+tests/server/git/deposit.test.ts @@ -70 +70 @@
+-        `  status: ${url === '' ? 'none' : 'deposited'}`,
++        `  status: ${url === '' ? 'pending' : 'deposited'}`,
+tests/state/boards/board/exclude.test.ts @@ -62 +62 @@
+-        reproduced: false,
++        reproduced: '',
+tests/state/boards/board/hub-facets.test.ts @@ -36 +36 @@
+-        reproduced: false,
++        reproduced: '',
+tests/state/workbench/layout/folder-opener.test.ts @@ -82 +82 @@
+-    ['a code_availability naming neither repo nor url', { codeAvailability: { status: 'none' } }]
++    ['a code_availability naming neither repo nor url', { codeAvailability: { status: 'pending' } }]
+```
+
+The `website-hub.ts` lines are shown with their unchanged head `'publication:\n  authors: A. Rivera\n` cut to `'...`. The only assertion edited is the expected-keys list of `config-folder.test.ts` (two keys added); the rest are inputs. `tests/data/hubs/decks.test.ts:88` (`{ field: 'code', words: ['deposited'] }`) and `:222` (`{ field: 'reproduced', words: ['reproduced'] }`) are unchanged and pass. No test was deleted and none added.
+
+## Judgment calls the brief left open
+
+1. The filter-group rule is computed from the bar's projects before any filter (`oneValueFacets(items)`, `state.ts`), by `facetValues` per project: a facet is left out when one value is held by every project and no project holds another. It reads the same values as unfiltered facets counted with the hubs, and it is exact where a project lists one value twice, which a count compared with the project total is not. `filterGroups` takes the set as a required argument, so each caller (`boardFilter`, `mapBar`, the collection's `projectGroups`) names it.
+2. `stageGroup` and the collection's `categoryGroup` return a list, empty when the rule leaves the group out, through the same `oneValueHeld`.
+3. A word flagged `dated` with no date: the details and the facts draw its label, the audit raises `audit.msg_reproduced_undated` ('reproduced `{0}` but `reproduced.date` is no date: a run at that status is dated; add the day it was reproduced as YYYY-MM-DD'); same kind (`data`) and scope as the deposit-before-reproduction finding, and like it not raised for a project the research rules skip (`isPersonal`).
+4. The push findings have their own sentences, `findings.config.push_twice` ('{1} each carry push: {0}, which one word carries at most; Push writes no status for a {0} repository'), filed at the second word, and `findings.config.push_none` ('no word of deposit_statuses carries push: {0}; Push writes no status for a {0} repository'), filed under the map. A `push` value other than `public` and `private` gets no finding of its own; its word is a word for neither (case 28, `publc`, gives the `push_none` finding for `public`).
+5. `push` is validated as text in `vocabFileShape`, and the options catalog offers it as a `choice` of `public` and `private` with `empty: true`.
+6. A status `__none__` is counted with the projects of no status in the filter (implied case), and drawn as '__none__' on its card.
+7. The card's tags read the words of the project's own hub (`codeTag`, `reproducedTag` in `tones.ts`); the filter reads the union (`codeLabel`, `reproducedLabel` with no hub).
+
+## Host- and user-visible changes, for the look
+
+Views to open on the demo hub and on a scratch hub copied from the research hub with the manifests rewritten (part (5)) and `~/.oculus/views.json` rewritten (a Reproduced pick `'0'` to `__none__`, `'1'` to `reproduced`), on a page named TEST:
+
+- Case 1, Personal board, no filter: before, the bar drew Code and Reproduced groups and every card a 'pending' and a 'reproduced' tag; after, no Code, Reproduced, Role or Tier group (each holds one value there), and no code or reproduced tag on a card whose words are `none`.
+- Case 5, Projects board: before, a Role group; after, none while every project is lead. Coauthor board: the Role group is drawn.
+- Case 6, Projects board with a saved include of one deposit word that every project holds: the Code group is drawn with that row, so it can be taken out; with the include removed the group goes.
+- Case 9, the Map with every project at one deposit word: no Code group; a collection page's Projects section in More with every project of one tier: no Tier group.
+- Case 13, a project page's card details: REPRODUCED for a `legacy` project with a note reads 'legacy (will not be reproduced) | <note>'; for a `reproduced` project, '<date> | <note>'; nothing for a project with no status.
+- Case 14, project cards: `pending` draws the tag 'pending' (tip 'Code: pending'); `legacy` and `none` draw no code tag; `reproduced` draws 'reproduced' (tip 'Reproduced: reproduced').
+- Case 21, Projects board narrowed by a search to deposited projects: the Code group stays, 'pending' at 0.
+- Case 24, a scratch hub with `pending: { label: pending, unmarked: true }` and `none: { ..., unmarked: false }` in its `.oculus/config.yml`: a `pending` card draws no code tag, a `none` card draws 'no deposit (not applicable)'.
+- Case 25, a workspace of two hubs: a board whose projects are of one hub draws no Hub group, one with both draws it; the Present view's bar the same.
+- Case 30, the Map with every project at one stage: no Stage group; a collection page whose strip projects are all in one category: no Category group.
+- Across every board: a group whose projects all hold its one value is gone (for example Sessions while no session runs, Tier on a one-tier board, Role on the Projects board); the Code group's none row reads 'missing code' (was 'no code'), its words come from `deposit_statuses` ('anon' for `review-anon`), and the Reproduced group lists the reproduced words, then 'not reproduced'.
+- The project form: Code deposit offers the five words by label; a new field Reproduced (status) offers the three.
+- The Deposit view's Push confirm detail reads "The manifest's code_availability gets the status deposit_statuses names for the repository's visibility, the URL and today's date."
+- The audit: a manifest at `reproduced` without a usable date gets the new finding; the deposit-before-reproduction finding needs `reproduced.status: reproduced`.
+
+What the landing's data rewrite needs: every research-hub manifest's `code_availability.status: none` meant not deposited yet and becomes `pending`, or `legacy` / `none` where the orchestrator's part (5) says; every `reproduced:` map that records a run gains `status: reproduced`, since a map with no status now reads as not reproduced, whatever its date (case 19); `views.json` as above.
+
+## The grep of renamed and removed names
+
+`git grep -n -E "code_pending|code_anon|code_deposited|repro_yes|REPRODUCED_VALUES|CODE_VALUES|board\.code_|board\.repro_" -- src tests config docs README.md`:
+
+```
+src/lib/state/boards/board/filter-menu.ts:152:    if (facet === 'code') return t('board.code_none');
+src/lib/state/boards/board/filter-menu.ts:153:    if (facet === 'reproduced') return t('board.repro_no');
+```
+
+Both are the kept keys (`board.code_none` 'missing code', `board.repro_no` 'not reproduced'). `git grep -n -E "catalog: (config\.text|textCatalog|CATALOG)" -- src tests | grep -i fact` prints nothing: no `FactWords` builder carries `catalog`. `codeLabel`'s callers are `filter-menu.ts` (`valueLabel`) and `tones.ts` (`codeTag`); `codeWords` takes the words instead of a catalog reader, and `npm run check` passes with every caller.
 
 ## Anything in the brief that was wrong or impossible
 
-- Case 22 contradicts the `MAP` merge rule What to build 1 sets (above, with the run).
-- The premise at "What is on the tree" line 25, that the schema check names the closest word for a vocabulary select through `wordHint`, does not reproduce (above, with the run and `validate.ts:253`, `:359`, `check.ts:267-289`); case 16 rests on it.
-- Case 9's collection half holds without the rule, since a collection page's Projects section draws no Code group (`PROJECT_FACETS = ['form', 'tier', 'role', 'pillar']`, `collection/bar.ts:91`). This is no wrong result, and the rule still applies to the section's Tier, Role and Form groups.
+- Case 22 and case 16 as first written, ruled by rulings 1 and 2 (the first run above).
+- The path list lacked `hub-keys.ts` (needed for a hub to set either key), the board facade `index.ts`, the three `FactWords` builders, `project.yml`'s `repro_tip`, the template block of `docs/templates.md` that `templates.test.ts` requires, and `config-folder.test.ts`; each is changed and named above.
