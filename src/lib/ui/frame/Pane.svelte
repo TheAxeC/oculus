@@ -9,8 +9,11 @@
     // the pane's breadcrumb draws, asks for `titled: false` and has no title row at all, or only
     // its actions. It holds icon actions only, in a Toolbar that asks for `overflow`, which
     // measures its controls against the empty `[data-toolbar-room]` box the header lays out beside
-    // them; a search box, a select, a segment, a toggle, a chip and a text button go in the bar,
-    // which wraps, does not scroll with the body and scrolls on its own past half the box.
+    // them: each is a glyph or an app's picture in a `--header-action` box with no border and no
+    // fill until it is pressed, active or under the pointer, its words its tooltip and its
+    // accessible name, an icon toggle and an icon segment among them. A chip, a text button, a
+    // search box, a select, and a segment or a toggle of words go in the bar, which wraps, does not
+    // scroll with the body and scrolls on its own past half the box.
 
     import type { Snippet } from 'svelte';
 
@@ -26,7 +29,10 @@
         large?: boolean;
         /** The icon actions at the right of the header, a Toolbar that asks for `overflow`. */
         toolbar?: Snippet;
-        /** The strip under the header for the view's other controls, usually a Toolbar. */
+        /**
+         * The strip under the header for what is not an icon action: a chip, a text button, a
+         * search box, a select, a segment or a toggle of words, usually in a Toolbar.
+         */
         bar?: Snippet;
         /**
          * Whether the box itself carries the translucent surface over a wallpaper. A view whose

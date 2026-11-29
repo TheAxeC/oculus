@@ -91,7 +91,7 @@
 </script>
 
 {#snippet tools()}
-    <Toolbar label={t('views.apps')}>
+    <Toolbar label={t('views.apps')} overflow>
         <ToolButton
             bare
             glyph={t('apps.add_glyph')}

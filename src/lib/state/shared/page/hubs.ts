@@ -10,7 +10,8 @@
 // of a lead and New Project), so the hub is asked the same way everywhere: with more than one, the
 // path asks which, the primary first and chosen when it is among them, and none chosen otherwise
 // (`chosenHub`); with one, it writes there, primary or not. The hubs a Hub list offers to filter by
-// come in the same order (`hubList`).
+// come in the same order (`hubList`). The hub a record's mark names, its own unless it is the
+// primary, is `otherRoot`.
 
 import { rootOf } from '../../../data/helpers/hub-names.ts';
 
@@ -73,4 +74,15 @@ export function hubList(
         primary
     );
     return hubs.length > 1 ? hubs : [];
+}
+
+/**
+ * The hub a record's mark names (views/shared/card/RootChip.svelte): the record's own `root`, or
+ * the empty name when it has none or it is the one in view, the primary (`primary`, null for a
+ * workspace with none), so in a workspace with no primary every record of a hub names it. A page
+ * reads it to know whether the mark draws anything before it gives the mark a place.
+ */
+export function otherRoot(record: { root?: string }, primary: string | null): string {
+    const own = rootOf(record);
+    return own === (primary ?? '') ? '' : own;
 }

@@ -23,20 +23,7 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 ```
 
 ```yaml
-dispatch:           # steps in flight, up to six (Z632)
-- step: O199
-  executor: agent
-  worker: claude:opus
-  session_id: ad60ae84189122004 (claude-opus-5-5)
-  worktree: .agents/worktrees/migration-O199
-  base: bdfa17414
-  launched: 2026-11-29
-  report: .scratch/migration/agents/reviews/O199-report.md
-  reviewer_report: ".scratch/migration/agents/reviews/O199-refuter.md (a09b4645625dba25e, claude-opus-5-5, 201650 tokens, 54 tool uses, 10m 49s)"
-  builder_usage: "first run: 194145 tokens, 35 tool uses, 4m 33s; after the round-0 ruling: 332686 tokens, 151 tool uses, 20m 59s"
-  brief_check: ".scratch/migration/agents/reviews/O199-brief-check.md, a51ce33c01ac4f598 (claude-opus-5-5), 208659 tokens, 54 tool uses, 7m 31s"
-  landing: not-started
-  round: 0
+dispatch: []        # steps in flight, up to six (Z632)
 ```
 
 ## The standing demands (from Axel, in force)
@@ -186,6 +173,8 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
+
+- Open item 803 (2026-11-29, O199's look, no unticked step to fold it into): an app's source control whose `rootUri` is a workspace folder itself gets no root, so the editor's right-click menu offers no Open Changes against its original and its diff never draws the `scm/change/title` actions. Seen on the scratch server on 8797 with the fixture app `looksee`: `createSourceControl(id, label, Uri.file(<second hub>))` gave no 'Open Changes (Looksee changes)' entry on the hub's README.md; `Uri.file(<second hub>/docs)` gave it, and the diff it opened drew the app's hunk-bar action. The cause, read and not yet run: `ToolsScope.place` (`src/lib/server/machine/apps/tools/scope.ts:143-154`) resolves the URI as a file, and on 'missing' asks whether the folder above it is in scope, which for a workspace folder is outside every root, so `oculus/scm/create` stores `root: ''` (`src/lib/server/machine/apps/tools/scm.ts:158-163`) and `app-actions.ts:29` matches no file. VS Code's git extension and most source control apps name the repository folder as `rootUri`. (a) A new step: `place` answers a URI that names a folder of the scope (a workspace folder included) with that folder's root and path, with a test row for a control rooted at a workspace folder and at a subfolder, and the look on a scratch server. Pro: a source control app rooted at its repository works, as VS Code apps expect. (b) No step; the lazy option, since a common use stays broken. Recommendation (a).
 
 
 
@@ -918,6 +907,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-11-29 (O199 landed; no step in flight). O199 landed on main from base bdfa17414 (wip commit 12f5ba77f, replayed onto main's head as 47f03a047) with the fixes at landing (Pane's head comment and `bar` prop doc, six comment paragraphs rewrapped), 20 paths, 229 insertions and 92 deletions, booked and ticked in `plan.md` (501 of 545 step lines) with its landing report `agents/reviews/O199-landing.md`. The gate at 5bd488146 passed test:quick (51.6 s); main's staged diff equals the gate's. The look on a scratch server on 8797 measured every changed header control at 20x20, bare, in a 22 px header. Next: the editor's own load and highlighting time measured (Axel's question of 2026-11-29); then the app rebuilt from main and copied over `~/Applications/oculus.app`. Open items: 803 (an app source control rooted at a workspace folder gets no root), waiting for Axel.
 - 2026-11-29 (O198 landed; O199 landing next). O198 landed on main from base 9da7bce2d (wip commit 7a670c254) with the fix at landing in `fold-worker.ts` (no account rows once the watcher has closed), 5 paths, 154 insertions and 75 deletions, booked and ticked in `plan.md` (500 of 545 step lines) with its landing report `agents/reviews/O198-landing.md`. The gate at f7e6bebb0 passed test:quick (71.6 s); main's staged diff equals the gate's. Item 5 on a scratch server on 8797: 1.25 ms of main-thread time under `#heard` in 30 s with forced rebuilds, and 875 health answers in 90 s, max 128.0 ms. `.agents/plan.yaml`'s paths are relative to `.agents/` (f7e6bebb0). Next: /land O199 (fixes at landing from its refuter's Closed heading, the gate, each changed header measured in Chrome on a TEST page of a scratch server); then the editor's own load and highlighting time measured. Open items: none.
 - 2026-11-29 (O198 and O199 in flight). Both prepared by /spec with their brief checks closed (agents/reviews/O198-brief-check.md, O199-brief-check.md); preparation commits 9da7bce2d (O198) and bdfa17414 (O199); builders running in .agents/worktrees/migration-O198 and migration-O199, launch commits 23d1dab39 and 9da1341d0. The two steps write disjoint paths. Next: read each report and diff, /refute, one repair round at most, /land each with the look (O198: the step line's profile and health probe on a scratch server; O199: each changed header measured in Chrome on a TEST page of a scratch server). After O198 lands, measure the editor's own load and highlighting time.
 - 2026-11-29 (O197 finished; the queue is empty). The research hub's 94 manifests are committed (ffed2d4ef) with each project's deposit and reproduction status judged per project (ruling 800; ruling 793 removed in 19dc0c2ff), and the oculus manifests of ordo, cathedra, game-engine, scotoma, officium, youtube-downloader, theaxec.github.io and oculus are committed in their repositories. `~/Applications/oculus.app` is the build of 23e182023 (`npm run app:release` in the gate, `oculus-1.1.0-darwin-arm64.zip`, 307833071 bytes): the running app quit, the old copy moved to the Trash by Finder, the new one copied with `ditto`, `codesign --verify --deep --strict` ok, `diff -rq` against the build identical, the catalog holding 'legacy (will not be deposited)', and the app answering on 8790. `~/.oculus/views.json` holds no Reproduced pick, so it needed no rewrite. `queue.md` rewritten: nothing queued. Open items: none. No step is in flight.

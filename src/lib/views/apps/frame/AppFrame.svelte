@@ -43,6 +43,11 @@
     // panel is also where Disable, Enable and Remove are offered beside the Disable and Enable of
     // the line.
     //
+    // The header's Toolbar holds Revoke on an approved app's own page and, on a webview view, the
+    // entries of `view/title` with an icon and the More Actions list, and moves the ones without
+    // room into its popover. An entry of the bar with no icon is a button of its words in the bar
+    // under the header, which a page with none does not draw.
+    //
     // Over a wallpaper the frame paints nothing and an app's own surfaces are the app's. The host
     // line and the empty lines are read off a `Surface`, and the approval panel is a surface of
     // its own.
@@ -54,6 +59,8 @@
     import Pane from '$lib/ui/frame/Pane.svelte';
     import Surface from '$lib/ui/frame/Surface.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
+    import Toolbar from '$lib/ui/frame/toolbar/Toolbar.svelte';
+    import { wordActions } from '$lib/ui/frame/toolbar/header-actions';
     import ActionStrip from '$lib/ui/tabs/ActionStrip.svelte';
     import FrameSlot from '$lib/ui/tabs/FrameSlot.svelte';
     import { handUp, useTabActions } from '$lib/ui/tabs/tab-actions.svelte';
@@ -247,6 +254,13 @@
     });
 
     const viewTitle = $derived(appShell.strip('view/title', { view: target?.view }));
+    /** Whether a webview view has an entry of `view/title` drawn as its words, in the bar. */
+    const barred = $derived(target?.kind === 'view' && wordActions(viewTitle.actions).length > 0);
+
+    /** Run the `view/title` entry an action of the header or the bar stands for. */
+    function runTitle(id: string, event: MouseEvent): void {
+        void appShell.runEntry(viewTitle.offers, id, [], event.altKey);
+    }
 
     // A custom editor hands the pane the bar of its file.
     const handed = useTabActions();
@@ -334,7 +348,7 @@
     }
 </script>
 
-<Pane {title} titled={false} {toolbar}>
+<Pane {title} titled={false} {toolbar} bar={barred ? bar : undefined}>
     <div class="app" data-instance={instance.id} data-app={id}>
         {#if row === undefined || !draws}
             <Empty message={t('ui.unknown_view', id)} />
@@ -390,17 +404,20 @@
 </Pane>
 
 {#snippet toolbar()}
-    {#if row?.approved && target?.kind === 'app'}
-        <ToolButton label={t('apps.revoke')} glyph="lock" compact onclick={revoke} />
-    {/if}
-    {#if target?.kind === 'view'}
-        <ActionStrip
-            label={t('apps.view_actions')}
-            actions={viewTitle.actions}
-            onpick={(pick: string, event: MouseEvent) =>
-                void appShell.runEntry(viewTitle.offers, pick, [], event.altKey)}
-        />
-    {/if}
+    <Toolbar label={t('apps.view_actions')} overflow>
+        {#if row?.approved && target?.kind === 'app'}
+            <ToolButton label={t('apps.revoke')} glyph="lock" compact bare onclick={revoke} />
+        {/if}
+        {#if target?.kind === 'view'}
+            <ActionStrip part="icons" actions={viewTitle.actions} onpick={runTitle} />
+        {/if}
+    </Toolbar>
+{/snippet}
+
+{#snippet bar()}
+    <Toolbar label={t('apps.view_actions')}>
+        <ActionStrip part="words" actions={viewTitle.actions} onpick={runTitle} />
+    </Toolbar>
 {/snippet}
 
 <!-- The save and revert of a custom editor, which ask its frame to save or revert its document. -->

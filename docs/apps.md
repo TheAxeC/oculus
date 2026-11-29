@@ -247,7 +247,7 @@ Set your own keys with `executeCommand('setContext', key, value)`; the key start
 | `editor/title` | a source tab's or custom editor's action strip (`navigation` as buttons) |
 | `editor/title/context` | a tab's right-click menu |
 | `explorer/context` | a Files row's right-click menu |
-| `view/title` | an app view's title actions |
+| `view/title` | an app view's title actions (`navigation` as header icons; one with no icon as a button of its words in the bar under the header) |
 | `view/item/context` | an app tree row's menu (`inline` as buttons) |
 | `scm/title`, `scm/repository`, `scm/sourceControl`, `scm/resourceGroup/context`, `scm/resourceFolder/context`, `scm/resourceState/context`, `scm/change/title` | an app source control |
 | `debug/callstack/context`, `debug/variables/context`, `debug/toolBar` | the Debug view |
@@ -263,7 +263,7 @@ A host calls `oculus.window.createStatusBarItem(id, alignment, priority)`; a pag
 
 - A view is listed in the Views catalogue under Apps, and in Open View (the strip's right-click menu) under Apps with its container's title as its hover words. The first time, an `activitybar` view docks on the left, a `panel` view at the bottom, an `explorer` view beside Files.
 - `type: webview` draws the view's `entry` page, with the bridge.
-- `type: tree` gets its rows from the host: `oculus.window.registerTreeDataProvider(viewId, provider)` or `createTreeView`, answering VS Code's TreeItem. A press runs the row's `command`.
+- `type: tree` gets its rows from the host: `oculus.window.registerTreeDataProvider(viewId, provider)` or `createTreeView`, answering VS Code's TreeItem. A press runs the row's `command`. The tree view's `badge` is a chip in the bar under the view's header.
 - A panel is `oculus.window.createWebviewPanel(viewType, title, { entry })` from a host, or `createPanel(viewType, title, { entry })` from a page: a tab drawing that page of the app.
 
 ### Custom editors

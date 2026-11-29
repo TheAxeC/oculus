@@ -83,8 +83,9 @@
 </script>
 
 {#snippet tools()}
-    <Toolbar label={t('refactor_preview.results')}>
+    <Toolbar label={t('refactor_preview.results')} overflow>
         <ToolButton
+            bare
             label={t('refactor_preview.apply')}
             title={t('refactor_preview.apply_title')}
             glyph="check"
@@ -92,6 +93,7 @@
             onclick={() => void refactor.apply()}
         />
         <ToolButton
+            bare
             label={t('refactor_preview.discard')}
             title={t('refactor_preview.discard_title')}
             glyph="dismiss"

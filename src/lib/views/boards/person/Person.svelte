@@ -47,8 +47,10 @@
     // that person's key there (state/workbench/ui.svelte.ts, `setSelf`). The key is read from the
     // primary hub, so the button is drawn disabled, with a tip that says why, on a person whose key
     // names another person first or names nobody, and in a workspace with no primary hub
-    // (state/boards/person.ts, `selfStanding`). A person of another hub has the chip of their hub
-    // beside it.
+    // (state/boards/person.ts, `selfStanding`). A person of another hub than the primary, every
+    // person of a workspace with none, has the chip of their hub in the bar under the header
+    // (RootChip.svelte), and a person whose chip names no hub has no bar
+    // (state/shared/page/hubs.ts, `otherRoot`).
 
     import type { Snippet } from 'svelte';
     import Empty from '$lib/ui/frame/Empty.svelte';
@@ -70,7 +72,7 @@
     import { t } from '$lib/state/shared/words/text';
     import { vocabOf } from '$lib/state/shared/words/tones';
     import { viewSourceFile } from '$lib/state/sessions/view-source';
-    import { addressOfId, fileUnder, keyOf, rootOf } from '$lib/state/shared/page/hubs';
+    import { addressOfId, fileUnder, keyOf, otherRoot, rootOf } from '$lib/state/shared/page/hubs';
     import RootChip from '../../shared/card/RootChip.svelte';
     import type { ViewProps } from '$lib/state/workbench/navigation/registry';
     import { useState } from '$lib/state/client/use';
@@ -109,6 +111,8 @@
     const folderPath = $derived(hubPathsOf({ folder }).at(0));
     /** The key of the hub the person is of. */
     const hub = $derived(rootOf(join.person ?? {}));
+    /** Whether the chip of the person's hub draws a name, which is when the page has a bar. */
+    const chipped = $derived(otherRoot(join.person ?? {}, primary()) !== '');
     /**
      * The people file the person is read from: the configuration's for the primary hub, and for a
      * person of another hub that hub's own file, under the root the hub is served under.
@@ -222,10 +226,8 @@
 {#snippet tools()}
     <Toolbar label={t('person.toolbar')} overflow>
         {#if join.person !== null}
-            {#if hub !== primary()}
-                <RootChip record={join.person} />
-            {/if}
             <ToolButton
+                bare
                 label={t('person.self')}
                 glyph="star"
                 pressed={pressedSelf}
@@ -251,10 +253,15 @@
     </Toolbar>
 {/snippet}
 
+{#snippet bar()}
+    <RootChip record={join.person ?? undefined} />
+{/snippet}
+
 <RecordPage
     title={title === '' ? t('person.nobody') : title}
     {instance}
     toolbar={tools}
+    bar={chipped ? bar : undefined}
     {said}
     {row}
     data-person={join.person?.id}

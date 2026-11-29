@@ -352,6 +352,7 @@
         {/if}
         {#if joined.literature.length > 0}
             <ToolButton
+                bare
                 label={t('literature.bibtex_shown')}
                 title={t('literature.bibtex_shown_tip')}
                 glyph="copy"

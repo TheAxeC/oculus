@@ -131,12 +131,14 @@
     <Toolbar label={t('career.toolbar')} overflow>
         {#if shown.state === 'cards'}
             <ToolButton
+                bare
                 label={t('project.card.edit_record')}
                 glyph={t('project.card.edit_glyph')}
                 onclick={edit}
             />
         {/if}
         <ToolButton
+            bare
             label={t('career.website')}
             glyph={t('career.website_glyph')}
             title={tip}

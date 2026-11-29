@@ -3,14 +3,16 @@
     // chip with the name of the workspace folder the thing it marks is served under. A record
     // carries its hub's name in `root`, and a record's chip is drawn when its root is another than
     // the one in view, the workspace's primary, so in a workspace with no primary every record
-    // shows its hub. An account row of a `local.yml` passes its hub as `hub`, which is drawn
-    // whichever hub it is. The tooltip says the record is from the hub served under that name; a
-    // caller whose chip names something else, such as a file under a folder that is no hub, gives
-    // its own words as `tip`. In a line that gives way the chip keeps its words while the title
-    // beside it is cut, up to half the line, so a narrow pane never cuts the root's name first.
+    // shows its hub (state/shared/page/hubs.ts, `otherRoot`). An account row of a `local.yml`
+    // passes its hub as `hub`, which is drawn whichever hub it is. The tooltip says the record is
+    // from the hub served under that name; a caller whose chip names something else, such as a file
+    // under a folder that is no hub, gives its own words as `tip`. In a line that gives way the
+    // chip keeps its words while the title beside it is cut, up to half the line, so a narrow pane
+    // never cuts the root's name first.
 
     import Chip from '$lib/ui/controls/Chip.svelte';
     import Tooltip from '$lib/ui/menu/Tooltip.svelte';
+    import { otherRoot } from '$lib/state/shared/page/hubs';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
 
@@ -29,11 +31,7 @@
         fs: { primary }
     } = useState();
 
-    const root = $derived.by(() => {
-        if (hub !== undefined) return hub;
-        const own = record?.root ?? '';
-        return own === (primary() ?? '') ? '' : own;
-    });
+    const root = $derived(hub ?? otherRoot(record ?? {}, primary()));
 </script>
 
 {#if root !== ''}

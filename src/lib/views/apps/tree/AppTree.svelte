@@ -13,7 +13,11 @@
     // and its virtual rows, so the keys of every tree work here. A press selects a row, runs its
     // command and opens or closes it; a right-click opens the `view/item/context` entries whose
     // `when` holds for the row's `contextValue`, and the entries of the group `inline` are buttons
-    // on the row. `view/title` entries stand in the view's header.
+    // on the row. `view/title` entries stand in the view's header, whose Toolbar moves the ones
+    // without room into its popover: an entry with an icon as a header action and the others in the
+    // More Actions list, while an entry of the bar with no icon is a button of its words in the bar
+    // under the header. The tree's badge is a chip in that bar, before those buttons; a view with
+    // neither draws no bar.
     //
     // The view says why it has no rows: the app is not approved or is disabled (its own tab offers
     // the choices), a `when` of the view does not hold, the app declares no program, the program
@@ -25,6 +29,8 @@
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import Empty from '$lib/ui/frame/Empty.svelte';
     import Pane from '$lib/ui/frame/Pane.svelte';
+    import Toolbar from '$lib/ui/frame/toolbar/Toolbar.svelte';
+    import { wordActions } from '$lib/ui/frame/toolbar/header-actions';
     import ActionStrip from '$lib/ui/tabs/ActionStrip.svelte';
     import TreeView from '$lib/ui/tree/TreeView.svelte';
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
@@ -198,9 +204,17 @@
     });
 
     const title = $derived(appShell.strip('view/title', { view: entry?.id }));
+    const badge = $derived(tree?.badge ?? null);
+    /** Whether the bar under the header has something to draw: the badge or a button of words. */
+    const barred = $derived(badge !== null || wordActions(title.actions).length > 0);
+
+    /** Run the `view/title` entry an action of the header or the bar stands for. */
+    function runTitle(id: string, event: MouseEvent): void {
+        void appShell.runEntry(title.offers, id, [], event.altKey);
+    }
 </script>
 
-<Pane title={name} {toolbar} tinted>
+<Pane title={name} {toolbar} bar={barred ? bar : undefined} tinted>
     {#if line !== ''}
         <Empty message={line}>
             {#snippet action()}
@@ -248,24 +262,29 @@
 </Pane>
 
 {#snippet toolbar()}
-    {#if tree?.badge !== null && tree?.badge !== undefined}
-        <Chip label={String(tree.badge.value)} title={tree.badge.tooltip} filled />
+    <Toolbar label={t('apps.view_actions')} overflow>
+        {#if tree?.showCollapseAll === true}
+            <ToolButton
+                label={t('apps.tree_collapse')}
+                glyph="collapse_all"
+                compact
+                bare
+                onclick={feed.collapseAll}
+            />
+        {/if}
+        <ActionStrip part="icons" actions={title.actions} onpick={runTitle} />
+    </Toolbar>
+{/snippet}
+
+{#snippet bar()}
+    {#if badge !== null}
+        <Chip label={String(badge.value)} title={badge.tooltip} filled />
     {/if}
-    {#if tree?.showCollapseAll === true}
-        <ToolButton
-            label={t('apps.tree_collapse')}
-            glyph="collapse_all"
-            compact
-            bare
-            onclick={feed.collapseAll}
-        />
+    {#if wordActions(title.actions).length > 0}
+        <Toolbar label={t('apps.view_actions')}>
+            <ActionStrip part="words" actions={title.actions} onpick={runTitle} />
+        </Toolbar>
     {/if}
-    <ActionStrip
-        label={t('apps.view_actions')}
-        actions={title.actions}
-        onpick={(id: string, event: MouseEvent) =>
-            void appShell.runEntry(title.offers, id, [], event.altKey)}
-    />
 {/snippet}
 
 <style>

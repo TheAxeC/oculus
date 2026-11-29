@@ -14,6 +14,10 @@
     // A board opens a page as the preview tab of the pane beside it, which the next record opened
     // takes over. Typing anywhere in the tab keeps the tab, so a half-typed form is never replaced.
     //
+    // The view hands the Pane its header's icon actions (`toolbar`) and, where it has any, what
+    // goes in the bar under the header (`bar`), as a person of another hub hands the chip of that
+    // hub.
+    //
     // The view hands the column its own data attributes, so the frame names no kind of record.
 
     import type { Snippet } from 'svelte';
@@ -29,7 +33,13 @@
         title: string;
         /** The instance the page is drawn in, whose preview tab a keystroke keeps. */
         instance: ViewProps['instance'];
+        /** The page's icon actions, handed to the Pane's header. */
         toolbar?: Snippet;
+        /**
+         * What the page draws in the Pane's bar under the header, such as the chip naming a
+         * person's hub; a page with nothing there hands none, so no empty bar is drawn.
+         */
+        bar?: Snippet;
         /** The page's outcome line, drawn over the card; the empty text for none. */
         said?: string;
         /** Whether `said` reports a failure. */
@@ -46,6 +56,7 @@
         title,
         instance,
         toolbar,
+        bar,
         said = '',
         saidError = false,
         card,
@@ -64,7 +75,7 @@
     }
 </script>
 
-<Pane {title} {toolbar}>
+<Pane {title} {toolbar} {bar}>
     <div {...attributes} class="page" data-instance={instance.id} oninput={typed}>
         {#if said !== ''}
             <Surface>
