@@ -1,6 +1,6 @@
-In flight (0 of 6 slots in use): none.
+In flight (1 of 6 slots in use): O200, building (builder ac5dbbc314cc2b64c, from base 1f5cbaebd).
 
-In flight: none. Queued: O200 (an app's source control rooted at a workspace folder gets its root). Owed: none.
+In flight: O200 (an app's source control rooted at a workspace folder gets its root), building. Queued: none. Owed: none.
 
 Owed looks: none.
 
