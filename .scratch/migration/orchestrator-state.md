@@ -25,8 +25,16 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
 - step: O197
-  landing: preparing
-  brief_check: "running: a36a3714feb658303"
+  landing: not-started
+  base: 5f58b51e6
+  worktree: .agents/worktrees/migration-O197
+  executor: agent
+  worker: claude:opus
+  session_id: a5f047cb9f1e9833a (claude-opus-5-5)
+  launched: 2026-11-29
+  report: .scratch/migration/agents/reviews/O197-report.md
+  round: 0
+  brief_check: ".scratch/migration/agents/reviews/O197-brief-check.md (a36a3714feb658303, claude-opus-5-5, 183829 tokens, 59 tool uses, 500 s)"
 ```
 
 ## The standing demands (from Axel, in force)
@@ -916,7 +924,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
-- 2026-11-28 (open item 795 ruled). Axel ruled (b): `none` and `legacy` of both lists carry `unmarked: true`, booked in `plan.md`'s Rulings and on O197's line, tagged (ruling 795). Next: /spec O197 again; a third choice before the build would block the step. No step is in flight.
+- 2026-11-28 (O197 prepared). Open item 795 is ruled (b) and booked. /spec O197 wrote the brief, its brief check (a36a3714feb658303, claude-opus-5-5) found 16 Names hits, 7 step-line points, 8 premise points and 9 implied inputs, each closed in the brief under the report's Closed heading; preparation commit 5f58b51e6 is the base; the worktree `.agents/worktrees/migration-O197` has `npm ci` and `svelte-kit sync`, and the base list of unused exports is `.agents/worktrees/migration-O197-base/unused-exports.txt` (225 exports). No base binaries: `bench: []`. The builder a5f047cb9f1e9833a (ordo-high, claude-opus-5-5) is launched in the worktree, 2026-11-29. Next: its report read, then /refute O197. O197 is in flight at `landing: not-started`.
 - 2026-11-26 (app replaced after O196). `~/Applications/oculus.app` is the build of b03f42f3b (`npm run app:release` in the gate, `oculus-1.1.0-darwin-arm64.zip`, 307820109 bytes): the running app quit, the old copy moved to the Trash by Finder, the new one copied with `ditto`, `codesign --verify --deep --strict` ok, `diff -rq` against the build identical, the build holding `form-refused`, and the app opened. Next: the research hub's O195 lines wait for Axel's word on a hub commit. No step is in flight.
 - 2026-11-26 (O196 landed; app rebuild next). O196 landed on main from base c4dae5477, the whole range (wip commit ef9386128, the build and repair round 1) with the fixes at landing (Behaviour 1 to 3 and Proof 1 of the review over round 1; the refused text box's layout; the app setting's reset refused by `writeAppSetting`; open item 792 (a), a draft that does not read back withdraws its change), 17 paths, 1031 insertions and 81 deletions, booked and ticked in `plan.md` (498 of 542 step lines) with its landing report `agents/reviews/O196-landing.md`. Next: the app rebuilt from main and copied over `~/Applications/oculus.app`. No step is in flight. The research hub's O195 lines wait, uncommitted, for Axel's word on a hub commit.
 - 2026-11-26 (app replaced after O195). `~/Applications/oculus.app` is the build of 08bceadcc (`npm run app:release` in the gate, `oculus-1.1.0-darwin-arm64.zip`, 307812913 bytes): the running app quit, the old copy moved to the Trash by Finder, the new one copied with `ditto`, `codesign --verify --deep --strict` ok, `diff -rq` against the build identical, the catalog holding `f_id`, and the app opened. Next: open item 790 waits for Axel; the research hub's lines wait for his word on a hub commit. No step is in flight.
