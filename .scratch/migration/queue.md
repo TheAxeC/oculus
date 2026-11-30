@@ -1,10 +1,11 @@
-In flight (0 of 6 slots in use): none.
+In flight (1 of 6 slots in use): O202.
 
-In flight: none. Queued: none. Owed: none.
+In flight: O202 (the editor stops holding the page's main thread: the diff pane's idle write loop, the rail's board joins and the options catalog read on a file open), building since 2026-11-30. Queued: none. Owed: none.
 
 Owed looks: none.
 
 Landed, newest first:
+- `~/Applications/oculus.app` replaced by the build of O201 (195091eeb), 2026-11-29, no release.
 - O201 (a file opened in the editor subscribes to its own channel alone, so the server no longer resends every channel at each open), 2026-11-29.
 - O200 (an app's source control rooted at a workspace folder gets its root, so its Open Changes and hunk-bar actions show), 2026-11-29.
 - O199 (a view's header holds icon actions only: Career, Collection, Person, Refactor Preview and the app headers bare, words and chips in the bar), 2026-11-29.
