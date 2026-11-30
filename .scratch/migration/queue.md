@@ -5,6 +5,7 @@ Queued, in order (0 steps): none.
 Owed looks: none.
 
 Landed, newest first:
+- `~/Applications/oculus.app` replaced by the build of a8d23074a (O202 and the slow tags), 2026-11-30, no release.
 - O202 (the editor stops holding the page's main thread: the diff pane's idle write loop, the rail's board joins and the options catalog read on a file open), 2026-11-30, daba91342.
 - `~/Applications/oculus.app` replaced by the build of O201 (195091eeb), 2026-11-29, no release.
 - O201 (a file opened in the editor subscribes to its own channel alone, so the server no longer resends every channel at each open), 2026-11-29, 195091eeb.
