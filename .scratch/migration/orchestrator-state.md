@@ -23,7 +23,10 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 ```
 
 ```yaml
-dispatch: []        # steps in flight, up to six (Z632)
+dispatch:           # steps in flight, up to six (Z632)
+- step: O202
+  landing: preparing
+  brief_check: "running: a5624b4e992f97efa"
 ```
 
 ## The standing demands (from Axel, in force)
@@ -179,7 +182,7 @@ An entry leaves this list for the closed log the moment Axel rules on it. What a
 
 
 ## Closed items
-- Open item 805 (2026-11-29, the editor's own work per open): ruled by Axel the same day, (b), no step for now; (b) was the lazy option, and the editor's own work per open stays at 0.4 to 1.0 s of long frames.
+- Open item 805 (2026-11-29, the editor's own work per open): ruled by Axel the same day, first (b), then (a) after the check that found the recurring timer; written as step O202 in `plan.md`; (b) was the lazy option.
 - Open item 804 (2026-11-29, the editor timing): ruled by Axel the same day, (a), written as step O201 in `plan.md`; (c) was the lazy option.
 - Open item 803 (2026-11-29, O199's look): ruled by Axel the same day, (a), written as step O200 in `plan.md`; (b) was the lazy option.
 - 796 to 799 (2026-11-29, O197's landing): ruled by Axel the same day, 796 (a), 797 (a) at landing, 798 (b) at landing, 799 withdrawn ("If it is reproduced, it is reproduced"), each booked in `plan.md`'s Rulings and carried out under O197's booking.
@@ -910,6 +913,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-11-29 (805 ruled (a)). Axel switched open item 805 to (a), written as step O202; its /spec runs next. In flight (0 of 6): none. Open items: none.
 - 2026-11-29 (805 ruled). Axel ruled open item 805 (b), no step for now. In flight (0 of 6): none. Open items: none. Next: nothing queued.
 - 2026-11-29 (app replaced after O201). `~/Applications/oculus.app` is the build of 195091eeb (`npm run app:release -- --platform darwin --arch arm64` in the gate, `oculus-1.1.0-darwin-arm64.zip`, 307838627 bytes), installed on Axel's word ("Please do the swap"): the running app (pid 67181) quit with `kill -TERM`, 8790 free, the old app in the Trash as `oculus-1.1.0-before-O201.app`, `codesign --verify --deep --strict` ok, `diff -rq` against the extracted build empty, its `socket.svelte.ts` holds O201's `subscribe`, started again and listening on 8790 (pid 90496). No release, tag or push. In flight (0 of 6): none. Open items: 805.
 - 2026-11-29 (O201 landed; no step in flight). O201 landed on main from base 79e2ed836 (wip commit baf55bd03) with the fixes at landing (the `connect` comment, three test rows, the WebSocket stand-in moved into `tests/state/client/socket-fixture.ts` for the duplication check), 6 paths, booked and ticked in `plan.md` (503 of 547 step lines) with its landing report `agents/reviews/O201-landing.md`. Open items: 805 (the editor's own work per open). Next: Axel's ruling on 805; the app is rebuilt from main and installed.
