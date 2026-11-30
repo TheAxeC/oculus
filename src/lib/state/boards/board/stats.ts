@@ -14,6 +14,7 @@ import {
     rootOf
 } from '../../../data/helpers/hub-names.ts';
 import { focusNumber } from '../../../data/sources/config/sections/focus.ts';
+import type { Catalog } from '../../../data/sources/config/catalog/options.ts';
 import type { BoardItem, BoardStats, VenueCount } from './presets.ts';
 
 /**
@@ -28,15 +29,17 @@ import type { BoardItem, BoardStats, VenueCount } from './presets.ts';
  * venue with the papers of both, and carries the registry's short name. `config` gives the
  * settings, and `wordsOf` the words a project's stage and chips are read by, those of the project's
  * hub; a config that holds no options catalog yet, the page's before its settings arrive, has no
- * `venue_conc_warn`, and no venue warns.
+ * `venue_conc_warn`, and no venue warns. `catalog` is the options catalog of `config` the caller
+ * keeps, which the setting is read by; without it the catalog is read here.
  */
 export function stats(
     items: BoardItem[],
     venues: Record<Id, Venue>,
     config: Record<string, unknown> = {},
-    wordsOf: (hub: string) => Record<string, unknown> = () => config
+    wordsOf: (hub: string) => Record<string, unknown> = () => config,
+    catalog?: Catalog
 ): BoardStats {
-    const warnAt = focusNumber(config, 'venue_conc_warn');
+    const warnAt = focusNumber(config, 'venue_conc_warn', catalog);
     const counts = new Map<string, { id: Id; count: number }>();
     let blocked = 0;
     let dated = 0;

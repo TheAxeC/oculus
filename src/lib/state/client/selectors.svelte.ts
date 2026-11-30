@@ -1,17 +1,32 @@
-// Layer 2, client state. The joins: the reactive face of
-// the pure logic beside it, over what the socket delivered. A component reads a selector and never
-// joins anything itself, so what a card shows is decided in one place and tested without a browser.
+// Layer 2, client state. The joins: the reactive face of the pure logic beside it, over what the
+// socket delivered. A component reads a selector and never joins anything itself, so what a card
+// shows is decided in one place and tested without a browser.
 //
 // A selector is a plain function: it reads the entities store inside the caller's reactive scope,
 // so a component writing `const items = $derived(board(preset))` gets a derived that re-runs when
 // the snapshot changes, exactly as if the join were written in the component. A $derived created
-// inside a function would be a second derived per call and would say nothing more. The one
-// $derived here is `languageMapNow`, made once per store: it holds the file name to language map so
-// that the config is parsed once per message rather than once per tree row or per view that asks.
+// inside a function would be a second derived per call and would say nothing more.
+//
+// What many callers ask over the same message is kept once per message instead, since every tab,
+// rail button and card that draws it asks the same question, and a layout change (a file opened, a
+// tab moved) draws them all again. The repositories of the `git` channel are two $derived made once
+// per store (`repositoriesNow`, `repositoriesEvery`). The settings of files and of the editor are
+// state/sessions/source/file-settings.svelte.ts's, handed on here: it keeps the options catalog,
+// the paint limit, the editor's options and the language map once per message, and reads a
+// repository's settings and the program apps on each call over the kept catalog. A board's preset
+// is kept in the entities store's read memo with the `config` payload, by its view id (or the ids
+// it holds) and the generation of the hub words it was read under, so the words of a push make a
+// new one; the items of a preset's board are kept with the preset, by the `portfolio` and the
+// `sessions` payload they were joined over, a fixed object of this store's standing for a payload
+// not yet received. A payload is replaced whole by each message and never changed in place, and no
+// caller changes a board's items in place, so an answer kept with an object is the answer for it.
 //
 // The path rules come from data/helpers/files/paths.ts (`pathUnder`).
 
 import {
+    AWAITING_VIEW,
+    RECORD_VIEW,
+    awaitingPreset,
     boardIds,
     SESSIONS_LIVE,
     SESSIONS_NONE,
@@ -20,6 +35,7 @@ import {
     boardItems,
     disseminated,
     presetFor,
+    recordPreset,
     stats,
     takeContextOf
 } from '../boards/board/index.ts';
@@ -46,17 +62,9 @@ import {
 import { readAs } from '../../data/shapes/shapes.ts';
 import type { WordsOf } from '../../data/shapes/vocab-keys.ts';
 import { pathUnder } from '../../data/helpers/files/paths.ts';
-import type { EditorOptions } from '../../data/helpers/editor/editor.ts';
-import {
-    editorOptions,
-    parseRepoSettings,
-    type RepoSettings
-} from '../../data/sources/config/editor-options.ts';
-import { paintLimit, programApps } from '../../data/sources/config/settings/files.ts';
-import { appDefaults } from '../../data/helpers/files/apps/tools/editor-defaults.ts';
-import { joinedFor } from '../../data/helpers/files/apps/tools/languages.ts';
-import { languageMap, type LanguageMap } from '../../data/helpers/files/languages.ts';
-import type { ProgramApps } from '../../data/helpers/files/opens-in-program.ts';
+import { createFileSettings, type FileSettings } from '../sessions/source/file-settings.svelte.ts';
+import { createReadMemo } from '../shared/stores/read-memo.ts';
+import { configGeneration } from '../shared/words/generation.svelte.ts';
 import {
     realRoot,
     repositoryGroups,
@@ -177,20 +185,29 @@ export function inFolder(path: string | null, folder: string): boolean {
 /** `context_window`: a finite number above zero. */
 const contextWindowShape = z.number().gt(0);
 
+/** The names a board's preset is kept under in the read memo, each followed by what keys it. */
+const PRESET_READ = 'board preset';
+const IDS_PRESET_READ = 'ids board preset';
+/** The name a board's items are kept under, in the memo of its preset and of its snapshot. */
+const ITEMS_READ = 'board items';
+
+/** The boards that hold the projects of a list of ids rather than those of a row of `boards:`. */
+type IdsBoardView = typeof AWAITING_VIEW | typeof RECORD_VIEW;
+
 /** The joins over what the socket delivered, for one client. */
-export type SelectorsStore = {
+export type SelectorsStore = FileSettings & {
     configMap: () => Record<string, unknown>;
     hubVocabs: () => HubVocabs | null;
     /** The words the records of the hub `hub` are read under, and their union for none. */
     vocabOf: WordsOf;
-    paintLimit: () => number | null;
-    editorOptions: () => EditorOptions | null;
-    repoSettings: (text: string) => RepoSettings;
-    programApps: () => ProgramApps;
-    languages: () => LanguageMap;
     /** The changes the apps' source controls count, summed. */
     appSourceCount: () => number;
     boardPreset: (view: string) => BoardPreset;
+    /**
+     * The preset of the Awaiting box's board or a record's board that holds exactly the projects
+     * of `ids` (presets.ts `awaitingPreset`, `recordPreset`).
+     */
+    idsBoardPreset: (view: IdsBoardView, ids: readonly Id[]) => BoardPreset;
     board: (preset: BoardPreset) => BoardItem[];
     /**
      * Whether a person is marked as the user (`self: true`): only then is a Mine only
@@ -300,50 +317,10 @@ export function createSelectors(
         return entities.config()?.hubs ?? null;
     }
 
-    /**
-     * The size in bytes above which the source editor opens a file as plaintext, without colour,
-     * `editor.paint_limit_kb` of config/defaults/behavior.yml, and null until the config channel
-     * has spoken.
-     */
-    function editorPaintLimit(): number | null {
-        return paintLimit(configMap());
-    }
+    const files = createFileSettings(entities);
 
-    /**
-     * The editor's options out of the merged config (`editor:` of config/defaults/behavior.yml),
-     * each missing or bad value the catalog's default, and null until the config channel has
-     * spoken.
-     */
-    const editorOptionsNow = $derived.by((): EditorOptions | null => {
-        const options = editorOptions(configMap());
-        return options === null
-            ? null
-            : { ...options, defaults: appDefaults(entities.apps()?.rows ?? []) };
-    });
-
-    /**
-     * Each extension a file may carry to be offered to its program, with the application it opens
-     * in: `open.program_ext` of config/defaults/behavior.yml, and nothing until the config channel
-     * has spoken.
-     */
-    function programAppsOf(): ProgramApps {
-        return programApps(configMap());
-    }
-
-    /** A repository's settings file read by the rule of the merged config's catalog. */
-    function repoSettingsOf(text: string): RepoSettings {
-        return parseRepoSettings(text, configMap());
-    }
-
-    /**
-     * The map from a file name to its language, `languages` of config/defaults/sources.yml, and an
-     * empty map until the config channel has spoken, joined with the file rules of the languages
-     * the acting apps declare (`joinedFor`), so a tab and the server read one map. It is parsed
-     * once per config message and per apps message.
-     */
-    const languageMapNow = $derived(
-        joinedFor(languageMap(configMap()), entities.apps()?.rows ?? [])
-    );
+    /** What a payload not yet received is kept under: this store's own object, never a message. */
+    const unreceived = Object.freeze({});
 
     /**
      * The merged config with the words of the hub `hub` over it, and the union of every hub's
@@ -353,18 +330,41 @@ export function createSelectors(
         return { ...configMap(), ...vocabOf(hub) };
     }
 
+    /**
+     * A preset kept with the `config` payload under `name` followed by the generation of the hub
+     * words (generation.svelte.ts), which a push raises once its words are installed: a preset
+     * read between a payload's arrival and the install of its words is kept under the generation
+     * before, so the next read after the install makes it again in the payload's words.
+     */
+    function heldPreset(name: string, read: () => BoardPreset): BoardPreset {
+        const named = `${name} ${String(configGeneration())}`;
+        return entities.reads.held(entities.config() ?? unreceived, named, read);
+    }
+
     /** The preset of one view id, over the config and each hub's words as they currently stand. */
     function boardPreset(view: string): BoardPreset {
-        return presetFor(view, configMap(), vocabOf);
+        return heldPreset(`${PRESET_READ} ${view}`, () => presetFor(view, configMap(), vocabOf));
+    }
+
+    function idsBoardPreset(view: IdsBoardView, ids: readonly Id[]): BoardPreset {
+        const made = view === AWAITING_VIEW ? awaitingPreset : recordPreset;
+        const name = `${IDS_PRESET_READ} ${view} ${JSON.stringify(ids)}`;
+        return heldPreset(name, () => made(ids, configMap(), vocabOf));
     }
 
     /**
      * The projects of one board, joined and sorted. Before the first snapshot there are none, which
-     * is the empty board the view shows its empty state for.
+     * is the empty board the view shows its empty state for. The join is kept with the preset, the
+     * snapshot and the sessions payload, `unreceived` standing for a sessions payload not received.
      */
     function board(preset: BoardPreset): BoardItem[] {
         const snapshot = entities.portfolio();
-        return snapshot === null ? [] : boardItems(snapshot, preset, sessionsOf);
+        if (snapshot === null) return [];
+        const sessions = entities.sessions() ?? unreceived;
+        const bySnapshot = entities.reads.held(preset, ITEMS_READ, createReadMemo);
+        return bySnapshot
+            .held(snapshot, ITEMS_READ, createReadMemo)
+            .held(sessions, ITEMS_READ, () => boardItems(snapshot, preset, sessionsOf));
     }
 
     /** The hubs that hold each person key of the published portfolio. */
@@ -382,7 +382,8 @@ export function createSelectors(
      * they aim at. Before the first snapshot the venues are empty, so no venue warns.
      */
     function boardStats(items: BoardItem[]): BoardStats {
-        return stats(items, entities.portfolio()?.entities.venues ?? {}, configMap(), vocabOf);
+        const venues = entities.portfolio()?.entities.venues ?? {};
+        return stats(items, venues, configMap(), vocabOf, files.catalog());
     }
 
     /**
@@ -390,7 +391,7 @@ export function createSelectors(
      * a manifest may be, by its options entry; null before the page holds the settings.
      */
     function staleLag(): number | null {
-        return focusNumber(configMap(), 'stale_lag_days');
+        return focusNumber(configMap(), 'stale_lag_days', files.catalog());
     }
 
     /** The events and education entries that name one project. Empty before the first snapshot. */
@@ -511,13 +512,12 @@ export function createSelectors(
         if (snapshot === null) return null;
         const project = byKey(snapshot.entities.projects, id);
         if (project === undefined) return null;
-        const merged = configMap();
         const self = selfIds(snapshot);
-        const view = boardIds(merged).find((name) => {
-            const preset = presetFor(name, merged, vocabOf);
+        const view = boardIds(configMap()).find((name) => {
+            const preset = boardPreset(name);
             return boardTakes(preset.rule, project, takeContextOf(preset, self));
         });
-        const preset = presetFor(view ?? '', merged, vocabOf);
+        const preset = boardPreset(view ?? '');
         return boardItemFor(snapshot, project, preset, sessionsOf);
     }
 
@@ -795,20 +795,17 @@ export function createSelectors(
     }
 
     return {
+        ...files,
         configMap,
         hubVocabs,
         vocabOf,
-        paintLimit: editorPaintLimit,
-        editorOptions: () => editorOptionsNow,
-        repoSettings: repoSettingsOf,
-        programApps: programAppsOf,
-        languages: () => languageMapNow,
         appSourceCount: () =>
             (entities.appTools()?.hosts ?? []).reduce(
                 (sum, host) => sum + host.sources.reduce((one, scm) => one + (scm.count ?? 0), 0),
                 0
             ),
         boardPreset,
+        idsBoardPreset,
         board,
         selfNamed: () => selfPeople().size > 0,
         selfPeople,

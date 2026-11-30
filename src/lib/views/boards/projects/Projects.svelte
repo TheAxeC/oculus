@@ -126,13 +126,11 @@
     import BoardList from './BoardList.svelte';
     import NewIdea from './NewIdea.svelte';
     import {
-        awaitingPreset,
         boardFilter,
         cardSections,
         listCells,
         newProjectTier,
         pickCell,
-        recordPreset,
         searchWords,
         type BoardItem,
         type BoardMode,
@@ -159,6 +157,7 @@
             boardStats,
             configMap,
             hubVocabs,
+            idsBoardPreset,
             offersNewProject,
             selfNamed,
             selfPeople,
@@ -194,8 +193,8 @@
         return record === null || snapshot === null ? null : recordIds(snapshot, record);
     });
     const preset = $derived.by(() => {
-        if (transient) return awaitingPreset(awaited, configMap(), vocabOf);
-        if (recordView) return recordPreset(recorded ?? [], configMap(), vocabOf);
+        if (transient) return idsBoardPreset(AWAITING_VIEW, awaited);
+        if (recordView) return idsBoardPreset(RECORD_VIEW, recorded ?? []);
         return boardPreset(instance.view);
     });
     const cursor = $derived(cardCursor(instance.state));

@@ -352,8 +352,10 @@
         made.updateOptions({ hideUnchangedRegions: { enabled } });
     });
 
+    /** Side by side, as a value: a view state written again with the same mode reruns nothing. */
+    const sideBySide = $derived(mode === 'side');
     $effect(() => {
-        const side = mode === 'side';
+        const side = sideBySide;
         const made = diff;
         if (made === null) return;
         made.updateOptions({ renderSideBySide: side });

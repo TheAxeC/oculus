@@ -10,6 +10,7 @@
 // and no list of views in code decides it.
 
 import { focusNumber } from '../../../data/sources/config/sections/focus.ts';
+import type { Catalog } from '../../../data/sources/config/catalog/options.ts';
 import type { EntitiesStore } from '../../shared/stores/shapes.ts';
 import type { FeedsStore, FeedState } from '../../feeds/feeds.svelte.ts';
 import type { AuditStore } from '../../system/audit.svelte.ts';
@@ -124,6 +125,8 @@ export type RailBadgesStore = {
  */
 export type BadgeSelectors = {
     configMap: () => Record<string, unknown>;
+    /** The options catalog of the merged config, read once per `config` message. */
+    catalog: () => Catalog;
     boardPreset: (view: string) => BoardPreset;
     board: (preset: BoardPreset) => BoardItem[];
     collectionOf: (key: string) => Collection | null;
@@ -266,7 +269,7 @@ export function createRailBadges(
             : (entities.portfolio()?.entities.feeds.linkedin?.lastPost ?? null);
         return linkedinOverdue(
             lastPost,
-            focusNumber(selectors.configMap(), 'linkedin_cadence_days'),
+            focusNumber(selectors.configMap(), 'linkedin_cadence_days', selectors.catalog()),
             Date.now()
         )
             ? OVERDUE_GLYPH

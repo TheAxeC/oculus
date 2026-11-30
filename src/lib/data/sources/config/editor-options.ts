@@ -22,9 +22,15 @@ import type {
 } from '../../helpers/editor/editor.ts';
 import { byKey, isMap } from '../../helpers/guards.ts';
 import { registered } from '../../prose/languages.ts';
-import type { FieldSpec } from './catalog/options.ts';
+import { catalogOf, type Catalog, type FieldSpec } from './catalog/options.ts';
 import { valueProblem } from './catalog/value-rule.ts';
-import { noRule, settingEntry, settingReader, type SettingProblem } from './settings/reader.ts';
+import {
+    BEHAVIOR,
+    noRule,
+    settingEntry,
+    settingReader,
+    type SettingProblem
+} from './settings/reader.ts';
 
 /**
  * Why a value was not read: the rule refused it, or the name or record is not one the editor has.
@@ -50,11 +56,14 @@ function records(): LanguageRecords {
 }
 
 /** The fields the catalog lists for a language's record, and the one that names the language. */
-function languageFields(config: Record<string, unknown>): {
+function languageFields(
+    config: Record<string, unknown>,
+    catalog?: Catalog
+): {
     name: FieldSpec;
     fields: Record<string, FieldSpec>;
 } {
-    const fields = settingEntry(config, 'editor.languages').fields;
+    const fields = settingEntry(config, 'editor.languages', BEHAVIOR, catalog).fields;
     if (fields?.key === undefined) throw noRule('editor.languages');
     return { name: fields.key, fields };
 }
@@ -116,9 +125,10 @@ function readLanguages(
     raw: Record<string, unknown>,
     prefix: string,
     config: Record<string, unknown>,
-    problems: EditorProblem[]
+    problems: EditorProblem[],
+    catalog?: Catalog
 ): LanguageRecords {
-    const { name: nameSpec, fields } = languageFields(config);
+    const { name: nameSpec, fields } = languageFields(config, catalog);
     const known = { sourced: registered() };
     const read = records();
     for (const [name, record] of Object.entries(raw)) {
@@ -139,16 +149,20 @@ function readLanguages(
  * The editor's options out of the merged configuration, and the keys that were not read. A key that
  * is missing is the catalog's default with no problem; a value the rule refuses is the default with
  * a problem naming the key; a language record is read field by field. It throws when the catalog
- * holds no rule for one of the keys.
+ * holds no rule for one of the keys. The rules are the `catalog` of `config` a caller holds, else
+ * the one read here.
  */
-export function readEditorOptions(config: Record<string, unknown>): {
+export function readEditorOptions(
+    config: Record<string, unknown>,
+    catalog: Catalog = catalogOf(config)
+): {
     options: EditorOptions;
     problems: EditorProblem[];
 } {
     const found: SettingProblem[] = [];
-    const read = settingReader(config, found);
-    const tabSize = settingEntry(config, 'editor.tab_size');
-    const wrap = settingEntry(config, 'editor.word_wrap');
+    const read = settingReader(config, found, BEHAVIOR, catalog);
+    const tabSize = settingEntry(config, 'editor.tab_size', BEHAVIOR, catalog);
+    const wrap = settingEntry(config, 'editor.word_wrap', BEHAVIOR, catalog);
     const options: EditorOptions = {
         tabSize: read.number('editor.tab_size'),
         insertSpaces: read.flag('editor.insert_spaces'),
@@ -178,18 +192,21 @@ export function readEditorOptions(config: Record<string, unknown>): {
         problems.push({ key: 'editor.languages', where: 'not-a-map' });
         return { options, problems };
     }
-    options.languages = readLanguages(languages, 'editor.languages.', config, problems);
+    options.languages = readLanguages(languages, 'editor.languages.', config, problems, catalog);
     return { options, problems };
 }
 
 /**
  * The editor's options out of the merged configuration, each unread value its default, and null for
  * a configuration that holds no catalog yet, which is what the page holds until the config
- * channel's first message lands.
+ * channel's first message lands. The page hands in the catalog it keeps of `config`.
  */
-export function editorOptions(config: Record<string, unknown>): EditorOptions | null {
+export function editorOptions(
+    config: Record<string, unknown>,
+    catalog?: Catalog
+): EditorOptions | null {
     try {
-        return readEditorOptions(config).options;
+        return readEditorOptions(config, catalog).options;
     } catch {
         return null;
     }
@@ -203,9 +220,14 @@ export function editorOptions(config: Record<string, unknown>): EditorOptions | 
  * the parser's first line, and a
  * `languages:` that is not a map is `not-a-map`. An entry or field that cannot be read is skipped
  * and named under `languages.`, and the rest is read. A configuration that holds no catalog yet
- * sets nothing.
+ * sets nothing. The rule is read from the `catalog` of `config` a caller holds, else from the one
+ * read here.
  */
-export function parseRepoSettings(text: string, config: Record<string, unknown>): RepoSettings {
+export function parseRepoSettings(
+    text: string,
+    config: Record<string, unknown>,
+    catalog?: Catalog
+): RepoSettings {
     const document = parseDocument(text);
     if (document.errors.length > 0) {
         return { kind: 'unparsed', line: document.errors[0].message.split('\n')[0] };
@@ -223,7 +245,7 @@ export function parseRepoSettings(text: string, config: Record<string, unknown>)
     if (!isMap(languages)) return { kind: 'not-a-map' };
     const problems: EditorProblem[] = [];
     try {
-        const read = readLanguages(languages, 'languages.', config, problems);
+        const read = readLanguages(languages, 'languages.', config, problems, catalog);
         return { kind: 'read', languages: read, skipped: [...keys, ...problems] };
     } catch {
         return { kind: 'read', languages: records(), skipped: keys };

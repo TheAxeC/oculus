@@ -10,7 +10,13 @@
 
 import { byKey } from '../../../helpers/guards.ts';
 import { mapShape, readAs } from '../../../shapes/shapes.ts';
-import { catalogOf, flaggedItems, sourcedItems, type CatalogEntry } from '../catalog/options.ts';
+import {
+    catalogOf,
+    flaggedItems,
+    sourcedItems,
+    type Catalog,
+    type CatalogEntry
+} from '../catalog/options.ts';
 import { valueProblem, type RuleLists, type ValueProblem } from '../catalog/value-rule.ts';
 import type { RowIssue } from './rows/check.ts';
 
@@ -58,7 +64,7 @@ export type SettingReader = {
 };
 
 /** The file the settings of the merged map are read from unless a reader names another. */
-const BEHAVIOR = 'behavior.yml';
+export const BEHAVIOR = 'behavior.yml';
 
 /**
  * The throw for a key the catalog gives no rule for, or no default that reads, naming the options
@@ -177,14 +183,16 @@ export function* checkedRows(
 
 /**
  * The entry of a key of `file` (behavior.yml unless the caller names another) in the merged map's
- * catalog; throws without one.
+ * catalog; throws without one. A caller that already holds the catalog of `config` hands it in as
+ * `catalog`, so the options are not read again; without it they are read here.
  */
 export function settingEntry(
     config: Record<string, unknown>,
     key: string,
-    file: string = BEHAVIOR
+    file: string = BEHAVIOR,
+    catalog: Catalog = catalogOf(config)
 ): CatalogEntry {
-    const entries = byKey(catalogOf(config), file);
+    const entries = byKey(catalog, file);
     const entry = entries === undefined ? undefined : byKey(entries, key);
     if (entry === undefined) throw noRule(key, file);
     return entry;
@@ -192,14 +200,16 @@ export function settingEntry(
 
 /**
  * A reader over the merged map, pushing what it finds wrong to `problems`. It reads the entries of
- * `file` in the options catalog, behavior.yml unless the caller names another.
+ * `file` in the options catalog, behavior.yml unless the caller names another: the `catalog` a
+ * caller holds of `config`, else the one read here.
  */
 export function settingReader(
     config: Record<string, unknown>,
     problems: SettingProblem[] = [],
-    file: string = BEHAVIOR
+    file: string = BEHAVIOR,
+    catalog: Catalog = catalogOf(config)
 ): SettingReader {
-    const entries = byKey(catalogOf(config), file);
+    const entries = byKey(catalog, file);
     const entryOf = (key: string): CatalogEntry => {
         const entry = entries === undefined ? undefined : byKey(entries, key);
         if (entry === undefined) throw noRule(key, file);

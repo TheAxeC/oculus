@@ -187,9 +187,11 @@
             ? unfundedBy(joined.fundedProjects(all), joined.funded, configMap(), vocabOf)
             : []
     );
+    /** The Map's preset, made once per config and hub words, so its board is joined once each. */
+    const mapped = $derived(mapPreset(configMap(), vocabOf));
     /** The projects each card draws at its foot, as items of the Map's preset, every project's. */
     const strips = $derived.by((): Strips => {
-        const preset = mapPreset(configMap(), vocabOf);
+        const preset = mapped;
         const items = new Map(board(preset).map((item) => [item.id, item]));
         const people = Object.values(portfolio()?.entities.people ?? {});
         const itemsOf = (some: Project[]): BoardItem[] =>

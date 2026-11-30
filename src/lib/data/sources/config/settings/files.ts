@@ -11,10 +11,11 @@ import { z } from 'zod';
 import type { ProgramApps } from '../../../helpers/files/opens-in-program.ts';
 import { byKey } from '../../../helpers/guards.ts';
 import { CV_FIELD_ROLES, type CvFieldRole } from '../../../model/index.ts';
-import { catalogOf, sourcedItems, type CatalogEntry } from '../catalog/options.ts';
+import { catalogOf, sourcedItems, type Catalog, type CatalogEntry } from '../catalog/options.ts';
 import { valueProblem, type ValueProblem } from '../catalog/value-rule.ts';
 import { authShape, type Auth } from './rows/grammar.ts';
 import {
+    BEHAVIOR,
     checkedRows,
     heldAt,
     noRule,
@@ -65,22 +66,26 @@ function appsOf(read: SettingReader): ProgramApps {
     return apps;
 }
 
-/** Read `open.program_ext`, leaving out each extension or bundle id the entry refuses. */
+/**
+ * Read `open.program_ext`, leaving out each extension or bundle id the entry refuses, by the
+ * `catalog` of `config` a caller holds, else the one read here.
+ */
 export function openSettings(
     config: Record<string, unknown>,
-    problems: SettingProblem[] = []
+    problems: SettingProblem[] = [],
+    catalog?: Catalog
 ): OpenSettings {
-    return { programApps: appsOf(settingReader(config, problems)) };
+    return { programApps: appsOf(settingReader(config, problems, BEHAVIOR, catalog)) };
 }
 
 /**
  * The extensions a file may carry to be handed to a program, for the page: the same map the server
  * reads, and none for a configuration that holds no catalog yet, which is what the page holds until
- * the config channel's first message lands.
+ * the config channel's first message lands. The page hands in the catalog it keeps of `config`.
  */
-export function programApps(config: Record<string, unknown>): ProgramApps {
+export function programApps(config: Record<string, unknown>, catalog?: Catalog): ProgramApps {
     try {
-        return openSettings(config).programApps;
+        return openSettings(config, [], catalog).programApps;
     } catch {
         return {};
     }
@@ -261,14 +266,17 @@ export function chatContext(
 /**
  * The size in bytes above which the source editor opens a file as plaintext, and null for a
  * configuration that holds no catalog yet, which is what the page holds until the config channel's
- * first message lands; the editor paints plain over that.
+ * first message lands; the editor paints plain over that. It is read by the `catalog` of `config` a
+ * caller holds, else the one read here.
  */
 export function paintLimit(
     config: Record<string, unknown>,
-    problems: SettingProblem[] = []
+    problems: SettingProblem[] = [],
+    catalog?: Catalog
 ): number | null {
     try {
-        return settingReader(config, problems).number('editor.paint_limit_kb') * 1024;
+        const read = settingReader(config, problems, BEHAVIOR, catalog);
+        return read.number('editor.paint_limit_kb') * 1024;
     } catch {
         return null;
     }

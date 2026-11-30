@@ -95,12 +95,15 @@ export function createFilter(reads: Reads): PaneFilter {
         ui: { instanceState }
     } = useState();
 
+    /** The Map's preset, made once per config and hub words, so its board is joined once each. */
+    const mapped = $derived(mapPreset(configMap(), vocabOf));
+
     function worked(instance: string, ref: DeckRef): Worked {
         const whole = deckOf(ref, null);
         if (whole.deck === null) return whole.loading ? undefined : null;
         if (!filterable(whole.deck)) return null;
         if (portfolio() === null) return undefined;
-        const preset = mapPreset(configMap(), vocabOf);
+        const preset = mapped;
         const members = memberItems(whole.deck, board(preset));
         const hubs = hubList(roots(), primary());
         const saved = instanceState(instance);

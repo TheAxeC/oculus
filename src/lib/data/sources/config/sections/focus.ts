@@ -14,10 +14,10 @@ import { findingText, type TextCatalog } from '../../../helpers/finding-text.ts'
 import { focusBlock, isMap } from '../../../helpers/guards.ts';
 import type { Finding } from '../../../model/index.ts';
 import { FOCUS_SECTIONS, focusSections } from '../../../shapes/boards/focus-sections.ts';
-import { catalogOf, type CatalogEntry } from '../catalog/options.ts';
+import { catalogOf, type Catalog, type CatalogEntry } from '../catalog/options.ts';
 import { valueProblem } from '../catalog/value-rule.ts';
 import { mustBe } from '../catalog/value-words.ts';
-import { settingReader } from '../settings/reader.ts';
+import { BEHAVIOR, settingReader } from '../settings/reader.ts';
 
 /** The block the findings are about, and the prefix of its entries in the options catalog. */
 const FOCUS = 'focus';
@@ -26,11 +26,16 @@ const FOCUS = 'focus';
  * The number `focus.<key>` of the merged config by its options entry: the value when the entry
  * takes it, and the entry's default for a value it refuses or a key the block does not hold, the
  * refused value one of `focusFindings`. Null for a configuration that holds no options catalog,
- * which is the page's before the config channel's first message, and for a key with no entry.
+ * which is the page's before the config channel's first message, and for a key with no entry. It
+ * is read by the `catalog` of `config` a caller holds, else the one read here.
  */
-export function focusNumber(config: Record<string, unknown>, key: string): number | null {
+export function focusNumber(
+    config: Record<string, unknown>,
+    key: string,
+    catalog?: Catalog
+): number | null {
     try {
-        return settingReader(config).number(`${FOCUS}.${key}`);
+        return settingReader(config, [], BEHAVIOR, catalog).number(`${FOCUS}.${key}`);
     } catch {
         return null;
     }
