@@ -9,6 +9,8 @@
 // `literature.sources`, `links` and `connections.failures`. The hub's file is given as text, so no
 // file is read for it; the cases that read a manifest plant a hub in a scratch directory and build
 // it.
+// @module-tag slow: its slowest case takes 1887 ms in a run of its own, and its cases time out
+// under the load of a full run.
 
 import { describe, expect } from 'vitest';
 import { portfolioConfigFrom } from '../../../../../src/lib/data/index.ts';

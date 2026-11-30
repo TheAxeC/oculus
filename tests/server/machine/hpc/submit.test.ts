@@ -7,6 +7,8 @@
 // folder under the temporary directory whose files are listed from disk; the copy and the ssh
 // runner record their calls and start no process, and no row starts git (the rows about which files
 // git keeps are in submit-files.test.ts).
+// @module-tag slow: its slowest case takes 968 ms in a run of its own, and its cases time out under
+// the load of a full run.
 
 import { realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';

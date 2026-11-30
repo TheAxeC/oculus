@@ -1,6 +1,8 @@
 // Layer 2, server tests. The configuration is read by a request that asks for it, and the server
 // context's cache parses the engine's config folder and the hub's `.oculus/config.yml` again only
 // when a file of the folder or the settings file was written.
+// @module-tag slow: its slowest case takes 230 ms in a run of its own, and its cases time out under
+// the load of a full run.
 
 import { mkdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

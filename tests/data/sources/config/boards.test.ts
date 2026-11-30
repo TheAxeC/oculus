@@ -7,6 +7,8 @@
 // a list of keys of that hub's merged `categories:`: a key no row holds is a finding naming the
 // hub's file and is not read, and a list of the wrong kind or naming a key twice is a finding and
 // oculus's list stands. Findings are compared whole, in order.
+// @module-tag slow: its slowest case takes 585 ms in a run of its own, and its cases time out under
+// the load of a full run.
 
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';

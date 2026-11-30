@@ -12,6 +12,8 @@
 // directory's file system folds letter case, the macOS default, since on another file system
 // `SECRETS` is a folder of its own name. The roots are given to each caller as that caller takes
 // them.
+// @module-tag slow: its slowest case takes 1496 ms in a run of its own, and its cases time out
+// under the load of a full run.
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';

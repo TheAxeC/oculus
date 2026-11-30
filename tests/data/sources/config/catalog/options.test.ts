@@ -3,6 +3,8 @@
 // line or an empty one, a line for no group, and a `groups:` that is no map, each one finding that
 // names the options file and the key, from the whole-file shape or the reader and never both, the
 // rest of the file read. Compared whole.
+// @module-tag slow: its slowest case takes 1249 ms in a run of its own, and its cases time out
+// under the load of a full run.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

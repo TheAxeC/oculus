@@ -4,6 +4,8 @@
 // `settings.text` is laid over both. A key oculus lacks, a `locale` no app gives and a word of
 // `text` naming no key are findings. The app is planted in a scratch folder and read as the apps
 // watcher reads it; its language is found by the server's reader of a localization's folder.
+// @module-tag slow: its slowest case takes 808 ms in a run of its own, and its cases time out under
+// the load of a full run.
 
 import { describe, expect } from 'vitest';
 import { engineDir, loadConfig, textCatalog } from '../../../../../src/lib/data/sources/config.ts';

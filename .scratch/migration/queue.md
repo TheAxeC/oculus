@@ -1,16 +1,16 @@
 In flight (0 of 6 slots in use): none.
 
-In flight: none. Queued: none. Owed: Axel's rulings on open items 806 and 807.
+Queued, in order (0 steps): none.
 
 Owed looks: none.
 
 Landed, newest first:
-- O202 (the editor stops holding the page's main thread: the diff pane's idle write loop, the rail's board joins and the options catalog read on a file open), 2026-11-30.
+- O202 (the editor stops holding the page's main thread: the diff pane's idle write loop, the rail's board joins and the options catalog read on a file open), 2026-11-30, daba91342.
 - `~/Applications/oculus.app` replaced by the build of O201 (195091eeb), 2026-11-29, no release.
-- O201 (a file opened in the editor subscribes to its own channel alone, so the server no longer resends every channel at each open), 2026-11-29.
-- O200 (an app's source control rooted at a workspace folder gets its root, so its Open Changes and hunk-bar actions show), 2026-11-29.
-- O199 (a view's header holds icon actions only: Career, Collection, Person, Refactor Preview and the app headers bare, words and chips in the bar), 2026-11-29.
-- O198 (the Claude usage bars rebuilt without holding the server's thread: only the status files of the last week read, all account reads in the usage thread), 2026-11-29.
+- O201 (a file opened in the editor subscribes to its own channel alone, so the server no longer resends every channel at each open), 2026-11-29, 195091eeb.
+- O200 (an app's source control rooted at a workspace folder gets its root, so its Open Changes and hunk-bar actions show), 2026-11-29, 9fde8730f.
+- O199 (a view's header holds icon actions only: Career, Collection, Person, Refactor Preview and the app headers bare, words and chips in the bar), 2026-11-29, c60f8e96d.
+- O198 (the Claude usage bars rebuilt without holding the server's thread: only the status files of the last week read, all account reads in the usage thread), 2026-11-29, 5bd488146.
 - `~/Applications/oculus.app` replaced by the build of O197 (23e182023), 2026-11-29, no release.
 - O197 (the deposit and reproduction statuses as words of the vocabulary; a filter group that keeps every project left out; the Map's groups judged over its start view), 2026-11-29, 1e87304fd and e43cda87b; hub ffed2d4ef; the oculus manifests of ordo 804eb7a, cathedra d2415c97, game-engine 78a8d8b, scotoma 51140af, officium e9c87b3, youtube-downloader 16cb001, theaxec.github.io 3a1a70e and oculus 23e182023.
 - `~/Applications/oculus.app` replaced by the build of O196 (b03f42f3b), 2026-11-26, no release.
@@ -27,15 +27,15 @@ Landed, newest first:
 - O191 (a value for none in the board filters), 2026-11-25, 152af2547.
 - `~/Applications/oculus.app` replaced by the build of O190 (e2825abac), 2026-11-25, no release.
 - O190 (the date a paper was submitted, on its cards), 2026-11-25, e2825abac.
-- O189 (the terminal's locale and its colours; the command center's emails), 2026-11-23.
+- O189 (the terminal's locale and its colours; the command center's emails), 2026-11-23, e7df73f49.
 - `~/Applications/oculus.app` replaced by the build of O189 (e7df73f49), 2026-11-23, no release.
 - `~/Applications/oculus.app` replaced by the build of O188 (dce9afce7), 2026-11-22, no release.
 - O188 (the server thread kept free, slides laid out ahead, the command center's emails unfolded), 2026-11-22, dce9afce7.
 - Release v1.1.0, 2026-11-11, made again at 3b45e3893 to carry O187 (before at e34e44fb5 and 24f324bdc), tag v1.1.0, https://github.com/TheAxeC/oculus/releases/tag/v1.1.0.
-- O187 (a project card draws its repository's address), 2026-11-11.
-- O186 (every file row of Settings opens its file), 2026-11-11.
-- O185 (the whole suite runs green), 2026-11-11.
-- O184 (a terminal tab's bar keeps its height when its session links), 2026-11-11.
+- O187 (a project card draws its repository's address), 2026-11-11, 49523b755.
+- O186 (every file row of Settings opens its file), 2026-11-11, 8996e6843.
+- O185 (the whole suite runs green), 2026-11-11, 7ef6c1421.
+- O184 (a terminal tab's bar keeps its height when its session links), 2026-11-11, 023f44911.
 - O182 (every tree indents as the Files view), 2026-11-11, a5852eb8a.
 - O183 (a running agent's terminal takes the whole height of the Live view), 2026-11-11, 72df8aee1.
 - O181 (the user's setup and data as config keys), 2026-11-11, b952fa485; hub 375697686.
@@ -44,7 +44,7 @@ Landed, newest first:
 - O178 (the CV's sections set in the hub, a publication's cv_hide), 2026-11-09, b224e2c30; hub eb801a32e.
 - O176 (the decks repaired after O151), 2026-11-09, 5976da035; hub 83b3034df.
 - O177 (the stage umbrella), 2026-11-09, 6322c57f9; hub b64f84066.
-- O175 (the portfolio Overview usable at 110 tiles), 2026-11-09.
+- O175 (the portfolio Overview usable at 110 tiles), 2026-11-09, 8822ff15e.
 - O151 (a deck for every research project), 2026-11-09, a6dfb9555; hub 76cf0c5f9.
 - O173 (a row of the audit's required files takes a tiers block), 2026-11-09, 776672fc0.
 - O174 (a cut long field shows no sliced block), 2026-11-09, f86845e78.
@@ -249,6 +249,7 @@ Landed, newest first:
 - E4 (the apps), 2026-10-06, 10ac00c69.
 - A3 (scheduled runs), 2026-10-06, 09509b5b6.
 - O30 (the native window in Electron), 2026-10-06, 3cb170eae.
+- Q123 (a terminal pane attached as its program left it), 2026-10-06, d2e597924.
 - D44 (Submit on a .slurm file), 2026-10-05, d7ff5fd3d.
 - D20 (an agent from a task), 2026-10-05, 722a287a7.
 - D38 (the Literature search view), 2026-10-05, 5b4e737a8.

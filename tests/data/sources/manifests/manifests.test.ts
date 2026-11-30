@@ -3,6 +3,8 @@
 // outside it is read or written. A project is any folder holding a project.yml at its top or a
 // .oculus/project.yml, whichever scan folder or workspace folder it lies in, and the manifest's own
 // `tier` and `stage` say where it is shown.
+// @module-tag slow: its slowest case takes 664 ms in a run of its own, and its cases time out under
+// the load of a full run.
 
 import { symlinkSync } from 'node:fs';
 import { basename, join } from 'node:path';

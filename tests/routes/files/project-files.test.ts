@@ -9,6 +9,8 @@
 //
 // A hook loads the configuration once, since the first load costs more than a later one, so no
 // case pays for it.
+// @module-tag slow: its slowest case takes 331 ms in a run of its own, and its cases time out under
+// the load of a full run.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';

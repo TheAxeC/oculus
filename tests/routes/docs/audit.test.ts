@@ -13,6 +13,8 @@
 // counted and the order of the keys inside an entry not. The files are those the paths of
 // `website.files` name; a path that cannot be used is one finding naming its key, and no file is
 // read.
+// @module-tag slow: its slowest case takes 1112 ms in a run of its own, and its cases time out
+// under the load of a full run.
 
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
