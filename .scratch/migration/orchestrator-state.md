@@ -25,8 +25,16 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
 - step: O202
-  landing: preparing
-  brief_check: "running: a5624b4e992f97efa"
+  executor: agent
+  worker: claude:opus
+  session_id: a646be8dd3928eda6 (claude-opus-5-5)
+  worktree: .agents/worktrees/migration-O202
+  base: b57c7856a
+  launched: 2026-11-30
+  report: .scratch/migration/agents/reviews/O202-report.md
+  brief_check: ".scratch/migration/agents/reviews/O202-brief-check.md (a5624b4e992f97efa, claude-opus-5-5, 218583 tokens, 81 tool uses, 11m 16s)"
+  landing: not-started
+  round: 0
 ```
 
 ## The standing demands (from Axel, in force)
@@ -913,6 +921,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-11-30 (O202 building). Builder a646be8dd3928eda6 (ordo-high, claude-opus-5-5) launched in `.agents/worktrees/migration-O202` from base b57c7856a; the brief check's findings are closed in the brief (`agents/reviews/O202-brief-check.md`, Closed). Next: its report, the whole diff read, `/refute`, `/land` with the look and its bounds (brief decision 5). In flight (1 of 6): O202. Open items: none.
 - 2026-11-29 (805 ruled (a)). Axel switched open item 805 to (a), written as step O202; its /spec runs next. In flight (0 of 6): none. Open items: none.
 - 2026-11-29 (805 ruled). Axel ruled open item 805 (b), no step for now. In flight (0 of 6): none. Open items: none. Next: nothing queued.
 - 2026-11-29 (app replaced after O201). `~/Applications/oculus.app` is the build of 195091eeb (`npm run app:release -- --platform darwin --arch arm64` in the gate, `oculus-1.1.0-darwin-arm64.zip`, 307838627 bytes), installed on Axel's word ("Please do the swap"): the running app (pid 67181) quit with `kill -TERM`, 8790 free, the old app in the Trash as `oculus-1.1.0-before-O201.app`, `codesign --verify --deep --strict` ok, `diff -rq` against the extracted build empty, its `socket.svelte.ts` holds O201's `subscribe`, started again and listening on 8790 (pid 90496). No release, tag or push. In flight (0 of 6): none. Open items: 805.
