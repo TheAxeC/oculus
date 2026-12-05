@@ -6082,18 +6082,12 @@ Builds on it: O193
 
 ## O203 brief check (2026-12-05, the orchestrator, automode): the outside root
 
-- Chosen: the files outside the workspace that ruling 808 D opens are a read-and-write root key `:local` beside `:oculus`, on the existing file, source and save routes, never listed, searched or walked, a path under the private folders refused; G2 gains that exception.
+- Chosen: the files outside the workspace that ruling 808 D opens are a read-and-write root key `:local` beside `:oculus`, on the existing file, source and save routes, never listed, searched or walked; G2 gains that exception.
 - Not chosen: a separate route for absolute paths (the editor's save, its unserved check and its change-on-disk poll would each need it taught again).
-Builds on it: O203
-
-## O203 brief check (2026-12-05, the orchestrator, automode): notifications and the mark
-
-- Chosen: a system notification for `permission_prompt` and `Stop`, the mark only for `idle_prompt`, one notification per event across pages; the mark a filled accent-coloured dot after the name; the bell's mark lasting until shown; the desktop app granting `notifications` to its own origin.
-- Not chosen: a notification for every hook event, which gives two for one turn.
 Builds on it: O203
 
 ## O203 brief check (2026-12-05, the orchestrator, automode): the paths
 
-- Chosen: the hook store, the sessions payload's files, `notice-sources.ts`, `selectors.svelte.ts`, `terminal-marks.ts`, the desktop permissions, the source tab's files and `address.ts` join O203's paths; full folders and files at their limit are split into subfolders the builder names.
+- Chosen: the hook store, the sessions payload's files, `selectors.svelte.ts`, the title and icon files, the source tab's files and `address.ts` join O203's paths; full folders and files at their limit are split into subfolders the builder names.
 - Not chosen: leaving G's or D's needed files out and booking them as later work, the lazy option.
 Builds on it: O203

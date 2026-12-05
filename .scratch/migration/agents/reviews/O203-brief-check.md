@@ -218,3 +218,7 @@ Each finding is closed by a change to the brief (`agents/briefs/O203.md`), or by
 - Implied inputs 15: the server's read of the option is the builder's to place, named in the report.
 - Implied inputs 18: an OSC 8 `file://` link with a host other than empty or `localhost` is not opened.
 - Dictated text 1: holds.
+
+## Superseded
+
+Axel ruled after this check (plan.md Rulings, "O203, G is the browser tab's heading"): no system notification, no desktop permission, no marks on the terminal list or oculus's own tabs, and no refusal of the private folders in part D. Where a Closed line above says otherwise, the brief holds.
