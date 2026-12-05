@@ -1,6 +1,6 @@
-In flight (1 of 6 slots in use): O203 (building).
+In flight (0 of 6 slots in use): none.
 
-Queued, in order (0 steps): none; after O203, the app rebuilt and installed.
+Queued, in order (1 step): O203 (its builder deleted; brief under discussion), then the app rebuilt and installed.
 
 Owed looks: none.
 

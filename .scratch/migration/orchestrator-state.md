@@ -23,18 +23,7 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 ```
 
 ```yaml
-dispatch:           # steps in flight, up to six (Z632)
-- step: O203
-  executor: agent
-  worker: claude:opus
-  session_id: accb36f155da65e42 (claude-opus-5-5)
-  worktree: .agents/worktrees/migration-O203
-  base: 86491b6a0
-  launched: 2026-12-05
-  report: .scratch/migration/agents/reviews/O203-report.md
-  brief_check: ".scratch/migration/agents/reviews/O203-brief-check.md (a6b96275fa2a9ba85, claude-opus-5-5, 209970 tokens, 60 tool uses, 8m 31s)"
-  landing: not-started
-  round: 0
+dispatch: []        # steps in flight, up to six (Z632)
 ```
 
 ## The standing demands (from Axel, in force)
@@ -921,6 +910,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-05 (O203's builder deleted). Axel stopped O203's builder accb36f155da65e42 (claude-opus-5-5) before it changed any file (`git status --short` in its worktree printed nothing) and asked for it and its worktree to be deleted: the worktree `.agents/worktrees/migration-O203`, its branch and the base copy `migration-O203-base` are removed. O203 stays unticked with its brief at 86491b6a0; two parts of the brief are under discussion with Axel (G's macOS notification, the refusal of the private folders in D). In flight (0 of 6): none. Open items: G's notification, D's private folders.
 - 2026-12-05 (O203 building). /spec O203 wrote the brief; its brief check (a6b96275fa2a9ba85, claude-opus-5-5) is saved with every finding closed in the brief (`agents/reviews/O203-brief-check.md`, Closed), three automode choices booked (the `:local` root, notifications and the mark, the paths) and G2 given the `:local` exception; preparation commit 86491b6a0 is the base; worktree `.agents/worktrees/migration-O203` with `npm ci` and `svelte-kit sync`, base list `.agents/worktrees/migration-O203-base/unused-exports.txt` (225 exports). Builder accb36f155da65e42 (ordo-high, claude-opus-5-5) launched. Next: its report, the whole diff read, /refute, one repair round at most, /land with the look; then the app rebuilt and installed with `tmux list-sessions` before and after. In flight (1 of 6): O203. Open items: none.
 - 2026-12-05 (O203 booked). Axel ruled open item 808 item by item and gave his go ("Approved and go"): written as O203, the terminal grid working as a Claude session in VS Code's terminal (Shift+Enter, the renderer option, file and OSC 8 links, files outside the workspace, focus events, Claude's hooks and notifications, a pasted path in Open File..., one name per terminal row, a clean repaint on a width change). Next: /spec O203, its builder, /refute, /land; then the app rebuilt and installed, with `tmux list-sessions` before and after. In flight (0 of 6): none. Open items: none.
 - 2026-11-30 (app replaced after O202). `~/Applications/oculus.app` is the build of a8d23074a (`npm run app:release -- --platform darwin --arch arm64` in the gate, `oculus-1.1.0-darwin-arm64.zip`, 307844862 bytes), installed on Axel's word ("go"): the running app (pid 90156) quit with `kill -TERM`, 8790 free, the old app in the Trash as `oculus-1.1.0-before-O202.app`, `codesign --verify --deep --strict` ok, `diff -rq` against the extracted build empty, its client bundle holds O202's read-memo keys (`options catalog`, `paint limit`), which the old app's does not, started again and listening on 8790 (pid 18675). No release, tag or push. In flight (0 of 6): none. Open items: none.
