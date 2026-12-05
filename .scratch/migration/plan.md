@@ -1818,7 +1818,7 @@ One line per package: the status mark, the id, the title, and where the rest is 
   - Step 0: Open item 811 (2026-12-05, O203's review, `agents/reviews/O203-refuter.md` Spec finding 5): the builder changed `grid-keys.ts` once with an inline `python3` program; (a) the Shift+Enter change rewritten by Edit from the base's text, or (b) landed as it is on the report's word. Ruled by Axel the same day: (b), the file lands as it is.
   - Step 0: Open item 812 (2026-12-05, O203's review over round 1, Standards 1): the round's tests of G's server state have no `agents/guarded.md` entry; (a) a new entry for them, or (b) the two G1 cases under G1 and the rest removed. Ruled by Axel the same day: (b).
   - Step 0: Open item 813 (2026-12-05, O203's look): the states that need a working Claude conversation cannot be looked at on the scratch server without a Claude login; (a) Axel logs in once in the scratch HOME, (b) the scratch Claude uses his real Claude folder, (c) land and look on the installed app. Ruled by Axel the same day: (a).
-  - Step 0: Open item 814 (2026-12-05, O203's look): part J's clear of the tmux history drops a classic Claude's conversation above its last screen on every width change, since Claude 2.1.337 repaints only the screen; (a) a repair round on J keeping the history, (b) land J as built, (c) land without J. Recommendation: (a). Open; O203 does not land before the ruling.
+  - Step 0: Open item 814 (2026-12-05, O203's look): part J's clear of the tmux history drops a classic Claude's conversation above its last screen on every width change, since Claude 2.1.337 repaints only the screen; (a) a repair round on J keeping the history, (b) land J as built, (c) land without J. Ruled by Axel the same day: (a).
 
 ## Could run in parallel
 
@@ -3868,6 +3868,7 @@ Independent of each other; two may run side by side under R9's rule when their b
 - Open item 811 (2026-12-05): O203's `grid-keys.ts`, changed once by the builder's inline `python3` program, lands as it is (b); its text is judged by reading the diff. (the user).
 - Open item 812 (2026-12-05): O203's tests of the tab heading's server state get no guarded entry: the two cases of a shown request refused without the token, or with a stale one, land under G1, and the other cases are removed (b). (the user).
 - Open item 813 (2026-12-05): O203's look takes the Claude states on the scratch server with Claude logged in for the scratch HOME by Axel (a). (the user).
+- Open item 814 (2026-12-05): O203 gets a repair round on part J: a width change of a classic Claude keeps the pane's history and clears only what makes the copies, measured on Claude 2.1.337 (a). (the user).
 
 ## Agents
 

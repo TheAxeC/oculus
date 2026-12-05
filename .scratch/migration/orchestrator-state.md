@@ -36,7 +36,7 @@ dispatch:           # steps in flight, up to six (Z632)
   brief_check: ".scratch/migration/agents/reviews/O203-brief-check.md (ac7d244b4e3794cfd, claude-opus-5-5, 231611 tokens, 74 tool uses, 9m 21s)"
   reviewer_report: .scratch/migration/agents/reviews/O203-refuter.md (a06d1fd1fec2fa865, claude-opus-5-5, 334878 tokens, 76 tool uses, 15m 12s); over round 1: a9716c6ebd40620fe, claude-opus-5-5, 276676 tokens, 85 tool uses, 16m 11s
   landing: not-started
-  round: 1
+  round: 2
 ```
 
 ## The standing demands (from Axel, in force)
@@ -187,7 +187,6 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
-- Open item 814 (2026-12-05, O203's look, a premise of part J found wrong): part J clears the grid and the pane's tmux history on a width change of a classic Claude, on the premise that Claude's own repaint reprints the conversation. On the scratch server (gate build with the fixes at landing), Claude 2.1.337 with 302 lines of output, the terminal text enlarged (width 162 to 149 columns): the page received 4 output messages, 6,582 bytes, the last 1.23 s after the click; the pane's history is 0 lines; the grid shows one copy of the last screen and nothing above line 267 of the reply, so the earlier conversation can no longer be scrolled back to in the grid after any width change. Seen holding at the same look: Shift+Enter then Enter sends two lines as one message; a Stop and a permission prompt each count 1 in the browser tab title and the icon's badge while the terminal is not in front, the count survives a reload and clears when the terminal is brought to the front; focus reports reach a program (`cat -v` printed ^[[I^[[O^[[I), and again after a reload; a Claude oculus starts gets `@oculus_focus` 1. Not seen: a popped-out window, which the browser does not make (Float stays in the page). (a) A repair round on J: the history is kept and only what makes the copies is cleared, with the look's before and after measured on Claude 2.1.337 (copies, scrollback kept, time). Pro: aims at a clean repaint with the conversation kept. Con: one more builder round (the exception round for an acceptance item too large for landing), and whether a mechanism keeps the history without copies is not verified. (b) Land J as built. Pro: no copies, and it is done. Con: each width change of a classic Claude drops the conversation above its last screen from the grid. This is the lazy option. (c) Land O203 with J taken out, and J worked again as its own step from a new ruling. Pro: A to I reach Axel now. Con: until then a width change keeps making copies. Recommendation: (a).
 
 
 
@@ -195,6 +194,7 @@ An entry leaves this list for the closed log the moment Axel rules on it. What a
 
 
 ## Closed items
+- Open item 814 (2026-12-05, O203's look, part J's history clear drops Claude's scrollback): ruled by Axel the same day, (a), a repair round on J that keeps the history and clears only what makes the copies; (b) was the lazy option.
 - Open item 813 (2026-12-05, O203's look, the Claude states need a Claude login): ruled by Axel the same day, (a), by logging Claude in for the scratch HOME; (c) was the lazy option.
 - Open item 812 (2026-12-05, O203's review over round 1 Standards 1, the round's tests with no guarded entry): ruled by Axel the same day, (b), the two G1 cases of `tests/server/sessions/hooks.test.ts` land under G1's Test line and the other cases of that file and `tests/state/sessions/terminal/heading.client.test.ts` are removed at landing; (b) was also the cheaper option, chosen because a count does not meet the hub's bar for a test.
 - Open item 811 (2026-12-05, O203's review Spec finding 5, the inline `python3` edit of `grid-keys.ts`): ruled by Axel the same day, (b), the file lands as it is, since what lands is its text and that text is judged by reading the diff, not by how it was typed; (b) was not the lazy option, as (a) changes no byte that lands.
