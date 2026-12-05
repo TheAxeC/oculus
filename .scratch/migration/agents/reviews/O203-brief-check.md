@@ -224,3 +224,36 @@ Findings: none.
 - Premise lines 13, 14 (the tmux flags) and 24, and case 82 on Axel's server. Their checks need a running Claude or `tmux show-environment`, which this check may not run.
 
 Agent usage: ac7d244b4e3794cfd, claude-opus-5-5, 231611 tokens, 74 tool uses, 9m 21s.
+
+## Closed (the session's change to the brief for every finding above, made before the preparation commit)
+
+- 1a: `src/routes/+page.svelte` added to "Paths this step writes".
+- 1b: `notice-sources.ts` added to the paths; part G says the doc of `waitsOnReader` (lines 71-73) is rewritten.
+- 1c: the two route files added to the paths; part D says their head comments and that of `files.ts` are rewritten to name the `:local` root.
+- 1d: `palette.ts` and `draft.ts` added to the paths, with each server file whose route must refuse `:local`.
+- 2a: the step line no longer names a `docs/HELP.md` line (premise corrected in `plan.md`: ruling 808 B gave none, and spec.md allows one only when Axel rules it in); the brief's B already leaves HELP.md unchanged.
+- 2b: H's Cmd+P files mode and `:line` removed from part H and from the cases (additions no ruling gave).
+- 2c: Axel's ruling 810 (b): J leaves by-hand panes as they are; part J and its case cite the ruling, and J's "a by-hand Claude in a shell" is reworded to "a Claude typed into a shell oculus started". E's sentence on by-hand panes removed (an addition no ruling gave).
+- 2d: the step line's Check rewritten to the rulings on G (the count in the tab's title and on its icon, no system notification).
+- 2e: the 1 s and 2000-line bound removed; the case measures from the last width change for each length the case run makes, and the line's Check names Axel's longest running session measured at the look.
+- 3a: the focus-events premise rewritten: the warning was seen on a private socket when the step was prepared, not rerun here, and Axel's panes hold 0 of Claude's own warning now.
+- 3b: the near-limit files and the other ten-item folders added to the premise.
+- 3c: the premise names Open File...'s `search` mode (`palette.ts:785-788`, rows in `Palette.svelte:183-247`); part H says its row is in that mode.
+- 4a: the outside file of cases 86 and 97 is under `.agents/scratch/outside`, outside the case's workspace folder `.agents/scratch/ws`.
+- 4b: case 102 is a unit run of the count by the builder; the orchestrator posts the hook at the look.
+- 4c: case 91 (quoted path with spaces) removed.
+- 4d: case 110 removed; case 96 no longer checks the language servers (part D says the step does not change them); case 99 reads the roots the step builds for search and the Files view.
+- 5a: B states that with `fullscreen` the program sees no variable even when the server's or tmux's global environment holds it, and case 82 checks both; D names the routes that refuse `:local`; G states counting once, through `idle_prompt`, until shown or the terminal closes, the shown state kept by the server across reloads and pages (decision 6), with cases for each; J keeps its settle, and the repaint is timed from the last width change.
+- 5b: the line's Check corrected (2d, 2e).
+- 6.1: part D and a case: every other route that takes a root refuses `:local`, and no file moves (G2's test rows).
+- 6.2: part D and a case: a machine-file save under `:local` is refused as G3 refuses it (G3's test row).
+- 6.3: part D: the step does not change the language servers.
+- 6.4: part C: a file inside a workspace folder opens under that root whether named in C, F or H; cases for F and H.
+- 6.5, 6.6, 6.8, 6.9, 6.10: part G and a case each.
+- 6.7: part G and decision 6: the shown state is the server's; cases for a reload and a popped-out page.
+- 6.11: part B and case 82.
+- 6.12, 6.13: part J and a case each.
+- 6.14: part C and the task-terminal case: one link, one open.
+- 6.15: part J (G51's modes) and the paste case.
+- 6.16: part D and a case: a same-origin read answered as a workspace file's.
+- 6.17: part H and a case: a folder gives the not-there row and no Open row.

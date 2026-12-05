@@ -23,7 +23,9 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 ```
 
 ```yaml
-dispatch: []        # steps in flight, up to six (Z632)
+dispatch:           # steps in flight, up to six (Z632)
+- step: O203
+  landing: preparing
 ```
 
 ## The standing demands (from Axel, in force)
@@ -171,13 +173,13 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
-- Open item 810 (2026-12-05, O203's brief check, `agents/reviews/O203-brief-check.md` finding 2c): part J clears and repaints a terminal running Claude in the classic renderer on a width change. Oculus also lists a by-hand pane, a tmux pane oculus did not start that runs an agent, and the tree holds that oculus writes nothing to such a pane beyond the keys typed in it (`src/lib/data/model/machine/model-machine.ts:484-486`). Clearing it is a write. Axel's own terminals are oculus's (`tmux list-sessions`: `oculus-0e56d5-shell`, `oculus-6163bc-shell`, `oculus-7fe762-shell`), so J repaints them under either option. (a) J clears by-hand panes too, and the rule at `model-machine.ts:484-486` is changed to allow it. Pro: a classic Claude in a pane started outside oculus also repaints clean in oculus. Con: oculus erases the history of a pane that belongs to another terminal app, where Axel also sees it. (b) J leaves by-hand panes as now, and the rule stands. Pro: oculus never erases what another terminal app shows. Con: a classic Claude in a by-hand pane still garbles in oculus on a width change. Recommendation: (b), since erasing a pane another terminal app owns changes what Axel sees there, and his oculus terminals are fixed either way. (a) is the larger change; neither is the lazy option.
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
 
 
 ## Closed items
+- Open item 810 (2026-12-05, O203's brief check finding 2c, J and the by-hand panes): ruled by Axel the same day, (b), J leaves by-hand panes as now and the rule at `model-machine.ts:484-486` stands, after the check that his oculus terminals (this session's included) are oculus's own and repaint under J; neither option was the lazy one.
 - Open item 809 (2026-12-05, O203's /spec, the count on the tab's icon): ruled by Axel the same day, (a2), the count drawn by hand on oculus's own icon in an accent-coloured circle, `9+` above nine, after his point that a dot only is worse than a count; written into O203's line; (b), (c1) and (c2) were the lazy options.
 - Open item 807 (2026-11-30, O202's landing gate, Z64's slow tagging): ruled by Axel the same day, (a), the ten files tagged slow; (b) was the lazy option.
 - Open item 806 (2026-11-30, O202's busy-time bound): ruled by Axel the same day, (a), the bound judged against the alternated before runs, O202 stands as landed; (a) was the cheaper option.
