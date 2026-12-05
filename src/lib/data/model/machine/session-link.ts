@@ -1,8 +1,11 @@
-// Layer 2, client state. The link between a session and the terminal it runs in, in both
-// directions by one set of rules, so a session's Terminal tab, its box and the terminal rows of a
-// page agree. A pure reading of the terminals and the session records a caller hands it.
+// Layer 1, data. The link between a session and the terminal it runs in, in both directions by one
+// set of rules, so a session's Terminal tab, its box and the terminal rows of a page agree, and the
+// server marks a session that ran in an oculus terminal by the same rules the page counts it by
+// (server/sessions/stores/hooks.ts). A pure reading of the terminals and the session records a
+// caller hands it.
 
-import type { SessionRecord, Terminal } from '../../../../data/model/index.ts';
+import type { SessionRecord } from '../model-sessions.ts';
+import type { Terminal } from './model-machine.ts';
 
 /** What the rules read of a terminal. */
 export type LinkTerminal = Pick<Terminal, 'id' | 'foreign' | 'resumes' | 'pid' | 'cwd' | 'agent'>;

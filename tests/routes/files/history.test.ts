@@ -78,6 +78,9 @@ describe('GET /api/history', () => {
         const one = fixture();
         expect(ask(one, 'root=fixture&path=../x').status).toBe(400);
         expect(ask(one, 'root=nowhere&path=notes.md').status).toBe(400);
+        // The `:local` root of the editor's file routes is no root the history serves.
+        const local = `root=${encodeURIComponent(':local')}&path=${encodeURIComponent(one.file)}`;
+        expect(ask(one, local).status).toBe(400);
         expect(ask(one, 'root=fixture').status).toBe(400);
     });
 });

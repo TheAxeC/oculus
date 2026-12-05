@@ -55,11 +55,16 @@
     // commands are made together over the query (lists/mode-lists.svelte.ts).
     //
     // The file mode asks the search route for the names of every file under the served roots when
-    // it opens (file-names.svelte.ts) and a worker matches them (file-match.worker.ts); the rows
-    // are those of the newest query the worker has answered. With nothing typed it lists the files
-    // open in tabs (file-list.svelte.ts); a colon or a hash typed in it leaves it for the commands
-    // or the symbols. A request to open the palette while it is open installs the text and the mode
-    // of the request, and the query is bound to the window, which reads the mode the palette is in.
+    // it opens (lists/files/file-names.svelte.ts) and a worker matches them (file-match.worker.ts);
+    // the rows are those of the newest query the worker has answered. With nothing typed it lists
+    // the files open in tabs (lists/files/file-list.svelte.ts, which also asks for the names while
+    // the palette is open in the mode); a colon or a hash typed in it leaves it for the commands or
+    // the symbols. A request to open the palette while it is open installs the text and the mode of
+    // the request, and the query is bound to the window, which reads the mode the palette is in.
+    //
+    // In the search mode, which Cmd-K and Open File... both open, an absolute path or one under
+    // `~/` typed or pasted gives a first row that opens the file there once the server has found
+    // it, or says that no file is there (lists/files/path-row.svelte.ts).
 
     import { Command } from 'bits-ui';
     import Modal from '$lib/ui/frame/Modal.svelte';
@@ -78,8 +83,8 @@
     import { taskHubs } from '$lib/shell/keys/lists/task-hub-list.svelte';
     import SymbolRows from '$lib/shell/keys/rows/SymbolRows.svelte';
     import WorkspaceRows from '$lib/shell/keys/rows/WorkspaceRows.svelte';
-    import { createFileNames } from '$lib/shell/keys/lists/file-names.svelte';
-    import { createFileList } from '$lib/shell/keys/lists/file-list.svelte';
+    import { createFileList } from '$lib/shell/keys/lists/files/file-list.svelte';
+    import { createPathRow } from '$lib/shell/keys/lists/files/path-row.svelte';
     import { commandRows, listedRows, type PaletteStart } from '$lib/shell/keys/palette-modes';
     import { landOn, openPaletteItem } from '$lib/shell/keys/palette-open';
     import { dockedEdges } from '$lib/shell/window/colon-effects';
@@ -166,7 +171,6 @@
     const knownViews = $derived(
         views().map((view) => ({ id: view.id, label: registrationLabel(view) }))
     );
-    const names = createFileNames(search, () => (fileMode ? query : ''));
     /** The mode the query puts the palette in; with no prefix, the mode it was opened in. */
     const mode = $derived(modeOf(query, start.files));
     const fileMode = $derived(mode === 'files');
@@ -236,20 +240,29 @@
         arguments: () =>
             argumentChoices(client, knownViews, tab, current.snapshot?.entities.projects),
         hint: (name) => listedCommands.find((one) => one.name === name)?.hint ?? '',
-        taskHubs: () => taskHubs(client)
+        taskHubs: () => taskHubs(client),
+        first: () => values.at(0),
+        select: (value) => (chosen = value)
     });
     const commandList = $derived(
         parsed === null || line !== null || lists.active
             ? []
             : commandRows(listedCommands, knownViews, parsed)
     );
-    const matches = $derived(
-        parsed === null && mode === 'search' ? ranked(index, query).slice(0, 30) : []
-    );
+    const searched = createPathRow({
+        query: () => query,
+        active: () => open && parsed === null && mode === 'search',
+        locate: client.terminals.locate,
+        select: (value) => (chosen = value),
+        ranked: () => ranked(index, query).slice(0, 30)
+    });
+    const matches = $derived(searched.matches);
     const fileList = createFileList({
         active: () => open && fileMode,
+        asking: () => open && start.files,
         query: () => query,
-        names,
+        typed: () => (fileMode ? query : ''),
+        search,
         hosts,
         shown: () => ({
             page: currentPage().id,
@@ -286,26 +299,6 @@
         if (!open || box === undefined) return;
         const asked = start;
         untrack(() => typed(asked.text));
-    });
-
-    // The file mode asks for the names when the palette opens in it and ends the request when the
-    // palette closes, so a palette opened again asks again.
-    const wantsNames = $derived(open && start.files);
-    $effect(() => {
-        if (!wantsNames) return;
-        return untrack(() => names.ask());
-    });
-
-    // The second list is left with the language mode, and its first row is the selected one, as
-    // the first row of Add Task's hubs is.
-    $effect(() => {
-        const second = lists.language.associating !== null;
-        const hubs = lists.taskHub.active;
-        untrack(() => {
-            if (!lists.language.active) lists.language.leave();
-            else if (second) chosen = values.at(0) ?? chosen;
-            if (hubs) chosen = values.at(0) ?? chosen;
-        });
     });
 
     /** A new query, the selection on its first row, or on the one in force of an argument list. */
@@ -380,7 +373,7 @@
                                                     <FileRows
                                                         found={fileFound}
                                                         listingOpen={query.trim() === ''}
-                                                        {names}
+                                                        names={fileList.names}
                                                         {onclose}
                                                         onselect={(value: string) =>
                                                             (chosen = value)}

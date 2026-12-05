@@ -56,9 +56,10 @@
     // lists every terminal it owns. A row dragged from another tab's list onto this tab's body,
     // when this tab draws no list, joins the end of this tab.
     //
-    // The tab's label is what a Terminal tab calls the shown terminal (`terminalTabTitle`: the
-    // title the reader gave it, else the agent's or the task's words, else the process tmux
-    // reports, as "zsh"), kept in its state as a terminal is renamed or runs another process.
+    // The tab's label is the one name the shown terminal's row shows (state/sessions/folds.ts
+    // `terminalChoices`: the title the reader gave it, else its session's title for an agent, else
+    // its folder's name for a shell, else a task's or an app's words), kept in its state as a
+    // terminal is renamed or runs another process.
     // Rename opens an inline field on the row, or on the bar's title while no list or a narrow one
     // is drawn, and a by-hand terminal is not renamed; Change Icon opens the glyph list
     // (ui/forms/choice/GlyphDialog.svelte) and Change Color takes the picked colour; Clear empties
@@ -114,7 +115,6 @@
         taskStateOf
     } from './terminal-list';
     import { terminalLabel } from '$lib/state/sessions/terminals.svelte';
-    import { terminalTabTitle } from '$lib/state/sessions/terminal/terminal-lists';
     import { t } from '$lib/state/shared/words/text';
     import type { ViewProps } from '$lib/state/workbench/navigation/registry';
     import { useState } from '$lib/state/client/use';
@@ -250,11 +250,11 @@
         restateInstance(instance.id, next);
     }
 
-    // A terminal is renamed while it runs, or runs another process; the tab's label follows what a
-    // Terminal tab calls the shown terminal.
+    // A terminal is renamed while it runs, or runs another process; the tab's label follows the
+    // name the shown terminal's row shows.
     $effect(() => {
         const live = terminal;
-        const named = live === null ? '' : terminalTabTitle(live);
+        const named = live === null ? '' : (shownRow?.title ?? '');
         if (live === null || named === '' || tab.label === named) return;
         restate(withLabel(tab, named));
     });

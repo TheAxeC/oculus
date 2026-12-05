@@ -5,7 +5,8 @@
 // page's first draw replaces, and the theme's ground, its `--bg` as a hex colour with the page's
 // scrollbar sheet, in a style element of its own ahead of the head Kit fills, which the page's
 // first draw takes away. A request of the desktop app's window carries the host's mark in its user
-// agent and starts on `app_theme`.
+// agent and starts on `app_theme`. A read of a file of the `:local` root from another origin is
+// refused before its route, and a same-origin one reaches it.
 //
 // A case that takes 100 ms or more in a run of its own, starts a process or waits on a timer is
 // tagged slow.
@@ -96,6 +97,48 @@ async function through(resolve: Resolve): Promise<App.Locals> {
     context.close();
     return locals;
 }
+
+/** The route of the editor's file read, which serves the `:local` root, as Kit names it. */
+const LOCAL_FILE = '/api/(files)/(local)/file/[root]/[...path]';
+
+/**
+ * One read of a `:local` file through the hook with the headers given: its status, and whether
+ * the route was reached.
+ */
+async function localRead(headers: Record<string, string>): Promise<[number, boolean]> {
+    const context = contextFixture({ token: 'hook-token', engine: ENGINE });
+    const request = {} as OculusRequest;
+    carryingHandler(() => undefined, context)(request, {});
+    const url = 'http://127.0.0.1:8791/api/file/%3Alocal/etc/hosts';
+    const event = {
+        platform: { req: request },
+        locals: {} as App.Locals,
+        url: new URL(url),
+        route: { id: LOCAL_FILE },
+        request: new Request(url, { headers: { host: '127.0.0.1:8791', ...headers } })
+    } as unknown as Parameters<typeof handle>[0]['event'];
+    let reached = false;
+    const response = await handle({
+        event,
+        resolve: () => {
+            reached = true;
+            return Promise.resolve(new Response('read'));
+        }
+    });
+    context.close();
+    return [response.status, reached];
+}
+
+describe('the origin guard over a read of the :local root (G1)', () => {
+    it('refuses a read from another origin before the route, and passes a same-origin one', async () => {
+        expect(
+            await localRead({ origin: 'https://elsewhere.example', 'sec-fetch-site': 'cross-site' })
+        ).toEqual([403, false]);
+        expect(
+            await localRead({ origin: 'http://127.0.0.1:8791', 'sec-fetch-site': 'same-origin' })
+        ).toEqual([200, true]);
+    });
+});
 
 describe('the server hook', () => {
     it(

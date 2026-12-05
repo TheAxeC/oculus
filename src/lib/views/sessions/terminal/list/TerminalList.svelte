@@ -1,9 +1,10 @@
 <script lang="ts">
     // Layer 3, view partial. A Terminal tab's list of its own terminals, drawn on the right of the
     // tab's body from two terminals on, as VS Code's terminal panel draws its tabs list there. One
-    // row per terminal the tab owns, in the tab's own order, titled after what runs in it, with its
-    // description muted after the title, the rows the tab shows marked (every terminal of the row
-    // the tab draws side by side), and a bell mark while a shown terminal rings.
+    // row per terminal the tab owns, in the tab's own order, with its icon and one name (state/
+    // sessions/folds.ts `terminalChoices`; a task's or an app's description muted after it), the
+    // word for what runs in it in its tooltip and accessible name, the rows the tab shows marked
+    // (every terminal of the row the tab draws side by side), and a bell mark while one rings.
     //
     // A press on a row shows that terminal in this tab, alone, unless it is one of the terminals of
     // the row the tab draws, whose grid the press focuses
@@ -76,8 +77,9 @@
         profileOf,
         routePick,
         rowKey,
+        rowLabel,
+        rowTip,
         terminalRowMenu,
-        terminalTip,
         type TerminalListProps
     } from '../terminal-list';
     import { useState } from '$lib/state/client/use';
@@ -133,10 +135,9 @@
         });
     });
 
-    /** The row's tooltip: the terminal's name, command, folder and start time. */
+    /** The row's tooltip: its name, what runs in it, the terminal's command, folder and start. */
     function tip(row: TerminalChoice): string {
-        const held = terminalById(row.terminal);
-        return held === null ? row.title : terminalTip(held);
+        return rowTip(row, terminalById(row.terminal));
     }
 
     /** Show a row's terminal in this tab. */
@@ -315,7 +316,7 @@
                         {:else}
                             <ToolButton
                                 cell
-                                label={`${row.title} ${row.description}`}
+                                label={rowLabel(row)}
                                 title={tip(row)}
                                 tabindex={row.terminal === stop ? 0 : -1}
                                 stop={row.terminal}

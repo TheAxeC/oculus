@@ -15,14 +15,19 @@
 // time, or when either stat cannot be made (the file went between the check and the stat). A body
 // without a base writes over whatever is there, which is what Overwrite and a restore from the
 // Timeline send. A body with `create` and no file writes a new file when its folder is in
-// the root; with a folder where the file should be it is refused `changed`. The `ok` answer carries
-// the hash of the bytes written, which is the next base of the tab.
+// the root; with a folder where the file should be it is refused `changed`. The `:local` root
+// (local-root.ts), a file outside every workspace folder named by its absolute path, saves a file
+// that is there and makes none; a `:local` path that is a folder, no file, nothing or a link loop
+// is refused with the word that says which (files.ts `noLocalFile`), except a file gone since the
+// tab read it, which is `changed` as under any root. The `ok` answer carries the hash of the bytes
+// written, which is the next base of the tab.
 //
 // A save copies the file as the compare read it into the local history (server/files/fs/
 // history.ts), after every refusal above and before the write. A copy that cannot be made does not
 // stop the save: the answer is `ok` and carries `refused: [{ field: 'history', reason }]`, which
-// the tab says. A save of a machine file (a hub's `.oculus/local.yml`) is refused while a key in
-// its text does not read (`localRefusal`), and is otherwise a save like any other.
+// the tab says. A save of a machine file (a hub's `.oculus/local.yml`, and under the `:local` root
+// oculus's own `config/local.yml`) is refused while a key in its text does not read
+// (`localRefusal`), and is otherwise a save like any other.
 //
 // The GET answers the one fact the tab needs before it draws anything, whether the file is writable
 // on this machine, so the editor can say so rather than letting a reader type into something that
@@ -41,6 +46,9 @@ import {
 } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { LOCAL_NAME, checkLocal } from '../../../data/sources/config.ts';
+import { LOCAL_ROOT } from '../../../data/helpers/files/address.ts';
+import { engineDir } from '../../../data/places/engine-dir.ts';
+import { realPath } from '../../core/paths.ts';
 import {
     TEXT_SNIFF_READ,
     isTextBytes,
@@ -50,7 +58,7 @@ import { tokenedBody } from '../../core/auth.ts';
 import { hashOf, splitMark, withMark } from '../../core/files/file-bytes.ts';
 import { writeBytesAtomic } from '../../core/json.ts';
 import { namesMachineFile } from '../workspace/machine-file.ts';
-import { resolveRootFileResult, resolveRootPath, type Root } from '../files.ts';
+import { noLocalFile, resolveRootFileResult, resolveRootPath, type Root } from '../files.ts';
 import { keepBytes } from '../fs/history.ts';
 
 /**
@@ -157,8 +165,19 @@ export function sourceBody(value: unknown): SourceBody | null {
  * is it.
  */
 function localRefusal(list: Root[], path: string, content: string): string | null {
-    if (!namesMachineFile(path, list)) return null;
+    if (!namesMachineFile(path, list) && !engineLocal(list, path)) return null;
     return checkLocal(content, LOCAL_NAME);
+}
+
+/**
+ * Whether a save under the `:local` root names oculus's own `config/local.yml`, which only that
+ * root reaches from outside the workspace: the path as written, or what it leads to.
+ */
+function engineLocal(list: Root[], path: string): boolean {
+    if (!list.some((one) => one.key === LOCAL_ROOT)) return false;
+    const own = join(engineDir(), 'config', LOCAL_NAME);
+    const real = realPath(path, true);
+    return path === own || (real !== null && real === realPath(own, true));
 }
 
 /** The stamp of a file, or null when the system cannot stat it, as for a file gone since. */
@@ -212,6 +231,9 @@ export function handleSourceInfo(request: Request, url: URL, rootList: Root[]): 
     }
     const resolved = resolveRootFileResult(rootList, root, path);
     if ('error' in resolved) {
+        const local =
+            resolved.error === 'missing' && root === LOCAL_ROOT ? noLocalFile(path) : null;
+        if (local !== null) return json({ ok: false, error: local }, { status: 404 });
         return resolved.error === 'missing'
             ? json({ ok: false, error: 'the file is not there' }, { status: 404 })
             : refuse('the path is outside the named root');
@@ -313,7 +335,13 @@ export async function handleSource(
         }
     }
     if (real === null) {
-        if (body.create === true) return createFile(rootList, body, folder);
+        if (body.create === true && body.root !== LOCAL_ROOT) {
+            return createFile(rootList, body, folder);
+        }
+        const local = body.root === LOCAL_ROOT ? noLocalFile(body.path) : null;
+        if (local !== null && (local !== 'missing' || body.base === undefined)) {
+            return json({ ok: false, error: local }, { status: 404 });
+        }
         return body.base === undefined
             ? json({ ok: false, error: 'the file is not there' }, { status: 404 })
             : changed('base', 'changed');

@@ -10,6 +10,15 @@
 // The immediate half, patchPayload(), is pure: given the payload already published and the new
 // event, it answers a payload with only the matching record changed, so the caller can push it
 // without waiting for the next debounced rescan. Nothing here runs a rescan or touches a file.
+//
+// The store also keeps which sessions wait on the reader: one that asked for permission or ended
+// its turn since the reader last showed its terminal with the page focused, carried on the record
+// as `waiting` and counted by the browser tab's heading. The page tells the server a session was
+// shown (handleShown in server/root/hooks.ts, patchShown here), so what the reader has seen holds
+// across a reload and on every page. It keeps as well which sessions with an event were found
+// running in an oculus terminal (`markTerminals`, by data/model/machine/session-link.ts's rules),
+// carried as `ranInTerminal` while the event lasts, so the heading counts such a session by its
+// terminal after the terminal closed or its Claude exited.
 
 import type {
     Dataset,
@@ -17,8 +26,10 @@ import type {
     Project,
     SessionRecord,
     SessionsPayload,
+    Terminal,
     Workspace
 } from '../../../data/model/index.ts';
+import { sessionTerminal } from '../../../data/model/index.ts';
 import { isMap } from '../../../data/helpers/guards.ts';
 import { addressOf } from '../../../data/helpers/hub-names.ts';
 import type { FactRecordKind } from '../../../data/shapes/project-facts.ts';
@@ -32,10 +43,51 @@ export const HOOK_EXPIRY_MS = 24 * 60 * 60 * 1000;
  */
 export class HookStore {
     #events = new Map<string, HookEvent>();
+    /** The sessions that asked for permission or ended a turn since the reader last showed them. */
+    #waiting = new Set<string>();
+    /** The sessions with an event that were found running in an oculus terminal. */
+    #inTerminal = new Set<string>();
 
-    /** Record an event as the session's latest, replacing whatever it had. */
+    /**
+     * Record an event as the session's latest, replacing whatever it had. A permission prompt and
+     * a Stop leave the session waiting on the reader until its terminal is shown (`shown`); any
+     * other event, an `idle_prompt` included, leaves that as it was.
+     */
     record(event: HookEvent): void {
         this.#events.set(event.session, event);
+        if (waitsAfter(event)) this.#waiting.add(event.session);
+    }
+
+    /** Whether the session waits on the reader, while its latest event has not expired. */
+    waiting(session: string, now: number): boolean {
+        return this.#waiting.has(session) && this.latest(session, now) !== null;
+    }
+
+    /** The reader showed the session's terminal with the page focused: it is not waiting now. */
+    shown(session: string): boolean {
+        return this.#waiting.delete(session);
+    }
+
+    /**
+     * Mark the sessions of `records` that hold an event and run in an oculus terminal of
+     * `terminals`, by the rules the page links a session to its terminal by (`sessionTerminal`).
+     * A mark is kept after the terminal closes or the session's Claude exits, for as long as the
+     * event, so the page counts such a session by its terminal and never as one of a session that
+     * runs in no oculus terminal.
+     */
+    markTerminals(records: readonly SessionRecord[], terminals: readonly Terminal[] | null): void {
+        if (terminals === null || terminals.length === 0) return;
+        for (const record of records) {
+            if (!this.#events.has(record.id) || this.#inTerminal.has(record.id)) continue;
+            if (sessionTerminal(terminals, record, records) !== null) {
+                this.#inTerminal.add(record.id);
+            }
+        }
+    }
+
+    /** Whether the session ran in an oculus terminal, while its latest event has not expired. */
+    ranInTerminal(session: string, now: number): boolean {
+        return this.#inTerminal.has(session) && this.latest(session, now) !== null;
     }
 
     /** The session's event, or null when it has none or the one it had has expired. */
@@ -49,54 +101,104 @@ export class HookStore {
     /** Every session id with a live (unexpired) event, for a caller that wants to sweep. */
     prune(now: number): void {
         for (const [session, event] of this.#events) {
-            if (now - Date.parse(event.at) > HOOK_EXPIRY_MS) this.#events.delete(session);
+            if (now - Date.parse(event.at) <= HOOK_EXPIRY_MS) continue;
+            this.#events.delete(session);
+            this.#waiting.delete(session);
+            this.#inTerminal.delete(session);
         }
     }
 }
 
+/** Whether an event leaves its session waiting on the reader: a permission prompt or a Stop. */
+function waitsAfter(event: HookEvent): boolean {
+    return event.event === 'stop' || event.kind === 'permission_prompt';
+}
+
 /**
  * Every record with its `hook` field set from the store, or left null when the session has none or
- * it expired. Called once per rescan, before group() sees the records, so a GroupedSession's `hook`
- * is the same field carried through the spread.
+ * it expired, and with `waiting` and `ranInTerminal` (`hookFields`), the sessions running in one of
+ * `terminals` marked first. Called once per rescan, before group() sees the records, so a
+ * GroupedSession's `hook` is the same field carried through the spread.
  */
 export function mergeHooks(
     records: SessionRecord[],
     store: HookStore,
-    now: number
+    now: number,
+    terminals: readonly Terminal[] | null = null
 ): SessionRecord[] {
-    return records.map((record) => ({ ...record, hook: store.latest(record.id, now) }));
+    store.markTerminals(records, terminals);
+    return records.map((record) => hookFields(record, store, now));
 }
 
 /**
- * The payload with one record's `hook` field replaced, everything else the same object it was. A
- * session the payload does not hold (a hook for one the last scan has not found yet) leaves the
- * payload untouched, since there is no record to attach it to until the next rescan finds one.
+ * One record with the fields the store keeps for its session: its latest hook, whether it waits
+ * on the reader and whether it ran in an oculus terminal.
  */
-export function patchPayload(payload: SessionsPayload, event: HookEvent): SessionsPayload {
-    if (!payload.records.some((record) => record.id === event.session)) return payload;
+export function hookFields<T extends SessionRecord>(record: T, store: HookStore, now: number): T {
+    return {
+        ...record,
+        hook: store.latest(record.id, now),
+        waiting: store.waiting(record.id, now),
+        ranInTerminal: store.ranInTerminal(record.id, now)
+    };
+}
+
+/**
+ * The payload with one session's record changed by `patch`, everything else the same object it
+ * was. A session the payload does not hold (a hook for one the last scan has not found yet) leaves
+ * the payload untouched, since there is no record to attach it to until the next rescan finds one.
+ */
+function patchSession(
+    payload: SessionsPayload,
+    session: string,
+    patch: <T extends SessionRecord>(record: T) => T
+): SessionsPayload {
+    if (!payload.records.some((record) => record.id === session)) return payload;
     const records = payload.records.map((record) =>
-        record.id === event.session ? patchRecord(record, event) : record
+        record.id === session ? patch(record) : record
     );
     const workspaces: Workspace[] = payload.workspaces.map((workspace) => ({
         ...workspace,
         areas: workspace.areas.map((area) => ({
             ...area,
-            sessions: area.sessions.map((session) =>
-                session.id === event.session ? patchRecord(session, event) : session
-            )
+            sessions: area.sessions.map((one) => (one.id === session ? patch(one) : one))
         }))
     }));
     return { ...payload, records, workspaces };
 }
 
 /**
+ * The payload with one record's `hook` and `waiting` fields set from a new event, and its
+ * `ranInTerminal` as the store answers it.
+ */
+export function patchPayload(
+    payload: SessionsPayload,
+    event: HookEvent,
+    ranInTerminal: boolean
+): SessionsPayload {
+    return patchSession(payload, event.session, (record) => ({
+        ...patchRecord(record, event),
+        ranInTerminal
+    }));
+}
+
+/** The payload with a session the reader showed marked as not waiting. */
+export function patchShown(payload: SessionsPayload, session: string): SessionsPayload {
+    return patchSession(payload, session, (record) => ({ ...record, waiting: false }));
+}
+
+/**
  * One record with the event on it. A Stop is the assistant's turn ending, so a live record reads
  * `idle` from then until the next rescan reads the transcript's own tail; a record that is not
- * live keeps its state, since `ended` is not undone by a hook.
+ * live keeps its state, since `ended` is not undone by a hook. A permission prompt and a Stop leave
+ * the record waiting on the reader; any other event leaves that as it was.
  */
 function patchRecord<T extends SessionRecord>(record: T, event: HookEvent): T {
-    if (event.event === 'stop' && record.live) return { ...record, hook: event, state: 'idle' };
-    return { ...record, hook: event };
+    const waiting = waitsAfter(event) || record.waiting === true;
+    if (event.event === 'stop' && record.live) {
+        return { ...record, hook: event, waiting, state: 'idle' };
+    }
+    return { ...record, hook: event, waiting };
 }
 
 /**

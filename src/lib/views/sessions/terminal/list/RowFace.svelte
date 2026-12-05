@@ -1,10 +1,10 @@
 <script lang="ts">
     // Layer 3, view partial. What one row of the Terminal tab's list (TerminalList.svelte) draws:
-    // the terminal's mark in its colour, its title (a double click on it opens Rename), its
-    // description, and the bell while it rings. The description takes the room the name and the
-    // controls leave and never widens the row's button. A narrow list draws the mark alone, with
-    // the bell. While the row is renamed, the field the list hands in (`children`) is drawn after
-    // the mark in place of the words.
+    // the terminal's mark in its colour, its one name (a double click on it opens Rename), the
+    // description of a task or an app terminal, and the bell while it rings. The description takes
+    // the room the name and the controls leave and never widens the row's button. A narrow list
+    // draws the mark alone, with the bell. While the row is renamed, the field the list hands in
+    // (`children`) is drawn after the mark in place of the words.
 
     import type { Snippet } from 'svelte';
     import Glyph from '$lib/ui/display/Glyph.svelte';

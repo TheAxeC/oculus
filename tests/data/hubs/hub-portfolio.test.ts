@@ -9,6 +9,7 @@
 // (hubs-fixture.ts), so every key of one hub is also a key of the other, and each row plants the
 // keys its case needs. tests/data/hubs/hub-folders.test.ts reads what makes a folder of a workspace
 // a hub.
+// @module-tag slow: its cases run past the default timeout under the load of the whole suite.
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

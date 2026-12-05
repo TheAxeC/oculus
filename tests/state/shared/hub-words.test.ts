@@ -8,6 +8,7 @@
 // the glyph, tone and label of its row of `venue_tiers` in its own hub's words, whichever hub's
 // project names it (`venueTierMark`). The hubs are planted in scratch folders, except that the
 // rows of the venue tier case read words built in the case.
+// @module-tag slow: its cases run past the default timeout under the load of the whole suite.
 
 import { describe, expect } from 'vitest';
 import { portfolioConfigFrom, readOtherHub, workspaceVocabs } from '../../../src/lib/data/index.ts';

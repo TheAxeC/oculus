@@ -11,7 +11,8 @@
 // decides which names are polled.
 //
 // A name is `source:`, a root key, a slash and a path. It is resolved with `resolveRootPath` over
-// the browser roots (the source route's list), and a name that does not resolve inside a root, or
+// the source route's roots, the workspace's folders and the `:local` root of a file outside them
+// that a source tab opened by its absolute path, and a name that does not resolve inside a root, or
 // has an empty root key or an empty path, is never polled and never published; the socket leaves it
 // out of the hub subscription. A name that resolves is polled with `pollFile`, a stat each tick of
 // the path the name spells, on the server's clock: a darwin fs.watch can miss a write that lands

@@ -164,6 +164,21 @@ export function lineOf(start: string[]): string[] {
     return (joinedCommands(start)[0] ?? []).slice(start.indexOf('--') + 1);
 }
 
+/** The words a start under the `fullscreen` renderer runs its command behind (renderer.ts). */
+export const UNSET_RENDERER = ['env', '-u', 'CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN'];
+
+/**
+ * The command a `new-session` started under the shipped renderer, `fullscreen`, runs: the words
+ * after `--`, which must open with UNSET_RENDERER, without them, and a shell line that runs as
+ * `/bin/sh -c` behind them as the one word it is.
+ */
+export function programOf(start: string[]): string[] {
+    const line = lineOf(start);
+    expect(line.slice(0, UNSET_RENDERER.length)).toEqual(UNSET_RENDERER);
+    const rest = line.slice(UNSET_RENDERER.length);
+    return rest[0] === '/bin/sh' && rest[1] === '-c' ? rest.slice(2) : rest;
+}
+
 /**
  * A tmux that runs nothing: it keeps every argv, remembers what set-option was told, in an
  * invocation of its own and joined to a `new-session`, and answers list-sessions with the one line

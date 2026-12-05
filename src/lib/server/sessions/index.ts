@@ -60,7 +60,12 @@ export function projectFolders(
 
 /** The records, newest first, and the tree they group into. */
 export function sessions(options: SessionsOptions = {}): SessionsPayload {
-    const records = mergeHooks(scan(options), options.hooks ?? new HookStore(), Date.now());
+    const records = mergeHooks(
+        scan(options),
+        options.hooks ?? new HookStore(),
+        Date.now(),
+        options.terminals ?? null
+    );
     const folders =
         options.projectFolders ??
         (options.snapshot !== undefined && options.hubs !== undefined

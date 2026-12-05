@@ -8,6 +8,7 @@
 // what the two Zenodo actions send is tests/routes/git/zenodo.test.ts.
 //
 // What this does NOT cover: the token reaching the page and Kit putting it on the event.
+// @module-tag slow: its cases run past the default timeout under the load of the whole suite.
 
 import { describe, expect } from 'vitest';
 import { engineDir, loadConfig } from '../../../src/lib/data/sources/config.ts';

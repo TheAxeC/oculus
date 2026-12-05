@@ -12,7 +12,7 @@
 // text. What the disk says of the file meanwhile is disk.svelte.ts's.
 
 import { tick, untrack } from 'svelte';
-import { OCULUS_CONFIG_ROOT } from '../../../data/helpers/files/address.ts';
+import { LOCAL_ROOT, OCULUS_CONFIG_ROOT } from '../../../data/helpers/files/address.ts';
 import { endText, trimText, type KeptPlace } from '../../../data/helpers/files/save-text.ts';
 import { diskRelation, type RootFolder } from '../../../data/helpers/files/paths.ts';
 import { editsBetween, type TextEdit } from '../../../data/prose/text-edits.ts';
@@ -24,6 +24,7 @@ import type {
     InstanceStates
 } from '../../shared/stores/shapes.ts';
 import { t } from '../../shared/words/text.ts';
+import { refusalSentence, refusalWord } from '../../shared/answers/answers.ts';
 import {
     LIBRARY_FILE,
     LIFETIME,
@@ -225,9 +226,12 @@ export function createSource(
     /** Tabs whose read found no file while the served roots were unknown, by tab. */
     const unsettled = new Map<string, { file: string; error: string }>();
 
-    /** Whether the page has read its served roots and the root key is not among them. */
+    /**
+     * Whether the page has read its served roots and the root key is not among them; the `:local`
+     * root of a file outside the workspace is served wherever the file is.
+     */
     function unserved(root: string): boolean {
-        return deps.served()?.includes(root) === false;
+        return root !== LOCAL_ROOT && deps.served()?.includes(root) === false;
     }
 
     /** What a file that cannot be read is, by whether its folder is served. */
@@ -267,7 +271,7 @@ export function createSource(
                 untrack(() => {
                     const place = diskFileOf(waiting.file);
                     if (sourceDraft(id).file !== waiting.file || place === null) return;
-                    if (keys.includes(place.root)) updateDraft(id, { error: waiting.error });
+                    if (!unserved(place.root)) updateDraft(id, { error: waiting.error });
                 });
             }
             for (const id of ui.instanceKeys('')) {
@@ -275,7 +279,7 @@ export function createSource(
                     const draft = sourceDraft(id);
                     const place = diskFileOf(draft.file);
                     if (!draft.loaded || place === null) return;
-                    const out = !keys.includes(place.root);
+                    const out = unserved(place.root);
                     if (out && draft.disk !== 'unserved') {
                         updateDraft(id, { disk: 'unserved', conflict: false, error: '' });
                     } else if (!out && draft.disk === 'unserved' && !was?.includes(place.root)) {
@@ -805,6 +809,9 @@ export function createSource(
             updateDraft(id, { message: t('source.binary') });
             return false;
         }
+        // A `:local` path that holds no file is refused with a word (server/files/files.ts).
+        const word = refusalWord(answer.error);
+        if (word !== null) return failedOnLine(id, t('source.cannot_open', refusalSentence(word)));
         return failedOnLine(
             id,
             // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty string takes the fallback here, which ?? would not

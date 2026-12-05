@@ -48,12 +48,20 @@ const FLAGS_AT_RESET: Record<string, string> = { wrap_flag: '1', cursor_flag: '1
 
 /**
  * The answer tmux gives to a `display-message` format: each `#{name}` of it replaced by its value
- * in `values`, else by the reset value of a flag, so the answer fits the format whatever fields it
- * holds.
+ * in `values`, else by the reset value of a flag, and each `#{?name,yes,no}` by `yes` while
+ * `values` holds `1` for the name and `no` otherwise, as tmux answers a pane option, so the answer
+ * fits the format whatever fields it holds.
  */
 function answerWith(format: string, values: Record<string, string>): string {
     const known = { ...FLAGS_AT_RESET, ...values };
-    return format.replace(/#\{(\w+)\}/g, (_, name: string) => known[name] ?? '0') + '\n';
+    return (
+        format
+            .replace(
+                /#\{\?([@\w]+),([^,}]*),([^,}]*)\}/g,
+                (_, name: string, yes: string, no: string) => (known[name] === '1' ? yes : no)
+            )
+            .replace(/#\{(\w+)\}/g, (_, name: string) => known[name] ?? '0') + '\n'
+    );
 }
 
 /** The text of every `capture-pane` a driver is asked for; the one arguments' list tells which. */
@@ -453,6 +461,13 @@ describe('a page that attaches', () => {
             // The mouse reports come after the cursor keys, in the order of the flags.
             modes: '\u001b[?2004h\u001b[?1h\u001b[?1000h'
         },
+        {
+            row: 'focus reporting kept on the pane',
+            flags: { '@oculus_focus': '1', bracket_paste_flag: '1' },
+            // Focus reporting comes first, in the order of the flags.
+            modes: '\u001b[?1004h\u001b[?2004h'
+        },
+        { row: 'focus reporting reset on the pane', flags: { '@oculus_focus': '0' }, modes: '' },
         { row: 'no mode set', flags: {}, modes: '' }
     ])(
         "gives an attaching page the modes the pane's program set, after the screen: $row",
@@ -562,4 +577,44 @@ describe('a page that attaches', () => {
             expect(await attachedWith(driver({ values, captures, alternateAfter }))).toBe(expected);
         }
     );
+});
+
+describe('focus reporting of a pane a page reads', () => {
+    /** The `set-option` commands the channel asked of tmux. */
+    function kept(record: ReturnType<typeof driver>): string[][] {
+        return record.calls.filter((args) => args[0] === 'set-option');
+    }
+
+    /** A page that attached to the terminal and was given its screen. */
+    async function attached(record: ReturnType<typeof driver>): Promise<void> {
+        const { held } = terminals(record);
+        const page = recorder();
+        held.subscribed(page.sink, [CHANNEL]);
+        await vi.waitFor(() => expect(page.messages.some((one) => one.version === 0)).toBe(true));
+    }
+
+    it('keeps each set and reset on the pane once, a sequence cut across chunks read whole', async () => {
+        const record = driver();
+        await attached(record);
+        record.emit(ID, Buffer.from('claude starts\u001b[?10'));
+        record.emit(ID, Buffer.from('04h\u001b[?2004h'));
+        record.emit(ID, Buffer.from('\u001b[?1004h again'));
+        await settle();
+        expect(kept(record)).toEqual([['set-option', '-p', '-t', SESSION, '@oculus_focus', '1']]);
+
+        record.emit(ID, Buffer.from('\u001b[?1004l claude exits'));
+        await settle();
+        expect(kept(record)).toEqual([
+            ['set-option', '-p', '-t', SESSION, '@oculus_focus', '1'],
+            ['set-option', '-p', '-t', SESSION, '@oculus_focus', '0']
+        ]);
+    });
+
+    it('keeps nothing for output with no set or reset of mode 1004', async () => {
+        const record = driver();
+        await attached(record);
+        record.emit(ID, Buffer.from('\u001b[?2004h\u001b[?1000h\u001b[?10041h plain text'));
+        await settle();
+        expect(kept(record)).toEqual([]);
+    });
 });

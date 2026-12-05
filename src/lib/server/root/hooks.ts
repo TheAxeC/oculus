@@ -15,13 +15,20 @@
 // failure to hide. The first payload of each hook_event_name is written to stderr once per
 // process, which is how the real shape gets recorded once a hook has actually fired. The body is
 // read through a zod schema, so a field of the wrong type is read as absent.
+//
+// A permission prompt or a Stop leaves its session waiting on the reader, which the browser tab's
+// heading counts, until a page says the reader showed its terminal with the page focused
+// (`handleShown`, POST /api/hook/shown, a page's own write behind the token and the origin guard).
+// A session the published payload links to one of its oculus terminals is marked as one that ran
+// in an oculus terminal (HookStore `markTerminals`), which the record carries as `ranInTerminal`.
 
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { HookEvent, SessionsPayload } from '../../data/model/index.ts';
 import { byKey } from '../../data/helpers/guards.ts';
 import { filledTextShape } from '../../data/shapes/shapes.ts';
-import { HookStore, patchPayload, type HubLike } from '../sessions/stores/hooks.ts';
+import { HookStore, patchPayload, patchShown, type HubLike } from '../sessions/stores/hooks.ts';
+import { tokenedBody } from '../core/auth.ts';
 
 export const MAX_BODY_BYTES = 64 * 1024;
 export const RATE_LIMIT_PER_SEC = 20;
@@ -147,7 +154,35 @@ export async function handleHookRequest(request: Request, into: HookTarget): Pro
     if (event === null) return json({ ok: true });
 
     into.store.record(event);
-    republishHookOn(into, event);
+    republishHookOn(into, event, now);
+    return json({ ok: true });
+}
+
+/** A shown request: the sessions whose terminals the reader showed with the page focused. */
+const shownShape = z.object({ sessions: z.array(z.string().min(1).max(200)).max(64) });
+
+/**
+ * POST /api/hook/shown, from a page behind the write token: the sessions the reader showed are
+ * marked as not waiting, in the store and in the published payload, so every page and a reload
+ * read the same. A session that was not waiting changes nothing.
+ */
+export async function handleShown(
+    request: Request,
+    token: string,
+    text: () => Record<string, string>,
+    into: HookTarget
+): Promise<Response> {
+    const read = await tokenedBody(request, token, { text });
+    if (read instanceof Response) return read;
+    const body = shownShape.safeParse(read.body);
+    if (!body.success) return json({ error: 'sessions must be a list of ids' }, { status: 400 });
+    const moved = body.data.sessions.filter((session) => into.store.shown(session));
+    const message = into.hub?.latest('sessions');
+    if (into.hub !== null && message !== undefined && moved.length > 0) {
+        let payload = message.payload as SessionsPayload;
+        for (const session of moved) payload = patchShown(payload, session);
+        into.hub.publish('sessions', payload);
+    }
     return json({ ok: true });
 }
 
@@ -155,11 +190,14 @@ export async function handleHookRequest(request: Request, into: HookTarget): Pro
  * Republish through the Hub carried by the request's ServerContext. A context fixture may use null
  * when a test only needs to inspect the store.
  */
-function republishHookOn(into: HookTarget, event: HookEvent): void {
+function republishHookOn(into: HookTarget, event: HookEvent, now: number): void {
     if (into.hub !== null) {
         const message = into.hub.latest('sessions');
         if (message !== undefined) {
-            into.hub.publish('sessions', patchPayload(message.payload as SessionsPayload, event));
+            const payload = message.payload as SessionsPayload;
+            into.store.markTerminals(payload.records, payload.terminals ?? null);
+            const ran = into.store.ranInTerminal(event.session, now);
+            into.hub.publish('sessions', patchPayload(payload, event, ran));
         }
     }
 }

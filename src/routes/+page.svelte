@@ -6,10 +6,13 @@
     // bar's items, which the page makes from stores the shell may not read itself; the rail's own
     // rewrite of its list, the git writes of the status bar's branch and sync items and the
     // window's navigation history, which the title bar strip walks, are the page's to hand in for
-    // the same reason.
+    // the same reason, and so is oculus's own icon, which the tab's icon draws its count on, since
+    // no module under lib reads the assets.
 
     import { onMount, untrack } from 'svelte';
     import Workbench from '$lib/shell/Workbench.svelte';
+    import favicon from '$lib/assets/favicon.svg';
+    import faviconText from '$lib/assets/favicon.svg?raw';
     import { shouldCancel } from '$lib/shell/context-guard';
     import { provideFileProblems } from '$lib/shell/panes/strip/file-problems';
     import { parseFloats } from '$lib/state/workbench/navigation/arrangement';
@@ -96,8 +99,9 @@
         pageState,
         problems,
         repositories,
-        selectors: { waitingCount, rootsOfRepository },
+        selectors: { rootsOfRepository },
         socket: { connect, disconnect, seedApps, seedConfig, status: socketStatus },
+        terminals: { waitingCount },
         ui: { instanceState, setInstanceState, statusRepository },
         writes: { setToken, writeRail }
     } = client;
@@ -357,6 +361,7 @@
     {status}
     {git}
     waiting={waitingCount()}
+    icon={{ file: favicon, text: faviconText }}
     walkProblem={problems.walk}
     history={client.history}
     saveAll={() => void client.autosave.saveJoined()}

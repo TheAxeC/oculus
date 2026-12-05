@@ -2,9 +2,9 @@
     // Layer 3, view partial. The name of a terminal on the Terminal view's bar
     // (bar/TerminalBar.svelte), which names the terminal the tab shows while no list of terminals
     // is drawn, as VS Code's panel names its one terminal in the view's header, and the one being
-    // renamed while the list is narrow: the title after what runs in it (or the title the reader
-    // gave it), the description muted after it, its mark in the icon and colour it was given, and
-    // the bell mark while it rings. A double click on the title opens the rename field in its
+    // renamed while the list is narrow: its one name (state/sessions/folds.ts `terminalChoices`), a
+    // task's or an app's description muted after it, its mark in the icon and colour it was given,
+    // and the bell mark while it rings. A double click on the title opens the rename field in its
     // place. A right-click on it opens the menu of a list row on this terminal (`menu`), whose pick
     // the tab routes as it routes a row's (terminal-list.ts, `routePick`); the menu is its own, so
     // the rename field's text box keeps the text box menu. The name carries the terminal's id, so a

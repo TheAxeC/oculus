@@ -8,14 +8,14 @@
 // letting the addon's SyntaxError out of the key press.
 
 import type { SearchAddon } from '@xterm/addon-search';
-import { findLook, type FindLook } from './grid-look';
+import { findLook, type FindLook } from '../grid-look';
 import {
     findOptions,
     findUnparsable,
     type FindAction,
     type FindResults,
     type FindToggles
-} from '../terminal-list';
+} from '../../terminal-list';
 
 export class GridFind {
     /** Whether the find bar is open, and how often it was asked for. */

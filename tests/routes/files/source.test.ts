@@ -3,7 +3,9 @@
 // result, and one table of the saves of text: the base the file must hold, the stats around the
 // write, the file made where none is, the copies of the history, the bytes it refuses to replace or
 // keeps (the whole-file UTF-8 rule and the byte order mark), and the key check on a save or a
-// create of a hub's `.oculus/local.yml`.
+// create of a hub's `.oculus/local.yml`, under its hub's root and under the `:local` root. A file
+// outside the root is saved under the `:local` root behind the same token, and no file is made
+// there.
 // @module-tag slow: the save table writes up to fifty history copies of one file.
 
 import { createHash } from 'node:crypto';
@@ -14,14 +16,18 @@ import {
     readdirSync,
     realpathSync,
     statSync,
+    symlinkSync,
     unlinkSync,
     writeFileSync
 } from 'node:fs';
+import { createServer } from 'node:net';
 import { join, resolve, sep } from 'node:path';
 import { describe, expect } from 'vitest';
 import { mintToken, TOKEN_HEADER } from '../../../src/lib/server/core/auth.ts';
 import { savesOf } from '../../../src/lib/server/files/fs/history.ts';
 import { handleSource, type StatOf } from '../../../src/lib/server/files/source/source.ts';
+import { withLocalRoot } from '../../../src/lib/server/files/source/local-root.ts';
+import { LOCAL_ROOT } from '../../../src/lib/data/helpers/files/address.ts';
 import type { Root } from '../../../src/lib/server/files/files.ts';
 import { it, scratchDir } from '../../fixtures/scratch.ts';
 import { TEXT } from '../../server/text.ts';
@@ -432,5 +438,105 @@ describe("POST /api/source, a hub's .oculus/local.yml", () => {
         });
         if (create) expect(existsSync(file)).toBe(false);
         else expect(readFileSync(file, 'utf8')).toBe('port: 8800\n');
+    });
+
+    it('refuses a save through the :local root while a key in the text does not read (G3)', async () => {
+        const one = fixture();
+        const hub = join(realpathSync(one.dir), 'hub');
+        mkdirSync(join(hub, '.oculus'), { recursive: true });
+        const file = join(hub, '.oculus', 'local.yml');
+        writeFileSync(file, 'port: 8800\n');
+        const token = mintToken();
+        const roots = withLocalRoot([{ key: 'hub', dir: hub, hub: true }]);
+        const response = await handleSource(
+            request(token, { root: LOCAL_ROOT, path: file, content: 'port: abc\n' }),
+            token,
+            () => TEXT,
+            roots,
+            join(one.dir, 'history')
+        );
+        expect(response.status).toBe(400);
+        expect(await response.json()).toEqual({
+            ok: false,
+            error: 'local.yml: port must be an integer'
+        });
+        expect(readFileSync(file, 'utf8')).toBe('port: 8800\n');
+    });
+});
+
+describe('POST /api/source, a file of the :local root', () => {
+    /** A save under the `:local` root beside the fixture's own root, with the token or another. */
+    async function local(
+        one: ReturnType<typeof fixture>,
+        body: Record<string, unknown>,
+        sent?: string
+    ): Promise<Response> {
+        const token = mintToken();
+        return handleSource(
+            request(sent ?? token, { root: LOCAL_ROOT, ...body }),
+            token,
+            () => TEXT,
+            withLocalRoot([one.root]),
+            join(one.dir, 'history')
+        );
+    }
+
+    it('requires the current write token for a :local save (G1)', async () => {
+        const one = fixture();
+        const response = await local(one, { path: one.outside, content: 'after\n' }, 'stale');
+        expect(response.status).toBe(403);
+        expect(readFileSync(one.outside, 'utf8')).toBe('before\n');
+    });
+
+    it('saves a file outside every root by its absolute path, and makes none there (G2)', async () => {
+        const one = fixture();
+        const saved = await local(one, { path: one.outside, content: 'after\n' });
+        expect(saved.status).toBe(200);
+        expect(readFileSync(one.outside, 'utf8')).toBe('after\n');
+        const fresh = join(one.dir, 'fresh.md');
+        const made = await local(one, { path: fresh, content: 'new\n', create: true });
+        expect(made.status).toBe(404);
+        expect(existsSync(fresh)).toBe(false);
+    });
+
+    it.each([
+        ['a folder', 'is_folder', (dir: string) => dir],
+        ['a missing path', 'missing', (dir: string) => join(dir, 'gone.md')],
+        [
+            'a path through a link loop',
+            'link_loop',
+            (dir: string) => {
+                symlinkSync(join(dir, 'loop-b'), join(dir, 'loop-a'));
+                symlinkSync(join(dir, 'loop-a'), join(dir, 'loop-b'));
+                return join(dir, 'loop-a');
+            }
+        ]
+    ])('refuses %s with the 404 of its refusal word, %s (G2)', async (_row, word, pathOf) => {
+        const one = fixture();
+        const response = await local(one, { path: pathOf(one.dir), content: 'x\n' });
+        expect(response.status).toBe(404);
+        expect(await response.json()).toEqual({ ok: false, error: word });
+    });
+
+    it('refuses a socket with the 404 of its refusal word, not_a_file (G2)', async () => {
+        const one = fixture();
+        const path = join(one.dir, 's.sock');
+        const server = createServer();
+        await new Promise<void>((done) => server.listen(path, done));
+        try {
+            const response = await local(one, { path, content: 'x\n' });
+            expect(response.status).toBe(404);
+            expect(await response.json()).toEqual({ ok: false, error: 'not_a_file' });
+        } finally {
+            await new Promise((done) => server.close(done));
+        }
+    });
+
+    it('answers a file gone since the tab read it as changed, as under any root', async () => {
+        const one = fixture();
+        const path = join(one.dir, 'gone.md');
+        const response = await local(one, { path, content: 'x\n', base: hashOf('before\n') });
+        expect(response.status).toBe(409);
+        expect(await response.json()).toMatchObject({ ok: false, code: 'changed' });
     });
 });

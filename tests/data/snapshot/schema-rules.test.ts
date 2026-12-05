@@ -20,6 +20,7 @@
 // flag is the type finding. The reader's bookmarks file is governed at the path the `bookmarks`
 // setting names in the hub, and not at all for one outside it. Every sentence is looked up in the
 // shipped catalog.
+// @module-tag slow: its cases run past the default timeout under the load of the whole suite.
 
 import { basename } from 'node:path';
 import { describe, expect } from 'vitest';

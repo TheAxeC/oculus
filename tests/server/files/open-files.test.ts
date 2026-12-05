@@ -3,7 +3,8 @@
 // nothing serves or has no path is never polled and never published; a name inside a root is
 // polled on a clock the test runs itself, so each case says exactly when a tick comes. Each message
 // says whether the name's root is served. The reads of bytes are recorded by the reader the server
-// is given, to show that a name out of the roots is never read.
+// is given, to show that a name out of the roots is never read. A file outside every root is
+// followed under the `:local` root, by its absolute path.
 
 import { createHash } from 'node:crypto';
 import {
@@ -11,6 +12,7 @@ import {
     chmodSync,
     mkdirSync,
     readFileSync,
+    realpathSync,
     rmSync,
     symlinkSync,
     truncateSync,
@@ -22,6 +24,8 @@ import { Hub, type Sink } from '../../../src/lib/server/core/channels.ts';
 import { TEXT_LIMIT } from '../../../src/lib/data/file-ops.ts';
 import type { Root } from '../../../src/lib/server/files/files.ts';
 import { createOpenFiles } from '../../../src/lib/server/files/fs/open-files.ts';
+import { withLocalRoot } from '../../../src/lib/server/files/source/local-root.ts';
+import { LOCAL_ROOT, sourceChannel } from '../../../src/lib/data/helpers/files/address.ts';
 import { manualClock } from '../../fixtures/doubles.ts';
 import { it, scratchDir } from '../../fixtures/scratch.ts';
 
@@ -297,5 +301,27 @@ describe('the open files', () => {
                 read.paths.length = 0;
             }
         }
+    });
+
+    it('follows a file outside every root under the :local root, as the source route serves it', () => {
+        const dir = realpathSync(scratchDir('oculus-open-local-'));
+        const file = join(dir, 'notes.md');
+        writeFileSync(file, 'one\n');
+        const hub = new Hub();
+        const clock = manualClock();
+        const files = createOpenFiles({
+            hub,
+            roots: () => withLocalRoot([]),
+            clock,
+            every: 500,
+            read: (path) => readFileSync(path)
+        });
+        const name = sourceChannel(LOCAL_ROOT, file);
+        expect(files.subscribed(sink(), [name])).toEqual([]);
+        clock.tick();
+        expect(hub.latest(name)?.payload).toEqual({ hash: hashOf('one\n'), served: true });
+        writeFileSync(file, 'two\n');
+        clock.tick();
+        expect(hub.latest(name)?.payload).toEqual({ hash: hashOf('two\n'), served: true });
     });
 });

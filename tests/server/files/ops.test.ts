@@ -14,10 +14,12 @@
 // A case that takes 100 ms or more in a run of its own, starts a process or waits on a timer is
 // tagged slow.
 
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, vi } from 'vitest';
+import { LOCAL_ROOT } from '../../../src/lib/data/helpers/files/address.ts';
 import { it } from '../../fixtures/scratch.ts';
-import { create, names, spy, world } from './ops-fixture.ts';
+import { create, folder, names, spy, world } from './ops-fixture.ts';
 
 // The library is replaced for the whole file, so a case that hands in no spy of its own reaches
 // this one, which moves nothing.
@@ -40,6 +42,48 @@ describe('create', () => {
             error: 'outside'
         });
     });
+
+    it.each([
+        ['a trash', (file: string) => ({ op: 'trash', root: LOCAL_ROOT, paths: [file] })],
+        ['a delete', (file: string) => ({ op: 'delete', root: LOCAL_ROOT, paths: [file] })],
+        [
+            'a rename',
+            (file: string) => ({ op: 'rename', root: LOCAL_ROOT, path: file, name: 'b.md' })
+        ],
+        [
+            'a paste from it',
+            (file: string) => ({
+                op: 'paste',
+                mode: 'move',
+                items: [{ root: LOCAL_ROOT, path: file }],
+                root: 'hub',
+                path: '',
+                replace: false
+            })
+        ],
+        [
+            'a replace in it',
+            (file: string) => ({
+                op: 'replace',
+                query: { q: 'a', word: false, case: false, regex: false, under: '' },
+                replace: 'z',
+                preserveCase: false,
+                items: [{ root: LOCAL_ROOT, path: file, hits: [{ line: 1, at: 0, match: 'a' }] }]
+            })
+        ]
+    ])(
+        'refuses %s under the :local root, which it does not serve, and moves nothing (G2)',
+        async (_row, body) => {
+            const w = world({ 'dir/x.md': 'x' });
+            const outside = join(folder({ 'a.md': 'a' }), 'a.md');
+            const trashed = spy();
+            const answer = await w.post(body(outside), { trash: trashed });
+            expect(answer.body.ok).toBe(false);
+            expect(trashed).not.toHaveBeenCalled();
+            expect(readFileSync(outside, 'utf8')).toBe('a');
+            expect(names(w.hub)).toEqual(['dir']);
+        }
+    );
 });
 
 describe('trash and delete', () => {

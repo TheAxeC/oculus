@@ -1,6 +1,7 @@
 // Layer 2, server. What a reader does to a listed terminal without touching its process: give it a
 // title, an icon and a colour (tmux user options beside the name, so tmux stays the only store),
-// clear its history, and ask which of several are running a program before a close ends them.
+// clear its history, read the folder its pane is in, and ask which of several are running a program
+// before a close ends them.
 //
 // Every action first checks the id is one oculus minted and that the terminal is listed, so an
 // ended terminal (`terminal-ended`) or a session oculus did not start (`not-ours`) is refused with
@@ -119,6 +120,25 @@ export async function clearTerminal(id: unknown, options: RunOptions = {}): Prom
     );
     if (alternate.trim() !== '1') await exec(['send-keys', '-R', '-t', target], options);
     await exec(['clear-history', '-t', target], options);
+}
+
+/**
+ * The folder a terminal's pane is in now, tmux's `#{pane_current_path}`, which a path its output
+ * names is read from; null for an id that is no terminal, a pane tmux does not find and a pane
+ * with no folder.
+ */
+export async function paneFolder(id: string, options: RunOptions = {}): Promise<string | null> {
+    if (!isTerminalId(id)) return null;
+    try {
+        const out = await (options.run ?? run)(
+            ['display-message', '-p', '-t', targetOf(id), '#{pane_current_path}'],
+            options
+        );
+        const folder = out.trim();
+        return folder === '' ? null : folder;
+    } catch {
+        return null;
+    }
 }
 
 /** The ids of a busy query, or the sentence that refuses it. */

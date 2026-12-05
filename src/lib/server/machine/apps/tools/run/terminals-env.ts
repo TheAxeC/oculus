@@ -14,6 +14,7 @@ import {
     paneOutput,
     type RunOptions
 } from '../../../pty/sessions.ts';
+import type { ClaudeRenderer } from '../../../pty/start/renderer.ts';
 import type { StreamTerminalSet } from './stream-terminals.ts';
 import type { TerminalsEnv } from './terminals.ts';
 
@@ -34,6 +35,8 @@ export type TerminalsEnvOptions = {
     shell: () => string;
     /** The server context's git credentials, which every terminal started here carries. */
     credentials: GitCredentials;
+    /** The Claude renderer the config names at a start (`terminal.claude_renderer`). */
+    renderer?: () => ClaudeRenderer;
 };
 
 /** The terminals env of a process. */
@@ -55,6 +58,7 @@ export function terminalsEnv(options: TerminalsEnvOptions): TerminalsEnv {
                 {
                     ...tmux,
                     credentials: options.credentials,
+                    renderer: options.renderer?.(),
                     argv: request.argv,
                     ...(request.job === undefined ? {} : { task: request.job })
                 }

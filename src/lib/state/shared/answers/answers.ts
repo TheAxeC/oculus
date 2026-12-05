@@ -63,6 +63,12 @@ export function refusalSentence(word: OpsRefusal, t: Say = catalogText): string 
             return t('files.refused_marker');
         case 'local':
             return t('files.refused_local');
+        case 'is_folder':
+            return t('files.refused_is_folder');
+        case 'not_a_file':
+            return t('files.refused_not_a_file');
+        case 'link_loop':
+            return t('files.refused_link_loop');
     }
 }
 

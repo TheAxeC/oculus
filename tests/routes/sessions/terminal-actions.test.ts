@@ -34,7 +34,7 @@ import {
     TASK_CONFIG,
     tmux,
     joinedCommands,
-    lineOf,
+    programOf,
     request,
     command,
     answer,
@@ -103,7 +103,9 @@ describe('POST /api/terminal, the task action', () => {
             expect(started[started.indexOf('-c') + 1]).toBe(task.taskHub);
             expect(started[started.indexOf('-x') + 1]).toBe('92');
             expect(started[started.indexOf('-y') + 1]).toBe('27');
-            expect(lineOf(started)).toEqual([`'/opt/Claude CLI/claude' '${taskSentence(kind)}'`]);
+            expect(programOf(started)).toEqual([
+                `'/opt/Claude CLI/claude' '${taskSentence(kind)}'`
+            ]);
         }
     });
 
@@ -126,7 +128,7 @@ describe('POST /api/terminal, the task action', () => {
             expect(response.status, root).toBe(200);
             const started = driver.calls.find((args) => args[0] === 'new-session') ?? [];
             expect(started[started.indexOf('-c') + 1], root).toBe(cwd);
-            expect(lineOf(started), root).toEqual([
+            expect(programOf(started), root).toEqual([
                 `'/opt/Claude CLI/claude' '${taskSentence('litwatch')}'`
             ]);
         }
@@ -227,7 +229,7 @@ describe('POST /api/terminal, the latex action', () => {
         expect(started[started.indexOf('-c') + 1]).toBe(folder);
         expect(started[started.indexOf('-x') + 1]).toBe('88');
         expect(started[started.indexOf('-y') + 1]).toBe('25');
-        expect(lineOf(started)).toEqual([latexmkLine()]);
+        expect(programOf(started)).toEqual([latexmkLine()]);
         // The build is a task terminal whose pane stays after latexmk ends, and its task mark and
         // name are set by the invocation that creates the session.
         const session = `oculus-${terminal.id}`;
@@ -304,8 +306,7 @@ describe('POST /api/terminal, the latex action', () => {
 
     /** The one terminal line a start of the driver was given. */
     function lineStarted(driver: ReturnType<typeof taskTmux>, index: number): string {
-        const started = driver.starts()[index];
-        return started.slice(started.indexOf('--') + 1)[0];
+        return programOf(driver.starts()[index])[0];
     }
 
     /**

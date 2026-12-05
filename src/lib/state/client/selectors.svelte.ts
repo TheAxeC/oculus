@@ -86,7 +86,6 @@ import {
     type NewProjectPerson
 } from '../boards/board/new-project.ts';
 import { followedSession } from '../workbench/selection.svelte.ts';
-import { waitsOnReader } from '../workbench/navigation/notice-sources.ts';
 import { isEngineDoc, type DocPlace } from '../workbench/navigation/pages.ts';
 import type { EnginePlace } from '../system/docs.svelte.ts';
 import type { SelectionStore } from '../workbench/selection.svelte.ts';
@@ -272,7 +271,6 @@ export type SelectorsStore = FileSettings & {
      */
     namesPeople: (target: string, hub?: string) => boolean;
     contextWindow: () => number;
-    waitingCount: () => number;
     sessionById: (id: string | null) => GroupedSession | null;
     sessionFor: (instanceId: string) => GroupedSession | null;
     sessionsByWorkspace: (includeDismissed?: boolean) => Workspace[];
@@ -617,17 +615,6 @@ export function createSelectors(
     }
 
     /**
-     * How many sessions of the payload carry an unanswered permission prompt, for the tab's title.
-     */
-    function waitingCount(): number {
-        let count = 0;
-        for (const session of grouped()) {
-            if (waitsOnReader(session.hook)) count += 1;
-        }
-        return count;
-    }
-
-    /**
      * One session by id, with where it was grouped, or null for an id the payload does not hold.
      */
     function sessionById(id: string | null): GroupedSession | null {
@@ -857,7 +844,6 @@ export function createSelectors(
         fieldChoices,
         namesPeople,
         contextWindow,
-        waitingCount,
         sessionById,
         sessionFor,
         sessionsByWorkspace,

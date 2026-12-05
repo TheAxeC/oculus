@@ -96,7 +96,8 @@ export type PaletteFeeds = Partial<Record<FeedKind, PaletteFeed>>;
 
 export type PaletteItem = {
     id: string;
-    kind: 'view' | 'project' | 'collection' | 'feed' | 'editor' | 'command' | 'app' | 'task';
+    kind:
+        'view' | 'project' | 'collection' | 'feed' | 'editor' | 'command' | 'app' | 'task' | 'file';
     label: string;
     title: string;
     text: string;
@@ -433,6 +434,7 @@ export function kindWord(
     if (kind === 'editor') return t('app.palette.kind_editor');
     if (kind === 'command' || kind === 'app') return t('app.palette.kind_command');
     if (kind === 'task') return t('app.palette.kind_task');
+    if (kind === 'file') return t('app.palette.kind_file');
     return t('app.palette.kind_feed');
 }
 

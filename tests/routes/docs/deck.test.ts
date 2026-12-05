@@ -84,6 +84,10 @@ describe('the deck route', () => {
         const refused: { row: string; query: string }[] = [
             { row: 'a root nothing serves', query: 'root=nowhere&path=talk' },
             {
+                row: 'the :local root of the editor, which no deck read serves',
+                query: `root=${encodeURIComponent(':local')}&path=${encodeURIComponent(join(held.primary?.dir ?? '', 'talk'))}`
+            },
+            {
                 row: 'a climb into a folder beside the root',
                 query: 'root=hub&path=..%2Felsewhere%2Fsecret'
             },

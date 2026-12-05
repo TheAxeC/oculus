@@ -34,6 +34,7 @@
 import { z } from 'zod';
 import type { HookEvent, HubTask, LastRun, Message } from '../../../data/model/index.ts';
 import { readAs, rowsShape } from '../../../data/shapes/shapes.ts';
+import { waitsOnReader } from '../../sessions/hooks.ts';
 import { pairLabel } from '../../system/machine/schedules/schedule-words.ts';
 import type { NoticeAction, NoticesStore } from './notices.svelte.ts';
 import { t } from '../../shared/words/text.ts';
@@ -66,14 +67,6 @@ const waitingRecordShape = z.object({
 
 /** The records of a sessions payload that read as sessions; none where the payload has no list. */
 const waitingShape = z.object({ records: rowsShape(waitingRecordShape).catch([]) });
-
-/**
- * Whether a session's last hook leaves it waiting on a permission prompt, Claude Code's
- * `permission_prompt`, which is what the page's waiting count and the window title count.
- */
-export function waitsOnReader(hook: HookEvent | HookWords | null | undefined): boolean {
-    return hook?.event === 'notification' && hook.kind === 'permission_prompt';
-}
 
 /** What a waiting session waits for: an answer to a permission prompt, or input after its turn. */
 export type WaitKind = 'permission' | 'idle';

@@ -177,6 +177,14 @@ export type SessionRecord = {
      * store in.
      */
     hook: HookEvent | null;
+    /**
+     * Whether the session asked for permission or ended its turn since the reader last showed its
+     * terminal with the page focused; merged in from the same store as `hook`, absent on a bare
+     * read.
+     */
+    waiting?: boolean;
+    /** Whether it ran in an oculus terminal since its event (same store), kept after it closes. */
+    ranInTerminal?: boolean;
 };
 
 /** One entry of Claude Code's session registry, for a session whose process is running. */

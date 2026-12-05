@@ -41,6 +41,7 @@
     // on the area the window draws.
 
     import { activeLabel, pageActiveTab, windowTitle } from '$lib/shell/panes/workbench-title';
+    import { tabIcon, type TabIconFile } from '$lib/shell/window/tab-icon';
     import ActivityRail from './rail/ActivityRail.svelte';
     import DropLayer from './panes/DropLayer.svelte';
     import { createWorkbenchKeys } from './keys/workbench-keys.svelte';
@@ -141,10 +142,13 @@
          */
         git?: StatusGit;
         /**
-         * How many sessions wait on a permission, for the document title. The page reads it from
-         * the sessions channel and hands it on, since the shell may not read entities itself.
+         * How many Claude sessions wait on the reader, for the document title and the tab's icon.
+         * The page reads it from the terminals store and hands it on, since the shell may not read
+         * entities itself.
          */
         waiting?: number;
+        /** Oculus's own icon, which the tab's icon draws the count on; the page reads the asset. */
+        icon: TabIconFile;
         /** The F8 walk: opens the next or previous problem, and answers false with none. */
         walkProblem?: (by: 1 | -1) => boolean;
         /** The window's navigation history, which the page reads since the shell may not. */
@@ -169,6 +173,7 @@
         status = NO_STATUS,
         git = NO_GIT,
         waiting = 0,
+        icon,
         walkProblem = () => false,
         history = NO_WALK,
         saveAll = () => undefined,
@@ -353,13 +358,26 @@
     const image = $derived(appearance.image());
 
     /**
-     * A tab in the background still says a session wants the user: the document title carries the
-     * count of sessions with an open permission prompt, so switching tabs is not the only way to
-     * notice. A popped-out window's page names its float's active tab, the words its strip draws.
+     * A tab in the background still says a session wants the user: the document title starts with
+     * the count of Claude sessions waiting on the reader, and the tab's icon carries it in a circle
+     * drawn in the theme's tokens (window/tab-icon.ts), so switching tabs is not the only way to
+     * notice.
+     * A popped-out window's page names its float's active tab, the words its strip draws.
      */
     $effect(() => {
         const tab = pageActiveTab(floatId, floats(), activeMain);
         document.title = windowTitle(waiting, activeLabel(client.registry, tab));
+    });
+    $effect(() => {
+        client.ui.theme();
+        const style = getComputedStyle(document.body);
+        const colours = {
+            fill: style.getPropertyValue('--accent'),
+            ring: style.getPropertyValue('--bg'),
+            text: style.getPropertyValue('--on-accent')
+        };
+        const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+        if (link !== null) link.href = tabIcon(icon, waiting, colours);
     });
 </script>
 

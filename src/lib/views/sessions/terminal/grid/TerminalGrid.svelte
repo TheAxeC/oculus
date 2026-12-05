@@ -38,13 +38,13 @@
     // Cmd+F (Ctrl+F off macOS) at the grid opens the find bar over its top right (FindBar.svelte),
     // as VS Code's terminal find: the search addon marks every match on the theme's `--accent-bg`
     // and the active one in `--accent` (grid-look.ts, `findLook`), read again when the theme
-    // changes. The bar's state and its searches are grid-find.svelte.ts's. The find keys are taken
-    // with xterm's own key hook before xterm handles the key, so the shell never sees them and the
-    // browser's find does not open. A URL in the output is a link (the web links addon), opened in
-    // a new tab on Cmd+click (Ctrl+click off macOS) and left to the program on a plain click. The
-    // Unicode 11 width tables draw an emoji and a wide character over two cells, as the shell
-    // counts them. In a task terminal a line naming a file of the command's repository is a link to
-    // it (grid-links.ts).
+    // changes. The bar's state and its searches are find/grid-find.svelte.ts's. The find keys and
+    // Shift+Enter, which types ESC CR, are taken with xterm's own key hook before xterm handles the
+    // key (grid-keys.ts), so the shell never sees a find key and the browser's find does not open.
+    // A URL in the output is a link (the web links addon), opened in a new tab on Cmd+click
+    // (Ctrl+click off macOS) and left to the program on a plain click; a path naming a file, an
+    // OSC 8 hyperlink and a task's error line are links too (links/path-links.ts). The Unicode 11
+    // width tables draw an emoji and a wide character over two cells, as the shell counts them.
     //
     // The grid is subscribed once its window has the grid's size (`subscribePty`), and an effect of
     // its own follows the `terminal:` cursor, Option and copy settings (grid-look.ts).
@@ -85,7 +85,7 @@
         partFromGlyphs,
         reflowLook
     } from './grid-look';
-    import { GridFind } from './grid-find.svelte';
+    import { GridFind } from './find/grid-find.svelte';
     import {
         clearGrid,
         clipboardText,
@@ -94,14 +94,16 @@
         pageClipboard,
         type HtmlSerializer
     } from './grid-actions';
-    import { errorLinks } from './grid-links';
+    import { attachLinks } from './links/path-links';
+    import { locatePaths } from '$lib/state/sessions/source/locate';
+    import { sourceFileState } from '$lib/state/sessions/source/place';
     import { gridKeys } from './grid-keys';
-    import FindBar from './FindBar.svelte';
+    import FindBar from './find/FindBar.svelte';
     import type { FindAction, FindToggles } from '../terminal-list';
     import { untrack } from 'svelte';
     import type { Terminal as Grid } from '@xterm/xterm';
     import { terminalOptions } from '$lib/state/shared/words/appearance';
-    import { useState } from '$lib/state/client/use';
+    import { useShown, useState } from '$lib/state/client/use';
     import { onMac } from '$lib/ui/controls/editor/kit/load';
 
     type Props = {
@@ -169,9 +171,14 @@
             takeViewport,
             terminalById
         },
-        ui: { terminalFont, textScale, theme }
+        ui: { terminalFont, textScale, theme },
+        layout,
+        source,
+        writes
     } = useState();
     const appMenus = terminalAppMenus(useState());
+    /** Whether the grid's tab is the front tab of its pane, which the heading's count reads. */
+    const front = useShown();
 
     /** How long the pane must hold still before the tmux window is told its new size. */
     const SETTLE = 100;
@@ -309,13 +316,15 @@
                 if (isOwnTerminal(wanted)) fit.fit();
             };
             // A find key is the bar's, on its press and on its release, and never the shell's; a
-            // debug key is the debugger's while a session runs (grid/grid-keys.ts).
+            // debug key is the debugger's while a session runs; Shift+Enter types ESC CR through
+            // xterm's own input, which a locked grid drops (grid-keys.ts).
             term.attachCustomKeyEventHandler(
                 gridKeys({
                     mac,
                     finding: () => find.finding,
                     find: (action) => find.action(action),
-                    debugging: debug.active
+                    debugging: debug.active,
+                    type: (data) => term.input(data, true)
                 })
             );
             const detachFind = find.attach(searcher);
@@ -341,14 +350,17 @@
             // The text of a task terminal's output is read for errors, so its bytes are decoded
             // once more here; a character cut across two chunks is carried to the next.
             let decoder = new TextDecoder();
-            // A line naming a file of the command's repository that is there is a link to it.
-            const linking = term.registerLinkProvider(
-                errorLinks(term, {
-                    isTask: () => terminalById(wanted)?.task === true,
-                    errorFile: (file: string) => errorFile(wanted, file),
-                    openAt
-                })
-            );
+            // A path naming a file, an OSC 8 hyperlink, and a task's error line are links.
+            const unlink = attachLinks(term, {
+                mac,
+                isTask: () => terminalById(wanted)?.task === true,
+                errorFile: (file: string) => errorFile(wanted, file),
+                openAt,
+                locate: (paths) => locatePaths(writes, wanted, paths),
+                open: (place) => layout.openView('source', sourceFileState({ source }, place)),
+                browse: (url) => window.open(url, '_blank', 'noopener'),
+                now: () => Date.now()
+            });
             // The viewport the last grid of this terminal kept, scrolled to once the scrollback is
             // written and held until the reader moves the grid (a grid drawn again by Float, Return
             // to Page, a pane move or a reload). A terminal that ended keeps nothing.
@@ -372,7 +384,8 @@
                     const shown = titles(bytes);
                     term.write(shown, scrollback ? viewport.painted : viewport.settled);
                     note(wanted, decoder.decode(shown, { stream: true }), scrollback);
-                }
+                },
+                front
             );
             let settle: ReturnType<typeof setTimeout> | null = null;
             const watcher = new ResizeObserver(() => {
@@ -391,7 +404,7 @@
                 off();
                 typed.dispose();
                 rang.dispose();
-                linking.dispose();
+                unlink();
                 detachFind();
                 viewport.keep();
                 viewport.stop();

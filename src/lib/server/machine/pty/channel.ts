@@ -2,14 +2,16 @@
 // server relay (server/machine/lsp/relay/relay.ts) the only place the socket accepts anything from
 // the page beyond a subscription.
 //
-// A page subscribes to `pty:<id>`, gets what the pane already shows as its first message, and then
-// one message per chunk tmux reports for that pane. It sends back `input` and `resize`, a `resize`
-// also just before it subscribes, and both are accepted only from a socket the socket module found
-// carrying the write token (server/root/socket.ts, which hands `gate` the `canWrite(sink)` that
-// `inbound` asks); a socket without the token reads every channel and writes to none. That is
-// the rule that the socket accepts nothing from the page except subscriptions and, from a socket
-// whose subscription carried the write token, terminal input and the frames of an `lsp:<language>`
-// channel, made concrete for the terminals.
+// A page subscribes to `pty:<id>`, gets what the pane already shows as its first message, with the
+// modes its program set, and then one message per chunk tmux reports for that pane, each chunk
+// read for a set or reset of focus reporting, which is kept on the pane (panes/focus-mode.ts) since
+// tmux keeps no flag of it that the first message could read. It sends back `input` and `resize`,
+// a `resize` also just before it subscribes, and both are accepted only from a socket the socket
+// module found carrying the write token (server/root/socket.ts, which hands `gate` the
+// `canWrite(sink)` that `inbound` asks); a socket without the token reads every channel and writes
+// to none. That is the rule that the socket accepts nothing from the page except subscriptions
+// and, from a socket whose subscription carried the write token, terminal input and the frames of
+// an `lsp:<language>` channel, made concrete for the terminals.
 //
 // A control client is opened per attached terminal and closed a minute after nothing is attached to
 // that terminal, so a machine with no terminal open runs no control client. While one is open,
@@ -49,6 +51,7 @@ import { anyNumberShape } from '../../../data/shapes/shapes.ts';
 import type { Entry } from '../processes/table.ts';
 import { AgentWatch } from './panes/agent-watch.ts';
 import { paneScreen } from './panes/capture.ts';
+import { focusArgs, focusModeIn } from './panes/focus-mode.ts';
 import { tmuxDriver, type TerminalDriver } from './panes/driver.ts';
 import { paneListArgs, terminalsOf } from './panes/listing.ts';
 import { targetOf } from './panes/target.ts';
@@ -210,6 +213,11 @@ export class Terminals {
      * order and an attach reads the pane after the resizes asked before it.
      */
     #queue = new Map<string, Promise<void>>();
+    /**
+     * Per tmux terminal a page reads, the focus reporting its program last set or reset and the
+     * unfinished sequence its last chunk of output ended in (panes/focus-mode.ts).
+     */
+    #focus = new Map<string, { mode: boolean | null; carry: string }>();
     /** The last list tmux gave, or null before it has given one. */
     #tmux: Terminal[] | null = null;
     /** The terminals the pages are told of: tmux's and the apps' stream terminals. */
@@ -514,6 +522,7 @@ export class Terminals {
             if (sinks.size === 0) {
                 this.#attached.delete(id);
                 this.#queue.delete(id);
+                this.#focus.delete(id);
                 this.#hub.merge(ptyChannel(id), null);
             }
         }
@@ -681,8 +690,30 @@ export class Terminals {
 
     #output(id: string, bytes: Buffer): void {
         if (!this.#attached.has(id)) return;
+        if (isOwnTerminal(id)) this.#followFocus(id, bytes);
         for (const after of this.#opening.get(id)?.values() ?? []) after.push(bytes);
         this.#hub.publish(ptyChannel(id), { bytes: bytes.toString('base64') });
+    }
+
+    /**
+     * Keep on the pane each set or reset of focus reporting its program writes, in the terminal's
+     * command chain, so a page that attaches after it reads the mode with the screen. Only oculus's
+     * own terminals: a by-hand pane gets nothing written beyond the keys of the box and grid.
+     */
+    #followFocus(id: string, bytes: Buffer): void {
+        const held = this.#focus.get(id) ?? { mode: null, carry: '' };
+        const read = focusModeIn(held.carry, bytes);
+        const mode = read.mode ?? held.mode;
+        this.#focus.set(id, { mode, carry: read.carry });
+        if (read.mode === null || read.mode === held.mode) return;
+        const on = read.mode;
+        this.#chain(id, async () => {
+            try {
+                await this.#driver.run(focusArgs(id, on));
+            } catch (error) {
+                console.error(`pty: keeping the focus mode of ${id} failed: ${reason(error)}`);
+            }
+        });
     }
 
     /** The output of a stream terminal; settles when no page holds a chunk of it back. */

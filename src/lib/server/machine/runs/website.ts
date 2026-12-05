@@ -36,6 +36,7 @@ import {
     type StartOptions
 } from '../pty/sessions.ts';
 import { runOps, type OpsTarget } from '../../files/fs/ops.ts';
+import { claudeRenderer } from '../pty/start/renderer.ts';
 import { writeOwnText } from '../../files/source/list-entries.ts';
 import { auditRules, slurp } from '../../content/audit/rules.ts';
 import { websiteFiles, type GeneratedFile } from '../../content/audit/website/files.ts';
@@ -231,7 +232,7 @@ async function writeWebsite(options: WebsiteWriteOptions): Promise<Response> {
     if (kept === null) {
         terminal = await startTerminal(
             { kind: 'shell', cwd: dir, ...SIZE, name: TERMINAL_NAME },
-            { ...options, command: cv, task: job }
+            { ...options, command: cv, task: job, renderer: claudeRenderer(options.config()) }
         );
     } else {
         await respawnTerminal(kept.id, options, cv, job);

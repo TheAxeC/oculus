@@ -45,6 +45,8 @@ import type { Terminals } from '../../machine/pty/channel.ts';
 import { diskFs } from '../../machine/apps/reach/open.ts';
 import { closedToApps } from '../../machine/apps/reach/private.ts';
 import { ownFolder } from '../../machine/lsp/servers.ts';
+import { claudeRenderer } from '../../machine/pty/start/renderer.ts';
+import { withLocalRoot } from '../../files/source/local-root.ts';
 import { readStore } from '../../machine/apps/store/store.ts';
 import { createSecrets, nodeKeyring, type AppSecrets } from '../../machine/apps/secrets/secrets.ts';
 import type { AppsWatcher } from '../watch/apps.ts';
@@ -145,7 +147,8 @@ export function startHosts(options: StartHostsOptions): StartedHosts {
                 terminals: options.terminals,
                 streams: options.streamTerminals,
                 shell: () => process.env.SHELL ?? '/bin/sh',
-                credentials: options.credentials
+                credentials: options.credentials,
+                renderer: () => claudeRenderer(options.config())
             }),
             ops: (operation, app) =>
                 runOps(
@@ -188,9 +191,10 @@ export function startHosts(options: StartHostsOptions): StartedHosts {
     // The roots are read again after a configuration push or a move of the open workspace, as the
     // git watcher's are, so a folder added to the workspace while the server runs is followed by
     // the next tick of each open file.
+    // The open files are the source tabs' files, which the `:local` root's are too.
     const openFiles = createOpenFiles({
         hub: options.hub,
-        roots: () => roots(),
+        roots: () => withLocalRoot(roots()),
         follow: options.follow
     });
     const offRead = options.apps.onRead(() => {

@@ -22,7 +22,7 @@ import {
 import { readerDigest } from '../cache.ts';
 import type { ProjectFolder } from '../group.ts';
 import { sessions } from '../index.ts';
-import type { HookStore } from './hooks.ts';
+import { hookFields, type HookStore } from './hooks.ts';
 import { createStamps } from './stamps.ts';
 import type { ScanOptions } from './transcripts.ts';
 
@@ -74,16 +74,12 @@ export function createScanner(): (ask: ScanAsk) => ScanAnswer {
     };
 }
 
-/** Whether a published record is the scanned one with this hook on it, its values the same ones. */
-function carries(
-    published: SessionRecord,
-    scanned: SessionRecord,
-    hook: SessionRecord['hook']
-): boolean {
-    const keys = Object.keys(scanned) as (keyof SessionRecord)[];
+/** Whether a published record holds the same keys as another with the same values. */
+function carries(published: SessionRecord, next: SessionRecord): boolean {
+    const keys = Object.keys(next) as (keyof SessionRecord)[];
     return (
         Object.keys(published).length === keys.length &&
-        keys.every((key) => published[key] === (key === 'hook' ? hook : scanned[key]))
+        keys.every((key) => published[key] === next[key])
     );
 }
 
@@ -123,8 +119,10 @@ export class Scanned {
     }
 
     /**
-     * The payload of what was scanned, with each session's hook and the terminals on it. A record
-     * of the standing payload that carries the same content is the same object in it.
+     * The payload of what was scanned, with each session's hook, whether it waits on the reader and
+     * whether it ran in an oculus terminal as the store holds them now (`hookFields`), the sessions
+     * running in one of `terminals` marked first, and the terminals on it. A record of the
+     * standing payload that carries the same content is the same object in it.
      */
     payload(
         standing: SessionsPayload | undefined,
@@ -133,14 +131,12 @@ export class Scanned {
         terminals: Terminal[] | null
     ): SessionsPayload {
         const published = new Map(standing?.records.map((record) => [record.path, record]));
-        const records = this.#order.flatMap((path) => {
-            const scanned = this.#records.get(path);
-            if (scanned === undefined) return [];
-            const hook = hooks.latest(scanned.id, now);
-            const held = published.get(path);
-            return held !== undefined && carries(held, scanned, hook)
-                ? [held]
-                : [{ ...scanned, hook }];
+        const scanned = this.#order.flatMap((path) => this.#records.get(path) ?? []);
+        hooks.markTerminals(scanned, terminals);
+        const records = scanned.map((one) => {
+            const next = hookFields(one, hooks, now);
+            const held = published.get(one.path);
+            return held !== undefined && carries(held, next) ? held : next;
         });
         const workspaces = joinSessions(records, this.#placed);
         return terminals === null ? { records, workspaces } : { records, workspaces, terminals };

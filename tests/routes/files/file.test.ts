@@ -1,7 +1,8 @@
 // Layer 2, route tests. What the /api/file route serves: one file under one of the configured
 // roots. The route itself is a single line handing the request to lib/server/files/files.ts with
 // the roots of config/defaults/sources.yml, which is what this calls: serveFile takes the roots to
-// look in, a root's key and a path.
+// look in, a root's key and a path. The editor's file route also serves the `:local` root, a file
+// outside every root by its absolute path, which no other root list holds.
 //
 // Every root here is synthetic, under the system temporary directory, and every path written is
 // asserted to be inside it first. What this does NOT cover: the browser painting the document in
@@ -9,10 +10,13 @@
 // tests/checks/config/config.test.ts reads.
 
 import { mkdirSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { join, resolve, sep } from 'node:path';
 import { describe, expect } from 'vitest';
 import { serveFile } from '../../../src/lib/server/files/files.ts';
 import type { Root } from '../../../src/lib/server/files/files.ts';
+import { withLocalRoot } from '../../../src/lib/server/files/source/local-root.ts';
+import { LOCAL_ROOT } from '../../../src/lib/data/helpers/files/address.ts';
 import { it, scratchDir } from '../../fixtures/scratch.ts';
 
 const PAGE = '<!doctype html><title>manual</title><link rel=stylesheet href=css/manual.css>\n';
@@ -44,13 +48,61 @@ function manual(): Root[] {
     ];
 }
 
+/** The roots the editor's file route serves: a manual's root and the `:local` root. */
+function withLocal(): Root[] {
+    return withLocalRoot(manual());
+}
+
+/** A folder outside every root holding a note, a folder and a link loop; its real path. */
+function outside(): string {
+    const dir = realpathSync(folder({ 'notes.md': 'note\n', 'sub/kept.md': 'kept\n' }));
+    symlinkSync(join(dir, 'loop-b'), join(dir, 'loop-a'));
+    symlinkSync(join(dir, 'loop-a'), join(dir, 'loop-b'));
+    return dir;
+}
+
 describe('serving a file under a root', () => {
-    it.each([['a path that climbs out of the root', manual, 'docs', '../../etc/passwd']])(
-        'has nothing for %s',
-        (_row, roots, key, path) => {
-            expect(serveFile(roots(), key, path).status).toBe(404);
+    it.each([
+        ['a path that climbs out of the root', manual, 'docs', '../../etc/passwd'],
+        ['the :local root on a route that does not serve it', manual, LOCAL_ROOT, '/etc/hosts']
+    ])('has nothing for %s', (_row, roots, key, path) => {
+        expect(serveFile(roots(), key, path).status).toBe(404);
+    });
+
+    it.each([
+        ['a folder', 'sub', 'is_folder'],
+        ['a missing path', 'gone.md', 'missing'],
+        ['a path through a link loop', 'loop-a', 'link_loop']
+    ])('has nothing for %s under the :local root, and says %s (G2)', async (_row, name, word) => {
+        const response = serveFile(withLocal(), LOCAL_ROOT, join(outside(), name));
+        expect(response.status).toBe(404);
+        expect(await response.json()).toEqual({ error: word });
+    });
+
+    it('has nothing for a socket under the :local root, and says not_a_file (G2)', async () => {
+        const path = join(outside(), 's.sock');
+        const server = createServer();
+        await new Promise<void>((done) => server.listen(path, done));
+        try {
+            const response = serveFile(withLocal(), LOCAL_ROOT, path);
+            expect(response.status).toBe(404);
+            expect(await response.json()).toEqual({ error: 'not_a_file' });
+        } finally {
+            await new Promise((done) => server.close(done));
         }
-    );
+    });
+
+    it('answers a missing path under a workspace root with no body', async () => {
+        const response = serveFile(withLocal(), 'docs', 'docs/user/gone.html');
+        expect(response.status).toBe(404);
+        expect(await response.text()).toBe('');
+    });
+
+    it('serves a file outside every root by its absolute path under the :local root', async () => {
+        const response = serveFile(withLocal(), LOCAL_ROOT, join(outside(), 'notes.md'));
+        expect(response.status).toBe(200);
+        expect(await response.text()).toBe('note\n');
+    });
 });
 
 describe('answers a file of an apps folder as plain text with nosniff', () => {

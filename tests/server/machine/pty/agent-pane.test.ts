@@ -10,7 +10,7 @@
 import { spawnSync } from 'node:child_process';
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 import { Hub } from '../../../../src/lib/server/core/channels.ts';
-import { Terminals } from '../../../../src/lib/server/machine/pty/channel.ts';
+import { Terminals, ptyChannel } from '../../../../src/lib/server/machine/pty/channel.ts';
 import { tmuxDriver } from '../../../../src/lib/server/machine/pty/panes/driver.ts';
 import { terminalsOf } from '../../../../src/lib/server/machine/pty/panes/listing.ts';
 import { handleTerminal } from '../../../../src/lib/server/machine/pty/routes.ts';
@@ -510,6 +510,43 @@ describe('an agent in a pane, the timer of the table', () => {
         text = moved('work', '$0');
         await vi.advanceTimersByTimeAsync(10000);
         expect(seen.at(-1)).toBe('$0');
+        held.close();
+    });
+
+    it('writes no focus mode onto a by-hand pane a page reads', async () => {
+        const id = `h${String(SERVER_PID)}p7-claude`;
+        const text = `${session('work', 200)}\n${pane('%7', 'work', 200)}`;
+        const calls: string[][] = [];
+        let output: (id: string, bytes: Buffer) => void = noop;
+        let followed: string[] = [];
+        const held = new Terminals(new Hub(), {
+            driver: {
+                run: (args) => {
+                    calls.push(args);
+                    return Promise.resolve(args[0] === 'list-sessions' ? text : '');
+                },
+                read: () => Promise.resolve(''),
+                type: () => Promise.resolve(),
+                onOutput: (listener) => {
+                    output = listener;
+                },
+                onChange: noop,
+                attached: (ids) => {
+                    followed = [...ids];
+                },
+                live: () => true,
+                serverRuns: () => Promise.resolve(true),
+                close: noop
+            },
+            table: () => Promise.resolve([run(200, 1, 'claude')])
+        });
+        await vi.advanceTimersByTimeAsync(0);
+        held.subscribed(SINK, ['sessions', ptyChannel(id)]);
+        await vi.advanceTimersByTimeAsync(100);
+        expect(followed).toEqual([id]);
+        output(id, Buffer.from('\u001b[?1004h'));
+        await vi.advanceTimersByTimeAsync(100);
+        expect(calls.filter((args) => args.includes('@oculus_focus'))).toEqual([]);
         held.close();
     });
 

@@ -23,20 +23,7 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 ```
 
 ```yaml
-dispatch:           # steps in flight, up to six (Z632)
-- step: O203
-  executor: agent
-  worker: claude:opus
-  session_id: a6697cef6cef32933 (claude-opus-5-5)
-  worktree: .agents/worktrees/migration-O203
-  base: 32350e8c9
-  launched: 2026-12-05
-  report: .scratch/migration/agents/reviews/O203-report.md
-  builder_usage: 170629 tokens, 937 tool uses, 94m 6s; round 1: 121670 tokens, 426 tool uses, 47m 46s
-  brief_check: ".scratch/migration/agents/reviews/O203-brief-check.md (ac7d244b4e3794cfd, claude-opus-5-5, 231611 tokens, 74 tool uses, 9m 21s)"
-  reviewer_report: .scratch/migration/agents/reviews/O203-refuter.md (a06d1fd1fec2fa865, claude-opus-5-5, 334878 tokens, 76 tool uses, 15m 12s); over round 1: a9716c6ebd40620fe, claude-opus-5-5, 276676 tokens, 85 tool uses, 16m 11s
-  landing: not-started
-  round: 1
+dispatch: []        # steps in flight, up to six (Z632)
 ```
 
 ## The standing demands (from Axel, in force)
@@ -194,7 +181,7 @@ An entry leaves this list for the closed log the moment Axel rules on it. What a
 
 
 ## Closed items
-- Open item 814 (2026-12-05, O203's look, part J's history clear drops Claude's scrollback): ruled by Axel the same day, (a), a repair round on J that keeps the history and clears only what makes the copies; (b) was the lazy option.
+- O203 without part J (2026-12-05): ruled by Axel; part J is taken out of O203 and `terminal.claude_renderer` ships `fullscreen` as its default.
 - Open item 813 (2026-12-05, O203's look, the Claude states need a Claude login): ruled by Axel the same day, (a), by logging Claude in for the scratch HOME; (c) was the lazy option.
 - Open item 812 (2026-12-05, O203's review over round 1 Standards 1, the round's tests with no guarded entry): ruled by Axel the same day, (b), the two G1 cases of `tests/server/sessions/hooks.test.ts` land under G1's Test line and the other cases of that file and `tests/state/sessions/terminal/heading.client.test.ts` are removed at landing; (b) was also the cheaper option, chosen because a count does not meet the hub's bar for a test.
 - Open item 811 (2026-12-05, O203's review Spec finding 5, the inline `python3` edit of `grid-keys.ts`): ruled by Axel the same day, (b), the file lands as it is, since what lands is its text and that text is judged by reading the diff, not by how it was typed; (b) was not the lazy option, as (a) changes no byte that lands.
@@ -933,7 +920,9 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
-- 2026-12-05 (O203, repair round 1 sent). The builder reported (170629 tokens, 937 tool uses, 94m 6s), saved at `agents/reviews/O203-report.md`; the whole diff read. /refute O203: reviewer a06d1fd1fec2fa865 (ordo-high, claude-opus-5-5, 334878 tokens, 76 tool uses, 15m 12s), report `agents/reviews/O203-refuter.md`. Round 1 brief `agents/briefs/O203-round-1.md` rules every finding but Spec 5, which is open item 811; snapshot `.agents/worktrees/migration-O203-round-1`; builder a6697cef6cef32933 resumed. Next: Axel's ruling on 814, then /land O203 from the gate's staged landing as ruled (fixes at landing made: the by-hand guard of `#followFocus` with its G146 row, 812 (b), the guarded Test lines), (the by-hand guard of `channel.ts` `#followFocus` fixed at landing; the race of an oculus-started Claude's mode 1004 against the first attach measured at the look), with the look; then the app rebuilt and installed with `tmux list-sessions` before and after. In flight (1 of 6): O203. Open items: none (811 ruled (b)).
+- 2026-12-05 (O203 landed). O203, parts A to I, landed on main without part J and with `fullscreen` as the renderer's default (booking in `plan.md`, `agents/reviews/O203-landing.md`); the verify list passed on main; worktrees `migration-O203`, `migration-O203-base`, `migration-O203-round-1` and `gate` removed with the branch.
+- 2026-12-05 (O203 at landing, without J). Axel ruled part J out of O203 and `fullscreen` the renderer's default; part J's files and lines taken out of the gate's staged landing (`panes/resize.ts` and `grid/grid-repaint.ts` deleted, the resize paths of `channel.ts`, `sessions.ts`, `routes.ts`, the terminal endpoint and `TerminalGrid.svelte` as at the base, J's sentence of the option's help dropped), the gate run again.
+- 2026-12-05 (O203, repair round 1 sent). The builder reported (170629 tokens, 937 tool uses, 94m 6s), saved at `agents/reviews/O203-report.md`; the whole diff read. /refute O203: reviewer a06d1fd1fec2fa865 (ordo-high, claude-opus-5-5, 334878 tokens, 76 tool uses, 15m 12s), report `agents/reviews/O203-refuter.md`. Round 1 brief `agents/briefs/O203-round-1.md` rules every finding but Spec 5, which is open item 811; snapshot `.agents/worktrees/migration-O203-round-1`; builder a6697cef6cef32933 resumed. Next: the app rebuilt from main and installed, with `tmux list-sessions` before and after; then the popped-out window of part G looked at in the installed app. In flight (1 of 6): O203. Open items: none (811 ruled (b)).
 - 2026-12-05 (O203 building). Ruling 810 (b) booked; /spec O203 closed every brief-check finding in the brief (Closed in `agents/reviews/O203-brief-check.md`); preparation commit 32350e8c9 is the base; worktree `.agents/worktrees/migration-O203` with `npm ci`, `svelte-kit sync` and the base unused-exports list. Builder a6697cef6cef32933 (ordo-high, claude-opus-5-5) launched. Next: its report, the whole diff read, /refute, one repair round at most, /land with the look; then the app rebuilt and installed with `tmux list-sessions` before and after. In flight (1 of 6): O203. Open items: none.
 - 2026-12-05 (O203 stopped at /spec, open item 810). Ruling 809 (a2) booked. /spec O203 ran its brief check (ac7d244b4e3794cfd, claude-opus-5-5, 231611 tokens, 74 tool uses, 9m 21s), saved at `agents/reviews/O203-brief-check.md`; the step line's HELP.md part and its Check corrected to the rulings; finding 2c (J and the by-hand panes) is Axel's: open item 810. The brief is restored to main's copy; the brief with the other findings closed is kept at `/private/tmp/claude-502/s/380236934853/scratchpad/O203-brief-closing.md` for the next /spec. Next: Axel's ruling on 810, then /spec O203, which does not run the check again and closes its findings. In flight (0 of 6): none. Open items: 810.
 - 2026-12-05 (O203 stopped at /spec, open item 809). Axel ruled the first brief check of O203 invalid: its report is deleted (7e5b2e976), with the bookings that rested on it, and the empty worktree removed. /spec O203 run again: preflight passed, authority (ruling 808) read, premises rerun on main's head (code unchanged since 9b4cce477); under `libraries: check` npm has three libraries for G's dot on the tab's icon, so the step stops on open item 809. Next: Axel's ruling on 809, then /spec O203 again, which runs the brief check (no report stands). In flight (0 of 6): none. Open items: 809.

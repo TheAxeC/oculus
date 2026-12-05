@@ -35,6 +35,7 @@ import type { StreamTerminalSet } from '../apps/tools/run/stream-terminals.ts';
 import type { CommandTasks } from '../runs/commands/list.ts';
 import { captureTask, restartTask, rerunTask, startCommand } from '../runs/commands/run.ts';
 import { startChat, type ChatOptions } from './start/chat.ts';
+import { claudeRenderer } from './start/renderer.ts';
 import { defaultApprovalsPath } from '../approvals/approvals.ts';
 import {
     approveSeed,
@@ -147,13 +148,16 @@ const NO_STORE = { 'cache-control': 'no-store' };
  * handleTerminal can tell tmux's own failure from a refusal a check made. The TmuxFailed carries
  * what the page may be told of it (tmux.ts `tmuxFailureWords`): tmux's first line, quoted only
  * inside the catalogue's sentence for a terminal that did not start, or the catalogue's words for a
- * call tmux said nothing in, so no argument of the call reaches the page.
+ * call tmux said nothing in, so no argument of the call reaches the page. The Claude renderer of
+ * the config at the request (`terminal.claude_renderer`, start/renderer.ts) is put on them, so
+ * every terminal the request starts carries that renderer's environment.
  */
 function wrapped(options: TerminalOptions): TerminalOptions {
     const inner = options.run ?? run;
     const text = () => textCatalog(options.configFor());
     return {
         ...options,
+        renderer: options.renderer ?? claudeRenderer(options.configFor()),
         rootsFor: options.rootsFor ?? (() => repositoryRoots(options.openFor())),
         run: async (args, tmux) => {
             try {

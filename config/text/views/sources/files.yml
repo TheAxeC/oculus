@@ -238,6 +238,8 @@ text:
         refused_gone: That workspace file is gone. It is taken off the recent list.
         refused_into_itself: A folder cannot be put inside itself.
         refused_invalid_name: That is not a name a file or folder can have.
+        refused_is_folder: That is a folder, not a file.
+        refused_link_loop: Its links lead round in a loop, so it names no file.
         refused_local: The change would leave a key of local.yml that the machine does not read.
         refused_marker: The file or the replace text holds a character the search keeps for itself.
         refused_missing: It is not there any more.
@@ -250,6 +252,7 @@ text:
         refused_no_such_note: That note is not on this machine.
         refused_no_such_root: This workspace has no such root.
         refused_not_a_directory: That path is a file, not a folder.
+        refused_not_a_file: That is not a file the editor can open, such as a socket or a pipe.
         refused_not_a_folder: That is not a folder.
         refused_not_absolute: A root is an absolute path, or one starting with ~/.
         refused_not_an_action: The server did not recognise that operation.

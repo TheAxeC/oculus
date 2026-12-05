@@ -19,9 +19,9 @@
     import TerminalTitle from '../TerminalTitle.svelte';
     import {
         routePick,
+        rowTip,
         taskStateOf,
         terminalRowMenu,
-        terminalTip,
         type Attachable,
         type PickHandlers
     } from '../terminal-list';
@@ -84,7 +84,7 @@
         {@const held = terminalById(row.terminal)}
         <TerminalTitle
             shown={row}
-            tip={held === null ? row.title : terminalTip(held)}
+            tip={rowTip(row, held)}
             ringing={ringing === row.terminal}
             renaming={renaming === row.terminal}
             onrename={() => handlers.rename(row.terminal)}

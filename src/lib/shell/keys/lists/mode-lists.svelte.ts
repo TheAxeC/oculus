@@ -5,8 +5,10 @@
 // `choiceRows`), `:eslint-config` (lint-config.svelte.ts), `:clone` (clone-list.svelte.ts), the
 // commands whose argument is picked from a list (argument-list.svelte.ts) and the hubs `:task-add`
 // asks after its title (task-hub-list.svelte.ts), and whether the query is one of them, which the
-// command list then draws no row for.
+// command list then draws no row for. The language mode's second list is left with the mode, and
+// the first row of that list and of the hubs is selected when either is shown.
 
+import { untrack } from 'svelte';
 import type { ChoicesView } from '$lib/state/system/machine/lsp/lsp.svelte';
 import type { ParsedCommand } from '$lib/state/workbench/palette';
 import { choiceModeOf, choiceRows, type ChoiceMode, type ChoiceRow } from '../palette-modes';
@@ -52,6 +54,10 @@ type ModeListsInput = {
     hint: ArgumentListInput['hint'];
     /** The hubs that hold the tasks collection, the primary first. */
     taskHubs: TaskHubListInput['hubs'];
+    /** The value of the palette's first row, or undefined while it has none. */
+    first: () => string | undefined;
+    /** Select a row of the palette by its value. */
+    select: (value: string) => void;
 };
 
 /** The lists, each read live. */
@@ -99,6 +105,18 @@ export function createModeLists(input: ModeListsInput): ModeLists {
         hint: input.hint
     });
     const taskHub = createTaskHubList({ parsed: input.parsed, hubs: input.taskHubs });
+    // The second list is left with the language mode, and its first row is the selected one, as
+    // the first row of Add Task's hubs is.
+    $effect(() => {
+        const second = language.associating !== null;
+        const hubs = taskHub.active;
+        untrack(() => {
+            const first = input.first();
+            if (!language.active) language.leave();
+            else if (second && first !== undefined) input.select(first);
+            if (hubs && first !== undefined) input.select(first);
+        });
+    });
     const modeRows = $derived(
         [lintConfig, clone, argument, taskHub].find((one) => one.active)?.rows ?? null
     );

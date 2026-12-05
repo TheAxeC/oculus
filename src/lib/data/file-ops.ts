@@ -73,7 +73,8 @@ export const OPS_PATH = '/api/ops';
 /**
  * The words a refused operation is one of. `token` and `not-an-action` are the two a request is
  * refused with before it is read; the others name the check that refused it, in the order the
- * server makes them.
+ * server makes them. The last three, with `missing`, are why the editor's file and source routes
+ * open nothing at a path of the `:local` root (server/files/files.ts `noLocalFile`).
  */
 export type OpsRefusal =
     | 'token'
@@ -94,7 +95,10 @@ export type OpsRefusal =
     | 'search-failed'
     | 'changed'
     | 'marker'
-    | 'local';
+    | 'local'
+    | 'is_folder'
+    | 'not_a_file'
+    | 'link_loop';
 
 /** Every refusal word, for a map that must name each of them. */
 export const OPS_REFUSALS: readonly OpsRefusal[] = [
@@ -116,7 +120,10 @@ export const OPS_REFUSALS: readonly OpsRefusal[] = [
     'search-failed',
     'changed',
     'marker',
-    'local'
+    'local',
+    'is_folder',
+    'not_a_file',
+    'link_loop'
 ];
 
 /** A file or folder as an operation names it: a served root's key and a path under it. */

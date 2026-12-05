@@ -83,6 +83,7 @@ const refuses = (name: string, uri: unknown): Row => ({
 const ROWS: Row[] = [
     refuses('an empty root key', 'oculus-file:////src/app.py'),
     refuses('a root key the server does not serve', 'oculus-file:///other/src/app.py'),
+    refuses('the :local root of the editor', 'oculus-file:///%3Alocal/etc/hosts'),
     refuses('an absolute path as a file URI', 'file:///etc/passwd'),
     refuses('a path with a dot dot part', 'oculus-file:///repo/src/../../outside.py'),
     refuses(

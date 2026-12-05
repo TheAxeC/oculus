@@ -108,7 +108,7 @@
         items={switching.map((row, at) => ({
             id: row.terminal,
             label: t('sessions.terminal_switch_item', at + 1, row.title),
-            title: row.description,
+            title: row.description === '' ? row.word : row.description,
             checked: current.includes(row.terminal)
         }))}
         glyph={t('sessions.terminal_switch_glyph')}

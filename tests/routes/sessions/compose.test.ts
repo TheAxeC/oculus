@@ -28,7 +28,7 @@ import {
     makeTaskConfig,
     request,
     source,
-    lineOf,
+    programOf,
     tmux,
     worldOf
 } from './terminal-fixture.ts';
@@ -94,7 +94,8 @@ async function post(
         response,
         calls: driver.calls,
         started,
-        argv: lineOf(started)
+        // A refused start or a steer starts no session, and has no command to read.
+        argv: started.length === 0 ? [] : programOf(started)
     };
 }
 

@@ -11,6 +11,7 @@ import { join, resolve, sep } from 'node:path';
 import { describe, expect } from 'vitest';
 import { listDir } from '../../../src/lib/server/files/fs.ts';
 import type { Root } from '../../../src/lib/server/files/files.ts';
+import { LOCAL_ROOT } from '../../../src/lib/data/helpers/files/address.ts';
 import { it, scratchDir } from '../../fixtures/scratch.ts';
 
 /** A directory under the temporary directory, with a file written at each of the paths named. */
@@ -49,6 +50,8 @@ describe('one directory under a root', () => {
 
         expect(entriesOf(list, 'one', '../..')).toEqual(['error:outside']);
         expect(entriesOf(list, 'other', '')).toEqual(['error:outside']);
+        // The `:local` root of the editor's file routes is no root a listing serves.
+        expect(entriesOf(list, LOCAL_ROOT, dir)).toEqual(['error:outside']);
         expect(entriesOf(list, 'one', 'a.txt')).toEqual(['error:missing']);
         expect(entriesOf(list, 'one', 'nowhere')).toEqual(['error:missing']);
     });

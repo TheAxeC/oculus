@@ -8,10 +8,26 @@ import type {
     Area,
     GitState,
     GroupedSession,
+    SessionRecord,
     SessionsPayload,
     Terminal,
     Workspace
 } from '../../src/lib/data/model/index.ts';
+
+/**
+ * The Claude session `s1` in `/w` as a scan reads it, live with the process 101 or ended, with the
+ * fields the link to its terminal reads (data/model/machine/session-link.ts).
+ */
+export function linkedRecord(live: boolean): SessionRecord {
+    return {
+        id: 's1',
+        path: '/store/s1.jsonl',
+        tool: 'claude',
+        cwd: '/w',
+        live,
+        pid: live ? 101 : null
+    } as unknown as SessionRecord;
+}
 
 /** One session, everything at its quiet default and the case's own fields written over it. */
 export function record(id: string, over: Partial<GroupedSession> = {}): GroupedSession {

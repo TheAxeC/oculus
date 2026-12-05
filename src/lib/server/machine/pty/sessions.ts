@@ -8,17 +8,21 @@
 // existing directory, the geometry a small positive integer, and the id the shape start() gives it.
 // A composer's start is an argument vector of at least two words, which tmux runs directly, with
 // the prompt as one word of it and the account as one `-e NAME=folder` pair, or, for the default
-// account, `env -u NAME` leading the argument vector; every start also carries `GRID_ENV` as a `-e`
-// pair, the pairs of a UTF-8 locale (data/places/terminal-locale.ts), since a tmux session takes no
-// locale from the client that starts it, and the `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_<n>` and
-// `GIT_CONFIG_VALUE_<n>` pairs of the server context's git credentials, which name oculus's
-// credential helper for the git hosts signed in to when it starts (server/core/git/credentials.ts);
-// a shell that sets `GIT_CONFIG_COUNT` itself replaces them. What the page types into a running
-// terminal and the text of a steer go out as their bytes, through `send-keys -H` in pieces
-// (inputArgs), a steer then Enter, and an interrupt is the one Escape key.
+// account, `env -u NAME` leading the argument vector; every start also carries the environment of
+// the Claude renderer the start names (start/renderer.ts), the pairs of a UTF-8 locale
+// (data/places/terminal-locale.ts), since a tmux session takes no locale from the client that
+// starts it, and the `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_<n>` and `GIT_CONFIG_VALUE_<n>` pairs of
+// the server context's git credentials, which name oculus's credential helper for the git hosts
+// signed in to when it starts (server/core/git/credentials.ts); a shell that sets
+// `GIT_CONFIG_COUNT` itself replaces them. What the page types into a running terminal and the
+// text of a steer go out as their bytes, through `send-keys -H` in pieces (inputArgs), a steer
+// then Enter, and an interrupt is the one Escape key.
 //
 // A start sets the session's name, its resume mark and a task's mark in the `new-session`
-// invocation itself, so a command that ends at once leaves a named, marked session.
+// invocation itself, so a command that ends at once leaves a named, marked session. It also turns
+// the tmux server's `focus-events` on, so the focus reports a grid sends when its page gains or
+// loses focus reach a program that asked for them; the option is the server's, set again at every
+// start since oculus does not know when the server started, and setting it again changes nothing.
 
 import { randomBytes } from 'node:crypto';
 import { statSync } from 'node:fs';
@@ -47,6 +51,7 @@ import { captureArgs } from './panes/capture.ts';
 import { sessionName, targetOf } from './panes/target.ts';
 import { TerminalRefused } from './refusal.ts';
 import { inputChunks, run, type KeyChunk, type TmuxOptions } from './tmux.ts';
+import { rendererCommand, rendererEnv, type ClaudeRenderer } from './start/renderer.ts';
 
 /** The things a terminal runs: the two agents and a shell, and a program an app started. */
 export const KINDS: TerminalKind[] = ['claude', 'codex', 'shell', 'app'];
@@ -215,18 +220,15 @@ export type StartOptions = RunOptions & {
      * `command` runs; such a start without them is refused.
      */
     programs?: AgentPrograms;
+    /**
+     * The renderer a Claude the terminal runs draws in, the `terminal.claude_renderer` option read
+     * by the caller when the terminal starts (start/renderer.ts); left out, `classic`.
+     */
+    renderer?: ClaudeRenderer;
 };
 
 /** The environment names a start may set: the two agents' account folders. */
 export const ENV_NAMES = ['CLAUDE_CONFIG_DIR', 'CODEX_HOME'];
-
-/**
- * The variable every terminal oculus starts carries: Claude Code draws in the classic renderer when
- * it is set, which scrolls in the terminal's normal buffer, where the fullscreen renderer draws in
- * the alternate screen that keeps no scrollback in the grid or in tmux. A Claude that is running
- * keeps the renderer it started with.
- */
-const GRID_ENV = 'CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1';
 
 /** The prefix of the environment names a task's placeholder values are set under. */
 export const TASK_ENV_PREFIX = 'OCULUS_ARG_';
@@ -547,14 +549,22 @@ type Joined = {
 };
 
 /**
+ * The command that turns the tmux server's `focus-events` on, joined to every start: tmux then
+ * hands a pane the focus reports (`ESC [ I`, `ESC [ O`) a program asks for with mode 1004, and
+ * Claude Code finds it on. It is a server option, so it reaches every client of that server.
+ */
+const FOCUS_ARGS = [';', 'set-option', '-g', 'focus-events', 'on'];
+
+/**
  * The arguments that start a terminal, with the command already chosen: one shell command as one
  * word, or an argument vector after `--`. tmux runs a command of one word through `sh -c` and one
  * of more words directly, so a vector of one word gets `env` in front: `env` runs the word as the
  * program it names, and no shell reads it. The commands that set the session up follow, joined by
  * tmux's `;`, so they run in the invocation that creates the session: a session whose command ends
- * at once is set up too, which a later call would find gone. The environment of the process is the
- * account folder pairs of the request, then the fixed pairs of `joined`, then a task's placeholder
- * values, each as a `-e` pair ahead of the `--`.
+ * at once is set up too, which a later call would find gone; the server's `focus-events` is among
+ * them (FOCUS_ARGS). The environment of the process is the account folder pairs of the request,
+ * then the fixed pairs of `joined`, then a task's placeholder values, each as a `-e` pair ahead of
+ * the `--`.
  */
 export function startArgs(
     id: string,
@@ -589,6 +599,7 @@ export function startArgs(
             option,
             tmuxValue(value)
         ]),
+        ...FOCUS_ARGS,
         ...(task === undefined ? [] : quietEndArgs(session))
     ];
 }
@@ -628,11 +639,12 @@ function quietEndArgs(session: string): string[] {
 
 /**
  * Start a terminal and answer with the record the list then reports for it. Every terminal it
- * starts carries the account folder of the request, `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1` (so a
- * Claude the terminal runs, or a shell runs later, draws in a grid that keeps its scrollback), the
- * UTF-8 locale of oculus's own process or the platform's default one (`localeEnv`, so a shell
- * counts a prompt's characters and not their bytes), git's credential settings, and a task's
- * placeholder values.
+ * starts carries the account folder of the request, the environment of the Claude renderer
+ * `options.renderer` names (start/renderer.ts: under `classic` a Claude the terminal runs, or a
+ * shell runs later, draws in a grid that keeps its scrollback; under `fullscreen` the command runs
+ * with the renderer's variable unset), the UTF-8 locale of oculus's own process or the platform's
+ * default one (`localeEnv`, so a shell counts a prompt's characters and not their bytes), git's
+ * credential settings, and a task's placeholder values.
  */
 export async function startTerminal(
     request: StartRequest,
@@ -674,16 +686,21 @@ export async function startTerminal(
             : [[APP_OPTION, request.app] as [string, string]])
     ];
     await exec(
-        startArgs(id, { kind, cwd, cols, rows, env: request.env }, command, {
-            task: options.task,
-            taskEnv: options.taskEnv,
-            fixedEnv: [
-                GRID_ENV,
-                ...localeEnv(process.env, process.platform).map(tmuxValue),
-                ...options.credentials.env()
-            ],
-            options: labels
-        }),
+        startArgs(
+            id,
+            { kind, cwd, cols, rows, env: request.env },
+            rendererCommand(command, options.renderer),
+            {
+                task: options.task,
+                taskEnv: options.taskEnv,
+                fixedEnv: [
+                    ...rendererEnv(options.renderer),
+                    ...localeEnv(process.env, process.platform).map(tmuxValue),
+                    ...options.credentials.env()
+                ],
+                options: labels
+            }
+        ),
         options
     );
     const terminals = await listTerminals(options);

@@ -13,6 +13,7 @@ import type { EditorActions, TabBar } from '$lib/state/shared/words/appearance';
 import type { LayoutStore } from '$lib/state/workbench/layout.svelte';
 import { withoutOwn, type Dragging, type Drop, type Rect } from '$lib/state/workbench/drag.svelte';
 import type { StripShape } from './strip/strip-shape';
+import { localFilePath } from '$lib/state/sessions/source/draft';
 import {
     carriedIndex,
     fold,
@@ -591,8 +592,9 @@ export function tabHint(
 
 /**
  * The path of the file a tab shows as a reader writes it, from its root's folder with the home
- * folder as `~`, or null when the tab shows no file or the server serves no such root. `place` is
- * where a document tab's file is (`fileOfTab`).
+ * folder as `~`, or null when the tab shows no file or the server serves no such root. A file of
+ * the `:local` root, outside every workspace folder, is its absolute path written the same way.
+ * `place` is where a document tab's file is (`fileOfTab`).
  */
 export function shownTabPath(
     tab: Pick<Instance, 'id' | 'view' | 'state'>,
@@ -601,6 +603,8 @@ export function shownTabPath(
     place: DocPlace = NO_PLACE
 ): string | null {
     const file = fileOfTab(tab, place);
+    const local = file === null ? null : localFilePath(file);
+    if (local !== null) return shownPath('/', local.slice(1), home);
     const root = roots.find((one) => one.key === file?.root);
     return file === null || root === undefined ? null : shownPath(root.dir, file.path, home);
 }

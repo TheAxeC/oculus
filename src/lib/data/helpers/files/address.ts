@@ -13,6 +13,14 @@
  */
 export const OCULUS_CONFIG_ROOT = ':oculus';
 
+/**
+ * The name a file outside every folder of the open workspace is read and written under, with its
+ * absolute path as its path: a file a terminal's output or Open File... names. No workspace folder
+ * can carry it either. Only the file route, the source route and the `source:` channel serve it
+ * (server/files/source/local-root.ts); every other route refuses it as a root it does not serve.
+ */
+export const LOCAL_ROOT = ':local';
+
 /** The address of the read-only route over oculus's own `config/` folder. */
 const OCULUS_CONFIG_PATH = '/api/oculus-config';
 

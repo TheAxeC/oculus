@@ -27,7 +27,7 @@ import {
     CHAT_CONFIG,
     CHAT_CATALOG,
     tmux,
-    lineOf,
+    programOf,
     request,
     command,
     answer,
@@ -125,8 +125,8 @@ describe('POST /api/terminal, the chat action', () => {
         expect(started[started.indexOf('-c') + 1]).toBe(task.chatProject);
         expect(started[started.indexOf('-x') + 1]).toBe('101');
         expect(started[started.indexOf('-y') + 1]).toBe('31');
-        expect(lineOf(started)).toEqual([expected]);
-        expect(lineOf(started)[0]).not.toContain("'-p'");
+        expect(programOf(started)).toEqual([expected]);
+        expect(programOf(started)[0]).not.toContain("'-p'");
         expect(indexAtStart).toBe(true);
         expect(system).toContain('research hub of its user (oculus)');
         expect(system).not.toMatch(/null|negative result| - /);
@@ -139,8 +139,8 @@ describe('POST /api/terminal, the chat action', () => {
         );
         expect(named.status).toBe(200);
         const ownedStart = owned.calls.find((args) => args[0] === 'new-session') ?? [];
-        expect(lineOf(ownedStart)[0]).toContain('research hub of John Smith (oculus)');
-        expect(lineOf(ownedStart)[0]).not.toContain('its user');
+        expect(programOf(ownedStart)[0]).toContain('research hub of John Smith (oculus)');
+        expect(programOf(ownedStart)[0]).not.toContain('its user');
     });
 
     const VENUES = '.oculus/data/research/venues.yml';

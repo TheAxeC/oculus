@@ -15,7 +15,7 @@
 // the server's channel for the file last said of it (disk.svelte.ts).
 
 import { z } from 'zod';
-import { OCULUS_CONFIG_ROOT } from '../../../data/helpers/files/address.ts';
+import { LOCAL_ROOT, OCULUS_CONFIG_ROOT } from '../../../data/helpers/files/address.ts';
 import { isWholeText } from '../../../data/helpers/files/text-kind.ts';
 import { optionalTextShape, readAs, readJson } from '../../../data/shapes/shapes.ts';
 import { TEXT_LIMIT } from '../../sources/fs.ts';
@@ -23,7 +23,7 @@ import { headUrl } from '../../sources/repositories/repositories.ts';
 import type { HeadStage } from '../../sources/repositories/file-git.ts';
 import { fileBytesUrl } from '../../sources/fs.svelte.ts';
 import { digestOf, readCappedBytes } from '../../sources/fs-transport.ts';
-import { refusedAnswer } from '../../shared/answers/answers.ts';
+import { answerRefusal, refusedAnswer } from '../../shared/answers/answers.ts';
 import { t } from '../../shared/words/text.ts';
 
 /**
@@ -225,6 +225,14 @@ const headAnswerShape = z.object({
 /** What the `file` of a draft over a library file starts with. */
 export const LIBRARY_FILE = 'library:';
 
+/**
+ * The absolute path of a file of the `:local` root, a file outside every workspace folder whose
+ * path is its absolute path with or without the leading slash; null for a file of any other root.
+ */
+export function localFilePath(file: { root: string; path: string }): string | null {
+    return file.root === LOCAL_ROOT ? `/${file.path.replace(/^\/+/, '')}` : null;
+}
+
 /** One token per page lifetime: a draft carrying it was read from disk since the page loaded. */
 export const LIFETIME = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
@@ -330,7 +338,11 @@ export async function loadSource(
     try {
         const response = await fetch(fileBytesUrl(root, path), { cache: 'no-cache' });
         if (!response.ok) {
-            return { ok: false, error: refusedAnswer(response.status), status: response.status };
+            // A `:local` path's 404 names why there is no file (a folder, a link loop); any other
+            // refusal carries no body.
+            const said: unknown = await response.json().catch(() => null);
+            const error = refusedAnswer(response.status, answerRefusal(said));
+            return { ok: false, error, status: response.status };
         }
         const held = await readCappedBytes(response, limit);
         return {

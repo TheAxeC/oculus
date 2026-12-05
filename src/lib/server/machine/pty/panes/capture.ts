@@ -13,6 +13,8 @@
 // leaving it shows the shell's text again. `cursorArgs` asks every field either shape needs in one
 // call, and each reader takes its fields by position.
 
+import { FOCUS_FLAG } from './focus-mode.ts';
+
 /**
  * The arguments that capture what the pane already shows, escape sequences and all, a line the pane
  * wrapped joined again (`-J`). Written into the page's grid at the pane's width, a joined line
@@ -63,9 +65,13 @@ function alternateOnArgs(session: string): string[] {
  * page that attaches to a waiting shell sends a paste without the bracketed-paste markers, and one
  * that attaches to an editor, in its normal or its alternate screen, sends the arrow keys and the
  * mouse in forms the editor did not ask for. Origin mode is left out: setting it moves the cursor
- * to the top of a scroll region the capture does not carry.
+ * to the top of a scroll region the capture does not carry. Focus reporting (mode 1004), for which
+ * tmux keeps no flag, is read from the pane option the channels keep it in, through a conditional
+ * that answers as a flag does (focus-mode.ts `FOCUS_FLAG`), so a page that attaches to a Claude
+ * that asked for it before tells it when its grid gains and loses the focus.
  */
 const PANE_MODES: readonly (readonly [flag: string, value: '0' | '1', sequence: string])[] = [
+    [FOCUS_FLAG, '1', '\u001b[?1004h'],
     ['bracket_paste_flag', '1', '\u001b[?2004h'],
     ['keypad_cursor_flag', '1', '\u001b[?1h'],
     ['keypad_flag', '1', '\u001b='],

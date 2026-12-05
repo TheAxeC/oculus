@@ -87,7 +87,10 @@ describe("POST /api/terminal, the agents' programs", () => {
             const body = { action: 'start', kind, cwd: HERE, cols: 80, rows: 24 };
             expect((await handleTerminal(request(body), TOKEN, options)).status).toBe(200);
         }
-        expect(starts().map((args) => args.at(-1))).toEqual(["'/opt/a b/claude'", "'/opt/codex'"]);
+        expect(starts().map((args) => lineOf(args).at(-1))).toEqual([
+            "'/opt/a b/claude'",
+            "'/opt/codex'"
+        ]);
         const resume = { action: 'resume', tool: 'codex', id: SESSION, cols: 80, rows: 24 };
         expect((await handleTerminal(request(resume), TOKEN, options)).status).toBe(200);
         expect(lineOf(starts()[2]).slice(-3)).toEqual(['/opt/codex', 'resume', SESSION]);
@@ -132,10 +135,14 @@ describe('POST /api/terminal, the resume action', () => {
         expect(started[started.indexOf('-y') + 1]).toBe('30');
 
         // The options ride in the invocation that creates the session, so a session that ends at
-        // once is not set up by a later call.
-        const set = joinedCommands(started).filter((words) => words[0] === 'set-option');
+        // once is not set up by a later call; the server's focus-events option rides with them.
+        const joined = joinedCommands(started).filter((words) => words[0] === 'set-option');
+        const set = joined.filter((words) => words[1] === '-t');
         expect(set.map((words) => words[3])).toEqual(['@oculus_name', '@oculus_resumes']);
         expect(set[1][4]).toBe(`claude:${SESSION}`);
+        expect(joined.filter((words) => words[1] === '-g')).toEqual([
+            ['set-option', '-g', 'focus-events', 'on']
+        ]);
         expect(driver.calls.filter((args) => args[0] === 'set-option')).toEqual([]);
     });
 

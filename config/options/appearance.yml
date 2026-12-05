@@ -104,6 +104,12 @@ options:
         section: Display and keys
         help: Whether the terminal grid's cursor blinks. false keeps it steady. A value that is not true or false counts as false.
         control: toggle
+    terminal.claude_renderer:
+        heading: terminal
+        section: Display and keys
+        help: "Which renderer a Claude started in a new terminal draws in. classic keeps the conversation in the terminal's scrollback. fullscreen draws in the alternate screen, with Claude's own scrolling and mouse, and keeps no scrollback. A terminal that is running keeps the renderer it started with, and any other value counts as classic."
+        control: choice
+        options: [classic, fullscreen]
     terminal.default_agent:
         heading: terminal
         section: Agents

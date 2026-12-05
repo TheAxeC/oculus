@@ -43,7 +43,10 @@ const WORDS: Record<OpsRefusal, string> = {
     'search-failed': 'denied',
     changed: 'denied',
     marker: 'denied',
-    local: 'denied'
+    local: 'denied',
+    is_folder: 'denied',
+    not_a_file: 'denied',
+    link_loop: 'denied'
 };
 
 /** The path of the folder a path of a root lies in, `''` for the root itself. */

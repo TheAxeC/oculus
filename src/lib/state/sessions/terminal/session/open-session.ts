@@ -5,8 +5,8 @@
 // `sessions` message, the session of each terminal, which an ended terminal no longer says.
 
 import type { SessionRecord, Terminal } from '../../../../data/model/index.ts';
+import { sessionTerminal, terminalSession } from '../../../../data/model/index.ts';
 import { emptyTab, ownerOf, readTab, type TabTranscript } from '../terminal-tabs.ts';
-import { sessionTerminal, terminalSession } from './session-link.ts';
 import type { TerminalTab, TerminalTabs } from './workbench-shape.ts';
 
 /** What a caller opens. */

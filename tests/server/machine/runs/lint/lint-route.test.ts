@@ -47,6 +47,7 @@ describe('the lint route', () => {
     const REFUSED: [string, string, string][] = [
         ['a path that climbs out of the root', 'repo', '../outside.py'],
         ['a root no list names', 'elsewhere', 'a.py'],
+        ['the :local root of the editor, which no lint serves', ':local', '/etc/hosts'],
         ['a folder', 'repo', '.'],
         ['a file that is gone', 'repo', 'gone.py']
     ];

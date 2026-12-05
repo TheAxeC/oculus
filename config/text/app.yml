@@ -135,6 +135,8 @@ text:
             kind_theme: Theme
             kind_view: View
             kind_workspace: Workspace
+            path_missing: 'No file is at {0}'
+            path_open: 'Open {0}'
             pin_editor: Pin Editor
             symbol_array: Array
             symbol_boolean: Boolean
@@ -315,7 +317,7 @@ text:
             tasks: Tasks
             update_tasks: Update tasks
         title: oculus
-        title_waiting: oculus ({0} waiting) | {1}
+        title_waiting: '({0}) {1}'
         update: Update
         update_tip: Open the update tasks
         venues: 'Venues: {0}'

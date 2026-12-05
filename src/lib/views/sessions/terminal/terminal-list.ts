@@ -302,6 +302,25 @@ export function shellQuote(path: string): string {
 }
 
 /**
+ * A Terminal tab row's tooltip, on the row and on the bar: the name the row shows, the word for
+ * what runs in it (state/sessions/folds.ts `terminalChoices`), then `terminalTip` of the terminal
+ * when the list holds it, without its name line when the row shows that name, so no line repeats.
+ */
+export function rowTip(
+    row: { title: string; word: string },
+    held: Parameters<typeof terminalTip>[0] | null
+): string {
+    const tip =
+        held === null ? '' : terminalTip(held.name === row.title ? { ...held, name: '' } : held);
+    return [row.title, row.word, tip].filter((line) => line !== '').join('\n');
+}
+
+/** A Terminal tab row's accessible name: its name, what runs in it, its description. */
+export function rowLabel(row: { title: string; word: string; description: string }): string {
+    return [row.title, row.word, row.description].filter((part) => part !== '').join(' ');
+}
+
+/**
  * A terminal's tooltip on its row and on the bar: its name, command, folder and start time, and for
  * a kept terminal whose line ended the status it ended with, as VS Code's terminal tab says it. A
  * field tmux reported no value for is left out rather than drawn with nothing after its name.

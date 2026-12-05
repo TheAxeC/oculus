@@ -32,7 +32,7 @@ import {
 import {
     sessionTerminal,
     terminalSession
-} from '../../../../src/lib/state/sessions/terminal/session/session-link.ts';
+} from '../../../../src/lib/data/model/machine/session-link.ts';
 import {
     createSessionOpening,
     type SessionOpening

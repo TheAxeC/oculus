@@ -41,15 +41,18 @@ function quiet(): RunOutcome {
 describe('what the process is given', () => {
     it('refuses a root outside the served list before any process starts', async () => {
         let started = 0;
-        const outcome = await runSearch(ROOTS, query({ root: 'elsewhere' }), {
-            run: () => {
-                started += 1;
-                return Promise.resolve(quiet());
-            },
-            timeout: TIMEOUT,
-            skipFolders: []
-        });
-        expect(outcome).toEqual({ ok: false, refused: 'unknown_root' });
+        // `:local`, the root of the editor's file routes, is no root a search serves.
+        for (const root of ['elsewhere', ':local']) {
+            const outcome = await runSearch(ROOTS, query({ root }), {
+                run: () => {
+                    started += 1;
+                    return Promise.resolve(quiet());
+                },
+                timeout: TIMEOUT,
+                skipFolders: []
+            });
+            expect(outcome, root).toEqual({ ok: false, refused: 'unknown_root' });
+        }
         expect(started).toBe(0);
     });
 

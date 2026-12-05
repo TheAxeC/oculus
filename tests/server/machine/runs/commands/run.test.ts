@@ -23,6 +23,7 @@ import {
     answer,
     makeTaskConfig,
     options,
+    programOf,
     request,
     type TaskConfig
 } from '../../../../routes/sessions/terminal-fixture.ts';
@@ -84,9 +85,9 @@ function post(body: Record<string, unknown>) {
 
 const RUN = { action: 'command', source: 'file', cols: 80, rows: 24 };
 
-/** The line a recorded new-session runs. */
+/** The line a recorded new-session runs, behind the renderer's words (programOf). */
 function lineOf(start: string[]): string {
-    return start[start.indexOf('--') + 1];
+    return programOf(start)[0];
 }
 
 /** The token the mark of the first pane the double started carries. */

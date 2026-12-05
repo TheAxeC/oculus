@@ -1,6 +1,6 @@
 // Layer 2, server. One local file, read from a directory the configuration names and streamed to
-// the page. routes/api/(files)/file/[root]/[...path]/+server.ts is the endpoint and holds nothing
-// but the GET, since a route module may export only its verbs.
+// the page. routes/api/(files)/(local)/file/[root]/[...path]/+server.ts is the endpoint and holds
+// nothing but the GET, since a route module may export only its verbs.
 //
 // A local HTML file under a configured root opens as a tab: a manual is one HTML file beside its
 // own stylesheets and images, and a browser resolves `css/manual.css` against the document's own
@@ -10,7 +10,10 @@
 // Nothing outside a root is ever served, which is the auth rule applied to a route that reads
 // a path the request names. The root's directory and the resolved file are both put through
 // realpath first, so a symbolic link pointing out of the root is refused rather than followed, and
-// the file is then required to be the directory itself or something under it. Where the request
+// the file is then required to be the directory itself or something under it. The roots are the
+// folders of the open workspace, and for the editor's file and source routes also the `:local`
+// root (source/local-root.ts), whose path is an absolute path resolved through realpath and
+// served wherever it leads, a file outside every folder that the editor opens. Where the request
 // came from is answered before any of that, by the origin guard in src/hooks.server.ts.
 //
 // An SVG file is served with `x-content-type-options: nosniff` and a content security policy that
@@ -21,11 +24,13 @@
 // Whether a path lies in a folder and where a path really is are read from server/core/paths.ts
 // (`inside`, `realPath`).
 
-import { createReadStream, statSync } from 'node:fs';
+import { createReadStream, realpathSync, statSync } from 'node:fs';
 import { dirname, extname, isAbsolute, relative, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import mime from 'mime';
 import { inAppsFolder } from '../../data/helpers/files/apps/apps.ts';
+import { LOCAL_ROOT } from '../../data/helpers/files/address.ts';
+import type { OpsRefusal } from '../../data/file-ops.ts';
 import { folderOnDisk } from '../../data/places/folder-on-disk.ts';
 import type { Project } from '../../data/model/index.ts';
 import { inside, realPath } from '../core/paths.ts';
@@ -115,6 +120,7 @@ export function resolveRootPath(
 ): { path: string } | { error: 'outside' | 'missing' } {
     const root = list.find((one) => one.key === key);
     if (root === undefined) return { error: 'outside' };
+    if (key === LOCAL_ROOT) return localPath(path);
     const dir = realPath(root.dir);
     if (dir === null) return { error: 'outside' };
     const candidate = resolve(dir, path);
@@ -136,6 +142,48 @@ export function resolveRootPath(
     return { path: full };
 }
 
+/**
+ * The real path the `:local` root names by an absolute path (its address's path, with or without
+ * the leading slash), links followed; `missing` when nothing resolves there, a link loop included.
+ */
+function localPath(path: string): { path: string } | { error: 'missing' } {
+    const full = realPath(resolve('/', path));
+    return full === null ? { error: 'missing' } : { path: full };
+}
+
+/** Why the `:local` root opens nothing at a path, each a refusal word the page words. */
+export type LocalRefusal = Extract<
+    OpsRefusal,
+    'is_folder' | 'not_a_file' | 'missing' | 'link_loop'
+>;
+
+/**
+ * Why the `:local` root has no file to open at an absolute path, or null when it has one: a folder,
+ * something there that is no file (a socket, a pipe, a device), nothing there, or links that lead
+ * round in a loop. The editor's file and source routes answer a `:local` path with it.
+ */
+export function noLocalFile(path: string): LocalRefusal | null {
+    try {
+        const info = statSync(realpathSync(resolve('/', path)));
+        if (info.isDirectory()) return 'is_folder';
+        return info.isFile() ? null : 'not_a_file';
+    } catch (error) {
+        return (error as NodeJS.ErrnoException).code === 'ELOOP' ? 'link_loop' : 'missing';
+    }
+}
+
+/**
+ * The 404 of a request this route has no file for: for a path of the `:local` root, when the route
+ * serves it, a body naming why (`noLocalFile`); for a path of any other root, no body.
+ */
+function nothingServed(list: Root[], key: string, path: string): Response {
+    const local = list.some((one) => one.key === LOCAL_ROOT) && key === LOCAL_ROOT;
+    const word = local ? noLocalFile(path) : null;
+    return word === null
+        ? new Response(null, { status: 404 })
+        : Response.json({ error: word }, { status: 404 });
+}
+
 /** The headers that keep an SVG file an image wherever its address is opened. */
 export const SVG_GUARD = {
     'x-content-type-options': 'nosniff',
@@ -148,7 +196,8 @@ const SVG_TYPE = 'image/svg+xml';
 /**
  * The file the request names, streamed from disk. 404 covers every way there is nothing to send: a
  * root nothing configures, a root whose directory is not there, a path that leaves the root once
- * both ends are resolved, a file that is not there, and a directory.
+ * both ends are resolved, a file that is not there, and a directory; for a `:local` path the 404
+ * names why (`nothingServed`).
  */
 export function serveFile(
     list: Root[],
@@ -157,7 +206,7 @@ export function serveFile(
     appFolders: readonly string[] = []
 ): Response {
     const full = resolveRootFile(list, key, path);
-    if (full === null) return new Response(null, { status: 404 });
+    if (full === null) return nothingServed(list, key, path);
     // The bytes are streamed: a manual is megabytes and nothing here holds one in memory.
     const body = Readable.toWeb(createReadStream(full)) as ReadableStream;
     // A file of an apps folder is app code. It is sent as plain text with sniffing off, so a page

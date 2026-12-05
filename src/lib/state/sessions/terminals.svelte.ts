@@ -39,6 +39,7 @@
 
 import type { LastRun, UpdateTask } from '../../data/model/index.ts';
 import type { EntitiesStore, SocketStore, WritesStore } from '../shared/stores/shapes.ts';
+import { createHeading } from './terminal/session/heading.svelte.ts';
 import { t } from '../shared/words/text.ts';
 import type {
     ComposeStart,
@@ -84,6 +85,7 @@ import {
     unownedTerminals
 } from './terminal/terminal-lists.ts';
 import { createSessionOpening, type SessionOpening } from './terminal/session/open-session.ts';
+import { locatePaths, type Located } from './source/locate.ts';
 import type { TerminalTab, TerminalTabs } from './terminal/session/workbench-shape.ts';
 import { createPtyOrder, type PtySize } from './terminal/pty/pty-subscribe.ts';
 import { createPtyWire, type PtyListener } from './terminal/pty/pty-wire.ts';
@@ -176,11 +178,21 @@ export type TerminalsStore = WordedCalls & {
      * captured at that size with the cursor placed from the pane's top. The resize goes ahead of
      * the channel on a socket that may write; else it is posted (again if `size` changed) and the
      * channel is asked for after its answer or at `RESIZE_WAIT`. The call returned stops it, and
-     * the last such call of a terminal takes its channel out of the page's subscription.
+     * the last such call of a terminal takes its channel out of the page's subscription. `shown`
+     * says whether the grid's tab is the front tab of its pane, which the heading's count reads.
      */
-    subscribePty: (id: string, size: () => PtySize, onBytes: PtyListener) => () => void;
+    subscribePty: (
+        id: string,
+        size: () => PtySize,
+        onBytes: PtyListener,
+        shown: () => boolean
+    ) => () => void;
     /** Whether a call of `subscribePty` for the terminal is still reading its output. */
     subscribed: (id: string) => boolean;
+    /** The Claude sessions the browser tab's heading counts (session/heading.svelte.ts). */
+    waitingCount: () => number;
+    /** Where each path a reader typed is, a relative one read from the home folder. */
+    locate: (paths: readonly string[]) => Promise<Located[] | null>;
     /**
      * Show a terminal: in the tab that owns it, on its page, else in the Terminal tab of the page
      * on screen or a new one, which takes it. The label names a tab that takes it until the
@@ -794,7 +806,18 @@ export function createTerminals(
         }
     }
 
-    const { sendInput, sendResize, subscribePty, subscribed } = createPtyWire(socket, order);
+    const wire = createPtyWire(socket, order);
+    const { sendInput, sendResize, subscribed } = wire;
+    // A terminal whose output a grid in a front tab reads is on screen, for the heading's count.
+    const heading = createHeading({ sessions: entities.sessions, terminals, writes });
+    const subscribePty: TerminalsStore['subscribePty'] = (id, size, onBytes, shown) => {
+        const off = wire.subscribePty(id, size, onBytes);
+        const hidden = heading.showing(id, shown);
+        return () => {
+            off();
+            hidden();
+        };
+    };
 
     return {
         terminals,
@@ -817,6 +840,8 @@ export function createTerminals(
         sendResize,
         subscribePty,
         subscribed,
+        waitingCount: heading.count,
+        locate: (paths) => locatePaths(writes, undefined, paths),
         showTerminal,
         focusAsked: () => focus.id,
         focusTaken: (id) => {

@@ -86,6 +86,7 @@ import { defaultRecordPath } from '../machine/runs/schedules/record.ts';
 import { HeldComments } from '../machine/runs/lint/writing/comments.ts';
 import { LintRuns } from '../machine/runs/lint/runs.ts';
 import { runEntry } from '../machine/runs/schedules/run.ts';
+import { claudeRenderer } from '../machine/pty/start/renderer.ts';
 import { taskHubs } from '../machine/runs/schedules/task.ts';
 import type { SchedulesWatcher } from '../machine/runs/schedules/watch.ts';
 import { projectFolders } from '../sessions/index.ts';
@@ -392,7 +393,8 @@ export function createServerContext(
                     text: textCatalog(configCache.quiet().config),
                     rootsFor,
                     approvalsFor: () => local.approvals ?? defaultApprovalsPath(),
-                    credentials
+                    credentials,
+                    renderer: claudeRenderer(configCache.quiet().config)
                 }),
             stop: (terminal) => stopTerminal(terminal),
             table: () => readTable(),

@@ -13,11 +13,12 @@
     // key does.
     //
     // The list draws a page of the rows and holds the height of the rest under it, so the scroll
-    // bar is the whole list's (lists/file-window.svelte.ts says how many). The next page is drawn
-    // when the held height comes into the list's view, and before the Command moves the selection:
-    // ArrowDown near the last row drawn draws the next page, and End, or ArrowUp on the first row,
-    // which the Command's loop takes to the last, draws every row. A row is kept by its place in
-    // the list, so a new answer changes the rows drawn in place rather than drawing them again.
+    // bar is the whole list's (lists/files/file-window.svelte.ts says how many). The next page is
+    // drawn when the held height comes into the list's view, and before the Command moves the
+    // selection: ArrowDown near the last row drawn draws the next page, and End, or ArrowUp on the
+    // first row, which the Command's loop takes to the last, draws every row. A row is kept by its
+    // place in the list, so a new answer changes the rows drawn in place rather than drawing them
+    // again.
     //
     // The Command moves its selection to the first row whenever a row is drawn with a value it has
     // not seen, two ticks after the row is drawn, and its scroll into view leaves the first row out
@@ -28,8 +29,11 @@
 
     import { flushSync, tick, untrack } from 'svelte';
     import PaletteRow from '$lib/shell/keys/PaletteRow.svelte';
-    import type { FileNames } from '$lib/shell/keys/lists/file-names.svelte';
-    import { FILE_OVERSCAN, createFileWindow } from '$lib/shell/keys/lists/file-window.svelte';
+    import type { FileNames } from '$lib/shell/keys/lists/files/file-names.svelte';
+    import {
+        FILE_OVERSCAN,
+        createFileWindow
+    } from '$lib/shell/keys/lists/files/file-window.svelte';
     import { fileValue, type FileEntry, type FileMatch } from '$lib/state/workbench/palette';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';

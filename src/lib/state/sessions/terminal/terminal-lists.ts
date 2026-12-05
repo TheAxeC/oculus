@@ -8,8 +8,11 @@
 //
 // `endingOf` names what an app runs, for the question a disable asks.
 //
-// A Terminal tab is titled by `terminalTabTitle`, which only the tab uses; the Sessions tab's rows
-// and the Processes view keep `terminalLabel` (title, else name).
+// `terminalTabTitle` names a task terminal and an app terminal, and `terminalKindWord` says what an
+// agent terminal or a shell runs; state/sessions/folds.ts `terminalChoices` reads both for the
+// one name a Terminal tab's rows, its bar and its label show, and for the word its tooltip and
+// accessible name carry. The Sessions tab's rows and the Processes view keep `terminalLabel`
+// (title, else name).
 
 import { isTerminalId, type DebugPayload, type Terminal } from '../../../data/model/index.ts';
 import type { AppEnding } from '../../system/apps/flows.ts';
@@ -67,23 +70,35 @@ export function terminalLabel(held: Pick<Terminal, 'name' | 'title'>): string {
 }
 
 /**
- * What a Terminal tab calls a terminal it shows: the title the reader gave it; else the agent's
- * word for an agent terminal, since what tmux reports running in its pane says nothing of it; else
- * the name of the project command a task terminal ran, followed by the app's title in parentheses
- * for a task of an app; else the name an app gave a terminal it made; else the process tmux
- * reports; else the word for a shell.
+ * What runs in an agent terminal or a shell, in a word: the agent's word, for a terminal started as
+ * an agent and for a shell an agent was typed into, since what tmux reports running in an agent's
+ * pane says nothing of it; else the process tmux reports; else the word for a shell.
+ */
+export function terminalKindWord(
+    held: Pick<Terminal, 'kind' | 'command'> & { agent?: Terminal['agent'] }
+): string {
+    const tool = held.agent?.tool ?? held.kind;
+    if (tool === 'claude') return t('sessions.kind_claude');
+    if (tool === 'codex') return t('sessions.kind_codex');
+    return held.command === '' ? t('sessions.terminal_title_shell') : held.command;
+}
+
+/**
+ * What a Terminal tab calls a task terminal or an app terminal, and any terminal the reader
+ * renamed: the title the reader gave it; else the agent's word for an agent terminal; else the
+ * name of the project command a task terminal ran, followed by the app's title in parentheses for
+ * a task of an app; else the name an app gave a terminal it made; else `terminalKindWord`.
  */
 export function terminalTabTitle(
     held: Pick<Terminal, 'title' | 'kind' | 'command' | 'job' | 'name'>
 ): string {
     if (held.title !== '') return held.title;
-    if (held.kind === 'claude') return t('sessions.kind_claude');
-    if (held.kind === 'codex') return t('sessions.kind_codex');
+    if (held.kind === 'claude' || held.kind === 'codex') return terminalKindWord(held);
     if (held.job?.app !== undefined)
         return t('sessions.app_task_title', held.job.name, held.job.app.title);
     if (held.job !== null) return held.job.name;
     if (held.kind === 'app') return held.name === '' ? t('sessions.kind_app') : held.name;
-    return held.command === '' ? t('sessions.terminal_title_shell') : held.command;
+    return terminalKindWord(held);
 }
 
 /**

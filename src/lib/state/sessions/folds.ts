@@ -17,8 +17,8 @@ import type {
     Terminal,
     Workspace
 } from '../../data/model/index.ts';
-import { terminalSession } from './terminal/session/session-link.ts';
-import { terminalTabTitle } from './terminal/terminal-lists.ts';
+import { terminalSession } from '../../data/model/index.ts';
+import { terminalKindWord, terminalTabTitle } from './terminal/terminal-lists.ts';
 
 export { ago } from '../../data/helpers/dates.ts';
 
@@ -237,8 +237,12 @@ export function isTop(row: ListedSession): boolean {
 export type TerminalChoice = {
     terminal: string;
     kind: Terminal['kind'];
+    /** The one name the row, the bar and the tab's label show. */
     title: string;
+    /** What a task or an app terminal's row draws muted after its name; empty for any other. */
     description: string;
+    /** What runs in an agent terminal or a shell, for its tooltip and accessible name, else ''. */
+    word: string;
     /** The glyph name the reader gave it, or the empty string for its kind's own. */
     icon: string;
     /** The colour name the reader gave it, or the empty string for the default. */
@@ -263,13 +267,17 @@ function folderName(path: string): string {
 }
 
 /**
- * The terminals a Terminal tab can show, in the order the payload lists them, each titled by
- * `terminalTabTitle` and its icon, colour and task result travelling with the row. An agent
- * terminal is described by the session running in it (`terminalSession`), else by its own name; a
- * shell is described by the last segment of its folder; a terminal an app made is
- * described by the title `appTitle` gives its app, else by the app's view id. A `foreign` terminal,
- * a tmux session named under oculus's prefix that oculus did not mint and that runs no agent, is
- * left out, since the tab cannot attach to it; a by-hand terminal is one the tab attaches to.
+ * The terminals a Terminal tab can show, in the order the payload lists them, each with one name
+ * and its icon, colour and task result travelling with the row. The name is the title the reader
+ * gave it by Rename; else, for an agent terminal (one started as an agent, or a shell an agent runs
+ * in now), the title of the session running in it (`terminalSession`), else that session's id,
+ * else the terminal's own name, else its id; for a shell, the last segment of its folder. A task
+ * terminal and an app terminal are named by `terminalTabTitle`, a task's described by its folder
+ * and an app's by the title `appTitle` gives its app, else by the app's view id; every other row
+ * has no description. The word for what runs in an agent terminal or a shell (`terminalKindWord`)
+ * is the row's `word`, which its tooltip and accessible name carry. A `foreign` terminal, a tmux
+ * session named under oculus's prefix that oculus did not mint and that runs no agent, is left out,
+ * since the tab cannot attach to it; a by-hand terminal is one the tab attaches to.
  */
 export function terminalChoices(
     terminals: readonly Pick<
@@ -308,17 +316,26 @@ export function terminalChoices(
                 splittable: one.cwd !== '',
                 byHand: one.byHand !== undefined
             };
-            const title = terminalTabTitle(one);
-            if (one.kind === 'shell') return { ...row, title, description: folderName(one.cwd) };
+            // A shell a Claude or Codex was typed into is an agent terminal while the agent runs.
+            const agent = one.kind === 'claude' || one.kind === 'codex' || one.agent !== null;
+            const task = one.job !== null && !agent;
+            const named = (title: string, description = ''): TerminalChoice => ({
+                ...row,
+                title: one.title === '' ? title : one.title,
+                description,
+                word: one.kind === 'app' || task ? '' : terminalKindWord(one)
+            });
             if (one.kind === 'app') {
                 const owner = appTitle(one.app);
-                return { ...row, title, description: owner === '' ? one.app : owner };
+                return named(terminalTabTitle(one), owner === '' ? one.app : owner);
+            }
+            if (task) return named(terminalTabTitle(one), folderName(one.cwd));
+            if (!agent) {
+                const folder = folderName(one.cwd);
+                return named(folder === '' ? terminalKindWord(one) : folder);
             }
             const running = terminalSession(one, terminals, sessions);
-            if (running !== null) {
-                const description = running.title === '' ? running.id : running.title;
-                return { ...row, title, description };
-            }
-            return { ...row, title, description: one.name === '' ? one.id : one.name };
+            const session = running === null ? '' : running.title || running.id;
+            return named(session || one.name || one.id);
         });
 }

@@ -1,6 +1,6 @@
 # ===========================================================================
 # appearance.yml
-# oculus's shipped values of what the chrome looks like: the UI theme list, the theme drawn and the theme a desktop window starts on, the page's text size, the display language, the glyphs and the look of the terminal themes, the wallpaper behind the panels, the CRT overlay, the code theme of the editors and the lists that shape its choice, and the terminal grid's text size, cursor and Option key. loadConfig() merges it with the other files of config/defaults/; a workspace file's `settings:` sets a key over the value here, and the options of config/options/appearance.yml describe every key. Nothing writes this file.
+# oculus's shipped values of what the chrome looks like: the UI theme list, the theme drawn and the theme a desktop window starts on, the page's text size, the display language, the glyphs and the look of the terminal themes, the wallpaper behind the panels, the CRT overlay, the code theme of the editors and the lists that shape its choice, the terminal grid's text size, cursor and Option key, and the renderer a Claude in a new terminal draws in. loadConfig() merges it with the other files of config/defaults/; a workspace file's `settings:` sets a key over the value here, and the options of config/options/appearance.yml describe every key. Nothing writes this file.
 # ===========================================================================
 
 
@@ -84,6 +84,7 @@ terminal:
   copy_on_selection: false    # true copies a selection to the clipboard as soon as it is made
   cursor_style: block         # block | line | underline (line is a thin bar)
   cursor_blinking: false      # true makes the cursor blink
+  claude_renderer: fullscreen # classic | fullscreen: classic keeps Claude's conversation in the scrollback; fullscreen draws it in the alternate screen
   default_agent: claude       # the agent a start that names none opens with, a key of config/catalogs/agents.yml
   # opacity: 0.8              # how solid the Terminal view stays over the wallpaper, 0 to 1; left out, it is wallpaper.panel_opacity
 
