@@ -25,7 +25,16 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
 - step: O203
-  landing: preparing
+  executor: agent
+  worker: claude:opus
+  session_id: a6697cef6cef32933 (claude-opus-5-5)
+  worktree: .agents/worktrees/migration-O203
+  base: 32350e8c9
+  launched: 2026-12-05
+  report: .scratch/migration/agents/reviews/O203-report.md
+  brief_check: ".scratch/migration/agents/reviews/O203-brief-check.md (ac7d244b4e3794cfd, claude-opus-5-5, 231611 tokens, 74 tool uses, 9m 21s)"
+  landing: not-started
+  round: 0
 ```
 
 ## The standing demands (from Axel, in force)
@@ -914,6 +923,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-05 (O203 building). Ruling 810 (b) booked; /spec O203 closed every brief-check finding in the brief (Closed in `agents/reviews/O203-brief-check.md`); preparation commit 32350e8c9 is the base; worktree `.agents/worktrees/migration-O203` with `npm ci`, `svelte-kit sync` and the base unused-exports list. Builder a6697cef6cef32933 (ordo-high, claude-opus-5-5) launched. Next: its report, the whole diff read, /refute, one repair round at most, /land with the look; then the app rebuilt and installed with `tmux list-sessions` before and after. In flight (1 of 6): O203. Open items: none.
 - 2026-12-05 (O203 stopped at /spec, open item 810). Ruling 809 (a2) booked. /spec O203 ran its brief check (ac7d244b4e3794cfd, claude-opus-5-5, 231611 tokens, 74 tool uses, 9m 21s), saved at `agents/reviews/O203-brief-check.md`; the step line's HELP.md part and its Check corrected to the rulings; finding 2c (J and the by-hand panes) is Axel's: open item 810. The brief is restored to main's copy; the brief with the other findings closed is kept at `/private/tmp/claude-502/s/380236934853/scratchpad/O203-brief-closing.md` for the next /spec. Next: Axel's ruling on 810, then /spec O203, which does not run the check again and closes its findings. In flight (0 of 6): none. Open items: 810.
 - 2026-12-05 (O203 stopped at /spec, open item 809). Axel ruled the first brief check of O203 invalid: its report is deleted (7e5b2e976), with the bookings that rested on it, and the empty worktree removed. /spec O203 run again: preflight passed, authority (ruling 808) read, premises rerun on main's head (code unchanged since 9b4cce477); under `libraries: check` npm has three libraries for G's dot on the tab's icon, so the step stops on open item 809. Next: Axel's ruling on 809, then /spec O203 again, which runs the brief check (no report stands). In flight (0 of 6): none. Open items: 809.
 - 2026-12-05 (O203's builder deleted). Axel stopped O203's builder accb36f155da65e42 (claude-opus-5-5) before it changed any file (`git status --short` in its worktree printed nothing) and asked for it and its worktree to be deleted: the worktree `.agents/worktrees/migration-O203`, its branch and the base copy `migration-O203-base` are removed. O203 stays unticked with its brief at 86491b6a0; two parts of the brief are under discussion with Axel (G's macOS notification, the refusal of the private folders in D). In flight (0 of 6): none. Open items: G's notification, D's private folders.
