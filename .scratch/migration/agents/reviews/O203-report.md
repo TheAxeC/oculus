@@ -1,4 +1,4 @@
-NOT done: (1) part G, a session counted after a permission prompt stays counted once its terminal is closed or its Claude exits, since it then falls under today's rule for sessions in no oculus terminal; the brief asks both for it to stop counting and for today's rule to stand, and the two meet on that session (a clash for Axel, section "Anything in the brief that was wrong or impossible"); (2) part E, a grid attached after the program asked for focus reports (a page reload, a second page, a popped-out window) sends none, since tmux 3.7c keeps no format for mode 1004 that an attach could replay; (3) the cases the brief gives to the look (Enter after Shift+Enter in a real grid, a tab switch reporting focus, the hook POST, reload, popped-out window, Axel's own terminals) are not run here. Everything else in the brief is built, and its checks pass.
+NOT done: the cases the brief gives to the look (Enter after Shift+Enter in a real grid, a tab switch reporting focus, the hook POST from a real Claude, a reload, a popped-out window, Axel's own terminals) are not run here; they are the look's at landing. Everything else in the brief and in repair round 1 is built, and the checks pass on the final tree (section "Repair round 1" at the end, which supersedes the sections above where they differ).
 
 ## Open items of the state file, verbatim
 
@@ -23,7 +23,17 @@ Run before any change, by `first.case.ts` (source below), `jcase.sh`, and tmux o
 - Renderer (B): on a private socket every start (option absent, `classic`, `fullscreen`) carried `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1` in the program's environment (`env` as the first command: `env1.txt` to `env4.txt` each hold the line), since the base has no option.
 - Focus (E): `tmux -S <private> show -g focus-events` printed `focus-events off`; Claude 2.1.337's binary holds the warning `tmux focus-events off <middle dot> add 'set -g focus-events on' to ~/.tmux.conf and reattach for focus tracking`.
 - J, a classic Claude with a three-paragraph answer resized by `tmux resize-window` alone: the pane's history held the prompt twice and the header three times after the resize (`grep -c` over the capture: before `header 2, prompt 1, answer 1`, after `header 3, prompt 2, answer 1`; the header was there twice before since Claude was started twice in that pane). The same pane resized with `resize-window ; clear-history` in one invocation (`jcase.sh`, the clear this step builds, applied by hand): `w=100 hist=13 repaint_ms=784`, `w=140 hist=0 repaint_ms=321`, `w=80 hist=24 repaint_ms=467`, `w=150 hist=0 repaint_ms=489`, one copy of the answer each time.
-- C, D, F, G's count, H: not runnable on the base, as above.
+- C, D, H's path row and the `/api/locate` and `/api/hook/shown` routes: not runnable on the base, as above.
+- Run in repair round 1 on a copy of the unchanged tree (`.agents/scratch/base`: the worktree copied with rsync, every file the step changed put back with `git show 32350e8c9:<path>`, every file it added removed, `node_modules` linked), by base.case.ts (vitest, jsdom) and server.case.ts (tsx, private tmux socket); sources in "Repair round 1":
+  - `Shift+Enter in a grid that takes input: sent ["\r"]` (a real xterm grid with the base's `gridKeys`, a keydown on its text area); `Shift+Enter in a grid of a locked tab: sent []`.
+  - bash through the base's typing path, `echo one`, the CR above, `echo two`, Enter: `["bash-5.3$ echo one","one","bash-5.3$ echo two","two","bash-5.3$"]` (Shift+Enter ran the first line).
+  - `claude_renderer: wide: findings ["settings.terminal.claude_renderer: terminal.claude_renderer is not an option; it is not applied"]; merged value undefined`; the same finding for `fullscreen`.
+  - The waiting count (selectors.svelte.ts `waitingCount`, each grouped session whose hook `waitsOnReader`; it reads no terminal): after a permission prompt `1`, `1`, `1` with the terminal open, closed and its Claude exited; after a Stop `0`, `0`, `0`.
+  - OSC 8: `the grid buildGrid makes has an OSC 8 linkHandler: null`, so xterm's own `defaultActivate` (node_modules/@xterm/xterm/src/browser/OscLinkProvider.ts:114-129: a `confirm` dialog, then a new window at the URI, for any scheme) handles every OSC 8 link; the web links addon's handler, Cmd+click on `file:///etc/hosts`: `opened []`, on `https://example.com`: `opened ["https://example.com"]`.
+  - Open File... with `grid keys`: `palette mode for Open File... (pane strip, openPalette("")) with "grid keys" typed: search`, the same for Cmd-K, `files` for Go to File; the base has no path row, so the rows are the search's alone.
+  - The terminal list's rows (label `title description`, tooltip `terminalTip`): `c1c1c1c1: label "Claude Cathedra"`, `c2c2c2c2: label "build oculus-x"`, `c3c3c3c3: label "zsh oculus"`, the task `c5c5c5c5: label "build hub"`, the app `c6c6c6c6: label "Notes console Notes"`; each tooltip the terminal's name, `Command:` and `Folder:` lines only (the app's `"Notes console\nCommand: node\nFolder: /w"`).
+  - zsh through the base's `resizeTerminal`, 120 lines printed: `before: hist,size=99 100x24 lines kept=120 copies_of_key=32`; `width 70: hist,size=100 70x24 lines kept=120 copies_of_key=32`; `height alone 30: hist,size=94 70x30 lines kept=120 copies_of_key=32`.
+  - `resize of the by-hand pane h4242p7-claude: refused (not-ours)`.
 
 ## The checks, last round
 
@@ -221,7 +231,7 @@ Every case program below was run on the final tree, after the last code change, 
   - `oculus terminal shown before (not waiting), then idle_prompt: count 0`
   - `no oculus terminal, prompt: count 1`; `no oculus terminal, stop: count 0`
 - G, a counted session whose terminal goes (closed.case.ts): after a permission prompt, `its terminal open: count 1`, `its terminal closed: count 1`, `its Claude exited, the shell left: count 1`; after a Stop, `1`, `0`, `0`. The two `1`s after a permission prompt are item (1) of the first line.
-- G, the server side (hooks-server.test.ts rows, green): a Stop and a permission prompt mark the record `waiting`, an `idle_prompt` after either leaves it, `POST /api/hook/shown` with the write token clears it in the store and the published payload.
+- G, the server side: tests/server/root/hooks-server.test.ts holds no row for the waiting state (its added rows are the origin guard over `:local` reads). The rows for the waiting state are in tests/server/sessions/hooks.test.ts, written in repair round 1 (section "Repair round 1", item 5).
 - H, the path row (pathrow.case.svelte.ts, `locate` answering as the server did above):
   - `/private/tmp/scratch/notes.md`: rows `Open /private/tmp/scratch/notes.md` (state `{"root":":local","path":"/private/tmp/scratch/notes.md","label":"notes.md"}`) then the search's row `grid-keys.ts`; `selected "path:open"`
   - `/no/such/file`: `No file is at /no/such/file`, disabled, nothing selected
@@ -1112,3 +1122,608 @@ void readFileSync;
 ```
 
 The `answers before 0 after 0` count of jserver.ts was already 0 before the paste, so it does not show whether the paste was submitted, and why it read 0 is not verified. The paste result rests on the screen jserver.ts printed after it: the last answer's `Worked for 17s` line, then the prompt box holding `pasted-one`, `  pasted-two`, `  pasted-three` between its two rules, and no answer after it.
+
+# Repair round 1
+
+Every item of `.scratch/migration/agents/briefs/O203-round-1.md` is built. Not done in this round: nothing. The look's cases of the first line stay the look's.
+
+## The items
+
+| Item | What is built | Proof |
+| --- | --- | --- |
+| 1, S1 | The hook store keeps which sessions with an event were found in an oculus terminal (`HookStore.markTerminals`, `ranInTerminal`), marked by the rules the page links by, moved for that to the data layer (`data/model/machine/session-link.ts`, re-exported from `data/model/index.ts`). Every payload carries it on the record as `ranInTerminal`, beside `waiting`: the rescan (`changes.ts` `Scanned.payload`, through `hookFields`), `sessions()` (`mergeHooks` with the terminals) and a hook's republish (`root/hooks.ts`). The rescan now sets `waiting` too, which it dropped before this round's fix (`carries` compares the whole record). The page (`heading.svelte.ts`) counts a session in an oculus terminal, or marked as one, only while it is `waiting`, live, its terminal listed and not seen; it never falls back to the rule of a session in none. A session never in one counts while its last hook is a permission prompt. | closed.case.ts, below: `1, 0, 0` after a permission prompt and after a Stop (terminal open, closed, Claude exited); `1` and `0` for a session never in a terminal. tests/server/sessions/hooks.test.ts and tests/state/sessions/terminal/heading.client.test.ts (item 5). |
+| 2, S2 | The channel reads every chunk of an attached tmux pane's output for `ESC [ ? ... 1004 h/l` (a sequence cut across chunks carried, `panes/focus-mode.ts` `focusModeIn`) and keeps the last one on the pane as the user option `@oculus_focus` (`set-option -p`, in the terminal's command chain, so an attach after it reads it). `capture.ts` `PANE_MODES` reads it first, through `#{?@oculus_focus,1,0}` (`FOCUS_FLAG`), and hands `ESC[?1004h` to an attaching grid after the screen with the other modes. `keptFocus`, its type, its constant, its head paragraph in grid-repaint.ts and its call and comment in TerminalGrid.svelte are removed: a screen sent again now carries the mode itself. | focus.case.ts, below, on a private socket: second page and a page of a new server both end `<ESC>[2;15H<ESC>[?1004h`; after `ESC[?1004l` the option reads `0` and the screen carries no 1004. channel.test.ts rows `focus reporting kept on the pane`, `... reset on the pane`, and `keeps each set and reset on the pane once, a sequence cut across chunks read whole`, `keeps nothing for output with no set or reset of mode 1004`. |
+| 3, S3 | A `:local` path that holds no file is refused with a word: `is_folder`, `not_a_file` (a socket, a pipe), `missing`, `link_loop` (`files.ts` `noLocalFile`, by `statSync(realpathSync(...))`). The file route answers `{ error: <word> }` with its 404 (`nothingServed`), the source route `{ ok: false, error: <word> }` (a save of a missing path with a base still answers `changed`, as under any root), the source info route the word for a missing `:local` file. The page shows each through `source.cannot_open` with the catalogue sentence (`refusalSentence`: `files.refused_is_folder`, `files.refused_not_a_file`, `files.refused_link_loop`, the existing `missing` one), on open (`draft.ts` `loadSource` reads the word from the body) and on save (`source.svelte.ts`). The words join `OPS_REFUSALS`; the app tool's `WORDS` map (writes.ts) gives each `denied`, as for the other words its writer never meets. The workspace roots' refusals are unchanged: a missing path under a workspace root is a 404 with no body (file.test.ts `answers a missing path under a workspace root with no body`). | source.test.ts and file.test.ts G2 rows, green (item 6 lists the changed lines). |
+| 4, S4 | The unchanged tree's runs of every case S4 lists. | Section "The cases' first run", the bullet "Run in repair round 1". |
+| 5, S8, P1 | tests/server/sessions/hooks.test.ts (11 cases): a permission prompt and a Stop mark the record waiting in the store and the published payload; an `idle_prompt` after either leaves it; `POST /api/hook/shown` with the token clears it in both; with no token or a stale one it is refused 403 and nothing is published; a hook while the terminal is listed marks `ranInTerminal`, one with no terminal does not; a rescan after the terminal closed or the Claude exited keeps `waiting` and `ranInTerminal`. tests/state/sessions/terminal/heading.client.test.ts (4 cases): the count `1` then `0`, `0` for a session that ran in an oculus terminal after either hook, and `1` / `0` for a session never in one. The false sentence of "Every case after the change" is corrected in place. | Runs below, on the unchanged tree and after. |
+| 6, P2 | The edited existing assertions. | Section "Edited existing assertions" below. |
+| 7, St1 | Palette.svelte's head comment paragraphs and the `choose` doc are the base's text again, word for word, with the moved paths named, and a paragraph for the search mode's path row. The file is 513 lines: the file names (`createFileNames` and its asking effect) moved into `lists/files/file-list.svelte.ts`, and the second list's and the task hub's first-row selection into `lists/mode-lists.svelte.ts`, each with its head comment extended; no comment was shortened. | `wc -l src/lib/shell/keys/Palette.svelte`: `513`. |
+| 8, St2, St3 | heading.svelte.ts:2 names `shell/window/tab-icon.ts`; locate.ts:3-4 names `shell/keys/lists/files/path-row.svelte.ts, through the terminals store's locate`. | `sed -n 2p` and `sed -n 1,4p` of the two files, quoted in the check list. |
+| 9, St4 | heading.svelte.ts's head says what the count does, with no comparison to an earlier state. | The history-word grep below. |
+| 10, St5 | tab-icon.ts has no colour of its own: `tabIcon(icon, count, colours)` draws the circle in `fill`, its ring in `ring` and the count in `text`, and answers the plain icon when any of the three is not a usable colour. Workbench.svelte reads `--accent`, `--bg` and `--on-accent` (tokens.css, `--on-accent` derived for each theme) off `document.body`. | `grep -nE "#[0-9a-fA-F]{3,8}\b|rgb\(|white|black" src/lib/shell/window/tab-icon.ts` prints only line 26, the doc of `safeColour` naming the forms it accepts. |
+| 11, St6 | folds.ts's `terminalChoices` doc rewrapped whole; its lines are 84 to 100 columns. | `awk` of the line lengths, all at most 100. |
+| 12, B1 | The heading counts a terminal as on screen only while a grid of it is mounted, its Terminal tab is the front tab of its pane (`useShown()` of the tab, handed by TerminalGrid.svelte to `subscribePty` and by the terminals store to `heading.showing`), the document is visible (`visibilitychange`) and the page focused. | onscreen.case.ts, below: before, a grid in a background tab: `count 0, told the server ["s1"]`; after: `count 1, told the server []`; the front tab `count 0, told ["s1"]` both; the front tab of a hidden document: before `count 0, told ["s1"]`, after `count 1, told []`. |
+| 13, B2 | Report only. Open File... (the pane strip, pane-view.ts:548 `deps.openPalette('')`) and Cmd-K (workbench-keys.svelte.ts:152 `options.openPalette('')`) open the same palette with no prefix and `files` false, which `modeOf` reads as `search`; the same lines at pane-view.ts:547 and workbench-keys.svelte.ts:152 on the base. Before: both opened the search mode, and a typed path gave the search's rows alone (the base has no path row). After: both open the search mode, and its first row is the path row. | base.case.ts and rows.case.ts: `palette mode for Open File... ... with "grid keys" typed: search`, the same for Cmd-K, `files` for Go to File, on the base and after. |
+| 14 | Report only. `TerminalOptions` of `pty/routes.ts` gains `listed` (routes.ts:136-140), which the resize action reads (routes.ts:544) to pass `claude` to `resizeTerminal` for J's resize through the endpoint; B's renderer is put on the options by `wrapped` (`renderer: options.renderer ?? claudeRenderer(...)`) and does not read or set `listed`. J clears the pane's history in the resize's own tmux invocation (`panes/resize.ts:39`, `[...plain, ';', 'clear-history', '-t', target]`) and leaves the screen to Claude's own erase, since `send-keys -R` drops the G51 modes (resize.ts:21). The run that shows one copy after each width change is jserver.ts's (section "Every case after the change", J): `classic width 80: ... copies_of_key=1`, `classic width 140: ... copies_of_key=1`, `classic width 100: ... copies_of_key=1`; its output is from 18:07:58 and the files it runs last changed at 17:26:53 (sessions.ts) and 17:27:01 (resize.ts): `ls -l -D '%F %T'` in this round prints the same two times. | |
+
+The sections above that this round makes false: the first line (rewritten); "Every case after the change", row "E, the mode after a screen is sent again" (`keptFocus` is gone, item 2 replaces it); "Judgment calls", the first row ("on screen" is item 12's rule now); "Anything in the brief that was wrong or impossible", items 1 and 2 (built as items 1 and 2 of this round).
+
+## Edited existing assertions
+
+Every changed line of a test that is in the unchanged tree, from `git diff -U0 32350e8c9 -- tests`:
+
+| Line | Before | After |
+| --- | --- | --- |
+| tests/routes/sessions/terminal.test.ts:90 | `expect(starts().map((args) => args.at(-1))).toEqual(["'/opt/a b/claude'", "'/opt/codex'"]);` | `expect(starts().map((args) => lineOf(args).at(-1))).toEqual([` `"'/opt/a b/claude'",` `"'/opt/codex'"` `]);` (lines 90-93): the start's last word is now the focus-events option, so the program's word is read from its own line. |
+| tests/routes/sessions/terminal.test.ts:138 | `// once is not set up by a later call.` | `// once is not set up by a later call; the server's focus-events option rides with them.` |
+| tests/routes/sessions/terminal.test.ts:139 | `const set = joinedCommands(started).filter((words) => words[0] === 'set-option');` | `const joined = joinedCommands(started).filter((words) => words[0] === 'set-option');` and `const set = joined.filter((words) => words[1] === '-t');` (lines 139-140), the existing assertion on `set` unchanged |
+| tests/routes/sessions/terminal.test.ts:143-145 | (none) | `expect(joined.filter((words) => words[1] === '-g')).toEqual([['set-option', '-g', 'focus-events', 'on']]);`, added |
+| tests/server/files/search.test.ts:44-52 | one `runSearch(ROOTS, query({ root: 'elsewhere' }), ...)` and `expect(outcome).toEqual({ ok: false, refused: 'unknown_root' });` | the same call and assertion in `for (const root of ['elsewhere', ':local'])`, the assertion `expect(outcome, root).toEqual({ ok: false, refused: 'unknown_root' });` (lines 44-55) |
+| tests/routes/files/file.test.ts:48-53 | `it.each([['a path that climbs out of the root', manual, 'docs', '../../etc/passwd']])('has nothing for %s', ...)` with `expect(serveFile(roots(), key, path).status).toBe(404);` | the same `it.each` with a second row `['the :local root on a route that does not serve it', manual, LOCAL_ROOT, '/etc/hosts']`, the assertion unchanged (lines 65-70) |
+| tests/server/machine/pty/channel.test.ts:57 | `return format.replace(/#\{(\w+)\}/g, (_, name: string) => known[name] ?? '0') + '\n';` | the same replacement after one for `#{?name,yes,no}`, answered `yes` while the value is `1` (lines 57-64); the helper every attach row reads, no assertion changed; the `it.each` at line 455 gains two rows |
+| tests/state/sessions/terminal/reading-tab.test.ts:35 | `} from '../../../../src/lib/state/sessions/terminal/session/session-link.ts';` | `} from '../../../../src/lib/data/model/machine/session-link.ts';` (the module's move, no assertion changed) |
+| tests/server/files/ops.test.ts:22 | `import { create, names, spy, world } from './ops-fixture.ts';` | the import gains a name (no assertion changed) |
+
+The other changed test files add lines only (`@@ -N,0 ...` hunks): deck, history, open, source, fs, open-files, uris, lint-route, hooks-server.
+
+## Case programs of this round, source
+
+Each lived in `.agents/scratch/` (the base copy's in `.agents/scratch/base/.agents/scratch/`) and is deleted. The vitest ones ran with `nice -n 10 npx vitest run --config .agents/scratch/case.config.ts <file> --reporter=verbose --silent=false` (case.config.ts as in the first round's section; the base copy's the same with only `*.case.ts`), the others with `npx tsx <file> <socket>`.
+
+closed.case.ts output:
+
+```
+in an oculus terminal, after a permission prompt, its terminal open: count 1
+in an oculus terminal, after a permission prompt, its terminal closed: count 0
+in an oculus terminal, after a permission prompt, its Claude exited, the shell left: count 0
+never in an oculus terminal, after a permission prompt: count 1
+in an oculus terminal, after a Stop, its terminal open: count 1
+in an oculus terminal, after a Stop, its terminal closed: count 0
+in an oculus terminal, after a Stop, its Claude exited, the shell left: count 0
+never in an oculus terminal, after a Stop: count 0
+```
+
+closed.case.ts:
+
+```ts
+// @vitest-environment jsdom
+// Case-run program, after the change: a session counted in its oculus terminal whose terminal is
+// closed, or whose Claude exits, with the records as the server merges them (HookStore and
+// mergeHooks) and the count of createHeading. Also a session that never ran in an oculus terminal.
+// Prints the count, asserts nothing.
+import { it } from 'vitest';
+import { flushSync } from 'svelte';
+import { createHeading } from '$lib/state/sessions/terminal/session/heading.svelte';
+import { HookStore, mergeHooks } from '$lib/server/sessions/stores/hooks';
+
+const NOW = Date.parse('2026-12-05T12:00:00Z');
+const AT = '2026-12-05T11:59:00Z';
+const open = [{ id: 'aaaaaaaa', foreign: false, resumes: null, pid: 0, cwd: '/w', agent: { tool: 'claude', pid: 101 } }];
+const exited = [{ id: 'aaaaaaaa', foreign: false, resumes: null, pid: 0, cwd: '/w', agent: null }];
+
+function count(records: object[], terminals: object[]): number {
+    const payload = { records, workspaces: [{ areas: [{ sessions: records }] }], terminals } as never;
+    const heading = createHeading({
+        sessions: () => payload,
+        terminals: () => terminals as never,
+        writes: { writeToken: () => 'token', renewToken: async () => {} }
+    });
+    flushSync();
+    return heading.count();
+}
+
+it('a counted session whose terminal goes', () => {
+    document.hasFocus = () => false;
+    for (const [hookName, event] of [
+        ['permission prompt', { event: 'notification', kind: 'permission_prompt' }],
+        ['Stop', { event: 'stop' }]
+    ] as const) {
+        const store = new HookStore();
+        store.record({ session: 's1', at: AT, ...event });
+        const scanned = (live: boolean) => [{ id: 's1', path: '/p/s1', pid: live ? 101 : null, tool: 'claude', cwd: '/w', live }] as never[];
+        for (const [when, terminals, live] of [
+            ['its terminal open', open, true],
+            ['its terminal closed', [], false],
+            ['its Claude exited, the shell left', exited, false]
+        ] as const) {
+            const records = mergeHooks(scanned(live), store, NOW, terminals as never);
+            console.log(`in an oculus terminal, after a ${hookName}, ${when}: count ${count(records, terminals as never)}`);
+        }
+        const other = new HookStore();
+        other.record({ session: 's1', at: AT, ...event });
+        const never = mergeHooks(scanned(false), other, NOW, [] as never);
+        console.log(`never in an oculus terminal, after a ${hookName}: count ${count(never, [])}`);
+    }
+});
+```
+
+focus.case.ts output (run as `npx tsx .agents/scratch/focus.case.ts`, its socket `.agents/scratch/f.sock`; `<ESC>` is the escape character):
+
+```
+first page, before the program: "\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n<ESC>[1;9H"
+pane option after the set: 1
+second page: "\n\r\n\r\n\r\n\r\n<ESC>[2;15H<ESC>[?1004h"
+page of a new server: "\n\r\n\r\n\r\n\r\n<ESC>[2;15H<ESC>[?1004h"
+pane option after the reset: 0
+page after the reset: ".2$ \r\n\r\n\r\n\r\n\r\n\r\n\r\n<ESC>[3;9H"
+```
+
+Before the program was written, `tmux display-message -p '[#{@oculus_focus}]'` on a private socket printed `[]`, after `set-option -p ... @oculus_focus 1` `[1]`, and `#{?@oculus_focus,1,0}` printed `0`, `1`, `0` for unset, `1` and `0`.
+
+focus.case.ts:
+
+```ts
+// Case for item 2: a Claude-like program sets mode 1004 in a pane a page reads; a second page,
+// and a page of a new server (a restart), attaching afterwards are given the mode with the screen.
+import { execFileSync } from 'node:child_process';
+import { Hub, type Sink } from '../../src/lib/server/core/channels.ts';
+import { Terminals, ptyChannel } from '../../src/lib/server/machine/pty/channel.ts';
+
+const SOCKET = new URL('./f.sock', import.meta.url).pathname;
+const ID = 'a1b2c3-shell';
+const SESSION = `oculus-${ID}`;
+const tmux = (...args: string[]): string =>
+    execFileSync('tmux', ['-S', SOCKET, ...args], { encoding: 'utf8' });
+
+function page(): { sink: Sink; first: () => string | null } {
+    let first: string | null = null;
+    return {
+        sink: {
+            send: (text: string) => {
+                const message = JSON.parse(text) as { version: number; payload: { bytes: string } };
+                if (message.version === 0 && first === null) {
+                    first = Buffer.from(message.payload.bytes, 'base64').toString('latin1');
+                }
+                return Promise.resolve();
+            },
+            close: () => undefined
+        },
+        first: () => first
+    };
+}
+
+const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+const ends = (screen: string | null): string =>
+    JSON.stringify(screen?.slice(-24) ?? null).replace(/\\u001b/g, '<ESC>');
+
+tmux('new-session', '-d', '-s', SESSION, '-x', '80', '-y', '10', 'sh');
+let hub = new Hub();
+let held = new Terminals(hub, { tmux: { socket: SOCKET }, poll: 0, idlePoll: 0 });
+const one = page();
+held.subscribed(one.sink, [ptyChannel(ID)]);
+await wait(1500);
+console.log('first page, before the program:', ends(one.first()));
+tmux('send-keys', '-t', SESSION, "printf 'claude\\033[?1004h'", 'Enter');
+await wait(1500);
+console.log('pane option after the set:', tmux('show-options', '-p', '-t', SESSION, '-v', '@oculus_focus').trim());
+const two = page();
+held.subscribed(two.sink, [ptyChannel(ID)]);
+await wait(1500);
+console.log('second page:', ends(two.first()));
+held.close();
+hub = new Hub();
+held = new Terminals(hub, { tmux: { socket: SOCKET }, poll: 0, idlePoll: 0 });
+const three = page();
+held.subscribed(three.sink, [ptyChannel(ID)]);
+await wait(1500);
+console.log('page of a new server:', ends(three.first()));
+tmux('send-keys', '-t', SESSION, "printf '\\033[?1004l'", 'Enter');
+await wait(1500);
+console.log('pane option after the reset:', tmux('show-options', '-p', '-t', SESSION, '-v', '@oculus_focus').trim());
+const four = page();
+held.subscribed(four.sink, [ptyChannel(ID)]);
+await wait(1500);
+console.log('page after the reset:', ends(four.first()));
+held.close();
+tmux('kill-server');
+process.exit(0);
+```
+
+onscreen.case.ts output:
+
+```
+before, grid in a background tab: count 0, told the server ["s1"]
+before, grid in the front tab: count 0, told the server ["s1"]
+before, grid in the front tab of a hidden document: count 0, told the server ["s1"]
+after, grid in a background tab: count 1, told the server []
+after, grid in the front tab: count 0, told the server ["s1"]
+after, grid in the front tab of a hidden document: count 1, told the server []
+```
+
+"before" is heading-before.svelte.ts, the first round's rule for on screen (a grid of the terminal mounted while the page is focused) over the same count; "after" is heading.svelte.ts.
+
+onscreen.case.ts:
+
+```ts
+// @vitest-environment jsdom
+// Case-run program for B1: a waiting session's terminal has a grid mounted in a background tab, in
+// the front tab, and in the front tab of a hidden document, the page focused. Prints the count and
+// the sessions this page tells the server it showed. "before" is the first round's rule
+// (heading-before.svelte.ts, a mounted grid with the page focused); "after" is heading.svelte.ts.
+// Asserts nothing.
+import { it } from 'vitest';
+import { flushSync } from 'svelte';
+import { createHeading } from '$lib/state/sessions/terminal/session/heading.svelte';
+import { createHeading as createBefore } from './heading-before.svelte';
+
+const terminals = [{ id: 'aaaaaaaa', foreign: false, resumes: null, pid: 0, cwd: '/w', agent: { tool: 'claude', pid: 101 } }];
+const record = { id: 's1', pid: 101, tool: 'claude', cwd: '/w', live: true, waiting: true, ranInTerminal: true, hook: { event: 'stop', at: 'now' } };
+const payload = { records: [record], workspaces: [{ areas: [{ sessions: [record] }] }], terminals } as never;
+
+it('a waiting session whose grid is mounted', async () => {
+    document.hasFocus = () => true;
+    for (const [round, make] of [['before', createBefore], ['after', createHeading]] as const) {
+        for (const [where, front, hidden] of [
+            ['a background tab', false, false],
+            ['the front tab', true, false],
+            ['the front tab of a hidden document', true, true]
+        ] as const) {
+            Object.defineProperty(document, 'visibilityState', { value: hidden ? 'hidden' : 'visible', configurable: true });
+            const told: string[] = [];
+            globalThis.fetch = (async (_url: string, init: { body: string }) => {
+                told.push(...(JSON.parse(init.body) as { sessions: string[] }).sessions);
+                return new Response('{}', { status: 200 });
+            }) as never;
+            const heading = make({
+                sessions: () => payload,
+                terminals: () => terminals as never,
+                writes: { writeToken: () => 'token', renewToken: async () => {} }
+            });
+            heading.showing('aaaaaaaa', () => front);
+            flushSync();
+            await new Promise((done) => setTimeout(done, 10));
+            console.log(`${round}, grid in ${where}: count ${heading.count()}, told the server ${JSON.stringify(told)}`);
+        }
+    }
+});
+```
+
+heading-before.svelte.ts:
+
+```ts
+// The step's first-round rule for "on screen", for the "before" rows of onscreen.case.ts: a grid of
+// the terminal mounted on the page while the page is focused. The rest is heading.svelte.ts as now.
+import { SvelteMap } from 'svelte/reactivity';
+import { sessionTerminal } from '$lib/data/model';
+import { waitsOnReader } from '$lib/state/sessions/hooks';
+import { postWithToken } from '$lib/state/shared/stores/token-post';
+
+export function createHeading(deps: any) {
+    const holds = new SvelteMap<symbol, string>();
+    let focused = $state(document.hasFocus());
+    const telling = new Set<string>();
+    const seen = (terminal: string): boolean =>
+        focused && [...holds.values()].some((held) => held === terminal);
+    const records = (): any[] => deps.sessions()?.records ?? [];
+    const grouped = (): any[] =>
+        (deps.sessions()?.workspaces ?? []).flatMap((w: any) => w.areas.flatMap((a: any) => a.sessions));
+    $effect.root(() => {
+        $effect(() => {
+            const shown = records().flatMap((record) => {
+                if (record.waiting !== true) return [];
+                const terminal = sessionTerminal(deps.terminals(), record, records());
+                return terminal !== null && seen(terminal.id) ? [record.id] : [];
+            }).filter((s: string) => !telling.has(s));
+            if (shown.length === 0) return;
+            for (const s of shown) telling.add(s);
+            void postWithToken('/api/hook/shown', { sessions: shown }, deps.writes).catch(() => undefined);
+        });
+    });
+    return {
+        count: (): number =>
+            grouped().filter((session) => {
+                const terminal = sessionTerminal(deps.terminals(), session, records());
+                if (terminal === null) return waitsOnReader(session.hook);
+                return session.waiting === true && !seen(terminal.id);
+            }).length,
+        showing(terminal: string): () => void {
+            const key = Symbol(terminal);
+            holds.set(key, terminal);
+            return () => holds.delete(key);
+        }
+    };
+}
+```
+
+rows.case.ts output (after the change; the unchanged tree's output is in "The cases' first run"):
+
+```
+palette mode for Open File... (pane strip, openPalette("")) with "grid keys" typed: search
+palette mode for Cmd-K (openPalette("")) with "grid keys" typed: search
+palette mode for Go to File (menu, openPalette("", true)) with "grid keys" typed: files
+terminal row c1c1c1c1: label "Cathedra Claude" title "Cathedra" word "Claude" description "" tip "Cathedra\nClaude\noculus-c1c1c1c1\nCommand: zsh\nFolder: /w/cathedra"
+terminal row c2c2c2c2: label "build Claude" title "build" word "Claude" description "" tip "build\nClaude\noculus-x\nCommand: zsh\nFolder: /w/cathedra"
+terminal row c3c3c3c3: label "oculus zsh" title "oculus" word "zsh" description "" tip "oculus\nzsh\noculus-x\nCommand: zsh\nFolder: /Users/x/workspace/oculus"
+terminal row c5c5c5c5: label "build hub" title "build" word "" description "hub" tip "build\noculus-x\nCommand: zsh\nFolder: /w/hub"
+terminal row c6c6c6c6: label "Notes console Notes" title "Notes console" word "" description "Notes" tip "Notes console\nCommand: node\nFolder: /w"
+```
+
+The app row's tooltip first read `"Notes console\nNotes console\nCommand: node\nFolder: /w"`: `rowTip` (views/sessions/terminal/terminal-list.ts, part I) wrote the row's title and then `terminalTip`'s name line, the same text for a terminal named by its own name. `rowTip` now leaves the name line out when it equals the row's title; the output above is after that fix. No test file covers `rowTip` (`grep -rln "rowTip" tests` prints nothing); the case is its proof.
+
+rows.case.ts:
+
+```ts
+// Case-run program, after the change: the palette's mode for Open File..., Cmd-K and Go to File with
+// `grid keys` typed, and the terminal list's rows (label, tooltip) for the same five terminals
+// base.case.ts reads on the unchanged tree. Prints each result, asserts nothing.
+import { it } from 'vitest';
+import { engineDir, loadConfig, textCatalog } from '$lib/data/sources/config';
+import { setCatalog } from '$lib/state/shared/words/text';
+import { modeOf } from '$lib/state/workbench/palette';
+import { terminalChoices } from '$lib/state/sessions/folds';
+import { rowLabel, rowTip } from '$lib/views/sessions/terminal/terminal-list';
+
+setCatalog(textCatalog(loadConfig(engineDir()).config));
+
+it('after the change', () => {
+    for (const [name, files] of [
+        ['Open File... (pane strip, openPalette(""))', false],
+        ['Cmd-K (openPalette(""))', false],
+        ['Go to File (menu, openPalette("", true))', true]
+    ] as const) console.log(`palette mode for ${name} with "grid keys" typed: ${modeOf('grid keys', files)}`);
+
+    const base = { name: 'oculus-x', command: 'zsh', pid: 0, foreign: false, resumes: null, title: '', icon: null, color: null, task: false, exit: null, job: null, app: '', agent: null, byHand: null, created: '' };
+    const terminals = [
+        { ...base, id: 'c1c1c1c1', kind: 'claude', cwd: '/w/cathedra', name: 'oculus-c1c1c1c1', agent: { tool: 'claude', pid: 201 } },
+        { ...base, id: 'c2c2c2c2', kind: 'claude', cwd: '/w/cathedra', title: 'build', agent: { tool: 'claude', pid: 202 } },
+        { ...base, id: 'c3c3c3c3', kind: 'shell', cwd: '/Users/x/workspace/oculus' },
+        { ...base, id: 'c5c5c5c5', kind: 'shell', cwd: '/w/hub', task: true, job: { name: 'build', hub: 'h' } },
+        { ...base, id: 'c6c6c6c6', kind: 'app', name: 'Notes console', cwd: '/w', app: 'notes', command: 'node' }
+    ];
+    const choices = terminalChoices(
+        terminals as never,
+        [{ id: 'sess-1', title: 'Cathedra', pid: 201, tool: 'claude', cwd: '/w/cathedra', live: true }] as never,
+        (app) => (app === 'notes' ? 'Notes' : '')
+    );
+    for (const row of choices) {
+        const held = terminals.find((one) => one.id === row.terminal);
+        console.log(`terminal row ${row.terminal}: label ${JSON.stringify(rowLabel(row))} title ${JSON.stringify(row.title)} word ${JSON.stringify(row.word)} description ${JSON.stringify(row.description)} tip ${JSON.stringify(rowTip(row, held as never))}`);
+    }
+});
+```
+
+base.case.ts (in the base copy, run there with its own case.config.ts):
+
+```ts
+// @vitest-environment jsdom
+// Case-run program on the unchanged tree (32350e8c9): Shift+Enter in a real xterm grid that takes
+// input and in a locked one, `claude_renderer: wide`, the waiting count over a permission prompt and
+// a Stop with the terminal open, closed and its Claude exited, the grid's link handlers on an OSC 8
+// `file://` link, the palette's mode for Open File... and Cmd-K with `grid keys` typed, and the
+// terminal list's rows for a Claude, a renamed Claude, a zsh, a task and an app terminal. Prints
+// each result, asserts nothing.
+import { it } from 'vitest';
+import { Terminal } from '@xterm/xterm';
+import { engineDir, loadConfig, textCatalog } from '$lib/data/sources/config';
+import { setCatalog } from '$lib/state/shared/words/text';
+import { gridKeys } from '$lib/views/sessions/terminal/grid/grid-keys';
+import { waitsOnReader } from '$lib/state/workbench/navigation/notice-sources';
+import { linkHandler, terminalTip } from '$lib/views/sessions/terminal/terminal-list';
+import { buildGrid } from '$lib/views/sessions/terminal/grid/grid-look';
+import { modeOf } from '$lib/state/workbench/palette';
+import { terminalChoices } from '$lib/state/sessions/folds';
+
+setCatalog(textCatalog(loadConfig(engineDir()).config));
+
+it('the unchanged tree', async () => {
+    // jsdom has no matchMedia, which xterm's open asks for the device pixel ratio's changes.
+    window.matchMedia = (() => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} })) as never;
+    for (const locked of [false, true]) {
+        const grid = new Terminal({ cols: 30, rows: 4, disableStdin: locked });
+        const host = document.createElement('div');
+        document.body.append(host);
+        grid.open(host);
+        const sent: string[] = [];
+        grid.onData((data) => sent.push(data));
+        grid.attachCustomKeyEventHandler(
+            gridKeys({ mac: true, finding: () => false, find: () => {}, debugging: () => false } as never)
+        );
+        const area = host.querySelector('textarea') as HTMLTextAreaElement;
+        area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, shiftKey: true, bubbles: true }));
+        await new Promise((done) => setTimeout(done, 0));
+        console.log(`Shift+Enter in a grid ${locked ? 'of a locked tab' : 'that takes input'}: sent ${JSON.stringify(sent)}`);
+        grid.dispose();
+    }
+
+    for (const value of ['wide', 'fullscreen']) {
+        const text = `folders: []\nsettings:\n  terminal: { claude_renderer: ${value} }\n`;
+        const read = loadConfig(engineDir(), { workspace: { file: '/scratch/hub/.oculus/workspaces/main.yml', text } });
+        const terminal = read.config.terminal as Record<string, unknown>;
+        console.log(`claude_renderer: ${value}: findings ${JSON.stringify(read.findings.map((one) => `${one.key}: ${one.message}`))}; merged value ${JSON.stringify(terminal.claude_renderer)}`);
+    }
+
+    // The tab's count (selectors.svelte.ts waitingCount): each grouped session whose hook
+    // waitsOnReader. It reads no terminal, so the terminal's state is the row's name alone.
+    for (const [name, hook] of [
+        ['permission prompt', { event: 'notification', kind: 'permission_prompt', at: 'now' }],
+        ['Stop', { event: 'stop', at: 'now' }]
+    ] as const) {
+        for (const when of ['its terminal open', 'its terminal closed', 'its Claude exited']) {
+            const sessions = [{ id: 's1', hook }];
+            const count = sessions.filter((session) => waitsOnReader(session.hook as never)).length;
+            console.log(`waiting count after a ${name}, ${when}: ${count}`);
+        }
+    }
+
+    const built = await buildGrid(undefined, {} as never, true);
+    console.log(`the grid buildGrid makes has an OSC 8 linkHandler: ${JSON.stringify(built.term.options.linkHandler ?? null)}`);
+    const opened: string[] = [];
+    const webLinks = linkHandler(true, (url) => opened.push(url));
+    for (const uri of ['file:///etc/hosts', 'https://example.com']) {
+        opened.length = 0;
+        webLinks({ metaKey: true, ctrlKey: false }, uri);
+        console.log(`the web links addon's handler, Cmd+click on ${uri}: opened ${JSON.stringify(opened)}`);
+    }
+
+    for (const [name, files] of [
+        ['Open File... (pane strip, openPalette(""))', false],
+        ['Cmd-K (openPalette(""))', false],
+        ['Go to File (menu, openPalette("", true))', true]
+    ] as const) console.log(`palette mode for ${name} with "grid keys" typed: ${modeOf('grid keys', files)}`);
+
+    const base = { name: 'oculus-x', command: 'zsh', pid: 0, foreign: false, resumes: null, title: '', icon: null, color: null, task: false, exit: null, job: null, app: '', agent: null, byHand: null, created: '' };
+    const terminals = [
+        { ...base, id: 'c1c1c1c1', kind: 'claude', cwd: '/w/cathedra', name: 'oculus-c1c1c1c1', agent: { tool: 'claude', pid: 201 } },
+        { ...base, id: 'c2c2c2c2', kind: 'claude', cwd: '/w/cathedra', title: 'build', agent: { tool: 'claude', pid: 202 } },
+        { ...base, id: 'c3c3c3c3', kind: 'shell', cwd: '/Users/x/workspace/oculus' },
+        { ...base, id: 'c5c5c5c5', kind: 'shell', cwd: '/w/hub', task: true, job: { name: 'build', hub: 'h' } },
+        { ...base, id: 'c6c6c6c6', kind: 'app', name: 'Notes console', cwd: '/w', app: 'notes', command: 'node' }
+    ];
+    const choices = terminalChoices(
+        terminals as never,
+        [{ id: 'sess-1', title: 'Cathedra', pid: 201, tool: 'claude', cwd: '/w/cathedra', live: true }] as never,
+        (app) => (app === 'notes' ? 'Notes' : '')
+    );
+    for (const row of choices) {
+        const held = terminals.find((one) => one.id === row.terminal);
+        console.log(`terminal row ${row.terminal}: label ${JSON.stringify(`${row.title} ${row.description}`)} title ${JSON.stringify(row.title)} description ${JSON.stringify(row.description)} tip ${JSON.stringify(terminalTip(held as never))}`);
+    }
+});
+```
+
+server.case.ts (in the base copy, run as `npx tsx .agents/scratch/server.case.ts <worktree>/.agents/scratch/b.sock`):
+
+```ts
+// Case-run program on the unchanged tree (32350e8c9), on a private tmux socket (argv[2]): what the
+// grid's Shift+Enter (CR, base.case.ts) does in bash through the server's typing path, a zsh
+// pane's width change and height-only change through resizeTerminal, and a resize of a by-hand
+// pane. Prints each result, asserts nothing.
+import { inputArgs, resizeTerminal } from '../../src/lib/server/machine/pty/sessions.ts';
+import { run } from '../../src/lib/server/machine/pty/tmux.ts';
+
+const socket = process.argv[2];
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+const tmux = (args: string[]) => run(args, { socket });
+
+await tmux(['new-session', '-d', '-s', 'oculus-0b0b0b-shell', '-x', '80', '-y', '24', 'bash --norc --noprofile']);
+await wait(500);
+const type = async (text: string) => {
+    for (const args of inputArgs('0b0b0b-shell', Buffer.from(text))) await tmux(args);
+};
+await type('echo one');
+await type('\r');
+await type('echo two');
+await type('\r');
+await wait(500);
+const bash = (await tmux(['capture-pane', '-p', '-t', 'oculus-0b0b0b-shell'])).split('\n').filter((line) => line.trim() !== '');
+console.log(`bash, "echo one", Shift+Enter (CR), "echo two", Enter: ${JSON.stringify(bash)}`);
+
+await tmux(['new-session', '-d', '-s', 'oculus-0e56d5-shell', '-x', '100', '-y', '24', 'zsh -f']);
+await wait(500);
+await tmux(['send-keys', '-t', 'oculus-0e56d5-shell', 'for i in $(seq 1 120); do echo line-$i; done', 'Enter']);
+await wait(800);
+const state = async (name: string) => {
+    const hist = (await tmux(['display-message', '-p', '-t', 'oculus-0e56d5-shell', '#{history_size} #{pane_width}x#{pane_height}'])).trim();
+    const all = await tmux(['capture-pane', '-p', '-J', '-S', '-', '-t', 'oculus-0e56d5-shell']);
+    const copies = all.split('\n').filter((line) => line.startsWith('line-1')).length;
+    const kept = all.split('\n').filter((line) => /^line-\d+$/.test(line)).length;
+    console.log(`zsh ${name}: hist,size=${hist} lines kept=${kept} copies_of_key=${copies}`);
+};
+await state('before');
+await resizeTerminal('0e56d5-shell', 70, 24, { socket });
+await wait(500);
+await state('width 70');
+await resizeTerminal('0e56d5-shell', 70, 30, { socket });
+await wait(500);
+await state('height alone 30');
+
+try {
+    await resizeTerminal('h4242p7-claude', 80, 24, { socket });
+    console.log('resize of the by-hand pane h4242p7-claude: ran');
+} catch (error) {
+    console.log(`resize of the by-hand pane h4242p7-claude: refused (${(error as Error).message})`);
+}
+await tmux(['kill-server']);
+```
+
+## Item 5's tests on the unchanged tree and after
+
+On the base copy (the two test files copied into it with `cp`), `npx vitest run tests/server/sessions/hooks.test.ts tests/state/sessions/terminal/heading.client.test.ts`: all 11 cases of hooks.test.ts red, heading.client.test.ts not loaded:
+
+- `is marked waiting by a permission prompt / a Stop` and `stays waiting after an idle_prompt that follows ...`: `TypeError: into.store.waiting is not a function` at `hooks.test.ts:119:27` and `:130:27`.
+- `is cleared by POST /api/hook/shown ...` and `is left waiting by a shown request with no token / a stale token`: `TypeError: handleShown is not a function` at `:138:32` and `:151:32`.
+- `is marked so when its hook comes while its terminal is listed`: `AssertionError: expected undefined to be true` at `:162:48`; `is not marked ...`: `expected undefined to be false` at `:168:48`.
+- `keeps the mark and waiting through a rescan after its terminal closed / its Claude exited`: `AssertionError: expected { id: 's1', ...(6) } to match object { waiting: true, ranInTerminal: true }` at `:182:37`.
+- heading.client.test.ts: `Error: Failed to resolve import "../../../../src/lib/state/sessions/terminal/session/heading.svelte.ts"`, the module the step adds; the base's count is `waitingCount` in selectors.svelte.ts, whose run is in "The cases' first run" (`1, 1, 1` after a permission prompt).
+
+The line numbers are of the files as first written; the two shared builders moved afterwards into tests/fixtures/sessions-fixture.ts (`linkedRecord`, `linkedTerminal`), since tests/checks/tree/duplication.test.ts found the 23 lines held twice. After: hooks.test.ts 11 passed, heading.client.test.ts 4 passed (the run of the fixture's users below).
+
+The rescan's dropped `waiting`: `Scanned.payload` set only `hook`, and its `carries` compared every key against the scanned record with the hook alone swapped, so a rescan published each record without `waiting`, and the heading lost a session waiting on its terminal at the next scan. The two rescan cases of hooks.test.ts read `waiting: true` through `Scanned.payload`; with the first round's `payload` they would read it absent, by reading the code (no run of that tree was made).
+
+## The checks, final tree
+
+Run once on the final tree after `npm run diagrams`; a red line in a file of the step (the duplication check over the two new test files) was fixed and the round run again over what it touched, as the table says.
+
+| Check | Command | Output | Result |
+| --- | --- | --- | --- |
+| Diagrams | `npm run diagrams` | exit 0; it wrote `docs/diagrams/layers.dot`, `layers.svg`, `layer-data.dot`, `layer-data.svg`, `layer-server.dot`, `layer-server.svg`, `layer-state.dot`, `layer-state.svg`, `layer-ui.dot`, `layer-ui.svg`, `layer-shell.dot`, `layer-shell.svg`, `layer-views.dot`, `layer-views.svg`, `channels.dot`, `channels.svg`, `writes.dot`, `writes.svg`; `git status --porcelain docs` shows changed `channels`, `layer-server`, `layer-shell`, `layer-state`, `layer-views`, `layers` (.dot and .svg) | DONE |
+| Prettier | `npx prettier --check --ignore-unknown <103 files>` | `All matched files use Prettier code style!` | DONE |
+| ESLint | `npx eslint <the .ts, .js, .svelte files of them>` | nothing, `eslint exit=0` | DONE |
+| ASCII gate | spec.md's perl command over the 103 files | nothing, `ascii exit=0` | DONE |
+| Check | `npm run check` | `COMPLETED 4710 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS`, exit 0 | DONE |
+| Tests of the changed modules | `npx vitest run <231 test files importing a changed module or changed themselves> --maxWorkers=4` | `Test Files 1 failed / 230 passed (231)`, `Tests 1 failed / 3513 passed (3514)`; the red one `tests/server/root/watch/settings-watch.test.ts > ... tells settingsWritten of a write in the root's settings file and of no other (G109)`, `expected +0 to be 1` at `:149:25`; neither it nor `server/root/watch` is changed by the step (`git diff --name-only 32350e8c9 \| grep -c "watch/"` prints `0`), it passed in the same set's run of this round before the last comment edits (`231 passed`, `3514 passed`), and run alone three times it printed `Tests 2 passed (2)` each time: a file-watch timing case under the load of the run | DONE, the one red is outside the step |
+| Tests after the fixture move | `npx vitest run <the 6 test files that import tests/fixtures/sessions-fixture.ts, the two new ones among them>` | `Test Files 6 passed (6)`, `Tests 76 passed (76)` | DONE |
+| Checks | `npx vitest run tests/checks/tree tests/checks/source tests/checks/diagrams tests/checks/imports --testTimeout 0 --hookTimeout 0` | first run `duplication.test.ts > a rule written twice > is not held anywhere under tests`: `tests/server/sessions/hooks.test.ts:36 and tests/state/sessions/terminal/heading.client.test.ts:22 hold the same 23 lines`; after the move into the fixture, and again after the `rowTip` fix: `Test Files 14 passed (14)`, `Tests 156 passed (156)`, exit 0 | DONE |
+| Unused exports | `sh utils/unused-exports.sh` against `../migration-O203-base/unused-exports.txt` | `diff` prints nothing, exit 0 (335 lines each, `Unused exports (225)`): the step adds no unused export (`keptFocus` and `FocusGrid` are gone; `hookFields`, `noLocalFile`, `LocalRefusal`, `FOCUS_FLAG`, `focusArgs`, `focusModeIn`, `BadgeColours`, `sessionTerminal`, `terminalSession` each have an importer) | DONE |
+| `rowTip` fix | prettier, eslint, the ASCII gate over terminal-list.ts; `npm run check`; the checks above; rows.case.ts | `All matched files use Prettier code style!`; `eslint exit=0`; `ascii exit=0`; `0 ERRORS 0 WARNINGS`; `14 passed`; the app row's tooltip above | DONE |
+
+The history-word grep over this round's added lines (`git diff -U0 32350e8c9 -- <the round's files> \| grep -E "^\+[^+]" \| grep -E "before\|used to\|no longer\|still\|always has been\|always had\|as before\|previously\|the step adds\|after this package lands\|has always"`) and the whole of each new file:
+
+- `server/sessions/stores/hooks.ts` "Called once per rescan, before group() sees the records": runtime order (text of the base, the line rewrapped).
+- `heading.svelte.ts` "A hook that came before its terminal's session was known": runtime order.
+- `panes/capture.ts` "a Claude that asked for it before tells it": runtime order (the ask comes ahead of the attach).
+- `pty/channel.ts` "a `resize` also just before it subscribes": runtime order (text of the base, the paragraph rewrapped).
+- `panes/focus-mode.ts:31` "while that may still become a sequence": runtime.
+- `tests/server/sessions/hooks.test.ts` "the token of the server before a restart" and the variable `before`: a fixture's value and a count taken ahead of the request.
+
+Head and doc comments of the files this round changed:
+
+| File | Comment | State |
+| --- | --- | --- |
+| state/sessions/terminal/session/heading.svelte.ts | head, `waitingSessions`, `shownSessions`, `Hold`, `createHeading` | rewritten |
+| state/sessions/source/locate.ts | head | rewritten |
+| state/sessions/folds.ts | `terminalChoices` | rewrapped, text unchanged |
+| shell/window/tab-icon.ts | head, `BadgeColours`, `tabIcon`, `safeColour` | rewritten |
+| shell/Workbench.svelte | the heading effect's comment | rewritten |
+| shell/keys/Palette.svelte | head, `choose` | the base's text, with the moved paths and a search-mode paragraph |
+| shell/keys/lists/files/file-list.svelte.ts, shell/keys/lists/mode-lists.svelte.ts | head | rewritten (a paragraph each) |
+| data/file-ops.ts | `OPS_REFUSALS` | rewritten |
+| state/shared/answers/answers.ts | `refusalSentence` | still true |
+| server/files/files.ts | `LocalRefusal`, `noLocalFile`, `nothingServed`, `serveFile` | rewritten |
+| server/files/source/source.ts | head | rewritten |
+| state/sessions/source/draft.ts | `loadSource` | still true (the new comment inside it says what the body is read for) |
+| state/sessions/source/source.svelte.ts | the save path's new comment | new |
+| server/machine/apps/tools/workspace/writes.ts | head, `WORDS` | still true |
+| data/model/machine/session-link.ts | head | rewritten (layer, the server's use) |
+| server/sessions/stores/hooks.ts | head, `markTerminals`, `ranInTerminal`, `mergeHooks`, `hookFields`, `patchPayload` | rewritten |
+| server/sessions/stores/changes.ts | head; `carries`, `Scanned.payload` | head still true; the two rewritten |
+| server/sessions/index.ts | `sessions` | still true |
+| server/root/hooks.ts | head | rewritten (a sentence) |
+| data/model/model-sessions.ts | `ranInTerminal` | new |
+| state/sessions/terminals.svelte.ts | `subscribePty` | rewritten |
+| views/sessions/terminal/grid/TerminalGrid.svelte | head | still true (it names no focus mode) |
+| views/sessions/terminal/grid/grid-repaint.ts | head | rewritten (the `keptFocus` paragraph removed) |
+| server/machine/pty/panes/focus-mode.ts | head and every doc | new |
+| server/machine/pty/panes/capture.ts | `PANE_MODES` | rewritten |
+| server/machine/pty/channel.ts | head (first paragraph), `#focus`, `#followFocus` | rewritten / new |
+| views/sessions/terminal/terminal-list.ts | `rowTip` | rewritten |
+| tests/fixtures/sessions-fixture.ts | `linkedRecord`, `linkedTerminal` | new |
+
+No document under `docs/` names `keptFocus`, the focus mode, `session-link.ts` or the heading's count (`grep -rn "1004\|focus report\|session-link\|sessionTerminal\|waitingCount\|waiting on the reader" docs README.md`, diagrams aside, prints nothing).
+
+## Files this round changed, with line counts
+
+`wc -l`: locate.ts 99; folds.ts 341; tab-icon.ts 51; Workbench.svelte 487; Palette.svelte 513; lists/files/file-list.svelte.ts 66; lists/mode-lists.svelte.ts 165; data/file-ops.ts 421; answers.ts 185; config/text/views/sources/files.yml 347; server/files/files.ts 225; source/source.ts 372; draft.ts 420; source.svelte.ts 873; apps/tools/workspace/writes.ts 222; data/model/machine/session-link.ts 68 (moved from state/sessions/terminal/session/); data/model/index.ts 875; open-session.ts 150; stores/hooks.ts 331; stores/changes.ts 189; server/sessions/index.ts 83; root/hooks.ts 203; model-sessions.ts 878; heading.svelte.ts 158; terminals.svelte.ts 875; TerminalGrid.svelte 519; grid-repaint.ts 100; panes/focus-mode.ts 49 (new); panes/capture.ts 321; pty/channel.ts 792; terminal-list.ts (views) 782; tests: routes/files/source.test.ts 542, routes/files/file.test.ts 151, server/machine/pty/channel.test.ts 620, server/sessions/hooks.test.ts 182 (new), state/sessions/terminal/heading.client.test.ts 64 (new), state/sessions/terminal/reading-tab.test.ts 322, fixtures/sessions-fixture.ts 182. Each within 880, the components within 520.
+
+Folders a file was added to or moved into (`ls | wc -l`): src/lib/data/model/machine 9; src/lib/server/machine/pty/panes 8; tests/server/sessions 6; tests/state/sessions/terminal 10; and state/sessions/terminal/session, which the move left with 3.
+
+## Edits made by a program
+
+None in the worktree's files this round: every change is an Edit or a Write. The base copy under `.agents/scratch/base` was made with `rsync`, `git show 32350e8c9:<path> > <copy>`, `rm` and `ln -s`, and the two new test files were copied into it with `cp`; it is deleted.
+
+## Judgment calls of this round
+
+- Item 1's record field is `ranInTerminal?: boolean`, set by the server while the session's event lasts (the 24-hour expiry), cleared with the event by `prune`.
+- Item 2's mode is kept on the tmux pane (`@oculus_focus`), so it outlives a reload, a second page and a restart of oculus's server; the output is read only while a page reads the terminal (tmux sends a pane's output only to an attached control client), so a program that sets the mode while no page reads its pane is not followed until it sets it again. A pane whose program exits without resetting the mode keeps `1` until the next program writes a set or reset; Claude's own exit was not run here.
+- Item 3's words are `is_folder`, `not_a_file`, `link_loop` and the existing `missing`; the app tool's map gives each `denied`.
+- Item 12's "on screen" reads the tab's `useShown()`, which is true for a grid outside any tab (a popped-out window).

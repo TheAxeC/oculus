@@ -200,3 +200,173 @@ Cases of the brief's "Cases":
 - The reviewer created a private tmux socket under `.agents/scratch/rv/` for the `send-keys -R` check and the extracted case files under `.agents/scratch/`; all were removed, and the empty `.agents/scratch` folder that was there before is there again.
 
 Reviewer usage: a06d1fd1fec2fa865, claude-opus-5-5, 334878 tokens, 76 tool uses, 15m 12s.
+
+## Repair round 1, refuted
+
+```
+Run from ~/workspace/oculus/.agents/worktrees/migration-O203 on the final tree. <files> = the 104 paths git status --short lists as present (the brief copy .scratch/migration/agents/briefs/O203-round-1.md left out); docs/diagrams and .scratch left out of prettier and eslint.
+
+$ nice -n 10 npx prettier --check <91 files>
+Checking formatting...
+All matched files use Prettier code style!
+
+$ nice -n 10 npx eslint <87 .ts/.js/.svelte files>
+eslint exit=0     (no output)
+
+$ LC_ALL=C perl -ne '...ASCII gate of spec.md...' <104 files>
+ascii exit=0      (no output)
+
+$ nice -n 10 npm run check
+1796496840987 COMPLETED 4710 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
+
+$ npm run diagrams
+not run: it rewrites files and the reviewer changes nothing (Declined to judge); tests/checks/diagrams below passes against the committed diagrams
+
+$ nice -n 10 npx vitest run --maxWorkers 4 --reporter dot --testTimeout 0 --hookTimeout 0 tests/checks/tree tests/checks/source tests/checks/diagrams tests/checks/imports
+ Test Files  14 passed (14)
+      Tests  156 passed (156)
+
+$ env -u TMPDIR nice -n 10 npx vitest run --maxWorkers 4 --reporter dot <241 test files: every changed test file and every test file that imports a changed module by name>
+ Test Files  1 failed | 240 passed (241)
+      Tests  2 failed | 3689 passed | 9 skipped (3700)
+ (the two: tests/checks/diagrams/diagrams.test.ts "Error: Test timed out in 5000ms.", the file the checks run above passes with the timeouts off; tests/server/machine/apps/tools/workspace.test.ts (G2, writes.ts), tests/server/machine/pty/channel.test.ts, tests/routes/files/file.test.ts and source.test.ts among the 240)
+
+$ env -u TMPDIR npx vitest run --reporter verbose tests/server/sessions/hooks.test.ts tests/state/sessions/terminal/heading.client.test.ts
+ Test Files  2 passed (2)
+      Tests  15 passed (15)
+
+$ sh utils/unused-exports.sh ; diff <(sort ../migration-O203-base/unused-exports.txt) <(sort now)
+exit=0 ; diff exit=0
+
+$ wc -l (changed files within 10 of the limit)
+ 880/880 server/root/context.ts | 878 model-sessions.ts | 875 data/model/index.ts | 875 terminals.svelte.ts | 873 source.svelte.ts | 519/520 TerminalGrid.svelte | 513/520 Palette.svelte
+$ ls <dir> | wc -l over every folder holding a changed file: none above 10 (data/model/machine 9, pty/panes 8)
+
+$ history-word grep over the added comment lines and test titles since the base and the four new files
+ 16 hits, each a runtime order ("just before it subscribes", "before group() sees the records", "a Claude that asked for it before tells it", "may still become a sequence", ...); none compares with an earlier state
+
+Commands the round's report quotes, rerun from its quoted sources (case.config.ts, closed.case.ts, onscreen.case.ts, heading-before.svelte.ts, focus.case.ts, extracted into .agents/scratch and removed after):
+ closed.case: in an oculus terminal, after a permission prompt: open 1, closed 0, Claude exited 0; never in one: 1; after a Stop: 1, 0, 0; never in one: 0
+ onscreen.case: before, background tab 0 told ["s1"] / front tab 0 told ["s1"] / front tab of a hidden document 0 told ["s1"]; after, background tab 1 told [] / front tab 0 told ["s1"] / hidden document 1 told []
+ focus.case (private socket .agents/scratch/f.sock): second page and page of a new server end "<ESC>[2;15H<ESC>[?1004h"; option after the set 1, after the reset 0; page after the reset carries no 1004h
+
+Reviewer's own runs (private sockets under the worktree's .agents/scratch/, killed and removed after):
+ tmux 3.7c, format "#{?@oculus_focus,1,0} [#{@oculus_focus}]": unset "0 []", pane 1 "1 [1]", pane 0 "0 [0]", unset again "0 []"
+ unattached.case.ts: the program prints ESC[?1004h with no page reading the pane, then a page attaches: option "[] 0", screen ends with 1004h: false
+ claude --bare (hooks skipped) in a private pane with focus-events on, output piped: ESC[?1004h once, at byte 50 of 2064, before the first frame; ESC[?1004l once on exit; three launches timed from send-keys: 1004h after 300 ms, 311 ms, 325 ms
+ git status --short in the worktree after the review: the same 114 lines as before it
+```
+
+### Verdicts
+
+Items of the brief's "What to build":
+
+- A: holds, as the first run found; no file of A changed in the round.
+- B: holds, as the first run found; item 14 of the round states that `TerminalOptions` gains `listed` for J and that B does not touch it (report row 14).
+- C: holds, as the first run found; `locate.ts:1-9` now names `shell/keys/lists/files/path-row.svelte.ts` and the terminals store's `locate`.
+- D: holds. A `:local` folder, socket, missing path or link loop is refused with a word (`files.ts` `noLocalFile`), worded by `files.refused_is_folder`, `files.refused_not_a_file`, `files.refused_link_loop` and the existing `files.refused_missing` through `source.cannot_open` on open (`draft.ts:341-345`) and on save (`source.svelte.ts:812-814`). Workspace roots keep their bodiless 404 and English literal. The file.test.ts and source.test.ts G2 rows are green in the 241-file run.
+- E: holds for a page that reads the pane when the program asks. `#followFocus` (`channel.ts:703-716`) keeps the mode on the pane as `@oculus_focus`. `PANE_MODES` (`capture.ts`) hands `ESC[?1004h` to a grid that attaches later; this is reproduced by the focus.case rerun and by the reviewer's tmux 3.7c check of the conditional. `keptFocus` and `FocusGrid` are gone (grep finds neither). See Spec 1 (by-hand panes) and Behaviour 1 (a set before any page reads).
+- F: holds, as the first run found.
+- G: holds.
+  - A session that ran in an oculus terminal counts only while it is `waiting`, `live`, its terminal is listed and it is not seen (`heading.svelte.ts:58-64`). The closed.case rerun gives 1, 0, 0 after a prompt and after a Stop.
+  - A session never in an oculus terminal counts by `waitsOnReader`: a prompt gives 1 and a Stop gives 0.
+  - On screen means a mounted grid whose TabView `shown` is true (`useShown`, `TerminalGrid.svelte:183`), with the document visible and the page focused. The onscreen.case rerun counts a background tab and a hidden document.
+  - The badge takes `--accent`, `--bg` and `--on-accent` (`Workbench.svelte:373-381`, `tab-icon.ts`). The badge drawing in `tab-icon.ts` holds no raw colour.
+- H: holds; Palette.svelte is 513 lines, and its head and `choose` doc carry the base's text again (`git diff 32350e8c9` shows only the moved paths and one new search-mode paragraph). See Spec 2 for `rowTip`.
+- I: holds; see Spec 2 (`rowTip`).
+- J: holds, as the first run found; no J file changed in the round except `channel.ts`, whose resize path is unchanged.
+
+Cases of the brief's "Cases" (unchanged from the first run unless named):
+
+- gridKeys Shift+Enter keydown, keyup/keypress, composing: met.
+- Shift+Enter in Claude, then Enter: not verifiable here, the look's.
+- Codex, zsh, bash, locked tab, Enter and Alt+Enter: met (builder's runs; bash and the locked tab now also given on the base, report "Run in repair round 1").
+- `claude_renderer` absent, `fullscreen`, `wide`: met.
+- The path cases (relative, absolute, outside `:local`, `~/`, missing, wrapped, three candidates, plain click, task error line, OSC 8 inside, OSC 8 `/etc/hosts` / https / javascript:): met as in the first run; the opens at a line are the look's.
+- `:local` other origin and no token, `~/.oculus` and `secrets`, machine-file save, refusal on other routes, same-origin read: met (rows green).
+- `:local` tab title, description, save, change on disk: met for save and change on disk; title and description the look's.
+- Folder, missing path, link loop: met, refused with the catalogue's sentence through the words above (file.test.ts and source.test.ts rows, green). The socket rows are green too.
+- Roots of search and the Files view: met.
+- Fresh `claude`, `focus-events on`: met.
+- Tab switch with mode 1004: met for a grid attached when the program asks and for one attached after it (second page, new server: focus.case rerun). The tab switch itself is the look's. Not verifiable here for an agent terminal oculus starts, whose first attach races Claude's set at about 300 ms (Behaviour 1).
+- The count, unit and at the look: met at unit level (closed.case, onscreen.case, heading.client.test.ts). The front-tab rule is the look's.
+- A Stop of a second session: met.
+- A Stop of a session on screen with the page focused: met (onscreen.case "after, front tab: count 0").
+- A prompt and a Stop of a session in no oculus terminal: met (closed.case "never": 1, 0).
+- A reload while counted, and after shown: met by reading (`HookStore.#waiting`, `hookFields`) and by hooks.test.ts 'is cleared by POST /api/hook/shown with the write token, in the store and the payload'.
+- Counted after its Stop, then `idle_prompt`: met, hooks.test.ts 'stays waiting after an idle_prompt that follows a Stop'.
+- A permission prompt then a Stop counted once: met by reading.
+- On screen while the page is not focused: met by reading (`seen` needs `focused`).
+- Terminal closed or Claude exits: met, the closed.case rerun gives 0 and 0, and heading.client.test.ts passes.
+- Hook before the session is known: met by reading (`markTerminals` at each rescan in `Scanned.payload`).
+- Popped-out window: met by reading; the look's.
+- Ten sessions, `windowTitle(0|2)`: met.
+- Open File... pasted path, `/no/such/file`, folder, in-workspace path, `grid keys`: met.
+- Cathedra row and tooltip, renamed "build", tab heading, zsh row, task and app rows, no session found: met. The app row's tooltip no longer repeats its name (Spec 2).
+- Narrow form: as in the first run, Declined to judge.
+- J cases (narrow and widen, 50 widths, zsh, height alone, two grids, fullscreen, running before the server, repaint time, by-hand pane not cleared): met as in the first run.
+
+### Findings
+
+- Spec 1, `src/lib/server/machine/pty/channel.ts:692-716`.
+  - Quoted: "this.#followFocus(id, bytes); ... await this.#driver.run(focusArgs(id, on));".
+  - What is wrong:
+    - `#output` and `#followFocus` have no `isOwnTerminal` guard. `#attach` (`channel.ts:602-605`) admits a by-hand id, and the driver opens a control client for it (`driver.ts:210-216`). `focusArgs` targets `targetOf(id)`, which for a by-hand id is the pane `%N` (`target.ts`).
+    - So a by-hand pane that a grid reads gets `set-option -p -t %N @oculus_focus 1` when its Claude sets the mode.
+    - Item 2 of the round asks for "each oculus terminal's pane". The rule at `model-machine.ts:484-486` says "oculus writes nothing to it beyond the keys of the box and grid", and ruling 810 keeps that rule. J's resize guards by-hand ids (`channel.ts:766`); the focus path does not.
+    - Found by reading; no by-hand pane was listed in a run.
+  - Failure scenario: Axel opens his own tmux pane running Claude (not started by oculus) in a grid. oculus writes the user option `@oculus_focus` onto that pane of his tmux server, which the rule forbids.
+  - Verdict: none. E holds otherwise, and the case "a by-hand pane: not cleared" stays met.
+  - Fix size: one guard, inside the brief.
+- Spec 2, `src/lib/views/sessions/terminal/terminal-list.ts:304-316` (`rowTip`).
+  - Quoted: "held === null ? '' : terminalTip(held.name === row.title ? { ...held, name: '' } : held)".
+  - What is wrong: no item of the round brief asks for this ("change what it says and nothing else"). The reviewer judges it inside part I of the step brief: it fixes a defect of the delivered tooltip, where an app row read "Notes console" twice. The report states it with before and after (rows.case).
+  - Failure scenario: none found by reading. The name line is dropped only when it equals the row's title.
+  - Verdict: none. The disposition (accept at landing) is the orchestrator's.
+- Spec 3, the round's other widened paths, judged one by one.
+  - `writes.ts` `WORDS` gains the three words, each `denied`. `Record<OpsRefusal, string>` forces this, and `OpsRefusal` is already the shared refusal vocabulary: the LaTeX endpoint uses it too (`latex/endpoint.ts:197`). G2's `workspace.test.ts` is green.
+  - `session-link.ts` moved to `data/model/machine/`. The text diff against the base is the layer line and two imports, needed so that `server/sessions/stores/hooks.ts` can mark by the page's rules. Every importer follows (grep `session-link` names only the new path).
+  - The Palette effects moved into `lists/files/file-list.svelte.ts` and `lists/mode-lists.svelte.ts`. The code is equivalent to the base's two effects, and the 520-line limit asks for this split.
+  - `carries` and `Scanned.payload` in `changes.ts` now compare against `hookFields(...)`, which item 1 needs so that a rescan carries `waiting` and `ranInTerminal` (hooks.test.ts rescan rows).
+  - None reaches beyond its item. Verdict: none.
+- Standards 1, `tests/server/sessions/hooks.test.ts` (11 cases) and `tests/state/sessions/terminal/heading.client.test.ts` (4 cases).
+  - What is wrong:
+    - spec.md "What every package obeys": "A test exists only as the test of one entry of `agents/guarded.md` ... A step that needs a new entry stops and asks Axel for it." `grep -n "sessions/hooks.test\|heading.client\|hook/shown" .scratch/migration/agents/guarded.md` (main checkout) prints nothing.
+    - Only the two G1 rows ('is left waiting by a shown request with no token / a stale token, which is refused (G1)') belong under an existing entry, and G1's Test line does not name them yet.
+    - The waiting, `ranInTerminal` and count rows have no entry. Under the rule that a test exists only for behaviour whose failure costs something, a wrong count costs no lost work, no broken installation and no wrong configuration accepted.
+    - Round brief item 5 ordered these tests, so this is a clash between the round brief and spec.md's test rule.
+  - Failure scenario: the step lands tests that no guarded entry names, and the next step that deletes or rewrites tests by guarded.md has no entry to read them from.
+  - Verdict: none. The disposition (book the G1 rows in G1's Test line; a new entry, or removal, for the rest) is the orchestrator's, and a new entry is Axel's.
+- Behaviour 1, `src/lib/server/machine/pty/channel.ts:692-694` and the report's "Judgment calls of this round", item 2.
+  - Quoted: "a program that sets the mode while no page reads its pane is not followed until it sets it again".
+  - What is wrong:
+    - The reviewer's run shows Claude 2.1.337 sets `ESC[?1004h` once, before its first frame, 300 to 325 ms after launch, and never again until it exits.
+    - The unattached case shows a set made while no page reads the pane leaves the option unset and the attach without 1004h.
+    - So a Claude that set the mode before any page read its pane gets no focus reports in any grid for its whole run. The report states the limitation without that consequence.
+    - Round item 2 asks for "the output of each oculus terminal's pane". The output is followed only while a page reads the pane.
+    - Whether a page's first attach to an agent terminal that oculus starts comes later than 300 ms is not verified (no server or page was run).
+  - Failure scenario: oculus starts a Claude terminal and the grid's subscription reaches tmux after Claude's start bytes. Claude never hears focus changes, and every later reload, second page or popped-out window attaches without 1004h too.
+  - Verdict: none. Case "tab switch with mode 1004" is not verifiable for that start.
+- Behaviour 2, `.scratch/migration/agents/reviews/O203-report.md`, "# Repair round 1", rows 3 and 10.
+  - What is wrong:
+    - Row 3: the refusal words change what a reader sees, from "Cannot open: the file is not there" for a `:local` folder, socket or link loop to "Cannot open: That is a folder, not a file." and the two other new sentences. A missing `:local` path now gets "Cannot open: It is not there any more."
+    - Row 10: the badge's ring changes from a fixed near-black to the theme's `--bg`, and its count from fixed white to `--on-accent`. A token that holds no hex, rgb() or hsl() value now shows the plain icon, where the badge before fell back to a default blue.
+    - Each row states the after only, without the before. spec.md counts "the words of a refusal" and "colour and fill" as visible.
+  - Failure scenario: at the look the orchestrator has no before to compare the refusal words or the badge's ring and text against, in a light theme and a dark one.
+  - Verdict: none.
+
+### Declined to judge
+
+- `npm run diagrams` was not run, since it rewrites files; `tests/checks/diagrams` passed.
+- These case programs were not rerun because they need live Claude or Codex sessions, a base copy or a long fixture: this round's base.case.ts, server.case.ts and rows.case.ts, and the first round's shiftenter.ts, envcase.ts, altcase.ts, jcase.sh, jserver.ts, locatecase.ts and links.case.ts. Their outputs are taken as quoted, and the verdicts resting on them say so.
+- Item 5's failing runs on the unchanged tree were not reproduced, since that needs a base copy with the two new test files copied in. The quoted failures (`into.store.waiting is not a function`, `handleShown is not a function`, the unresolved heading module) are consistent with the base's code by reading (`git show 32350e8c9:src/lib/server/root/hooks.ts` has no `handleShown`).
+- Whether an oculus-started agent terminal's first attach beats Claude's 1004h at about 300 ms (Behaviour 1) is settled by a run of the server with a page, or at the look: start a Claude terminal, switch tabs, and watch the pane for `ESC[O` / `ESC[I`.
+- Whether the tmux user option `@oculus_focus`, which oculus now writes onto every oculus pane a page reads on Axel's tmux server, is a shape for Axel to rule on: the round brief chose option (b) and the report names the option. This is the orchestrator's call.
+- The report's claim that no file was changed by a program this round: a read and a rerun cannot settle how text was typed.
+- The jserver output time and file times in row 14 (`ls -l -D`) were not rerun: row 14 is report-only, and no decision rests on the times.
+- The report says the other changed test files "add lines only", but `open.test.ts`, `source.test.ts`, `open-files.test.ts` and `hooks-server.test.ts` each change one import or head-comment line. None of these lines is an assertion, and no decision rests on it.
+- The builder's quoted git commands other than `git status`, `git diff` and `git show` were not run: the reviewer runs only `git diff <base>`, `git status --short` and `git show <base>:<path>`.
+- Case "narrow form": as in the first run, the brief's part I and the case line disagree.
+- The reviewer's scratch files and private sockets under the worktree's `.agents/scratch/` were all removed; `.agents/` holds only `plan.yaml` again, as before the review.
+
+Reviewer usage: a9716c6ebd40620fe, claude-opus-5-5, 276676 tokens, 85 tool uses, 16m 11s.
