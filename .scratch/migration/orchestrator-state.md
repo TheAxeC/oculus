@@ -23,7 +23,10 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 ```
 
 ```yaml
-dispatch: []        # steps in flight, up to six (Z632)
+dispatch:           # steps in flight, up to six (Z632)
+- step: O203
+  brief_check: "running: a6b96275fa2a9ba85"
+  landing: preparing
 ```
 
 ## The standing demands (from Axel, in force)
@@ -910,6 +913,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-05 (O203 booked). Axel ruled open item 808 item by item and gave his go ("Approved and go"): written as O203, the terminal grid working as a Claude session in VS Code's terminal (Shift+Enter, the renderer option, file and OSC 8 links, files outside the workspace, focus events, Claude's hooks and notifications, a pasted path in Open File..., one name per terminal row, a clean repaint on a width change). Next: /spec O203, its builder, /refute, /land; then the app rebuilt and installed, with `tmux list-sessions` before and after. In flight (0 of 6): none. Open items: none.
 - 2026-11-30 (app replaced after O202). `~/Applications/oculus.app` is the build of a8d23074a (`npm run app:release -- --platform darwin --arch arm64` in the gate, `oculus-1.1.0-darwin-arm64.zip`, 307844862 bytes), installed on Axel's word ("go"): the running app (pid 90156) quit with `kill -TERM`, 8790 free, the old app in the Trash as `oculus-1.1.0-before-O202.app`, `codesign --verify --deep --strict` ok, `diff -rq` against the extracted build empty, its client bundle holds O202's read-memo keys (`options catalog`, `paint limit`), which the old app's does not, started again and listening on 8790 (pid 18675). No release, tag or push. In flight (0 of 6): none. Open items: none.
 - 2026-11-30 (O202 landed; no step in flight). O202 landed on main from base b57c7856a (wip commit f81ab4af0) with the fix at landing (the doc comment of `FileSettings` and the selectors head comment, review Standards 1), 20 paths, booked and ticked in `plan.md` (504 of 548 step lines) with its landing report `agents/reviews/O202-landing.md`. The gate's test:quick failed only on timeouts under load, twice, every failed file green alone; main's staged diff equals the gate's. The look on a scratch server on 8797 found 30 s idle with a diff pane at 0 writes and 0 long frames (before 56 and 52), and 0 calls of `boardItems`, `presetFor` and `readCatalog` per open. In flight (0 of 6): none. Open items: none; 806 and 807 ruled by Axel the same day, both (a): O202 stands as landed, and the ten files that timed out at its gate are tagged slow, each tag naming its slowest case run alone, the quick tier in the gate green over them (`test:quick: 71.1 s; every command passed`). Next: the app rebuilt from main and installed on Axel's word.
 - 2026-11-30 (O202 building). Builder a646be8dd3928eda6 (ordo-high, claude-opus-5-5) launched in `.agents/worktrees/migration-O202` from base b57c7856a; the brief check's findings are closed in the brief (`agents/reviews/O202-brief-check.md`, Closed). Next: its report, the whole diff read, `/refute`, `/land` with the look and its bounds (brief decision 5). In flight (1 of 6): O202. Open items: none.
