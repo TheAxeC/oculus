@@ -8,6 +8,8 @@ Found with `grep -n -i "not seen in the look\|not seen at the look\|not looked a
 
 Every look below is owed from a landed step and taken while O37 builds, on TEST or on a scratch oculus with a scratch hub, and recorded under "Taken" with what was seen (plan.md, O37, Step 0, the looks). Found by the triage of 2026-10-16 over every landing report, plan.md, the state file and the history, each checked against "Taken".
 
+- O203, the popped-out window: a Claude waiting in a terminal of a popped-out window counts in the main window's tab title and icon, and clears when that terminal is shown; a browser makes no such window, so it is looked at in the installed app.
+
 ## Cannot be taken on this hub (each held by its test, named in its landing report)
 
 - O64, the Calendar Refresh turning: a press makes the server fetch the ICS calendar address, which the session never fetches; `Calendar.svelte:199` hands its head `refreshing={refreshing()}` as `Inbox.svelte:125` does, and the Inbox's turning was seen.
