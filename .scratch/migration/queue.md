@@ -1,4 +1,4 @@
-In flight (0 of 6 slots in use): none.
+In flight (1 of 6 slots in use): O204 (the Explorer and workbench layout, the Repositories and Files views, narrow rows, commit and Suggest with nothing staged, opening a file by its kind), building in `.agents/worktrees/migration-O204`.
 
 Queued, in order (0 steps): none.
 

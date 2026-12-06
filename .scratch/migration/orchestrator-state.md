@@ -25,8 +25,16 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
 - step: O204
-  brief_check: "running: a58a1a061e74a36ce"
-  landing: preparing
+  executor: agent
+  worker: claude:opus
+  session_id: ae317f4dc4f63df66 (claude-opus-5-5)
+  worktree: .agents/worktrees/migration-O204
+  base: 38f8fe8bb
+  launched: 2026-12-06
+  report: .scratch/migration/agents/reviews/O204-report.md
+  brief_check: ".scratch/migration/agents/reviews/O204-brief-check.md (a58a1a061e74a36ce, claude-opus-5-5, 233671 tokens, 78 tool uses, 9m 7s)"
+  landing: not-started
+  round: 0
 ```
 
 ## The standing demands (from Axel, in force)
@@ -926,6 +934,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-06 (O204 building). Axel ruled O204 (the Explorer and workbench layout with `row_hidden`, the Repositories and Files view fixes, the narrow rows, commit and Suggest with nothing staged, every opener through one kind check) as one step. /spec O204 wrote the brief; its brief check (a58a1a061e74a36ce, claude-opus-5-5) is saved with every finding closed in the brief (`agents/reviews/O204-brief-check.md`, Closed); open items 815 to 817 closed in automode; preparation commit 38f8fe8bb is the base; worktree `.agents/worktrees/migration-O204` with `npm ci`, `svelte-kit sync` and the base copy with its unused-exports list. Builder ae317f4dc4f63df66 (ordo-high, claude-opus-5-5) launched. Next: its report, the whole diff read, /refute, one repair round at most, /land with the look on a scratch server; then the app rebuilt and installed with `tmux list-sessions` before and after. In flight (1 of 6): O204. Open items: none.
 - 2026-12-05 (app replaced after O203). `~/Applications/oculus.app` is the build of d26c6fd23 (`npm run app:release -- --platform darwin --arch arm64` in the gate, `oculus-1.1.0-darwin-arm64.zip`, 307912293 bytes), installed on Axel's word: `tmux list-sessions` before listed oculus-0e56d5-shell, oculus-6163bc-shell and oculus-7fe762-shell; the running app (pid 2441) quit with `kill -TERM`, 8790 free, the same three sessions listed; the old app in the Trash as `oculus-1.1.0-before-O203.app`, `codesign --verify --deep --strict` ok, `diff -rq` against the extracted build empty, its `config/defaults/appearance.yml` holding `claude_renderer: fullscreen`; started again and listening on 8790 (pid 16975), the three sessions listed with the app's usage sessions. No release, tag or push.
 - 2026-12-05 (O203 landed). O203, parts A to I, landed on main without part J and with `fullscreen` as the renderer's default (booking in `plan.md`, `agents/reviews/O203-landing.md`); the verify list passed on main; worktrees `migration-O203`, `migration-O203-base`, `migration-O203-round-1` and `gate` removed with the branch.
 - 2026-12-05 (O203 at landing, without J). Axel ruled part J out of O203 and `fullscreen` the renderer's default; part J's files and lines taken out of the gate's staged landing (`panes/resize.ts` and `grid/grid-repaint.ts` deleted, the resize paths of `channel.ts`, `sessions.ts`, `routes.ts`, the terminal endpoint and `TerminalGrid.svelte` as at the base, J's sentence of the option's help dropped), the gate run again.
