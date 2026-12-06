@@ -32,9 +32,11 @@ dispatch:           # steps in flight, up to six (Z632)
   base: 38f8fe8bb
   launched: 2026-12-06
   report: .scratch/migration/agents/reviews/O204-report.md
+  builder_usage: 253835 tokens, 698 tool uses, 88m 42s
+  reviewer_report: .scratch/migration/agents/reviews/O204-refuter.md (a24fe77373f5fb99a, claude-opus-5-5, 348622 tokens, 144 tool uses, 18m 39s)
   brief_check: ".scratch/migration/agents/reviews/O204-brief-check.md (a58a1a061e74a36ce, claude-opus-5-5, 233671 tokens, 78 tool uses, 9m 7s)"
   landing: not-started
-  round: 0
+  round: 1
 ```
 
 ## The standing demands (from Axel, in force)
