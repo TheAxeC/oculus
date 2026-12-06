@@ -1,6 +1,6 @@
 In flight (0 of 6 slots in use): none.
 
-Queued, in order (0 steps): none; the app to be rebuilt and installed.
+Queued, in order (0 steps): none; the app rebuilt and installed.
 
 Owed looks: O203's popped-out window, in the installed app.
 
