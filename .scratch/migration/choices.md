@@ -6079,3 +6079,9 @@ Builds on it: O193
 Builds on it: O193
 - 2026-11-25, O193's brief check (open item 787): the Explorer screenshot shows a short made-up manuscript the capture command writes into its scratch copy, with one uncommitted sentence for Source Control to list; the demo fixture's five-line `main.tex` is unchanged. Named in the next report.
 Builds on it: O193
+- 2026-12-06, O204's /spec (open item 815): O204 adds no guarded entry; G54's test gains the rows of the `row_hidden` key, and the rest of the step (the repository rows, the title row, the narrow rows, a commit and a suggestion with nothing staged, the openers) is checked by the runs the builder's report quotes and by the look on landing, `suggest` being no unit of G33. Not chosen: a new entry for the openers' kind check, whose test could not catch a future opener that skips the check, which is what the step's part M guards by the `source` tab's own hand-over. Named in the next report.
+Builds on it: O204
+- 2026-12-06, O204's /spec (open item 816): a view whose title says more than its tab (the editor, the merge editor, Recover, Output) keeps its title row while its tab row shows, so no words of its title are lost. Not chosen: moving those words onto the tab label. Named in the next report.
+Builds on it: O204
+- 2026-12-06, O204's /spec (open item 817): a `source` tab over a non-text file that no other view can show (a binary in an apps folder, a binary at HEAD or in the index) draws its existing cannot-open line in place of the bytes. Not chosen: handing it to the file view's binary answer. Named in the next report.
+Builds on it: O204
