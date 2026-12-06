@@ -11,6 +11,12 @@
     // page in a browser has no window strip, so there every pane draws them in a title row. With
     // `wrap_tabs` and `show_tabs: multiple` the tabs wrap onto rows.
     //
+    // Before those actions the row draws the icon actions the active tab's view hands up while the
+    // tab strip shows and names it (`viewActions`, ui/frame/toolbar/pane-head.svelte.ts), the view
+    // then drawing no title row. They act as in the view's header, in the strip's boxes, reading
+    // the context the view's box is in (ui/frame/toolbar/HandedActions.svelte) except the menu
+    // watch, which is the strip's, and their Toolbar puts the ones with no room in its `more` list.
+    //
     // The path of the active file tab is a breadcrumb: under the strip, or, when the strip shows
     // the active tab alone, in the strip's own row beside the tab. After the file it goes on with
     // the symbols that hold the caret, when a language server has answered the file's symbols, each
@@ -46,7 +52,9 @@
     import type { Snippet } from 'svelte';
     import ContextMenu from '$lib/ui/menu/ContextMenu.svelte';
     import Menu from '$lib/ui/menu/Menu.svelte';
-    import { provideMenuWatch } from '$lib/ui/menu/menu-watch';
+    import { MENU_WATCH, provideMenuWatch } from '$lib/ui/menu/menu-watch';
+    import HandedActions from '$lib/ui/frame/toolbar/HandedActions.svelte';
+    import type { Handed } from '$lib/ui/frame/toolbar/pane-head.svelte';
     import Breadcrumb from '$lib/ui/tabs/Breadcrumb.svelte';
     import type { Crumb } from './tab-crumbs';
     import { colourOf } from '$lib/ui/controls/editor/kit/theme/colours';
@@ -83,6 +91,11 @@
         items: MenuItem[];
         /** The active file tab's own actions, drawn at the right end of the breadcrumb bar. */
         barActions?: Snippet;
+        /**
+         * The icon actions the active tab's view handed up in place of its title row
+         * (ui/frame/toolbar/pane-head.svelte.ts), drawn before the pane's own actions.
+         */
+        viewActions?: Handed;
         /** The segments of the active tab's path, or none. */
         crumbs?: Crumb[];
         oncrumb?: (crumb: Crumb) => void;
@@ -118,6 +131,7 @@
         canSplit,
         items,
         barActions,
+        viewActions,
         crumbs = [],
         oncrumb,
         onunpin,
@@ -190,6 +204,15 @@
     const beside = $derived(showTabs() === 'single' && barred);
     const place = $derived(tabs.findIndex((tab) => tab.id === active));
     const title = $derived(tabs.find((tab) => tab.id === active)?.label ?? '');
+    /** How many of the pane's own actions the row draws after the view's: lock, split, menu. */
+    const owned = $derived(Number(shape.lock) + (shape.actions ? Number(canSplit) + 1 : 0));
+    /** The width the path takes uncut, and the width of the file tab's actions after it. */
+    let crumbNeed = $state(0);
+    let barWidth = $state(0);
+    /** The room the view's actions leave the path drawn beside the tab: its whole width. */
+    const pathNeed = $derived(
+        beside ? (crumbs.length > 0 ? crumbNeed : 0) + (barActions !== undefined ? barWidth : 0) : 0
+    );
 
     /**
      * An index of the tabs drawn, in the index of all the tabs. Under `single` the strip draws the
@@ -277,16 +300,30 @@
                         : `color: ${colourOf(crumb.symbol.colour)}`
             }))}
             onselect={(id: string) => oncrumb?.(crumbs[Number(id)])}
+            onneed={(width: number) => (crumbNeed = width)}
         />
     {/if}
     {#if barActions !== undefined}
-        <div class="bar-actions">
+        <div class="bar-actions" bind:clientWidth={barWidth}>
             {@render barActions()}
         </div>
     {/if}
 {/snippet}
 
 {#snippet actions()}
+    {#if viewActions !== undefined}
+        <div
+            class="view-actions"
+            style:--owned={owned}
+            style:--path-need="{pathNeed}px"
+            style:--scrolls={beside ? 0 : 1}
+        >
+            <span class="room" data-toolbar-room aria-hidden="true"></span>
+            {#key viewActions}
+                <HandedActions handed={viewActions} own={[MENU_WATCH]} />
+            {/key}
+        </div>
+    {/if}
     {#if shape.lock}
         <ToolButton
             label={t('ui.strip_unlock')}
@@ -441,6 +478,39 @@
         gap: var(--tab-action-gap);
         flex: 0 0 auto;
         padding: 0 var(--tab-action-gap);
+    }
+
+    /* The view's icon actions, in the strip's boxes of `--tab-action`, measured by their Toolbar
+       against the room span beside them as a pane header's are: the pane's width (the size
+       container of PaneView.svelte) less the least the tabs keep (ui/tabs/Tabs.svelte), the path
+       and the file tab's actions beside the tab (`--path-need`), the tabs' two scroll controls
+       (`--scrolls`, kept whether they show or not, since the actions' width decides whether the
+       tabs overflow), the pane's own actions (`--owned`) and the row's two ends; so the actions
+       with no room go to the `more` list rather than cut the path or wrap to a line of their
+       own. The span is the pane's and the path's width alone, so the toolbar cannot change it. */
+    .view-actions {
+        --bare-box: var(--tab-action);
+        position: relative;
+        display: flex;
+        align-items: center;
+        min-width: 0;
+    }
+
+    .room {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: max(
+            0px,
+            calc(
+                100cqw - var(--tabs-least) - var(--path-need) - var(--scrolls) * 2 *
+                    (var(--tab-action) + 2 * var(--tab-action-gap)) - var(--owned) *
+                    (var(--tab-action) + var(--tab-action-gap)) - 2 * var(--tab-action-gap)
+            )
+        );
+        height: 0;
+        visibility: hidden;
+        pointer-events: none;
     }
 
     :global(body.wall) .title {

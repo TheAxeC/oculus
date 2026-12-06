@@ -129,7 +129,7 @@
         layout: { activeInstance, closedCount, currentPage, floats, hosts },
         lint,
         lsp,
-        paletteSource: { paletteSource, offered },
+        paletteSource: { paletteSource, offered, fileTab },
         registry: { views },
         search,
         selectors
@@ -253,6 +253,7 @@
         query: () => query,
         active: () => open && parsed === null && mode === 'search',
         locate: client.terminals.locate,
+        tabFor: (file) => fileTab(file.root, file.path),
         select: (value) => (chosen = value),
         ranked: () => ranked(index, query).slice(0, 30)
     });

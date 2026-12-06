@@ -1,7 +1,9 @@
 <script lang="ts">
     // Layer 3, partial of views/sources/repositories/Repositories.svelte. The one repository the
-    // view shows, under a header row in the explorer's section-head style: the repositories glyph,
-    // the name the list's row draws for it and, whenever a branch is known, the branch as the row's
+    // view shows, under a header row with a 1 px line in the theme's line colour above it and a
+    // style of its own, its name in its own case at the large text size, so the list above reads as
+    // the picker and everything under the line as this one repository: the repositories glyph, the
+    // name the list's row draws for it and, whenever a branch is known, the branch as the row's
     // Branch control draws it (repo/branch-words.ts), with the path as the header's hover words.
     // Under the header: its commit box, a line saying the last fetch failed while it has (the kind
     // and the fix the hub's `connections.failures` tell it apart by, else the line ssh or git
@@ -31,9 +33,11 @@
     // view's switch and delete a tag through the Tags section's question. Which sections and
     // folders are closed and which commit of the graph is open are the view's instance state,
     // handed in, so both survive a tab switch. The repository's project commands are a row of
-    // buttons above the commit box (views/shared/sessions/CommandBar.svelte). The Branch control
-    // of a repository's row asks for the Branches section to open with the focus on its head,
-    // through `reveal`.
+    // buttons above the commit box (views/shared/sessions/CommandBar.svelte), drawn only for a
+    // repository with a command or a commands file that could not be read; a command is added
+    // through Add Command... of the repository row's menu (../menus/repo-menu.ts). The Branch
+    // control of a repository's row asks for the Branches section to open with the focus on its
+    // head, through `reveal`.
 
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import TreeView from '$lib/ui/tree/TreeView.svelte';
@@ -114,7 +118,14 @@
         onpicked
     }: Props = $props();
 
-    const { repositories } = useState();
+    const { commands, repositories } = useState();
+
+    // The repository's commands are held while it is drawn, so the bar is drawn only for a
+    // repository that has some.
+    $effect(() => commands.watch(root));
+
+    /** The repository's commands, null before the first answer. */
+    const listed = $derived(commands.commands(root));
 
     let graphRows: KeyRow[] = $state([]);
 
@@ -197,7 +208,7 @@
 {/snippet}
 
 <section class="repo" data-root={root}>
-    <div title={root}>
+    <div class="head" title={root}>
         <TreeItem
             label={name}
             glyph="repositories"
@@ -213,9 +224,11 @@
             <TreeItem label={rowLabel(shape, git)} tone={shape === 'failed' ? 'error' : 'muted'} />
         </div>
     {:else}
-        <div class="commands">
-            <CommandBar repo={root} />
-        </div>
+        {#if listed !== null && (listed.commands.length > 0 || listed.findings.length > 0)}
+            <div class="commands">
+                <CommandBar repo={root} />
+            </div>
+        {/if}
         <div class="commit">
             <CommitBox {root} {git} />
         </div>
@@ -347,11 +360,17 @@
         min-width: 0;
     }
 
-    /* The header's name is drawn in capitals (ui/tree/TreeItem.svelte's heading row); the branch
-       words after it keep their own case, since a branch name, the short hash of a detached HEAD
-       and the detached sentence read as git and the catalog write them. */
-    .branch {
-        text-transform: none;
+    /* The header of the one repository: a 1 px line in the theme's line colour above it, which
+       parts it from the list of repositories, and its name at the large text size in its own case
+       at weight 600, where a section head of the list (ui/tree/TreeItem.svelte's heading row) is
+       drawn smaller in capitals. The branch words after it keep the case git and the catalog
+       write them in. */
+    .head {
+        padding-top: 6px;
+        border-top: 1px solid var(--line);
+        --tree-heading-size: var(--fs-lg);
+        --tree-heading-weight: 600;
+        --tree-heading-case: none;
     }
 
     /* The message box and its button, 11px in from the left of the row and 12px from its right. */

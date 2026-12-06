@@ -247,7 +247,7 @@ Set your own keys with `executeCommand('setContext', key, value)`; the key start
 | `editor/title` | a source tab's or custom editor's action strip (`navigation` as buttons) |
 | `editor/title/context` | a tab's right-click menu |
 | `explorer/context` | a Files row's right-click menu |
-| `view/title` | an app view's title actions (`navigation` as header icons; one with no icon as a button of its words in the bar under the header) |
+| `view/title` | an app view's title actions (`navigation` as header icons, drawn in the pane's tab row instead while that row shows a tab whose label is the view's title; one with no icon as a button of its words in the bar under the header) |
 | `view/item/context` | an app tree row's menu (`inline` as buttons) |
 | `scm/title`, `scm/repository`, `scm/sourceControl`, `scm/resourceGroup/context`, `scm/resourceFolder/context`, `scm/resourceState/context`, `scm/change/title` | an app source control |
 | `debug/callstack/context`, `debug/variables/context`, `debug/toolBar` | the Debug view |

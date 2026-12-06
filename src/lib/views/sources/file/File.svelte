@@ -178,8 +178,8 @@
      * picture or a PDF, which the name says at once, or a file whose first bytes say it is no text.
      */
     const holds = $derived(src !== '' && known !== null && known.kind !== 'text');
-    /** What the tree knew the file's size to be, which is what an undrawn type reports. */
-    const size = $derived(humanSize(instanceNumber(instance.state, 'size')));
+    /** The size an undrawn type reports: what its opener knew, or what the head's read found. */
+    const size = $derived(humanSize(instanceNumber(instance.state, 'size') || (known?.size ?? 0)));
 
     /**
      * Hand a text file on to the source tab, which is where every text file is read and written.

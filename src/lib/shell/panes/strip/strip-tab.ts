@@ -39,6 +39,29 @@ export type StripTabFacts = {
     problemsOf: FileProblems;
 };
 
+/**
+ * The facts a pane's tabs read: the registry, the terminals' marks, where a document tab's file
+ * is, the unsaved tabs and the files gone from the disk, from the client's stores, with the
+ * pane's own reader of a tab's path and the page's reader of a file's problems.
+ */
+export function stripTabFacts(
+    client: ClientState,
+    pathOf: StripTabFacts['pathOf'],
+    problemsOf: FileProblems
+): StripTabFacts {
+    return {
+        viewFor: client.registry.viewFor,
+        client,
+        mark: client.terminals.tabMark,
+        pathOf,
+        place: client.selectors.docPlaceFor,
+        dirty: client.ui.unsaved,
+        gone: (file) =>
+            client.fs.gone(file.root, file.path) || client.ui.fileGone(file.root, file.path),
+        problemsOf
+    };
+}
+
 export function stripTab(instance: Instance, facts: StripTabFacts, t: Words): Tab {
     const found = facts.viewFor(instance.view);
     if (found === undefined) {

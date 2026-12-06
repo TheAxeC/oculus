@@ -1,7 +1,8 @@
 // Layer 2, client state. What the file browser fetched: one directory's entries, the workspaces,
 // one file's text, the reader's own bookmarks (fs-parts/bookmarks.svelte.ts, with their writes) and
-// the notes of every hub, and the history of one file (fs-parts/history.ts): the copies the server
-// kept before its saves and the commits that touched it.
+// the notes of every hub, the history of one file (fs-parts/history.ts): the copies the server
+// kept before its saves and the commits that touched it, and what a file opens as
+// (fs-parts/kinds.ts).
 //
 // It is state/system/docs.svelte.ts's shape over the reads this endpoint offers, and for the same
 // reason: none of them is in the snapshot, so the first call asks the server and every later call
@@ -62,7 +63,6 @@
 // and `switched` marks every key held once they are.
 
 import { SvelteSet } from 'svelte/reactivity';
-import { TEXT_SNIFF_READ } from '../../data/helpers/files/text-kind.ts';
 import type {
     EntitiesStore,
     SendOptions,
@@ -80,13 +80,11 @@ import {
     NO_NOTES,
     NO_TEXT,
     noWorkspaces,
-    fileBytesUrl,
     FS_PATH,
     listingAnswer,
     listingForm,
     listingKey as keyOfListing,
     listingUrl,
-    readCappedBytes,
     readRoots,
     readText,
     type FileText,
@@ -103,8 +101,6 @@ import {
     SHOWN_DEFAULT,
     SHOWN_EVERYTHING,
     treeKey,
-    typeOfFile,
-    type FileType,
     type FsEntry,
     type FsRoot,
     type ListingShown
@@ -117,6 +113,7 @@ import {
     type FileCopies
 } from './fs-parts/history.ts';
 import { BOOKMARKS, createBookmarks, type BookmarksStore } from './fs-parts/bookmarks.svelte.ts';
+import { createKinds, type KindAnswer } from './fs-parts/kinds.ts';
 
 export { BOOKMARK_COLLECTION } from './fs-parts/bookmarks.svelte.ts';
 export { fileBytesUrl, FS_PATH, listingUrl, readCapped } from './fs-transport.ts';
@@ -139,9 +136,6 @@ const NOTES = ['fs', 'notes'];
 
 /** What every key of this store opens with, and the marks the kinds of answer are found by. */
 const ALL = ['fs'];
-
-/** The status the file route answers for a file that is not there. */
-const NOT_FOUND = 404;
 
 /** The file browser's fetched state, one per client, the bookmarks' reads and writes among it. */
 export type FsStore = BookmarksStore & {
@@ -208,11 +202,17 @@ export type FsStore = BookmarksStore & {
     /**
      * What one file opens as. The three formats a browser draws are answered from the name at once;
      * for anything else the head of the file is read and the rule over its bytes decides, so the
-     * caller awaits an answer before it opens a tab. The answer is held for the round.
+     * caller awaits an answer before it opens a tab. The answer is held for the round. A head that
+     * could not be read answers what the name says, marked `unread`, and is not held.
      */
-    readFileKind: (root: string, path: string) => Promise<FileType>;
+    readFileKind: (root: string, path: string) => Promise<KindAnswer>;
+    /**
+     * What one file's head bytes say, read whatever its name says (a source tab's question);
+     * `fresh` reads them again whatever is held.
+     */
+    readHeadKind: (root: string, path: string, fresh?: boolean) => Promise<KindAnswer>;
     /** The same answer as far as it is known now, and null while the bytes are still being read. */
-    heldFileKind: (root: string, path: string) => FileType | null;
+    heldFileKind: (root: string, path: string) => KindAnswer | null;
     /**
      * Ask again for what is held under one root, at the version of whatever said it had changed.
      */
@@ -643,63 +643,7 @@ export function createFs(
         queries.mark(['fs', 'text', root, treeKey(root, path)], 'replace');
     }
 
-    /** The query key of what one file opens as. */
-    function kindKey(root: string, path: string): string[] {
-        return ['fs', 'kind', root, treeKey(root, path)];
-    }
-
-    /**
-     * What one file opens as, as far as it is already known: the name's answer for a format the
-     * browser draws, the answer held and not marked for anything else, and null for a file whose
-     * bytes have not been read yet. It is what a view draws by while readFileKind is running.
-     */
-    function heldFileKind(root: string, path: string): FileType | null {
-        const named = typeOfFile(path);
-        if (named.kind !== 'other') return named;
-        const found = queries.peek<FileType>(kindKey(root, path));
-        return found.stale ? null : (found.data ?? null);
-    }
-
-    /**
-     * What one file opens as. A name that names a format the browser draws is answered without a
-     * request; anything else is decided by the head of the file, and a file that cannot be read at
-     * all is a download, which is what the file view draws for it. A file the route says is not
-     * there is `missing`, which the file browser opens in the source tab so the tab says it cannot
-     * be opened.
-     *
-     * The answer is held until it is marked, and the asks made while one read is in flight are that
-     * one read: a double click opens a row three times and the tab it opens asks once more, which
-     * is one request between them and none at all on the next click. A `missing` answer is not
-     * held, so the next ask reads the file again and finds what it is once it is back.
-     */
-    async function readFileKind(root: string, path: string): Promise<FileType> {
-        const named = typeOfFile(path);
-        if (named.kind !== 'other') return named;
-        const remembered = heldFileKind(root, path);
-        if (remembered !== null) return remembered;
-        const key = kindKey(root, path);
-        const found = await queries.fetch(key, () => readKind(root, path));
-        if (found.kind === 'missing') queries.forget(key);
-        return found;
-    }
-
-    /**
-     * Read one file's head and answer what its bytes say. A 404 answers `missing`; any other head
-     * the route refuses, and a read that fails, is answered as what the name says, the download, so
-     * the file view stops saying it is reading and draws the link.
-     */
-    async function readKind(root: string, path: string): Promise<FileType> {
-        const named = typeOfFile(path);
-        try {
-            const response = await fetch(fileBytesUrl(root, path));
-            if (response.status === NOT_FOUND) return { kind: 'missing' };
-            if (!response.ok) return named;
-            const head = await readCappedBytes(response, TEXT_SNIFF_READ);
-            return typeOfFile(path, head.bytes);
-        } catch {
-            return named;
-        }
-    }
+    const kinds = createKinds(queries);
 
     const history = createFileHistory(
         queries,
@@ -814,8 +758,9 @@ export function createFs(
         primary,
         fileText,
         markText,
-        readFileKind,
-        heldFileKind,
+        readFileKind: kinds.readFileKind,
+        readHeadKind: kinds.readHeadKind,
+        heldFileKind: kinds.heldFileKind,
         refresh,
         fileVersion,
         bump,

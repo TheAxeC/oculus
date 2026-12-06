@@ -10,8 +10,11 @@
     // glyph, the behind count and the ahead count, each with its arrow when above 0, and the
     // distance as its hover words) or, for a branch with no upstream that can be published, Publish
     // Branch, then the number of changed paths as a badge, and last the `...` menu of the row (the
-    // items of its right-click menu). The Branch, Sync and Publish controls give way before the
-    // repository's name does; the badge and the `...` keep their room. Sync and Publish ask the
+    // items of its right-click menu). The branch name and the sync counts are drawn at 0.9 of the
+    // row's text size and the three controls' icons at 14 px, each control in its 20 px box. In a
+    // narrow row the repository's name gives way first, down to the least a row's name keeps;
+    // then the branch name is cut with an ellipsis, down to its first letters; then Sync or
+    // Publish drops whole. The badge and the `...` keep their room. Sync and Publish ask the
     // question the view's `...` menu asks and press through the same store call; the Branch control
     // asks the view to show the repository and open its Branches section. Branch, Sync and Publish
     // are disabled while a write runs on the repository, and say what runs as their hover words:
@@ -35,10 +38,12 @@
     // their hover words, so a reader sees why a root has nothing to show before choosing it.
     //
     // A row opens a right-click menu (menus/repo-menu.ts) of a shell in the repository and Reveal
-    // in Finder, Open Containing Folder off macOS (for a folder that is there), then Close
-    // Repository and, while more than one is listed, Close Other Repositories. The view answers
-    // them: a closed repository leaves this list for the tab and comes back through Reopen Closed
-    // Repositories. A readable row draws the same items under its `...` control.
+    // in Finder, Open Containing Folder off macOS, then Add Command... (each for a folder that is
+    // there), then Close Repository and, while more than one is listed, Close Other Repositories.
+    // Add Command... opens the commands store's form for a new command of the repository, the form
+    // the commands bar opens; the view answers the rest: a closed repository leaves this list for
+    // the tab and comes back through Reopen Closed Repositories. A readable row draws the same
+    // items under its `...` control.
     //
     // The source controls of the apps' hosts follow the repositories, one row each
     // (apps/AppSourceItem.svelte); pressing one shows it in place of a repository.
@@ -120,13 +125,14 @@
         onsource
     }: Props = $props();
 
-    const { repositories, selectors } = useState();
+    const { commands, repositories, selectors } = useState();
 
     /** A pick from a repository row's menu. */
     function picked(root: string, pick: string): void {
         const asked = repoPick(pick);
         if (asked === 'terminal') onterminal(root);
         else if (asked === 'reveal') onreveal(root);
+        else if (asked === 'add-command') commands.openForm(root, null);
         else if (asked === 'close') onclose(root);
         else if (asked === 'close-others') oncloseothers(root);
     }
@@ -238,49 +244,57 @@
                                         {@const busyWords = working
                                             ? repositories.busyWords(root)
                                             : ''}
-                                        <ToolButton
-                                            label={branchOf(git)}
-                                            title={working ? busyWords : branchTitle(git)}
-                                            glyph="branch"
-                                            small
-                                            cut
-                                            tabindex={reach}
-                                            disabled={working}
-                                            onclick={() => onbranch(root)}
-                                        />
-                                        {#if tracksUpstream(git)}
+                                        <span class="branch">
                                             <ToolButton
-                                                label={branchState(git)}
-                                                title={working ? busyWords : branchState(git)}
-                                                glyph="sync"
+                                                label={branchOf(git)}
+                                                title={working ? busyWords : branchTitle(git)}
+                                                glyph="branch"
                                                 small
+                                                cut
                                                 tabindex={reach}
                                                 disabled={working}
-                                                onclick={() => sync(root, git)}
-                                            >
-                                                {#if git.behind > 0}
-                                                    <span class="steps"
-                                                        >{git.behind}<Glyph name="behind" /></span
-                                                    >
-                                                {/if}
-                                                {#if git.ahead > 0}
-                                                    <span class="steps"
-                                                        >{git.ahead}<Glyph name="ahead" /></span
-                                                    >
-                                                {/if}
-                                            </ToolButton>
-                                        {:else if canPublish(git)}
-                                            <ToolButton
-                                                label={t('repositories.publish')}
-                                                title={working
-                                                    ? busyWords
-                                                    : t('repositories.publish')}
-                                                glyph="publish"
-                                                compact
-                                                tabindex={reach}
-                                                disabled={working}
-                                                onclick={() => publish(root, git)}
+                                                onclick={() => onbranch(root)}
                                             />
+                                        </span>
+                                        {#if tracksUpstream(git)}
+                                            <span class="sync">
+                                                <ToolButton
+                                                    label={branchState(git)}
+                                                    title={working ? busyWords : branchState(git)}
+                                                    glyph="sync"
+                                                    small
+                                                    tabindex={reach}
+                                                    disabled={working}
+                                                    onclick={() => sync(root, git)}
+                                                >
+                                                    {#if git.behind > 0}
+                                                        <span class="steps"
+                                                            >{git.behind}<Glyph
+                                                                name="behind"
+                                                            /></span
+                                                        >
+                                                    {/if}
+                                                    {#if git.ahead > 0}
+                                                        <span class="steps"
+                                                            >{git.ahead}<Glyph name="ahead" /></span
+                                                        >
+                                                    {/if}
+                                                </ToolButton>
+                                            </span>
+                                        {:else if canPublish(git)}
+                                            <span class="sync">
+                                                <ToolButton
+                                                    label={t('repositories.publish')}
+                                                    title={working
+                                                        ? busyWords
+                                                        : t('repositories.publish')}
+                                                    glyph="publish"
+                                                    compact
+                                                    tabindex={reach}
+                                                    disabled={working}
+                                                    onclick={() => publish(root, git)}
+                                                />
+                                            </span>
                                         {/if}
                                     {/if}
                                 {/snippet}
@@ -350,6 +364,31 @@
 
     .shape {
         color: var(--tone-txt, var(--muted-txt));
+    }
+
+    /* A control of a readable row draws its icons at 14 px (the 16 px icon box times 0.875) and
+       its words at 0.9 of the row's text size, in the 20 px box row/TreeActions.svelte gives it. */
+    .branch,
+    .sync {
+        display: flex;
+        min-width: 0;
+        --glyph-size: calc(var(--icon-box) * var(--text-scale, 1) * 0.875);
+        --tool-small-font: calc(var(--tree-font) * var(--text-scale, 1) * 0.9);
+    }
+
+    /* The Branch control is laid out at its least, its 4 px gap, its 20 px icon box and its first
+       letters, and grows into the room the line has up to its whole name, so the name is cut
+       before Sync or Publish, which keeps its whole box, has no room and wraps away. */
+    .branch {
+        flex: 1 1 calc(4px + var(--header-action) + 3ch);
+        max-width: max-content;
+    }
+
+    /* Sync or Publish drawn as its icon alone keeps the whole 20 px box, as the Branch control
+       does, rather than the icon and the small button's 1 px padding. */
+    .sync {
+        flex: none;
+        --tool-small-box: var(--header-action);
     }
 
     .steps {

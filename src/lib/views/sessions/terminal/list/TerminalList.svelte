@@ -436,36 +436,14 @@
     /* The row's controls are drawn, and take room, only while the pointer or the keyboard's stop
        is on the row, while it is a terminal the tab shows, or while its Kill is armed, so the armed
        Kill shows while a Delete, a Backspace or a menu's Kill Terminal waits for its second press;
-       they are always drawn on a screen that does not hover. They give up their room before the
-       name gives up any of its own: a row too narrow for both drops controls, from the left, and
-       the name keeps its width. A control is drawn whole or not at all: the controls are laid out
-       from the right, Kill first, each at its own width, and one with no room left on the row's
-       line wraps to a second line that the box, one line tall, does not draw. A line's first item
-       never wraps, so an empty item of no width starts the line and Kill can wrap as well. */
+       they are always drawn on a screen that does not hover. While they are drawn they keep their
+       whole boxes, and the name is cut with an ellipsis, down to nothing, until the list is narrow
+       enough to switch to its narrow mode, which draws the rows as their marks and no controls. */
     .actions {
         display: none;
-        flex: 0 10000 auto;
-        flex-direction: row-reverse;
-        flex-wrap: wrap;
-        align-content: flex-start;
-        height: 100%;
-        min-width: 0;
-        overflow: hidden;
-    }
-
-    .actions::before {
-        content: '';
         flex: none;
-        width: 0;
+        align-items: center;
         height: 100%;
-    }
-
-    .actions > :global(*) {
-        flex: none;
-    }
-
-    .actions > :global(:not(:last-child)) {
-        order: 1;
     }
 
     .row:hover .actions,

@@ -3,7 +3,7 @@
     // guides of its depth (row/Guides.svelte), the expand arrow of a row that opens, a glyph or a
     // file's Seti icon, the name and a muted detail, then the row's own controls, and at the right
     // edge a count or a mark; controls given as `after` follow the count. A heading row is the same
-    // line drawn as the head of a section, its name in capitals.
+    // line drawn as the head of a section, its name bold in capitals (item-props.ts `heading`).
     //
     // A row with something to do when pressed carries a button over its name, which is what a
     // pointer presses, and the row itself answers a press on the space beyond its parts, so the
@@ -44,8 +44,8 @@
     // A count is plain text in the number font, or with `badge` a pill (the count of a section or a
     // group); `countTitle` says what it counts. A `trailing` row draws its `end` before its
     // controls, both at the right edge, for the pills of a graph row. A `yielding` row's controls
-    // are the part of the line that gives way first when the pane is narrow, and are cut before the
-    // name is.
+    // lay themselves out (row/TreeActions.svelte), and the controls given as `after` keep their
+    // room; in every row the name gives way to the controls before any control does.
     //
     // The row sets `--row-bg` to its own background in each state (rest, hover, selected). A holder
     // that draws beside the row rather than inside it, as a graph row does its lanes (CommitRow,
@@ -246,7 +246,7 @@
         <span class="count" class:badge title={countTitle}>{count}</span>
     {/if}
     {#if after !== undefined}
-        <TreeActions shown={showActions} yielding={false}>
+        <TreeActions shown={showActions} yielding={false} kept>
             {@render after(inside ? 0 : -1)}
         </TreeActions>
     {/if}
@@ -319,12 +319,12 @@
         outline-offset: -1px;
     }
 
-    /* The name takes the row's free width, so a row's controls, count and status letter sit at the
-       pane's right edge and the letters of a list read down one column, as in VS Code's Explorer
-       and Source Control. */
+    /* The name takes the row's free width from a basis of nothing, so it gives way before the
+       controls do and the controls, count and status letter sit at the pane's right edge, the
+       letters of a list down one column, as in VS Code's Explorer and Source Control. */
     .main {
         display: flex;
-        flex: 1 1 auto;
+        flex: 1 1 0;
         align-items: center;
         height: calc(var(--tree-row) * var(--text-scale, 1));
         min-width: var(--row-least);
@@ -506,7 +506,7 @@
     }
 
     .heading {
-        font-size: calc(var(--tree-heading-font) * var(--text-scale, 1));
+        font-size: var(--tree-heading-size, calc(var(--tree-heading-font) * var(--text-scale, 1)));
     }
 
     .heading .count.badge {
@@ -514,7 +514,7 @@
     }
 
     .heading .main {
-        font-weight: 700;
-        text-transform: uppercase;
+        font-weight: var(--tree-heading-weight, 700);
+        text-transform: var(--tree-heading-case, uppercase);
     }
 </style>

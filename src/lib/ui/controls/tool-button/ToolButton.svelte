@@ -134,9 +134,11 @@
 
     /* The small text button, VS Code's: 22 px high, for a row that is 22 px high. Its 16 px glyph
        stands 2 px taller than the 14 px line, so it overhangs the line by 1 px above and below
-       instead of making the button taller. */
+       instead of making the button taller. A row that draws one as its icon alone gives it the
+       height of its box (`--tool-small-box`). */
     .tool.small {
-        font-size: var(--fs-xs);
+        min-height: var(--tool-small-box, 0px);
+        font-size: var(--tool-small-font, var(--fs-xs));
         line-height: calc(14px * var(--text-scale, 1));
         padding: 3px 6px;
     }

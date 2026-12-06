@@ -34,6 +34,12 @@ function segmentsOf(path: string): string {
 }
 
 /**
+ * The header the file route says a served file's size in bytes, which the file view reports for a
+ * file it does not draw (server/files/files.ts, state/sources/fs-parts/kinds.ts).
+ */
+export const FILE_SIZE_HEADER = 'x-file-size';
+
+/**
  * The address one file's bytes are read at. A version above zero rides on the query, which makes a
  * rewritten file a new browser address. A file of oculus's own `config/` folder is read at the
  * read-only route over that folder.

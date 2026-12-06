@@ -803,7 +803,7 @@ export function upstream(at: GitAt): Promise<Outcome> {
     return revParse(at, ['--abbrev-ref', '@{upstream}']);
 }
 
-/** The one `diff` call site: the staged diff, one file's, a worktree's range, and the conflicts. */
+/** The one `diff` call site: staged, against HEAD, one file's, a worktree's range, conflicts. */
 export function diff(at: GitAt, args: string[]): Promise<Outcome> {
     return run(at, ['diff', ...args], TIMEOUT_MS);
 }

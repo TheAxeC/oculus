@@ -319,6 +319,69 @@ export function headOf(state: unknown): HeadStage | undefined {
     return readAs(headShape, state)?.head;
 }
 
+/** What a read that landed makes of the draft it was for. */
+export function taken(
+    answer: Extract<SourceLoad, { ok: true }>,
+    readonly: boolean
+): Partial<SourceDraft> {
+    return {
+        text: answer.content,
+        saved: answer.content,
+        base: answer.base,
+        disk: 'same',
+        conflict: false,
+        loaded: true,
+        readIn: LIFETIME,
+        error: '',
+        readonly,
+        truncated: answer.truncated,
+        notText: answer.notText
+    };
+}
+
+/**
+ * What a read that landed makes of a draft that holds text the reader typed: the text, `saved`
+ * and `base` are kept, and the tab is marked changed when the file is not the one the text was
+ * typed against. A draft stored with no base cannot say, so it is marked changed.
+ */
+export function keptEdits(
+    held: SourceDraft,
+    answer: Extract<SourceLoad, { ok: true }>,
+    readonly: boolean
+): Partial<SourceDraft> {
+    const same = held.base !== '' && held.base === answer.base;
+    return {
+        disk: same ? 'same' : 'changed',
+        conflict: false,
+        loaded: true,
+        readIn: LIFETIME,
+        error: '',
+        readonly,
+        truncated: answer.truncated,
+        notText: answer.notText
+    };
+}
+
+/**
+ * A draft of `file` that holds none of the file: no text, nothing read and nothing to save, which a
+ * tab over a file it does not read (a file that is not text) carries.
+ */
+export function unread(file: string): Partial<SourceDraft> {
+    return {
+        file,
+        text: '',
+        saved: '',
+        base: '',
+        disk: 'same',
+        conflict: false,
+        loaded: false,
+        readIn: undefined,
+        readonly: true,
+        truncated: false,
+        notText: false
+    };
+}
+
 /** The api/source address the file's own facts are read at. */
 export function sourceInfoUrl(root: string, path: string): string {
     return `/api/source?root=${encodeURIComponent(root)}&path=${encodeURIComponent(path)}`;

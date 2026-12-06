@@ -42,6 +42,7 @@ import {
     openInstance,
     paneAt,
     restate,
+    revise,
     splitPane,
     type KeepRule
 } from '../tree.ts';
@@ -61,6 +62,13 @@ export type Instances = {
      * its page that already holds it; true when the instance itself was pointed.
      */
     pointInstance: (id: string, state: unknown) => boolean;
+    /**
+     * Show another view and state in one tab's own place (tree.ts `revise`), what the tab's view
+     * remembered under its id cleared; the id of the tab that shows it. When the page already
+     * holds that view over the same thing, that tab is shown instead and its id answered, and the
+     * caller closes this one.
+     */
+    handOver: (id: string, view: ViewId, state: unknown) => string;
     unpinInstance: (id: string) => void;
     /**
      * Keep a preview tab, which is what a double click, a keystroke, a drag and a split do to one.
@@ -170,6 +178,21 @@ export function createInstances(
         }
         restateInstance(id, state);
         return true;
+    }
+
+    function handOver(id: string, view: ViewId, state: unknown): string {
+        const page = access.holding(id);
+        if (page === null) return id;
+        const identity = stateId(state);
+        const existing =
+            identity === null ? null : findView(access.layout(page.id), view, identity);
+        if (existing !== null && existing.id !== id) {
+            activateInstance(existing.id, page.id);
+            return existing.id;
+        }
+        access.ui.clearInstanceState(id);
+        access.change((tree) => revise(tree, id, view, state), page.id);
+        return id;
     }
 
     /**
@@ -418,6 +441,7 @@ export function createInstances(
         restateInstance,
         pinInstance,
         pointInstance,
+        handOver,
         unpinInstance,
         keepPreview,
         pinTab,

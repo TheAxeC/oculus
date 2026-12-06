@@ -1,15 +1,18 @@
 // Layer 3, view partial. The right-click menus of a repository row and of a worktree row of the
 // Repositories view, as VS Code's Source Control builds them: a shell in the folder, Reveal in
-// Finder (Open Containing Folder off macOS), Close Repository and Close Other Repositories for a
-// repository; a shell, Claude and Codex started there, Open Worktree, Open Worktree in New Window
-// and Delete Worktree for a worktree. Each pick runs what the view already has: the Source Control
-// store's shell, the open endpoint's reveal, the repositories the view draws, the workspace's
-// add-root write, and the removal of a worktree behind its question.
+// Finder (Open Containing Folder off macOS), Add Command..., Close Repository and Close Other
+// Repositories for a repository; a shell, Claude and Codex started there, Open Worktree, Open
+// Worktree in New Window and Delete Worktree for a worktree. Each pick runs what the view already
+// has: the Source Control store's shell, the open endpoint's reveal, the commands store's form for
+// a new entry of the repository's `.oculus/commands.yml` (the form the commands bar's Add
+// Command... opens), the repositories the view draws, the workspace's add-root write, and the
+// removal of a worktree behind its question.
 //
-// A repository whose folder is gone offers no shell and no reveal, since they need the folder, but
-// it can still be closed. Close Other Repositories is offered only while more than one repository
-// is listed. No removal is offered while a write is in flight on the repository, as its control is
-// disabled then. The words come in as `t` so every label is a catalog key.
+// A repository whose folder is gone offers no shell, no reveal and no Add Command..., since they
+// need the folder, but it can still be closed. Close Other Repositories is offered only while more
+// than one repository is listed. No removal is offered while a write is in flight on the
+// repository, as its control is disabled then. The words come in as `t` so every label is a
+// catalog key.
 
 import { grouped, type MenuItem } from '$lib/ui/menu/menu-items';
 
@@ -17,6 +20,7 @@ type Words = (key: string, ...args: (string | number)[]) => string;
 
 export const REPO_TERMINAL = 'terminal';
 export const REPO_REVEAL = 'reveal';
+const REPO_ADD_COMMAND = 'add-command';
 export const REPO_CLOSE = 'close';
 export const REPO_CLOSE_OTHERS = 'close-others';
 export const WORKTREE_OPEN = 'open';
@@ -26,7 +30,7 @@ export const WORKTREE_CLAUDE = 'start-claude';
 export const WORKTREE_CODEX = 'start-codex';
 
 /** What a pick from a repository row's menu asks for. */
-export type RepoPick = 'terminal' | 'reveal' | 'close' | 'close-others';
+export type RepoPick = 'terminal' | 'reveal' | 'add-command' | 'close' | 'close-others';
 
 /** What a pick from a worktree row's menu asks for. */
 export type WorktreePick = 'terminal' | 'claude' | 'codex' | 'open' | 'open-window' | 'delete';
@@ -40,6 +44,7 @@ export function repoRowMenu(present: boolean, listed: number, t: Words): MenuIte
                   { id: REPO_REVEAL, label: t('repositories.menu_reveal_finder') }
               ]
             : [],
+        present ? [{ id: REPO_ADD_COMMAND, label: t('commands.add') }] : [],
         [
             { id: REPO_CLOSE, label: t('repositories.menu_close_repository') },
             ...(listed > 1
@@ -53,6 +58,7 @@ export function repoRowMenu(present: boolean, listed: number, t: Words): MenuIte
 export function repoPick(id: string): RepoPick | null {
     if (id === REPO_TERMINAL) return 'terminal';
     if (id === REPO_REVEAL) return 'reveal';
+    if (id === REPO_ADD_COMMAND) return 'add-command';
     if (id === REPO_CLOSE) return 'close';
     return id === REPO_CLOSE_OTHERS ? 'close-others' : null;
 }

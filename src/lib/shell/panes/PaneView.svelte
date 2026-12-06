@@ -44,6 +44,11 @@
     // go through the pane's close question (strip/close-question.svelte.ts). The pane also provides
     // the store the active tab hands its own actions to (ui/tabs/tab-actions.svelte.ts): the strip
     // draws them at the right end of the breadcrumb bar, beside the breadcrumb of that tab's path.
+    // It provides as well the store its views' boxes read (ui/frame/toolbar/pane-head.svelte.ts):
+    // whether the tab row shows, which it does while the row is the tab strip and is not hidden,
+    // and the label of each tab, so a view its tab names draws no title row and hands its icon
+    // actions to the strip, which draws them before the pane's own. The pane is the size container
+    // the strip measures their room against.
     //
     // A right-click on the strip's empty area or in an empty pane's body opens VS Code's editor
     // group menu (pane-view.ts's stripMenu): Open File..., New Text File, Open View (the views by
@@ -74,10 +79,11 @@
     import { createCloseQuestion } from './strip/close-question.svelte';
     import { createOpenView } from './strip/open-view.svelte';
     import { useFileProblems } from './strip/file-problems';
-    import { stripTab } from './strip/strip-tab';
+    import { stripTab, stripTabFacts } from './strip/strip-tab';
     import { createTabMenu } from './strip/tab-menu-state.svelte';
     import { caretSymbols, crumbPicked, tabCrumbs, type Crumb } from './strip/tab-crumbs';
     import { provideTabActions } from '$lib/ui/tabs/tab-actions.svelte';
+    import { providePaneHeads } from '$lib/ui/frame/toolbar/pane-head.svelte';
     import CloseQuestion from '$lib/ui/controls/confirm/CloseQuestion.svelte';
     import type { MenuItem } from '$lib/ui/menu/menu-items';
     import type { Tab } from '$lib/ui/tabs/tab-strip';
@@ -135,14 +141,18 @@
         fs: { roots: servedRoots, workspaces },
         documents,
         editorStatus,
-        registry: { viewFor },
         selectors: { docPlaceFor, hubVocabs },
-        terminals: { newTerminalIn, tabMark },
-        ui: { unsaved, setPaneStrip }
+        terminals: { newTerminalIn },
+        ui: { setPaneStrip }
     } = client;
 
     /** The store the views of this pane hand the active tab's own actions to. */
     const tabActions = provideTabActions();
+    /** The store its views' boxes read: whether the tab row shows, and the tabs' labels. */
+    const heads = providePaneHeads(
+        () => shape.row === 'tabs' && row === 'shown',
+        () => tabs
+    );
 
     type Props = {
         /**
@@ -204,26 +214,8 @@
         shownTabPath(instance, roots, served.home, docPlaceFor(instance));
 
     /** A tab per instance (strip/strip-tab.ts). */
-    const tabs = $derived<Tab[]>(
-        instances.map((instance) =>
-            stripTab(
-                instance,
-                {
-                    viewFor,
-                    client,
-                    mark: tabMark,
-                    pathOf,
-                    place: docPlaceFor,
-                    dirty: unsaved,
-                    gone: (file) =>
-                        client.fs.gone(file.root, file.path) ||
-                        client.ui.fileGone(file.root, file.path),
-                    problemsOf
-                },
-                t
-            )
-        )
-    );
+    const facts = stripTabFacts(client, pathOf, problemsOf);
+    const tabs = $derived<Tab[]>(instances.map((instance) => stripTab(instance, facts, t)));
 
     /**
      * The drag, and where in this pane's own tabs the tab being dragged sits, if it is one of them.
@@ -441,6 +433,7 @@
         {items}
         {crumbs}
         barActions={tabActions.of(active)}
+        viewActions={heads.actionsOf(active)}
         oncrumb={(crumb: Crumb) =>
             crumbPicked(crumb, {
                 showFolderInFiles,
@@ -483,7 +476,10 @@
 />
 
 <style>
+    /* The pane is the container of its width, which the room of the view's icon actions in the
+       strip is measured from (strip/PaneStrip.svelte). */
     .pane {
+        container-type: inline-size;
         display: flex;
         flex-direction: column;
         width: 100%;

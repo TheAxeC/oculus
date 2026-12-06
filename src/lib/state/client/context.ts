@@ -69,7 +69,7 @@ import { createSchedule } from '../system/machine/schedules/schedule.svelte.ts';
 import { createInbox } from '../feeds/inbox.svelte.ts';
 import { instanceMap, isInstanceOf, stateId, tabsOf } from '../workbench/layout/instance.ts';
 import { fileOfTab } from '../workbench/navigation/pages.ts';
-import type { TabMemory } from '../workbench/layout/index.ts';
+import { readsAsText, tabForFile, type TabMemory } from '../workbench/layout/index.ts';
 import { terminalHost } from '../workbench/layout/tabs/terminal-host.ts';
 import { pageOpen } from '../workbench/layout/saved/storage.ts';
 import { createLatexActions } from '../sessions/latex/actions.ts';
@@ -390,9 +390,18 @@ export function createClientState(
             },
             roots: () => fs.roots(),
             served: () => readRoots(fs.workspaces())?.map((one) => one.key) ?? null,
-            rootsFailed: () => fs.workspaces().error !== ''
+            rootsFailed: () => fs.workspaces().error !== '',
+            readsAsText: (id, root, path) => readsAsText(byKind, id, root, path, true)
         }
     );
+    // What opening a file asks of the apps, read when it opens: the apps stores are made below.
+    const opens = {
+        holds: (root: string, path: string) => apps.holds(root, path),
+        editorFor: (root: string, path: string) => appShell.opens.editorFor(root, path)
+    };
+    // What choosing a file's view by its kind reads: the file store, the apps, layout and tabs.
+    const { readFileKind, readHeadKind } = fs;
+    const byKind = { readFileKind, readHeadKind, opens, layout, source };
     const autosave = createAutosave({
         source,
         options: () => {
@@ -433,11 +442,11 @@ export function createClientState(
         'present',
         createPresent(entities, queries, writes.writeToken, fs.roots, fs.primary)
     );
-    // The Source Control views open a repository's file in a source tab by the root the file routes
-    // serve it under, and point the Repositories view at a commit through its remembered state.
+    // The Source Control views open a repository's file in the view its kind needs by the root the
+    // file routes serve it under, and point the Repositories view at a commit by its state.
     const repositories = createRepositories(writes, terminals, layout, {
         served: servedRoots,
-        asked: source.nextAsked,
+        tabFor: (file) => tabForFile(byKind, file),
         instanceState: ui.instanceState,
         setInstanceState: ui.setInstanceState
     });
@@ -515,11 +524,8 @@ export function createClientState(
         writeConfigValue: writes.writeConfigValue,
         layout,
         ui,
-        readFileKind: fs.readFileKind,
-        opens: {
-            holds: (root, path) => apps.holds(root, path),
-            editorFor: (root, path) => appShell.opens.editorFor(root, path)
-        }
+        readFileKind,
+        opens
     });
     const editorStatus = createEditorStatus(
         (id) => layout.instanceView(id) !== undefined,

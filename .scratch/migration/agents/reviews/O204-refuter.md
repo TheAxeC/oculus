@@ -188,3 +188,170 @@ None. The departures from the brief's paths and wording are reported in the buil
 - Every CSS ordering of C, D, I and J is judged by reading. The widths need the look's measurements.
 
 Reviewer usage: a24fe77373f5fb99a, claude-opus-5-5, 348622 tokens, 144 tool uses, 18m 39s.
+
+## Repair round 1, refuted
+
+```
+1. npx prettier --check <the 63 changed files outside .scratch/ and docs/diagrams>
+   Checking formatting...
+   All matched files use Prettier code style!
+2. npx eslint <the 54 changed .ts, .svelte and .js files>
+   (nothing printed) eslint exit 0
+3. ASCII gate (the perl line of spec.md) over the 73 changed files
+   (nothing printed) ascii exit 0
+4. npm run check
+   COMPLETED 4712 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
+5. npm run diagrams: not run (it writes docs/diagrams; this review changes nothing). The staleness test of item 7 (tests/checks/diagrams) passed.
+6. npx vitest run <arrangements.test.ts, git-ops.test.ts, git-write.test.ts and the 32 other test files that import a changed src module> --reporter=dot --maxWorkers=4
+   Test Files  35 passed (35) / Tests  413 passed (413)
+   npx vitest run <the 74 further test files that import a changed fixture: source-server.ts, layout-fixture.ts, client.ts, doubles.ts, state-server.ts, refs/repo.ts and the others>
+   Test Files  74 passed (74) / Tests  833 passed | 2 skipped (835)
+   (109 test files in all; the builder's row says 105)
+7. npx vitest run tests/checks/tree tests/checks/source tests/checks/diagrams tests/checks/imports tests/checks/config --testTimeout 0 --hookTimeout 0
+   Test Files  21 passed (21) / Tests  283 passed | 9 skipped (292)
+8. sh utils/unused-exports.sh > out; diff migration-O204-base/unused-exports.txt out
+   < Unused exports (225)  > Unused exports (224)
+   < src/lib/ui/menu/menu-watch.ts: MENU_WATCH
+   (one line fewer, no line added)
+9. History-word grep over the added comment lines (git diff 38f8fe8bb -U0, plus the three new files whole)
+   every hit is "before" as an order in space or time (e.g. "drawn before the pane's own actions", "asked of the file's head read again before a"); no package id, no date, no "as now", no "any more".
+11. wc -l: context.ts 879, git-write.ts 879, layout.svelte.ts 874, source.svelte.ts 865, fs.svelte.ts 804, tree.ts 600, TreeItem.svelte 520, Source.svelte 519, TerminalGrid.svelte 519, PaneView.svelte 515, PaneStrip.svelte 514, Breadcrumb.svelte 149, kinds.ts 109, hand-over.ts 75, HandedActions.svelte 30. Folders: layout/tabs 7, fs-parts 3, ui/frame/toolbar 7, terminal/grid/links 3, ui/tabs 10 (no file added there).
+    ls -a .agents: . .. plan.yaml (the builder's scratch folder is gone)
+
+Reruns of the round's quoted runs, by programs of my own in /private/tmp/o204r (a vitest config over the worktree's vite.config.ts; git with GIT_CONFIG_GLOBAL/SYSTEM=/dev/null), removed after:
+
+Finding 1 (firstReader(client) over a real client page, two panes, focus {"path":[1]}):
+--- preview source tab, focus on the other pane holding preview prev2
+before: pane active=src1 [keep1:projects null, src1:source {"root":"fixture","path":"pic.bin"}(preview)]
+        pane active=prev2 [keep2:projects null, prev2:projects null(preview)]
+after:  pane active=src1 [keep1:projects null, src1:file {"root":"fixture","path":"pic.bin","label":"pic.bin"}(preview)]
+        pane active=prev2 [keep2:projects null, prev2:projects null(preview)]
+--- pinned source tab
+after:  pane active=src1 [src1:file {...}(pinned), keep1:projects null]
+        pane active=prev2 [keep2:projects null, prev2:projects null(preview)]
+--- already open in file view in other pane
+after:  pane active=keep1 [keep1:projects null]
+        pane active=file2 [keep2:projects null, file2:file {"root":"fixture","path":"pic.bin","label":"pic.bin"}]
+
+Finding 2 (fetch stubbed):
+--- head fetch rejects
+after: pane active=src1 [keep1:projects null, src1:source {"root":"fixture","path":"notes.bin"}]
+draft: {"text":"","error":"Cannot open: offline","loaded":false}
+readFileKind: {"kind":"other","unread":true} again: {"kind":"other","unread":true} requests: 2
+--- head 500
+draft: {"text":"","error":"Cannot open: The server refused the request (HTTP 500).","loaded":false}
+
+Finding 3 (3000 untracked 60 KB files, nothing staged):
+LARGE ok=true bytes=8386332 MAX=8388608 within=true heads=3000 past=2869 ms=133
+diff --git a/f0131.txt b/f0131.txt / new file mode 100644 / A new path whose content is not read, since the diff holds as much as it may
+Extra: 30000 untracked 2-byte files under node_modules/@scope/some-package-with-a-long-name/dist/esm/internal/helpers/:
+NAMES ok=true bytes=9630000 MAX=8388608 within=false past=30000 ms=1055
+
+Finding 4 (100 KB PNG, nested repository, links, odd names; then git's own diff after git add -N):
+diff --git a/abs b/abs / new file mode 120000 / +/etc/hosts / \ No newline at end of file
+diff --git "a/back\\slash.txt" "b/back\\slash.txt" ... +b
+diff --git a/big.txt b/big.txt / new file mode 100644 / A new text file of 70000 bytes, too large for its content to be read here
+diff --git a/caf<e acute>.txt b/caf<e acute>.txt ... +c
+diff --git a/link b/link / new file mode 120000 / +pic.png / \ No newline at end of file
+diff --git a/nested b/nested / new file mode 160000 / A new path that is not a file (a folder or a repository of its own), so its content is not read
+diff --git "a/new\nline.txt" "b/new\nline.txt" / +++ "b/new\nline.txt" / @@ -0,0 +1,2 @@
+diff --git a/pic.png b/pic.png / new file mode 100644 / Binary files /dev/null and b/pic.png differ
+diff --git "a/tab\there \"q\".txt" "b/tab\there \"q\".txt" / +++ "b/tab\there \"q\".txt"<tab>
+git's own: identical heads apart from its index line, except diff --git "a/caf\303\251.txt" "b/caf\303\251.txt" and nested's "+Subproject commit <id>" hunk.
+
+Finding 5 (client project, real client page):
+loaded text: {"text":"hello\n","loaded":true} held kind: {"kind":"text"}
+after reread: pane active=one [one:file {"root":"fixture","path":"pic.dat","label":"pic.dat"}]
+draft after: {"text":"","error":"","loaded":false} requests: ["/api/file/fixture/pic.dat"]
+ui state of one: undefined
+dirty: {"text":"typed\n","disk":"same"} requests: []
+text reread 0 requests: ["/api/file/fixture/pic.dat","/api/file/fixture/pic.dat"]   (same for rereads 1 and 2)
+
+Other report claims rechecked: 34 toolbar snippets (grep "{#snippet toolbar" 3 files + 31 "toolbar={"); no component holds two <Pane tags (a count per file); the line counts and folder counts of the round's section match wc -l and ls.
+```
+
+### Verdicts
+
+Items of the brief's "What to build":
+
+- A: holds. Unchanged in the round; the G54 rows for the shipped explorer and workbench pass (arrangements.test.ts in the 35-file run).
+- B: holds. Unchanged; G54 rows pass.
+- C: holds by reading (RepoList/TreeItem unchanged since the first review); widths for the look.
+- D: holds by reading; measurements for the look.
+- E: holds (Repo.svelte unchanged).
+- F: holds; the bar for a commands file with findings is kept as ruled (finding 13).
+- G: holds by reading. The box hands up `{ toolbar, contexts }` with `getAllContexts()` taken after `useHead` cleared HEAD_TAB (`pane-head.svelte.ts:129`), and `HandedActions.svelte:24-27` sets every key again but MENU_WATCH. The contexts that differ in the strip are the tab's state copy, shown flag and instance, and they are right there. PANE_HEADS and TAB_ACTIONS are the same pane's. HEAD_TAB is re-provided as undefined. MENU_WATCH stays the strip's. The `{#key viewActions}` remounts only when the Handed object changes, and `handedOf` keeps one object per snippet. The `--path-need` room is for the look.
+- H: holds.
+- I: holds by reading; measurements for the look.
+- J: holds; the comment at `TerminalList.svelte:439-441` now says what happens (finding 9 closed).
+- K: holds (CommitBox.svelte, git-write.ts, git-message.ts are byte-identical to the round snapshot; the first review's runs stand).
+- L: violated, Findings 2. Ruling 3's bound is passed when the untracked names alone exceed it. Ruling 4 is closed by my run.
+- M: violated, Findings 1. In a page, the head read can answer from the browser's cache, so a file changed within a minute of its last read is read into the tab as bytes. Rulings 1, 2 and 5 hold in the unit runs.
+
+Cases:
+
+- A1, A2, A3: met (G54 rows; page maker unchanged in the round).
+- B1, B2, B3, B4: met (G54 rows pass).
+- C1, C2, D1, E1, F1: not verifiable; the look settles them as the first review says.
+- G1, G2, G3: not verifiable; the look settles them, including a narrowed pane under `show_tabs: single` with a long breadcrumb for the `more` menu (finding 12, which the report itself marks not verified).
+- H1: met by the catalog; the look shows it.
+- I1, I2, I3, I4, J1: not verifiable; the look measures them.
+- K1 to K10: as the first review: K1, K4, K7 met by its runs, K2, K3, K5, K6, K8, K9, K10 met by reading and the builder's runs, over code the round did not change.
+- L1, L2, L3, L6: met by the builder's round rerun and by reading (`git-diffs.ts:58-59` staged path and the empty refusal unchanged; the new-file hunk form seen in my run).
+- L4: met (my run: a 100 KB PNG gives `Binary files /dev/null and b/pic.png differ`).
+- L5: met (my run: 70000-byte text file gives the large line).
+- L7: met for the case as written (`caf<e acute>.txt` untracked keeps its letter); see Findings 4 for a tracked non-ASCII name.
+- M1, M2, M3, M4, M7, M9, M10, M12, M13: not verifiable; the look settles them; by reading each opener goes through `tabForFile` or `fileTab`.
+- M5: met by reading.
+- M6: partial, Findings 1 (the unit run hands over; in a page the head read can come from the browser's cache within 60 s).
+- M8, M11: met by reading (head bytes text, read in).
+- M14: met (my run: the preview source tab becomes a preview file tab in its own pane, the other pane's preview untouched).
+
+### Findings
+
+- **Findings 1 (Behaviour).** `src/lib/state/sources/fs-parts/kinds.ts:98`: "const response = await fetch(fileBytesUrl(root, path));"
+  - **What is wrong:** finding 5's closure, and M6, rest on this head read seeing the file's bytes as they are now. The route serves every file with `'cache-control': CACHE`, where `CACHE = 'private, max-age=60'` (`src/lib/server/files/files.ts:73`, `:220`). This fetch uses the default cache mode, so a browser answers it from its HTTP cache while the cached copy is under a minute old. `fresh` (`kinds.ts:81`) drops only the query client's answer, not the browser's copy.
+  - The tab's own text read avoids this: `loadSource` fetches with `{ cache: 'no-cache' }` (`draft.ts:401`), and its doc says why ("The route lets a browser keep an answer for a minute, so the read asks the server each time"). A `no-cache` fetch also stores its answer, so the tab's last read leaves a fresh cached copy of the text bytes.
+  - The unit runs stub `fetch`, so no run reaches the cache. My finding-5 run and the builder's do not exercise this hazard. Not verified on a page.
+  - **Failure scenario:** a clean source tab over `out.dat` reads its text. Within 60 s a script writes PNG bytes over the file. `reloadSource` calls `readsAsText(..., true)`. The head fetch returns the cached text bytes, so `readHeadKind` answers `text` and `readsAsText` answers true. `loadSource` (`no-cache`) then reads the PNG bytes, and the tab draws them read-only (`notText`). The same happens for M6 when the page is reloaded within a minute of the tab's last read.
+  - **Verdict:** M violated, M6 partial; the round's claim that finding 5 is closed holds only in the unit run.
+- **Findings 2 (Behaviour, against ruling 3).** `src/lib/server/git/git-diffs.ts:68-70`: "const kept = paths.reduce((sum, path) => sum + named(path), 0); let room = MAX_OUTPUT - Buffer.byteLength(tracked.output) - kept;", with the head comment `:19-20`: "so the whole diff stays within the bound while the names alone fit in it".
+  - **What is wrong:** ruling 3 asks that the diff with nothing staged be bounded as the staged diff is, by `MAX_OUTPUT`, and "never more than the bound in total". When the tracked diff plus the named-only form of every untracked path pass `MAX_OUTPUT`, `room` starts negative. Every path is then named and none is read, and the output is `tracked + kept`, which has no bound.
+  - My run: 30000 untracked files under a long `node_modules/...` folder gave `bytes=9630000 MAX=8388608 within=false past=30000 ms=1055`. Not one file's content was read, the first included, and the 1055 ms is synchronous `lstat` work on the server's thread (each path is `lstat`ed three to four times: `named` twice, `untracked` once, `pastLimit` once).
+  - The head comment states the limit instead of ending it, and the report's section 3 quotes only the 3000-file set, which fits.
+  - A staged diff over the bound is refused by `maxBuffer` (`git-write.ts:180`). The unstaged form here is neither cut nor refused.
+  - **Failure scenario:** a repository with an un-ignored `node_modules` or data folder, nothing staged. Suggest sends a 10 to 20 MB list of names to `claude -p`, which fails or costs a large prompt. This is the failure the first review's Behaviour 3 named, at a smaller size.
+  - **Verdict:** L violated (ruling 3).
+- **Findings 3 (Behaviour).** `src/lib/state/sessions/source/source.svelte.ts:507`: "if (!(await deps.readsAsText(id, place.root, place.path))) return;", wired at `context.ts:394` with `fresh` true.
+  - **What is wrong:** every reread of a clean source tab now makes two sequential requests to `/api/file`: the head read, then the text read. My run printed `text reread 0 requests: ["/api/file/fixture/pic.dat","/api/file/fixture/pic.dat"]` for each of three rereads; on the base `reloadSource` made one. `fresh` also drops the held kind of that file for every reader, so a file view over the same file reads as unknown (`heldFileKind` null) until the new answer lands.
+  - The report's "Host- and user-visible changes" and its round section do not state this added request and its latency.
+  - **Failure scenario:** a log or build output open in a clean source tab and rewritten many times a second doubles its requests and adds one round trip before each redraw. A reader of the report does not know to look for it at landing.
+  - **Verdict:** none.
+- **Findings 4 (Behaviour).** `src/lib/server/git/git-diffs.ts:13-14`: "A name holding a quote, a backslash or a control character is written C-quoted, as git writes it." With `quotedPath`'s "A letter outside ASCII is kept as it is" (`:192`) and `commitDiff`'s tracked part `diff(at, ['HEAD'])` (`:61`, no `-c core.quotePath=false`).
+  - **What is wrong:** under git's default configuration the tracked part names a non-ASCII path octal-quoted, while the untracked part names it raw. My run: `git diff HEAD` over a changed tracked `caf<e acute>.txt` printed `diff --git "a/caf\303\251.txt" "b/caf\303\251.txt"`, and the untracked one in the shapes run printed `diff --git a/caf<e acute>.txt b/caf<e acute>.txt`.
+  - Part L says "a letter outside ASCII reaches the input as it is". That holds for untracked paths only.
+  - **Failure scenario:** one Suggest input names a changed tracked file and a new untracked file with accented names in two different forms. The CLI writes a message naming one of them as `caf\303\251.txt`.
+  - **Verdict:** none (L7's case, whose non-ASCII path is untracked, is met).
+
+### Declined to judge
+
+- `npm run diagrams` (verify item 5) was not run, because it rewrites `docs/diagrams`. The staleness test in item 7 passed.
+- The `--path-need` arithmetic (`PaneStrip.svelte:210-215`, `:501`) and Breadcrumb's `onneed` (`Breadcrumb.svelte:32-37`) were checked by reading only. The list is `width: max-content`, so `clientWidth` is the uncut path, and `marginLeft` resolves to px, so no feedback loop or NaN was found. Reserving the whole uncut path means a long path under `show_tabs: single` sends every view action to `more`. That follows the ruling's words; whether it reads well is for the look.
+- Finding 11's claim was checked only partly: no component holds two `<Pane` tags. Sibling partial components each drawing a Pane were not enumerated beyond that count.
+- Finding 10's per-snippet reading of the 34 toolbars (`toolbars.mjs`) was not repeated. I read the context mechanism and the providers (`grep setContext` over `src/lib`). The only strip-own key is MENU_WATCH (`PaneStrip.svelte:172`), which `own` keeps.
+- `revise` replaces the whole state, so a pinned source tab carrying a `label` in its state would lose it on hand-over. Not checked whether a source tab ever carries one.
+- A `modeOf` folder that holds `.git` but is no repository git accepts: git then lists its files singly (my `wt` case), so the folder branch is not reached. A valid linked worktree or submodule nested as untracked was not run.
+
+Reviewer usage: ad31aacb68792676a, claude-opus-5-5, 264190 tokens, 76 tool uses, 16m 17s.
+
+## Closed
+
+The dispositions of every finding, the run over repair round 1 included, after the last round.
+
+- First run, findings 1 to 14: sent to the builder as repair round 1 (`agents/briefs/O204-round-1.md`), each ruled there; the run over the round gives each item and case its verdict again over the whole diff.
+- Round 1, finding 1 (the head read answered from the browser's cache): fixed at landing. `src/lib/state/sources/fs-parts/kinds.ts` reads the head with `fetch(fileBytesUrl(root, path), { cache: 'no-cache' })`, so a read again after the file changed on disk revalidates with the server.
+- Round 1, finding 2 (the bound passed when the untracked names alone exceed it): fixed at landing. `src/lib/server/git/git-diffs.ts` keeps `LEFT_OUT_ROOM` (256 bytes) aside and, when the next path's part would pass the room left, writes one catalog line `server.git.untracked_left_out` (`config/text/server.yml`) counting the paths left out, and stops; the loop yields to the event loop every `YIELD_EVERY` (256) paths. Run of 30000 untracked files: 8388328 bytes, `MAX_OUTPUT` 8388608, last line "4604 more new paths are left out, since the diff holds as much as it may", longest event-loop stall 121 ms, 8571 ms in all.
+- Round 1, finding 3 (a reread of a clean source tab makes two requests, the head and the text): kept, the cost of the ruled kind read; round 1's ruling 5 sends that reread through the read by kind, which reads the head before the text. Stated in the booking.
+- Round 1, finding 4 (tracked accented paths octal-quoted, untracked ones not): fixed at landing. The staged and tracked diffs are read with `-c core.quotePath=false` (`unquoted` in `git-diffs.ts`); the run's tracked header reads `diff --git a/caf<e acute>.txt b/caf<e acute>.txt`, as the untracked part writes its names.
+- Round 1, declined point on `revise` and a source tab's `label`: checked at landing. The one opener that gives a source tab a label passes `nameOf(path)` (`src/lib/state/sources/repositories/repositories.svelte.ts:422`), and `tabForKind` gives the handed-over view the same `label: nameOf(path)` (`src/lib/state/workbench/layout/instance.ts:274`), so nothing is lost.
+- Found at the look, fixed at landing: the Sync control drawn as its icon alone had a 16 px box; `ToolButton.svelte` takes `--tool-small-box` as the small button's minimum height and `RepoList.svelte`'s `.sync` sets it to the 20 px box (22 x 20 on the page). The pane strip with the view's actions wrapped at widths it fit before; `PaneStrip.svelte` leaves the scroll arrows' room out only where they are drawn (`--scrolls`), and the strip stays on one line at 274 and 314 px. The file view said "1 KB on disk" for a file opened by an opener that passes no size; the file route sends the size in `x-file-size` (`FILE_SIZE_HEADER`, `src/lib/data/helpers/files/address.ts`), the head read keeps it, and `File.svelte` shows it (382 KB for a 391838-byte file).

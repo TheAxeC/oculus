@@ -57,15 +57,23 @@ const tabsShape = z.union([
     z.array(arrangementTabShape).transform(pinnedTabsFirst)
 ]);
 
-/** A pane's `view`: one view id or a list of tabs. An empty list is an empty pane. */
+/**
+ * A pane's `view`: one view id or a list of tabs. An empty list is an empty pane.
+ * `row_hidden: true` makes the pane with its tab row hidden, as Hide Tab Row of the pane menu
+ * leaves it (`rowHidden`), an empty pane as well; a `row_hidden:` of any other value does not read,
+ * so the arrangement does not add up.
+ */
 const arrangementPaneShape = z
     .object({
         kind: z.literal('pane'),
-        view: tabsShape
+        view: tabsShape,
+        row_hidden: z.literal(true).optional()
     })
-    .transform(({ view: tabs }): Layout =>
-        tabs.length === 0 ? emptyPane() : { kind: 'pane', tabs, active: tabs[0].id }
-    );
+    .transform(({ view: tabs, row_hidden: hidden }): Layout => {
+        const pane =
+            tabs.length === 0 ? emptyPane() : { kind: 'pane' as const, tabs, active: tabs[0].id };
+        return hidden === true ? { ...pane, rowHidden: true } : pane;
+    });
 
 /** A split of nodes over sizes that are numbers; checkWorkbench checks how they add up. */
 const arrangementSplitShape = z
@@ -92,9 +100,9 @@ const arrangementShape = z.object({ root: arrangementNodeShape });
  * the arrangement carries `root`, and a node is `{ kind: split, dir, sizes, children }` or
  * `{ kind: pane, view }`, where `view` is one view id or a list of them, and a tab of the list may
  * be `{ view, state }`, `{ view, pinned: true }` or `{ view, state, pinned: true }`, a pinned tab
- * coming first in its pane. Anything the shape or checkWorkbench refuses is null, so a hand edit
- * that does not add up leaves the workbench the user had rather than replacing it with a broken
- * one.
+ * coming first in its pane; a pane may carry `row_hidden: true`, which hides its tab row. Anything
+ * the shape or checkWorkbench refuses is null, so a hand edit that does not add up leaves the
+ * workbench the user had rather than replacing it with a broken one.
  */
 export function parseArrangement(value: unknown): Workbench | null {
     const read = readAs(arrangementShape, value);

@@ -1,12 +1,13 @@
 <script lang="ts">
-    // Layer 3, view partial. The icon actions in the Terminal view's header: New terminal, which
-    // starts a shell at once in the tab's folder, the kinds dropdown beside it, which starts Shell,
-    // Claude or Codex the same way, shows the composer (With a Prompt) in the shown terminal's
-    // kind (Claude for a terminal of an app), or, under Attach to Session, joins a running terminal
-    // no Terminal tab owns to the end of the tab, and Split, which splits the shown terminal. A
-    // task terminal also has Rerun (once its line ended) and Restart. While the tab has no room for
-    // its list of terminals and owns more than one, a terminals menu lists them all by their place
-    // in the tab and their title, so two terminals of one title are told apart, the shown ones
+    // Layer 3, view partial. The icon actions in the Terminal view's header, or in the pane's strip
+    // while the pane's tab row names the view (ui/frame/Pane.svelte): New terminal, which starts a
+    // shell at once in the tab's folder, the kinds dropdown beside it, which starts Shell, Claude
+    // or Codex the same way, shows the composer (With a Prompt) in the shown terminal's kind
+    // (Claude for a terminal of an app), or, under Attach to Session, joins a running terminal no
+    // Terminal tab owns to the end of the tab, and Split, which splits the shown terminal. A task
+    // terminal also has Rerun (once its line ended) and Restart. While the tab has no room for its
+    // list of terminals and owns more than one, a terminals menu lists them all by their place in
+    // the tab and their title, so two terminals of one title are told apart, the shown ones
     // checked, and a pick shows that terminal, as a press on its row would, as VS Code's terminal
     // panel offers its terminals in a dropdown while its tabs list is hidden. The words of each are
     // its tooltip and its accessible name. The title, the font buttons and what the tab said are on

@@ -9,4 +9,4 @@ text:
         loading: Reading the folder ...
         outside: That is not a folder of the hub, so there is nothing to list.
         empty: The folder holds no files.
-        open_file: 'Open {0} in a source tab'
+        open_file: 'Open {0}'

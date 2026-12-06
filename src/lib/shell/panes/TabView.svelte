@@ -11,7 +11,8 @@
     // It is what tells the view which instance it is drawn in, through
     // state/client/instance-context.ts, so a partial deep inside a view keys what it keeps by the
     // instance without a prop through every level. Each kept view provides its own, since several
-    // are mounted in one pane at once.
+    // are mounted in one pane at once. It says the same id to the view's box
+    // (ui/frame/toolbar/pane-head.svelte.ts), which reads the label of its tab by it.
     //
     // A hidden view is `display: none` and out of the accessibility tree, so no control of it takes
     // a press, the focus or a screen reader's attention. The keyboard's pane actions read the view
@@ -28,6 +29,7 @@
     import { provideTabState } from '$lib/state/client/use';
     import type { Instance } from '$lib/state/workbench/layout';
     import { registrationLabel, type Registration } from '$lib/state/workbench/navigation/registry';
+    import { provideHeadTab } from '$lib/ui/frame/toolbar/pane-head.svelte';
 
     type Props = {
         instance: Instance;
@@ -40,6 +42,7 @@
     let { instance, registration, shown }: Props = $props();
 
     provideInstance(() => instance.id);
+    provideHeadTab(() => instance.id);
     provideTabState(() => shown);
 
     const View = $derived(registration.component);

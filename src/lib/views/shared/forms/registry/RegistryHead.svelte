@@ -1,7 +1,8 @@
 <script lang="ts">
     // Layer 3, view partial under views/shared/. The head a registry-line view draws above its
     // cards: the line the last write or open said, and the Add box. The control that adds an entry
-    // is the view's header icon (AddButton.svelte), which opens the Add box this draws.
+    // is the view's header icon (AddButton.svelte), drawn in the pane's strip while the pane's tab
+    // row names the view (ui/frame/Pane.svelte); it opens the Add box this draws.
     //
     // The Pillars, Domains, Data and Venues views draw it the same way, so it lives here once. What
     // was last said belongs to the view's registry file (registry-file.svelte.ts), which a card of

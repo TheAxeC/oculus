@@ -468,7 +468,7 @@ text:
             not_to_publish: The branch {0} is not one to publish
             not_tracked: Git does not track {0}, so there is nothing to restore it to
             not_untracked: The path {0} is not an untracked path, so it is kept
-            nothing_staged: Nothing is staged, so there is nothing to describe
+            nothing_changed: Nothing is staged, changed or untracked, so there is nothing to describe
             nothing_to_stash: There is nothing here for that stash to take
             nothing_untracked: Nothing is untracked, so there is nothing to stage
             outside_worktrees: That path is not a worktree oculus made under this repository
@@ -500,6 +500,10 @@ text:
             too_much_output: '{0} wrote more than {1} MB of output, so it was stopped'
             trash_failed: The path {0} could not be moved to the Trash
             unknown_directory: That directory is not a workspace oculus knows
+            untracked_large: 'A new text file of {0} bytes, too large for its content to be read here'
+            untracked_not_file: 'A new path that is not a file (a folder or a repository of its own), so its content is not read'
+            untracked_left_out: '{0} more new paths are left out, since the diff holds as much as it may'
+            untracked_past_limit: 'A new path whose content is not read, since the diff holds as much as it may'
             worktree_dirty: That worktree holds uncommitted changes or untracked files, so it is not taken away
             worktree_name: The name {0} is not one a worktree folder can carry
         latex:

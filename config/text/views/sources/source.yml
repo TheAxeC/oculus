@@ -119,6 +119,7 @@ text:
         disk_gone: The file was deleted on disk; Save writes it again.
         disk_unserved: This file is no longer in a served folder; Save is not offered until its folder is served again.
         failed: failed
+        file_not_text: This file is not text, so it cannot be shown here.
         format_failed: 'Saved without formatting: {0}'
         format_timeout: 'Saved without formatting: the language server did not answer within 60 seconds.'
         format_unmounted: its editor is not open

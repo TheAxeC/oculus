@@ -113,7 +113,7 @@
 <g id="node19" class="node">
 <title>folder state/client to folder state/workbench</title>
 <polygon fill="none" stroke="none" points="206.33,-934.72 191.67,-934.72 191.67,-922.24 206.33,-922.24 206.33,-934.72"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="199" y="-926.08" font-family="Helvetica,Arial,sans-serif" font-size="8.00">21</text>
+<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="199" y="-926.08" font-family="Helvetica,Arial,sans-serif" font-size="8.00">22</text>
 </g>
 <!-- folder state/client&#45;&gt;folder state/client to folder state/workbench -->
 <g id="edge26" class="edge">
@@ -186,7 +186,7 @@
 <g id="node25" class="node">
 <title>folder state/workbench to folder state/sessions</title>
 <polygon fill="none" stroke="none" points="368.33,-722.56 353.67,-722.56 353.67,-710.08 368.33,-710.08 368.33,-722.56"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="361" y="-713.92" font-family="Helvetica,Arial,sans-serif" font-size="8.00">11</text>
+<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="361" y="-713.92" font-family="Helvetica,Arial,sans-serif" font-size="8.00">12</text>
 </g>
 <!-- folder state/workbench&#45;&gt;folder state/workbench to folder state/sessions -->
 <g id="edge38" class="edge">
@@ -492,7 +492,7 @@
 <g id="node49" class="node">
 <title>folder state/sources to layer data</title>
 <polygon fill="none" stroke="none" points="212.33,-245.2 197.67,-245.2 197.67,-232.72 212.33,-232.72 212.33,-245.2"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="205" y="-236.56" font-family="Helvetica,Arial,sans-serif" font-size="8.00">91</text>
+<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="205" y="-236.56" font-family="Helvetica,Arial,sans-serif" font-size="8.00">92</text>
 </g>
 <!-- folder state/sources&#45;&gt;folder state/sources to layer data -->
 <g id="edge86" class="edge">

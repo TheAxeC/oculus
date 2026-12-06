@@ -2,8 +2,8 @@
 // run dates the update tray draws beside its tasks. This adapter keeps the pure index in palette.ts
 // free of stores while exposing only the snapshot, socket feeds, merged config and triage-notes run
 // date the shell needs, and what the palette does beyond painting a tab: write a file association,
-// open the Settings view on the language settings, and open a file the file mode chose in the view
-// that can show it.
+// open the Settings view on the language settings, and open a file the file mode chose, or the
+// path Open File... was typed, in the view that can show it.
 //
 // A view in focus also offers the palette its own commands: the Present view's slide actions and
 // Export to PDF. A view says which commands it offers while it is mounted, keyed by its instance,
@@ -74,6 +74,11 @@ export type PaletteSourceStore = {
      * view. `page` is the page or float it opens on, the one the reader is in when none is named.
      */
     openFile: (root: string, path: string, page?: string) => Promise<string>;
+    /**
+     * The view and the state a file of a served root opens in, by its kind as `openFile` chooses
+     * them, which the path row of Open File... opens.
+     */
+    fileTab: (root: string, path: string) => Promise<{ view: string; state: unknown }>;
     /** Say which commands one view offers, replacing what it offered before. */
     offer: (instance: string, commands: ViewCommand[]) => void;
     /** Take a view's commands away, which is what an unmounted view does. */
@@ -117,9 +122,13 @@ export function createPaletteSource(
         return id;
     }
 
-    async function openFile(root: string, path: string, page?: string): Promise<string> {
+    async function fileTab(root: string, path: string): Promise<{ view: string; state: unknown }> {
         const type = await actions.readFileKind(root, path);
-        const tab = tabForKind(type.kind, root, path, undefined, actions.opens);
+        return tabForKind(type.kind, root, path, undefined, actions.opens);
+    }
+
+    async function openFile(root: string, path: string, page?: string): Promise<string> {
+        const tab = await fileTab(root, path);
         const id = actions.layout.openView(tab.view, tab.state, page, { preview: false });
         actions.layout.keepPreview(id);
         actions.layout.askFocus(id);
@@ -156,6 +165,7 @@ export function createPaletteSource(
         associate,
         openLanguageSettings,
         openFile,
+        fileTab,
         offer,
         withdraw,
         offered,

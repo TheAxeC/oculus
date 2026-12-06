@@ -153,7 +153,7 @@
 <g id="node22" class="node">
 <title>folder server/git to folder server/files</title>
 <polygon fill="none" stroke="none" points="86.1,-711.08 75.9,-711.08 75.9,-698.6 86.1,-698.6 86.1,-711.08"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="81" y="-702.44" font-family="Helvetica,Arial,sans-serif" font-size="8.00">1</text>
+<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="81" y="-702.44" font-family="Helvetica,Arial,sans-serif" font-size="8.00">2</text>
 </g>
 <!-- folder server/git&#45;&gt;folder server/git to folder server/files -->
 <g id="edge32" class="edge">
@@ -175,7 +175,7 @@
 <g id="node24" class="node">
 <title>folder server/git to layer data</title>
 <polygon fill="none" stroke="none" points="219.33,-870.2 204.67,-870.2 204.67,-857.72 219.33,-857.72 219.33,-870.2"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="212" y="-861.56" font-family="Helvetica,Arial,sans-serif" font-size="8.00">23</text>
+<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="212" y="-861.56" font-family="Helvetica,Arial,sans-serif" font-size="8.00">24</text>
 </g>
 <!-- folder server/git&#45;&gt;folder server/git to layer data -->
 <g id="edge36" class="edge">

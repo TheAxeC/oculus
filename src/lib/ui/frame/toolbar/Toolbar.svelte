@@ -18,11 +18,12 @@
     // The room the line has is never read from the toolbar's own box: that box is as wide as what
     // it draws, so a room read from it would grow when the `more` button is drawn and shrink when
     // it goes, and the line would change on every measure. The room is the `[data-toolbar-room]`
-    // span Pane's header lays out beside the toolbar, whose width the header alone gives and the
-    // toolbar's content does not size. A toolbar with no such span beside it measures nothing and
-    // draws every control, with no `more` button. Every width, the room's, the controls' and the
-    // button's, is read in fractional pixels, so a control 28.5625 px wide counts as 28.5625 and
-    // the arithmetic matches the layout to the fraction.
+    // span laid out beside the toolbar by Pane's header, or by the pane strip that draws a view's
+    // icon actions in the header's place (pane-head.svelte.ts), whose width the header or the pane
+    // alone gives and the toolbar's content does not size. A toolbar with no such span beside it
+    // measures nothing and draws every control, with no `more` button. Every width, the room's, the
+    // controls' and the button's, is read in fractional pixels, so a control 28.5625 px wide counts
+    // as 28.5625 and the arithmetic matches the layout to the fraction.
     //
     // The popover stays inside the pane the toolbar is in: the pane is its collision boundary, and
     // its controls wrap onto further lines within the pane's width, read again on every measure
@@ -76,10 +77,10 @@
     $effect(readPane);
 
     /**
-     * The box whose width is the line's room: the `[data-toolbar-room]` span Pane's header lays out
-     * beside the toolbar, which the toolbar's content does not size, so the toolbar's own layout
-     * cannot change it. Null where there is no such span: the toolbar then measures nothing and
-     * draws every control, with no `more` button.
+     * The box whose width is the line's room: the `[data-toolbar-room]` span Pane's header, or the
+     * pane strip, lays out beside the toolbar, which the toolbar's content does not size, so the
+     * toolbar's own layout cannot change it. Null where there is no such span: the toolbar then
+     * measures nothing and draws every control, with no `more` button.
      */
     function roomBox(host: HTMLElement): HTMLElement | null {
         return (

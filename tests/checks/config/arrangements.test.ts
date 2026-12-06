@@ -3,7 +3,10 @@
 // and an arrangement the reader refuses (parseArrangement answers null) makes no page, so the page
 // opens nothing. One row per arrangement of the file and one for `workbench:`, so a page added
 // later is checked the day it is added. The rows of `pinned` read the forms of a pinned tab and a
-// `pinned:` of another value, which makes the arrangement not add up.
+// `pinned:` of another value, which makes the arrangement not add up. The rows of `row_hidden` read
+// a pane, and an empty pane, made with its tab row hidden, a `row_hidden:` of another value, which
+// makes the arrangement not add up, a pane without the key, and the one hidden row of the shipped
+// Explorer and workbench pages.
 
 import { describe, expect, it } from 'vitest';
 import {
@@ -15,7 +18,7 @@ import {
 import { collectionViews } from '../../../src/lib/data/snapshot/normalise.ts';
 import { boardsSource } from '../../../src/lib/state/boards/board/presets.ts';
 import { parseArrangement } from '../../../src/lib/state/workbench/navigation/arrangement.ts';
-import { tabsOf } from '../../../src/lib/state/workbench/layout/index.ts';
+import { panes, tabsOf, type Layout } from '../../../src/lib/state/workbench/layout/index.ts';
 import {
     pageBoards,
     registerAll,
@@ -86,5 +89,52 @@ describe('the pinned tabs of an arrangement', () => {
         const built = parseArrangement(node);
         const tabs = built === null ? [] : tabsOf(built.root);
         expect(tabs.filter((tab) => tab.pinned !== true).map((tab) => tab.view)).toEqual([]);
+    });
+});
+
+/** The pane of a page's tree at `path`, the index of a child at each split on the way. */
+function paneAt(node: Layout, path: number[]): Layout | undefined {
+    if (path.length === 0) return node;
+    return node.kind === 'split' ? paneAt(node.children[path[0]], path.slice(1)) : undefined;
+}
+
+describe('the hidden tab row of an arrangement pane', () => {
+    it('reads { kind: pane, view, row_hidden: true } as a pane whose row is hidden', () => {
+        const built = parseArrangement({
+            root: { kind: 'pane', view: ['terminal'], row_hidden: true }
+        });
+        expect(built?.root).toMatchObject({ kind: 'pane', rowHidden: true });
+        expect(built === null ? [] : tabsOf(built.root).map((tab) => tab.view)).toEqual([
+            'terminal'
+        ]);
+    });
+
+    it('reads { kind: pane, view: [], row_hidden: true } as an empty pane whose row is hidden', () => {
+        const built = parseArrangement({ root: { kind: 'pane', view: [], row_hidden: true } });
+        expect(built?.root).toMatchObject({ kind: 'pane', tabs: [], rowHidden: true });
+    });
+
+    it.each([false, 'yes', 1, null])('makes nothing of a pane with row_hidden: %s', (value) => {
+        expect(
+            parseArrangement({ root: { kind: 'pane', view: ['terminal'], row_hidden: value } })
+        ).toBeNull();
+    });
+
+    it('reads a pane without row_hidden as a pane with no rowHidden', () => {
+        const built = parseArrangement({ root: { kind: 'pane', view: ['terminal'] } });
+        expect(built === null ? null : 'rowHidden' in built.root).toBe(false);
+    });
+
+    it.each([
+        ['explorer', arrangements.explorer],
+        ['workbench', config.workbench]
+    ])('hides the tab row of the lower right pane of the %s page alone', (_page, node) => {
+        const built = parseArrangement(node);
+        const lower = built === null ? undefined : paneAt(built.root, [1, 1]);
+        expect(lower).toMatchObject({ kind: 'pane', rowHidden: true });
+        const hidden = built === null ? [] : panes(built.root);
+        expect(
+            hidden.filter(({ pane }) => pane.rowHidden === true).map(({ path }) => path)
+        ).toEqual([[1, 1]]);
     });
 });

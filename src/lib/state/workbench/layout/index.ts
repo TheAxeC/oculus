@@ -139,10 +139,13 @@ export {
     panes,
     reconcileCardCursor,
     stateId,
+    tabForFile,
     tabForKind,
     tabWithEditor,
     tabsOf,
     withCardCursor
 } from './instance.ts';
-export type { AppOpens } from './instance.ts';
+export type { AppOpens, FileTabReader } from './instance.ts';
+export { readsAsText } from './tabs/hand-over.ts';
+export type { HandOverDeps } from './tabs/hand-over.ts';
 export { recordField, recordState, stateRecord } from '../../shared/page/records.ts';

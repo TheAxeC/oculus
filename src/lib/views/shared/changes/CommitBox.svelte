@@ -27,6 +27,14 @@
     // before, is emptied again when the operation ends and the field still holds that text, and the
     // commit waits until nothing is unmerged. An amend needs no staged path and no message: with an
     // empty field it keeps the last commit's message.
+    //
+    // With nothing staged, Commit, Commit and Push and Commit and Sync stay pressable while
+    // anything is changed or untracked, and stage every change first: the confirm names how many
+    // paths it stages, the untracked ones among them, and the branch, and a yes stages the changed
+    // paths, then the untracked ones, through the store's Stage All, and commits once both took. A
+    // stage that fails commits nothing, and what an earlier stage took stays staged. Suggest is
+    // pressable on the same rule, and with nothing staged describes what such a commit would stage
+    // (server/git/git-message.ts).
 
     import { untrack } from 'svelte';
     import AskConfirm from '$lib/views/shared/writes/AskConfirm.svelte';
@@ -83,13 +91,18 @@
         offered = followed.offered;
     });
 
+    /** Whether nothing is staged, so a commit stages every change first. */
+    const unstaged = $derived(git.staged.length === 0);
+    /** How many changed and untracked paths a commit with nothing staged stages. */
+    const pending = $derived(git.held.changes + git.held.untracked);
+
     /** Why a commit made this way cannot be made now, or the empty string when it can. */
     function blocked(how: CommitHow): string {
         if (busy) return repositories.busyWords(root);
         if (unmerged > 0) return plural('git.commit_unmerged', unmerged, unmerged);
         if ((how === 'push' || how === 'sync') && !tracked) return t('git.push_none');
         if (how === 'amend') return git.log.length === 0 ? t('git.amend_none') : '';
-        if (git.staged.length === 0) return t('git.commit_none');
+        if (unstaged && pending === 0) return t('git.commit_none');
         if (message.trim() === '') return t('git.commit_empty');
         return '';
     }
@@ -114,11 +127,16 @@
     function commit(how: CommitHow): void {
         if (blocked(how) !== '') return;
         const count = git.staged.length;
+        const staging = unstaged && how !== 'amend';
+        const changed = staging ? git.held.changes : 0;
+        const untracked = staging ? git.held.untracked : 0;
         let question = plural('git.commit_confirm', count, count, git.branch);
         let detail = t('git.commit_detail');
         if (how === 'amend') {
             question = t('git.amend_confirm', git.branch);
             detail = message.trim() === '' ? t('git.amend_keep') : t('git.amend_detail');
+        } else if (staging) {
+            question = stageQuestion(how, changed, untracked);
         } else if (how === 'push') {
             question = plural('git.commit_push_confirm', count, count, git.branch, upstream);
         } else if (how === 'sync') {
@@ -127,8 +145,44 @@
         asking = {
             message: question,
             detail,
-            act: () => void repositories.commit(root, how, message)
+            act: () => void stageAndCommit(how, changed, untracked)
         };
+    }
+
+    /**
+     * The question of a commit with nothing staged: how many paths it stages, the untracked ones
+     * among them, and the branch, with the upstream for a push or a sync.
+     */
+    function stageQuestion(how: CommitHow, changed: number, untracked: number): string {
+        const all = changed + untracked;
+        if (untracked === 0) {
+            if (how === 'push') {
+                return plural('git.commit_stage_push_confirm', all, all, git.branch, upstream);
+            }
+            if (how === 'sync') {
+                return plural('git.commit_stage_sync_confirm', all, all, git.branch, upstream);
+            }
+            return plural('git.commit_stage_confirm', all, all, git.branch);
+        }
+        const args = [all, untracked, git.branch, upstream] as const;
+        if (how === 'push') return plural('git.commit_stage_untracked_push_confirm', all, ...args);
+        if (how === 'sync') return plural('git.commit_stage_untracked_sync_confirm', all, ...args);
+        return plural('git.commit_stage_untracked_confirm', all, ...args);
+    }
+
+    /**
+     * Stage what a commit with nothing staged takes, the changed paths and then the untracked ones,
+     * each through the store's Stage All, and commit once every stage took. A stage that fails
+     * commits nothing: the store says its failure, and what an earlier stage took stays staged.
+     */
+    async function stageAndCommit(
+        how: CommitHow,
+        changed: number,
+        untracked: number
+    ): Promise<void> {
+        if (changed > 0 && !(await repositories.stageAll(root, 'changed'))) return;
+        if (untracked > 0 && !(await repositories.stageAll(root, 'untracked'))) return;
+        await repositories.commit(root, how, message);
     }
 
     /** Ask the question of a sync or a publish, then run the write on a yes. */
@@ -176,7 +230,7 @@
                 turning={suggesting}
                 compact
                 bare
-                disabled={busy || suggesting || git.staged.length === 0}
+                disabled={busy || suggesting || (unstaged && pending === 0)}
                 onclick={() => void repositories.suggest(root)}
             />
         </div>

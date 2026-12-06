@@ -1,7 +1,7 @@
 // Layer 2, client state. The source tab's drafts: the initial whole-text read, the read again of a
-// tab with no unsaved text after its file was written, the read again of a HEAD or index tab after
-// the version git holds moved, Revert File, and the whole-text save through the shared
-// authenticated write sender.
+// tab with no unsaved text after its file was written (the file's head asked first whether it is
+// text, `readsAsText`), the read again of a HEAD or index tab after the version git holds moved,
+// Revert File, and the whole-text save through the shared authenticated write sender.
 //
 // A save sends the hash of the bytes the tab last read or wrote (`base`), and the server refuses it
 // when the file holds other bytes; the tab then offers Compare, Overwrite and Revert. A tab's saves
@@ -30,9 +30,12 @@ import {
     LIFETIME,
     diskFileOf,
     draftOf,
+    keptEdits,
     loadHeadFile,
     loadSource,
     loadSourceReadonly,
+    taken,
+    unread,
     type HeadStage,
     type Indent,
     type LibraryAnswer,
@@ -61,6 +64,13 @@ export type SourceDeps = {
     served: () => readonly string[] | null;
     /** Whether the page's read of its served roots failed; they stay unknown until a later read. */
     rootsFailed: () => boolean;
+    /**
+     * Whether a tab's file is read into it as text, asked of the file's head read again before a
+     * tab reads its file on disk again (state/workbench/layout/tabs/hand-over.ts `readsAsText`):
+     * false once a file that is not text was handed to the view its kind needs in the tab's place,
+     * or the tab says it is not text.
+     */
+    readsAsText: (id: string, root: string, path: string) => Promise<boolean>;
 };
 
 /** How one save of a tab is made. */
@@ -99,6 +109,11 @@ export type SourceStore = {
     unsavedUnknown: (root: string, path: string) => boolean;
     loadSourceDraft: (id: string, root: string, path: string, head?: HeadStage) => Promise<void>;
     /**
+     * Say on a tab's line that its file on disk is not text and no other view shows it (a file in
+     * an apps folder), and read none of its bytes. A tab with unsaved text keeps it.
+     */
+    refuseNotText: (id: string, root: string, path: string) => void;
+    /**
      * Read the text of a tab over a library file with the read the caller makes of the language
      * server's channel; the draft is read-only.
      */
@@ -112,7 +127,10 @@ export type SourceStore = {
      * the first Save writes to a file of its own. A tab that already holds a text keeps it.
      */
     loadUntitledDraft: (id: string) => void;
-    /** Read a tab's file again when the tab holds no unsaved text; a tab with some keeps it. */
+    /**
+     * Read a tab's file again when the tab holds no unsaved text, by its kind; a tab with some
+     * keeps it.
+     */
     reloadSource: (id: string) => Promise<void>;
     /**
      * Read the version a HEAD or index tab holds from git again, for a repository whose HEAD or
@@ -318,47 +336,17 @@ export function createSource(
     const unsavedUnknown = (root: string, path: string): boolean =>
         dirtyTabAt(root, path, 'unread');
 
-    /** What a read that landed makes of the draft it was for. */
-    function taken(
-        answer: Extract<SourceLoad, { ok: true }>,
-        readonly: boolean
-    ): Partial<SourceDraft> {
-        return {
-            text: answer.content,
-            saved: answer.content,
-            base: answer.base,
-            disk: 'same',
-            conflict: false,
-            loaded: true,
-            readIn: LIFETIME,
-            error: '',
-            readonly,
-            truncated: answer.truncated,
-            notText: answer.notText
-        };
-    }
-
     /**
-     * What a read that landed makes of a draft that holds text the reader typed: the text, `saved`
-     * and `base` are kept, and the tab is marked changed when the file is not the one the text was
-     * typed against. A draft stored with no base cannot say, so it is marked changed.
+     * Mark a tab over a file on disk that is not text and that no other view shows: its line says
+     * the file cannot be opened, and no byte of the file is read into it. A tab holding unsaved
+     * text keeps it, since that text is the reader's.
      */
-    function keptEdits(
-        held: SourceDraft,
-        answer: Extract<SourceLoad, { ok: true }>,
-        readonly: boolean
-    ): Partial<SourceDraft> {
-        const same = held.base !== '' && held.base === answer.base;
-        return {
-            disk: same ? 'same' : 'changed',
-            conflict: false,
-            loaded: true,
-            readIn: LIFETIME,
-            error: '',
-            readonly,
-            truncated: answer.truncated,
-            notText: answer.notText
-        };
+    function refuseNotText(id: string, root: string, path: string): void {
+        if (sourceDirty(id)) return;
+        updateDraft(id, {
+            ...unread(`${root}/${path}`),
+            error: t('source.cannot_open', t('source.file_not_text'))
+        });
     }
 
     function loadSourceDraft(
@@ -501,7 +489,9 @@ export function createSource(
      * answer belongs to the file the draft is of. Text typed while the read was out is kept, and
      * the tab is marked changed, since it was typed against the text before this read. A tab over
      * a library file is not read again: the relay's address for it lives with the page's
-     * connection.
+     * connection. The file is asked what it is first (`readsAsText`), so a file that became
+     * something other than text opens in the view that shows it in the tab's place, or the tab
+     * says it is not text, and its bytes are never drawn.
      */
     async function reloadSource(id: string): Promise<void> {
         const draft = sourceDraft(id);
@@ -514,6 +504,7 @@ export function createSource(
             return;
         }
         if (draft.text !== draft.saved && draft.disk !== 'unserved') return;
+        if (!(await deps.readsAsText(id, place.root, place.path))) return;
         const answer = await loadSource(place.root, place.path);
         if (ui.instanceState(id) === undefined) return;
         const held = sourceDraft(id);
@@ -847,6 +838,7 @@ export function createSource(
         unsavedFile,
         unsavedUnknown,
         loadSourceDraft,
+        refuseNotText,
         loadLibraryDraft,
         loadUntitledDraft,
         reloadSource,

@@ -6,7 +6,9 @@
     // nearest VS Code's 0.9em of 13px (themes/tokens.css, `--crumb-row` and `--crumb-icon`). Every
     // item keeps its whole name; the row takes the room its neighbours leave, and a path longer
     // than that room is cut from the left, so the file's name stays in view. A segment that is a
-    // symbol of the file draws the glyph of its kind before its name.
+    // symbol of the file draws the glyph of its kind before its name. The width the whole path
+    // takes uncut, its gap before it included, is told to the caller each time it changes
+    // (`onneed`), so a row that shares its line with other controls can leave the path its room.
 
     import Glyph from '../display/Glyph.svelte';
 
@@ -19,13 +21,24 @@
          */
         segments: { id: string; label: string; glyph?: string; glyphStyle?: string }[];
         onselect: (id: string) => void;
+        /** Told the width in pixels the path takes uncut with its gap before it. */
+        onneed?: (width: number) => void;
     };
 
-    let { label, segments, onselect }: Props = $props();
+    let { label, segments, onselect, onneed }: Props = $props();
+
+    let nav = $state<HTMLElement | null>(null);
+    /** The width of the list of segments, which is as wide as its content whatever the box is. */
+    let listWidth = $state(0);
+
+    $effect(() => {
+        if (nav === null || onneed === undefined) return;
+        onneed(listWidth + parseFloat(getComputedStyle(nav).marginLeft));
+    });
 </script>
 
-<nav class="crumbs" aria-label={label}>
-    <ol class="list">
+<nav class="crumbs" aria-label={label} bind:this={nav}>
+    <ol class="list" bind:clientWidth={listWidth}>
         {#each segments as segment, at (segment.id)}
             <li class="segment">
                 {#if at > 0}

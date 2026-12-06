@@ -320,6 +320,9 @@ descriptions:
             children:
                 help: for a split, its nodes, as many as its sizes
                 described_by: layout_nodes
+            row_hidden:
+                help: for a pane, it starts with its tab row hidden, as Hide Tab Row leaves it, and the row shows while the pointer is at the pane's top edge
+                control: toggle
             view:
                 help: for a pane, its tabs in order; none makes the pane the one a view opened for something lands in
                 sparse: true

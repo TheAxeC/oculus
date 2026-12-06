@@ -13,9 +13,10 @@
     // and its virtual rows, so the keys of every tree work here. A press selects a row, runs its
     // command and opens or closes it; a right-click opens the `view/item/context` entries whose
     // `when` holds for the row's `contextValue`, and the entries of the group `inline` are buttons
-    // on the row. `view/title` entries stand in the view's header, whose Toolbar moves the ones
-    // without room into its popover: an entry with an icon as a header action and the others in the
-    // More Actions list, while an entry of the bar with no icon is a button of its words in the bar
+    // on the row. `view/title` entries stand in the view's header, or in the pane's strip while the
+    // pane's tab row names the view (ui/frame/Pane.svelte), where a Toolbar moves the ones without
+    // room into its popover: an entry with an icon as a header action and the others in the More
+    // Actions list, while an entry of the bar with no icon is a button of its words in the bar
     // under the header. The tree's badge is a chip in that bar, before those buttons; a view with
     // neither draws no bar.
     //

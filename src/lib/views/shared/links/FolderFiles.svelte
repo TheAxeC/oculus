@@ -1,7 +1,9 @@
 <script lang="ts">
     // Layer 3, shared view partial. One folder of the hub as a block of a page: a heading with the
     // controls that open a Files tab rooted at the folder and the workbench of the folder, and the
-    // folder's files, each a row that opens the file in a source tab as a file browser row does.
+    // folder's files, each a row that opens the file in the view its kind needs (a PDF in the PDF
+    // view, a picture in the image view, a page in the document view, the rest in a source tab),
+    // as a file browser row does.
     // The person page draws a student's supervision folder with it and the entry page draws the
     // folder an entry's link names. The heading is a snippet the page draws, handed the controls
     // and the files as two snippets: the page draws them under a small label
@@ -12,14 +14,14 @@
     // snapshot holds the portfolio's YAML and not what is in a folder, and the store lists it
     // again when a file under it changes. The listing is asked for the hub path and never for a
     // raw value, so a caller with no path, which is a folder that is an address or climbs above
-    // the hub, asks the file route for nothing and the block says so. The block offers what a
-    // source tab can hold, so a folder inside the folder is not a row: opening one would ask the
-    // file route for bytes a directory has none of.
+    // the hub, asks the file route for nothing and the block says so. The block offers files, so a
+    // folder inside the folder is not a row: opening one would ask the file route for bytes a
+    // directory has none of.
 
     import type { Snippet } from 'svelte';
     import Empty from '$lib/ui/frame/Empty.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
-    import { openSourceFile } from './source-file';
+    import { openFileByKind } from './source-file';
     import { fileEntries } from '$lib/state/sources/fs-transport';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
@@ -45,10 +47,10 @@
     const files = $derived(folder === undefined ? null : listing(root, folder));
     const documents = $derived(fileEntries(files?.entries ?? []));
 
-    /** Open one file of the folder in the source tab. */
+    /** Open one file of the folder in the view its kind needs. */
     function openFile(name: string): void {
         if (folder === undefined) return;
-        openSourceFile(client, { root, path: `${folder}/${name}` });
+        void openFileByKind(client, { root, path: `${folder}/${name}` });
     }
 </script>
 

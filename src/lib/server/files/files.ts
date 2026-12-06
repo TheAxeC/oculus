@@ -29,7 +29,7 @@ import { dirname, extname, isAbsolute, relative, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import mime from 'mime';
 import { inAppsFolder } from '../../data/helpers/files/apps/apps.ts';
-import { LOCAL_ROOT } from '../../data/helpers/files/address.ts';
+import { FILE_SIZE_HEADER, LOCAL_ROOT } from '../../data/helpers/files/address.ts';
 import type { OpsRefusal } from '../../data/file-ops.ts';
 import { folderOnDisk } from '../../data/places/folder-on-disk.ts';
 import type { Project } from '../../data/model/index.ts';
@@ -213,11 +213,15 @@ export function serveFile(
     // that opens it (the Document view's frame has this origin) shows its source and never runs it.
     const app = inAppsFolder(appFolders, full, '');
     const type = app ? 'text/plain; charset=utf-8' : typeOf(full);
+    // The size the file had when it was opened goes in a header of its own rather than as the
+    // body's length, so a file written while it is sent still streams whole; the file view says
+    // it for a file it does not draw (state/sources/fs-parts/kinds.ts reads it).
     return new Response(body, {
         status: 200,
         headers: {
             'content-type': type,
             'cache-control': CACHE,
+            [FILE_SIZE_HEADER]: String(statSync(full).size),
             ...(app ? { 'x-content-type-options': 'nosniff' } : {}),
             ...(type.startsWith(SVG_TYPE) ? SVG_GUARD : {})
         }

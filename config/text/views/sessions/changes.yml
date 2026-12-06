@@ -36,18 +36,36 @@ text:
         commit_empty: Write a commit message first.
         commit_label: Commit message
         commit_more: More ways to commit
-        commit_none: Nothing is staged, so there is nothing to commit.
+        commit_none: Nothing is changed, so there is nothing to commit.
         commit_placeholder: Message (Ctrl+Enter to commit on "{0}")
         commit_placeholder_bare: Message (Ctrl+Enter to commit)
         commit_push: Commit and Push
         commit_push_confirm:
             one: Commit {0} staged path on {1} and push to {2}?
             other: Commit {0} staged paths on {1} and push to {2}?
+        commit_stage_confirm:
+            one: Nothing is staged. Stage the {0} change and commit it on {1}?
+            other: Nothing is staged. Stage all {0} changes and commit them on {1}?
+        commit_stage_push_confirm:
+            one: Nothing is staged. Stage the {0} change, commit it on {1} and push to {2}?
+            other: Nothing is staged. Stage all {0} changes, commit them on {1} and push to {2}?
+        commit_stage_sync_confirm:
+            one: Nothing is staged. Stage the {0} change, commit it on {1} and sync with {2}?
+            other: Nothing is staged. Stage all {0} changes, commit them on {1} and sync with {2}?
+        commit_stage_untracked_confirm:
+            one: Nothing is staged. Stage the {0} change, an untracked file, and commit it on {2}?
+            other: Nothing is staged. Stage all {0} changes, {1} of them untracked, and commit them on {2}?
+        commit_stage_untracked_push_confirm:
+            one: Nothing is staged. Stage the {0} change, an untracked file, commit it on {2} and push to {3}?
+            other: Nothing is staged. Stage all {0} changes, {1} of them untracked, commit them on {2} and push to {3}?
+        commit_stage_untracked_sync_confirm:
+            one: Nothing is staged. Stage the {0} change, an untracked file, commit it on {2} and sync with {3}?
+            other: Nothing is staged. Stage all {0} changes, {1} of them untracked, commit them on {2} and sync with {3}?
         commit_sync: Commit and Sync
         commit_sync_confirm:
             one: Commit {0} staged path on {1} and sync with {2}?
             other: Commit {0} staged paths on {1} and sync with {2}?
-        commit_title: Commit what is staged (Ctrl+Enter)
+        commit_title: Commit what is staged, or every change when nothing is (Ctrl+Enter)
         commit_unmerged:
             one: '{0} file is still in conflict; resolve it before committing.'
             other: '{0} files are still in conflict; resolve them before committing.'
@@ -63,7 +81,7 @@ text:
         discard_detail: The worktree goes back to what is staged, or to what is committed when nothing is. There is no undo.
         discard_title: Throw away the worktree change to this path
         done: Done.
-        message_prompt: "Write the commit message for the staged diff on stdin. One line of subject: capitalised, imperative, no trailing full stop. Then a blank line. Then one bullet per change, each starting with '- ' and an imperative verb. Plain ASCII, no markdown headings, no code fences, no quotes around the message, nothing but the message itself. Name no tool, no model and no assistant anywhere in it, and add no trailer of any kind."
+        message_prompt: "Write the commit message for the diff on stdin. One line of subject: capitalised, imperative, no trailing full stop. Then a blank line. Then one bullet per change, each starting with '- ' and an imperative verb. Plain ASCII, no markdown headings, no code fences, no quotes around the message, nothing but the message itself. Name no tool, no model and no assistant anywhere in it, and add no trailer of any kind."
         push: Push
         push_confirm: Push {0} to {1}?
         push_detail:

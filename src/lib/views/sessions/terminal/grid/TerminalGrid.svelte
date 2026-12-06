@@ -43,8 +43,9 @@
     // key (grid-keys.ts), so the shell never sees a find key and the browser's find does not open.
     // A URL in the output is a link (the web links addon), opened in a new tab on Cmd+click
     // (Ctrl+click off macOS) and left to the program on a plain click; a path naming a file, an
-    // OSC 8 hyperlink and a task's error line are links too (links/path-links.ts). The Unicode 11
-    // width tables draw an emoji and a wide character over two cells, as the shell counts them.
+    // OSC 8 hyperlink and a task's error line are links too (links/path-links.ts), a file opening
+    // in the view its kind needs (links/link-deps.ts). The Unicode 11 width tables draw an emoji
+    // and a wide character over two cells, as the shell counts them.
     //
     // The grid is subscribed once its window has the grid's size (`subscribePty`), and an effect of
     // its own follows the `terminal:` cursor, Option and copy settings (grid-look.ts).
@@ -95,8 +96,7 @@
         type HtmlSerializer
     } from './grid-actions';
     import { attachLinks } from './links/path-links';
-    import { locatePaths } from '$lib/state/sessions/source/locate';
-    import { sourceFileState } from '$lib/state/sessions/source/place';
+    import { gridLinkDeps } from './links/link-deps';
     import { gridKeys } from './grid-keys';
     import FindBar from './find/FindBar.svelte';
     import type { FindAction, FindToggles } from '../terminal-list';
@@ -156,8 +156,9 @@
         oncontrol
     }: Props = $props();
 
+    const client = useState();
     const {
-        commands: { errorFile, note, openAt },
+        commands: { note },
         debug,
         terminals: {
             clearHistory,
@@ -171,12 +172,9 @@
             takeViewport,
             terminalById
         },
-        ui: { terminalFont, textScale, theme },
-        layout,
-        source,
-        writes
-    } = useState();
-    const appMenus = terminalAppMenus(useState());
+        ui: { terminalFont, textScale, theme }
+    } = client;
+    const appMenus = terminalAppMenus(client);
     /** Whether the grid's tab is the front tab of its pane, which the heading's count reads. */
     const front = useShown();
 
@@ -351,16 +349,7 @@
             // once more here; a character cut across two chunks is carried to the next.
             let decoder = new TextDecoder();
             // A path naming a file, an OSC 8 hyperlink, and a task's error line are links.
-            const unlink = attachLinks(term, {
-                mac,
-                isTask: () => terminalById(wanted)?.task === true,
-                errorFile: (file: string) => errorFile(wanted, file),
-                openAt,
-                locate: (paths) => locatePaths(writes, wanted, paths),
-                open: (place) => layout.openView('source', sourceFileState({ source }, place)),
-                browse: (url) => window.open(url, '_blank', 'noopener'),
-                now: () => Date.now()
-            });
+            const unlink = attachLinks(term, gridLinkDeps(client, wanted, mac));
             // The viewport the last grid of this terminal kept, scrolled to once the scrollback is
             // written and held until the reader moves the grid (a grid drawn again by Float, Return
             // to Page, a pane move or a reload). A terminal that ended keeps nothing.

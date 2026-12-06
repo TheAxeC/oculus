@@ -62,7 +62,8 @@ export type ToolButtonProps = {
     compact?: boolean;
     /**
      * A text button inside a 22 px row: 11px words on a 14px line, so the button is as high as
-     * the row, VS Code's small button.
+     * the row, VS Code's small button. A holder that draws its words at another size sets
+     * `--tool-small-font` on the box around it.
      */
     small?: boolean;
     /**

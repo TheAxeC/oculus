@@ -14,8 +14,16 @@
     // accessible name, an icon toggle and an icon segment among them. A chip, a text button, a
     // search box, a select, and a segment or a toggle of words go in the bar, which wraps, does not
     // scroll with the body and scrolls on its own past half the box.
+    //
+    // While the pane that holds the view shows its tab row, the tab names the view, so a box whose
+    // title is the label of its tab, or that draws no title, draws no title row, and its icon
+    // actions are drawn in the pane's strip before the pane's own actions, the same snippet acting
+    // as it does here (toolbar/pane-head.svelte.ts). A title that says more than the tab keeps its
+    // row with its actions, and so does every box while the pane's tab row is hidden and every box
+    // drawn where no pane says so. The bar is drawn in every case.
 
     import type { Snippet } from 'svelte';
+    import { handToolbar, useHead } from './toolbar/pane-head.svelte';
 
     type Props = {
         /** The view's own words, already translated. */
@@ -68,6 +76,19 @@
         flush = false,
         children
     }: Props = $props();
+
+    const head = useHead();
+
+    /** Whether the pane's tab row names the view: it shows, and the title is the tab's label. */
+    const named = $derived(
+        head !== undefined && head.heads.row && (!titled || head.heads.labelOf(head.id()) === title)
+    );
+
+    handToolbar(
+        head,
+        () => toolbar,
+        () => named
+    );
 </script>
 
 <section
@@ -76,7 +97,7 @@
     data-surface={tinted ? '' : undefined}
     style:--panel-on-wall={share === undefined ? undefined : `var(--${share}-on-wall)`}
 >
-    {#if titled || toolbar}
+    {#if !named && (titled || toolbar)}
         <header>
             {#if titled}
                 <h2 class="title" class:large>{title}</h2>

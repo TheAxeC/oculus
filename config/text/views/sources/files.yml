@@ -50,8 +50,8 @@ text:
         editors_save_all: save all
         editors_save_all_title: Save every editor with unsaved changes
         expand_title: Open {0}
-        filter: Filter the folders already read by name
-        filter_none: No folder read so far holds a name with that text.
+        filter: Filter expanded folders by name
+        filter_none: No expanded folder holds a name with that text.
         filters: File filters
         folder_glyph: folder
         follow: Follow the session

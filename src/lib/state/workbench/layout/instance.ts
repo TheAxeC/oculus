@@ -12,6 +12,7 @@ import { isMap, item } from '../../../data/helpers/guards.ts';
 import { nameOf } from '../../../data/helpers/files/paths.ts';
 import { EDITOR_VIEW } from '../../../data/helpers/files/apps/views.ts';
 import { sourceTabState } from '../../sessions/source/draft.ts';
+import { sourceFileState, type SourceFile } from '../../sessions/source/place.ts';
 import { recordField } from '../../shared/page/records.ts';
 import {
     anyNumberShape,
@@ -260,7 +261,8 @@ export function tabWithEditor(
  * size of a file; a caller that has only the path passes undefined. A file in an apps folder opens
  * as source text whatever its kind, since an app's page is code to read and never a page to run in
  * the document view. It sits here beside `documentState`, which it builds, because the file
- * browser, the palette and the source tab's read-again all choose a view by it.
+ * browser, the palette, every opener handed a path (`tabForFile`) and the source tab's first read
+ * and read-again all choose a view by it.
  */
 export function tabForKind(
     kind: string,
@@ -278,6 +280,36 @@ export function tabForKind(
         return { view: 'source', state: sourceTabState(root, path) };
     }
     return { view: 'file', state: { root, path, label, size } };
+}
+
+/**
+ * What choosing a file's view by its kind reads: the kind of a file (the file store's
+ * `readFileKind`, from the file's head bytes), what the apps say of a file, and the source store's
+ * asks counter, which stamps an open at a line.
+ */
+export type FileTabReader = {
+    readFileKind: (root: string, path: string) => Promise<{ kind: string }>;
+    opens: AppOpens;
+    source: { nextAsked: () => number };
+};
+
+/**
+ * The view and the state a file named by a path opens in, chosen by its kind as a row of the Files
+ * view chooses: `tabForKind` over the kind `readFileKind` answers, so a PDF opens in the PDF view,
+ * a picture in the image view, a page in the document view. A file the source view holds (a text
+ * file, a file the route says is gone, any file in an apps folder) opens there at the place the
+ * caller asked, stamped as state/sessions/source/place.ts's `sourceFileState` stamps it, with the
+ * caller's label; every other kind opens as `tabForKind` gives it. Every opener handed a path it
+ * does not know is text (a terminal's link, a path typed in Open File..., a folder's files, a
+ * view's own file, a repository's changed file) opens through here.
+ */
+export async function tabForFile(
+    reader: FileTabReader,
+    file: SourceFile
+): Promise<{ view: string; state: unknown }> {
+    const found = await reader.readFileKind(file.root, file.path);
+    const tab = tabForKind(found.kind, file.root, file.path, undefined, reader.opens);
+    return tab.view === 'source' ? { view: 'source', state: sourceFileState(reader, file) } : tab;
 }
 
 /**

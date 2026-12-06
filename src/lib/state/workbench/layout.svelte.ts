@@ -784,6 +784,7 @@ export function createLayout(
         restateInstance: instances.restateInstance,
         pinInstance: instances.pinInstance,
         pointInstance: instances.pointInstance,
+        handOver: instances.handOver,
         unpinInstance: instances.unpinInstance,
         keepPreview: instances.keepPreview,
         pinTab: instances.pinTab,

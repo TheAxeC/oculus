@@ -43,10 +43,13 @@
     // the tab on screen to save. The save outcome and what the tab said stay under the editor
     // (save/SourceNote.svelte): an alert for a refusal, a status for Submit's progress; the line
     // about the file on disk (changed under unsaved text, deleted, or a Save refused as newer) is
-    // save/DiskNote.svelte. A file that could not be read is the message box with a control that
-    // reads it again (actions/read-again.ts), which opens what the file is when it is back as
-    // something other than text. A file the route says is gone opens here too, so this is the tab
-    // that says it cannot be opened. While the draft is read the pane is empty.
+    // save/DiskNote.svelte. The tab's first read, Read Again and the read again of a clean tab
+    // whose file changed on disk ask what the file is first (actions/read-again.ts and
+    // state/workbench/layout/tabs/hand-over.ts): a file that is not text opens in the view that
+    // shows it in this tab's own place, or, with no such view, the tab says so and draws none of
+    // its bytes. A file that could not be read is the message box with the Read Again control. A
+    // file the route says is gone opens here too, so this is the tab that says it cannot be
+    // opened. While the draft is read the pane is empty.
     //
     // Submit Job, on a .slurm file on disk under a served root, is actions/submit-job.svelte.ts,
     // and its box with the pick of the cluster is actions/SubmitBox.svelte.
@@ -101,6 +104,7 @@
     import { tabShown } from './status/tab-shown';
     import { createSubmitJob } from './actions/submit-job.svelte';
     import ReadAgainButton from './actions/ReadAgainButton.svelte';
+    import { firstReader } from './actions/read-again';
     import { createTabSave } from './save/tab-save.svelte';
     import { createTabDraft } from './save/tab-draft.svelte';
     import { lintActions } from './language/lint-fixes';
@@ -128,7 +132,6 @@
             revertSourceDraft,
             editSourceDraft,
             sourceReach,
-            loadSourceDraft,
             reloadHead,
             loadUntitledDraft,
             saveSourceDraft,
@@ -198,7 +201,7 @@
         blocked: () => blocked,
         untitled: () => untitled,
         toggled: () => options.toggled,
-        load: loadSourceDraft,
+        load: firstReader(client),
         loadUntitled: loadUntitledDraft,
         edit: editSourceDraft,
         wrap: setSourceWrap,
@@ -458,9 +461,7 @@
 {/snippet}
 
 {#snippet again()}
-    <ReadAgainButton
-        tab={{ id: instance.id, preview: instance.preview === true, root, path, head }}
-    />
+    <ReadAgainButton tab={{ id: instance.id, root, path, head }} />
 {/snippet}
 
 <Pane {title} titled={false} flush>

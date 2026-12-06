@@ -261,9 +261,12 @@
 {/snippet}
 
 <style>
-    /* The detail's one line: the counts are drawn whole or not at all, since a cut count reads as
-       another number. Counts with no room wrap onto a second line, which the line's height and
-       its clip keep out of sight, and the folder is cut with an ellipsis. */
+    /* The detail's one line, which takes only the room the file's name leaves (TreeItem's
+       `.detail`), so the name is cut last. The folder never leaves the line: it is laid out at no
+       width and grows into the room up to its whole length, cut letter by letter with an ellipsis.
+       The counts are drawn whole or not at all, since a cut count reads as another number: once
+       the folder has no room left, they wrap onto a second line, which the line's height and its
+       clip keep out of sight, and the folder takes the room they leave. */
     .fit {
         display: flex;
         flex-wrap: wrap;
@@ -296,7 +299,8 @@
     }
 
     .fit .folder {
-        flex: 0 1 auto;
+        flex: 1 1 0;
+        max-width: max-content;
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;

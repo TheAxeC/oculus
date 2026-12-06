@@ -116,8 +116,8 @@ export function isReadonly(path: string): boolean {
  * Whether the file on disk starts with bytes no editor could have read, by the head rule the
  * browser told the file's kind by (data/helpers/files/text-kind.ts), over the window and the one
  * byte after it the rule reads a cut by. It is the check of the readers that do not hold the whole
- * file (Replace, the file compare, the language server library); the save reads every byte and
- * runs the whole-file rule.
+ * file (Replace, the file compare, the language server library, the untracked files of a suggested
+ * commit message); the save reads every byte and runs the whole-file rule.
  *
  * A file that cannot be opened for reading is not binary and is not refused here: the mode that
  * refuses the read either refuses the write too, which answers in the write's own words, or allows

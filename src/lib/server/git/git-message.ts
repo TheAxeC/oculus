@@ -1,5 +1,7 @@
-// Layer 2, server. The suggested commit message: the staged diff read by `claude -p` once, and the
-// text it answers with handed to the page for the user to edit. Nothing here commits anything. The
+// Layer 2, server. The suggested commit message: the diff of what a commit made now would take
+// (git-diffs.ts's `commitDiff`: what is staged, or with nothing staged every tracked change and
+// every untracked path, which the commit box stages first) read by `claude -p` once, and the text
+// it answers with handed to the page for the user to edit. Nothing here commits anything. The
 // program is the `claude_bin` of local.yml, which the route passes in, so one key names the Claude
 // CLI for every caller.
 //
@@ -25,7 +27,7 @@ import { usageAccountLabel, type LocalConfig } from '../../data/sources/config.t
 import { words } from '../core/words.ts';
 import { accountEnv, agentAccounts } from '../machine/pty/start/compose.ts';
 import { allowedRoots, MAX_OUTPUT, type GitAt, type Outcome } from './git-write.ts';
-import { stagedDiff } from './git-diffs.ts';
+import { commitDiff } from './git-diffs.ts';
 
 /** Milliseconds the CLI is given to answer. */
 export const TIMEOUT_MS = 60000;
@@ -36,7 +38,7 @@ export const TIMEOUT_MS = 60000;
 export type Ask = (prompt: string, model: string, input: string) => Promise<Outcome>;
 
 export type MessageOptions = {
-    /** What is staged; server/git/git-diffs.ts's own reader when absent. */
+    /** What a commit made now would take; server/git/git-diffs.ts's own reader when absent. */
     diff?: (at: GitAt, text: Record<string, string>, roots: string[]) => Promise<Outcome>;
     /** How the CLI is asked; the real subprocess when absent. */
     ask?: Ask;
@@ -75,8 +77,11 @@ export function messageModel(config: Record<string, unknown>): string {
 }
 
 /**
- * A commit message for what is staged in one repository. An empty staged diff is refused before the
- * CLI is started, since there is nothing for it to read and a minute of waiting would say so.
+ * A commit message for what a commit made now would take in one repository: the staged diff while
+ * anything is staged, and with nothing staged every tracked change and every untracked path, which
+ * the commit box stages before it commits. A repository with nothing staged, changed or untracked
+ * is refused before the CLI is started, since there is nothing for it to read and a minute of
+ * waiting would say so.
  */
 export async function suggestMessage(
     at: GitAt,
@@ -86,7 +91,7 @@ export async function suggestMessage(
     options: MessageOptions = {},
     roots: string[] = allowedRoots()
 ): Promise<Outcome> {
-    const read = options.diff ?? stagedDiff;
+    const read = options.diff ?? commitDiff;
     const account = options.account ?? null;
     const asked =
         options.ask ?? ((one, model, input) => run(claudeBin, account, one, model, input, text));
@@ -96,7 +101,7 @@ export async function suggestMessage(
         return {
             ok: false,
             output: '',
-            error: words(text, 'server.git.nothing_staged')
+            error: words(text, 'server.git.nothing_changed')
         };
     }
     if (typeof prompt !== 'string' || prompt.trim() === '') {

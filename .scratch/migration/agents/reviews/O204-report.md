@@ -1,4 +1,4 @@
-Everything in the brief is done. The cases marked "look" are left for the look on landing, as the brief's verify item 12 says.
+Everything in the brief and all 14 findings of repair round 1 are done, and every check of the brief's verify list passes after the round. Not verified here: finding 12's room beside the breadcrumb and the cases marked "look", which only a page shows and are left for the look on landing, as the brief's verify item 12 says.
 
 ## Open items of the state file, verbatim
 
@@ -117,9 +117,11 @@ The two programs were run again after the last code change, and their output is 
   new file mode 100644
   --- /dev/null
   +++ b/c.txt
-  @@ -0,0 +1,1 @@
+  @@ -0,0 +1 @@
   +c new
   ```
+
+  (This is the input after repair round 1, which writes a one-line range as git does, `+1`.)
 
   Suggest is disabled only while `busy || suggesting || (unstaged && pending === 0)`. That it is pressable in this state is a look.
 - L2: `K2 L2 suggest with a.txt staged: ok`, and the input is the a.txt hunk alone (`-a` / `+a changed`).
@@ -130,13 +132,13 @@ The two programs were run again after the last code change, and their output is 
 - L7: `diff --git a/a b.txt b/a b.txt` with `--- a/a b.txt<tab>` and `-one` / `+two`, and `diff --git a/caf<e acute>.txt b/caf<e acute>.txt`, a new-file hunk holding `+new`.
 - C1, C2, D1, E1, F1, G1, G2, G3, H1, I1 to I4, J1: looks. Each part's behaviour is described under "Host- and user-visible changes" below. Those parts are CSS and markup, and no unit run reaches them.
 - M1 to M5, M7, M12: by reading. Each opener now calls `tabForFile` in state/workbench/layout/instance.ts, which runs `readFileKind` and then `tabForKind`, the order of a Files row. `readFileKind` answers a pdf, an image or an html file by its name, so the PDF view, the image view and the document view open. A text file gives the source tab with `sourceFileState`, carrying the line and column of `:12`, so M5 opens at line 12. M7: `:local` files are served by the same `/api/file` route (`readFileKind` fetches its head bytes from it), so a PDF outside the workspace opens in the PDF view. M12: Open File in the Repositories view goes through `access.tabFor`, which is `tabForFile`. All of these are looks.
-- M6, M8, M9, M11, M14: by reading read-again.ts. Source.svelte's load is `firstReader(client, ...)`. A tab over a file on disk (with a root and a path, not a head) asks `readByKind`. For text, a file that is gone, or a dirty draft, readByKind runs `loadSourceDraft` as before the change (M8, and M11 through the head bytes). Any other kind goes to `tabForKind`. If that answers `source` (M9, a file in an apps folder), the tab calls `refuseNotText` and draws `Cannot open: This file is not text, so it cannot be shown here.` with no read. Otherwise the tab opens the other view with `{ preview: tab.preview }` and closes itself when the opened id differs (M6, M14). The LaTeX main file and every opener that stays on `source` reach this same first read. All of these are looks.
+- M6, M8, M9, M11, M14: by the unit runs of repair round 1 (its findings 1, 2 and 5, and the M8, M9, M11 run quoted there) and by reading read-again.ts. Source.svelte's load is `firstReader(client)`. A tab over a file on disk (with a root and a path, not a head) asks `readsAsText` (state/workbench/layout/tabs/hand-over.ts). A head of text, a file that is gone, a head that could not be read, or a dirty draft runs `loadSourceDraft` (M8, and M11 through the head bytes). A head of other bytes goes to `tabForKind`. If that answers `source` (M9, a file in an apps folder), the tab calls `refuseNotText` and draws `Cannot open: This file is not text, so it cannot be shown here.` with no read. Otherwise the layout's `handOver` puts the other view in the source tab's place, a preview staying a preview, or shows the tab that already holds that view over the file and closes the source tab (M6, M14). The LaTeX main file and every opener that stays on `source` reach this same first read. How it draws is a look.
 - M10: unchanged. The head read answers `head_binary`, and M10 is a look.
 - M13: unchanged. The folder answer opens nothing, and M13 is a look.
 
 ## DONE / NOT DONE
 
-Every row below is from the last round, run once after the last code change. The output is as printed.
+Every row below is from the first build's last round. The run after repair round 1, over the files the step changes after the round, is the table in "Repair round 1" at the end, and it is the one that holds for the tree now. The output is as printed.
 
 | Check | State | Output |
 |---|---|---|
@@ -245,7 +247,7 @@ Each hit names an order in space or in time within the behaviour described, and 
 
 ## Files with line counts
 
-`wc -l`, limits 880 for a source file and 520 for a component:
+`wc -l` after the first build, limits 880 for a source file and 520 for a component (the counts of the files repair round 1 changed or added are in its section):
 
 ```
 347 config/defaults/layout.yml
@@ -341,13 +343,13 @@ These named paths were not changed:
 - C, the branch cut. The repository name's `.main` takes the row's free width from a basis of 0 down to `--row-least`. The Branch control is laid out at `calc(4px + var(--header-action) + 3ch)` and grows to `max-content`, cut with an ellipsis (the 4px is TreeActions' own gap). Sync is `flex: none` and wraps away whole when no room is left. The badge and the `...` sit in a `kept` TreeActions (`flex: none`).
 - D: the icon size is `--glyph-size: calc(var(--icon-box) * var(--text-scale, 1) * 0.875)` (14 px of 16). The words size is `--tool-small-font: calc(var(--tree-font) * var(--text-scale, 1) * 0.9)`. Each control keeps the 20 px box.
 - E: `.head` has `padding-top: 6px` and `border-top: 1px solid var(--line)`. It sets `--tree-heading-size: var(--fs-lg)`, `--tree-heading-weight: 600` and `--tree-heading-case: none`, which TreeItem's `.heading` rules read with the old values as fallbacks.
-- F: the bar shows when the repository has a command, or when its commands file could not be read (its findings), so a broken file stays visible. Add Command... is in the row's `...` and right-click menu only for a repository whose folder is there, and it calls `commands.openForm(root, null)`, the form the bar opens.
+- F: the bar shows when the repository has a command, or when its commands file could not be read (its findings), so a broken file stays visible; the round's ruling 13 keeps it so, since the bar is where a commands file that cannot be read says so. Add Command... is in the row's `...` and right-click menu only for a repository whose folder is there, and it calls `commands.openForm(root, null)`, the form the bar opens.
 - G, the context and where the strip draws the actions:
   - The context is a `PaneHeads` store provided by PaneView (`providePaneHeads`), with the tab id said by TabView (`provideHeadTab`).
   - Pane.svelte reads it with `useHead()`, which hides the tab from what the box holds, so only a tab's outermost Pane takes part.
   - `named` is true while the pane's tab row is the tab strip and is not hidden, and the box's title is its tab's label or the box has no title. A named box draws no header and hands its `toolbar` snippet up (`handToolbar`).
-  - The strip draws the active tab's snippet in `.view-actions`, before the lock, the split and the `...` menu, at `--bare-box: var(--tab-action)`.
-  - The room span is `100cqw - var(--tabs-least) - owned * (tab-action + gap) - 2 * gap`. PaneView's pane is the size container (`container-type: inline-size`).
+  - The strip draws the active tab's snippet in `.view-actions`, before the lock, the split and the `...` menu, at `--bare-box: var(--tab-action)`, through HandedActions.svelte, which provides again every context the box was drawn in except the strip's menu watch (finding 10 of the round).
+  - The room span is `100cqw - var(--tabs-least) - var(--path-need) - owned * (tab-action + gap) - 2 * gap`, where `--path-need` is the width of the breadcrumb and its bar actions when they share the row (finding 12 of the round). PaneView's pane is the size container (`container-type: inline-size`).
   - The editor, the merge editor, Recover and Output keep their rows because their titles differ from their tab labels.
   - A float with a strip takes part like a pane, since it renders PaneView's strip.
 - I, the order in CSS: TreeActions lays the controls out `row-reverse` with wrap, in a one-line box. A zero-width `::before` starts the line, and `order` puts the last child first (`:nth-last-child(1)` to `(8)`, the rest at order 8). So controls drop whole from the left and the last is kept longest. Past nine controls in one row, the order of the extra controls on screen would no longer follow the order written. No tree has more than four today; this is a judgment from reading the callers. ChangeRow's `.fit` gives the folder `flex: 1 1 0; max-width: max-content`, so it stays on the line and is cut letter by letter, while the counts wrap away whole onto the clipped second line.
@@ -376,10 +378,10 @@ These named paths were not changed:
 
   `palette.ts:276` lists editor items and opens no file. Every opener that stays on `source` still reaches the first read by kind, so a binary file it is pointed at is handed over (M6).
 - M, the hand-over:
-  - It lands where `openView` lands (the pane of the last-activated instance), as Read Again does.
+  - The view a non-text file needs takes the source tab's own place (the layout's `handOver`), on the first read, on Read Again and on the read again of a clean tab whose file changed on disk; when the page already shows that view over the file, that tab is shown and the source tab closes.
+  - It is decided by the file's head bytes (`readHeadKind`), never by the name alone, so an HTML file or an SVG opened in a source tab stays there, and a head that could not be read leaves the tab reading the file as text with its read error.
   - A dirty draft is never handed over.
-  - A text file matched by a `default` custom editor now opens in that editor from the changed openers, as from Files.
-  - `readFileKind` answers by name (`other`) when the fetch of the head bytes fails, so during a network failure a clean text tab on its first read could be handed to the file view. The route itself answers only 200 or 404, and a 404 answers `missing`, which stays in `source`.
+  - A text file matched by a `default` custom editor opens in that editor from the changed openers, as from Files.
 
 ## Host- and user-visible changes, for the look
 
@@ -395,6 +397,8 @@ These named paths were not changed:
 - Suggest with nothing staged: it writes a message from the tracked changes and the untracked files.
 - Opening a PDF, image or HTML path from a terminal link, Open File..., a card's folder files, a view's Source button or the Repositories view's Open File: before, the source tab drew the bytes. After, the PDF view, the image view or the document view opens. A `.ts:12` link still opens the source tab at line 12.
 - A source tab whose file turned binary, on reload: before, the bytes were drawn. After, the tab gives its place to the image or PDF view (a preview stays a preview). A binary file in an apps folder shows "Cannot open: This file is not text, so it cannot be shown here.".
+- A source tab opened on a binary file, from any opener that stays on `source`: the image, PDF or file view opens in the source tab's own place, in the same pane and at the same place in the strip, whichever pane had focus.
+- Under `show_tabs: single` with the breadcrumb beside the tab: the view's actions take only the room the tab and the breadcrumb leave, and the rest go to the `more` menu.
 - Folder-files button tooltip: before, "Open <name> in a source tab". After, "Open <name>".
 
 ## New G54 test titles
@@ -413,9 +417,314 @@ In `tests/checks/config/arrangements.test.ts`, under `the hidden tab row of an a
 
 ## What in the brief was wrong or impossible
 
-- Part G's module "beside src/lib/ui/tabs/tab-actions.svelte.ts": `ls src/lib/ui/tabs | wc -l` gives 10, the limit, so the module is in src/lib/ui/frame/toolbar (6 items).
+- Part G's module "beside src/lib/ui/tabs/tab-actions.svelte.ts": `ls src/lib/ui/tabs | wc -l` gives 10, the limit, so the module is in src/lib/ui/frame/toolbar, which the round's ruling 14 keeps (7 items with HandedActions.svelte).
 - Verify item 7 as written (no timeout flags) fails for reasons outside the step. Four check files time out at vitest's default 5 s even when run alone (`Error: Test timed out in 5000ms.`). The project's `test:checks` script uses `--testTimeout 0 --hookTimeout 0`, and item 7 was run that way.
 - The path list does not name `config/text/views/sources/source.yml`, which part M needs for the catalog's words of the cannot-open line. It is named above.
 - The step changes no sentence of docs/HELP.md, docs/data-map.md or docs/decks.md. `grep -niE "add command|nothing (is )?staged|staged diff|title row|filter the folders|give way|Branch control|Suggest|row_hidden|tab row"` over the three files found only data-map.md:228 (`commit_message_account`), which stays true.
 
-The last round was run once after the last change: prettier, eslint, the ASCII gate, `npm run check`, `npm run diagrams`, the three named test files, the 40 test files of the changed modules, the five check folders and the unused-exports comparison. `.agents/scratch/` is removed (`ls -a .agents` lists only plan.yaml).
+## Repair round 1
+
+Each finding of `.scratch/migration/agents/reviews/O204-refuter.md`, fixed as the round's brief rules it. The unit runs below used case-run programs under `.agents/scratch/` (a vitest config that merges vite.config.ts, run as `npx vitest run --config .agents/scratch/case.config.ts --project unit <name>.case --reporter=verbose`, and a client config for the `client` project). They were run once more after the round's last code change, and the folder is removed (`ls -a .agents` lists `.`, `..` and `plan.yaml`).
+
+### 1. The hand-over takes the source tab's own place
+
+- `src/lib/state/workbench/layout/tree.ts:304`, new `revise(layout, id, view, state)`: changes one instance's view and state in place, keeping its pane, its place in the strip, its preview and its pin.
+- `src/lib/state/workbench/layout/tabs/instances.ts:183`, new `handOver(id, view, state)`: when the page already holds that view over the file (`findView` by the state's identity), that tab is activated and its id answered; otherwise the instance's per-view state is cleared and `revise` runs. `layout.svelte.ts:787` exposes it.
+- `src/lib/state/workbench/layout/tabs/hand-over.ts:48`, new `readsAsText`, the one read by kind for the first read, Read Again and the reread of finding 5. It calls `deps.layout.handOver` at `:72` and closes the source tab only when another tab answered (`:73`). `src/lib/views/sources/source/actions/read-again.ts:53-68` hands it the page's stores. The `preview` flag the old code passed on is gone from `ReadAgain`, from `Source.svelte`'s `firstReader(client)` and from its `ReadAgainButton`.
+
+Run (`handover.case.ts`: two panes, focus in pane 1 on its preview tab prev2, the first read of source tab src1 over a binary file):
+
+```
+--- a preview source tab, focus on the other pane's preview tab prev2
+before:
+pane 0 active=src1 [src1:source pic.bin(preview)]
+pane 1 active=prev2 [keep2:projects, prev2:projects(preview)]
+active instance before: prev2
+readsAsText answered false
+after:
+pane 0 active=src1 [src1:file pic.bin(preview)]
+pane 1 active=prev2 [keep2:projects, prev2:projects(preview)]
+--- a pinned source tab, focus on the other pane's preview tab prev2
+after:
+pane 0 active=src1 [src1:file pic.bin(pinned)]
+pane 1 active=prev2 [keep2:projects, prev2:projects(preview)]
+--- the file already open in the file view in the other pane
+before:
+pane 0 active=src1 [src1:source pic.bin(preview)]
+pane 1 active=keep2 [keep2:projects, file2:file pic.bin]
+after:
+pane 0 active= []
+pane 1 active=file2 [keep2:projects, file2:file pic.bin]
+active instance after: file2
+```
+
+The other pane's preview tab is unchanged, and the handed-over tab is the same instance src1 in its own place.
+
+### 2. A failed head read never hands a tab over, and its answer is not kept
+
+- `src/lib/state/sources/fs-parts/kinds.ts:95-106`, `readKind`: a fetch that rejects, a status other than ok and 404, or a body read that throws answers the name's kind marked `unread: true`. `readFileKind` (`:67`) and `readHeadKind` (`:85`) forget an `unread` or `missing` answer, so the next ask reads the bytes again. A Files row keeps drawing the download link for a file whose bytes cannot be read, and a good read answers what it did.
+- `hand-over.ts:65`: an `unread` head reads the tab as text, so `loadSourceDraft` runs and shows its read error with Read Again.
+- The kind reads are in the new `src/lib/state/sources/fs-parts/kinds.ts`, so fs.svelte.ts stays under 880 lines; `fs.svelte.ts:763` returns them.
+
+Run (`handover.case.ts`, fetch stubbed):
+
+```
+--- the fetch rejects
+readHeadKind: {"kind":"other","unread":true}
+readFileKind (the Files view's ask): {"kind":"other","unread":true}
+readFileKind again: {"kind":"other","unread":true}
+head requests so far: 3
+after the first read:
+pane 0 active=src1 [src1:source notes.bin]
+pane 1 active=keep2 [keep2:projects]
+draft error: "Cannot open: offline" loaded=false
+--- the route answers 500
+readHeadKind: {"kind":"other","unread":true}
+head requests so far: 3
+after the first read:
+pane 0 active=src1 [src1:source notes.bin]
+draft error: "Cannot open: The server refused the request (HTTP 500)." loaded=false
+```
+
+Three asks made three requests, so no unread answer was held. This closes the risk the first report named: a clean text tab handed to the file view during a network failure.
+
+The same change decides by the head bytes for every name (`kinds.ts:80` `readHeadKind`, which reads a name the browser draws under a key of its own). A source tab opened on an HTML page or an SVG stays a source tab, where a decision by the name would hand Open Source of a page to the document view. Run:
+
+```
+--- page.html: readHeadKind {"kind":"text"}, readFileKind {"kind":"html"}
+readsAsText answered true; after:
+pane 0 active=src1 [src1:source page.html]
+--- logo.svg: readHeadKind {"kind":"text"}, readFileKind {"kind":"image"}
+readsAsText answered true; after:
+pane 0 active=src1 [src1:source logo.svg]
+--- pic.png: readHeadKind {"kind":"other"}, readFileKind {"kind":"image"}
+readsAsText answered false; after:
+pane 0 active=src1 [src1:file pic.png]
+```
+
+M8, M9 and M11 through the same first read:
+
+```
+--- M8 a text file: readHeadKind {"kind":"text"}; readsAsText true; tab error ""
+pane 0 active=src1 [src1:source notes.md]
+--- M11 a file whose first 8 KB are text and later bytes are not: readHeadKind {"kind":"text"}; readsAsText true; tab error ""
+pane 0 active=src1 [src1:source late.dat]
+--- M9 a binary file in an apps folder: readHeadKind {"kind":"other"}; readsAsText false; tab error "Cannot open: This file is not text, so it cannot be shown here."
+pane 0 active=src1 [src1:source app.bin]
+```
+
+### 3. The untracked diff is bounded by MAX_OUTPUT
+
+`src/lib/server/git/git-diffs.ts:68-81` (`commitDiff`) keeps room for every untracked path's named-only form, takes the paths in order and reads them one at a time. `untrackedDiff` (`:133`) answers null when a file's content would pass the room left, and from that path on every path is named alone with the new catalog line `server.git.untracked_past_limit` (`config/text/server.yml:505`, written by `pastLimit`, `git-diffs.ts:120`). Run (`diffs.case.ts`, the reviewer's set of 3000 untracked 60 KB files):
+
+```
+ok=true bytes=8333801 MAX_OUTPUT=8388608 within=true
+file heads=3000 named past the bound=2869 with content=131
+one file's own size=60000 took=136 ms
+the first named-only path:
+diff --git a/f0131.txt b/f0131.txt
+new file mode 100644
+A new path whose content is not read, since the diff holds as much as it may
+```
+
+`took=` is the whole `commitDiff` call over the 3000 files.
+
+### 4. The untracked file's text, modes and names
+
+In `git-diffs.ts`:
+
+- `untrackedDiff` (`:133-158`) tests a file's head bytes (`isBinaryFile`, `:149`) before its size, so a binary file of any size is git's binary line; a text file over 64 KB keeps the large line.
+- `modeOf` (`:104-111`) writes `120000` for a link, `160000` for a folder holding `.git`, no mode line for another folder or a path gone, and `100755` or `100644` only for a file. A link's content is its target (`linkOf`, `:215`).
+- `quotedPath` (`:194`) C-quotes a name holding a newline, a tab, a quote, a backslash or a control character, as git does. `addedLines` writes a one-line range as `+1`, and a tab after a `+++` name holding a space.
+- `config/text/server.yml:504`, `untracked_not_file`: "A new path that is not a file (a folder or a repository of its own), so its content is not read".
+
+Run (`diffs.case.ts`; pic.png is a 100 KB PNG; `<tab>` stands for the tab character git and the code write):
+
+```
+diff --git a/big.txt b/big.txt
+new file mode 100644
+A new text file of 70000 bytes, too large for its content to be read here
+diff --git a/link b/link
+new file mode 120000
+--- /dev/null
++++ b/link
+@@ -0,0 +1 @@
++pic.png
+\ No newline at end of file
+diff --git a/nested b/nested
+new file mode 160000
+A new path that is not a file (a folder or a repository of its own), so its content is not read
+diff --git "a/new\nline.txt" "b/new\nline.txt"
+new file mode 100644
+--- /dev/null
++++ "b/new\nline.txt"
+@@ -0,0 +1,2 @@
++two
++lines
+diff --git a/pic.png b/pic.png
+new file mode 100644
+Binary files /dev/null and b/pic.png differ
+diff --git "a/tab\there \"q\".txt" "b/tab\there \"q\".txt"
+new file mode 100644
+--- /dev/null
++++ "b/tab\there \"q\".txt"<tab>
+@@ -0,0 +1 @@
++quoted
+```
+
+The same run prints git's own diff of the same paths after `git add -N`: for link, `new\nline.txt`, pic.png and the quoted name it is the same apart from git's `index 0000000..<id>` line. The L cases rerun after the round (`kl.case.ts`) print what "The cases after the change" quotes, L1 with the range `+1`: L4 `Binary files /dev/null and b/p.png differ`, L5 `A new text file of 204802 bytes, too large for its content to be read here`. `src/lib/server/files/source/source.ts:119`, the doc of `isBinaryFile`, names the untracked files of a suggested commit message among its callers.
+
+### 5. A clean tab whose file turned binary goes through the same read by kind
+
+- `src/lib/state/sessions/source/source.svelte.ts:507` (`reloadSource`): `if (!(await deps.readsAsText(id, place.root, place.path))) return;` before the text is read again. A dirty tab does not ask and keeps its text. `SourceDeps.readsAsText` is documented at `:69-73`.
+- `src/lib/state/client/context.ts:394` wires it as `readsAsText(byKind, id, root, path, true)`. The `true` reads the head again whatever is held (`kinds.ts:81`), since the tab's own `source:` channel message can come before the `files` message that marks the held kind.
+- `tests/state/sessions/source/source-server.ts:56` and `:195`: the test double of the source store takes `readsAsText`, answering true by default.
+
+Run (`reread.client.case.ts`, client project: a clean tab over `fixture/pic.dat` whose head is first held as text, the file overwritten with PNG bytes, the reread):
+
+```
+first head ask (held): {"kind":"text"}
+reads after the change: ["fixture/pic.dat"]
+handOver calls: ["one -> file {\"root\":\"fixture\",\"path\":\"pic.dat\",\"label\":\"pic.dat\"}"] closed: []
+draft text: "hello\n" error: "" loaded=true
+--- an apps folder holds the file
+reads after the change: ["fixture/pic.dat"]
+handOver calls: [] closed: []
+draft text: "" error: "Cannot open: This file is not text, so it cannot be shown here." loaded=false
+--- a dirty tab
+readsAsText asked for: []; draft text "typed\n" disk=changed
+```
+
+The one read after the change is the head read, so the held `text` answer was not used, and no byte of the PNG reached the draft (its text is the one read before the change).
+
+### 6. The report's first line
+
+Rewritten to what is true after the round. The fetch-failure risk is closed by finding 2, and the sub-bullet that named it under "M, the hand-over" is replaced by the end state.
+
+### 7. The comment naming `place.ts`
+
+`src/lib/state/sources/repositories/repositories.svelte.ts:220` names `state/workbench/layout/instance.ts` `tabForFile`.
+
+### 8. `PaneHeads` and `Head` exported with no importer
+
+`src/lib/ui/frame/toolbar/pane-head.svelte.ts:42` (`class PaneHeads`) and `:100` (`type Head`) are module-local. The new export `type Handed` (`:39`) is imported by HandedActions.svelte and PaneStrip.svelte. The unused-exports comparison is row 8 of the table below.
+
+### 9. The style comment of TerminalList.svelte
+
+`src/lib/views/sessions/terminal/list/TerminalList.svelte:439-441`: the controls keep their whole boxes, and the name is cut with an ellipsis, down to nothing, until the list is narrow enough to switch to its narrow mode, which draws the rows as their marks and no controls.
+
+### 10. The context of every toolbar snippet drawn in the strip
+
+`grep -rn "{#snippet toolbar"` and every `toolbar={...}` handed to Pane give 34 snippets. Each was read with every component it renders and, through the import graph, every context read below them (`toolbars.mjs`): Career, Apps, AppFrame, AppTree, Collection, Editor, Entry, Focus, Person, Projects, Inbox, Leads, Linkedin, Radar, Calendar, Memories, SessionDetail, SessionList, Terminal, Data, Files, Repositories, Diff, Merge, Problems, RefactorPreview, References, Search, Venues, Domains, Map, Pillars, Pages, Workbenches.
+
+The context reads they reach:
+
+- `useState`, with `useShown` below it (the tab's gated copy of the client's stores and whether the tab is shown): SourceButton in Collection, Entry and Person, through SourceToolbar in Leads and Radar, and through RegistryTools in Data, Venues, Domains and Pillars; AccountActions in Inbox and Calendar; TerminalActions in Terminal; files/header/Controls in Files.
+- `useMenuWatch` (Menu): Collection, Projects, SessionList, Repositories, Workbenches, the ActionStrip of AppFrame and AppTree, Inbox, Calendar, Terminal, and Diff's DiffBar.
+- `useTipIds` and `useHtmlMemo`: every snippet. Both are provided at the root, so they read the same in the header and in the strip.
+- The other snippets render only Toolbar, ToolButton and the like, which read `useTipIds` and `useHtmlMemo` alone.
+
+The contexts that differ between the strip's place and the header are the tab's gated state copy (`STATE_KEY`, from provideTabState), `SHOWN_KEY`, `INSTANCE_KEY` and `MENU_WATCH`. The strip now draws each snippet in the box's whole context:
+
+- `pane-head.svelte.ts:123-145`, `handToolbar`, captures `new Map(getAllContexts())` where the box is drawn and hands `{ toolbar, contexts }` (`Handed`), one object per snippet.
+- The new `src/lib/ui/frame/toolbar/HandedActions.svelte` sets each captured context again before it renders the snippet, except the keys in `own`.
+- `src/lib/shell/panes/strip/PaneStrip.svelte:317-318` draws `{#key viewActions}<HandedActions handed={viewActions} own={[MENU_WATCH]} />{/key}`. `MENU_WATCH` stays the strip's, so a menu opened from a moved action keeps the hidden tab row shown while it is open, as a menu of the strip's own does.
+
+Run (`context.client.case.ts`, client project: a host providing its own scope, instance and watch; a tab component providing its own state scope, instance tab-1 and shown flag, whose box hands up a snippet whose reader prints what it reads; a strip drawing the snippet through HandedActions):
+
+```
+document text: "instance=tab-1 shown=true scope=tab watch=strip   body"
+```
+
+The snippet in the strip reads the tab's instance, its shown flag and its state scope, and the strip's menu watch; no header was drawn.
+
+### 11. Sibling outermost Panes in one tab
+
+A read of every Svelte component under src/lib that follows each component tag outside any `<Pane` element down to the Pane boxes it can draw (`outer-panes.mjs`): 66 components can draw one outermost Pane, and the run with a threshold of two printed none. TabView is the only component that draws a registration's view. No view draws two, so no hand-up loses a box's actions.
+
+### 12. The room of the view's actions beside the breadcrumb
+
+Found: under `show_tabs: single` the breadcrumb and its bar actions share the strip's row with the tab, and the room span did not leave their width out, so the view's actions could take the breadcrumb's room. Fixed:
+
+- `src/lib/ui/tabs/Breadcrumb.svelte:25`, new `onneed` prop; `:32-37` measures the uncut path (the list's `clientWidth` plus the nav's left margin) and tells the caller each time it changes.
+- `src/lib/shell/panes/strip/PaneStrip.svelte:210-215`: `crumbNeed`, `barWidth` and `pathNeed`, the path's need plus the bar actions' width while they are beside the tab. `:303` passes `onneed`, `:307` binds the bar actions' width, `:315` sets `--path-need`, and `:501` subtracts it in the `.room` span, so the `more` menu takes the actions that do not fit.
+
+Not verified: no run reaches a layout without a page, so the width arithmetic is a look on landing (the strip under `show_tabs: single` with a long breadcrumb, narrowed).
+
+### 13. The commands bar for a commands file with findings
+
+Kept, as ruled; the judgment-call line on F says so.
+
+### 14. The context module in ui/frame/toolbar
+
+Kept there, as ruled; src/lib/ui/frame/toolbar holds 7 items.
+
+### Files the round changed
+
+src/lib/state/workbench/layout/tree.ts, src/lib/state/workbench/layout/tabs/instances.ts, src/lib/state/workbench/layout.svelte.ts, src/lib/state/workbench/layout/index.ts, src/lib/state/workbench/layout/tabs/hand-over.ts (new), src/lib/state/sources/fs.svelte.ts, src/lib/state/sources/fs-parts/kinds.ts (new), src/lib/state/client/context.ts, src/lib/state/sessions/source/source.svelte.ts, src/lib/views/sources/source/actions/read-again.ts, src/lib/views/sources/source/Source.svelte, tests/state/sessions/source/source-server.ts, src/lib/server/git/git-diffs.ts, src/lib/server/files/source/source.ts, config/text/server.yml, src/lib/state/sources/repositories/repositories.svelte.ts, src/lib/ui/frame/toolbar/pane-head.svelte.ts, src/lib/ui/frame/toolbar/HandedActions.svelte (new), src/lib/shell/panes/strip/PaneStrip.svelte, src/lib/ui/tabs/Breadcrumb.svelte, src/lib/views/sessions/terminal/list/TerminalList.svelte, and the diagram files `npm run diagrams` rewrites.
+
+Outside the path list, with why:
+
+- tree.ts, instances.ts, layout.svelte.ts: the layout call `handOver` that finding 1 asks for, beside `retarget`.
+- layout/index.ts: re-exports `readsAsText` and `HandOverDeps`.
+- hand-over.ts: the one read by kind, asked by the source view and by the source store (finding 5); it reads the file store, the apps and the layout, which the source store does not import.
+- fs.svelte.ts and fs-parts/kinds.ts: `readHeadKind` and the unread answers of finding 2; the kind reads moved to kinds.ts so fs.svelte.ts stays under 880.
+- context.ts: wires `readsAsText` into the source store.
+- source.svelte.ts: `reloadSource` asks `readsAsText` (finding 5).
+- source-server.ts: the test double of the source store takes the new `readsAsText` dependency.
+- source.ts: the doc of `isBinaryFile` names its new caller.
+- server.yml: `untracked_past_limit` and the `untracked_not_file` words (findings 3 and 4).
+- Breadcrumb.svelte and HandedActions.svelte: findings 12 and 10.
+
+### Line counts and folders
+
+`wc -l` of the round's files (limits 880 for a source file, 520 for a component): tree.ts 600, instances.ts 459, layout.svelte.ts 874, hand-over.ts 75, layout/index.ts 151, fs.svelte.ts 804, kinds.ts 109, context.ts 879, source.svelte.ts 865, read-again.ts 68, Source.svelte 519, source-server.ts 241, git-diffs.ts 299, source.ts 372, server.yml 650, repositories.svelte.ts 654, pane-head.svelte.ts 145, HandedActions.svelte 30, PaneStrip.svelte 514, TerminalList.svelte 479, Breadcrumb.svelte 149. `ls | wc -l`: src/lib/state/workbench/layout/tabs 7, src/lib/state/sources/fs-parts 3, src/lib/ui/frame/toolbar 7.
+
+### Verify before you report, after the round
+
+Run once after the round's last code change, over the 73 files that `git diff --name-only HEAD` and `git ls-files --others --exclude-standard` list outside `.scratch/` (63 without the diagram files).
+
+| Check | State | Output |
+|---|---|---|
+| 1. `npx prettier --check <the 63 files>` | DONE | `All matched files use Prettier code style!` |
+| 2. `npx eslint <the 54 .ts, .svelte and .js files>` | DONE | nothing printed, `eslint exit 0` |
+| 3. ASCII gate over the 73 files | DONE | nothing printed, `ascii exit 0` |
+| 4. `npm run check` | DONE | `COMPLETED 4712 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS` |
+| 5. `npm run diagrams` | DONE | `diagrams exit 0`; `git status --short docs/diagrams` lists the same 10 files as after the first build, and its first run in the round rewrote layer-server, layer-shell and layers (.dot and .svg) |
+| 6. `npx vitest run` over 105 test files: the three named ones and every test file that imports a changed module or a changed test fixture (`grep -rlE` on each module's path, then on each fixture's name) | DONE | `Test Files  105 passed (105)` / `Tests  1161 passed (1161)` |
+| 7. `npx vitest run tests/checks/tree tests/checks/source tests/checks/diagrams tests/checks/imports tests/checks/config --testTimeout 0 --hookTimeout 0` | DONE | `Test Files  21 passed (21)` / `Tests  283 passed / 9 skipped (292)` |
+| 8. `sh utils/unused-exports.sh` against the base list | DONE | the one difference is a line fewer, `< src/lib/ui/menu/menu-watch.ts: MENU_WATCH`, since PaneStrip.svelte imports it; no line is added |
+| 9. History-word grep | DONE | below |
+| 10. Head and doc comments | DONE | below |
+| 11. `wc -l` and folder counts | DONE | above |
+| 12. Cases after the round | DONE | the runs above; A, B, K and L rerun with `ab.case.ts`, `confirm.case.ts` and `kl.case.ts` print what "The cases after the change" quotes, apart from K9's gitlink commit id and L1's range `+1`; finding 12 and the cases marked "look" are looks |
+| 13. New tests | not applicable | the round adds no test; its checks are the runs above |
+
+Item 7's first run in the round found four comment lines past the hundredth column (git-diffs.ts:119, context.ts:402, kinds.ts:93, HandedActions.svelte:2). They were rewrapped, and the row above is the run after.
+
+History-word grep over the 583 added comment lines and test titles of the 63 files (`git diff -U0 HEAD` lines starting with `+`, and the new files whole), `grep -iE "\bbefore\b|used to|no longer|\bstill\b|always has been|always had|as before|previously|the step adds|after this package|\b[OQDZG][0-9]+c?\b|20[0-9]{2}-[0-9]"`: 27 hits. 18 are in comments of the first build and are judged under "9. History-word grep" above. The round's 9:
+
+- source.svelte.ts: "asked of the file's head read again before a" read. The order of the reread.
+- kinds.ts: "a source tab asks it before it reads its file" and "can come before the `files` message". The order of reads and messages.
+- fs.svelte.ts: "the text of a file kept before its saves" (the file's earlier versions on disk) and "the caller awaits an answer before it opens a tab". The order in the behaviour.
+- hand-over.ts: "read by its kind before its text is read". The order of the reads.
+- Breadcrumb.svelte: "the glyph of its kind before its name", "its gap before it included" and "with its gap before it". Order in space.
+
+None compares with an earlier state of the code, and no package id or date appears. The grep for `is now`, `are now`, `as now`, `as ever`, `as today`, `any more` and `became` finds "a file that became" (source.svelte.ts) and "whatever the file became while the tab was open" (hand-over.ts), both of the file on disk.
+
+Head and doc comments of the round's files:
+
+- hand-over.ts, kinds.ts, HandedActions.svelte: new, head and docs new.
+- tree.ts: the doc of `revise` is new. instances.ts: the doc of `handOver` is new. layout.svelte.ts and layout/index.ts: heads still true.
+- fs.svelte.ts: head rewritten (it names fs-parts/kinds.ts), and the doc of `readHeadKind` on `FsStore` is new.
+- context.ts: the comments over the kind reads are rewritten.
+- source.svelte.ts: head rewritten (the reread asks the file's head), and the docs of `readsAsText` and `reloadSource` are rewritten.
+- read-again.ts: head rewritten (the head bytes and the tab's own place).
+- Source.svelte: the head paragraph on the first read rewritten.
+- git-diffs.ts: head rewritten (C-quoting and the bound), and the docs of `commitDiff`, `modeOf`, `pastLimit`, `untrackedDiff`, `addedLines`, `quotedPath` and `linkOf` are rewritten or new.
+- source.ts: the doc of `isBinaryFile` rewritten.
+- pane-head.svelte.ts: the head has a paragraph on the context; the docs of `Handed`, `hand` and `handToolbar` are rewritten or new.
+- PaneStrip.svelte: head rewritten (HandedActions and the breadcrumb's room), and the `.room` CSS comment rewritten.
+- Breadcrumb.svelte: head rewritten (`onneed`), and the doc of `onneed` is new.
+- TerminalList.svelte: the `.actions` style comment rewritten (finding 9).
+- repositories.svelte.ts: the comment at `:220` (finding 7).

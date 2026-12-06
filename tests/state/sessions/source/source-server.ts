@@ -52,7 +52,9 @@ function digestInTurn(): void {
 
 /** What a fake server holds and what the page sent it. */
 export function server(
-    options: Partial<Pick<SourceDeps, 'rules' | 'kept' | 'roots' | 'served' | 'rootsFailed'>> = {}
+    options: Partial<
+        Pick<SourceDeps, 'rules' | 'kept' | 'roots' | 'served' | 'rootsFailed' | 'readsAsText'>
+    > = {}
 ) {
     digestInTurn();
     const files = new Map<string, string>();
@@ -189,7 +191,8 @@ export function server(
         kept: options.kept ?? (() => []),
         roots: options.roots ?? (() => []),
         served: options.served ?? (() => null),
-        rootsFailed: options.rootsFailed ?? (() => false)
+        rootsFailed: options.rootsFailed ?? (() => false),
+        readsAsText: options.readsAsText ?? (() => Promise.resolve(true))
     });
     return {
         files,

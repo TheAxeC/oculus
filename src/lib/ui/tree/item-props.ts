@@ -51,7 +51,11 @@ export type TreeItemProps = {
     selected?: boolean;
     /** Draw the row as the one in force. */
     current?: boolean;
-    /** Draw the row as the head of a section. */
+    /**
+     * Draw the row as the head of a section, its name bold in capitals. A holder that draws one
+     * heading in a style of its own sets `--tree-heading-size`, `--tree-heading-weight` and
+     * `--tree-heading-case` on the box around it.
+     */
     heading?: boolean;
     /** The row's accessible name, when it says more than the label drawn. */
     name?: string;
@@ -74,7 +78,7 @@ export type TreeItemProps = {
     nameStyle?: string;
     /** Draw `end` before the controls, both at the right edge. */
     trailing?: boolean;
-    /** Let the controls give way before the name when the row is narrow. */
+    /** Lay the controls out in the order written, each box giving way as its caller styles it. */
     yielding?: boolean;
     /** The tooltip, when it says more than the name does. */
     title?: string;

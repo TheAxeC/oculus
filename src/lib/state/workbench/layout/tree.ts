@@ -296,6 +296,22 @@ export function restate(layout: Layout, id: string, state: unknown): Layout {
     return rewrite(layout, found.path, edit) ?? layout;
 }
 
+/**
+ * The tree with one instance showing another view and state in its own place: the tab keeps its
+ * id, its pane, its place in the strip, its pin and its preview mark, and the pane's active tab is
+ * left as it is. It is how a source tab hands a file that is not text to the view that shows it.
+ */
+export function revise(layout: Layout, id: string, view: ViewId, state: unknown): Layout {
+    const found = findInstance(layout, id);
+    if (found === null) return layout;
+    const edit = (node: Layout): Layout => {
+        if (node.kind !== 'pane') return node;
+        const tabs = node.tabs.map((tab) => (tab.id === id ? { ...tab, view, state } : tab));
+        return repane(node, tabs, node.active);
+    };
+    return rewrite(layout, found.path, edit) ?? layout;
+}
+
 /** Make an instance the active tab of the pane holding it. */
 export function activate(layout: Layout, id: string): Layout {
     const found = findInstance(layout, id);

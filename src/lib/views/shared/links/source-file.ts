@@ -1,8 +1,11 @@
 // Layer 3, shared view support. What the control that opens a view's own file does, apart from the
-// control so the tab it opens can be read without a rendering.
+// control so the tab it opens can be read without a rendering: the source tab for a file a caller
+// knows is text, and the view a file's kind needs for one named by a path from outside
+// (state/workbench/layout/instance.ts's `tabForFile`).
 
 import type { ClientState } from '$lib/state/client/context';
 import type { OpenOptions } from '$lib/state/workbench/layout.svelte';
+import { tabForFile, type FileTabReader } from '$lib/state/workbench/layout';
 import {
     libraryFileState,
     sourceFileState,
@@ -12,6 +15,30 @@ import {
 
 export type { LibraryFile, SourceFile };
 
+/** What choosing a file's view by its kind reads of the page: the files, the apps, the source. */
+function fileTabReader(client: Pick<ClientState, 'fs' | 'appShell' | 'source'>): FileTabReader {
+    return {
+        readFileKind: client.fs.readFileKind,
+        opens: client.appShell.opens,
+        source: client.source
+    };
+}
+
+/**
+ * Open a file named by a path in the view its kind needs, as the Files view opens a row: a PDF in
+ * the PDF view, a picture in the image view, a page in the document view, and the rest in the
+ * source tab at the place the file names. The tab opens once the file's kind is read.
+ */
+export async function openFileByKind(
+    client: Pick<ClientState, 'fs' | 'appShell' | 'source' | 'layout'>,
+    file: SourceFile,
+    options?: OpenOptions
+): Promise<string> {
+    const tab = await tabForFile(fileTabReader(client), file);
+    return client.layout.openView(tab.view, tab.state, undefined, options);
+}
+
+/** Open a file the caller knows is text in the source tab, at the place the file names. */
 export function openSourceFile(
     client: ClientState,
     file: SourceFile,

@@ -55,8 +55,8 @@ export type RunningAction = { action: string; words: string };
 
 /**
  * The words an action says while it runs, by the name the page sends it under: the ones a reader
- * waits on for long enough to ask what is happening, a commit message being written from the
- * staged diff among them. Every other action says Working.
+ * waits on for long enough to ask what is happening, a commit message being written among them.
+ * Every other action says Working.
  */
 const RUNNING_WORDS: Record<string, () => string> = {
     commit: () => t('git.running_commit'),
@@ -102,7 +102,10 @@ export type RepositoriesStore = {
     setMessage: (root: string, text: string) => void;
     /** Whether a message is being suggested for this root. */
     suggesting: (root: string) => boolean;
-    /** Fill this root's message from its staged diff. */
+    /**
+     * Fill this root's message from the diff a commit made now would take: what is staged, or with
+     * nothing staged every change and untracked path, which the commit box stages first.
+     */
     suggest: (root: string) => Promise<void>;
     /** Commit what is staged with the message, then push or sync for those two; clears it. */
     commit: (root: string, how: CommitHow, message: string) => Promise<boolean>;
@@ -114,7 +117,8 @@ export type RepositoriesStore = {
     unstagePaths: (root: string, paths: readonly string[]) => Promise<void>;
     /** Throw away the changes to several tracked paths; the view asks first. */
     discardPaths: (root: string, paths: readonly string[]) => Promise<void>;
-    stageAll: (root: string, group: ChangeGroup) => Promise<void>;
+    /** Stage every path of a group, answering whether the stage took. */
+    stageAll: (root: string, group: ChangeGroup) => Promise<boolean>;
     unstageAll: (root: string) => Promise<void>;
     discardAll: (root: string) => Promise<void>;
     /** Send untracked paths to the Trash; the view asks first. A folder path ends in `/`. */
@@ -213,9 +217,12 @@ export type RepositoriesStore = {
     /** Open a linked worktree's file against the main worktree's in a diff pane. */
     compareWorkspace: (root: string, path: string) => void;
     /**
-     * Open a file in a source tab, at a line when one is given. `root` is a repository's folder or
-     * a served root's key, as a diff pane read through the file routes names it (a Replace
-     * Preview, a comparison of two files, a file against a copy in its local history).
+     * Open a file in the view its kind needs (state/workbench/layout/instance.ts `tabForFile`): a
+     * PDF in the PDF view, a picture in the image view, a page in the document view, the rest in a
+     * source tab, at a line when one is given; the tab opens once the file's kind is read.
+     * `root` is a repository's folder or a served root's key, as a diff pane read through the file
+     * routes names it (a Replace Preview, a comparison of two files, a file against a copy in its
+     * local history). Answers whether a served root holds the file.
      */
     openFile: (root: string, path: string, line?: number) => boolean;
     /**
@@ -244,15 +251,18 @@ export type ViewOpener = {
     showInFiles: (path: string, root: string) => string;
 };
 
+/** A file to open: its served root and path, the tab's label, and the line it opens at. */
+type FileToOpen = { root: string; path: string; label: string; line?: number };
+
 /**
  * What the store needs to open a file and point a view: the roots the file routes serve, a view
- * instance's own remembered state, and the source store's next ask, which marks an open at a line
- * as asked so the tab goes to the line again when it is already there (a pause on the line the
- * caret left).
+ * instance's own remembered state, and the view and the state a file opens in, chosen by its kind
+ * (state/workbench/layout/instance.ts `tabForFile`), whose open at a line is stamped as asked so
+ * the tab goes to the line again when it is already there (a pause on the line the caret left).
  */
 export type OpenAccess = {
     served: () => ServedRoot[];
-    asked: () => number;
+    tabFor: (file: FileToOpen) => Promise<{ view: string; state: unknown }>;
     instanceState: (id: string) => unknown;
     setInstanceState: (id: string, state: unknown) => void;
 };
@@ -409,11 +419,13 @@ export function createRepositories(
             say(root, t('repositories.open_unserved', path));
             return false;
         }
-        const state = { root: tab.root, path: tab.path, label: nameOf(path) };
-        const shown =
-            line === undefined || line <= 0 ? state : { ...state, line, asked: access.asked() };
-        if (beside) layout.openBeside('source', shown);
-        else layout.openView('source', shown);
+        const file = { root: tab.root, path: tab.path, label: nameOf(path) };
+        void access
+            .tabFor(line === undefined || line <= 0 ? file : { ...file, line })
+            .then((next) => {
+                if (beside) layout.openBeside(next.view, next.state);
+                else layout.openView(next.view, next.state);
+            });
         return true;
     }
 
@@ -496,8 +508,8 @@ export function createRepositories(
         stagePaths,
         unstagePaths,
         discardPaths,
-        async stageAll(root, group) {
-            await act(root, 'stageAll', { group });
+        stageAll(root, group) {
+            return act(root, 'stageAll', { group });
         },
         async unstageAll(root) {
             await act(root, 'unstageAll');

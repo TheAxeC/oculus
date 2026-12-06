@@ -3,37 +3,52 @@
     // at the right. As in VS Code's lists they are not drawn and take no room until the row says
     // otherwise, so a narrow pane gives a row's whole width to its name: the row sets
     // `--actions-display` to `flex` while the pointer is over it, the focus is inside it or it is
-    // selected, and the name gives way to them then. `shown` draws them always; a control whose
-    // menu is open keeps them drawn while the pointer and the focus are in the menu, so the menu
-    // stays by its opener; and a screen with no pointer that hovers shows them all the time, since
-    // a control drawn only under a pointer is one nobody can reach there.
+    // selected. `shown` draws them always; a control whose menu is open keeps them drawn while the
+    // pointer and the focus are in the menu, so the menu stays by its opener; and a screen with no
+    // pointer that hovers shows them all the time, since a control drawn only under a pointer is
+    // one nobody can reach there.
     //
-    // Drawn in a row too narrow for them beside its icon and the first characters of its name (the
-    // least the row's name keeps, ui/tree/TreeItem.svelte), they are cut at the row's edge rather
-    // than drawn over the name.
+    // While they are drawn they keep their room and the row's name gives way to them first, down to
+    // the least the row's name keeps (ui/tree/TreeItem.svelte). In a row too narrow even then, a
+    // control is drawn at its full box or not at all, never narrower, so no two icons are drawn
+    // over each other: the controls are laid out from the right, the last one first, each at its
+    // own width, and one with no room left on the row's line wraps to a second line that the box,
+    // one line tall, does not draw. So the controls drop whole from the left and the last control
+    // is kept longest. A line's first item never wraps, so an empty item of no width starts the
+    // line and the last control can wrap as well. The laying out from the right takes the controls
+    // by `order`, the last child first, which keeps them in the order written for up to nine
+    // controls; the order of the focus and of a screen reader is the order the caller wrote.
     //
-    // `yielding` makes them the part of the line that shrinks first, cut at the row's edge, so the
-    // branch name and the counts of a repository's row give way before the repository's name; each
-    // control of such a row has 4px on its left and a 16px line.
+    // `yielding` lays the controls out from the left in the order written, packed at the right,
+    // and leaves their widths to the caller's own boxes: a box that shrinks is cut with an
+    // ellipsis, and one with no room left on the line even at its least wraps away whole, as a
+    // repository's row cuts its branch name before its Sync control drops. `kept` keeps the
+    // controls' room whatever the row's width, for the `...` menu after a repository's badge, which
+    // gives way to nothing.
 
     import type { Snippet } from 'svelte';
 
     type Props = {
         shown: boolean;
         yielding: boolean;
+        kept?: boolean;
         children: Snippet;
     };
 
-    let { shown, yielding, children }: Props = $props();
+    let { shown, yielding, kept = false, children }: Props = $props();
 </script>
 
-<span class="actions" class:shown class:yielding>{@render children()}</span>
+<span class="actions" class:shown class:yielding class:kept>{@render children()}</span>
 
 <style>
     .actions {
         display: var(--actions-display, none);
         flex: 0 1 auto;
+        flex-direction: row-reverse;
+        flex-wrap: wrap;
+        align-content: flex-start;
         align-items: center;
+        height: 100%;
         min-width: 0;
         overflow: hidden;
         gap: 1px;
@@ -45,11 +60,60 @@
         display: flex;
     }
 
+    /* The empty item of no width that starts the line, as tall as the box, so the line is the
+       row's height and the controls stand in its middle. */
+    .actions::before {
+        content: '';
+        flex: none;
+        order: -1;
+        width: 0;
+        height: 100%;
+    }
+
+    .actions:not(.yielding) > :global(*) {
+        flex: none;
+        order: 8;
+    }
+
+    .actions:not(.yielding) > :global(:nth-last-child(1)) {
+        order: 0;
+    }
+
+    .actions:not(.yielding) > :global(:nth-last-child(2)) {
+        order: 1;
+    }
+
+    .actions:not(.yielding) > :global(:nth-last-child(3)) {
+        order: 2;
+    }
+
+    .actions:not(.yielding) > :global(:nth-last-child(4)) {
+        order: 3;
+    }
+
+    .actions:not(.yielding) > :global(:nth-last-child(5)) {
+        order: 4;
+    }
+
+    .actions:not(.yielding) > :global(:nth-last-child(6)) {
+        order: 5;
+    }
+
+    .actions:not(.yielding) > :global(:nth-last-child(7)) {
+        order: 6;
+    }
+
+    .actions:not(.yielding) > :global(:nth-last-child(8)) {
+        order: 7;
+    }
+
     .actions.yielding {
-        flex: 1 10000 auto;
-        min-width: 0;
+        flex-direction: row;
         justify-content: flex-end;
-        overflow: hidden;
+    }
+
+    .actions.kept {
+        flex: none;
     }
 
     /* Each control of a yielding row has 4px on its left and a 16px line. */

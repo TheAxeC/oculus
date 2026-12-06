@@ -38,23 +38,24 @@
     // composer of a start with a prompt shows right of the row while `composing`, drawn the same
     // way.
     //
-    // The header holds the icon actions (bar/TerminalActions.svelte): New terminal starts a shell
-    // at once in the tab's folder, the kinds dropdown beside it starts Shell, Claude or Codex the
-    // same way, shows the composer (With a Prompt) in the shown terminal's kind, or, under Attach
-    // to Session, joins a running terminal no Terminal tab owns to the end of this tab and shows it
-    // alone, and Split splits the shown terminal. It holds the session's tools as well
-    // (bar/SessionTools.svelte): the lock, and End while the transcript is drawn. The bar under the
-    // header (bar/TerminalBar.svelte) holds the title of the terminal the tab names there, the
-    // switch, the font buttons and, at its end, what the tab says. A start the server refuses, a
-    // Split of a terminal the page knows nothing of, and a failed Copy as HTML are said on the bar
-    // and change nothing. From two terminals on, the tab's list (list/TerminalList.svelte) is drawn
-    // on the right of the body, and with one while the composer shows. The handle left of it drags
-    // its width, and a pane with no room for that width draws it narrower, narrow (its rows as
-    // their marks) or not at all, so the row of terminals keeps a usable width
-    // (list/list-width.svelte.ts). A tab showing its only terminal, or with no room for its list,
-    // names the shown terminal on the bar; with no room for its list, the header's terminals menu
-    // lists every terminal it owns. A row dragged from another tab's list onto this tab's body,
-    // when this tab draws no list, joins the end of this tab.
+    // The header holds the icon actions (bar/TerminalActions.svelte), and while the pane's tab row
+    // shows the tab and the tab names the view, the pane's strip holds them in the header's place
+    // (ui/frame/Pane.svelte): New terminal starts a shell at once in the tab's folder, the kinds
+    // dropdown beside it starts Shell, Claude or Codex the same way, shows the composer (With a
+    // Prompt) in the shown terminal's kind, or, under Attach to Session, joins a running terminal
+    // no Terminal tab owns to the end of this tab and shows it alone, and Split splits the shown
+    // terminal. It holds the session's tools as well (bar/SessionTools.svelte): the lock, and End
+    // while the transcript is drawn. The bar under the header (bar/TerminalBar.svelte) holds the
+    // title of the terminal the tab names there, the switch, the font buttons and, at its end,
+    // what the tab says. A start the server refuses, a Split of a terminal the page knows nothing
+    // of, and a failed Copy as HTML are said on the bar and change nothing. From two terminals on,
+    // the tab's list (list/TerminalList.svelte) is drawn on the right of the body, and with one
+    // while the composer shows. The handle left of it drags its width, and a pane with no room for
+    // that width draws it narrower, narrow (its rows as their marks) or not at all, so the row of
+    // terminals keeps a usable width (list/list-width.svelte.ts). A tab showing its only terminal,
+    // or with no room for its list, names the shown terminal on the bar; with no room for its
+    // list, the header's terminals menu lists every terminal it owns. A row dragged from another
+    // tab's list onto this tab's body, when this tab draws no list, joins the end of this tab.
     //
     // The tab's label is the one name the shown terminal's row shows (state/sessions/folds.ts
     // `terminalChoices`: the title the reader gave it, else its session's title for an agent, else
