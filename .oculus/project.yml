@@ -33,6 +33,10 @@ cv:
     rank: 9
 code_availability:
   status: deposited
+  visibility: public
   url: "https://github.com/TheAxeC/oculus"
+  repo: oculus
+  description: "A local research workbench: the projects, manuscripts, grants, data and code of a research hub in one VS Code-like app."
+  topics: [academic, electron, latex, research, research-management, sveltekit, vscode, workbench]
 reproduced:
   status: none
