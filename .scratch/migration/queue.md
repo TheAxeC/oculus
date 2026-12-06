@@ -5,6 +5,8 @@ Queued, in order (0 steps): none; the app rebuilt and installed.
 Owed looks: O203's popped-out window, in the installed app.
 
 Landed, newest first:
+- `~/Applications/oculus.app` replaced by the build of O204 (0d5fd41de), 2026-12-07, no release.
+- O204 (the Explorer page's split shipped as the explorer and workbench layout with `row_hidden`, the Repositories and Files view fixes, narrow change and terminal rows, commit and Suggest with nothing staged, every opener through one kind check with the source tab's hand-over), 2026-12-07, 0d5fd41de.
 - `~/Applications/oculus.app` replaced by the build of O203 (d26c6fd23), 2026-12-05, no release.
 - O203 (the terminal grid as a Claude session in VS Code's terminal: Shift+Enter, the renderer option shipping fullscreen, file and OSC 8 links, files outside the workspace, focus reports, the waiting count on the browser tab, Open File... of a pasted path, one name per row), 2026-12-05, d26c6fd23.
 - `~/Applications/oculus.app` replaced by the build of a8d23074a (O202 and the slow tags), 2026-11-30, no release.
