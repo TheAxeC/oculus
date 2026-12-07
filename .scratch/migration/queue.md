@@ -1,11 +1,12 @@
 In flight (0 of 6 slots in use): none.
 
-Queued, in order (0 steps): none; the app rebuilt and installed.
+Queued, in order (0 steps): none.
 
 Owed looks: none.
 
 Landed, newest first:
-- O205 (one `...` per pane strip holding the view's menu and folded actions, then the pane's items; the strip's buttons on the tab line at every width), 2026-12-07, 8e8c836a4.
+- `~/Applications/oculus.app` replaced by the build of O205 (3df55247f), 2026-12-07, no release.
+- O205 (one `...` per pane strip holding the view's menu and folded actions, then the pane's items; the strip's buttons on the tab line at every width), 2026-12-07, 3df55247f.
 - `~/Applications/oculus.app` replaced by the build of O204 (0d5fd41de), 2026-12-07, no release.
 - O204 (the Explorer page's split shipped as the explorer and workbench layout with `row_hidden`, the Repositories and Files view fixes, narrow change and terminal rows, commit and Suggest with nothing staged, every opener through one kind check with the source tab's hand-over), 2026-12-07, 0d5fd41de.
 - `~/Applications/oculus.app` replaced by the build of O203 (d26c6fd23), 2026-12-05, no release.
