@@ -32,12 +32,22 @@
     //
     // The `more` button is the toolbar's own plain button drawn with Glyph, because ui/frame
     // imports nothing above ui/display, and not a ToolButton.
+    //
+    // A toolbar drawn in a host with a menu of its own (the pane strip, fold.svelte.ts) draws no
+    // `more` button and no popover: the host lists the clipped controls in its menu, each as the
+    // item form the control says to the toolbar, and the line is cut to the width of the controls
+    // shown (fit.ts's `cutWidth`, which FoldRun.svelte cuts its run by), so it never takes the
+    // width of the hidden ones. The view's own `...` menu is not drawn on such a line at all. A box
+    // on such a line that holds an interactive element no item form contains is never clipped, and
+    // the toolbar names each such element in a console error in development. An overflow toolbar
+    // inside another one hands its controls' forms to the outer one's line.
 
     import { Popover } from 'bits-ui';
     import { untrack, type Snippet } from 'svelte';
     import { t } from '$lib/state/shared/words/text';
     import Glyph from '../../display/Glyph.svelte';
-    import { closesPopover, fit, picksMenuItem } from './fit';
+    import { closesPopover, cutWidth, fit, picksMenuItem } from './fit';
+    import { LineForms, provideLineForms, useFoldHost, useLineForms } from './fold.svelte';
     import { watchToolbar } from './watch';
 
     type Props = {
@@ -64,6 +74,59 @@
     /** The pane the toolbar is in, and its width, read while the popover is open. */
     let pane = $state<HTMLElement | null>(null);
     let paneWidth = $state(0);
+    /** The line's width in a host while it clips controls: the width of the controls shown. */
+    let cut = $state<number | null>(null);
+
+    /**
+     * The item forms of the controls: an enclosing overflow toolbar's line, which this toolbar's
+     * controls join, or its own while it asks for `overflow`, handed to the host it is drawn in.
+     */
+    const outer = useLineForms();
+    const host = outer === undefined ? useFoldHost() : undefined;
+    const line =
+        outer ??
+        (untrack(() => overflow)
+            ? new LineForms(
+                  () => run,
+                  () => shown,
+                  host
+              )
+            : undefined);
+    if (line !== undefined) provideLineForms(line);
+    /** Whether the line is drawn in a host, which lists what it clips: no `more` button then. */
+    const handed = outer === undefined && line?.handed === true;
+
+    $effect(() => {
+        if (handed && host !== undefined) {
+            return untrack(() => host.attach(line));
+        }
+    });
+
+    /** The elements of the line already named in a console error, so each is named once. */
+    const told = new WeakSet<Element>();
+
+    /**
+     * How many boxes a line in a host keeps drawn whatever its room: every one up to the last that
+     * holds an interactive element with no item form, which the host could not list, each such
+     * element named once in development.
+     */
+    function formless(controls: readonly HTMLElement[]): number {
+        if (!handed) return 0;
+        let keep = 0;
+        controls.forEach((box, at) => {
+            const unsaid = line.formless(box);
+            if (unsaid.length === 0) return;
+            keep = at + 1;
+            if (!import.meta.env.DEV) return;
+            for (const one of unsaid) {
+                if (told.has(one)) continue;
+                told.add(one);
+                const name = one.getAttribute('aria-label') ?? one.outerHTML.slice(0, 80);
+                console.error(`toolbar ${label}: a control with no item form: ${name}`);
+            }
+        });
+        return keep;
+    }
 
     /**
      * The pane's width as the popover's limit reads it, taken when it opens and on each measure.
@@ -102,29 +165,36 @@
     /**
      * Which controls the room holds, and the line's controls marked clipped from there on. A
      * toolbar that is not laid out (its tab hidden) keeps its line until it is, since every width
-     * reads zero there.
+     * reads zero there. In a host, a box the line does not draw (the view's own menu) is not
+     * measured, the opener is left out of the room when the host has counted it already, and the
+     * line is cut to the width of the controls shown.
      */
     function measure(): void {
         if (!overflow || root === null || run === null) return;
         const room = roomBox(root);
         if (room === null || root.getClientRects().length === 0) return;
         const controls = Array.from(run.children).filter(
-            (one): one is HTMLElement => one instanceof HTMLElement
+            (one): one is HTMLElement =>
+                one instanceof HTMLElement && (!handed || one.getClientRects().length > 0)
         );
         const gap = parseFloat(getComputedStyle(run).columnGap) || 0;
+        const widths = controls.map((one) => one.getBoundingClientRect().width);
         const result = fit(
-            controls.map((one) => one.getBoundingClientRect().width),
+            widths,
             room.getBoundingClientRect().width,
-            openerWidth(root),
+            handed && host?.counted() === true ? 0 : openerWidth(root),
             gap
         );
+        const count = result.opener ? Math.max(result.shown, formless(controls)) : widths.length;
+        const clips = count < widths.length;
         controls.forEach((one, at) => {
-            const clipped = result.opener && at >= result.shown;
+            const clipped = clips && at >= count;
             one.toggleAttribute('data-clipped', clipped);
             one.inert = clipped;
         });
-        shown = result.opener ? result.shown : null;
-        if (!result.opener) open = false;
+        shown = clips ? count : null;
+        cut = handed && clips ? cutWidth(widths, count, gap) : null;
+        if (!clips) open = false;
         readPane();
     }
 
@@ -182,13 +252,13 @@
     });
 </script>
 
-<div class="toolbar" class:overflow bind:this={root} role="toolbar" aria-label={label}>
-    <div class="run" bind:this={run}>
+<div class="toolbar" class:overflow class:handed bind:this={root} role="toolbar" aria-label={label}>
+    <div class="run" bind:this={run} style:width={cut === null ? undefined : `${cut}px`}>
         {#if children}
             {@render children()}
         {/if}
     </div>
-    {#if overflow && shown !== null}
+    {#if overflow && shown !== null && !handed}
         <Popover.Root bind:open>
             <Popover.Trigger>
                 {#snippet child({ props })}
@@ -276,6 +346,13 @@
     /* A control the line has no room for is hidden whole and out of the tab order. */
     .overflow .run > :global([data-clipped]) {
         visibility: hidden;
+    }
+
+    /* In a host the view's own menu is listed in the host's menu, so the box that holds it and no
+       other control takes no place on the line. */
+    .handed .run > :global([data-view-menu]),
+    .handed .run > :global(:has([data-view-menu]):not(:has(button))) {
+        display: none;
     }
 
     /* The `more` button: a header action's box, the pointer's fill under it. */

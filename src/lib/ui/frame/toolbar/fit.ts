@@ -1,5 +1,6 @@
-// Layer 3, primitive helper. How many of a toolbar's controls are drawn in its one line, and
-// whether the overflow opener is drawn after them; and whether a press inside the popover of the
+// Layer 3, primitive helper. How many of a toolbar's controls are drawn in its one line, whether
+// the overflow opener is drawn after them, and the width the line is cut to while some fold
+// (Toolbar.svelte and FoldRun.svelte both cut by it); and whether a press inside the popover of the
 // clipped controls closes it. Pure functions of widths and of the pressed node, so the toolbar's
 // arithmetic and its closing rule are tested without a layout. The widths are fractional pixels,
 // and the room is the width of the room span Pane's header, or the pane strip, lays out beside the
@@ -32,6 +33,15 @@ export function fit(widths: number[], room: number, opener: number, gap: number)
         shown += 1;
     }
     return { shown, opener: true };
+}
+
+/**
+ * The width of a line's first `count` controls of `widths` with `gap` between each two: what a
+ * line that folds the rest is cut to, so the folded ones take no room.
+ */
+export function cutWidth(widths: number[], count: number, gap: number): number {
+    const kept = widths.slice(0, Math.max(0, count)).map(measure);
+    return kept.reduce((sum, width) => sum + width, 0) + gap * Math.max(0, kept.length - 1);
 }
 
 /** What `closesPopover` asks of a node: the nearest ancestor-or-self matching a selector. */

@@ -40,12 +40,12 @@
     // switch, and a repository the list no longer offers hands the view to the first one it does.
     //
     // The header holds, whatever the state, a toggle between the list and the tree mode of the
-    // changes (View as Tree, View as List; the list is the start) before its `...` menu, which
-    // holds what VS Code's does: Pull, Push, Fetch, Sync and Publish Branch; the three stashes;
-    // Create Tag and Push Tags. What asks first is asked here, in the one confirm dialog or, for
-    // what needs words typed, in the prompt, and a yes presses through
-    // state/sources/repositories/repositories.svelte.ts, which holds which roots have a write in
-    // flight and what the last write on each answered.
+    // changes (View as Tree, View as List; the list is the start) before its `...` menu (in the
+    // pane strip, groups of the strip's one `...`), which holds what VS Code's does: Pull, Push,
+    // Fetch, Sync and Publish Branch; the three stashes; Create Tag and Push Tags. What asks first
+    // is asked here, in the one confirm dialog or, for what needs words typed, in the prompt, and a
+    // yes presses through state/sources/repositories/repositories.svelte.ts, which holds which
+    // roots have a write in flight and what the last write on each answered.
     //
     // The state is the channel's, pushed, so nothing here polls: a commit made in a terminal moves
     // the sections within the watcher's two seconds. A diff, a page of the graph and a commit's
@@ -393,6 +393,7 @@
                     items={[]}
                     groups={menu}
                     onpick={picked}
+                    own
                 />
             </span>
         {/if}

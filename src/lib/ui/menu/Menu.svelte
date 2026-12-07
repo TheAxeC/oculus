@@ -19,10 +19,17 @@
     // list is gone and the focus is back.
     //
     // The button that opens the list, in each of its looks, is trigger/MenuOpener.svelte.
+    //
+    // Drawn in an overflow toolbar, the menu says that toolbar its choices under its label as its
+    // item form (ui/frame/toolbar/fold.svelte.ts), so a host that lists the controls its line has
+    // no room for (the pane strip's `...`) draws them as a headed run of its own list, each pick
+    // answered as a pick of this menu. A menu marked as the view's own `...` (`own`) is drawn in
+    // such a host as an empty mark alone: the host lists its choices whatever the room.
 
     import { untrack } from 'svelte';
     import { DropdownMenu } from 'bits-ui';
     import { menuClosing, type MenuGroup, type MenuItem } from '$lib/ui/menu/menu-items';
+    import { foldControl } from '../frame/toolbar/fold.svelte';
     import MenuList from './MenuList.svelte';
     import MenuOpener from './trigger/MenuOpener.svelte';
     import { useMenuWatch } from './menu-watch';
@@ -106,6 +113,13 @@
         waiting?: boolean;
         /** Whether the list is open; a caller binds it to know, and it starts closed. */
         open?: boolean;
+        /** The button that opens the list, bound for a caller that places another list at it. */
+        button?: HTMLButtonElement;
+        /**
+         * The view's own `...` menu in its toolbar, whose choices a host the toolbar is drawn in
+         * (the pane strip) lists in its own menu, the menu drawing no button there.
+         */
+        own?: boolean;
     };
 
     let {
@@ -130,13 +144,31 @@
         onkeydown,
         turning = false,
         waiting = false,
-        open = $bindable(false)
+        open = $bindable(false),
+        button = $bindable(),
+        own = false
     }: Props = $props();
 
     /** How far from the button the list sits. */
     const GAP = 4;
 
-    let button: HTMLButtonElement | undefined = $state();
+    /** The mark the menu draws in place of its button while a host lists its choices. */
+    let mark = $state<HTMLElement | null>(null);
+
+    const line = foldControl<MenuItem>(
+        () => ({
+            kind: 'menu',
+            label,
+            own,
+            disabled: waiting,
+            items,
+            groups,
+            pick: answer
+        }),
+        () => mark ?? button ?? null
+    );
+    /** Whether a host lists this menu's choices, so no button is drawn. */
+    const listed = $derived(own && line?.handed === true);
 
     /** The side of the button the list opens on, and which of its edges it lines up with. */
     const side = $derived(
@@ -159,55 +191,64 @@
         return () => watch.closed();
     });
 
+    /** A pick handed to the caller, with the group's id for a choice of a group. */
+    function answer(id: string, event: MouseEvent, group?: string): void {
+        if (group === undefined) onpick(id, event);
+        else onpick(id, event, group);
+    }
+
+    /** A pick of the list, answered once the list has closed. */
     function pick(id: string, event: MouseEvent, group?: string): void {
-        closing.hold(() => {
-            if (group === undefined) onpick(id, event);
-            else onpick(id, event, group);
-        });
+        closing.hold(() => answer(id, event, group));
     }
 </script>
 
-<DropdownMenu.Root
-    bind:open
-    onOpenChange={closing.changed}
-    onOpenChangeComplete={closing.completed}
->
-    <DropdownMenu.Trigger {tabindex} {onkeydown}>
-        {#snippet child({ props })}
-            <MenuOpener
-                {label}
-                trigger={props}
-                bind:button
-                {glyph}
-                {compact}
-                {small}
-                {bare}
-                {inherit}
-                {rail}
-                {primary}
-                {status}
-                {words}
-                {title}
-                {stop}
-                {turning}
-                {waiting}
-            />
-        {/snippet}
-    </DropdownMenu.Trigger>
-    <DropdownMenu.Portal>
-        <DropdownMenu.Content {side} align={edge} sideOffset={GAP} {...closing.content}>
-            {#snippet child({ wrapperProps, props })}
-                <div {...wrapperProps}>
-                    <MenuList
-                        {label}
-                        {items}
-                        {groups}
-                        onpick={pick}
-                        onact={closing.hold}
-                        list={props}
-                    />
-                </div>
+<!-- The mark stands for the menu on its host's line, which draws nothing for it. -->
+{#if listed}
+    <span data-view-menu hidden bind:this={mark}></span>
+{:else}
+    <DropdownMenu.Root
+        bind:open
+        onOpenChange={closing.changed}
+        onOpenChangeComplete={closing.completed}
+    >
+        <DropdownMenu.Trigger {tabindex} {onkeydown}>
+            {#snippet child({ props })}
+                <MenuOpener
+                    {label}
+                    trigger={props}
+                    bind:button
+                    {glyph}
+                    {compact}
+                    {small}
+                    {bare}
+                    {inherit}
+                    {rail}
+                    {primary}
+                    {status}
+                    {words}
+                    {title}
+                    {stop}
+                    {turning}
+                    {waiting}
+                />
             {/snippet}
-        </DropdownMenu.Content>
-    </DropdownMenu.Portal>
-</DropdownMenu.Root>
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+            <DropdownMenu.Content {side} align={edge} sideOffset={GAP} {...closing.content}>
+                {#snippet child({ wrapperProps, props })}
+                    <div {...wrapperProps}>
+                        <MenuList
+                            {label}
+                            {items}
+                            {groups}
+                            onpick={pick}
+                            onact={closing.hold}
+                            list={props}
+                        />
+                    </div>
+                {/snippet}
+            </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+{/if}

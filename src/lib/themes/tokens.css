@@ -198,11 +198,13 @@
        a tree row is: the tab's height (35, editorTabsControl.ts), the room before its glyph (10,
        multieditortabscontrol.css), the gap from glyph to label (6, iconlabel.css), the width the
        close control sits centred in (28) and that control's own box (a 16 icon padded 2, both
-       multieditortabscontrol.css), and the least width the tabs get on a line before the strip's
-       buttons move to a line of their own (120, the width of a fitted tab,
-       EditorTabsControl.TAB_WIDTH.fit). The accent line on the current tab's top edge is a hairline
-       and does not grow. The unsaved dot is drawn from the bullet icon, whose dot is a sixth of its
-       box, so the box is six times the dot VS Code draws (8, its circle-filled icon at 16). */
+       multieditortabscontrol.css), and the least width the tabs keep beside the strip's buttons
+       on their one line, which a pane strip folds its view's actions into its `...` to leave, the
+       tabs giving way below it only in a line too narrow for the strip's own buttons and it (120,
+       the width of a fitted tab, EditorTabsControl.TAB_WIDTH.fit). The accent line on the current
+       tab's top edge is a hairline and does not grow. The unsaved dot is drawn from the bullet
+       icon, whose dot is a sixth of its box, so the box is six times the dot VS Code draws (8, its
+       circle-filled icon at 16). */
     --tab-height: calc(35px * var(--text-scale, 1));
     --tab-pad: calc(10px * var(--text-scale, 1));
     --tab-icon-gap: calc(6px * var(--text-scale, 1));

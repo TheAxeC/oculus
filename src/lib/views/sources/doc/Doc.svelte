@@ -60,9 +60,9 @@
     //
     // A tab whose state names a `hub` is a document of that hub, which no `docs:` list follows. A
     // hub document is a file of its hub's folder, which the pane's breadcrumb reads it as and the
-    // tab's right-click menu acts on (shell/panes/strip/tab-menu.ts): the bookmark and Open in
-    // Program items. The star and, for a file whose extension `open.program_ext` maps, Open in
-    // Program also stand at the right end of the pane's breadcrumb bar
+    // tab's right-click menu acts on (shell/panes/strip/tab-menu/tab-menu.ts): the bookmark and
+    // Open in Program items. The star and, for a file whose extension `open.program_ext` maps, Open
+    // in Program also stand at the right end of the pane's breadcrumb bar
     // (shared/links/FileBarActions.svelte). An engine tab is the file at the engine folder's place
     // in the hub for the pane's breadcrumb, the tab's menu, its icon and the Files view's sections
     // (navigation/pages.ts, `fileOfTab`, with the place the client state's `docPlaceFor` reads from

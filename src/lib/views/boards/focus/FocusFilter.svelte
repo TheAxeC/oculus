@@ -18,11 +18,16 @@
     // focus back to the button without opening its tip, as a menu does (ui/menu/menu-items.ts
     // `menuClosing`); a press outside or Tab closes it and leaves the focus where it went. The box
     // is ui/frame/FloatingList.svelte, so the list looks as a menu's list does.
+    //
+    // While the pane strip draws the button in its tab row and has folded it into its one `...`
+    // (ui/frame/toolbar/fold.svelte.ts), the button is hidden, so a pick of its item opens the list
+    // against the `...` and Escape gives the focus back to the `...`.
 
     import { Command, Popover } from 'bits-ui';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import Glyph from '$lib/ui/display/Glyph.svelte';
     import FloatingList from '$lib/ui/frame/FloatingList.svelte';
+    import { useLineForms } from '$lib/ui/frame/toolbar/fold.svelte';
     import { menuClosing } from '$lib/ui/menu/menu-items';
     import type { TierWord } from '$lib/state/boards/focus';
     import type { FocusFilter } from '$lib/state/boards/focus/filter';
@@ -57,6 +62,9 @@
     let open = $state(false);
     let anchor = $state<HTMLElement | null>(null);
     let list = $state<HTMLElement | null>(null);
+    /** The toolbar line the button is drawn in, and the host's `...` the list opened against. */
+    const line = useLineForms();
+    let stand = $state<HTMLElement | null>(null);
 
     /** One row of the list: its words, its tick, its tip and what a pick of it does. */
     type Row = {
@@ -147,7 +155,7 @@
      * its tip does not open over the list's place, and a press outside or Tab leaves the focus
      * where the reader put it.
      */
-    const closing = menuClosing(() => anchor?.querySelector('button'));
+    const closing = menuClosing(() => stand ?? anchor?.querySelector('button'));
 
     /**
      * A press on the button is the button's own, so it does not also count as a press outside;
@@ -235,6 +243,7 @@
         pressed={hides}
         expanded={open}
         onclick={() => {
+            stand = line?.standIn(anchor) ?? null;
             open = !open;
             closing.changed(open);
         }}
@@ -243,7 +252,7 @@
 <Popover.Root bind:open onOpenChange={closing.changed}>
     <Popover.Portal>
         <Popover.Content
-            customAnchor={anchor}
+            customAnchor={stand ?? anchor}
             side="bottom"
             align="end"
             sideOffset={4}

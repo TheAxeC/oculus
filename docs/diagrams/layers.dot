@@ -84,8 +84,8 @@ digraph layers {
     "routes to views" [label="6", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02", pos="302.79,91.41!"];
     "server to data" [label="686", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02", pos="1600.37,211.41!"];
     "shell to data" [label="13", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02", pos="578.02,175.41!"];
-    "shell to state" [label="200", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02", pos="578.02,149.41!"];
-    "shell to ui" [label="120", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02", pos="578.02,123.41!"];
+    "shell to state" [label="201", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02", pos="578.02,149.41!"];
+    "shell to ui" [label="122", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02", pos="578.02,123.41!"];
     "src to data" [label="6", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02", pos="175.34,325.41!"];
     "src to routes" [label="1", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02", pos="94.34,233.41!"];
     "src to server" [label="14", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02", pos="728.81,304.41!"];
@@ -97,5 +97,5 @@ digraph layers {
     "ui to themes" [label="9", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02", pos="1006.65,130.41!"];
     "views to data" [label="26", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02", pos="1600.37,97.41!"];
     "views to state" [label="1608", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02", pos="728.81,40.41!"];
-    "views to ui" [label="1116", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02", pos="578.02,66.41!"];
+    "views to ui" [label="1117", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02", pos="578.02,66.41!"];
 }

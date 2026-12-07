@@ -1,6 +1,6 @@
-// Layer 3, shell test. The right-click menu of a tab (shell/panes/strip/tab-menu.ts): the closes
-// through the menu's state (strip/tab-menu-state.svelte.ts) over the pane's close question
-// (strip/close-question.svelte.ts) on the real stores.
+// Layer 3, shell test. The right-click menu of a tab (shell/panes/strip/tab-menu/tab-menu.ts): the
+// closes through the menu's state (strip/tab-menu/tab-menu-state.svelte.ts) over the pane's close
+// question (strip/close-question.svelte.ts) on the real stores.
 //
 // What this does NOT cover: the menu opened by a right-click on a tab, the dialog that draws the
 // close question, which need a DOM and are seen at the look.
@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { engineDir, loadConfig, textCatalog } from '../../../../src/lib/data/sources/config.ts';
 import { setCatalog } from '../../../../src/lib/state/shared/words/text.ts';
 import { createCloseQuestion } from '../../../../src/lib/shell/panes/strip/close-question.svelte.ts';
-import { createTabMenu } from '../../../../src/lib/shell/panes/strip/tab-menu-state.svelte.ts';
+import { createTabMenu } from '../../../../src/lib/shell/panes/strip/tab-menu/tab-menu-state.svelte.ts';
 import {
     admittedPage,
     heldPages,

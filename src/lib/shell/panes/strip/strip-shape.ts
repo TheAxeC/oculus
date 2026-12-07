@@ -21,7 +21,11 @@ export type StripShape = {
     tabs: Tab[];
     /** `tabs` is the tab strip, `title` a row with no tab, `none` no row. */
     row: 'tabs' | 'title' | 'none';
-    /** Whether the Split Right button and the `...` opener are drawn in the row. */
+    /**
+     * Whether the Split Right button and the `...` opener with the pane's items are drawn in the
+     * row. Without them the row draws a `...` only while the view's actions hand it something
+     * (actions/StripActions.svelte).
+     */
     actions: boolean;
     /** Whether they go up to the window strip, which draws the active pane's. */
     up: boolean;

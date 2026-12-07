@@ -35,6 +35,11 @@ export type MenuItem = {
     /** Draw the choice dimmed and let a press do nothing, as a disabled button does (`clickOf`). */
     disabled?: boolean;
     glyph?: string;
+    /**
+     * The address of a picture drawn in the glyph's place, for a choice whose icon is a file of an
+     * app, as a ToolButton draws one. A choice with a glyph draws the glyph.
+     */
+    picture?: string;
     /** Turn the glyph round and round, for a choice whose action is under way. */
     turning?: boolean;
     /** A hue name from state/shared/words/tones.ts, drawn as a dot before the label. */

@@ -42,8 +42,8 @@
     // The tab draws no row of controls and hands none to the pane's strip: its path is the
     // breadcrumb the pane draws under the strip, the star and, for a file whose extension
     // `open.program_ext` maps, Open in Program stand at that bar's right end
-    // (shared/links/FileBarActions.svelte), and the bookmark, Open in Browser and Open in
-    // Program items are also in the tab's right-click menu (shell/panes/strip/tab-menu.ts).
+    // (shared/links/FileBarActions.svelte), and the bookmark, Open in Browser and Open in Program
+    // items are also in the tab's right-click menu (shell/panes/strip/tab-menu/tab-menu.ts).
     //
     // Over a wallpaper the frame the frame layer draws is the one surface under the document
     // (shell/frames/FrameLayer.svelte), and the empty line is read off a `Surface`.

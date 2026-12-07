@@ -13,8 +13,9 @@
     // list to close it and give the keyboard back to its choice. Where the list is placed is
     // bits-ui's too; a list longer than the room it is given scrolls.
     //
-    // Each entry holds its label first and draws its dot and glyph before it by the flex order, so
-    // the text of an entry begins with its label, which is what bits-ui's type-ahead reads.
+    // Each entry holds its label first and draws its dot and its glyph, or its picture, before it
+    // by the flex order, so the text of an entry begins with its label, which is what bits-ui's
+    // type-ahead reads.
     //
     // A choice carrying `action` draws a button of its own at the end of its row, a menu item for
     // the keys that follows the row's own, which runs the action's callback and picks nothing. The
@@ -26,6 +27,8 @@
     //
     // A group draws its heading above its choices; a group whose heading is empty draws none, and
     // after another group it draws the rule above it, so a run with no heading still reads apart.
+    // A group with no choices, the heading over the groups of a menu that follow it, is a plain
+    // heading row and no group, so assistive technology announces no empty group.
 
     import { DropdownMenu } from 'bits-ui';
     import { clickOf, ruleAbove, type MenuGroup, type MenuItem } from '$lib/ui/menu/menu-items';
@@ -83,6 +86,10 @@
     {#if item.glyph !== undefined}
         <span class="lead">
             <Glyph name={item.glyph} turning={item.turning === true} />
+        </span>
+    {:else if item.picture !== undefined}
+        <span class="lead">
+            <img class="picture" src={item.picture} alt="" />
         </span>
     {/if}
     <!-- Hidden from the accessible name: the item keeps its label as its name, which is what a
@@ -228,27 +235,31 @@
                 <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
                 {@render separator()}
             {/if}
-            <DropdownMenu.Group>
-                {#snippet child({ props })}
-                    <div {...props} class="group">
-                        {#if group.heading !== ''}
-                            <DropdownMenu.GroupHeading>
-                                {#snippet child({ props: heading })}
-                                    <span {...heading} class="heading">{group.heading}</span>
-                                {/snippet}
-                            </DropdownMenu.GroupHeading>
-                        {/if}
-                        {#each group.items as item, index (item.id)}
-                            {#if ruleAbove(group.items, index)}
-                                <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                                {@render separator()}
+            {#if group.items.length === 0}
+                <span class="heading" role="presentation">{group.heading}</span>
+            {:else}
+                <DropdownMenu.Group>
+                    {#snippet child({ props })}
+                        <div {...props} class="group">
+                            {#if group.heading !== ''}
+                                <DropdownMenu.GroupHeading>
+                                    {#snippet child({ props: heading })}
+                                        <span {...heading} class="heading">{group.heading}</span>
+                                    {/snippet}
+                                </DropdownMenu.GroupHeading>
                             {/if}
-                            <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                            {@render entry(item, `${g}:${index}`, group)}
-                        {/each}
-                    </div>
-                {/snippet}
-            </DropdownMenu.Group>
+                            {#each group.items as item, index (item.id)}
+                                {#if ruleAbove(group.items, index)}
+                                    <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                                    {@render separator()}
+                                {/if}
+                                <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                                {@render entry(item, `${g}:${index}`, group)}
+                            {/each}
+                        </div>
+                    {/snippet}
+                </DropdownMenu.Group>
+            {/if}
         {/each}
     {:else}
         {#each items as item, index (item.id)}
@@ -279,7 +290,9 @@
 
     /* The line between two groups: one pixel of the border colour, clear of the choices above and
        below it by the list's own padding. */
+    /* A rule keeps its line in a list that scrolls, whose column would shrink it to nothing. */
     .rule {
+        flex: none;
         height: 1px;
         margin: 4px 0;
         background: var(--line);
@@ -331,6 +344,14 @@
         border-radius: 50%;
         background: var(--tone);
         flex: none;
+    }
+
+    /* A choice's picture takes the glyph's box, as a ToolButton's does (ToolFace.svelte). */
+    .picture {
+        flex: none;
+        width: calc(var(--icon-box) * var(--text-scale, 1));
+        height: calc(var(--icon-box) * var(--text-scale, 1));
+        object-fit: contain;
     }
 
     /* The check mark of the chosen one of a set, in a box of the icon's size before the words. */

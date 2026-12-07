@@ -18,9 +18,11 @@
     // While the pane that holds the view shows its tab row, the tab names the view, so a box whose
     // title is the label of its tab, or that draws no title, draws no title row, and its icon
     // actions are drawn in the pane's strip before the pane's own actions, the same snippet acting
-    // as it does here (toolbar/pane-head.svelte.ts). A title that says more than the tab keeps its
-    // row with its actions, and so does every box while the pane's tab row is hidden and every box
-    // drawn where no pane says so. The bar is drawn in every case.
+    // as it does here (toolbar/pane-head.svelte.ts); the ones with no room on the strip's line and
+    // the view's own `...` menu are items of the strip's one `...`, its Toolbar drawing no `more`
+    // there (toolbar/fold.svelte.ts). A title that says more than the tab keeps its row with its
+    // actions, and so does every box while the pane's tab row is hidden and every box drawn where
+    // no pane says so. The bar is drawn in every case.
 
     import type { Snippet } from 'svelte';
     import { handToolbar, useHead } from './toolbar/pane-head.svelte';

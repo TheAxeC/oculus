@@ -40,15 +40,15 @@
     // view will land. The split button is the pointer's shortcut to an item the menu already holds,
     // so it takes no stop of its own and the pane's stops stay the strip and the menu.
     //
-    // A right-click on a tab opens that tab's menu (strip/tab-menu-state.svelte.ts), whose closes
-    // go through the pane's close question (strip/close-question.svelte.ts). The pane also provides
-    // the store the active tab hands its own actions to (ui/tabs/tab-actions.svelte.ts): the strip
-    // draws them at the right end of the breadcrumb bar, beside the breadcrumb of that tab's path.
-    // It provides as well the store its views' boxes read (ui/frame/toolbar/pane-head.svelte.ts):
-    // whether the tab row shows, which it does while the row is the tab strip and is not hidden,
-    // and the label of each tab, so a view its tab names draws no title row and hands its icon
-    // actions to the strip, which draws them before the pane's own. The pane is the size container
-    // the strip measures their room against.
+    // A right-click on a tab opens that tab's menu (strip/tab-menu/tab-menu-state.svelte.ts), whose
+    // closes go through the pane's close question (strip/close-question.svelte.ts). The pane also
+    // provides the store the active tab hands its own actions to (ui/tabs/tab-actions.svelte.ts):
+    // the strip draws them at the right end of the breadcrumb bar, beside the breadcrumb of that
+    // tab's path. It provides as well the store its views' boxes read
+    // (ui/frame/toolbar/pane-head.svelte.ts): whether the tab row shows, which it does while the
+    // row is the tab strip and is not hidden, and the label of each tab, so a view its tab names
+    // draws no title row and hands its icon actions to the strip, which draws them before the
+    // pane's own. The pane is the size container the strip measures their room against.
     //
     // A right-click on the strip's empty area or in an empty pane's body opens VS Code's editor
     // group menu (pane-view.ts's stripMenu): Open File..., New Text File, Open View (the views by
@@ -80,7 +80,7 @@
     import { createOpenView } from './strip/open-view.svelte';
     import { useFileProblems } from './strip/file-problems';
     import { stripTab, stripTabFacts } from './strip/strip-tab';
-    import { createTabMenu } from './strip/tab-menu-state.svelte';
+    import { createTabMenu } from './strip/tab-menu/tab-menu-state.svelte';
     import { caretSymbols, crumbPicked, tabCrumbs, type Crumb } from './strip/tab-crumbs';
     import { provideTabActions } from '$lib/ui/tabs/tab-actions.svelte';
     import { providePaneHeads } from '$lib/ui/frame/toolbar/pane-head.svelte';

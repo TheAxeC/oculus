@@ -45,7 +45,10 @@ export type TabScrollParts = {
 export type TabScroll = {
     /** The overflow state the scroll controls are drawn from. */
     state: () => TabScrollState;
-    /** Whether the strip has room for the scroll controls beside the tabs' least width. */
+    /**
+     * Whether the strip, less the menu opener on its line, has room for the scroll controls beside
+     * the tabs' least width.
+     */
     controls: () => boolean;
     /** Measure the strip again after a scroll. */
     scrolled: () => void;
@@ -133,8 +136,9 @@ export function createTabScroll(parts: TabScrollParts): TabScroll {
         const drawn = parts.controls().reduce((sum, one) => sum + (one?.offsetWidth ?? 0), 0);
         if (drawn > 0) controlsWidth = drawn;
         // The list's flex basis is `--tabs-least`, resolved to pixels at the text size in force.
+        // The menu opener stands on the tabs' line, so the controls fit in what it leaves.
         const least = Number.parseFloat(getComputedStyle(list).flexBasis) || 0;
-        controls = controlsFit(strip.clientWidth, least, controlsWidth);
+        controls = controlsFit(fits, least, controlsWidth);
         state = tabScrollState(
             list.scrollWidth,
             list.clientWidth,

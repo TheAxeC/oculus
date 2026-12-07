@@ -1,9 +1,9 @@
 // Layer 3, shell. The state behind the right-click menu of a pane's tabs: which tab the open menu
 // is for, the items it reads from the right-click, and what each pick does over the stores. The
 // pane's strip menu shares the right-click, so a pick that is not a tab's goes back to the pane.
-// The items and the picks' dispatch are strip/tab-menu.ts's; this is the part that holds a value
-// between the right-click and the pick, and the refusal a pick said. Add Front Matter is offered on
-// a tab whose published editor status lists the action (`FRONT_MATTER_ACTION`), which a source tab
+// The items and the picks' dispatch are tab-menu.ts's; this is the part that holds a value between
+// the right-click and the pick, and the refusal a pick said. Add Front Matter is offered on a tab
+// whose published editor status lists the action (`FRONT_MATTER_ACTION`), which a source tab
 // publishes while its view is mounted, on screen or hidden behind another tab, so a tab not shown
 // since the page loaded is offered none. Its pick shows a hidden tab first, by the call a press on
 // the tab in the strip makes, and then asks the tab to run the action, so the head is written in

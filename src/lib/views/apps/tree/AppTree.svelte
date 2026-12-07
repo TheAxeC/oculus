@@ -14,11 +14,12 @@
     // command and opens or closes it; a right-click opens the `view/item/context` entries whose
     // `when` holds for the row's `contextValue`, and the entries of the group `inline` are buttons
     // on the row. `view/title` entries stand in the view's header, or in the pane's strip while the
-    // pane's tab row names the view (ui/frame/Pane.svelte), where a Toolbar moves the ones without
-    // room into its popover: an entry with an icon as a header action and the others in the More
-    // Actions list, while an entry of the bar with no icon is a button of its words in the bar
-    // under the header. The tree's badge is a chip in that bar, before those buttons; a view with
-    // neither draws no bar.
+    // pane's tab row names the view (ui/frame/Pane.svelte): an entry with an icon as a header
+    // action and the others in the More Actions list, while an entry of the bar with no icon is a
+    // button of its words in the bar under the header. In the strip the header actions without
+    // room and the More Actions list are items of the strip's one `...`; in a title row the view
+    // keeps its own popover and its own More Actions `...`. The tree's badge is a chip in that bar,
+    // before those buttons; a view with neither draws no bar.
     //
     // The view says why it has no rows: the app is not approved or is disabled (its own tab offers
     // the choices), a `when` of the view does not hold, the app declares no program, the program

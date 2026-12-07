@@ -4,8 +4,15 @@
 // (`compact`, `small`, `rail`, `bare`, `status`, `cell`, `plain`, `primary`, `wide`) are looks of
 // one button, and `joined` and `cut` change the look of one, each drawn by its own rules in the
 // component.
+//
+// Beside them, the button as an item of a menu (`foldButton`): drawn in an overflow toolbar, the
+// button says that toolbar its words, its icon and its state, so a host that lists the controls
+// its line has no room for (the pane strip's `...`) draws it as an item that does what a press
+// does, handed the pick's event as the press is. A pressed toggle or a radio is checked, and a
+// waiting or inert button is disabled, as it takes no press.
 
 import type { Snippet } from 'svelte';
+import { foldControl, type FoldPress } from '../../frame/toolbar/fold.svelte';
 
 export type ToolButtonProps = {
     /** The button's words, translated by the view. */
@@ -158,3 +165,33 @@ export type ToolButtonProps = {
      */
     children?: Snippet;
 };
+
+/** A button's props as an item of a menu: its words, icon and state, and its press. */
+function pressForm(props: ToolButtonProps): FoldPress {
+    return {
+        kind: 'press',
+        label: props.label,
+        title: props.title,
+        glyph: props.glyph,
+        picture: props.picture,
+        checked: props.checked ?? props.pressed,
+        active: props.active,
+        disabled: props.disabled === true || props.waiting === true || props.inert === true,
+        turning: props.turning,
+        press: (event) => {
+            props.onclick(event);
+        }
+    };
+}
+
+/**
+ * Say the button's item form to the overflow toolbar it is drawn in, read from its props as they
+ * are when the host reads it, `button` the button on the page. Called while the button is
+ * initialised.
+ */
+export function foldButton(held: () => { props: ToolButtonProps; button: Element | null }): void {
+    foldControl(
+        () => pressForm(held().props),
+        () => held().button
+    );
+}

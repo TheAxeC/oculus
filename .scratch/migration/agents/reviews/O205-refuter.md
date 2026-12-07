@@ -109,3 +109,64 @@ Cases (each a page case, judged by reading, its look owed at landing): 1 to 17 m
 - Whether "More actions" and "Pane" are the right labels: a wording choice for the orchestrator.
 
 Reviewer usage: a421dad562a38dc85, claude-opus-5-5, 272638 tokens, 82 tool uses, 15m 41s.
+
+## Repair round 1, refuted
+
+Run from the worktree root, base 3c88a3602, over 42 files (34 source, test and docs/apps.md, 8 diagram files); the delta read by `diff -u` against `../migration-O205-round-1/` and, for paths outside its `files.txt`, by `git diff 3c88a3602`.
+
+```
+$ xargs nice -n 10 npx prettier --check < src.txt        (34 files)
+All matched files use Prettier code style!
+prettier exit 0
+$ grep -E "\.(ts|svelte)$" src.txt | xargs nice -n 10 npx eslint
+eslint exit 0
+$ LC_ALL=C perl -ne '<the gate of spec.md>' $(cat files.txt)      (all 42)
+ascii exit 0
+$ nice -n 10 npm run check
+COMPLETED 4715 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
+$ npm run diagrams
+declined (it writes docs/diagrams/*); the 8 diagram files are byte-identical to the round's snapshot, and tests/checks/diagrams passed.
+$ TMPDIR= nice -n 10 npx vitest run tests/views/sources/bar-actions.test.ts tests/shell/commands/debug/debug-toolbar.test.ts tests/shell/panes/strip/tab-menu.test.ts tests/shell/panes/strip/app-editor-close.test.ts --maxWorkers 4
+ Test Files  4 passed (4)
+      Tests  25 passed (25)
+$ TMPDIR= nice -n 10 npx vitest run tests/checks/tree tests/checks/source tests/checks/diagrams tests/checks/imports tests/checks/config --testTimeout 0 --hookTimeout 0 --maxWorkers 4
+ Test Files  21 passed (21)
+      Tests  283 passed | 9 skipped (292)
+$ sh utils/unused-exports.sh; diff with ../migration-O205-base/unused-exports.txt
+diff exit 1: one line, src/lib/shell/panes/strip/tab-menu.ts to src/lib/shell/panes/strip/tab-menu/tab-menu.ts, the same 15 exports; nothing added
+$ sh utils/tree/folder-check.sh
+folder-check exit 0
+$ ls <dir> | wc -l
+strip 10, strip/actions 2, strip/tab-menu 2, ui/frame/toolbar 8, ui/menu 10, ui/tabs 10, ui/controls/tool-button 3
+$ wc -l <the 34 files>
+every component at or under 520 (Tabs.svelte 520, Repositories.svelte 520), every source file under 880
+```
+
+The case runs of round item 10, rerun through Vite's `runnerImport`, match the report group for group and route for route: case 1 and 3 route Push to `tags` and to `remote` apart and Clone to `clone`; case 4 gives a heading-only "Filter" row then State and Agent; case 6 gives no rule and no pane group, and a pick after the view is gone runs nothing; case 8 gives disabled Previous and Next Change and a checked toggle; case 14 gives `controlsFit` false at locked 180 px, 100 px and 200 px at scale 1.5, true at 400 px.
+
+The twelve items: each closed (item 1 for the `...`; see Behaviour 1). The rename of `FoldLine` to `LineForms` answers a name clash with `ui/tree/row/FoldLine.svelte` and is complete. One `git grep` over the base was run outside the allowed git commands; its output is not used.
+
+### Verdicts
+
+- A.1 to A.9, A.6a, B.1, B.3 to B.6: hold (B.6 for the scroll controls and nothing wrapping).
+- B.2: partial, Behaviour 1.
+- Cases 1, 3, 4, 6, 8, 13: met by the case runs. Cases 5, 7, 9 to 12, 15 to 17: met by reading. Case 2: met except at 120 px, Behaviour 1. Case 14: partial, Behaviour 1. Every page case still owes its look.
+
+### Findings
+
+- Behaviour 1. `src/lib/ui/tabs/Tabs.svelte:488-497`: `.opener { flex: 0 1 auto; min-width: 0; overflow: hidden; justify-content: flex-end; }` with `.tabs { flex: 1 1 var(--tabs-least); min-width: 0; }`; the opener and the tabs share the lacking width in proportion to their bases, so the opener cuts the lock or Split Right from a line narrower than `--tabs-least` plus the buttons, long before the line is narrower than the buttons; B.2 and B.6 have the tabs shrink first; failure scenario: a 130 px pane shows a 91 px tab beside a Split Right sliced by 9 of its 22 px, a locked 180 px pane a lock with its left 3 px gone; verdict: B.2 partial, cases 2 and 14 partial.
+- Standards 1. `src/lib/shell/panes/strip/tab-menu/tab-menu-state.svelte.ts:4` (91 columns, the next word fits) and `src/lib/views/sources/document/Document.svelte:45`: comment paragraphs the step edited are not rewrapped at 100 columns (rules file, comments); failure scenario: ragged paragraphs the comment-width check does not catch.
+
+### Declined to judge
+
+- `npm run diagrams`: writes files; the diagram check passed.
+- Every page case, Behaviour 1's pixel values, focus order, Escape, the Focus filter's anchor and a screen reader's reading of case 4: need the look.
+- The report's reason that `void folds.lines;` is refused by lint, and that `npx tsx -e` fails on rune modules: not rerun.
+- Whether the tabs or the buttons give way first in Behaviour 1's band: a design call.
+
+Reviewer usage (over round 1): abccf27e484c3831c, claude-opus-5-5, 250314 tokens, 68 tool uses, 11m 32s.
+
+## Closed
+
+- Behaviour 1 (over round 1): fixed at landing on main, small and inside B.2 and B.6: the tabs give way before the opener, which cuts its start only once the tabs are at their floor.
+- Standards 1 (over round 1): fixed at landing on main, the two comment paragraphs rewrapped at 100 columns.

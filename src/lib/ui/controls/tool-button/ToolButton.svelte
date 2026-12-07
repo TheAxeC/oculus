@@ -12,9 +12,10 @@
 
     import Tooltip from '../../menu/Tooltip.svelte';
     import ToolFace from './ToolFace.svelte';
-    import type { ToolButtonProps as Props } from './tool-button';
+    import { foldButton, type ToolButtonProps as Props } from './tool-button';
 
-    let {
+    const props: Props = $props();
+    const {
         label,
         glyph,
         picture,
@@ -51,7 +52,11 @@
         stop,
         onkeydown,
         children
-    }: Props = $props();
+    } = $derived(props);
+
+    /** The button, which the toolbar it is drawn in reads as the place of its item form. */
+    let button = $state<HTMLButtonElement | null>(null);
+    foldButton(() => ({ props, button }));
 
     const iconOnly = $derived((compact || bare) && (glyph !== undefined || picture !== undefined));
     const tip = $derived(title ?? (iconOnly ? label : ''));
@@ -70,6 +75,7 @@
     block={rail || cell || primary || wide}
 >
     <button
+        bind:this={button}
         type="button"
         class="tool"
         class:active

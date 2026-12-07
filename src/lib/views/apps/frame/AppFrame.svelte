@@ -45,8 +45,9 @@
     //
     // The header's Toolbar holds Revoke on an approved app's own page and, on a webview view, the
     // entries of `view/title` with an icon and the More Actions list, and moves the ones without
-    // room into its popover. An entry of the bar with no icon is a button of its words in the bar
-    // under the header, which a page with none does not draw.
+    // room into its popover; while the pane strip draws the header, the ones without room and the
+    // More Actions list are items of the strip's one `...`. An entry of the bar with no icon is a
+    // button of its words in the bar under the header, which a page with none does not draw.
     //
     // Over a wallpaper the frame paints nothing and an app's own surfaces are the app's. The host
     // line and the empty lines are read off a `Surface`, and the approval panel is a surface of

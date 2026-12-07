@@ -11,9 +11,12 @@
     // More Actions list, and `part: 'words'` the buttons of words, each as children of the Toolbar
     // the caller puts them in, with no row and no name of their own: the header's Toolbar then
     // measures each control on its own and moves the ones without room into its popover, and the
-    // words are drawn in the pane's bar as text buttons. With no `part`, the whole row is drawn in
-    // a strip of its own under its name, the buttons of words drawn small for a 22 px row, as a
-    // file bar, a hunk's bar and a source control row draw it.
+    // words are drawn in the pane's bar as text buttons. While the pane's tab row draws the icons
+    // in place of the header, the ones without room are items of the strip's one `...`, each with
+    // its words and its picture, and the More Actions list is the view's own menu, whose choices
+    // the strip lists there at every width (ui/frame/toolbar/fold.svelte.ts). With no `part`, the
+    // whole row is drawn in a strip of its own under its name, the buttons of words drawn small
+    // for a 22 px row, as a file bar, a hunk's bar and a source control row draw it.
 
     import Menu from '../menu/Menu.svelte';
     import type { MenuItem } from '../menu/menu-items';
@@ -92,6 +95,7 @@
             align="right"
             {items}
             onpick={(id: string, event: MouseEvent) => onpick(id, event)}
+            own={part === 'icons'}
         />
     {/if}
 {/snippet}

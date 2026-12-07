@@ -24,19 +24,6 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
-- step: O205
-  base: 3c88a3602
-  worktree: .agents/worktrees/migration-O205
-  executor: agent
-  worker: claude:opus
-  session_id: a5aa118adf809c438 (claude-opus-5-5)
-  launched: 2026-12-07
-  report: .scratch/migration/agents/reviews/O205-report.md
-  builder_usage: "144981 tokens, 216 tool uses, 38m 13s"
-  brief_check: ".scratch/migration/agents/reviews/O205-brief-check.md (a6a7f5d89c6c77e73, claude-opus-5-5, 208567 tokens, 74 tool uses, 8m 33s)"
-  reviewer_report: ".scratch/migration/agents/reviews/O205-refuter.md (a421dad562a38dc85, claude-opus-5-5, 272638 tokens, 82 tool uses, 15m 41s)"
-  round: 1
-  landing: not-started
 ```
 
 ## The standing demands (from Axel, in force)
@@ -937,6 +924,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-07 (O205 landed). O205 landed on main (booking in `plan.md`, `agents/reviews/O205-landing.md`): one `...` per pane strip holding the view's menu groups and its folded actions, a separator, then the pane's items, and the strip's buttons on the tab line at every width; the findings of the run over round 1 fixed at landing (Closed in `agents/reviews/O205-refuter.md`), and the menu separator's height fixed from the look; `npm run test:quick` passed on main; worktrees `migration-O205`, `migration-O205-base` and `migration-O205-round-1` removed with the branch. Next: the app rebuilt and installed, with `tmux list-sessions` before and after. In flight (0 of 6): none. Open items: none.
 - 2026-12-07 (app replaced after O204). `~/Applications/oculus.app` is the build of 0d5fd41de (`npm run app:release -- --platform darwin --arch arm64`, `release/oculus-1.1.0-darwin-arm64.zip`, 307948094 bytes), installed on Axel's word: `tmux list-sessions` before listed oculus-0e56d5-shell, oculus-6163bc-shell and oculus-d1fa62-shell; the running app (pid 16630) quit with `kill -TERM`, 8790 free; the old app in the Trash as `oculus-1.1.0-before-O204.app`; `codesign --verify --deep --strict` ok, `diff -rq` against the extracted build empty, its `config/defaults/layout.yml` holding `row_hidden`; started again and listening on 8790 (pid 67724), the same three sessions listed with the app's usage sessions. Axel ruled the extensionless PDF fine as is. No release, tag or push. In flight (0 of 6): none. Open items: none.
 - 2026-12-07 (O204 landed). O204 landed on main (booking in `plan.md`, `agents/reviews/O204-landing.md`): the shipped Explorer and workbench layout with `row_hidden`, the Repositories and Files view fixes, the narrow change and terminal rows, commit and Suggest with nothing staged, and every opener through one kind check with the source tab's hand-over; the findings of the run over round 1 fixed at landing or kept (Closed in `agents/reviews/O204-refuter.md`); `npm run test:quick` passed on main; worktrees `migration-O204`, `migration-O204-base` and `migration-O204-round-1` removed with the branches. Next: the app rebuilt and installed, with `tmux list-sessions` before and after. In flight (0 of 6): none. Open items: none.
 - 2026-12-06 (O204 building). Axel ruled O204 (the Explorer and workbench layout with `row_hidden`, the Repositories and Files view fixes, the narrow rows, commit and Suggest with nothing staged, every opener through one kind check) as one step. /spec O204 wrote the brief; its brief check (a58a1a061e74a36ce, claude-opus-5-5) is saved with every finding closed in the brief (`agents/reviews/O204-brief-check.md`, Closed); open items 815 to 817 closed in automode; preparation commit 38f8fe8bb is the base; worktree `.agents/worktrees/migration-O204` with `npm ci`, `svelte-kit sync` and the base copy with its unused-exports list. Builder ae317f4dc4f63df66 (ordo-high, claude-opus-5-5) launched. Next: its report, the whole diff read, /refute, one repair round at most, /land with the look on a scratch server; then the app rebuilt and installed with `tmux list-sessions` before and after. In flight (1 of 6): O204. Open items: none.

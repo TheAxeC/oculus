@@ -23,11 +23,13 @@
     // the strip carries a depth of its own wherever it blurs, over the pane body beside it, and a
     // menu opened from its right end is drawn over what the pane holds rather than under it.
     //
-    // The tabs get at least `--tabs-least` on their line: the scroll controls are not drawn in a
-    // strip too narrow for them beside that width (`controlsFit` of tab-strip.ts), and the caller's
-    // buttons that would leave the tabs less move to a line of their own under them, so in a narrow
-    // pane or at a large text size the shown tab keeps its title and its close control. A tab is
-    // never wider than the strip, and a button row too wide for it folds its own overflow.
+    // The strip is one line, the caller's buttons on the tab line at every width. The tabs keep
+    // `--tabs-least` while the line has it beside the buttons, which a caller sizes its buttons to
+    // leave (a pane strip folds its view's actions into its `...` first); in a narrower line the
+    // tabs give way and scroll, and only in a line narrower than the buttons are they cut, at their
+    // start, so the last, the strip's `...`, keeps its whole box. The scroll controls are drawn
+    // only while the line, less the buttons, holds them beside that width (`controlsFit` of
+    // tab-strip.ts). A tab is never wider than the strip.
     //
     // With `wrap` the tabs fill as many rows as they need and the strip does not scroll; the
     // caller's buttons then stand at the end of the last row. A drop on such a strip lands by the
@@ -382,11 +384,11 @@
 
 <style>
     /* The strip keeps the height its rows take in a pane's column: a body that wants more room
-       never shrinks it, so the line of buttons under narrow tabs never runs over the bar below. */
+       never shrinks it, so a wrapping strip's rows never run over the bar below. */
     .strip {
         display: flex;
         flex: none;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         align-items: stretch;
         align-content: flex-start;
         min-height: var(--tab-height);
@@ -406,11 +408,11 @@
     }
 
     /* The tabs sit on the strip's foot, so a strip made taller at the right keeps them on its
-       line. */
+       line, and take the line the buttons leave; they give way first, the buttons only after. */
     .tabs {
         display: flex;
         align-items: flex-end;
-        flex: 1000 1 var(--tabs-least);
+        flex: 1 1000 var(--tabs-least);
         min-width: 0;
         overflow-x: auto;
         scrollbar-width: none;
@@ -433,7 +435,6 @@
        one, the filler after the last tab keeping room for them. */
     .strip.wrapping {
         position: relative;
-        flex-wrap: nowrap;
     }
 
     .wrapping .tabs {
@@ -483,13 +484,16 @@
         flex: 0 0 auto;
     }
 
-    /* On a line of its own the buttons' row takes the strip's width, so the line under it is
-       whole; beside the tabs it takes only what the tabs leave of a thousandth. */
+    /* Cut at the start in a narrow line; a drawn last button keeps its box and the gap after it. */
     .opener {
-        flex: 1 1 auto;
-        justify-content: flex-end;
+        flex: 0 1 auto;
         min-width: 0;
-        max-width: 100%;
+        overflow: hidden;
+        justify-content: flex-end;
+    }
+
+    .opener:has(> :global(*)) {
+        min-width: calc(var(--tab-action) + var(--tab-action-gap));
     }
 
     .opener > :global(.toolbar) {

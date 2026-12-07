@@ -13,7 +13,7 @@
     // written once here so every line that folds measures the same way.
 
     import type { Snippet } from 'svelte';
-    import { fit } from './fit';
+    import { cutWidth, fit } from './fit';
     import { watchToolbar } from './watch';
 
     type Props = {
@@ -59,9 +59,7 @@
 
     const width = $derived.by(() => {
         if (shown === null) return undefined;
-        const gap = box === null ? 0 : gapOf(box);
-        const kept = widths.slice(0, shown);
-        return kept.reduce((sum, one) => sum + one, 0) + gap * Math.max(0, kept.length - 1);
+        return cutWidth(widths, shown, box === null ? 0 : gapOf(box));
     });
 
     /** How many controls fit in the room the caller gives, with the opener after them. */

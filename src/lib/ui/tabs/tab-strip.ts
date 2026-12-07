@@ -132,12 +132,13 @@ export type TabScrollState = {
 };
 
 /**
- * Whether the scroll controls stand beside the tabs: only when the strip holds the tabs' least
- * width and both controls on one line. A narrower strip draws no controls, so the tabs keep their
- * line and the shown tab its room; the wheel and the arrow keys still move along the tabs.
+ * Whether the scroll controls stand beside the tabs: only when the line the strip leaves the tabs
+ * (`line`, its width less the caller's buttons on it) holds the tabs' least width and both
+ * controls. A narrower line draws no controls, so the shown tab keeps their room, and the wheel
+ * and the arrow keys move along the tabs without them.
  */
-export function controlsFit(strip: number, least: number, controls: number): boolean {
-    return strip >= least + controls;
+export function controlsFit(line: number, least: number, controls: number): boolean {
+    return line >= least + controls;
 }
 
 /**

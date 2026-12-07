@@ -2,8 +2,10 @@
     // Layer 3, partial of views/sources/repositories/diff/Diff.svelte. The bar of a diff pane, icon
     // buttons as VS Code's diff editor draws them: Open File where the diff is of a file's own,
     // Previous Change and Next Change (disabled while no file holds a change), Collapse Unchanged
-    // Regions as a toggle, then a `...` menu holding Inline View, a checked item, and Refresh. It
-    // draws what it is told and asks the pane to act.
+    // Regions as a toggle, then a `...` menu holding Inline View, a checked item, and Refresh. The
+    // menu is the view's own, so the pane strip, while it draws the bar in its tab row, lists its
+    // choices in the strip's one `...` (ui/frame/toolbar/fold.svelte.ts). It draws what it is told
+    // and asks the pane to act.
 
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import Toolbar from '$lib/ui/frame/toolbar/Toolbar.svelte';
@@ -102,5 +104,6 @@
         align="right"
         items={more}
         onpick={picked}
+        own
     />
 </Toolbar>

@@ -55,9 +55,9 @@
     // the name cannot show (an execute bit, a Finder alias, a file it cannot read) when it is
     // pressed, and the button says so beside it.
     // The bookmark, Open in Browser and Open in Program items are also in the tab's right-click
-    // menu (shell/panes/strip/tab-menu.ts), and a PDF's four ways to open are the viewer's menu,
-    // the tab menu's and the Files row menu's. A file whose bytes are text is handed to the source
-    // tab.
+    // menu (shell/panes/strip/tab-menu/tab-menu.ts), and a PDF's four ways to open are the viewer's
+    // menu, the tab menu's and the Files row menu's. A file whose bytes are text is handed to the
+    // source tab.
     //
     // The picture and the download line carry `data-tab-focus`, which is where the keyboard goes
     // when a double click keeps the tab (PaneBody.svelte): the arrow keys then scroll the picture.

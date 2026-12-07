@@ -1,21 +1,22 @@
 <script lang="ts">
     // Layer 3, shell. The top row of one pane (strip-shape.ts), drawn under the two settings of
-    // config/defaults/appearance.yml: the tab strip of every tab (`show_tabs: multiple`) or
-    // of the active tab alone (`single`), or with `none` no row but a title row naming the active
-    // tab while the pane is locked. The actions are the Split Right button, the lock mark of a
-    // locked pane, and the pane menu's `...` opener; `editor_actions: hidden` leaves out the first
-    // and the last, and a locked pane keeps its mark whatever either setting says, since the mark
-    // is what unlocks the group. Under `show_tabs: none` with `editor_actions: strip` the first and
-    // the last go up to the window's title bar strip: the pane that leads the window (`lead`) hands
-    // them up (shell/titlebar/strip-actions.svelte.ts), and no pane draws them in its own head. A
-    // page in a browser has no window strip, so there every pane draws them in a title row. With
-    // `wrap_tabs` and `show_tabs: multiple` the tabs wrap onto rows.
+    // config/defaults/appearance.yml: the tab strip of every tab (`show_tabs: multiple`) or of the
+    // active tab alone (`single`), or with `none` no row but a title row naming the active tab
+    // while the pane is locked. The actions are the lock mark of a locked pane, the Split Right
+    // button and the strip's one `...`, which lists the pane menu's items; `editor_actions: hidden`
+    // leaves out Split Right and the pane's items, and a locked pane keeps its mark whatever either
+    // setting says, since the mark is what unlocks the group. Under `show_tabs: none` with
+    // `editor_actions: strip` Split Right and the `...` go up to the window's title bar strip: the
+    // pane that leads the window (`lead`) hands them up (shell/titlebar/strip-actions.svelte.ts),
+    // and no pane draws them in its own head. A page in a browser has no window strip, so there
+    // every pane draws them in a title row. The row is one line at every width, its buttons on the
+    // tab line; with `wrap_tabs` and `show_tabs: multiple` the tabs wrap onto rows.
     //
     // Before those actions the row draws the icon actions the active tab's view hands up while the
     // tab strip shows and names it (`viewActions`, ui/frame/toolbar/pane-head.svelte.ts), the view
-    // then drawing no title row. They act as in the view's header, in the strip's boxes, reading
-    // the context the view's box is in (ui/frame/toolbar/HandedActions.svelte) except the menu
-    // watch, which is the strip's, and their Toolbar puts the ones with no room in its `more` list.
+    // then drawing no title row. They act as in the view's header, in the strip's boxes, and the
+    // ones with no room and the view's own `...` menu are listed in the strip's one `...`, never a
+    // `...` of their own (actions/StripActions.svelte).
     //
     // The path of the active file tab is a breadcrumb: under the strip, or, when the strip shows
     // the active tab alone, in the strip's own row beside the tab. After the file it goes on with
@@ -44,24 +45,22 @@
     // pick does are the pane's, which hands them in.
     //
     // The strip's scroll controls, the split-right button and its `...` opener on
-    // `ui.pane_more_glyph` are `bare` ToolButton and Menu boxes of `--tab-action`, the same in a
-    // terminal palette; `ui.pane_menu_glyph` stays the glyph of the Sessions view's row menus. The
-    // Tab Bar and Editor Actions Position submenus of the strip menu write `show_tabs` and
-    // `editor_actions`.
+    // `ui.pane_more_glyph` (actions/StripActions.svelte) are `bare` ToolButton and Menu boxes of
+    // `--tab-action`, the same in a terminal palette; `ui.pane_menu_glyph` stays the glyph of the
+    // Sessions view's row menus. The Tab Bar and Editor Actions Position submenus of the strip menu
+    // write `show_tabs` and `editor_actions`.
 
     import type { Snippet } from 'svelte';
     import ContextMenu from '$lib/ui/menu/ContextMenu.svelte';
-    import Menu from '$lib/ui/menu/Menu.svelte';
-    import { MENU_WATCH, provideMenuWatch } from '$lib/ui/menu/menu-watch';
-    import HandedActions from '$lib/ui/frame/toolbar/HandedActions.svelte';
+    import { provideMenuWatch } from '$lib/ui/menu/menu-watch';
     import type { Handed } from '$lib/ui/frame/toolbar/pane-head.svelte';
+    import StripActions from './actions/StripActions.svelte';
     import Breadcrumb from '$lib/ui/tabs/Breadcrumb.svelte';
     import type { Crumb } from './tab-crumbs';
     import { colourOf } from '$lib/ui/controls/editor/kit/theme/colours';
     import type { MenuItem } from '$lib/ui/menu/menu-items';
     import Tabs from '$lib/ui/tabs/Tabs.svelte';
     import type { Tab } from '$lib/ui/tabs/tab-strip';
-    import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import type { StripShape } from './strip-shape';
     import { useStripActions } from '$lib/shell/titlebar/strip-actions.svelte';
     import { stripWraps } from '$lib/ui/tabs/tab-strip';
@@ -78,7 +77,7 @@
         hidden: boolean;
         /**
          * The items of the right-click menu on the row, the strip's or a tab's, read from the
-         * right-click (strip/tab-menu-state.svelte.ts).
+         * right-click (tab-menu/tab-menu-state.svelte.ts).
          */
         menuRead: (event: MouseEvent) => MenuItem[];
         /** A pick of that menu. */
@@ -204,8 +203,6 @@
     const beside = $derived(showTabs() === 'single' && barred);
     const place = $derived(tabs.findIndex((tab) => tab.id === active));
     const title = $derived(tabs.find((tab) => tab.id === active)?.label ?? '');
-    /** How many of the pane's own actions the row draws after the view's: lock, split, menu. */
-    const owned = $derived(Number(shape.lock) + (shape.actions ? Number(canSplit) + 1 : 0));
     /** The width the path takes uncut, and the width of the file tab's actions after it. */
     let crumbNeed = $state(0);
     let barWidth = $state(0);
@@ -311,55 +308,31 @@
 {/snippet}
 
 {#snippet actions()}
-    {#if viewActions !== undefined}
-        <div
-            class="view-actions"
-            style:--owned={owned}
-            style:--path-need="{pathNeed}px"
-            style:--scrolls={beside ? 0 : 1}
-        >
-            <span class="room" data-toolbar-room aria-hidden="true"></span>
-            {#key viewActions}
-                <HandedActions handed={viewActions} own={[MENU_WATCH]} />
-            {/key}
-        </div>
-    {/if}
-    {#if shape.lock}
-        <ToolButton
-            label={t('ui.strip_unlock')}
-            glyph={t('ui.strip_lock_glyph')}
-            compact
-            bare
-            tabindex={-1}
-            onclick={onunlock}
-        />
-    {/if}
-    {#if shape.actions}
-        <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-        {@render heading()}
-    {/if}
+    <StripActions
+        {viewActions}
+        lock={shape.lock}
+        actions={shape.actions}
+        {canSplit}
+        {items}
+        {pathNeed}
+        scrolls={beside ? 0 : 1}
+        {onsplit}
+        {onunlock}
+        {onpick}
+    />
 {/snippet}
 
-<!-- The pane's own actions, drawn in its head or handed up to the window strip. -->
+<!-- The pane's own actions handed up to the window strip. -->
 {#snippet heading()}
-    {#if canSplit}
-        <ToolButton
-            label={t('ui.split_right')}
-            glyph={t('ui.split_right_glyph')}
-            compact
-            bare
-            tabindex={-1}
-            onclick={onsplit}
-        />
-    {/if}
-    <Menu
-        label={t('ui.pane_menu')}
-        glyph={t('ui.pane_more_glyph')}
-        compact
-        bare
-        placement="down"
-        align="right"
+    <StripActions
+        lock={false}
+        actions
+        {canSplit}
         {items}
+        pathNeed={0}
+        scrolls={1}
+        {onsplit}
+        {onunlock}
         {onpick}
     />
 {/snippet}
@@ -478,39 +451,6 @@
         gap: var(--tab-action-gap);
         flex: 0 0 auto;
         padding: 0 var(--tab-action-gap);
-    }
-
-    /* The view's icon actions, in the strip's boxes of `--tab-action`, measured by their Toolbar
-       against the room span beside them as a pane header's are: the pane's width (the size
-       container of PaneView.svelte) less the least the tabs keep (ui/tabs/Tabs.svelte), the path
-       and the file tab's actions beside the tab (`--path-need`), the tabs' two scroll controls
-       (`--scrolls`, kept whether they show or not, since the actions' width decides whether the
-       tabs overflow), the pane's own actions (`--owned`) and the row's two ends; so the actions
-       with no room go to the `more` list rather than cut the path or wrap to a line of their
-       own. The span is the pane's and the path's width alone, so the toolbar cannot change it. */
-    .view-actions {
-        --bare-box: var(--tab-action);
-        position: relative;
-        display: flex;
-        align-items: center;
-        min-width: 0;
-    }
-
-    .room {
-        position: absolute;
-        top: 0;
-        right: 0;
-        width: max(
-            0px,
-            calc(
-                100cqw - var(--tabs-least) - var(--path-need) - var(--scrolls) * 2 *
-                    (var(--tab-action) + 2 * var(--tab-action-gap)) - var(--owned) *
-                    (var(--tab-action) + var(--tab-action-gap)) - 2 * var(--tab-action-gap)
-            )
-        );
-        height: 0;
-        visibility: hidden;
-        pointer-events: none;
     }
 
     :global(body.wall) .title {
