@@ -1,8 +1,8 @@
-In flight (0 of 6 slots in use): none.
+In flight (1 of 6 slots in use): O205 (one `...` per pane strip, the strip's buttons on the tab line), prepared in `.agents/worktrees/migration-O205`.
 
 Queued, in order (0 steps): none; the app rebuilt and installed.
 
-Owed looks: O203's popped-out window, in the installed app.
+Owed looks: none.
 
 Landed, newest first:
 - `~/Applications/oculus.app` replaced by the build of O204 (0d5fd41de), 2026-12-07, no release.

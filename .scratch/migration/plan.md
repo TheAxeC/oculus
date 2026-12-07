@@ -3878,6 +3878,7 @@ Independent of each other; two may run side by side under R9's rule when their b
 - Open item 817 (2026-12-06, step O204, /spec, part M and a non-text file no other view can show): (a) the `source` tab draws its existing cannot-open line in place of the bytes (a binary in an apps folder, a binary at HEAD or in the index); (b) it opens the file view's binary answer. Recommended (a): the tab stays where it was opened and says why it shows nothing; (b) bounces the tab and has no answer for a version at HEAD. Neither is the lazy option. Closed: (a). (the orchestrator, automode)
 - O204 PDF without an extension (2026-12-07): Axel, on a PDF with no `.pdf` extension opening in the file view as 'does not draw a file': "Thats fine"; no change. (the user).
 - O205 one menu and one line (2026-12-07): Axel, on his screenshot of the Repositories pane's strip after O204 (`...`, split, `...` on a line under the tabs): option (a), one `...` per strip holding the view's menu items, then the pane's; '(b)', a second glyph for the view's menu, was the lazy option, and (c), title rows back for such views, undid ruling C; and 'its also weird that its on its own line': the strip's buttons stand on the tab line. One step, run through the plan, the app rebuilt and installed after it. (the user).
+- O203 popped-out window look (2026-12-07): Axel took the owed look of O203's popped-out window in the installed app himself, option (b): "it all works". (the user).
 
 ## Agents
 
