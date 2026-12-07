@@ -12,19 +12,20 @@ None.
 
 ## Cannot be taken on this hub (each held by its test, named in its landing report)
 
-- O64, the Calendar Refresh turning: a press makes the server fetch the ICS calendar address, which the session never fetches; `Calendar.svelte:199` hands its head `refreshing={refreshing()}` as `Inbox.svelte:125` does, and the Inbox's turning was seen.
-- O64, CommitBox's Suggest saying what runs: Suggest is disabled while nothing is staged (`CommitBox.svelte:188`), and staging writes the hub's git index, which a look never does.
-- O64, the moving bar under a running git action's repository name, under the Repositories header, and on the folded Repositories head: every git action that runs from the view (sync, publish, fetch, commit) writes; held by the rows of O64's `RepoList` and `TreeSection` tests named in its landing report.
-- O64, `Progress.svelte` in `NoticeEntry`: a notice carries progress only from a clone (`clone.svelte.ts:109`), which writes, or from an app's progress call, which runs an app's task.
-
-- Q97: the one-pane System arrangement. It no longer exists: S4 (1184e5f38) replaced the `info` page with the `views` page, three panes (`config/layout.yml:98-110`), and the rail's System button now opens it. That page is seen only by a rail press or a reset of Axel's System page, which a look on TEST never does; `tests/data/sources/config/rail.test.ts` holds that every rail page names an arrangement.
-
-- O41 case 21, the clone notice and the Clone control turning: every clone starts by opening the macOS folder panel, which a look never presses; held by G80's row 'opens the panel at the home folder, clones into the pick and asks what to do' in `tests/state/sources/clone.test.ts`, which asserts the running notice posted and removed.
-- O41 case 18, Submit Job turning through its plan and its run: its press reaches the cluster, and a look submits no job; read in `submit-job.svelte.ts` at O41's review.
-- O41 case 20, an update task and a schedule's Run now turning: a press starts an agent from the page, which no look does; read in `UpdateTray.svelte` and `ScheduleList.svelte` at O41's review.
-- O41, the motion under the system's reduce-motion setting: the setting is a system setting the session does not change; `Progress.svelte` and `Glyph.svelte` hold the still rule, read at O41's review.
+None.
 
 ## Taken
+
+- The nine looks that could not be taken on this hub, 2026-12-07, taken by Axel himself, who said: "they are done by me". Nothing was reported wrong. The looks, as they were listed:
+  - O64, the Calendar Refresh turning: a press makes the server fetch the ICS calendar address, which the session never fetches; `Calendar.svelte:199` hands its head `refreshing={refreshing()}` as `Inbox.svelte:125` does, and the Inbox's turning was seen.
+  - O64, CommitBox's Suggest saying what runs: Suggest is disabled while nothing is staged (`CommitBox.svelte:188`), and staging writes the hub's git index, which a look never does.
+  - O64, the moving bar under a running git action's repository name, under the Repositories header, and on the folded Repositories head: every git action that runs from the view (sync, publish, fetch, commit) writes; held by the rows of O64's `RepoList` and `TreeSection` tests named in its landing report.
+  - O64, `Progress.svelte` in `NoticeEntry`: a notice carries progress only from a clone (`clone.svelte.ts:109`), which writes, or from an app's progress call, which runs an app's task.
+  - Q97: the one-pane System arrangement. It no longer exists: S4 (1184e5f38) replaced the `info` page with the `views` page, three panes (`config/layout.yml:98-110`), and the rail's System button now opens it. That page is seen only by a rail press or a reset of Axel's System page, which a look on TEST never does; `tests/data/sources/config/rail.test.ts` holds that every rail page names an arrangement.
+  - O41 case 21, the clone notice and the Clone control turning: every clone starts by opening the macOS folder panel, which a look never presses; held by G80's row 'opens the panel at the home folder, clones into the pick and asks what to do' in `tests/state/sources/clone.test.ts`, which asserts the running notice posted and removed.
+  - O41 case 18, Submit Job turning through its plan and its run: its press reaches the cluster, and a look submits no job; read in `submit-job.svelte.ts` at O41's review.
+  - O41 case 20, an update task and a schedule's Run now turning: a press starts an agent from the page, which no look does; read in `UpdateTray.svelte` and `ScheduleList.svelte` at O41's review.
+  - O41, the motion under the system's reduce-motion setting: the setting is a system setting the session does not change; `Progress.svelte` and `Glyph.svelte` hold the still rule, read at O41's review.
 
 - O203, the popped-out window, 2026-12-07, taken by Axel in the installed app (the build of O204, 0d5fd41de): a Claude waiting in a terminal of a popped-out window counts in the main window's tab title and icon, and clears when that terminal is shown. Axel: "(b) and it all works". Nothing was found wrong.
 
