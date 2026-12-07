@@ -23,7 +23,10 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 ```
 
 ```yaml
-dispatch: []        # steps in flight, up to six (Z632)
+dispatch:           # steps in flight, up to six (Z632)
+- step: O205
+  brief_check: "running: a6a7f5d89c6c77e73"
+  landing: preparing
 ```
 
 ## The standing demands (from Axel, in force)
@@ -181,6 +184,7 @@ An entry leaves this list for the closed log the moment Axel rules on it. What a
 
 
 ## Closed items
+- Open item 818 (2026-12-07, after O204, the strip's two `...` menus and its button row on a line of its own): ruled by Axel the same day, (a), one `...` per strip and the button row kept on the tab line at every width, with his go ("Yes, go"); written as step O205 in `plan.md` under the ruling "O205 one menu and one line"; (b), a different glyph for the view's `...`, was the lazy option.
 - Open item 817 (2026-12-06, O204's /spec, a non-text file no other view can show): closed by the orchestrator in automode, (a), the `source` tab draws its cannot-open line; booked in `plan.md` Rulings and `choices.md`.
 - Open item 816 (2026-12-06, O204's /spec, a title that says more than its tab): closed by the orchestrator in automode, (a), such a view keeps its title row; booked in `plan.md` Rulings and `choices.md`.
 - Open item 815 (2026-12-06, O204's /spec, its tests): closed by the orchestrator in automode, (a), no new guarded entry, G54's test gaining the `row_hidden` rows; booked in `plan.md` Rulings and `choices.md`.
