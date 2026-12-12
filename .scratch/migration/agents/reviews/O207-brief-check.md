@@ -129,4 +129,51 @@ Source: `plan.md:1828`, rulings `:3894` (822) and `:3895`.
 4. Whether the three `deposit` tabs in `layouts.json` belong to workspaces in use: only counted.
 5. No test was run, and none was asked for.
 
+## Closed
+
+Each finding of this report, closed by a change to the brief written after the ruling on open item 823 (the brief rewritten whole for a view of its own that reuses the Repositories components, Decision 1).
+
+- Blocking 1 / Names 7: the view goes to `src/lib/views/boards/deposits/` (9 items) and `config/text/views/boards/deposits.yml` (8 items); the Zenodo files move into `deposit/zenodo/` and the index actions go into `deposit/index/`; a new file in another full folder comes with a named regroup (item 18).
+- Blocking 2 / Cases 1: open item 823 (1) approved G157, G158 and G30 widened; the cases name their entry (Cases, "(test, G...)"), item 19 lists the entries for landing.
+- Blocking 3 / Cases 2: Verify 7 reads `ls -l` of the files, no git command.
+- Blocking 4 / Cases 4: the case now expects three files behind after the commit and one after Push, against a local bare origin.
+- Blocking 5 / Other 1: item 4, the git route refuses commit, amend, cherry pick, revert and merge on a mirror root; a (test, G30) case.
+- Blocking 6 / Other 2 / Implied 12: Decision 2, a Deposit-only group for working-tree changes; Unstage never touches them; Discard of them has a confirm; G155 worded on the Code folder group's Stage All.
+- Names 1: `src/lib/data/model/` on the paths, the type and field removed (item 17).
+- Names 2: `docs/palette.md` on the paths, `npm run docs:palette` in Verify 1.
+- Names 3, 4, 5: the three test files named on the paths; G1's token test moves to another action (item 17).
+- Names 6: item 17 lists `replanned`, `dropEmpty`, `checkName`, the plans cache, the `'plan'` mode and the GET field; Snapshot keeps `stageTree` without the plan (item 10).
+- Names 8: new code goes into `deposit/index/`; `git-write.ts` changes only its head comment (item 18).
+- Names 9, 10 / Question 12: the mirrors' own channel (item 3, Decision 4), so no reader of the `git` channel changes; autofetch untouched.
+- Step line 5: Stage runs the scan and shows a finding before Commit (item 6).
+- Step line 17: one diff surface, `DepositCompare.svelte` with `DepositFile.svelte` as its part (item 11).
+- Step line 18 / Decision 5 of the old brief: open item 823 (2) (item 4).
+- Premises 3: line numbers corrected in "What is on the tree".
+- Premises 4: item 1, the server answers the rows; the shared rule without the mirror part.
+- Premises 9: the base copy and the docs named in "What is on the tree".
+- Cases 3: the copies under `.agents/scratch/` with `TMPDIR` and `GIT_CEILING_DIRECTORIES`.
+- Cases 5: the view cases marked (look).
+- Question 1, 3, 5, 6: cases added (staged version against HEAD; index against HEAD for Take; clone through the `gh` stub; a secret in an unstaged file).
+- Question 7: item 2, the deposit commit box offers Commit alone and refuses with nothing staged; the Repositories commit box unchanged.
+- Question 8 / Implied 9: Unstage on a mirror with no commit removes from the index (item 6, a case).
+- Question 14 / Other 9: the card focuses an open Deposits tab (item 16).
+- Question 19: the tree computed only for the chosen deposit after its code folder changed, debounced, and a case counting the channel's publishes over 60 idle seconds (item 5).
+- Question 20: the model type removed (item 17).
+- Implied 1: a mirror folder without `.git` refuses `adopt` (item 12, a case).
+- Implied 2: a project without a code folder, a case.
+- Implied 3: Pull merges and a conflict is aborted and refused (item 4, Decision 5, a case).
+- Implied 4: none today; the server's rows are keyed by project, and two projects naming one mirror would share it; no case, since none has happened and the rows show each project.
+- Implied 5: Fetch and Pull on a mirror without `origin` are refused by the route as for any repository; Push creates the repository (item 8).
+- Implied 6: renames as D and A (item 5); binary files and links go through the same staging as any file.
+- Implied 8: Take goes through the write chain and an open editor's save-conflict path (item 13).
+- Implied 10, 11: cases for an excluded path and the root `.gitignore`.
+- Implied 13: a case reading what a saved `deposit` tab shows; the orchestrator changes the three saved tabs once, as data.
+- Implied 14: the mirror worktree's place named in the report (item 4).
+- Other 3: item 19.
+- Other 4: G156 corrected in `guarded.md` (commit 8e501be7a).
+- Other 5: Fetch through the deposit route (item 4).
+- Other 6: Decisions 3, 6, 7, 8 and item 3; the counts row with the rail badge on (item 14); the Explorer arrangement by open item 823 (3) (item 15); the nothing-staged sentence worded by the builder from the catalog's tone.
+- Other 7: open item 823 (3), item 15, the ten registrations named on the paths.
+- Other 8: item 13.
+
 Usage: a8673dffc4741838b, claude-opus-5-5, 215192 tokens, 83 tool uses, 16m 8s.

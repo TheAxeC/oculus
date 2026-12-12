@@ -24,6 +24,11 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
+- step: O208
+  landing: preparing
+  brief_check: "running: ab6667ebbcb7fefe4"
+- step: O207
+  landing: preparing
 ```
 
 ## The standing demands (from Axel, in force)
@@ -174,8 +179,6 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
-- 823 (2026-12-12, step O207, /spec, the brief check's findings that are Axel's: `agents/reviews/O207-brief-check.md`). The rest of the check's findings are closed in the brief when /spec runs again. Three questions. (1) Tests for what the Deposits view adds. The rules file allows a test only for an entry of `agents/guarded.md`, and a new entry needs Axel's yes. (a) G30 widened to every route that can make a commit on a deposit (the git route refuses Commit, Amend, cherry pick and revert on a deposit, so every deposit commit passes the secret scan), and two new entries: G157, a deposit commit holds only the files the reader staged and the scan reads exactly those; G158, Take into code folder writes only after a confirm that names each file, moves a file the deposit lacks to the Trash, and refuses a path outside the code folder or the deposit; G155, G156, G79, G6 and G1 reworded for the Deposits view, each with its test. Pro: a wrong answer here publishes a secret or an unintended file to a public GitHub repository, or loses a file of the code folder, so each failure costs something. Con: more tests to write. (b) No new entries: the three behaviours checked only by runs the builder quotes. Pro: fewer tests. Con: nothing catches a later change that commits unstaged files or skips the scan. (b) is the lazy option. Recommendation (a). (2) A branch switch in the Deposits view. (a) The Branches section is the Repositories one: a switch checks out the branch in the deposit only, the code folder is untouched, and Take into code folder brings files over after its confirm; the deposit route's branches, createBranch and switchBranch and their copy into the code folder are removed. Pro: the code folder only changes through a confirm that names the files; one Branches section for both views. Con: switching a branch no longer updates the code folder by itself. (b) The Deposits view keeps a deposit switch that copies the branch into the code folder, as the Deposit view does. Pro: one click as today. Con: a click overwrites code-folder files with no list of what changes, and the view needs its own Branches section. Neither is the lazy option: both do the asked work. Recommendation (a). (3) Where the view sits. Both options add Deposits as a third pinned tab beside Files and Repositories on the Explorer page (`config/defaults/layout.yml:73-77`). (a) Last in the Explorer group's catalogue order: no existing keyboard chord moves. (b) Right after Repositories in the catalogue: the catalogue lists it next to Repositories, and the chords of the nine views from Sessions on shift by one digit (`config/options/layout.yml:22`). Neither is the lazy option. Recommendation (a): the chords already in use stay.
-
 
 
 
@@ -185,6 +188,7 @@ An entry leaves this list for the closed log the moment Axel rules on it. What a
 
 
 ## Closed items
+- 823 (2026-12-12), closed by Axel the same day: 1 (a), G30 widened to every route that can make a commit on a deposit, new entries G157 (a deposit commit holds only the files staged; the scan reads exactly those) and G158 (Take into code folder only after a confirm naming each file, a file the deposit lacks moved to the Trash, no path outside the code folder or the deposit), and G155, G156, G79, G6, G1 reworded, each with its test, the entries written into `guarded.md` at O207's landing with the builder's test lines; (b), no new entries, was the lazy option. 2 (a), a branch switch in the Deposits view changes the deposit only, Take into code folder brings files over, the deposit route's branches, createBranch, switchBranch and their copy into the code folder removed. 3 (b), Deposits ordered right after Repositories in the Explorer group, the chords of the views from Sessions on shifting by one digit, and a third pinned tab beside Files and Repositories on the Explorer page. The item read: the brief check's findings of O207 that were Axel's (`agents/reviews/O207-brief-check.md`).
 - 822 (2026-12-12), closed by Axel the same day: (a), the Deposits view replaces the per-project Deposit view; (b), both views kept, was the lazy option. The item read: what becomes of the Deposit view, whose Sync and whole-folder Commit would undo the Deposits view's per-file staging on the same mirror.
 - 821 (2026-12-12), closed by Axel the same day: (a), the five lines made as written in `docs/data-map.md` and `docs/HELP.md`; (b) was the costlier option with no gain named. The item read: the builder's Doc text of O206 for `docs/data-map.md:143` and `:414` and `docs/HELP.md:150`, `:152` and `:212`.
 - Open item 820 (2026-12-12, O206's /spec, its tests): closed by the orchestrator in automode, (a), the new entries G155 (the deposit check's tree is the tree a sync stages) and G156 (the reproduction check's verdict per state of `reproduced.commit`); booked in `plan.md` Rulings and `choices.md`; (b) was the lazy option.
