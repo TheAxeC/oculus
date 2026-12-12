@@ -1,5 +1,5 @@
 In flight (1 of 6 slots in use):
-- O206, whether a deposit is up to date and whether its reproduction ran the newest version: building.
+- O206, whether a deposit is up to date and whether its reproduction ran the newest version: repair round 1.
 
 Queued, in order (0 steps): none.
 
