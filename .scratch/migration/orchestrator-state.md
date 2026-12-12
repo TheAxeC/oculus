@@ -25,8 +25,17 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
 - step: O208
-  landing: preparing
-  brief_check: "running: ab6667ebbcb7fefe4"
+  base: 78240f008
+  worktree: .agents/worktrees/migration-O208
+  executor: agent
+  worker: claude:opus
+  session_id: aca176e594c119ef4 (claude-opus-5-5)
+  launched: 2026-12-12
+  report: .scratch/migration/agents/reviews/O208-report.md
+  round: 0
+  brief_check: ".scratch/migration/agents/reviews/O208-brief-check.md (ab6667ebbcb7fefe4, claude-opus-5-5, 208342 tokens, 74 tool uses, 7m 34s)"
+  shared_paths: "with O207 of this plan: src/lib/views/shared/changes/CommitBox.svelte (O207 a commit-action prop, O208 the limited stageAndCommit), src/lib/views/shared/changes/groups/ (O207 props for reuse, O208 the owner rows), src/lib/server/git/git-routes.ts (O207 refusals on mirror roots, O208 the commit's folder field and the uncut read), config/text/server.yml and config/text/views/sources/repositories.yml (new keys each), tests/routes/git/git.test.ts (new cases each), docs/diagrams/ (regenerated); simple: different named functions and entries, a hand merge at the later landing"
+  landing: not-started
 - step: O207
   base: 779436b86
   worktree: .agents/worktrees/migration-O207
