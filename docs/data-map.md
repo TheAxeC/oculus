@@ -141,6 +141,7 @@ audit.required_sections:  # the headings a project's file must hold while a mani
 audit.stage_folders:      # the folders a project at a stage is kept under
 audit.markers:            # the open markers the audit looks for in a project's documents and in every collection entry
 audit.provisional_mark:   # the mark that tags a manifest result as not final
+audit.deposit_freshness:  # on unless the hub sets false: compare each deposited project's deposit with its code folder and the commit of its dated run
 audit.skip_folders:       # the folders of a project whose files never change what the audit finds
 website.folder:           # the website's folder, which Write the website writes its three files into
 website.cv:               # the command run in that folder after a write
@@ -411,7 +412,7 @@ The keys of `project.yml` are the fields of `config/schemas/manifest-schema.yml`
 | `followup`, `subtasks` | the follow-up notes and the checklist, written from the project's card |
 | `code_availability.*` | the code deposit: `status` (a word of `deposit_statuses` in vocab.yml), `date`, `url`, `doi`, `repo`, `description`, `homepage`, `topics`, `visibility`, `anonymize`, `review_link`, `zenodo_status`, `zenodo_date` |
 | `repository.*` | the repository on its remote: `url`, `visibility`, `description`, `homepage`, `topics`, `date` |
-| `reproduced.status`, `reproduced.date`, `reproduced.note` | whether the whole pipeline was run again from the raw data (`status`, a word of `reproduced_statuses` in vocab.yml), and for a run its date and what it needed |
+| `reproduced.status`, `reproduced.date`, `reproduced.commit`, `reproduced.note` | whether the whole pipeline was run again from the raw data (`status`, a word of `reproduced_statuses` in vocab.yml), and for a run its date, the deposit commit it was run from and what it needed |
 | `outcome`, `doi` | how the project ended, and the published paper's DOI |
 | `paths` | where a document is kept away from its usual place, and `cluster`, the project's folder on the cluster |
 | `publication.*` | the website's publications entry, every key of the record whose value is not null held as the file gives it; the rows of `website.paper_fields` say which are written |

@@ -147,9 +147,10 @@ The form of one record: a project, an entry, a person, a lead, a Lit Watch paper
 
 ### Deposit
 
-The code deposit of one project: a mirror clone of its `code/` folder, and its Zenodo record.
+The code deposit of one project: a mirror clone of its `code/` folder, its Zenodo record, and whether the deposit holds what the code folder would ship and the commit its reproduction ran.
 
 - The mirror is kept under `~/.oculus/deposits`, synced from the project's `code/`, with its own commits, pushes and branches. Snapshot replaces the mirror's remote with one commit of what would ship, after asking.
+- Check deposits fetches every mirror with a remote, then compares what each code folder would ship with `origin/main` and the project's `reproduced.commit` with the deposit; the checks also run at start and after each automatic fetch, and a hub turns them off with `audit: { deposit_freshness: false }`.
 - For review stops the upload at a file whose bytes still hold a term of `code_availability.anonymize`.
 - Publish sends a new version of the record the `doi` names, or a new record when there is none.
 - Both write `doi`, `zenodo_status`, `zenodo_date` and, for review, `review_link` into the manifest's `code_availability`. The `deposit.zenodo` keys are in [the hub's settings](data-map.md#the-hubs-settings), and the `downloads` rows in [this machine's values](data-map.md#this-machines-values).
@@ -209,7 +210,7 @@ VS Code's Source Control over every repository of the workspace: its folders, th
 
 - The repositories below a folder are searched down to `repository_scan_depth` levels: the global option takes 0 to 3, 1 when unset, and a workspace folder's own `repository_scan_depth` takes any whole number from -1, which means no limit ([the workspace file](data-map.md#the-workspace-file)).
 - Pull is `git pull`, Sync pulls then pushes, and Fetch runs `git fetch --prune`. Only a deposit's snapshot is force-pushed.
-- `git.autofetch_minutes` above 0 fetches every repository with a remote once each period. The default is 0.
+- `git.autofetch_minutes` above 0 fetches every repository with a remote and every deposit mirror with a remote once each period, then runs the deposit checks. The default is 0.
 - A failed fetch is named with the kind and the fix of the first row of `connections.failures` whose `match` git's or ssh's error output holds.
 - A write that runs the repository's hooks, and Stage All's add of new files, has no time limit and Cancel stops it. Other git commands time out after 10 seconds (60 for Fetch).
 - A git host you signed in to in Account setup answers git's requests for credentials at its `credential_address`, through oculus's credential helper.
