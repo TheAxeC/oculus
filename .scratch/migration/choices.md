@@ -4,6 +4,16 @@ Each entry is an open item the orchestrator closed itself with the option it jud
 
 
 
+## Open item 820 (2026-12-12, O206's /spec, the orchestrator, automode): the tests of the deposit and reproduction checks
+
+- Chosen: two new entries of `agents/guarded.md`, G155 (the tree the deposit check computes is the tree a sync stages, one fixture test) and G156 (the reproduction check's verdict for each state of `reproduced.commit`, one table test).
+- Not chosen: no entry, every case by quoted runs and the look; the lazy option.
+
+## Open item 819 (2026-12-12, O206's /spec, the orchestrator, automode): the words of the card tags
+
+- Chosen: the state after the tag's own label, from the text catalog: `deposited, 3 files behind`, `reproduced, older than the deposit`, `reproduced, no commit`; the tooltip gives the time of the comparison and of the last fetch.
+- Not chosen: a separate glyph beside each tag with the state in its tooltip.
+
 ## O182 landing (2026-11-11, the look, the orchestrator, automode): the shape of a waiting session's bar
 
 - Chosen: a straight 2px amber bar at the row's left edge, inset 4px from the row's top and bottom with 1px rounded ends, so it stays inside the 6px rounded corners of the selection tint and the focus outline in every state (`SessionWorkspace.svelte`, `.row.input::after`).

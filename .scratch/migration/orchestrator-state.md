@@ -24,6 +24,9 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
+- step: O206
+  landing: preparing
+  brief_check: .scratch/migration/agents/reviews/O206-brief-check.md (af71395c4a0718a1f, claude-opus-5-5, 189170 tokens, 65 tool uses, 8m 43s)
 ```
 
 ## The standing demands (from Axel, in force)
@@ -181,6 +184,8 @@ An entry leaves this list for the closed log the moment Axel rules on it. What a
 
 
 ## Closed items
+- Open item 820 (2026-12-12, O206's /spec, its tests): closed by the orchestrator in automode, (a), the new entries G155 (the deposit check's tree is the tree a sync stages) and G156 (the reproduction check's verdict per state of `reproduced.commit`); booked in `plan.md` Rulings and `choices.md`; (b) was the lazy option.
+- Open item 819 (2026-12-12, O206's /spec, the words of the card tags): closed by the orchestrator in automode, (a), the state after the tag's label from the text catalog; booked in `plan.md` Rulings and `choices.md`.
 - Open item 818 (2026-12-07, after O204, the strip's two `...` menus and its button row on a line of its own): ruled by Axel the same day, (a), one `...` per strip and the button row kept on the tab line at every width, with his go ("Yes, go"); written as step O205 in `plan.md` under the ruling "O205 one menu and one line"; (b), a different glyph for the view's `...`, was the lazy option.
 - Open item 817 (2026-12-06, O204's /spec, a non-text file no other view can show): closed by the orchestrator in automode, (a), the `source` tab draws its cannot-open line; booked in `plan.md` Rulings and `choices.md`.
 - Open item 816 (2026-12-06, O204's /spec, a title that says more than its tab): closed by the orchestrator in automode, (a), such a view keeps its title row; booked in `plan.md` Rulings and `choices.md`.

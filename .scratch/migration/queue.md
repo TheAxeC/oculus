@@ -1,4 +1,5 @@
-In flight (0 of 6 slots in use): none.
+In flight (1 of 6 slots in use):
+- O206, whether a deposit is up to date and whether its reproduction ran the newest version: brief checked, builder next.
 
 Queued, in order (0 steps): none.
 
