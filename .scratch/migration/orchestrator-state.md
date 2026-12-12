@@ -25,7 +25,15 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
 - step: O206
-  landing: preparing
+  executor: agent
+  worker: claude:opus
+  session_id: a110af65a5ed2ca49 (claude-opus-5-5)
+  launched: 2026-12-12
+  report: .scratch/migration/agents/reviews/O206-report.md
+  round: 0
+  landing: not-started
+  base: d3c306a2a
+  worktree: .agents/worktrees/migration-O206
   brief_check: .scratch/migration/agents/reviews/O206-brief-check.md (af71395c4a0718a1f, claude-opus-5-5, 189170 tokens, 65 tool uses, 8m 43s)
 ```
 

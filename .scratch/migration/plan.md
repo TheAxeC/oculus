@@ -4976,6 +4976,8 @@ Agents in no role the cost script prices:
 - ad31aacb68792676a: reviewer of step O204 over round 1, claude-opus-5-5
 - a5aa118adf809c438: builder of step O205, claude-opus-5-5
 - a6a7f5d89c6c77e73: brief check of step O205, claude-opus-5-5
+- af71395c4a0718a1f: brief check of step O206, claude-opus-5-5
+- a110af65a5ed2ca49: builder of step O206, claude-opus-5-5
 - a421dad562a38dc85: reviewer of step O205, claude-opus-5-5
 - abccf27e484c3831c: reviewer of step O205 over round 1, claude-opus-5-5
 
