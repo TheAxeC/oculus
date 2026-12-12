@@ -1,15 +1,14 @@
 // Layer 2, server. The audit's sections over the projects and collections: the open markers left in
 // a document, a manifest field a live project has not filled in, a manifest naming no lead, a
-// deposit dated before the reproduction of its project, a reproduced status that carries `dated`
-// with no date, a project no board takes, a project at a terminal stage carrying the chip of a
-// Focus chip lane, a field long enough to stop being a glance, a collection entry whose period or
-// link wants doing, and the conventions the hub's own `audit:` setting names (setting.ts): a file a
-// project must hold, a heading a file must hold while a manifest key has a value, the folders a
-// project at a stage is kept under, and every part of the setting that is not of its shape. A hub
-// that sets no `audit:` is held to none of those conventions. A stage word or a form written as a
-// chip, and a tier that is missing or no word of `tiers`, are the manifest check's findings
-// (data/snapshot/validate.ts and the manifest schema), drawn in the Findings view, and are not
-// scanned here.
+// reproduced status that carries `dated` with no date, a project no board takes, a project at a
+// terminal stage carrying the chip of a Focus chip lane, a field long enough to stop being a
+// glance, a collection entry whose period or link wants doing, and the conventions the hub's own
+// `audit:` setting names (setting.ts): a file a project must hold, a heading a file must hold while
+// a manifest key has a value, the folders a project at a stage is kept under, and every part of the
+// setting that is not of its shape. A hub that sets no `audit:` is held to none of those
+// conventions. A stage word or a form written as a chip, and a tier that is missing or no word of
+// `tiers`, are the manifest check's findings (data/snapshot/validate.ts and the manifest schema),
+// drawn in the Findings view, and are not scanned here.
 //
 // Whether a path lies in a folder is read from server/core/paths.ts (`below`).
 
@@ -179,9 +178,8 @@ function relative(hub: string, path: string): string {
 }
 
 /**
- * The manifest gaps of every project: what a live project has not filled in, a reproduced status
- * carrying `dated` with no date or one that does not read as a date, and a deposit at a status
- * carrying `shipped` dated before the dated reproduction of the project.
+ * The manifest gaps of every project: what a live project has not filled in, and a reproduced
+ * status carrying `dated` with no date or one that does not read as a date.
  */
 export function gaps(input: AuditInput, add: (f: Raised) => void): void {
     const { rules } = input;
@@ -248,32 +246,14 @@ export function gaps(input: AuditInput, add: (f: Raised) => void): void {
                 });
             }
         }
-        const deposit = project.codeAvailability;
         const run = project.reproduced?.status ?? '';
-        const dated = rules.datedRuns.has(run);
-        const reproduced = dated ? asDate(project.reproduced?.date) : null;
-        const deposited = asDate(deposit?.date);
-        if (dated && reproduced === null) {
+        if (rules.datedRuns.has(run) && asDate(project.reproduced?.date) === null) {
             add({
                 scope,
                 where: 'project.yml',
                 kind: 'data',
                 ...fileIn(input.hub, project, project.file),
                 ...sentence('audit.msg_reproduced_undated', run)
-            });
-        }
-        if (
-            rules.shippedDeposits.has(deposit?.status ?? '') &&
-            deposited !== null &&
-            reproduced !== null &&
-            deposited < reproduced
-        ) {
-            add({
-                scope,
-                where: 'project.yml',
-                kind: 'data',
-                ...fileIn(input.hub, project, project.file),
-                ...sentence('audit.msg_deposit_before_reproduction', deposited, reproduced)
             });
         }
     }

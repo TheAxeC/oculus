@@ -272,6 +272,7 @@ text:
             folders_invalid: The folders of the workspace file are written in a form this cannot edit in place, so the file is left as it is
         deposit:
             branch_needs_name: A branch needs a name
+            checked: Checked every deposit
             cloned: Cloned {0}
             code_switched: The project's code folder now holds the files of {0}
             commit_needs_message: A commit needs a message
@@ -285,10 +286,12 @@ text:
             mirror_made: Made an empty mirror on {0}
             mirror_present: The mirror is already there
             no_action_named: No deposit action is named {0}
+            no_checks: This server runs no deposit checks, so nothing was checked
             no_code: The project has no code folder to deposit
             no_mirror: There is no mirror yet; adopt it first
             no_project: The hub holds no project with the id {0}
             no_remote: The mirror has no remote yet; push creates the repository
+            no_remote_main: 'The mirror holds no {0}, so there is nothing to compare with'
             not_a_mirror: That directory is not a deposit mirror
             not_an_action: The body is not a deposit action
             not_branch_name: The name {0} is not a branch name git accepts

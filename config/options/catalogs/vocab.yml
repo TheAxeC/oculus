@@ -309,7 +309,7 @@ options:
                 options: [public, private]
                 empty: true
             shipped:
-                help: a deposit made, which the audit's deposit-before-reproduction check reads
+                help: a deposit made, which the deposit check compares with the code folder and the reproduction check compares with the commit a dated run names
                 control: toggle
             unmarked:
                 help: on leaves the status off a project card's tags
@@ -322,7 +322,7 @@ options:
             key: the word a manifest's reproduced.status writes
             label: the words the status is drawn with on a card, in the Reproduced group, in the form and in a deck
             dated:
-                help: "a run that has a date: a card's details draw its date and note, a deck reads its date, and the audit finds one at the word without a date"
+                help: "a run that has a date: a card's details draw its date and note, a deck reads its date, the reproduction check compares its reproduced.commit with the deposit, and the audit finds one at the word without a date"
                 control: toggle
             unmarked:
                 help: on leaves the status off a project card's tags

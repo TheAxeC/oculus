@@ -10,7 +10,6 @@
 // are the `.oculus/local.yml` of each hub of the workspace, read again when a file changes or the
 // workspace moves.
 
-import type { IncomingMessage } from 'node:http';
 import { homedir, hostname } from 'node:os';
 import { isDeepStrictEqual } from 'node:util';
 import {
@@ -114,7 +113,12 @@ import { LISTEN_HOST, type PortMove } from './mover.ts';
 import { appFeed } from './process/context/app-feed.ts';
 import type { AutofetchWatcher } from './watch/autofetch.ts';
 import type { GitWatcher } from './watch/git.ts';
-import { nestedFound, startAutofetch, startGit } from './watch/repos/git-start.ts';
+import {
+    nestedFound,
+    startAutofetch,
+    startDepositChecks,
+    startGit
+} from './watch/repos/git-start.ts';
 import { changedKeys, changedPaths, rebuiltBy, type ChangedKey } from './watch/local.ts';
 import { startPollers, usageStarters } from './watch/pollers.ts';
 import type { PortfolioWatcher, Watcher } from './watch/portfolio/portfolio.ts';
@@ -127,8 +131,12 @@ export function hostInfo(port: number): HostInfo {
 
 export type { ServerContext };
 
-/** The Node request type used as the context carrier by both server entry points. */
-export type OculusRequest = IncomingMessage & { oculus?: ServerContext };
+export {
+    carryServerContext,
+    carryingHandler,
+    serverContext,
+    type OculusRequest
+} from './process/context/carry.ts';
 
 export type { ContextDependencies };
 
@@ -323,7 +331,8 @@ export function createServerContext(
                     followPaths?.();
                 },
                 schemas: (set, references) => schemas.publish(set, references),
-                repositories: () => nested.repositories
+                repositories: () => nested.repositories,
+                deposits: () => depositChecks.results()
             }
         );
     const folders = (): ProjectFolder[] => {
@@ -359,8 +368,16 @@ export function createServerContext(
             credentials,
             () => relay.settingsChanged()
         );
+    // Built once for the server's life: the routes, the portfolio and the automatic fetch share it.
+    const depositChecks = startDepositChecks(
+        make,
+        hub,
+        () => target(engine, configCache.quiet().config, held(), context),
+        credentials,
+        () => owned().portfolio.reaudit()
+    );
     const startAutofetchWatcher = (): AutofetchWatcher =>
-        startAutofetch(make, hub, () => owned().git, gitFetchFailures, credentials);
+        startAutofetch(make, hub, () => owned().git, gitFetchFailures, credentials, depositChecks);
     const paths = () => perOculus(open().primaryDir, configCache.quiet().config);
     // The per-oculus paths the watchers were built with. Every rebuild of the portfolio compares
     // them with the merged config's, so a change of `bookmarks`, `schedules` or `apps_dir` in the
@@ -637,6 +654,7 @@ export function createServerContext(
         opener: machineOpener(local),
         openPath: pathOpener(),
         depositPlans: new Map(),
+        depositChecks,
         recover,
         rescan: () => owned().portfolio.rescan(),
         wallpaper: wallpaperMemory(),
@@ -662,6 +680,7 @@ export function createServerContext(
             current.schedules.close();
             current.bookmarks.close();
             current.autofetch.close();
+            depositChecks.close();
             current.git.close();
             current.usage.close();
             current.sessions.close();
@@ -851,30 +870,5 @@ export function createServerContext(
         // watcher reads, builds the watcher again besides.
         if (hubsMoved) owned().schedules.reload();
     });
-    return context;
-}
-
-/** Put a context on the raw request before Kit handles it. */
-export function carryServerContext(request: IncomingMessage, context: ServerContext): void {
-    (request as OculusRequest).oculus = context;
-}
-
-/** The built handler wrapped so every request carries the context before Kit sees it. */
-export function carryingHandler<Response>(
-    handler: (request: IncomingMessage, response: Response) => void,
-    context: ServerContext
-): (request: IncomingMessage, response: Response) => void {
-    return (request, response) => {
-        carryServerContext(request, context);
-        handler(request, response);
-    };
-}
-
-/** Read the context from Kit's platform request, with one clear startup error when it is absent. */
-export function serverContext(platform: { req?: OculusRequest } | undefined): ServerContext {
-    const context = platform?.req?.oculus;
-    if (context === undefined) {
-        throw new Error('oculus server context is absent from event.platform.req');
-    }
     return context;
 }

@@ -285,7 +285,9 @@ const depositWord = z.strictObject({
         .describe(
             'The visibility of the repository Push writes the word for, `public` or `private`, carried by one word per value at most: with none, or two (a finding), Push writes no status for that visibility.'
         ),
-    shipped: flag("A deposit made, which the audit's deposit-before-reproduction check reads."),
+    shipped: flag(
+        'A deposit made, which the deposit check compares with the code folder and the reproduction check compares with the commit a dated run names.'
+    ),
     unmarked: unmarkedTag
 });
 
@@ -293,7 +295,7 @@ const depositWord = z.strictObject({
 const reproducedWord = z.strictObject({
     label: text.optional().describe('The words the status is drawn with.'),
     dated: flag(
-        "A run that has a date: a card's details draw its date and note, a deck reads its date, the deposit-before-reproduction check reads it, and the audit finds one at the word without a date."
+        "A run that has a date: a card's details draw its date and note, a deck reads its date, the reproduction check compares its commit with the deposit, and the audit finds one at the word without a date."
     ),
     unmarked: unmarkedTag
 });

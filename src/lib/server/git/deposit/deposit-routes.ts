@@ -16,6 +16,12 @@
 // the words of `failureLine` of server/core/git/failure.ts. A Zenodo action is refused while a run
 // of its project is registered, so a second press never makes a second draft.
 //
+// The action `check`, Check deposits (behind the token, with no confirm and no project), fetches
+// every mirror with a remote and runs the deposit checks of compare/checks.ts over every project.
+// Every other action holds its project's mirror against those checks while it runs, and a Sync
+// (`plan`), Commit, Push or Snapshot that went through runs them again for its project; so does a
+// Fetch that went through, after the failed or held-off fetch kept for the mirror is dropped.
+//
 // The ids a deposit may name are the hub's own project manifests and the projects the last
 // published `portfolio` payload holds; anything else is a 404, before any command is run.
 //
@@ -50,7 +56,8 @@ import {
     type DepositOptions as ServerDepositOptions
 } from './deposit.ts';
 import type { Branch, Outcome } from './deposit-git.ts';
-import type { TextsOutcome } from './deposit-compare.ts';
+import type { TextsOutcome } from './compare/deposit-compare.ts';
+import type { DepositChecks } from './compare/checks.ts';
 import type { Carried } from '../../edit/writes.ts';
 import { zenodoReady } from './zenodo-api.ts';
 import { zenodoPublish, zenodoReview } from './zenodo.ts';
@@ -68,8 +75,15 @@ export const ACTIONS = [
     'switchBranch',
     'zenodoReview',
     'zenodoPublish',
-    'cancel'
+    'cancel',
+    'check'
 ] as const;
+
+/**
+ * The actions after which the deposit checks run again for their project. A Fetch that went
+ * through runs them again too, after dropping the failed fetch kept for the mirror (`fetched`).
+ */
+const RECHECKED = ['plan', 'commit', 'push', 'snapshot'];
 
 /** The actions that write outside this machine or over the code folder, so need the confirm. */
 export const CONFIRMED = [
@@ -114,6 +128,12 @@ export type DepositOptions = {
     deposit: ServerDepositOptions;
     /** The writes in flight, so Cancel ends the one a deposit runs; one of its own when absent. */
     running?: RunningGit;
+    /**
+     * The deposit checks (compare/checks.ts): Check deposits runs them over every project, an
+     * action holds its project's mirror against them, and Fetch, Sync, Commit, Push and Snapshot
+     * run them again for their project. None when absent, and Check deposits is then refused.
+     */
+    checks?: Pick<DepositChecks, 'checkAll' | 'checkProjects' | 'exclusive' | 'fetched'>;
 };
 
 /** What every answer of this route carries besides its type: nothing of it is cached. */
@@ -248,8 +268,31 @@ export async function handleDepositState(
 }
 
 /**
- * POST /api/deposit: one action on one project. The order is the order of the refusals: the token,
- * the body, the action, the project, the confirm, and only then git.
+ * Check deposits: fetch every mirror with a remote and run both checks over every project, joining
+ * a run of every project already in flight or waiting. The answer comes when the run has ended;
+ * what it found reaches the page on the `deposits` channel.
+ */
+async function checkDeposits(
+    options: DepositOptions,
+    text: Record<string, string>
+): Promise<Response> {
+    if (options.checks === undefined) {
+        return json(
+            { error: words(text, 'server.deposit.no_checks') },
+            { status: 400, headers: NO_STORE }
+        );
+    }
+    await options.checks.checkAll(true);
+    return json(
+        { ok: true, output: words(text, 'server.deposit.checked'), plan: null, branches: [] },
+        { headers: NO_STORE }
+    );
+}
+
+/**
+ * POST /api/deposit: one action on one project, or Check deposits over every project. The order is
+ * the order of the refusals: the token, the body, the action, the project, the confirm, and only
+ * then git. Check deposits names no project and needs no confirm: it reads and fetches.
  */
 export async function handleDeposit(
     request: Request,
@@ -263,6 +306,7 @@ export async function handleDeposit(
     if (shaped instanceof Response) return shaped;
     const { body } = shaped;
     const { action, id } = shaped.read;
+    if (action === 'check') return checkDeposits(options, text);
     if (!(options.idsFor ?? knownIds)().includes(id)) return noProject(text);
     const refused = unconfirmed(CONFIRMED, action, body, text);
     if (refused !== null) return refused;
@@ -281,17 +325,17 @@ export async function handleDeposit(
         );
     }
     const signal = running.begin(key);
+    const act = options.run ?? operate(options.deposit, shaped.read, text);
+    const { checks } = options;
     let outcome: DepositAnswer;
     try {
-        outcome = await (options.run ?? operate(options.deposit, shaped.read, text))(
-            action,
-            id,
-            body,
-            signal
-        );
+        const acted = () => act(action, id, body, signal);
+        outcome = await (checks === undefined ? acted() : checks.exclusive(id, acted));
     } finally {
         running.end(key, signal);
     }
+    if (outcome.ok && action === 'fetch') void checks?.fetched(id);
+    else if (outcome.ok && RECHECKED.includes(action)) void checks?.checkProjects([id]);
     if (!outcome.ok) {
         const error =
             outcome.failure === undefined ? outcome.error : failureLine(outcome.failure, text);

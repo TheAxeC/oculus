@@ -1,11 +1,16 @@
 // Layer 2, route test fixture. The hub of an audit test in a scratch folder, its projects, and the
 // audit of it as the portfolio watcher scans it, shared by audit.test.ts and audit-markers.test.ts:
 // the rules and the layout of the hub's merged settings, the setting its own settings file holds,
-// the website check given and the user's keys.
+// the website check given, the user's keys and the deposit checks' results given.
 
 import { engineDir, loadConfig, textCatalog } from '../../../src/lib/data/sources/config.ts';
 import { findingText } from '../../../src/lib/data/helpers/finding-text.ts';
-import type { AuditFinding, Collection, Project } from '../../../src/lib/data/model/index.ts';
+import type {
+    AuditFinding,
+    Collection,
+    DepositCheck,
+    Project
+} from '../../../src/lib/data/model/index.ts';
 import { auditFindings, hubAuditSetting } from '../../../src/lib/server/content/audit/scan.ts';
 import { auditRules } from '../../../src/lib/server/content/audit/rules.ts';
 import { hubLayout } from '../../../src/lib/data/sources/config/settings/hub-rows.ts';
@@ -54,7 +59,8 @@ export function findingsOf(
     primary = true,
     website: WebsiteCheck | null = null,
     self: ReadonlySet<string> = new Set<string>(),
-    collections: Collection[] = []
+    collections: Collection[] = [],
+    deposits: Readonly<Record<string, DepositCheck>> = {}
 ): AuditFinding[] {
     const merged = loadConfig(engineDir(), { hub }).config;
     return auditFindings({
@@ -66,9 +72,10 @@ export function findingsOf(
         projects,
         collections,
         rules: auditRules(merged),
-        setting: hubAuditSetting(hub),
+        setting: hubAuditSetting(hub, merged),
         layout: hubLayout(merged, []),
         website,
+        deposits,
         catalog
     });
 }

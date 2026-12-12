@@ -160,3 +160,287 @@ The report states before and after for the other visible changes (the Audit view
 - Whether `LOCKED` (`checks.ts:71`) matches every git version's lock message: not run against another git holding a lock.
 
 Usage: ae92ed16a3efea7a5, claude-opus-5-5, 373404 tokens, 110 tool uses, 14m 46s
+
+
+## Repair round 1, refuted
+
+Worktree `/Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O206`, base d3c306a2a, pre-round snapshot `/Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O206-round-1`. I changed nothing in the repository, the worktree, the ledger or git state, and I invoked no skill or agent. My one case program and its temporary hubs are under `/private/tmp/claude-502/s/472495111899/scratchpad/r1`.
+
+**Summary.**
+- All nine round items are built, and every check reruns as the report quotes.
+- No Spec or Behaviour finding blocks landing.
+- Five low findings remain:
+  - A doc comment in `setting.ts` names a workspace layer that cannot set the key.
+  - The fallback reload in `shippedFreshness` reads the checkout's config, not the `--engine` directory.
+  - The `overWorkTree` doc comment has a short line and names one of its two read callers.
+  - The report's G155/G156 section is not updated for this round's new tests.
+  - The report's reasoning about the G156 `normalise.ts` row is inaccurate.
+- `tests/checks/diagrams/palette.test.ts` times out at 20000 ms in the 210-file batch and in the 4-file batch, and passes alone in about 15 s. This is exactly what the builder reported.
+
+## The round's delta
+
+The round changed these files (`diff -q` of each `files.txt` path, snapshot against worktree):
+- `config/catalogs/vocab.yml`, `config/options/behavior.yml`, `config/text/views/boards/deposit.yml`, `config/text/views/boards/project.yml`
+- `docs/diagrams/layer-server.dot|svg`, `docs/diagrams/layers.dot|svg`
+- `src/lib/server/content/audit/setting.ts`, `src/lib/server/content/audit/freshness.ts`
+- `src/lib/server/core/git/reads.ts`
+- `src/lib/server/git/deposit/deposit-git.ts`, `deposit-routes.ts`, `deposit.ts`, `compare/checks.ts`
+- `src/lib/server/root/watch/portfolio/portfolio.ts`
+- `src/lib/state/shared/words/tones.ts`
+- `src/lib/views/boards/deposit/Deposit.svelte`, `DepositChecks.svelte`
+- `src/lib/data/model/machine/model-deposit-checks.ts`
+- `tests/routes/docs/audit-fixture.ts`, `tests/routes/docs/audit.test.ts`
+- `tests/server/root/context-fixture.ts`, `tests/server/root/inert-context.ts`
+- `tests/state/boards/board/board-rules.test.ts`
+- `tests/server/git/deposit/compare/checks.test.ts`
+
+`git status --short --untracked-files=all` shows no product path outside `files.txt`. The only extra untracked paths are the three `.scratch/.../O206*` ledger files; the worktree's report is identical to the main checkout's (`diff -q` printed nothing). `.agents/scratch/` is gone.
+
+The round did not change `code-tree.ts`, `reproduction.ts`, `results.ts`, `deposit-tree.ts` or `docs/templates.md`.
+
+## Checks rerun (from the worktree; vitest with TMPDIR unset)
+
+**The results file.** `stat -f "%z %Sm %m" ~/.oculus/deposit-checks.json`:
+- Before my first run: `19 Dec 12 20:43:19 2026 1797104599`
+- After my last run: `19 Dec 12 20:43:19 2026 1797104599`
+
+The file is unchanged. It is still the file the first review's Spec-4 names, and it is the orchestrator's.
+
+**The changed files.** The 74 files changed since the base: `git diff --name-only --diff-filter=d d3c306a2a` plus the untracked files, with `.scratch/` left out.
+
+**Prettier**, over the 64 that are not `docs/diagrams`:
+```
+Checking formatting...
+All matched files use Prettier code style!
+```
+
+**ESLint**, over the 54 `.ts`/`.svelte` files: no output, `eslint exit 0`.
+
+**ASCII gate**, over all 74 files (`printf '%s\0' ... | LC_ALL=C xargs -0 perl -ne '<the gate>'`): no lines, `ascii gate exit 0`.
+
+**Type check.** `nice -n 10 npm run check`:
+`1797108982950 COMPLETED 4726 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS`
+
+**The 210-file batch** (the builder's command as quoted, `--testTimeout 20000 --hookTimeout 0 --reporter=dot`):
+```
+ FAIL  |unit| tests/checks/diagrams/palette.test.ts > the palette page > is what the palette gives now
+Error: Test timed out in 20000ms.
+ Test Files  1 failed | 209 passed (210)
+      Tests  1 failed | 2905 passed | 9 skipped (2915)
+   Duration  278.02s (transform 44.34s, setup 0ms, import 408.22s, tests 668.52s, environment 298ms)
+```
+The comment-width red the builder's first batch showed is gone. The builder's second round fixed it.
+
+**palette.test.ts alone** (`npx vitest run tests/checks/diagrams/palette.test.ts --maxWorkers=4 --testTimeout 20000`):
+```
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Duration  16.38s (transform 666ms, setup 0ms, import 1.17s, tests 15.12s, environment 0ms)
+```
+
+**The builder's 4-file batch** (comment-width, palette, `tests/server/git/deposit/compare`):
+```
+ FAIL  |unit| tests/checks/diagrams/palette.test.ts > the palette page > is what the palette gives now
+Error: Test timed out in 20000ms.
+ Test Files  1 failed | 3 passed (4)
+      Tests  1 failed | 16 passed (17)
+```
+
+What I see on palette:
+- It is the same as the builder's report: red under load, green alone, alone at about 15 s against a 20 s limit.
+- It is tagged slow, and its time is Vite loading the palette modules (its head comment).
+- The first review's batch had it green, so whether it passes in the batch depends on machine load. Whether this step lengthened its run is not verified (see "Declined to judge").
+
+**G155 and G156**, verbose (`npx vitest run tests/server/git/deposit/compare --maxWorkers=4 --testTimeout 20000 --reporter=verbose`). Every row printed `<check mark>`, among them:
+- `... (G156) > raises no finding for a project of a tier skip_tiers names, whatever the results say`
+- `what a run of the deposit checks covers and what it survives > reads a code folder it cannot read as a comparison that failed, and checks the next project of the same run`
+- `... > checks no project of a hub that does not set deposit_freshness while the shipped value is false`
+- `... > reads a verdict for a project whose last fetch failed once a Fetch of the Deposit view goes through`
+
+The run ended:
+```
+ Test Files  2 passed (2)
+      Tests  14 passed (14)
+```
+
+**Unused exports.** `sh utils/unused-exports.sh`: `exit 0`, 336 lines, header `Unused exports (226)`. That is the same count as round 0. The step's lines are still `compare/code-tree.ts: codeTree`, `carry.ts: carryServerContext, carryingHandler`, `context.ts: ...` and `autofetch.ts: TICK`. This round adds no line.
+
+**The removed check's name.** `grep -rn "deposit_before_reproduction\|deposit-before-reproduction" --exclude-dir=node_modules --exclude-dir=.scratch --exclude-dir=release --exclude-dir=build --exclude=local.yml .` prints nothing (`grep exit 1`).
+
+**History words**, over the comment lines and test titles this round added (diff against the snapshot). One hit:
+`src/lib/server/content/audit/freshness.ts:6:> // rebuild before the check runs again. ...`
+It names an order of events at run time and is not history. This matches the report.
+
+**The builder's case program `merged-audit.ts`.** I reran an equivalent that also prints `hubAuditSetting`'s result: `jiti` from the scratchpad with TMPDIR and GIT_CEILING_DIRECTORIES set to the scratchpad, worktree imports by absolute path. It printed:
+```
+no file: merged=true setting=true problems=[]
+one part: merged=true setting=true problems=[]
+odd switch: merged=3 setting=true problems=["audit.deposit_freshness"]
+off: merged=false setting=false problems=[]
+engine alone: true
+```
+This agrees with the builder's printout: a hub's non-boolean value reaches the merged configuration, and the fallback read gives the shipped `true`.
+
+**Not rerun:**
+- `npm run diagrams`: it writes files. By reading the hunks, the four `.dot` changes are the label counts the report names (`server to data` 695 to 696, `server/git to server/content` 1 to 2, `server/content to layer data` 66 to 67).
+- The case programs of round 0: the first review reran them, and the code they exercise outside `checks.ts` is unchanged by this round.
+
+## Verdicts on the round brief's items
+
+**1. A failed comparison never aborts the run: met.**
+- `checks.ts:352-358` wraps both `depositFreshness` and `reproductionFreshness` in one try. It returns `unread({ state: 'unchecked', reason: 'compare_failed', error: reason(error) })`.
+- `ignoreText` and `mkdtempSync` in `codeTree` sit before its own try. They are inside `checkOne`'s try, so they are covered too. The temporary folder is removed in `code-tree.ts:193-194` (`finally`).
+- What the catch swallows: every throw, including a programming defect (see Behaviour-1). It swallows nothing that is not a failure of that project's comparison. `lastFetch` and `writtenText` catch their own errors.
+- The test at `checks.test.ts:588` passes, and restores the folder's mode in `finally`.
+
+**2. The skip_tiers tiers are skipped: met.**
+- `covered()` (`checks.ts:282-284`) builds `auditRules(config.merged)` per hub and skips `isPersonal({ tier: textOf(one.manifest.tier) }, hubRules)`.
+- `freshness.ts:136` skips `isPersonal(project, input.rules)`.
+- Both read the same hub's merged configuration: `audit-publish.ts:97` builds `auditRules(merged, domains)` per hub.
+- The raw manifest tier and the snapshot tier agree for every word of `tiers` (`tierOf`, `hub-names.ts:547`).
+- The G156 row `personal` and the `it` at `:538` pass.
+
+**3. The default comes from the configuration: met.**
+- `grep` over `src` finds no `true` fallback: `setting.ts:76` `depositFreshness: shipped`, `:214` `: shipped`, `:227` `typeof freshness === 'boolean' ? freshness : shipped`.
+- `shippedFreshness` (`setting.ts:101-105`) takes the merged value when it is a boolean, otherwise `freshnessIn(loadConfig(engineDir()).config) === true`.
+- It runs on every `hubAuditSetting` call: per hub at each portfolio publish (`portfolio.ts:673`), and in `switches()` at each run and each portfolio read (`checks.ts:263-265`). The reload happens only when the merged value is not a boolean.
+- The workspace layer refuses every hub-list key (`workspace-layer.ts:298`, `findings.config.settings_hub_key`), and `audit.deposit_freshness` is one (`hub-keys.ts:246`). So the merged value is always either the hub's own value or the shipped default, and the reload fires only for a hub that writes a non-boolean, or for a caller whose configuration has no `audit:`.
+- The reload is a read of the shipped default through the same loader, not a second literal. Two low points about it are Standards-1 and Standards-2.
+- The tests `audit.test.ts:788` and `checks.test.ts:613` pass.
+
+**4. A Fetch from the Deposit view refreshes the check: met.**
+- `deposit-routes.ts:337`: `if (outcome.ok && action === 'fetch') void checks?.fetched(id);`.
+- `fetchMirror` (`deposit.ts:701-712`) returns `failed(...)` for no project, no mirror or no remote. `fetchOrigin` (`compare/deposit-compare.ts:47-53`) passes `fetchCmd`'s outcome through, and `ok` means git exited 0. So a failed route fetch never clears a kept failure.
+- `fetched` (`checks.ts:439-442`) deletes the failure synchronously, then queues `checkProjects`. When a Check deposits run races the route fetch, whichever fetch ended last decides the kept state, which is the correct order.
+- The test at `:630` passes. It would fail without the deletion: its own `checkProjects` call does not touch `failures`.
+
+**5. Check deposits can be pressed during a run: met by reading.**
+- `Deposit.svelte:191` `if (pressed) return;`, `:396` `turning={pressed || checking()}`, `:397` `disabled={pressed}`.
+- On the server, `checkAll(true)` joins a pending fetch run, or queues behind a non-fetch run (`checks.ts` `checkAll`).
+- What the page draws is for the look on landing.
+
+**6. The card tag for every reproduction state: met.**
+- `tones.ts:448-452` draws `repro_no_commit` for `no_commit` and `repro_unclear` for `not_a_hash` and `ambiguous`.
+- `project.yml:132` holds `repro_unclear: '{0}, commit unclear'`.
+- The report's list gives each state with its words.
+
+**7. G156 goes through `normalise.ts`: met.** `projectOf` (`checks.test.ts:447-458`) builds the record with `buildOneHub`. See Proof-2 for the report's reasoning about it.
+
+**8. Head comments: met for the head comments named.**
+- `deposit-git.ts:3-21` and `:43-50` agree with the code: `ignoredNames`, `stagedNames` and `hashCodeFiles` go through `overWorkTree` (`:532`, `:542`, `:558`), and `indexBlob` and `writeTree` use `run` with `-C <mirror>` (`:563-571`).
+- `reads.ts:8-11` names `unattendedSsh`.
+- The function doc comment of `overWorkTree` is Standards-3.
+
+**9. One element per line in `DepositChecks.svelte`: met.**
+- `:117-119` is split.
+- An `awk` for two elements on one line over `DepositChecks.svelte` and `Deposit.svelte` printed nothing.
+
+## Verdicts on the whole diff since the base
+
+**"What to build":**
+- **A:** holds.
+- **B:** holds (the grep is empty).
+- **C:** holds (G155, 8 rows green).
+- **D:** holds (G156 table green, now 21 rows with `personal`).
+- **E:** holds. The first review's Spec-1 is closed by item 1; a throw no longer aborts the run.
+- **F1:** holds; the audit findings skip personal tiers.
+- **F2:** holds; the Check deposits button is pressable during a run, which is for the look.
+- **F3:** holds, with the new `commit unclear` words.
+- **G:** holds. The default is now read from `config/defaults/behavior.yml:36`; see Standards-1 and Standards-2.
+- **H:** not applicable (the orchestrator's).
+
+**"What else must hold":**
+- Points 1 to 8, 10 to 12 and 14: hold. File sizes: `deposit.ts` 877, `Deposit.svelte` 509, `portfolio.ts` 838, `context.ts` 874, `model/index.ts` 877, `checks.ts` 452 (`wc -l`).
+- Point 9: holds; the view now sends the press to the server.
+- Point 13: holds.
+- Point 15: holds for this round. `deposit-checks.json` is unchanged; every new test passes its own file under the test folder (`checksOver(target, file)` with `join(dir, ...)`).
+
+**Cases:** every case is **met**.
+- C and D by the G155 and G156 rows rerun above.
+- Round 0's run cases by the first review's reruns, over code this round did not change outside `checks.ts`.
+- E's second press: met on the server; the view is for the look.
+- The new case "unreadable folder" is met (`:588`).
+
+## Findings
+
+### Spec
+
+None.
+
+### Proof
+
+**1. The report does not give the orchestrator the new tests for `guarded.md`.**
+- `spec.md:112` makes every test the test of a `guarded.md` entry named by file and title.
+- The round adds a new describe, `checks.test.ts:587` `'what a run of the deposit checks covers and what it survives'`, with three `it`s. No entry names it: G156 (`guarded.md:462`) names only its own describe.
+- It also adds the G156 `it` at `:538` and the row `personal`. The report's G155/G156 section (`O206-report.md:151`) still says "20 rows" and lists neither.
+- The new `audit.test.ts:788` `it` sits in `'the shape of the audit setting'`, which G125 already names whole, so it needs nothing.
+- Scenario: at landing the orchestrator copies the round-0 section into `guarded.md`, and three tests are left as tests of no entry.
+- Separately, G156's text says nothing of personal tiers, per-project `compare_failed`, the shipped default or the route Fetch. That text is the orchestrator's.
+
+**2. The report's reasoning for item 7 is wrong, though its conclusion holds.**
+- The report says: "a build that dropped the field would give each row with a commit the `no_commit` finding instead of its own".
+- In fact `freshness.ts:148` (`if ((project.reproduced?.commit ?? '') !== check.commit) continue;`) raises no reproduction finding when the record's commit differs from the check's. So every row with a commit that expects a finding (behind, side, unheld, ambiguous, ref, text, dash, number, exponent) would fail, with no finding rather than `no_commit`.
+- The test does guard `normalise.ts:230`. It is a test of a preserved behaviour, which passes on the pre-round tree as the brief expects. It is not an "audit" in the brief's sense.
+
+### Standards
+
+**1. `setting.ts:95-100`, the doc comment of `shippedFreshness`, names a layer that cannot set this key.** It reads:
+```
+ * value of `audit.deposit_freshness` in the hub's merged configuration `config`, which is
+ * config/defaults/behavior.yml's unless the workspace sets it. A hub that sets a value that is no
+ * boolean has that value in its merged configuration, which the workspace's `settings:` is laid
+ * over; ...
+```
+The workspace layer refuses every hub-list key (`workspace-layer.ts:298`, `findings.config.settings_hub_key`), and `audit.deposit_freshness` is one (`hub-keys.ts:246`). The report's judgment-call paragraph repeats this ("the shipped value, or the workspace's `settings:` value laid over the hub"). Scenario: a reader sets the switch in a workspace's `settings:` on the comment's word and gets a config finding, with the switch unchanged.
+
+**2. `setting.ts:104`, `return freshnessIn(loadConfig(engineDir()).config) === true;`, reads the checkout the module sits in.**
+- It does not read the engine directory the server was started with. `config.ts:1-9` says the engine directory is passed down from `--engine`.
+- It also loads every config file again on each `hubAuditSetting` call for such a hub: each portfolio publish, each checks run, each portfolio read in `checks.ts`.
+- Scenario (low): a server or test started with `--engine <other>`, whose `behavior.yml` ships `deposit_freshness: false`, plus a hub that writes `deposit_freshness: 3`, runs the checks from the checkout's `true`.
+- It is reached only for a hub that writes a non-boolean.
+
+**3. `deposit-git.ts:249-254`, the doc comment of `overWorkTree`, from round 0:**
+```
+ * whose files `hashCodeFiles` reads into the mirror's objects, or the folder of names `stagedNames`
+ * reads git's ignore rules over (compare/code-tree.ts). The mirror is gated as `run`
+ * gates it; ...
+```
+- Line 251 ends at 85 columns inside a sentence, against `spec.md:97`.
+- It names only `stagedNames`, while `ignoredNames` (`:532`) also calls it; the rewritten head comment names both.
+- Low.
+
+### Behaviour
+
+**1. `checks.ts:356-358`: the catch records every throw as `compare_failed` and logs nothing.**
+- A programming defect in `depositFreshness` or `reproductionFreshness` (a TypeError, say) now shows in the Deposit view as "Not checked: a git command or a read of the code folder failed during the comparison." with the TypeError's message.
+- No line reaches the server log. Before, `serial` logged it.
+- A throw in the reproduction check also drops a deposit verdict already computed, as the round brief asked ("for both checks").
+- Low. It does what item 1 asked.
+
+## Declined to judge
+
+- **What the views draw:** the Deposit view's button state during a server run, the `commit unclear` tag, and the panel after a Fetch. A page only; left to the look on landing.
+- **Whether this step lengthened `palette.test.ts`:** settling it needs a run on the base under the same load, and the main checkout is not mine to run vitest in. It passes alone at 15.12 s of test time.
+- **Whether the round's tests were run before its code changes:** the order is not readable from the tree. The quoted pre-round failures fit the snapshot's code by reading: the snapshot's `checkOne` has no catch, `covered()` has no tier test, `setting.ts` has `depositFreshness: true`, and there is no `fetched`.
+- **How many final rounds the builder ran:** not readable from the tree.
+
+Usage: a499affceef319c61, claude-opus-5-5, 227094 tokens, 67 tool uses, 11m 33s
+
+## Closed
+
+First review (round 0):
+- Spec-1, Spec-2, Standards-1, -2, -3, -4, -6, -7, Proof-2, Behaviour-1, -2, -3, -4: sent in repair round 1 (`agents/briefs/O206-round1.md`); the review over round 1 gives each item met.
+- Spec-3: closed under the ruling "Unapproved builder scripts"; the orchestrator read the hunks the scripts touched.
+- Spec-4: the test-written `~/.oculus/deposit-checks.json` (19 bytes, no results) is removed at landing.
+- Spec-5, Proof-1, Proof-3, Proof-4: accepted, no change.
+- Standards-5: no rule of `agents/spec.md` or the brief asks a test-only export to go; the report names the added unused-exports line.
+- Standards-8: `agents/guarded.md` lines 106 and 173 carried to the moved test paths at landing.
+- Standards-9: not a clash; `agents/spec.md:50` names `npm run format`.
+
+Review over round 1:
+- Proof-1: the new describe 'what a run of the deposit checks covers and what it survives' and the personal-tier row are written into G156's Test line in `agents/guarded.md` at landing.
+- Proof-2: the report's reasoning is wrong, its conclusion holds; no code change, named in the landing report.
+- Standards-1: the doc comment of `shippedFreshness` fixed at landing (the workspace layer cannot set a hub-list key).
+- Standards-2: no change. `config/defaults/` is shipped with the code, so the checkout `engineDir()` names is where the shipped default lives; the reload runs only for a hub that writes a non-boolean, which is already a finding of the audit.
+- Standards-3: the doc comment of `overWorkTree` fixed at landing (both read callers named, the short line rewrapped).
+- Behaviour-1: the catch in `checkOne` also writes the error to the server log at landing.

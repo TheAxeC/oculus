@@ -382,8 +382,9 @@ The hub's own settings. A key of oculus's `config/catalogs/vocab.yml` set here i
 #   example:
 #   writing_skip: ['**/vendor/**', '**/manuscript/**/*.tex']
 
-# The conventions the audit holds this hub's projects to, each off until it is set. A project
-# of a tier `research_audit.skip_tiers` names is held to none of them.
+# The conventions the audit holds this hub's projects to, each off until it is set but
+# `deposit_freshness`, which is on until it is set to false. A project of a tier
+# `research_audit.skip_tiers` names is held to none of them.
 # `required_files`: a file a project must hold, a row requiring its file when each key it names
 # is met: the project's stage meets `stages` (a word block of the stages: `words`, `not_words`,
 # `flags`, `not_flags`), its tier meets `tiers` (a word block of the tiers: `words`, `not_words`),
@@ -399,6 +400,10 @@ The hub's own settings. A key of oculus's `config/catalogs/vocab.yml` set here i
 # `provisional_mark`: the mark that tags a manifest result as not final, matched in any case.
 # `skip_folders`: the folders of a project whose files never change what the audit finds, besides
 # its code folder. All three are off by default.
+# `deposit_freshness`: whether the deposit check and the reproduction check run over the projects
+# whose deposit status carries `shipped` and whose deposit mirror is on this machine: the tree the
+# code folder would ship against the deposit's `origin/main`, and the commit a dated run names in
+# `reproduced.commit` against it. false runs neither; true, the default, runs both.
 # audit:
 #   required_files: []
 #   required_sections: []
@@ -406,6 +411,7 @@ The hub's own settings. A key of oculus's `config/catalogs/vocab.yml` set here i
 #   markers: []
 #   provisional_mark: ''
 #   skip_folders: []
+#   deposit_freshness: true
 #   example:
 #   audit:
 #     required_files:
@@ -679,7 +685,7 @@ The hub's own settings. A key of oculus's `config/catalogs/vocab.yml` set here i
 # The words a manifest's `code_availability.status` takes, each with its label and its flags. A
 # word named here replaces oculus's row of that word whole. `push: public` and `push: private` name
 # the word Push writes for a repository of that visibility, one word each; `shipped: true` marks a
-# deposit made, which the audit's deposit-before-reproduction check reads; `unmarked: true` leaves
+# deposit made, which the deposit check and the reproduction check read; `unmarked: true` leaves
 # the word off a project card's tags.
 # deposit_statuses: {}
 #   example:
@@ -689,8 +695,9 @@ The hub's own settings. A key of oculus's `config/catalogs/vocab.yml` set here i
 
 # The words a manifest's `reproduced.status` takes, each with its label and its flags. A word named
 # here replaces oculus's row of that word whole. `dated: true` marks a run with a date, which the
-# card's details and a deck draw and the audit asks for; `unmarked: true` leaves the word off a
-# project card's tags.
+# card's details and a deck draw and the audit asks for, and whose `reproduced.commit` the
+# reproduction check compares with the deposit; `unmarked: true` leaves the word off a project
+# card's tags.
 # reproduced_statuses: {}
 #   example:
 #   reproduced_statuses:
@@ -1290,6 +1297,7 @@ stage: nascent          # nascent, scoping, umbrella, de-risking, exploring, in-
 # reproduced:
 #   status: reproduced  # a word of reproduced_statuses in vocab.yml: reproduced, legacy or none
 #   date: YYYY-MM-DD    # the day of the run, for a status that carries dated
+#   commit: ""          # the deposit commit the run was made from, a full or short hash in quotes
 #   note: ""
 
 # --- Outcome

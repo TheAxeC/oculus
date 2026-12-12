@@ -256,13 +256,13 @@ tiers:
   software: { label: Software }
 
 
-# The tiers the audit's research rules leave alone (the results, datasets and ELI5 of work in flight, the venue, and every check the hub's `audit:` setting names: its required files and sections, its stage folders and the website's publications), and whose projects the Pillars view's Orphans card leaves out: `skip_tiers`.
+# The tiers the audit's research rules leave alone (the results, datasets and ELI5 of work in flight, the venue, and every check the hub's `audit:` setting names: its required files and sections, its stage folders, the deposit checks of `deposit_freshness` and the website's publications), and whose projects the Pillars view's Orphans card leaves out: `skip_tiers`.
 research_audit: { skip_tiers: [personal] }
 
 
 # The words a manifest's `code_availability.status` takes, the state of the deposit of the project's code, each with the words it is drawn with on a card, in the filter's Code group, in the project form and in a deck's `{{project.code}}`, in the order the form and the Code group list them; a status the list does not hold is drawn as itself and is a finding of the manifest's schema, and a project with no status is drawn as missing code in the Code group and draws no tag. The flags:
 # - `push`: the word Push writes for a repository of that visibility, `public` or `private`, carried by one word per value at most; with no word for a value, or two (a finding naming both), Push writes no status for that visibility and writes the URL and the date. A word carrying another value is a word for neither.
-# - `shipped`: a deposit made, which the audit's deposit-before-reproduction check reads: a deposit dated before the dated reproduction of the project is a finding.
+# - `shipped`: a deposit made, which the deposit check and the reproduction check read: the tree the code folder would ship is compared with the deposit's `origin/main`, and a dated run's `reproduced.commit` with the deposit's commits; what differs is a finding of the audit.
 # - `unmarked`: a card draws no tag for the word, on any number of words or none.
 deposit_statuses:
   deposited:   { label: deposited, push: public, shipped: true }
@@ -273,7 +273,7 @@ deposit_statuses:
 
 
 # The words a manifest's `reproduced.status` takes, whether the whole pipeline was run again from the raw data, each with the words it is drawn with on a card, in the filter's Reproduced group, in the project form and in a deck's `{{project.reproduced}}`, in the order the form and the Reproduced group list them; a status the list does not hold is drawn as itself and is a finding of the manifest's schema, and a project with no status, whatever its `reproduced.date`, is drawn as not reproduced in the Reproduced group and draws no tag. The flags:
-# - `dated`: a run that has a date: a card's details draw its `reproduced.date` and `reproduced.note`, a deck's `{{project.reproduced}}` reads its date, the audit's deposit-before-reproduction check reads it, and a manifest at the word with no date, or with a date that does not read as one, is a finding of the audit.
+# - `dated`: a run that has a date: a card's details draw its `reproduced.date` and `reproduced.note`, a deck's `{{project.reproduced}}` reads its date, the reproduction check compares its `reproduced.commit` with the deposit, and a manifest at the word with no date, or with a date that does not read as one, is a finding of the audit.
 # - `unmarked`: a card draws no tag for the word, on any number of words or none.
 reproduced_statuses:
   reproduced:  { label: reproduced, dated: true }

@@ -18,6 +18,7 @@ const NONE: AuditSetting = {
     requiredFiles: [],
     requiredSections: [],
     stageFolders: [],
+    depositFreshness: true,
     problems: []
 };
 

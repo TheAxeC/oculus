@@ -649,9 +649,10 @@ export function createWrites(
 
     /**
      * One deposit action on one project: adopt, plan, commit, push, snapshot, a branch, or the
-     * Zenodo actions For review and Publish. The endpoint is /api/deposit, and what the action did
-     * to the mirror is read back by state/system/deposit.svelte.ts, whose query is asked again by
-     * the panel, rather than carried here. An action that writes outside this machine or over
+     * Zenodo actions For review and Publish; or Check deposits (`check`), which names no project
+     * and runs the deposit checks over every one. The endpoint is /api/deposit, and what the action
+     * did to the mirror is read back by state/system/deposit.svelte.ts, whose query is asked again
+     * by the panel, rather than carried here. An action that writes outside this machine or over
      * the code folder carries `confirm: true`, which the panel sets only from its dialog. The
      * answer is waited for with no limit of the page's, as `writeGit` does, and `cancel` keeps
      * the configured wait.

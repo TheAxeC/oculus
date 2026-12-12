@@ -6,6 +6,10 @@
 // again after every write the panel makes. The answer's shapes are data/model's, the one
 // declaration the server's side (server/git/deposit/deposit.ts) sends by.
 //
+// What the deposit check and the reproduction check last found for each project is no answer of
+// the GET: the server pushes it on the `deposits` channel whenever a run of the checks ends, and
+// the panel and a project card read it from there (`checked`, `checking`).
+//
 // The answer is held in the client state's query client, and the fetch is scheduled on a microtask
 // by state/client/queries/queries.svelte.ts rather than run inside the call, so reading this from a
 // $derived never writes state while a derived is running. It is only ever made in the browser: a
@@ -14,6 +18,8 @@
 import { z } from 'zod';
 import type {
     CodeAvailability,
+    DepositCheck,
+    DepositChecksPayload,
     DepositChange,
     DepositFinding,
     DepositPlan,
@@ -30,9 +36,16 @@ export type Finding = DepositFinding;
 export type Change = DepositChange;
 export type Plan = DepositPlan;
 export type { CodeAvailability, MainComparison, MirrorState };
+export type {
+    CheckedPath,
+    DepositCheck,
+    ReproductionFreshness,
+    Unchecked
+} from '../../data/model/index.ts';
 
 /**
- * The branch the mirror is compared against, the one server/git/deposit/deposit-compare.ts reads.
+ * The branch the mirror is compared against, the one server/git/deposit/compare/deposit-compare.ts
+ * reads.
  */
 export const REMOTE_MAIN = 'origin/main';
 
@@ -117,6 +130,10 @@ export type DepositStore = {
     mirror: (id: string) => Held;
     hold: (id: string, state: MirrorState | null, error?: string) => void;
     reload: (id: string) => void;
+    /** What the deposit checks last found for one project, or undefined for none. */
+    checked: (id: string) => DepositCheck | undefined;
+    /** Whether a run of the deposit checks is in flight on the server. */
+    checking: () => boolean;
 };
 
 /** What a request that failed leaves held: no state, and the sentence saying why. */
@@ -124,7 +141,10 @@ function failed(error: string): Held {
     return { state: null, error, loading: false, zenodo: false };
 }
 
-export function createDeposit(queries: Queries): DepositStore {
+export function createDeposit(
+    queries: Queries,
+    deposits: () => DepositChecksPayload | null
+): DepositStore {
     /** Ask for one project's mirror, answering what came back as the panel's held shape. */
     async function ask(id: string): Promise<Held> {
         try {
@@ -182,5 +202,12 @@ export function createDeposit(queries: Queries): DepositStore {
         queries.refetch(['deposit', id], () => ask(id), 'drop');
     }
 
-    return { mirror, hold, reload, texts };
+    return {
+        mirror,
+        hold,
+        reload,
+        texts,
+        checked: (id) => (id === '' ? undefined : deposits()?.checks[id]),
+        checking: () => deposits()?.running ?? false
+    };
 }

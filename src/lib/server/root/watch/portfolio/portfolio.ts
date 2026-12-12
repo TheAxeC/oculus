@@ -1,6 +1,7 @@
 // Layer 2, server. The `portfolio`, `config`, `feeds` and `audit` channels: build once at start,
 // then rebuild and publish whenever a source file changes. This is the kind of hot reload that is
-// identical in development and in production, and the reason the page never polls.
+// identical in development and in production, and the reason the page never polls. The audit's
+// scan is audit-publish.ts's, which a run of the deposit checks asks to publish again (`reaudit`).
 //
 // The whole snapshot is rebuilt on every burst rather than the part that changed. The build of
 // the real hub was measured at 58 to 109 ms over three runs, so a partial rebuild would buy tens
@@ -36,21 +37,14 @@ import { basename, dirname, isAbsolute, join, sep } from 'node:path';
 import { debounce as debounced } from 'lodash-es';
 import { readOtherHub, type HubSettings } from '../../../../data/index.ts';
 import { mergedFeeds } from '../../../../data/snapshot/hubs/feeds.ts';
-import { holdersOf, rootOf } from '../../../../data/helpers/hub-names.ts';
-import { selfOf } from '../../../../data/shapes/boards/roles.ts';
+import { rootOf } from '../../../../data/helpers/hub-names.ts';
 import { buildHubs, withOwnSchemas } from '../build.ts';
 import { createChecker } from '../../../../data/snapshot/schema/check.ts';
 import type { SettingsFile } from '../../../../data/snapshot/references/build.ts';
 import type { ReferenceIndex } from '../../../../data/snapshot/references/model.ts';
 import type { SchemaSet } from '../../../../data/snapshot/schema/set.ts';
-import {
-    auditFindings,
-    auditRules,
-    hubAuditSetting,
-    mutedSignatures,
-    type AuditSetting,
-    type WebsiteCheck
-} from '../../../content/audit/scan.ts';
+import { hubAuditSetting } from '../../../content/audit/scan.ts';
+import { auditPublisher, type Audited } from './audit-publish.ts';
 import { siteFiles, websiteDir } from '../../../content/audit/website/site.ts';
 import { websiteSettings } from '../../../../data/sources/config/settings/files.ts';
 import { auditFiles, NO_SCOPE, relevantTo, watchScope, type WatchScope } from './audited.ts';
@@ -80,11 +74,9 @@ import { configOptions } from '../../../files/workspace/paths.ts';
 import type { MachineProblem } from '../../../../data/sources/config/machine.ts';
 import { buildFeeds, isLinkedinFile } from '../../../edit/feeds/feeds.ts';
 import type {
-    AuditFinding,
+    DepositCheck,
     Finding,
-    AuditPayload,
     HostInfo,
-    HubLayout,
     PortfolioConfig,
     RepositoryRoot
 } from '../../../../data/model/index.ts';
@@ -164,22 +156,15 @@ export type WatchOptions = {
      * `repository.url`.
      */
     repositories?: () => readonly string[];
+    /**
+     * What the deposit checks last found, by project id, which the audit words; none when absent.
+     */
+    deposits?: () => Readonly<Record<string, DepositCheck>>;
 };
 
 export type Watcher = {
     /** Close every handle and drop a rebuild that has not run yet. */
     close(): void;
-};
-
-/**
- * A hub the audit scans: its name, its folder, its merged settings and its own `audit:` setting.
- */
-type Audited = {
-    key: string;
-    dir: string;
-    merged: Record<string, unknown>;
-    layout: HubLayout;
-    setting: AuditSetting;
 };
 
 /** The portfolio watcher, which can also be asked to read the portfolio again. */
@@ -189,6 +174,8 @@ export type PortfolioWatcher = Watcher & {
      * cloned into a project's folder.
      */
     rescan(): void;
+    /** Publish the audit again over the last rebuild's records: the deposit checks ended a run. */
+    reaudit(): void;
 };
 
 /** Milliseconds of quiet after the last event before one rebuild runs, lodash's `debounce` wait. */
@@ -243,6 +230,7 @@ export function watchPortfolio(
     options: WatchOptions = {}
 ): PortfolioWatcher {
     const debounce = options.debounce ?? DEBOUNCE;
+    const audit = auditPublisher(hub, options.deposits ?? (() => ({})));
     /** The validators compiled so far, which a rebuild reuses. */
     const checker = createChecker();
     const engineConfig = configDir(paths.engine);
@@ -682,7 +670,7 @@ export function watchPortfolio(
                     const { key, dir, portfolio: held } = other;
                     return [{ key, dir, merged: held.merged, layout: held.layout }];
                 })
-                .map((one) => ({ ...one, setting: hubAuditSetting(one.dir) }));
+                .map((one) => ({ ...one, setting: hubAuditSetting(one.dir, one.merged) }));
             scope = watchScope(audits);
             // The website the primary hub's files are written into, whose files the audit compares
             // with what the hub's files give and so watches one by one.
@@ -756,48 +744,16 @@ export function watchPortfolio(
             hub.publish('portfolio', snapshot);
             options.schemas?.(withOwnSchemas(built.schemas), built.references);
             if (isClosed()) return;
-            // The audit reads the disk, so it runs here, once per rebuild, and never per request.
-            // It is published inside its own guard: a scan that throws leaves the previous audit
-            // standing and must not take the portfolio down with it. Each hub is scanned over its
-            // own records of the merged snapshot, whose references are resolved across the hubs.
-            try {
-                const { entities } = snapshot;
-                const domains = Object.values(entities.domains);
-                const holders = holdersOf(Object.values(entities.projects));
-                const people = Object.values(entities.people);
-                const check: WebsiteCheck = {
-                    setting: website,
-                    dir: siteDir,
-                    people,
-                    career: entities.career
-                };
-                const scan = ({ key, dir, merged, layout, setting }: Audited): AuditFinding[] =>
-                    auditFindings({
-                        hub: dir,
-                        root: key,
-                        primary: key === workspace.primary,
-                        projects: Object.values(entities.projects).filter(
-                            (one) => rootOf(one) === key
-                        ),
-                        collections: Object.values(entities.collections).filter(
-                            (one) => rootOf(one) === key
-                        ),
-                        held: holders,
-                        self: selfOf(people),
-                        rules: auditRules(merged, domains),
-                        setting,
-                        layout,
-                        website: key === workspace.primary ? check : null,
-                        catalog: textCatalog(merged)
-                    });
-                const audit: AuditPayload = {
-                    findings: audits.flatMap(scan),
-                    muted: mutedSignatures(config)
-                };
-                hub.publish('audit', audit);
-            } catch (error) {
-                console.error(`portfolio watch: the audit scan failed: ${reason(error)}`);
-            }
+            // The audit of this rebuild (audit-publish.ts), kept to be scanned again when the
+            // deposit checks end a run.
+            audit.publish({
+                audits,
+                snapshot,
+                primary: workspace.primary,
+                website,
+                siteDir,
+                config
+            });
             if (isClosed()) return;
             if (withFeeds) {
                 const first = buildFeeds(primaryDir, portfolio);
@@ -862,6 +818,9 @@ export function watchPortfolio(
     return {
         rescan(): void {
             queue(false, false);
+        },
+        reaudit(): void {
+            if (!closed) audit.again();
         },
         close(): void {
             closed = true;

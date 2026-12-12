@@ -5,7 +5,8 @@
 // headings a file must hold while a manifest key has a value, the folders a project at a stage is
 // kept under, and every part of the setting that is not of its shape. A hub that sets no `audit:`
 // is held to none of those. For the primary hub it also compares the website's generated files with
-// what the hub's files give (publications.ts).
+// what the hub's files give (publications.ts). It words what the deposit check and the reproduction
+// check last found (freshness.ts), from their kept results, and runs neither.
 //
 // It is not the Files section of the Findings view and does not repeat it. That section is what
 // data/snapshot/validate.ts found wrong in the files themselves, a bad id or an unknown chip; this
@@ -40,6 +41,7 @@ import {
     settingProblems,
     stageFolders
 } from './projects.ts';
+import { depositChecks } from './freshness.ts';
 import { publications } from './publications.ts';
 import { type AuditInput, collector } from './rules.ts';
 
@@ -62,6 +64,7 @@ export function auditFindings(input: AuditInput): AuditFinding[] {
     readability(input, add);
     collections(input, add);
     publications(input, add);
+    depositChecks(input, add);
     return found.sort(
         (left, right) =>
             KINDS.indexOf(left.kind) - KINDS.indexOf(right.kind) ||

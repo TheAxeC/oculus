@@ -310,6 +310,7 @@
             'usage',
             'feeds',
             'audit',
+            'deposits',
             'processes',
             'schedule',
             'apps',

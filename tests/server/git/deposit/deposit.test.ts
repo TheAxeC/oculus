@@ -24,18 +24,18 @@ import {
     sync,
     type DepositOptions,
     type Plan
-} from '../../../src/lib/server/git/deposit/deposit.ts';
-import { type GhRun, type Outcome } from '../../../src/lib/server/git/deposit/deposit-git.ts';
-import type { WriteTarget } from '../../../src/lib/server/edit/writes.ts';
-import { noCredentials } from '../../fixtures/doubles.ts';
-import { it, scratchDir, test } from '../../fixtures/scratch.ts';
+} from '../../../../src/lib/server/git/deposit/deposit.ts';
+import { type GhRun, type Outcome } from '../../../../src/lib/server/git/deposit/deposit-git.ts';
+import type { WriteTarget } from '../../../../src/lib/server/edit/writes.ts';
+import { noCredentials } from '../../../fixtures/doubles.ts';
+import { it, scratchDir, test } from '../../../fixtures/scratch.ts';
 import {
     depositTarget,
     gitIn,
     isolateDepositGit,
     writeInside
-} from '../../fixtures/hubs/deposit-world.ts';
-import { TEXT } from '../text.ts';
+} from '../../../fixtures/hubs/deposit-world.ts';
+import { TEXT } from '../../text.ts';
 
 isolateDepositGit();
 

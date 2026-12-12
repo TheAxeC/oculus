@@ -3,13 +3,21 @@
 // The decision on git writes and the deposit: a project's code folder (the hub's `code_dir`) is
 // ordinary tracked content of the hub and never carries a `.git` of its own, and the deposit lives
 // outside the hub tree as one mirror clone per deposit repo under the machine-local state folder.
-// Every command here therefore runs in the folder its `Where` names and nowhere else, which is the
-// first refusal of `run` and is checked again by every operation's caller: a directory under the
-// mirrors folder, or, for the Zenodo copy, under the temporary folder `stagedFiles`
-// (zenodo-copy.ts) makes and passes as that `Where`'s mirrors folder.
+// Every command here therefore works on the repository of the mirror its `Where` names and no
+// other, which is the first refusal of `run` and is checked again by every operation's caller: a
+// directory under the mirrors folder, or, for the Zenodo copy, under the temporary folder
+// `stagedFiles` (zenodo-copy.ts) makes and passes as that `Where`'s mirrors folder. The three
+// commands that read the files of another folder run in that folder with the mirror as their
+// repository and that folder as their work tree (`overWorkTree`): the code folder, whose files
+// `hashCodeFiles` reads into the mirror's objects, and the folder of names, which `ignoredNames`
+// and `stagedNames` read git's ignore rules over, so a path they are handed is relative to that
+// folder; the mirror is gated there as `run` gates it. Every other command runs with `-C <mirror>`.
 //
 //     git -C <mirror> clone|init|symbolic-ref|remote|add|ls-files|status|commit|push|branch|switch
 //     git -C <mirror> rev-parse|log|check-ref-format|diff|show|fetch|rm
+//     git -C <mirror> hash-object|merge-base|rev-list|cat-file|config|update-index|write-tree
+//     git -C <folder> --git-dir <mirror>/.git --work-tree <folder> check-ignore|ls-files
+//     git -C <folder> --git-dir <mirror>/.git --work-tree <folder> update-index
 //     gh repo view <name> --json url,defaultBranchRef
 //     gh repo create <name> --public|--private --source <mirror> --remote origin --push
 //     gh repo edit <owner/repo> --description ... --homepage ... --add-topic ...
@@ -25,15 +33,20 @@
 // A command that runs the mirror's hooks (the commit, the switch and the push) has no time limit,
 // and every command takes the signal `Where` carries, which ends it when Cancel aborts the run.
 //
-// Every operation answers `{ ok, output, error }` and never throws. Nothing here is reachable from
-// a watcher, a timer or the socket: its operations are called by deposit.ts, reached only from
-// POST /api/deposit with the write token and the page's confirm, by deposit-tree.ts, which stages
-// a tree for deposit.ts and for the Zenodo copy (`addAll`, `lsFiles`), by zenodo-copy.ts, which
-// runs `initMirror` in the temporary folder, and by deposit-compare.ts, which runs `diffCmd`,
-// `fetchCmd`, `logCmd`, `revParse` and `showCmd` for the files a sync would change, Fetch and the
-// comparison with `origin/main`, reached from /api/deposit too. The clone of
-// server/git/clone/ takes this module's `Outcome`, `GitRunner` and `GhRun` types and runs its own
-// commands (clone-git.ts).
+// Every operation answers `{ ok, output, error }` and never throws. Its operations are called by
+// deposit.ts, reached only from POST /api/deposit with the write token and the page's confirm, by
+// deposit-tree.ts, which stages a tree for deposit.ts and for the Zenodo copy (`addAll`,
+// `lsFiles`), by zenodo-copy.ts, which runs `initMirror` in the temporary folder, by
+// compare/deposit-compare.ts, which runs `diffCmd`, `fetchCmd`, `logCmd`, `revParse` and `showCmd`
+// for the files a sync would change, Fetch and the comparison with `origin/main`, reached from
+// /api/deposit too, and by the deposit checks of compare/, which the server's start, a timer (the
+// automatic fetch) and Check deposits run: they fetch a mirror (`fetchCmd`, `remoteCmd`,
+// `configValue`), which writes its remote-tracking refs and `FETCH_HEAD` as any fetch does, and
+// read it. Besides the fetch, their writes are of objects into the mirror's store (`hashText`,
+// `hashCodeFiles`, `writeTree`) and of a temporary index outside the mirror that `GIT_INDEX_FILE`
+// names (`hashCodeFiles`, `indexBlob`, `writeTree`), never of its checkout, its own index, a branch
+// or a tag. The clone of server/git/clone/ takes this module's `Outcome`, `GitRunner` and `GhRun`
+// types and runs its own commands (clone-git.ts).
 //
 // Whether a path lies in a folder is read from server/core/paths.ts (`inside`). The status read
 // (`statusIn`) is the one command whose output grows with the mirror rather than with a request, so
@@ -81,7 +94,21 @@ export const GH = 'gh';
  * none of git's own (cancelled, out of time, out of room, ended by a signal, an exit status with
  * nothing written) carries it as `failure`, which the route words from the catalog.
  */
-export type Outcome = { ok: boolean; output: string; error: string; failure?: CommandFailure };
+export type Outcome = {
+    ok: boolean;
+    output: string;
+    error: string;
+    failure?: CommandFailure;
+    /** The exit status of a command that ended with one `Run.okExit` names. */
+    exit?: number;
+};
+
+/**
+ * What one command takes besides its arguments: variables added to the environment, the text its
+ * standard input reads, and the exit statuses besides 0 that answer, rather than fail (the 1 of
+ * `check-ignore` that ignored nothing, of `merge-base --is-ancestor` for a commit not reached).
+ */
+type Run = { env?: Record<string, string>; input?: string; okExit?: readonly number[] };
 
 /** One row of `git branch --format`, as the branch menu draws it. */
 export type Branch = { name: string; upstream: string; current: boolean };
@@ -100,7 +127,7 @@ export type Where = {
      * a staged `.gitignore` are worded from.
      */
     text: Record<string, string>;
-    git?: GitRunner;
+    git?: MirrorRunner;
     /** The server context's git credentials, whose `-c` arguments every real git here is given. */
     credentials: GitCredentials;
     signal?: AbortSignal;
@@ -115,27 +142,47 @@ export type GhRun = (args: string[], timeout: number, signal?: AbortSignal) => P
 export type GitRunner = (args: string[], timeout: number, signal?: AbortSignal) => Promise<Outcome>;
 
 /**
+ * How `Where` runs git: as `GitRunner`, and for the few commands that need it with the
+ * environment, the input and the exit statuses `Run` names. A `GitRunner` a caller passes is one,
+ * which leaves `Run` aside.
+ */
+type MirrorRunner = (
+    args: string[],
+    timeout: number,
+    signal?: AbortSignal,
+    extra?: Run
+) => Promise<Outcome>;
+
+/**
  * Every git subcommand this module may run.
  */
 export const SUBCOMMANDS = [
     'add',
     'branch',
+    'cat-file',
+    'check-ignore',
     'check-ref-format',
     'clone',
     'commit',
+    'config',
     'diff',
     'fetch',
+    'hash-object',
     'init',
     'log',
     'ls-files',
+    'merge-base',
     'push',
     'remote',
+    'rev-list',
     'rev-parse',
     'rm',
     'show',
     'status',
     'switch',
-    'symbolic-ref'
+    'symbolic-ref',
+    'update-index',
+    'write-tree'
 ];
 
 function failed(error: string): Outcome {
@@ -147,6 +194,14 @@ function failed(error: string): Outcome {
  */
 export function defaultMirrorsDir(): string {
     return join(homedir(), '.oculus', 'deposits');
+}
+
+/**
+ * ~/.oculus/deposit-checks.json, the results of the deposit check and the reproduction check,
+ * beside the mirrors and resolved at the call as `defaultMirrorsDir` is.
+ */
+export function defaultChecksFile(): string {
+    return join(homedir(), '.oculus', 'deposit-checks.json');
 }
 
 /** Whether a directory is the mirrors folder itself or one under it. Nothing else may be run in. */
@@ -161,9 +216,10 @@ function git(
     credentials: GitCredentials,
     args: string[],
     timeout: number,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    extra?: Run
 ): Promise<Outcome> {
-    return execute(GIT, [...credentials.args(), ...args], timeout, signal);
+    return execute(GIT, [...credentials.args(), ...args], timeout, signal, extra);
 }
 
 /**
@@ -171,13 +227,45 @@ function git(
  * already run by the time a runner is reached, so no runner is ever given a directory outside the
  * mirrors folder. `Where` carries the runner: the real git, or the one a caller passed instead.
  */
-function run(at: Where, args: string[], timeout: number = TIMEOUT_MS): Promise<Outcome> {
+function run(
+    at: Where,
+    args: string[],
+    timeout: number = TIMEOUT_MS,
+    extra?: Run
+): Promise<Outcome> {
     if (!underMirrors(at.dir, at.mirrors)) {
         return Promise.resolve(failed(words(at.text, 'server.deposit.not_a_mirror')));
     }
-    const argv = ['-C', at.dir, ...args];
-    if (at.git !== undefined) return at.git(argv, timeout, at.signal);
-    return git(at.credentials, argv, timeout, at.signal);
+    return started(at, ['-C', at.dir, ...args], timeout, extra);
+}
+
+/** A command past the gate, on the runner `Where` carries or the real git. */
+function started(at: Where, argv: string[], timeout: number, extra?: Run): Promise<Outcome> {
+    if (at.git !== undefined) return at.git(argv, timeout, at.signal, extra);
+    return git(at.credentials, argv, timeout, at.signal, extra);
+}
+
+/**
+ * A command over the mirror's repository with another folder as its work tree: the code folder,
+ * whose files `hashCodeFiles` reads into the mirror's objects, or the folder of names that
+ * `ignoredNames` and `stagedNames` read git's ignore rules over (compare/code-tree.ts). The mirror
+ * is gated as `run` gates it; the work tree must be an absolute path, and git runs in it, so a path
+ * the command reads is relative to it. Nothing here writes into the work tree, and the index a
+ * command writes is the one `GIT_INDEX_FILE` names, never the mirror's.
+ */
+function overWorkTree(
+    at: Where,
+    workTree: string,
+    args: string[],
+    timeout: number,
+    extra?: Run
+): Promise<Outcome> {
+    if (!underMirrors(at.dir, at.mirrors) || !isAbsolute(workTree)) {
+        return Promise.resolve(failed(words(at.text, 'server.deposit.not_a_mirror')));
+    }
+    const gitDir = join(at.dir, '.git');
+    const argv = ['-C', workTree, '--git-dir', gitDir, '--work-tree', workTree, ...args];
+    return started(at, argv, timeout, extra);
 }
 
 /**
@@ -202,7 +290,8 @@ function execute(
     command: string,
     argv: string[],
     timeout: number,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    extra: Run = {}
 ): Promise<Outcome> {
     return new Promise((settle) => {
         // A list, never a shell. A path, a branch name or a topic from the page is an argument and
@@ -213,9 +302,16 @@ function execute(
             {
                 encoding: 'utf8',
                 timeout,
-                maxBuffer: MAX_OUTPUT
+                maxBuffer: MAX_OUTPUT,
+                ...(extra.env === undefined ? {} : { env: { ...process.env, ...extra.env } })
             },
             (error, stdout, stderr) => {
+                const output = typeof stdout === 'string' ? stdout : '';
+                const exit = error === null ? 0 : error.code;
+                if (error !== null && typeof exit === 'number' && extra.okExit?.includes(exit)) {
+                    settle({ ok: true, output, error: '', exit });
+                    return;
+                }
                 if (error !== null) {
                     const said = classifyFailure(
                         ended(error),
@@ -232,10 +328,16 @@ function execute(
                     );
                     return;
                 }
-                settle({ ok: true, output: typeof stdout === 'string' ? stdout : '', error: '' });
+                settle({ ok: true, output, error: '' });
             }
         );
         const ended = endWith(child, signal);
+        if (extra.input !== undefined) {
+            // A command that exits before it has read its input closes the pipe; what it said is
+            // in its answer, so the closed pipe is not a second error.
+            child.stdin?.on('error', () => undefined);
+            child.stdin?.end(extra.input);
+        }
     });
 }
 
@@ -361,13 +463,17 @@ export function logCmd(at: Where, args: string[]): Promise<Outcome> {
 
 /**
  * The one `fetch` call site: the remote's branches into the mirror's remote-tracking refs. Nothing
- * of the checkout or the current branch moves.
+ * of the checkout or the current branch moves. `env` is the environment an unattended fetch adds.
  */
-export function fetchCmd(at: Where, args: string[]): Promise<Outcome> {
-    return run(at, ['fetch', ...args], NETWORK_TIMEOUT_MS);
+export function fetchCmd(
+    at: Where,
+    args: string[],
+    env?: Record<string, string>
+): Promise<Outcome> {
+    return run(at, ['fetch', ...args], NETWORK_TIMEOUT_MS, env === undefined ? {} : { env });
 }
 
-/** The one `diff` call site: the paths two commits differ in. */
+/** The one `diff` call site: the paths two commits or two trees differ in. */
 export function diffCmd(at: Where, args: string[]): Promise<Outcome> {
     return run(at, ['diff', ...args]);
 }
@@ -402,6 +508,97 @@ export function push(at: Where): Promise<Outcome> {
  */
 export function forcePushSnapshot(at: Where): Promise<Outcome> {
     return pushCmd(at, ['--force', 'origin', 'HEAD:main']);
+}
+
+// ---------------------------------------------------------------- the freshness reads
+
+/** How long reading the kept files of a code folder into the mirror's objects may take. */
+const HASH_TIMEOUT_MS = 120000;
+
+/** Paths as one `-z --stdin` input reads them, each ended by a NUL. */
+function nulInput(paths: readonly string[]): string {
+    return paths.map((one) => `${one}\0`).join('');
+}
+
+/**
+ * The one `check-ignore` call site: which of `paths`, relative to the folder of names `names`,
+ * git's ignore rules exclude, with the folder as the mirror's work tree, so the rules are the
+ * folder's own `.gitignore` files, the mirror's `info/exclude` and the configured excludes file,
+ * as `add -A` in the mirror reads them. The answer lists the excluded paths, each ended by a NUL;
+ * git's status 1, nothing excluded, answers an empty list.
+ */
+export function ignoredNames(at: Where, names: string, paths: readonly string[]): Promise<Outcome> {
+    const args = ['check-ignore', '--no-index', '-z', '--stdin'];
+    return overWorkTree(at, names, args, TIMEOUT_MS, { input: nulInput(paths), okExit: [1] });
+}
+
+/**
+ * The files of the folder of names `names` `add -A` in the mirror would leave staged: every path
+ * the mirror's index tracks, whether or not the folder holds it, and every other file of the folder
+ * the ignore rules leave in, each ended by a NUL.
+ */
+export function stagedNames(at: Where, names: string): Promise<Outcome> {
+    const args = ['ls-files', '-z', '--cached', '--others', '--exclude-standard'];
+    return overWorkTree(at, names, args, TIMEOUT_MS);
+}
+
+/**
+ * The one place a project's code folder is a work tree: the files `paths` of `code` read into the
+ * mirror's objects and listed in the index file `index`, with their modes and links, as `add`
+ * stages them. The code folder and the mirror's own index and checkout are only read.
+ */
+export function hashCodeFiles(
+    at: Where,
+    code: string,
+    index: string,
+    paths: readonly string[]
+): Promise<Outcome> {
+    const args = ['update-index', '--add', '-z', '--stdin'];
+    const extra = { env: { GIT_INDEX_FILE: index }, input: nulInput(paths) };
+    return overWorkTree(at, code, args, HASH_TIMEOUT_MS, extra);
+}
+
+/** The one `hash-object` call site: `text` written into the mirror's objects as a blob. */
+export function hashText(at: Where, text: string): Promise<Outcome> {
+    return run(at, ['hash-object', '-w', '--stdin'], TIMEOUT_MS, { input: text });
+}
+
+/** The blob `sha` listed in the index file `index` at `path`, as a plain file. */
+export function indexBlob(at: Where, index: string, sha: string, path: string): Promise<Outcome> {
+    const args = ['update-index', '--add', '--cacheinfo', `100644,${sha},${path}`];
+    return run(at, args, TIMEOUT_MS, { env: { GIT_INDEX_FILE: index } });
+}
+
+/** The one `write-tree` call site: the tree of the index file `index`, in the mirror's objects. */
+export function writeTree(at: Where, index: string): Promise<Outcome> {
+    return run(at, ['write-tree'], TIMEOUT_MS, { env: { GIT_INDEX_FILE: index } });
+}
+
+/**
+ * The one `merge-base` call site: whether `of` reaches `commit`, git's status 0 for yes and 1 for
+ * no, which the answer carries as `exit`.
+ */
+export function isAncestor(at: Where, commit: string, of: string): Promise<Outcome> {
+    return run(at, ['merge-base', '--is-ancestor', commit, of], TIMEOUT_MS, { okExit: [1] });
+}
+
+/** The one `rev-list` call site: how many commits a range holds. */
+export function countCommits(at: Where, range: string): Promise<Outcome> {
+    return run(at, ['rev-list', '--count', range]);
+}
+
+/**
+ * The one `cat-file` call site: the type of each object of `hashes`, one `<hash> <type> <size>`
+ * line each.
+ */
+export function objectTypes(at: Where, hashes: readonly string[]): Promise<Outcome> {
+    const input = hashes.map((one) => `${one}\n`).join('');
+    return run(at, ['cat-file', '--batch-check'], TIMEOUT_MS, { input });
+}
+
+/** The one `config` call site: a key of the mirror's configuration, the empty text for none. */
+export function configValue(at: Where, key: string): Promise<Outcome> {
+    return run(at, ['config', '--get', '--default=', key]);
 }
 
 // ---------------------------------------------------------------- the `gh` shapes

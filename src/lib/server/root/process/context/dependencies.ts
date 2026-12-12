@@ -44,6 +44,11 @@ import { watchUsageRefresh } from '../../../machine/usage/refresh.ts';
 import { watchUsage } from '../../../machine/usage/watch.ts';
 import { createWorkspace } from '../../../files/workspace/follow.ts';
 import { defaultStateFolder } from '../../../files/workspace/state.ts';
+import {
+    watchDepositChecks,
+    type DepositChecks,
+    type DepositChecksOptions
+} from '../../../git/deposit/compare/checks.ts';
 import { startHosts } from '../apps-hosts.ts';
 import { watchApps, type AppsWatchOptions, type AppsWatcher } from '../../watch/apps.ts';
 import {
@@ -84,6 +89,8 @@ export type ContextDependencies = {
     watchSessions: typeof watchSessions;
     watchGit: (hub: Hub, options: GitWatchOptions) => GitWatcher;
     watchAutofetch: (hub: Hub, options: AutofetchOptions) => AutofetchWatcher;
+    /** The deposit check and the reproduction check, which fetch and read the deposit mirrors. */
+    watchDepositChecks: (options: DepositChecksOptions) => DepositChecks;
     watchBookmarks: (hub: Hub, options: BookmarksWatchOptions) => Watcher;
     watchSchedules: (hub: Hub, options: SchedulesOptions) => SchedulesWatcher;
     /** The Live HPC watcher of one cluster, handing its payloads to `out`. */
@@ -117,6 +124,7 @@ export const contextDependencies: ContextDependencies = {
     watchSessions,
     watchGit: (hub, options) => watchGit(hub, options),
     watchAutofetch: (hub, options) => watchAutofetch(hub, options),
+    watchDepositChecks,
     watchBookmarks,
     watchSchedules,
     watchHpc,

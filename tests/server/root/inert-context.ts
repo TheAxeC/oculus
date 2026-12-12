@@ -1,7 +1,9 @@
 // Layer 2, server test support. Stand-ins that let a test build a `ServerContext` with
 // `createServerContext` and nothing polling, listening or reading the machine: an inert object for
-// each watcher and poller, an apps watcher that holds no app, a scratch copy of the engine's config
-// folder, a scratch state folder, and the read of the machine's values.
+// each watcher and poller, an apps watcher that holds no app, deposit checks that run nothing and
+// hold no result, so no mirror under the home folder is fetched or read and no results file is
+// written, a scratch copy of the engine's config folder, a scratch state folder, and the read of
+// the machine's values.
 
 import { cpSync } from 'node:fs';
 import { join } from 'node:path';
@@ -42,6 +44,14 @@ export function inertDependencies(): Partial<ContextDependencies> {
         watchSessions: () => inert(),
         watchGit: () => inert(),
         watchAutofetch: () => inert(),
+        watchDepositChecks: () => ({
+            results: () => ({}),
+            checkAll: () => Promise.resolve(),
+            checkProjects: () => Promise.resolve(),
+            fetched: () => Promise.resolve(),
+            exclusive: (_id, work) => work(),
+            close: () => undefined
+        }),
         watchBookmarks: () => inert(),
         watchSchedules: () => inert(),
         watchHpc: () => inert(),

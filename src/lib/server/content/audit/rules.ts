@@ -19,6 +19,7 @@ import type { Holders } from '../../../data/helpers/hub-names.ts';
 import type {
     AuditFinding,
     Collection,
+    DepositCheck,
     Domain,
     HubLayout,
     Id,
@@ -96,14 +97,14 @@ export type AuditRules = {
     /** The stages of dead ends, the stages carrying `dead_end`. */
     deadEndStages: Set<string>;
     /**
-     * The deposit statuses of a deposit made, which the deposit-before-reproduction check reads:
-     * the words of `deposit_statuses` carrying `shipped`.
+     * The deposit statuses of a deposit made, whose projects the deposit check and the reproduction
+     * check report on (freshness.ts): the words of `deposit_statuses` carrying `shipped`.
      */
     shippedDeposits: Set<string>;
     /**
-     * The reproduced statuses of a run that has a date, which the deposit-before-reproduction check
-     * reads and which a manifest gives a date for: the words of `reproduced_statuses` carrying
-     * `dated`.
+     * The reproduced statuses of a run that has a date, which a manifest gives a date for and whose
+     * projects the reproduction check reports on (freshness.ts): the words of
+     * `reproduced_statuses` carrying `dated`.
      */
     datedRuns: Set<string>;
 };
@@ -268,6 +269,11 @@ export type AuditInput = {
      */
     layout: HubLayout;
     website: WebsiteCheck | null;
+    /**
+     * What the deposit check and the reproduction check last found, by project id, as the results
+     * file of server/git/deposit/compare/ keeps them; a project with none has no finding of them.
+     */
+    deposits: Readonly<Record<string, DepositCheck>>;
     catalog: Record<string, string>;
 };
 

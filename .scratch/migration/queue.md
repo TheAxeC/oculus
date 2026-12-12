@@ -1,11 +1,13 @@
-In flight (1 of 6 slots in use):
-- O206, whether a deposit is up to date and whether its reproduction ran the newest version: repair round 1.
+In flight (0 of 6 slots in use): none.
 
-Queued, in order (0 steps): none.
+Queued, in order (2 steps):
+- O207, a Deposits view laid out like the Repositories view: next.
+- O208, the workbench's Repositories view limited to its folder, and the hub's changes grouped by owner: after O207, since both change the Repositories view's sections.
 
 Owed looks: none.
 
 Landed, newest first:
+- O206 (`reproduced.commit`; the deposit check against the tree the code folder would ship and the reproduction check against `origin/main`, with their findings, the Deposit view's groups, Check deposits and the card tags), 2026-12-12.
 - `~/Applications/oculus.app` replaced by the build of O205 (3df55247f), 2026-12-07, no release.
 - O205 (one `...` per pane strip holding the view's menu and folded actions, then the pane's items; the strip's buttons on the tab line at every width), 2026-12-07, 3df55247f.
 - `~/Applications/oculus.app` replaced by the build of O204 (0d5fd41de), 2026-12-07, no release.

@@ -99,6 +99,7 @@ manifest_schema:
     compute:       { label: "Compute", type: chips, foreign_key: resources, section: "Deposit & compute", help: "The clusters, machines and storage the project runs on, picked from the resources list." }
     "reproduced.status": { label: "Reproduced (status)", type: select, foreign_key: vocab.reproduced_statuses, section: "Deposit & compute", help: "Whether the whole pipeline was run again from the raw data, one word of the reproduced_statuses list in vocab.yml: reproduced (a run, with its date), legacy (will not be reproduced) or not applicable. A project with no status is not reproduced, whatever its date." }
     "reproduced.date": { label: "Reproduced (date)", type: date, section: "Deposit & compute", help: "The date the whole pipeline was last run again from the raw data to regenerate the reported numbers." }
+    "reproduced.commit": { label: "Reproduced (commit)", type: text, section: "Deposit & compute", help: "The commit of the project's deposit repository the reproduction was run from, in a clone of the deposit at that commit: a full or a short hash, written in quotes so it is read as text." }
     "reproduced.note": { label: "Reproduced (note)", type: textarea, section: "Deposit & compute", help: "What was run again, and anything a rerun needs, such as a GPU cluster or credentialed data." }
     outcome:       { label: "Outcome (citation / why-not)", type: textarea, section: Outcome, help: "How the project ended, as a citation for a published project or the reason for one that was stopped. Any project may carry it." }
     doi:           { label: "DOI", type: text, section: Outcome, help: "The DOI of the published paper. Any project may carry it." }
@@ -133,6 +134,6 @@ groups:
   status: "Where the project stands: the chips shown on its card and the one line read at a glance."
   code_availability: "The deposit of the project's code: whether and where it is deposited, the public repository it is deposited in, and its Zenodo record with the words its anonymous copy leaves out."
   repository: "The project's repository on its remote: its address, visibility, description, homepage, topics and the date it was created."
-  reproduced: "Whether the whole pipeline was run again from the raw data, one word of the reproduced_statuses list in vocab.yml, and for a run its date and what it needed."
+  reproduced: "Whether the whole pipeline was run again from the raw data, one word of the reproduced_statuses list in vocab.yml, and for a run its date, the deposit commit it was run from and what it needed."
   publication: "The entry the website's publications list the paper with: the authors, the venue, the research lines, the links, the abstract and the entry's place in its section."
   cv: "The row the CV's projects list the project with: its title, address, period, text, role and place, and whether the CV leaves it out."

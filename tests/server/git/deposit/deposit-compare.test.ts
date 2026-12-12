@@ -32,20 +32,20 @@ import {
     state,
     switchBranch,
     sync
-} from '../../../src/lib/server/git/deposit/deposit.ts';
-import type { DepositOptions, Plan } from '../../../src/lib/server/git/deposit/deposit.ts';
-import type { GhRun } from '../../../src/lib/server/git/deposit/deposit-git.ts';
-import type { WriteTarget } from '../../../src/lib/server/edit/writes.ts';
-import { noCredentials } from '../../fixtures/doubles.ts';
-import { it, scratchDir, test } from '../../fixtures/scratch.ts';
+} from '../../../../src/lib/server/git/deposit/deposit.ts';
+import type { DepositOptions, Plan } from '../../../../src/lib/server/git/deposit/deposit.ts';
+import type { GhRun } from '../../../../src/lib/server/git/deposit/deposit-git.ts';
+import type { WriteTarget } from '../../../../src/lib/server/edit/writes.ts';
+import { noCredentials } from '../../../fixtures/doubles.ts';
+import { it, scratchDir, test } from '../../../fixtures/scratch.ts';
 import {
     depositTarget,
     gitIn,
     isolateDepositGit,
     writeInside
-} from '../../fixtures/hubs/deposit-world.ts';
-import { ZENODO_ADDRESS, fakeZenodo } from '../../fixtures/hubs/zenodo-answers.ts';
-import { TEXT } from '../text.ts';
+} from '../../../fixtures/hubs/deposit-world.ts';
+import { ZENODO_ADDRESS, fakeZenodo } from '../../../fixtures/hubs/zenodo-answers.ts';
+import { TEXT } from '../../text.ts';
 
 isolateDepositGit();
 
@@ -254,7 +254,7 @@ describe('the projects that have a deposit', () => {
     });
 
     it('makes the Zenodo review copy from the code folder of the project folder, never the one under .oculus', async () => {
-        const { zenodoReview } = await import('../../../src/lib/server/git/deposit/zenodo.ts');
+        const { zenodoReview } = await import('../../../../src/lib/server/git/deposit/zenodo.ts');
         // The fake Zenodo's address laid over oculus's row, as a hub's settings file lays it.
         const shipped = into.config.merged.deposit as { zenodo: Record<string, unknown> };
         const row = { ...shipped.zenodo, address: ZENODO_ADDRESS };

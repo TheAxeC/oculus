@@ -31,6 +31,7 @@ import type {
     WebsiteKind
 } from '../../../src/lib/data/sources/config/settings/files.ts';
 import { auditRules } from '../../../src/lib/server/content/audit/rules.ts';
+import { hubAuditSetting } from '../../../src/lib/server/content/audit/setting.ts';
 import type { WebsiteCheck } from '../../../src/lib/server/content/audit/publications.ts';
 import { websiteFiles } from '../../../src/lib/server/content/audit/website/files.ts';
 import { readSite } from '../../../src/lib/server/content/audit/website/site.ts';
@@ -732,12 +733,14 @@ describe('the shape of the audit setting', () => {
   required_sections: x
   stage_folders:
     - { stages: { words: [published] } }
+  deposit_freshness: 3
   colour: 1
 `;
     const keys = [
         'audit.required_files.0.file',
         'audit.required_sections',
         'audit.stage_folders.0.folders',
+        'audit.deposit_freshness',
         'audit.colour'
     ];
 
@@ -775,6 +778,24 @@ describe('the shape of the audit setting', () => {
                 'projects/a'
             ]);
         }
+    });
+
+    it.each(['true', 'false'])('take deposit_freshness: %s as a part of its shape', (value) => {
+        const found = findingsOf(hubOf(`audit:\n  deposit_freshness: ${value}\n`), []);
+        expect(shapeKeys(found)).toEqual([]);
+    });
+
+    it("take deposit_freshness from the shipped configuration for a hub that does not set it, and the hub's own value over it", () => {
+        const silent = hubOf('');
+        const set = hubOf('audit:\n  deposit_freshness: true\n');
+        const shipped = (value: boolean): Record<string, unknown> => ({
+            audit: { deposit_freshness: value }
+        });
+        expect([
+            hubAuditSetting(silent, shipped(false)).depositFreshness,
+            hubAuditSetting(silent, shipped(true)).depositFreshness,
+            hubAuditSetting(set, shipped(false)).depositFreshness
+        ]).toEqual([false, true, true]);
     });
 
     it.each([

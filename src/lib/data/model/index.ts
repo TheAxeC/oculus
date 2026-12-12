@@ -492,6 +492,8 @@ export type {
 
 export type * from './machine/model-recover.ts';
 export { MAC_TARGET } from './machine/model-recover.ts';
+export type * from './machine/model-deposit-checks.ts';
+export { UNCHECKED_REASONS } from './machine/model-deposit-checks.ts';
 
 export type {
     Deck,

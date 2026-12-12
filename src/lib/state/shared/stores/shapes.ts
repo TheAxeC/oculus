@@ -19,6 +19,7 @@ import type {
     ConfigPayload,
     DebugConsoleAppend,
     DebugPayload,
+    DepositChecksPayload,
     FeedsPayload,
     FilesPayload,
     GitPayload,
@@ -52,6 +53,7 @@ export type Payloads = {
     inbox: InboxPayload;
     usage: UsagePayload;
     audit: AuditPayload;
+    deposits: DepositChecksPayload;
     files: FilesPayload;
     state: StatePayload;
     apps: AppsPayload;
@@ -108,6 +110,8 @@ export type EntitiesStore = {
     inbox: () => InboxPayload | null;
     usage: () => UsagePayload | null;
     audit: () => AuditPayload | null;
+    /** What the deposit checks last found by project id, or null before the server's first push. */
+    deposits: () => DepositChecksPayload | null;
     apps: () => AppsPayload | null;
     /** The host of every app that names one, or null before the first message. */
     appHosts: () => AppHostsPayload | null;

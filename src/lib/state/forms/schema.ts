@@ -497,6 +497,7 @@ export function fieldValues(
         compute: project.resourceIds.map(keyOf),
         'reproduced.status': project.reproduced?.status,
         'reproduced.date': project.reproduced?.date,
+        'reproduced.commit': project.reproduced?.commit,
         'reproduced.note': project.reproduced?.note,
         outcome: project.outcome,
         doi: project.doi

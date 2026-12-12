@@ -352,7 +352,7 @@ export function createClientState(
         ownerOpen: pageOpen,
         focus: () => (desktop === undefined ? window.focus() : desktop.bridge.focusMain())
     });
-    const deposit = withQueries('deposit', createDeposit(queries));
+    const deposit = withQueries('deposit', createDeposit(queries, entities.deposits));
     const recover = withQueries('recover', createRecover(queries, writes, entities.recover));
     const transcripts = withQueries('transcripts', createTranscripts(queries));
     // The linters run on the files of the source tabs this page has mounted, and again when one of

@@ -11,7 +11,10 @@
     // of its hub's words (a word the list lacks as itself, and no tag for no status or for a word
     // that carries `unmarked`), its compute resources, and last the name of its folder with the
     // folder glyph. The stage is the card's filled chip, drawn by ProjectCard.svelte in its
-    // heading.
+    // heading. The deposit tag and the reproduced tag carry what the deposit checks last found
+    // after their words (`deposited, 3 files behind`, tones.ts `codeCheckedTag` and
+    // `reproducedCheckedTag`), with the times of the comparison and of the last fetch in their
+    // tips.
     //
     // The folder is the workspace folder the project is read from, else the last part of its
     // `folder:`; its tip is the whole path, the workspace folder's directory or the hub-relative
@@ -50,9 +53,12 @@
     import { cardSubmitted, cardYear, isBlocked, projectLane } from '$lib/state/boards/focus';
     import { rootOf } from '$lib/state/shared/page/hubs';
     import {
+        checkedTip,
         chipGlyphName,
         chipLabel,
+        codeCheckedTag,
         codeTag,
+        reproducedCheckedTag,
         reproducedTag,
         statusMarkTone,
         vocabOf
@@ -82,6 +88,15 @@
     /** The words of the deposit and the reproduced tags, none for a tag the card does not draw. */
     const code = $derived(codeTag(item.code, hub));
     const reproduced = $derived(reproducedTag(item.reproduced, hub));
+
+    /** What the deposit checks last found for the project, which follows the two tags' words. */
+    const check = $derived(client.deposit.checked(item.project.id));
+    const codeWords = $derived(code === undefined ? undefined : codeCheckedTag(code, check));
+    const reproducedWords = $derived(
+        reproduced === undefined
+            ? undefined
+            : reproducedCheckedTag(reproduced, check, item.project.reproduced?.commit ?? '')
+    );
 
     /** The folder's name and its whole path, or null for a project with no folder. */
     const folder = $derived.by((): { name: string; path: string } | null => {
@@ -147,14 +162,21 @@
         <Tag label={String(year)} glyph={t('project.card.year_glyph')} />
     </Tooltip>
 {/if}
-{#if code !== undefined}
-    <Tooltip text={t('project.card.code_tip', code)}>
-        <Tag label={code} glyph={t('project.card.code_glyph')} />
+{#if code !== undefined && codeWords !== undefined}
+    <Tooltip text={checkedTip(t('project.card.code_tip', codeWords), code, codeWords, check)}>
+        <Tag label={codeWords} glyph={t('project.card.code_glyph')} />
     </Tooltip>
 {/if}
-{#if reproduced !== undefined}
-    <Tooltip text={t('project.card.repro_tip', reproduced)}>
-        <Tag label={reproduced} glyph={t('project.card.repro_glyph')} />
+{#if reproduced !== undefined && reproducedWords !== undefined}
+    <Tooltip
+        text={checkedTip(
+            t('project.card.repro_tip', reproducedWords),
+            reproduced,
+            reproducedWords,
+            check
+        )}
+    >
+        <Tag label={reproducedWords} glyph={t('project.card.repro_glyph')} />
     </Tooltip>
 {/if}
 {#each item.compute as resource (resource.id)}

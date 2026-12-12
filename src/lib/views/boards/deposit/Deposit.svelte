@@ -26,6 +26,11 @@
     // or on a payload arriving; a write happens when a button is pressed and never otherwise. The
     // Zenodo section needs no mirror and is drawn whether or not the mirror exists.
     //
+    // What the deposit check and the reproduction check last found for the project is
+    // DepositChecks.svelte, drawn under the mirror's heading for a project the checks cover; Check
+    // deposits in the toolbar fetches every mirror with a remote and runs the checks over every
+    // project, a read that needs no confirm, and the project's Fetch runs them again for it.
+    //
     // The sync plan, its files, changes and findings, is DepositPlan.svelte. A changed file of the
     // plan and a file that differs from `origin/main` each open their diff in the diff editor
     // (DepositFile.svelte, DepositCompare.svelte), over the two texts the deposit route serves;
@@ -41,6 +46,7 @@
     // findings, so a control wired past this would be refused rather than quietly obeyed.
 
     import AskConfirm from '$lib/views/shared/writes/AskConfirm.svelte';
+    import DepositChecks from './DepositChecks.svelte';
     import DepositCompare from './DepositCompare.svelte';
     import DepositPlan from './DepositPlan.svelte';
     import DepositZenodo from './DepositZenodo.svelte';
@@ -52,6 +58,7 @@
     import TextArea from '$lib/ui/forms/TextArea.svelte';
     import TextInput from '$lib/ui/forms/TextInput.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
+    import Toolbar from '$lib/ui/frame/toolbar/Toolbar.svelte';
     import type { MirrorState, Plan } from '$lib/state/system/deposit.svelte';
     import { plural, t } from '$lib/state/shared/words/text';
     import { stateRecord } from '$lib/state/workbench/layout';
@@ -59,7 +66,7 @@
     import { useState } from '$lib/state/client/use';
 
     const {
-        deposit: { mirror, reload },
+        deposit: { mirror, reload, checked, checking },
         selectors: { projectOf },
         writes: { writeDeposit, writeGit }
     } = useState();
@@ -81,6 +88,14 @@
     const plan = $derived(now?.plan ?? null);
     /** The project's `code_availability` as the snapshot holds it, read by the Zenodo section. */
     const code = $derived(id === '' ? undefined : projectOf(id)?.codeAvailability);
+    /** The manifest's `reproduced.commit`, which the reproduction verdict is drawn against. */
+    const runCommit = $derived(id === '' ? '' : (projectOf(id)?.reproduced?.commit ?? ''));
+    /**
+     * Set from this view's press of Check deposits until its answer, the one time the button is
+     * disabled. A run the server has in flight (the start's, an automatic fetch's, another view's)
+     * only turns the button: a press then goes to the server, which joins or queues it.
+     */
+    let pressed = $state(false);
 
     /** The message in the box. It survives a suggestion and is what a commit sends. */
     let message = $state('');
@@ -166,6 +181,19 @@
 
     function makePlan(): void {
         void act('plan');
+    }
+
+    /**
+     * Check deposits: fetch every mirror and run the checks over every project. What they found
+     * reaches the panel on the `deposits` channel; the answer only says the run ended.
+     */
+    async function checkDeposits(): Promise<void> {
+        if (pressed) return;
+        pressed = true;
+        const answer = await writeDeposit('check', '');
+        pressed = false;
+        outcome = answer.ok ? (answer.output ?? '') : (answer.error ?? '');
+        reload(id);
     }
 
     async function suggest(): Promise<void> {
@@ -357,6 +385,20 @@
 {/snippet}
 
 <Pane title={t('deposit.title')} tinted>
+    {#snippet toolbar()}
+        <Toolbar label={t('deposit.toolbar')} overflow>
+            <ToolButton
+                label={t('deposit.check')}
+                title={t('deposit.check_title')}
+                glyph="fetch"
+                compact
+                bare
+                turning={pressed || checking()}
+                disabled={pressed}
+                onclick={() => void checkDeposits()}
+            />
+        </Toolbar>
+    {/snippet}
     <div class="deposit" data-instance={instance.id}>
         {#if id === ''}
             <Empty message={t('deposit.none')} glyph={t('deposit.none_glyph')} />
@@ -373,6 +415,7 @@
         {:else}
             <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
             {@render head(now)}
+            <DepositChecks check={checked(id)} commit={runCommit} />
             {#if now.exists}
                 {#if plan === null}
                     <Empty message={t('deposit.plan_none')} />

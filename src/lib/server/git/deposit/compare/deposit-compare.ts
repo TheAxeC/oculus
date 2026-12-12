@@ -14,8 +14,8 @@
 
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import type { MainComparison } from '../../../data/model/index.ts';
-import { words } from '../../core/words.ts';
+import type { MainComparison } from '../../../../data/model/index.ts';
+import { words } from '../../../core/words.ts';
 import {
     MAX_OUTPUT,
     diffCmd,
@@ -25,10 +25,10 @@ import {
     showCmd,
     type Outcome,
     type Where
-} from './deposit-git.ts';
+} from '../deposit-git.ts';
 
-/** The remote branch the mirror is compared with. */
-const REMOTE_MAIN = 'origin/main';
+/** The remote branch the mirror is compared with, and the code folder and a reproduced commit. */
+export const REMOTE_MAIN = 'origin/main';
 
 /** What a mirror with nothing to compare reads as. */
 export const UNCOMPARED: MainComparison = { known: false, ahead: 0, behind: 0, differ: [] };

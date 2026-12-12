@@ -8,7 +8,7 @@
 // tests/fixtures/hubs/zenodo-answers.ts, which answers each call in Zenodo's documented shape and
 // keeps every call; the hub, its token and the press are tests/fixtures/hubs/zenodo-world.ts's.
 // No git process runs here; the copy made by the real git is
-// tests/server/git/deposit-compare.test.ts's. No request leaves the process.
+// tests/server/git/deposit/deposit-compare.test.ts's. No request leaves the process.
 
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';

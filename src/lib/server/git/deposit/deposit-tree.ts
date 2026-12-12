@@ -5,7 +5,9 @@
 // there is no `.depositignore`), `git add -A`, `git ls-files -z`, and whatever git did not stage
 // removed. The GitHub mirror (deposit.ts) is staged this way, and so is the Zenodo review copy
 // (zenodo-copy.ts) in a folder of its own under the OS temp folder, so both ship the same files.
-// Every git command runs through deposit-git.ts.
+// A link is copied with its target as written. The deposit check computes the tree this commits
+// without copying (compare/code-tree.ts), from the same `copyable` and `ignoreText`. Every git
+// command runs through deposit-git.ts.
 
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -14,6 +16,12 @@ import { addAll, lsFiles, type Outcome, type Where } from './deposit-git.ts';
 
 /** What a deposit never copies out of the code folder, whatever the ignore files say. */
 const NEVER_COPY = ['.git', '__pycache__'];
+
+/**
+ * The code folder's file of deposit patterns, merged into the checkout's `.gitignore` and never
+ * shipped itself at the root.
+ */
+export const DEPOSIT_IGNORE = '.depositignore';
 
 /** What staging answered: git's `add`, and its listing of what is staged. */
 export type Staged = { staged: Outcome; listed: Outcome };
@@ -33,9 +41,10 @@ export async function stageTree(
     at: Where
 ): Promise<Staged> {
     emptyCheckout(at.dir);
-    cpSync(code, at.dir, { recursive: true, filter: copyable });
+    cpSync(code, at.dir, { recursive: true, filter: copyable, verbatimSymlinks: true });
     const header = words(at.text, 'server.deposit.ignore_header');
-    writeIgnore(code, { patterns: ignored, header }, at.dir);
+    rmSync(join(at.dir, DEPOSIT_IGNORE), { force: true });
+    writeFileSync(join(at.dir, '.gitignore'), ignoreText(code, ignored, header), 'utf8');
     const staged = await addAll(at);
     if (!staged.ok) return { staged, listed: staged };
     const listed = await lsFiles(at);
@@ -71,29 +80,30 @@ function emptyCheckout(dir: string): void {
     }
 }
 
-/** What a copy out of the code folder never carries, whatever the ignore files say. */
-function copyable(source: string): boolean {
+/**
+ * What a copy out of the code folder never carries, whatever the ignore files say: a name of
+ * `NEVER_COPY` or one ending in `.pyc`, at any depth. deposit/compare/code-tree.ts leaves the
+ * same names out of the tree it computes.
+ */
+export function copyable(source: string): boolean {
     const name = basename(source);
     if (NEVER_COPY.includes(name)) return false;
     return !name.endsWith('.pyc');
 }
 
 /**
- * The checkout's `.gitignore`, from the patterns of the code folder's `.gitignore` and
+ * The text of the checkout's `.gitignore`, from the patterns of the code folder's `.gitignore` and
  * `.depositignore`. Comments are dropped on purpose: they explain the hub-and-deposit split and
- * name a file the deposit does not have. Without a `.depositignore`, the patterns of `ignore` are
+ * name a file the deposit does not have. Without a `.depositignore`, the patterns `defaults` are
  * added, the hub's `deposit.default_ignore`, which names what the hub keeps and a deposit never
- * ships. The file's first line is the header of `ignore`.
+ * ships. The first line is `header`. `stageTree` writes it, and deposit/compare/code-tree.ts
+ * puts the same text in the tree it computes.
  */
-function writeIgnore(
-    code: string,
-    ignore: { patterns: readonly string[]; header: string },
-    dir: string
-): void {
+export function ignoreText(code: string, defaults: readonly string[], header: string): string {
     const patterns: string[] = [];
     const seen = new Set<string>();
-    const has = existsSync(join(code, '.depositignore'));
-    for (const name of ['.gitignore', '.depositignore']) {
+    const has = existsSync(join(code, DEPOSIT_IGNORE));
+    for (const name of ['.gitignore', DEPOSIT_IGNORE]) {
         for (const line of linesOf(join(code, name))) {
             const one = line.trim();
             if (one === '' || one.startsWith('#') || seen.has(one)) continue;
@@ -101,13 +111,12 @@ function writeIgnore(
             patterns.push(one);
         }
     }
-    for (const one of has ? [] : ignore.patterns) {
+    for (const one of has ? [] : defaults) {
         if (seen.has(one)) continue;
         seen.add(one);
         patterns.push(one);
     }
-    rmSync(join(dir, '.depositignore'), { force: true });
-    writeFileSync(join(dir, '.gitignore'), `${ignore.header}\n${patterns.join('\n')}\n`, 'utf8');
+    return `${header}\n${patterns.join('\n')}\n`;
 }
 
 function linesOf(file: string): string[] {

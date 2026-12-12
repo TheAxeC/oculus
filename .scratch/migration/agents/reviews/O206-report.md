@@ -869,3 +869,159 @@ function manifest(id: string, repo: string, status = 'deposited'): string {
     console.log(`B mirrors untouched: ${existsSync(join(process.env.HOME ?? '', '.oculus', 'deposit-checks.json')) ? 'results file exists' : 'no results file under ~/.oculus'}`);
 }
 ```
+
+## Repair round 1
+
+Everything in the round brief `.scratch/migration/agents/briefs/O206-round1.md` is done, all nine items. One check of the last round is red under load and green alone: `tests/checks/diagrams/palette.test.ts` timed out at 20000 ms in the batch of 210 files and in the batch of 4 files, and passed alone in 16.61 s (quoted below). It reads no file this round changes; its time is the start of the project's Vite server.
+
+Open items of the state file: none raised by this round.
+
+### Per item, what changed
+
+1. A failed comparison never aborts the run.
+   - `src/lib/server/git/deposit/compare/checks.ts:334-358`: `checkOne` holds a local `unread(unchecked)` and one `try`/`catch` around both checks of the project (`depositFreshness` and `reproductionFreshness`). A throw from a git call or from a read of the code folder (`readdirSync`, `lstatSync`, a file gone between listing and read) gives that project `{ state: 'unchecked', reason: 'compare_failed', error: reason(error) }` for both checks, line 357, and the run goes on to the next project, writes the results file, publishes and rebuilds the audit.
+   - Head comment `checks.ts:4-29` says compare_failed covers a git command or a read that threw and ends only its project's check.
+   - The words that name the reason now cover the read: `src/lib/data/model/machine/model-deposit-checks.ts:21` ("A git command of the comparison or a read of the code folder failed; its error is kept.") and `config/text/views/boards/deposit.yml:85` (`unchecked_compare_failed: 'Not checked: a git command or a read of the code folder failed during the comparison.'`).
+   - Test: `tests/server/git/deposit/compare/checks.test.ts:588`, `it('reads a code folder it cannot read as a comparison that failed, and checks the next project of the same run')`. A hub of its own holds the projects `locked` and `open`; `code/shut` of `locked` is set to mode 000 (line 592) and restored to 0o755 in `finally` (line 609). It expects both checks of `locked` to be `{ state: 'unchecked', reason: 'compare_failed', error: "EACCES: permission denied, scandir '<the folder>'" }`, `open` to read deposit `current` and reproduction `current`, and the results file to equal the results.
+
+2. The tiers `research_audit.skip_tiers` names are skipped.
+   - `checks.ts:275-285`: `covered()` builds `auditRules(config.merged)` once per hub (line 282) and skips a project for which `isPersonal({ tier: textOf(one.manifest.tier) }, hubRules)` holds (line 284), so it is neither fetched nor checked and has no result.
+   - `src/lib/server/content/audit/freshness.ts:136`: `if (isPersonal(project, input.rules)) continue;`, the test `projects.ts` uses, so no finding is raised for such a project; its head paragraph names the skipped tiers.
+   - `config/catalogs/vocab.yml:259`: the list of checks skip_tiers leaves alone now names "the deposit checks of `deposit_freshness`". `config/options/behavior.yml:95` (the help of `audit.deposit_freshness`) says "other than the projects of a tier research_audit.skip_tiers names". `docs/templates.md:385-387` ("A project of a tier `research_audit.skip_tiers` names is held to none of them") is now true and is unchanged.
+   - Tests: the G156 row `personal` (`checks.test.ts:258`, a project with `tier: personal`, a shipped deposit and the fetched mirror) expects no check and no finding; `it('raises no finding for a project of a tier skip_tiers names, whatever the results say')` (`checks.test.ts:538`) hands the audit a `behind` result for a personal-tier project and expects no finding.
+
+3. The default is read from the configuration.
+   - `src/lib/server/content/audit/setting.ts`: `freshnessIn(config)` (line 88) reads `audit.deposit_freshness`; `shippedFreshness(config)` (line 101) is that value in the hub's merged configuration when it is a boolean, else the value in oculus's own configuration (`loadConfig(engineDir())`, without the hub's file), and only the boolean true turns the checks on. `auditSetting(value, shipped)` takes the hub's own value when it is a boolean and the shipped value otherwise (lines 214 and 227). No `true` is written in the code as a fallback.
+   - `hubAuditSetting(hub, config)` (line 249) takes the merged configuration. Its callers pass it: `src/lib/server/root/watch/portfolio/portfolio.ts:673` (`hubAuditSetting(one.dir, one.merged)`), `checks.ts:265` (`hubAuditSetting(folder, merged)`), `src/lib/server/git/deposit/deposit.ts:366-372` (`depositHubs` now returns `merged: config.merged` with each hub), `tests/routes/docs/audit-fixture.ts:75`, `tests/state/boards/board/board-rules.test.ts:634`.
+   - Tests: `tests/routes/docs/audit.test.ts:788`, `it("take deposit_freshness from the shipped configuration for a hub that does not set it, and the hub's own value over it")`, expects `[false, true, true]` for a silent hub under a shipped false, a silent hub under a shipped true, and a hub that sets true under a shipped false. `checks.test.ts:613`, `it('checks no project of a hub that does not set deposit_freshness while the shipped value is false')`, runs the checks over a hub with no switch and a merged configuration whose `audit.deposit_freshness` is false, and expects `checks.results()` to equal `{}`.
+
+4. A Fetch from the Deposit view refreshes the check.
+   - `checks.ts:109` and `:439-441`: `DepositChecks` gains `fetched(id)`, which drops the project's kept `fetch_failed` or `mirror_busy` result from `failures` and runs `checkProjects([id])`.
+   - `src/lib/server/git/deposit/deposit-routes.ts:337`: `if (outcome.ok && action === 'fetch') void checks?.fetched(id);`, before the `RECHECKED` branch (line 338); `checks` is typed `Pick<DepositChecks, 'checkAll' | 'checkProjects' | 'exclusive' | 'fetched'>` (line 136) and its doc comment names Fetch, Sync, Commit, Push and Snapshot. The head comment (lines 21-23) says a Fetch that went through runs them again after the kept failure is dropped. The sentence of `checks.ts:24` (a failed or held-off fetch is kept until a fetch goes through, the checks' own or a Fetch through the route) is now true; the head comment `checks.ts:4-29` was reread against the code and rewritten where it named only Sync, Commit, Push and Snapshot (line 12).
+   - Stubs: `tests/server/root/inert-context.ts:51` and `tests/server/root/context-fixture.ts:242` gain `fetched: () => Promise.resolve()`.
+   - The words of a kept fetch failure name the Fetch: `config/text/views/boards/deposit.yml:86-88` ("Fetch or Check deposits fetches it again", "Fetch or Check deposits tries again", "Fetch or Check deposits fetches it"); `config/options/behavior.yml:95` adds "after a Fetch".
+   - Test: `checks.test.ts:630`, `it('reads a verdict for a project whose last fetch failed once a Fetch of the Deposit view goes through')`. The results file holds a kept `fetch_failed` for `hub:again`; a POST `{ action: 'fetch', id: 'hub:again' }` through `handleDeposit` with the write token answers 200; after `checkProjects(['hub:again'])` the result matches deposit `current` and reproduction `current` with the third commit.
+
+5. Check deposits can be pressed while a run is in flight.
+   - `src/lib/views/boards/deposit/Deposit.svelte:397`: `disabled={pressed}`; line 396 keeps `turning={pressed || checking()}`. `checkDeposits` returns early only `if (pressed)` (line 191). The doc comment of `pressed` (lines 93-98) says it is the one time the button is disabled and that a press during a server run goes to the server, which joins or queues it. The head comment (line 32) adds that the project's Fetch runs the checks again.
+   - No test: the brief asks none, and the view has no component test.
+
+6. The card tag says what is true for every reproduction state.
+   - `src/lib/state/shared/words/tones.ts:448-452`: `no_commit` draws `project.card.repro_no_commit`; `not_a_hash` and `ambiguous` draw `project.card.repro_unclear`. The doc comment (lines 430-435) names the commit unclear.
+   - `config/text/views/boards/project.yml:132`: `repro_unclear: '{0}, commit unclear'`, in name order after `repro_tip`.
+   - The card-tag list, by reproduction state, with `{0}` the Reproduced tag:
+     - `older`: `{0}, older than the deposit`
+     - `not_held`: `{0}, commit not in the deposit`
+     - `no_commit`: `{0}, no commit`
+     - `not_a_hash`: `{0}, commit unclear`
+     - `ambiguous`: `{0}, commit unclear`
+     - `current`: `{0}` unchanged
+     - `unchecked` (every reason): `{0}` unchanged
+     - no check for the project: `{0}` unchanged
+     - a check whose `commit` is not the manifest's `reproduced.commit` now: `{0}` unchanged
+   - No test: no test file calls `reproducedCheckedTag` or `codeCheckedTag` (`grep -rln "reproducedCheckedTag\|codeCheckedTag" tests` prints nothing), and the brief asks none.
+
+7. G156 goes through `normalise.ts`.
+   - `checks.test.ts:447-455`: `projectOf(row)` builds the row's hub with `buildOneHub(hubs[row.hub], into.config, 0, [], undefined, null, row.hub)` (line 450), the snapshot's build of one hub, which reads each manifest through `normalise.ts`. It takes the record by its name (`byKey(projects, row.name)`) and gives it the merged id and root (`hubId(row.hub, project.id)`, `root: row.hub`), as `merge.ts` does. `manifestOf` writes the row's `reproduced.commit` and a `tier:` (`research` unless the row names one). The head comment (lines 10-12) says the audit reads the record the snapshot's build makes.
+   - This test is an audit, not a proof: `normalise.ts` already reads `reproduced.commit` on the pre-round tree, so the rows pass there. By reading: every G156 finding is computed from the record `projectOf` returns, so a build that dropped the field would give each row with a commit the `no_commit` finding instead of its own.
+
+8. Head comments.
+   - `src/lib/server/git/deposit/deposit-git.ts:3-14`: every command works on the repository of the mirror its `Where` names; the three commands that read another folder's files run in that folder with the mirror as repository and that folder as work tree (`overWorkTree`): the code folder, whose files `hashCodeFiles` reads into the mirror's objects, and the folder of names that `ignoredNames` and `stagedNames` read git's ignore rules over, so a path they are handed is relative to it. Every other command runs with `-C <mirror>`.
+   - `deposit-git.ts:16-21`: the command list now has `update-index|write-tree` with `hash-object` under `git -C <mirror>` (`hashText`, `indexBlob`, `writeTree`), and only `update-index` with `check-ignore|ls-files` under `--work-tree <folder>` (`hashCodeFiles`).
+   - `deposit-git.ts:43-50`: the checks' fetch writes the mirror's remote-tracking refs and `FETCH_HEAD` as any fetch does. Besides the fetch, their writes are objects into the mirror's store (`hashText`, `hashCodeFiles`, `writeTree`) and a temporary index outside the mirror that `GIT_INDEX_FILE` names (`hashCodeFiles`, `indexBlob`, `writeTree`). They never write its checkout, its own index, a branch or a tag.
+   - `src/lib/server/core/git/reads.ts:8-11`: `unattendedSsh` gives the ssh command a fetch no one watches runs with, so ssh asks for nothing, from the environment's or the repository's configured command; the automatic fetch (`server/root/watch/autofetch.ts`) and the deposit checks' fetch (`server/git/deposit/compare/checks.ts`) take it from there.
+
+9. One element per line in `DepositChecks.svelte`.
+   - `src/lib/views/boards/deposit/DepositChecks.svelte:117-119`: the reproduction group's heading is three lines (`<div class="grp-h">`, `<span>{t('deposit.repro')}</span>`, `</div>`). A read of the whole file finds no other line with two elements. Its head comment (lines 7-12) names the error of a failed read, the skipped tiers and the Fetch. `DepositPlan.svelte` is not changed.
+
+Diagrams: `npm run diagrams` changed `docs/diagrams/layers.dot|svg` (`server to data` 695 to 696, the new import of `data/sources/config.ts` in `setting.ts`) and `docs/diagrams/layer-server.dot|svg` (`server/git to server/content` 1 to 2, the import of `rules.ts` in `checks.ts`; `server/content to layer data` 66 to 67).
+
+### The merged configuration holds the hub's own value (judgment call)
+
+The brief says the default is "the value of `audit.deposit_freshness` in the merged config". The merged configuration a hub is read with already holds the hub's own value, laid over oculus's by the hub layer, so for a hub that writes a value that is no boolean (the G156 hub `odd`, `deposit_freshness: 3`) the merged value is 3 and not the shipped value. The case program `.agents/scratch/merged-audit.ts` printed:
+
+```
+no file: audit={"required_files":[],"required_sections":[],"stage_folders":[],"markers":[],"provisional_mark":"","skip_folders":[],"deposit_freshness":true}
+one part: audit={"required_files":[],"required_sections":[],"stage_folders":[],"markers":[],"provisional_mark":"","skip_folders":[],"deposit_freshness":true}
+odd switch: audit={"required_files":[],"required_sections":[],"stage_folders":[],"markers":[],"provisional_mark":"","skip_folders":[],"deposit_freshness":3}
+engine alone: audit={"required_files":[],"required_sections":[],"stage_folders":[],"markers":[],"provisional_mark":"","skip_folders":[],"deposit_freshness":true}
+```
+
+So the default for such a hub is read one layer down: `shippedFreshness` takes the merged value when it is a boolean (the shipped value, or the workspace's `settings:` value laid over the hub), and otherwise the value of oculus's own configuration without the hub's file (`loadConfig(engineDir())`). The G156 row `odd-switch` keeps its verdict and finding (checks on, from the shipped true). The configuration is loaded a second time only for a hub whose value is no boolean.
+
+Its source, run from `.agents/scratch` as `S=$PWD/tmp && TMPDIR=$S GIT_CEILING_DIRECTORIES=$S ../../node_modules/.bin/jiti merged-audit.ts` (the folder is deleted):
+
+```ts
+// Case-run program: what the merged configuration holds under `audit:` for a hub that sets one part
+// of it, a hub that sets deposit_freshness: 3 and a hub with no settings file. Prints only.
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { engineDir, loadConfig } from '../../src/lib/data/sources/config.ts';
+
+const scratch = process.env.TMPDIR ?? '';
+function hub(text: string): string {
+    const dir = mkdtempSync(join(scratch, 'hub-'));
+    mkdirSync(join(dir, '.oculus'), { recursive: true });
+    if (text !== '') writeFileSync(join(dir, '.oculus', 'config.yml'), text);
+    return dir;
+}
+for (const [label, text] of [
+    ['no file', ''],
+    ['one part', 'audit:\n  required_files: []\n'],
+    ['odd switch', 'audit:\n  deposit_freshness: 3\n']
+]) {
+    const merged = loadConfig(engineDir(), { hub: hub(text) }).config;
+    console.log(`${label}: audit=${JSON.stringify(merged.audit)}`);
+}
+console.log(`engine alone: audit=${JSON.stringify(loadConfig(engineDir()).config.audit)}`);
+```
+
+### Each new or changed test's first run, on the pre-round tree
+
+The tests were written first and run before any code of the round was changed.
+
+- `nice -n 10 npx vitest run tests/server/git/deposit/compare/checks.test.ts tests/routes/docs/audit.test.ts --maxWorkers=4 --testTimeout 20000`: `Tests  7 failed | 43 passed (50)` / `Test Files  2 failed (2)`.
+  - `audit.test.ts:788`: `AssertionError: expected [ true, true, true ] to deeply equal [ false, true, true ]`.
+  - Three G156 cases stopped in the fixture (`the build holds no project ...`): `buildOneHub` gives a single hub's ids without the hub prefix. `projectOf` was corrected to take the record by name and give it the merged id, then rerun on the same pre-round tree (next item). That edit is checked by reading.
+- `nice -n 10 npx vitest run tests/server/git/deposit/compare/checks.test.ts --maxWorkers=4 --testTimeout 20000`, pre-round tree, after that fixture correction: `5 failed | 1 passed (6)`.
+  - The G156 table `it` (`checks.test.ts:484`): its diff shows only the row `personal`, where a check exists (deposit `current`, reproduction `no_commit`, `fetched` true) and the finding "reproduced `reproduced` but `reproduced.commit` is empty, checked 2026-12-12 11:30: add the commit of the deposit the run was made from" against an expected no check and no finding.
+  - Personal tier (`:538`): `AssertionError: expected [ ...(2) ] to deeply equal []`.
+  - Unreadable folder (`:588`): `AssertionError: expected [ undefined, undefined ] to deeply equal [ { state: 'unchecked', ...(2) }, ...(1) ]`.
+  - Shipped false (`:613`): `AssertionError: expected { 'hub:silent': { ...(5) } } to deeply equal {}`.
+  - Route Fetch (`:630`): `AssertionError: expected { Object (at, fetched, ...) } to match object { deposit: { state: 'current' }, ...(1) }`, its diff showing deposit `"state": "unchecked"` against `current` and reproduction `unchecked` against `current` with the commit.
+- The `it` that passed there (`:531`, a hub with the switch false) keeps behaviour; it passes before and after.
+- Edits after that run, checked by reading: the rewrap of the head comment of `checks.test.ts` (lines 14-17) to 100 columns.
+
+### The last round of checks
+
+Run from the root of the worktree after the last change of product code, over the 22 files this round changes (`config/catalogs/vocab.yml`, `config/options/behavior.yml`, `config/text/views/boards/deposit.yml`, `config/text/views/boards/project.yml`, `src/lib/data/model/machine/model-deposit-checks.ts`, `src/lib/server/content/audit/freshness.ts`, `src/lib/server/content/audit/setting.ts`, `src/lib/server/core/git/reads.ts`, `src/lib/server/git/deposit/compare/checks.ts`, `src/lib/server/git/deposit/deposit-git.ts`, `src/lib/server/git/deposit/deposit-routes.ts`, `src/lib/server/git/deposit/deposit.ts`, `src/lib/server/root/watch/portfolio/portfolio.ts`, `src/lib/state/shared/words/tones.ts`, `src/lib/views/boards/deposit/Deposit.svelte`, `src/lib/views/boards/deposit/DepositChecks.svelte`, `tests/routes/docs/audit-fixture.ts`, `tests/routes/docs/audit.test.ts`, `tests/server/git/deposit/compare/checks.test.ts`, `tests/server/root/context-fixture.ts`, `tests/server/root/inert-context.ts`, `tests/state/boards/board/board-rules.test.ts`), each first formatted with `npx prettier --write` over those files (no file changed).
+
+| Check | Status | Output as printed |
+|---|---|---|
+| `nice -n 10 npm run diagrams` | DONE | the four diagram files above changed |
+| `nice -n 10 npx vitest run tests/server/git/deposit tests/routes/git tests/routes/docs tests/server/root tests/state tests/data/snapshot tests/data/sources/config tests/data/hubs tests/routes/hubs tests/server/machine/lsp/adapters/hub-keys.test.ts tests/views tests/checks/config tests/checks/source tests/checks/imports tests/checks/tree tests/checks/diagrams --maxWorkers=4 --testTimeout 20000 --hookTimeout 0 --reporter=dot` | 2 red, see the next two rows | ` Test Files  2 failed \| 208 passed (210)` / `      Tests  2 failed \| 2904 passed \| 9 skipped (2915)`; the failures: `tests/checks/diagrams/palette.test.ts > the palette page > is what the palette gives now` (`Error: Test timed out in 20000ms.`) and `tests/checks/source/comment-width.test.ts > a comment line > ends by the hundredth column everywhere under src, tests and utils` (`+   "tests/server/git/deposit/compare/checks.test.ts:14",`) |
+| The comment-width line, rewrapped, then `nice -n 10 npx vitest run tests/checks/source/comment-width.test.ts tests/checks/diagrams/palette.test.ts tests/server/git/deposit/compare --maxWorkers=4 --testTimeout 20000 --hookTimeout 0` | DONE for comment-width and the compare folder | ` FAIL  \|unit\| tests/checks/diagrams/palette.test.ts > the palette page > is what the palette gives now` / `Error: Test timed out in 20000ms.` / ` Test Files  1 failed \| 3 passed (4)` / `      Tests  1 failed \| 16 passed (17)` |
+| `nice -n 10 npx vitest run tests/checks/diagrams/palette.test.ts --maxWorkers=4 --testTimeout 20000` | DONE | ` Test Files  1 passed (1)` / `      Tests  1 passed (1)` / `   Duration  17.86s (transform 648ms, setup 0ms, import 1.14s, tests 16.61s, environment 0ms)` |
+| `nice -n 10 npx prettier --check` over the 22 files | DONE | `Checking formatting...` / `All matched files use Prettier code style!`; again over `checks.test.ts` after the rewrap: `All matched files use Prettier code style!` |
+| `nice -n 10 npx eslint` over the 18 `.ts` and `.svelte` files | DONE | no output, `eslint exit 0`; again over `checks.test.ts`: no output, `eslint exit 0` |
+| ASCII gate: `printf '%s\0' $(cat round-files.txt) \| LC_ALL=C xargs -0 perl -ne 'my $l = $_; $l =~ s/\xC3[\x80-\xBF]//g if $ARGV =~ m{^config/}; print "$ARGV:$.:$_" if $l =~ /[^\x20-\x7E\n]/; close ARGV if eof'` over the 22 files | DONE | no lines, `ascii gate exit 0` |
+| `nice -n 10 npm run check` | DONE | `COMPLETED 4726 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS` |
+| `nice -n 10 sh utils/unused-exports.sh` against the base's 334 lines | DONE | `exit 0`, 336 lines, the count of round 0; this round adds no export (`fetched` is a member of `DepositChecks`, called by `deposit-routes.ts:337`; `freshnessIn` and `shippedFreshness` are not exported) |
+| `grep -rn "deposit_before_reproduction\|deposit-before-reproduction" --exclude-dir=node_modules --exclude-dir=.scratch --exclude-dir=release --exclude-dir=build .` | DONE | prints nothing |
+| History-words grep over the comment lines and test titles this round added (`diff` of each file against the snapshot, lines starting with a comment marker or holding `it(`/`describe(`, grepped for before, used to, no longer, still, always has been, always had, as before, previously, the step adds, after this package lands, a package id, a date) | DONE | one hit: `src/lib/server/content/audit/freshness.ts:> // rebuild before the check runs again. A check with no verdict raises nothing. Each finding says`, an order of events at run time, not a comparison with an earlier state of the code |
+| `stat -f '%Sm %z' ~/.oculus/deposit-checks.json` | DONE | `Dec 12 20:43:19 2026 19`, unchanged by this round: every new test passes its own results file under the test's folder |
+
+Number of runs of the last round: two. Round A: `npm run diagrams`, the vitest run of 210 files, prettier, eslint, the ASCII gate, unused-exports. Round B, after the head comment of `checks.test.ts` was rewrapped: vitest of comment-width, palette and the compare folder, palette alone, prettier, eslint and the ASCII gate over that file and the ASCII gate over the 22 files, `npm run check`.
+
+Standards reading of this round's sentences and list items: every new catalog string and YAML help is one line; every new or rewritten comment paragraph is wrapped at 100 columns (comment-width passes in round B). No departure.
+
+Line counts of the files this round changes: `src/lib/data/model/machine/model-deposit-checks.ts` 80, `tests/routes/docs/audit-fixture.ts` 86, `tests/server/root/inert-context.ts` 91, `config/text/views/boards/deposit.yml` 119, `src/lib/server/content/audit/freshness.ts` 153, `src/lib/views/boards/deposit/DepositChecks.svelte` 188, `config/text/views/boards/project.yml` 212, `src/lib/server/content/audit/setting.ts` 254, `tests/server/root/context-fixture.ts` 269, `src/lib/server/git/deposit/deposit-routes.ts` 353, `config/catalogs/vocab.yml` 367, `src/lib/server/git/deposit/compare/checks.ts` 452, `src/lib/views/boards/deposit/Deposit.svelte` 509, `src/lib/server/core/git/reads.ts` 526, `src/lib/state/shared/words/tones.ts` 528, `tests/server/git/deposit/compare/checks.test.ts` 667, `src/lib/server/git/deposit/deposit-git.ts` 685, `tests/state/boards/board/board-rules.test.ts` 826, `src/lib/server/root/watch/portfolio/portfolio.ts` 838, `tests/routes/docs/audit.test.ts` 841, `src/lib/server/git/deposit/deposit.ts` 877 (limit 880), `config/options/behavior.yml` 2176.
+
+### Host- and user-visible changes of this round, for the look
+
+- Deposit view, toolbar: Check deposits stays pressable while the server runs the checks (the start's run, an automatic fetch, another view's press); it still turns. To look: open a project's deposit right after the server starts, while the button turns, and press it; it should not be greyed out. While this view's own press waits, it is greyed out as before.
+- Deposit view, checks panel: a project whose code folder holds a folder no one may read shows "Not checked: a git command or a read of the code folder failed during the comparison." with the EACCES line, and the other projects keep their verdicts. A kept fetch failure, a held mirror and a never-fetched mirror say "Fetch or Check deposits ...". After a Fetch of the project that goes through, the panel shows a verdict instead of the kept failure.
+- Project card tags: a reproduction whose `reproduced.commit` is no hash or a short hash several commits begin with reads `reproduced, commit unclear` instead of `reproduced, no commit`; an empty commit still reads `reproduced, no commit`.
+- Audit view and project card: a project of the tier `personal` (or any tier `research_audit.skip_tiers` names) has no deposit or reproduction finding and no check result.
+- Options page, Audit checks, the help of `audit.deposit_freshness`: names the skipped tiers and the Fetch trigger.
+- A hub with no `deposit_freshness` follows the shipped value in config/defaults/behavior.yml; setting it to false there turns the checks off for every hub that does not set its own.

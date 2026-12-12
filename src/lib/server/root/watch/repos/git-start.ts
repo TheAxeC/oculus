@@ -1,13 +1,15 @@
-// Layer 2, server. How the git watcher and the automatic fetch are built for the running server:
-// which roots the watcher is handed (the folders of the workspace and the folders the projects are
-// cloned into), the hubs whose nested repositories it lists, the text catalog and the repository
-// scan depths it reads with them (the global one and the folders' own), and the re-read the fetch
-// asks of the watcher in force. They are read from the open workspace and the configuration at each
-// call, so a folder added to the workspace, a changed depth and a changed catalog are in force when
-// the move that follows reaches the watcher. The configuration is the parse the server context's
-// config cache keeps, which is parsed again only when one of its files changed. Both are handed the
-// one store of failed fetches the server keeps, so a watcher built again reads what was kept, and
-// the server context's git credentials, which every git they start runs with.
+// Layer 2, server. How the git watcher, the automatic fetch and the deposit checks are built for
+// the running server: which roots the watcher is handed (the folders of the workspace and the
+// folders the projects are cloned into), the hubs whose nested repositories it lists, the text
+// catalog and the repository scan depths it reads with them (the global one and the folders' own),
+// and the re-read the fetch asks of the watcher in force. They are read from the open workspace and
+// the configuration at each call, so a folder added to the workspace, a changed depth and a changed
+// catalog are in force when the move that follows reaches the watcher. The configuration is the
+// parse the server context's config cache keeps, which is parsed again only when one of its files
+// changed. The watcher and the fetch are handed the one store of failed fetches the server keeps,
+// so a watcher built again reads what was kept, and all three the server context's git
+// credentials, which every git they start runs with. The deposit checks are built once for the
+// server's life, so the automatic fetch built again runs the same checks.
 
 import { repositoryScanDepth, textCatalog, worktreesDir } from '../../../../data/sources/config.ts';
 import type { Hub } from '../../../core/channels.ts';
@@ -19,6 +21,8 @@ import type { AutofetchOptions, AutofetchWatcher } from '../autofetch.ts';
 import type { GitCredentials } from '../../../core/git/credentials.ts';
 import { cloneGit } from '../../../git/clone/clone-git.ts';
 import { syncNested } from '../../../git/clone/exclude.ts';
+import type { DepositChecks, DepositChecksOptions } from '../../../git/deposit/compare/checks.ts';
+import type { WriteTarget } from '../../../edit/writes.ts';
 import type { GitWatcher, GitWatchOptions } from '../git.ts';
 import type { NestedFound } from './nested.ts';
 
@@ -26,6 +30,7 @@ import type { NestedFound } from './nested.ts';
 export type GitStart = {
     watchGit: (hub: Hub, options: GitWatchOptions) => GitWatcher;
     watchAutofetch: (hub: Hub, options: AutofetchOptions) => AutofetchWatcher;
+    watchDepositChecks: (options: DepositChecksOptions) => DepositChecks;
 };
 
 /**
@@ -99,19 +104,42 @@ export function startGit(
 
 /**
  * The timer reads the `config` and `git` channels, so it is started after the git watcher has its
- * roots, keeps each fetch's outcome in `failures`, which the git watcher reads, and re-reads a
- * root's state through the git watcher `current` returns after each fetch.
+ * roots, keeps each fetch's outcome in `failures`, which the git watcher reads, re-reads a root's
+ * state through the git watcher `current` returns after each fetch, and runs a round of the
+ * deposit checks `deposits` after each round of fetches, a fetch of every mirror first.
  */
 export function startAutofetch(
     make: GitStart,
     hub: Hub,
     current: () => GitWatcher,
     failures: FetchFailures,
-    credentials: GitCredentials
+    credentials: GitCredentials,
+    deposits: Pick<DepositChecks, 'checkAll'>
 ): AutofetchWatcher {
     return make.watchAutofetch(hub, {
         refresh: (root) => current().refresh(root),
         failures,
-        credentials
+        credentials,
+        deposits: () => deposits.checkAll(true)
+    });
+}
+
+/**
+ * The deposit checks of the running server, over the deposits the write target `into` reads at
+ * each run (every hub of the workspace and its repositories) with the server's git credentials,
+ * asking `reaudit` to build the audit again when a run ends. They start their first run when the
+ * first portfolio is published.
+ */
+export function startDepositChecks(
+    make: GitStart,
+    hub: Hub,
+    into: () => WriteTarget,
+    credentials: GitCredentials,
+    reaudit: () => void
+): DepositChecks {
+    return make.watchDepositChecks({
+        hub,
+        deposit: () => ({ into: into(), credentials }),
+        reaudit
     });
 }

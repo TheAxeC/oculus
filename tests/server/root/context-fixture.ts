@@ -235,6 +235,14 @@ export function contextFixture(overrides: Partial<ServerContext> = {}): ServerCo
         opener: noop,
         openPath: noop,
         depositPlans: new Map(),
+        depositChecks: overrides.depositChecks ?? {
+            results: () => ({}),
+            checkAll: () => Promise.resolve(),
+            checkProjects: () => Promise.resolve(),
+            fetched: () => Promise.resolve(),
+            exclusive: (_id, work) => work(),
+            close: noop
+        },
         recover: {
             local: localDeps('/fixture/home', new Map()),
             changed: noop,

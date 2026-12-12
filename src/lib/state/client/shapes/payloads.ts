@@ -116,6 +116,10 @@ const auditShape = unchangedAs<Payloads['audit']>(
     z.object({ findings: listShape, muted: listShape })
 );
 
+const depositsShape = unchangedAs<Payloads['deposits']>(
+    z.object({ checks: mapShape, running: z.boolean() })
+);
+
 const stateShape = unchangedAs<Payloads['state']>(
     z.object({
         layouts: mapShape.optional(),
@@ -274,6 +278,7 @@ export const payloadShapes: { [K in keyof Payloads]: z.ZodType<Payloads[K]> } = 
     inbox: inboxShape,
     usage: usageShape,
     audit: auditShape,
+    deposits: depositsShape,
     files: filesShape,
     state: stateShape,
     apps: appsShape,

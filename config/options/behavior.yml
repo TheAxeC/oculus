@@ -89,6 +89,11 @@ options:
         help: The folders of a project, besides its code folder (code_dir), whose files never change what the audit finds, such as a folder of dead ends that holds many files, each a path inside the project folder; a change inside one rebuilds nothing, and a required file inside one is still heard. Empty names none. This is a setting of the hub, kept in its .oculus/config.yml.
         control: list
         form: inner_path
+    audit.deposit_freshness:
+        heading: boards
+        section: Audit checks
+        help: Whether the deposit check and the reproduction check run over the hub's projects whose deposit status carries shipped and whose deposit mirror is on this machine, other than the projects of a tier research_audit.skip_tiers names. The deposit check compares the tree the project's code folder would ship with the deposit's origin/main; the reproduction check compares the commit a dated run names in reproduced.commit with it. Each says what differs as a finding of the Missing data section, in the Deposit view and on the project's card, and runs at the server's start, after a Fetch, Sync, Commit, Push or Snapshot of the project, on Check deposits and after each automatic fetch. On by default; false runs neither for the hub. This is a setting of the hub, kept in its .oculus/config.yml.
+        control: toggle
     website.folder:
         heading: sources
         section: Website
@@ -1280,7 +1285,7 @@ options:
     git.autofetch_minutes:
         heading: editor
         section: Git
-        help: Minutes between two automatic git fetch --prune of every repository oculus shows that has a remote, as VS Code's auto fetch. 0, the default, fetches only when Fetch is pressed; nothing else reaches a remote unasked. It is read again within a minute of a change.
+        help: Minutes between two automatic git fetch --prune of every repository oculus shows that has a remote, as VS Code's auto fetch, which also fetches every deposit mirror with a remote and then runs the deposit checks. 0, the default, fetches only when Fetch or Check deposits is pressed; nothing else reaches a remote unasked. It is read again within a minute of a change.
         control: number
         min: 0
         max: 35791
@@ -2135,7 +2140,7 @@ descriptions:
                 help: the requests that follow this one
                 described_by: reader_step
 groups:
-    audit: "The conventions the audit holds the hub's projects to, each off until the hub sets it in its .oculus/config.yml: the files a project must hold, the headings a file must hold while a manifest key has a value, and the folders a project at a stage is kept under."
+    audit: "The conventions the audit holds the hub's projects to, set in the hub's .oculus/config.yml: the files a project must hold, the headings a file must hold while a manifest key has a value, and the folders a project at a stage is kept under, each off until the hub sets it, and the deposit freshness checks, on until the hub turns them off."
     website: "The website the hub's files are written into: its folder, the command run in it once the files are written, the sections of its publications, the fields an entry of them writes with the name of the code link, the words of the user's place among the authors, the code statuses and the DOI address its code links use and the key of the research lines in its own file, the sections of its CV, the career lists and entry fields the CV reads, the word of each field the CV reads and writes, the words a CV's period prints, and the paths of its four files."
     website.files: "The website's four files, each a path relative to its folder: its own file and the three the hub's files are written into."
     website.author_places: "The words an entry of the website's publications prints for the user's place among the authors: lead, supervisor and collaborator."
@@ -2159,7 +2164,7 @@ groups:
     notes: The notes of a hub's notes folder, and how soon a note is saved after the last keystroke.
     changes: The change log of every write, and how many changes it keeps.
     files: The Files view, whether a move to the Trash asks first, and where a file's icon sits beside its sibling folders' arrows.
-    git: Git in oculus, the model a suggested commit message is asked of, and how often every repository with a remote is fetched.
+    git: Git in oculus, the model a suggested commit message is asked of, and how often every repository and every deposit mirror with a remote is fetched.
     deposit: The deposit of a project's code beside its GitHub repository.
     deposit.zenodo: The Zenodo deposit of the Deposit view, the address its calls go to, how long one upload is given and the token it signs in with.
     search: The Search view and the palette's file mode, how many hits and file names an answer carries, and how long one root is searched.

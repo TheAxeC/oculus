@@ -1,9 +1,13 @@
 // Layer 2, server. The reader of a hub's `audit:` setting, the conventions the audit holds the
 // hub's projects to: the files a project must hold (`required_files`), the headings a file must
 // hold while a manifest key has a value (`required_sections`) and the folders a project at a stage
-// is kept under (`stage_folders`). Each is off unless the hub sets it. The setting's three single
-// values, the open markers (`markers`), the mark of a result that is not final (`provisional_mark`)
-// and the folders the audit's events leave out (`skip_folders`), are read with the hub's layout
+// is kept under (`stage_folders`). Each is off unless the hub sets it. The switch
+// `deposit_freshness`, whether the deposit check and the reproduction check of
+// server/git/deposit/compare/ run over the hub's projects, is the hub's value when it sets one and
+// otherwise the value of the merged configuration, which config/defaults/behavior.yml ships as
+// true, so the default lives in that file and nowhere here. The setting's three single values, the
+// open markers (`markers`), the mark of a result that is not final (`provisional_mark`) and the
+// folders the audit's events leave out (`skip_folders`), are read with the hub's layout
 // (`hubLayout`, data/sources/config/settings/hub-rows.ts), whose reader names a value the options
 // refuse.
 //
@@ -24,6 +28,7 @@ import { isMap } from '../../../data/helpers/guards.ts';
 import { folderOf, HUB_FILE } from '../../../data/helpers/hub-names.ts';
 import type { WordBlock } from '../../../data/shapes/boards/words.ts';
 import { wordBlock } from '../../../data/shapes/catalog-files/vocab.ts';
+import { engineDir, loadConfig } from '../../../data/sources/config.ts';
 
 /**
  * A row of `required_files`: the file, and the stage, tier, project folder and hub folders it
@@ -48,17 +53,56 @@ export type AuditSetting = {
     requiredFiles: RequiredFile[];
     requiredSections: RequiredSection[];
     stageFolders: StageFolders[];
+    /**
+     * `deposit_freshness`: whether the deposit check and the reproduction check run over the hub's
+     * projects and say what they found (server/git/deposit/compare/). The hub's boolean when it
+     * sets one; otherwise, a value that is no boolean (a problem) included, the merged
+     * configuration's `audit.deposit_freshness`, which config/defaults/behavior.yml ships as true.
+     */
+    depositFreshness: boolean;
     /** The dotted key of every part of `audit:` that is not of its shape, in the file's order. */
     problems: string[];
 };
 
-/** The setting of a hub that names none of the checks, made anew for each caller. */
-function noSetting(): AuditSetting {
-    return { requiredFiles: [], requiredSections: [], stageFolders: [], problems: [] };
+/**
+ * The setting of a hub that names none of the checks, made anew for each caller, the deposit
+ * checks at their shipped value `shipped`.
+ */
+function noSetting(shipped: boolean): AuditSetting {
+    return {
+        requiredFiles: [],
+        requiredSections: [],
+        stageFolders: [],
+        depositFreshness: shipped,
+        problems: []
+    };
 }
+
+/** The part `audit:` takes as a switch, at the configuration's value unless the hub sets it. */
+const FRESHNESS = 'deposit_freshness';
 
 /** The key the setting is written under in the hub's settings file. */
 const AUDIT = 'audit';
+
+/** The value of `audit.deposit_freshness` in the configuration `config`, as it is written. */
+function freshnessIn(config: Readonly<Record<string, unknown>>): unknown {
+    const audit = config[AUDIT];
+    return isMap(audit) ? audit[FRESHNESS] : undefined;
+}
+
+/**
+ * Whether the deposit checks run over a hub whose own settings file sets no boolean for them: the
+ * value of `audit.deposit_freshness` in the hub's merged configuration `config`, which is
+ * config/defaults/behavior.yml's, since the key is a setting of the hub that a workspace's
+ * `settings:` cannot set. A hub that sets a value that is no boolean has that value in its merged
+ * configuration; it is then the value of oculus's own configuration, read again without the hub's
+ * file. Only the boolean true turns them on.
+ */
+function shippedFreshness(config: Readonly<Record<string, unknown>>): boolean {
+    const merged = freshnessIn(config);
+    if (typeof merged === 'boolean') return merged;
+    return freshnessIn(loadConfig(engineDir()).config) === true;
+}
 
 /** The parts `audit:` takes as rows, each read here. */
 const PARTS = ['required_files', 'required_sections', 'stage_folders'];
@@ -154,14 +198,21 @@ const SECTION_FIELDS: Fields = {
 /** The fields of a row of `stage_folders`. */
 const STAGE_FIELDS: Fields = { stages: wordBlock, folders: foldersShape };
 
-/** A hub's `audit:` value read into its checks, each part not of its shape named and left off. */
-function auditSetting(value: unknown): AuditSetting {
-    if (value === undefined) return noSetting();
+/**
+ * A hub's `audit:` value read into its checks, each part not of its shape named and left off, the
+ * deposit checks at `shipped` when the hub does not set them.
+ */
+function auditSetting(value: unknown, shipped: boolean): AuditSetting {
+    if (value === undefined) return noSetting(shipped);
     const problems: string[] = [];
-    if (!isMap(value)) return { ...noSetting(), problems: [AUDIT] };
+    if (!isMap(value)) return { ...noSetting(shipped), problems: [AUDIT] };
     for (const key of Object.keys(value)) {
-        if (!PARTS.includes(key) && !VALUES.includes(key)) problems.push(`${AUDIT}.${key}`);
+        if (!PARTS.includes(key) && !VALUES.includes(key) && key !== FRESHNESS) {
+            problems.push(`${AUDIT}.${key}`);
+        }
     }
+    const freshness = Object.hasOwn(value, FRESHNESS) ? value[FRESHNESS] : shipped;
+    if (typeof freshness !== 'boolean') problems.push(`${AUDIT}.${FRESHNESS}`);
     const part = <T>(key: string, fields: Fields, needed: string[]): T[] =>
         Object.hasOwn(value, key)
             ? (rowsOf(value[key], `${AUDIT}.${key}`, fields, needed, problems) as T[])
@@ -173,7 +224,8 @@ function auditSetting(value: unknown): AuditSetting {
         'key'
     ]);
     const stageFolders = part<StageFolders>('stage_folders', STAGE_FIELDS, ['stages', 'folders']);
-    return { requiredFiles, requiredSections, stageFolders, problems };
+    const depositFreshness = typeof freshness === 'boolean' ? freshness : shipped;
+    return { requiredFiles, requiredSections, stageFolders, depositFreshness, problems };
 }
 
 /**
@@ -190,7 +242,13 @@ function hubAuditValue(hub: string): unknown {
     return isMap(parsed) && Object.hasOwn(parsed, AUDIT) ? parsed[AUDIT] : undefined;
 }
 
-/** The setting of a hub, read from its own settings file. */
-export function hubAuditSetting(hub: string): AuditSetting {
-    return auditSetting(hubAuditValue(hub));
+/**
+ * The setting of a hub, read from its own settings file, with the deposit checks at the value of
+ * the hub's merged configuration `config` when the file does not set them.
+ */
+export function hubAuditSetting(
+    hub: string,
+    config: Readonly<Record<string, unknown>>
+): AuditSetting {
+    return auditSetting(hubAuditValue(hub), shippedFreshness(config));
 }

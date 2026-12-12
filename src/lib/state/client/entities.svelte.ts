@@ -112,6 +112,8 @@ export function createEntities(): EntitiesStore {
          * What the audit scan found and what the reader has parked, or null before the first scan.
          */
         audit: () => payload('audit'),
+        /** What the deposit checks last found by project id, or null before the first push. */
+        deposits: () => payload('deposits'),
         /** The apps found in the machine's folder and the roots, or null before the first push. */
         apps: () => payload('apps'),
         /** The host of every app that names one, or null before the first push. */

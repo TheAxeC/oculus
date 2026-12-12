@@ -19,6 +19,7 @@ const options = (locals: App.Locals) => {
     return {
         idsFor: () => knownIds(projectIds(server.hub), server.engine, config, carried),
         running: server.gitRunning,
+        checks: server.depositChecks,
         deposit: {
             plans: server.depositPlans,
             into: target(server.engine, config, carried, server),

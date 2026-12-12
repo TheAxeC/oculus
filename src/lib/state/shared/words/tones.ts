@@ -26,10 +26,14 @@
 // A deposit status and a reproduced status are drawn by their rows' labels in `deposit_statuses`
 // and `reproduced_statuses` of the record's hub (`codeLabel`, `reproducedLabel`), by the rule
 // data/shapes/project-facts.ts holds for the server too (`codeWords`, `reproducedWords`); a card
-// draws no tag for a word that carries `unmarked` (`codeTag`, `reproducedTag`).
+// draws no tag for a word that carries `unmarked` (`codeTag`, `reproducedTag`). What the deposit
+// check and the reproduction check found follows the tag's words, from the text catalog, with the
+// times of the comparison and of the last fetch in its tip (`codeCheckedTag`,
+// `reproducedCheckedTag`, `checkedTip`); a project up to date or not checked draws its tags as
+// they are.
 
 import { z } from 'zod';
-import type { HubVocabs } from '../../../data/model/index.ts';
+import type { DepositCheck, HubVocabs } from '../../../data/model/index.ts';
 import { byKey, scalar } from '../../../data/helpers/guards.ts';
 import { splitHubId } from '../../../data/helpers/hub-names.ts';
 import { mapOfShape, mapShape, readAs } from '../../../data/shapes/shapes.ts';
@@ -43,6 +47,8 @@ import {
     vocabWords
 } from '../../../data/shapes/project-facts.ts';
 import { configGeneration } from './generation.svelte.ts';
+import { stamp } from './format.ts';
+import { plural, t } from './text.ts';
 
 /** The tone anything unknown gets: a hue every theme defines and nothing means. */
 export const UNKNOWN_TONE = 'grey';
@@ -407,6 +413,60 @@ export function codeTag(status: string, hub: string): string | undefined {
  */
 export function reproducedTag(status: string, hub: string): string | undefined {
     return statusTag(REPRODUCED_STATUSES, status, hub, reproducedLabel);
+}
+
+/**
+ * The words of a project card's Code tag `tag` with what the deposit check found after them: the
+ * count of paths the deposit differs from the code folder in, and the tag as it is for a deposit up
+ * to date, not checked or with no check (`check` undefined).
+ */
+export function codeCheckedTag(tag: string, check: DepositCheck | undefined): string {
+    if (check?.deposit.state !== 'behind') return tag;
+    const count = check.deposit.paths.length;
+    return plural('project.card.code_behind', count, tag, count);
+}
+
+/**
+ * The words of a project card's Reproduced tag `tag` with what the reproduction check found after
+ * them, while the manifest's `reproduced.commit` is still `commit`, the value the check read: a
+ * run older than the deposit, a commit the deposit does not hold, no commit for an empty value,
+ * and a commit unclear for a value that is no commit hash or a short hash several commits begin
+ * with. The tag as it is for a run up to date, not checked or with no check.
+ */
+export function reproducedCheckedTag(
+    tag: string,
+    check: DepositCheck | undefined,
+    commit: string
+): string {
+    const found = check?.reproduction;
+    if (found === undefined || check?.commit !== commit) return tag;
+    switch (found.state) {
+        case 'older':
+            return t('project.card.repro_older', tag);
+        case 'not_held':
+            return t('project.card.repro_not_held', tag);
+        case 'no_commit':
+            return t('project.card.repro_no_commit', tag);
+        case 'not_a_hash':
+        case 'ambiguous':
+            return t('project.card.repro_unclear', tag);
+        default:
+            return tag;
+    }
+}
+
+/**
+ * A card tag's tip `tip` with the time of the comparison and of the deposit's last fetch after it,
+ * for a tag whose words `checkedTag` changed from `tag`; the tip as it is otherwise.
+ */
+export function checkedTip(
+    tip: string,
+    tag: string,
+    checkedTag: string,
+    check: DepositCheck | undefined
+): string {
+    if (check === undefined || checkedTag === tag) return tip;
+    return t('project.card.checked_tip', tip, stamp(check.at), stamp(check.fetched));
 }
 
 /**

@@ -36,7 +36,16 @@ text:
             other: '{0} provisional results: the numbers are not final'
         msg_required_section: 'has a value at `{0}` but {1} has no heading `{2}`'
         msg_docs_ahead: 'docs changed {0}, {1}d after the manifest; refresh project.yml'
-        msg_deposit_before_reproduction: 'deposit dated {0} predates the from-scratch reproduction {1}: the reproduced code may not be what was deposited; deposit it again and bump `code_availability.date`'
+        msg_deposit_behind:
+            one: 'the deposit differs from what the code folder would ship in one file, checked {1}: {2}; Sync, Commit and Push the deposit'
+            other: 'the deposit differs from what the code folder would ship in {0} files, checked {1}, the first: {2}; Sync, Commit and Push the deposit'
+        msg_reproduction_no_commit: 'reproduced `{0}` but `reproduced.commit` is empty, checked {1}: add the commit of the deposit the run was made from'
+        msg_reproduction_not_a_hash: '`reproduced.commit` {0} is not a commit hash, checked {1}: write the commit of the deposit the run was made from as 7 to 40 hex characters, in quotes'
+        msg_reproduction_ambiguous: '`reproduced.commit` {0} names more than one commit of the deposit, checked {1}: write more of its hash'
+        msg_reproduction_not_held: '`reproduced.commit` {0} is no commit of the deposit, checked {1}: name the commit of the deposit the run was made from'
+        msg_reproduction_older:
+            one: 'the reproduction ran {1}, one commit older than the deposit, checked {2}, with other files: {3}'
+            other: 'the reproduction ran {1}, {0} commits older than the deposit, checked {2}, with other files: {3}'
         msg_reproduced_undated: 'reproduced `{0}` but `reproduced.date` is no date: a run at that status is dated; add the day it was reproduced as YYYY-MM-DD'
         msg_collection_missing: collection file missing
         msg_entry_no_title: missing title

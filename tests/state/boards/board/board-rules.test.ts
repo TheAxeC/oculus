@@ -631,9 +631,10 @@ describe("the audit's placement findings", () => {
             self: MINE,
             rules: auditRules(CONFIG),
             // `/hub` holds no settings file, so its setting names none of the checks.
-            setting: hubAuditSetting('/hub'),
+            setting: hubAuditSetting('/hub', CONFIG),
             layout: portfolioConfigFrom(CONFIG).layout,
             website: null,
+            deposits: {},
             catalog: CATALOG
         };
         guardrails(input, add);

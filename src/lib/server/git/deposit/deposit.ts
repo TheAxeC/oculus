@@ -19,9 +19,11 @@
 // `.gitignore`.
 //
 // Every command runs through deposit-git.ts, which refuses any directory outside the
-// mirrors folder. Nothing here is reachable from a watcher, a timer or the socket: the callers
-// are deposit-routes.ts, itself reached only from POST /api/deposit with the write token, and the
-// Zenodo actions (zenodo.ts), which read a project's deposit through `depositFor`. `push` writes
+// mirrors folder. Every operation that writes is reached only from deposit-routes.ts, itself
+// reached only from POST /api/deposit with the write token; the Zenodo actions (zenodo.ts) read a
+// project's deposit through `depositFor`, and the deposit check and the reproduction check
+// (compare/checks.ts), which a timer and the server's start run too, read every project's
+// deposit through `everyDeposit` and call no operation of this module. `push` writes
 // the GitHub keys of `code_availability` (`status`, `url`, `date`) field by field and no other,
 // so the Zenodo keys stand as the Zenodo actions wrote them; `status` is the one word of the hub's
 // `deposit_statuses` whose `push` names the repository's visibility, and with no such word, or
@@ -40,6 +42,7 @@ import type {
     DepositChange as Change,
     DepositPlan as Plan,
     MirrorState,
+    PortfolioConfig,
     RawManifest
 } from '../../../data/model/index.ts';
 import { hubManifests } from '../../files/roots.ts';
@@ -87,7 +90,7 @@ import {
     fetchOrigin,
     textsOf,
     type TextsOutcome
-} from './deposit-compare.ts';
+} from './compare/deposit-compare.ts';
 import { target, writeManifest, type Carried, type WriteTarget } from '../../edit/writes.ts';
 import { routed, type Routed } from '../../edit/writes/hubs.ts';
 import type { Account } from '../../core/reader/request.ts';
@@ -280,12 +283,38 @@ export function depositFor(
     options: DepositOptions,
     text?: Record<string, string>
 ): Deposit | null {
-    const { mirrors, into, where } = settings(options, text);
-    const home = routed(into, id, null);
+    const held = settings(options, text);
+    const home = routed(held.into, id, null);
     if (home === null) return null;
+    const manifest = hubManifests(home.into.hub, home.into.config).find(
+        (one) => one.id === home.id
+    );
+    return manifest === undefined ? null : depositOf(id, home, manifest, held);
+}
+
+/**
+ * The deposit of every project the hubs hold, each hub's manifests read once, in the order
+ * `projectIds` lists them.
+ */
+export function everyDeposit(options: DepositOptions, text?: Record<string, string>): Deposit[] {
+    const held = settings(options, text);
+    return hubsOf(held.into).flatMap(({ key, hub, config }) =>
+        hubManifests(hub, config).flatMap((manifest) => {
+            const id = hubId(key, manifest.id);
+            const home = routed(held.into, id, null);
+            return home === null ? [] : [depositOf(id, home, manifest, held)];
+        })
+    );
+}
+
+/** The deposit of the project `id`, read from its manifest in the hub `home` names. */
+function depositOf(
+    id: string,
+    home: Routed,
+    manifest: RawManifest,
+    { mirrors, where }: Pick<ReturnType<typeof settings>, 'mirrors' | 'where'>
+): Deposit {
     const { into: at, id: inner } = home;
-    const manifest = hubManifests(at.hub, at.config).find((one) => one.id === inner);
-    if (manifest === undefined) return null;
     const block = codeFieldsShape.safeParse(manifest.code_availability);
     const code = block.success ? block.data : codeFieldsShape.parse({});
     // The repository's name: `repo` when the manifest sets it, else the last segment of the url of
@@ -320,16 +349,33 @@ export function depositFor(
     };
 }
 
-/** Every project id the hubs hold, each `<hub>:<key>`. */
-export function projectIds(options: DepositHubs): string[] {
-    const into = hubTarget(options);
-    const held = [
+/** The hubs a target holds, the primary first, each with its name, its folder and its settings. */
+function hubsOf(into: WriteTarget): { key: string; hub: string; config: PortfolioConfig }[] {
+    return [
         ...(into.primary === null || into.hub === null
             ? []
             : [{ key: into.primary, hub: into.hub, config: into.config }]),
         ...(into.hubs ?? [])
     ];
-    return held.flatMap(({ key, hub, config }) =>
+}
+
+/**
+ * The name, the folder and the merged configuration of every hub the deposits read, the primary
+ * first.
+ */
+export function depositHubs(
+    options: DepositHubs
+): { key: string; hub: string; merged: Record<string, unknown> }[] {
+    return hubsOf(hubTarget(options)).map(({ key, hub, config }) => ({
+        key,
+        hub,
+        merged: config.merged
+    }));
+}
+
+/** Every project id the hubs hold, each `<hub>:<key>`. */
+export function projectIds(options: DepositHubs): string[] {
+    return hubsOf(hubTarget(options)).flatMap(({ key, hub, config }) =>
         hubManifests(hub, config).map((one) => hubId(key, one.id))
     );
 }

@@ -25,6 +25,7 @@ import type { OpenFiles } from '../../files/fs/open-files.ts';
 import type { PickerState } from '../../files/fs/picker.ts';
 import type { Opener, PathOpener } from '../../files/open.ts';
 import type { Plan } from '../../git/deposit/deposit.ts';
+import type { DepositChecks } from '../../git/deposit/compare/checks.ts';
 import type { DebugClient } from '../../machine/debug/session.ts';
 import type { ClusterLogPaths } from '../../machine/hpc/actions.ts';
 import type { HpcClusters } from '../../machine/hpc/clusters/watch.ts';
@@ -209,6 +210,11 @@ export type ServerContext = {
     openPath: PathOpener;
     /** The last deposit plan per project. */
     depositPlans: Map<string, Plan>;
+    /**
+     * The deposit check and the reproduction check, built once for the server's life: the deposit
+     * route runs them after a write and on Check deposits, and holds a mirror while it writes.
+     */
+    depositChecks: DepositChecks;
     /**
      * The Recover watcher: this Mac's deps with the runs inside the server (a check, an unpack),
      * and the `recover` channel it publishes.

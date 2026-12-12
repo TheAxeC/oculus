@@ -1,7 +1,9 @@
 // Layer 2, server. The automatic fetch: while `git.autofetch_minutes` of the merged config is
 // above 0, every repository on the `git` channel that has a remote is fetched (`git fetch
-// --prune`) once each period, one after the other. It owns no channel and no file handle; it looks
-// at the `config` and `git` channels once a minute and acts on what they hold then.
+// --prune`) once each period, one after the other, and then the deposit checks fetch every deposit
+// mirror with a remote and run (`deposits`, server/git/deposit/compare/checks.ts). It owns no
+// channel and no file handle; it looks at the `config` and `git` channels once a minute and acts on
+// what they hold then.
 //
 // The key is read from the `config` channel at every look and again before each repository, so a
 // change saved in the Settings view takes effect within a minute with no restart, and a key turned
@@ -46,7 +48,7 @@ import type { Hub } from '../../core/channels.ts';
 import { systemClock, type Clock, type Timer } from '../../core/files/file-poll.ts';
 import type { GitCredentials } from '../../core/git/credentials.ts';
 import { failureLine } from '../../core/git/failure.ts';
-import { sshCommand } from '../../core/git/reads.ts';
+import { sshCommand, unattendedSsh } from '../../core/git/reads.ts';
 import { fetchFailureOf, type FetchFailures } from '../../core/git/state.ts';
 import { failed, fetchIn, remoteNames, type GitAt } from '../../git/git-write.ts';
 
@@ -80,6 +82,11 @@ export type AutofetchOptions = {
     failures?: FetchFailures;
     /** Where a line of the module's own is said; standard error when absent. */
     log?: (line: string) => void;
+    /**
+     * The round of the deposit checks run after each round of fetches while the key is above 0,
+     * which fetches the deposit mirrors itself; settles when done. None when absent.
+     */
+    deposits?: () => Promise<void>;
     /** The server context's git credentials, which the default listing and fetch run git with. */
     credentials: GitCredentials;
 };
@@ -101,20 +108,6 @@ const stateShape = z.object({
 
 /** Why a failed `core.sshCommand` read says no more: the read answers only that it failed. */
 const UNREADABLE = 'git timed out, did not run or exited with an error';
-
-/**
- * The ssh command an unattended fetch runs with: the command git would have used with BatchMode
- * appended, so ssh asks for nothing. The environment's command comes first, then the repository's
- * `core.sshCommand`, then `ssh`, as git itself orders them; with none of the first two and the
- * older `GIT_SSH` set, git runs that program, which takes no options, so nothing is answered.
- */
-export function unattendedSsh(env: NodeJS.ProcessEnv, configured: string): string | undefined {
-    const named = env.GIT_SSH_COMMAND ?? '';
-    const base = named !== '' ? named : configured;
-    if (base !== '') return `${base} -o BatchMode=yes`;
-    if ((env.GIT_SSH ?? '') !== '') return undefined;
-    return 'ssh -o BatchMode=yes';
-}
 
 function reason(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
@@ -263,16 +256,22 @@ export function watchAutofetch(hub: Hub, options: AutofetchOptions): AutofetchWa
         }
     }
 
+    /** Whether the key, read now, still asks for fetches. */
+    function fetching(): boolean {
+        const minutesNow = minutes();
+        return minutesNow !== undefined && minutesNow !== null && minutesNow !== 0;
+    }
+
     async function round(at: number): Promise<void> {
         const roots = repositories();
-        if (roots.length === 0) return;
+        if (roots.length === 0 && options.deposits === undefined) return;
         lastStart = at;
         for (const root of roots) {
-            if (stopped()) return;
-            const minutesNow = minutes();
-            if (minutesNow === undefined || minutesNow === null || minutesNow === 0) return;
+            if (stopped() || !fetching()) return;
             await visit(root);
         }
+        if (stopped() || !fetching()) return;
+        await options.deposits?.();
     }
 
     function look(): void {

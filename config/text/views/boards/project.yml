@@ -52,6 +52,7 @@ text:
             ask_glyph: chat
             blocked: Blocked
             chip_tip: 'Status: {0}'
+            checked_tip: '{0}. Compared {1}, the deposit last fetched {2}'
             clipboard_blocked: clipboard blocked
             clone: Clone
             clone_glyph: clone
@@ -59,6 +60,9 @@ text:
             clone_tip: 'Clone the repository at {0} into a folder you pick'
             cloned_in: 'Cloned in {0}'
             cloned_in_tip: 'The repository of this project is cloned in {0}'
+            code_behind:
+                one: '{0}, {1} file behind'
+                other: '{0}, {1} files behind'
             code_glyph: published
             code_tip: 'Code: {0}'
             collapse_glyph: collapse
@@ -121,7 +125,11 @@ text:
             related: related
             related_glyph: code
             repro_glyph: check
+            repro_no_commit: '{0}, no commit'
+            repro_not_held: '{0}, commit not in the deposit'
+            repro_older: '{0}, older than the deposit'
             repro_tip: 'Reproduced: {0}'
+            repro_unclear: '{0}, commit unclear'
             reproduced: Reproduced
             role_glyph: author
             show_less: Show less

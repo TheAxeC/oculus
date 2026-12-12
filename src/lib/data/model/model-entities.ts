@@ -376,12 +376,17 @@ export type RepositoryBlock = {
 /**
  * Whether the pipeline was re-run to regenerate the committed numbers, the `reproduced` map of a
  * manifest: `status`, a word of the list `reproduced_statuses` of config/catalogs/vocab.yml, and
- * for a run when it was and what it covered. A map with no status, or an empty one, is no status,
- * whatever its date.
+ * for a run when it was, the commit of the deposit it was run from and what it covered. A map with
+ * no status, or an empty one, is no status, whatever its date.
  */
 export type Reproduced = {
     status?: string;
     date?: string;
+    /**
+     * `reproduced.commit` as text: a value written as a YAML number is its digits, which the
+     * reproduction check reads as no commit hash.
+     */
+    commit?: string;
     note?: string;
 };
 

@@ -4,6 +4,11 @@
 // gutter marks and the three stages of a conflicted path. Every command goes through run.ts, which
 // answers a promise, so each read here is awaited by its caller and the event loop serves other
 // requests while git works. A refusal is worded from the `text` catalog each read is handed.
+//
+// Beside the reads, `unattendedSsh` gives the ssh command a fetch no one watches runs with, so ssh
+// asks for nothing, from the environment's or the repository's configured command: the automatic
+// fetch of the workspace's repositories (server/root/watch/autofetch.ts) and the fetch of each
+// deposit mirror by the deposit checks (server/git/deposit/compare/checks.ts) take it from here.
 
 import { isUtf8 } from 'node:buffer';
 import { lstatSync, readFileSync, readlinkSync } from 'node:fs';
@@ -426,6 +431,22 @@ export async function sshCommand(
     const args = ['config', '--get', '--default=', 'core.sshCommand'];
     const done = await run(credentials, root, args, TIMEOUT_MS);
     return done.ok ? done.text.trim() : null;
+}
+
+/**
+ * The ssh command an unattended fetch runs with: the command git would have used with BatchMode
+ * appended, so ssh asks for nothing. The environment's command comes first, then the repository's
+ * `core.sshCommand`, then `ssh`, as git itself orders them; with none of the first two and the
+ * older `GIT_SSH` set, git runs that program, which takes no options, so nothing is answered. The
+ * automatic fetch of the workspace's repositories (server/root/watch/autofetch.ts) and the fetch
+ * of a deposit mirror by the deposit checks (server/git/deposit/compare/checks.ts) run with it.
+ */
+export function unattendedSsh(env: NodeJS.ProcessEnv, configured: string): string | undefined {
+    const named = env.GIT_SSH_COMMAND ?? '';
+    const base = named !== '' ? named : configured;
+    if (base !== '') return `${base} -o BatchMode=yes`;
+    if ((env.GIT_SSH ?? '') !== '') return undefined;
+    return 'ssh -o BatchMode=yes';
 }
 
 /** Who last changed each line of one file in the worktree: the working tab's blame. */

@@ -5683,75 +5683,75 @@
 <path fill="none" stroke="currentColor" stroke-dasharray="5,2" d="M105.67,-1135C151.81,-1135 197.95,-1135 244.09,-1135 244.09,-1144.33 244.09,-1153.67 244.09,-1163 278.18,-1163 312.26,-1163 346.35,-1163"/>
 <polygon fill="currentColor" stroke="currentColor" points="346.3,-1165.1 352.3,-1163 346.3,-1160.9 346.3,-1165.1"/>
 </g>
-<!-- ? src/lib/data/shapes/catalog&#45;files/vocab.ts:294 -->
+<!-- ? src/lib/data/shapes/catalog&#45;files/vocab.ts:296 -->
 <g id="node396" class="node">
-<title>? src/lib/data/shapes/catalog&#45;files/vocab.ts:294</title>
+<title>? src/lib/data/shapes/catalog&#45;files/vocab.ts:296</title>
 <polygon fill="none" stroke="currentColor" points="353.81,-1188 353.81,-1210 623.85,-1210 623.85,-1188 353.81,-1188"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="start" x="359.81" y="-1195" font-family="Helvetica,Arial,sans-serif" font-size="10.00">src/lib/data/shapes/catalog&#45;files/vocab.ts:294 text.optional(</text>
+<text fill="currentColor" xml:space="preserve" text-anchor="start" x="359.81" y="-1195" font-family="Helvetica,Arial,sans-serif" font-size="10.00">src/lib/data/shapes/catalog&#45;files/vocab.ts:296 text.optional(</text>
 </g>
-<!-- lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:294 -->
+<!-- lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:296 -->
 <g id="edge355" class="edge">
-<title>lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:294</title>
+<title>lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:296</title>
 <path fill="none" stroke="currentColor" stroke-dasharray="5,2" d="M105.67,-1143C149.81,-1143 193.95,-1143 238.09,-1143 238.09,-1161.67 238.09,-1180.33 238.09,-1199 274.19,-1199 310.29,-1199 346.39,-1199"/>
 <polygon fill="currentColor" stroke="currentColor" points="346.3,-1201.1 352.3,-1199 346.3,-1196.9 346.3,-1201.1"/>
 </g>
-<!-- ? src/lib/data/shapes/catalog&#45;files/vocab.ts:313 -->
+<!-- ? src/lib/data/shapes/catalog&#45;files/vocab.ts:315 -->
 <g id="node397" class="node">
-<title>? src/lib/data/shapes/catalog&#45;files/vocab.ts:313</title>
+<title>? src/lib/data/shapes/catalog&#45;files/vocab.ts:315</title>
 <polygon fill="none" stroke="currentColor" points="352.43,-1224 352.43,-1246 625.23,-1246 625.23,-1224 352.43,-1224"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="start" x="358.43" y="-1231" font-family="Helvetica,Arial,sans-serif" font-size="10.00">src/lib/data/shapes/catalog&#45;files/vocab.ts:313 text.describe(</text>
+<text fill="currentColor" xml:space="preserve" text-anchor="start" x="358.43" y="-1231" font-family="Helvetica,Arial,sans-serif" font-size="10.00">src/lib/data/shapes/catalog&#45;files/vocab.ts:315 text.describe(</text>
 </g>
-<!-- lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:313 -->
+<!-- lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:315 -->
 <g id="edge356" class="edge">
-<title>lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:313</title>
+<title>lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:315</title>
 <path fill="none" stroke="currentColor" stroke-dasharray="5,2" d="M105.67,-1151C147.81,-1151 189.95,-1151 232.09,-1151 232.09,-1179 232.09,-1207 232.09,-1235 269.72,-1235 307.34,-1235 344.97,-1235"/>
 <polygon fill="currentColor" stroke="currentColor" points="344.92,-1237.1 350.92,-1235 344.92,-1232.9 344.92,-1237.1"/>
 </g>
-<!-- ? src/lib/data/shapes/catalog&#45;files/vocab.ts:314 -->
+<!-- ? src/lib/data/shapes/catalog&#45;files/vocab.ts:316 -->
 <g id="node398" class="node">
-<title>? src/lib/data/shapes/catalog&#45;files/vocab.ts:314</title>
+<title>? src/lib/data/shapes/catalog&#45;files/vocab.ts:316</title>
 <polygon fill="none" stroke="currentColor" points="353.81,-1260 353.81,-1282 623.85,-1282 623.85,-1260 353.81,-1260"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="start" x="359.81" y="-1267" font-family="Helvetica,Arial,sans-serif" font-size="10.00">src/lib/data/shapes/catalog&#45;files/vocab.ts:314 text.optional(</text>
+<text fill="currentColor" xml:space="preserve" text-anchor="start" x="359.81" y="-1267" font-family="Helvetica,Arial,sans-serif" font-size="10.00">src/lib/data/shapes/catalog&#45;files/vocab.ts:316 text.optional(</text>
 </g>
-<!-- lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:314 -->
+<!-- lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:316 -->
 <g id="edge357" class="edge">
-<title>lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:314</title>
+<title>lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:316</title>
 <path fill="none" stroke="currentColor" stroke-dasharray="5,2" d="M105.67,-1159C145.81,-1159 185.95,-1159 226.09,-1159 226.09,-1196.33 226.09,-1233.67 226.09,-1271 266.25,-1271 306.4,-1271 346.56,-1271"/>
 <polygon fill="currentColor" stroke="currentColor" points="346.3,-1273.1 352.3,-1271 346.3,-1268.9 346.3,-1273.1"/>
 </g>
-<!-- ? src/lib/data/shapes/catalog&#45;files/vocab.ts:354 -->
+<!-- ? src/lib/data/shapes/catalog&#45;files/vocab.ts:356 -->
 <g id="node399" class="node">
-<title>? src/lib/data/shapes/catalog&#45;files/vocab.ts:354</title>
+<title>? src/lib/data/shapes/catalog&#45;files/vocab.ts:356</title>
 <polygon fill="none" stroke="currentColor" points="352.43,-1296 352.43,-1318 625.23,-1318 625.23,-1296 352.43,-1296"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="start" x="358.43" y="-1303" font-family="Helvetica,Arial,sans-serif" font-size="10.00">src/lib/data/shapes/catalog&#45;files/vocab.ts:354 text.describe(</text>
+<text fill="currentColor" xml:space="preserve" text-anchor="start" x="358.43" y="-1303" font-family="Helvetica,Arial,sans-serif" font-size="10.00">src/lib/data/shapes/catalog&#45;files/vocab.ts:356 text.describe(</text>
 </g>
-<!-- lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:354 -->
+<!-- lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:356 -->
 <g id="edge358" class="edge">
-<title>lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:354</title>
+<title>lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:356</title>
 <path fill="none" stroke="currentColor" stroke-dasharray="5,2" d="M105.67,-1167C143.81,-1167 181.95,-1167 220.09,-1167 220.09,-1213.67 220.09,-1260.33 220.09,-1307 261.71,-1307 303.34,-1307 344.96,-1307"/>
 <polygon fill="currentColor" stroke="currentColor" points="344.92,-1309.1 350.92,-1307 344.92,-1304.9 344.92,-1309.1"/>
 </g>
-<!-- ? src/lib/data/shapes/catalog&#45;files/vocab.ts:388 -->
+<!-- ? src/lib/data/shapes/catalog&#45;files/vocab.ts:390 -->
 <g id="node400" class="node">
-<title>? src/lib/data/shapes/catalog&#45;files/vocab.ts:388</title>
+<title>? src/lib/data/shapes/catalog&#45;files/vocab.ts:390</title>
 <polygon fill="none" stroke="currentColor" points="352.43,-1332 352.43,-1354 625.23,-1354 625.23,-1332 352.43,-1332"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="start" x="358.43" y="-1339" font-family="Helvetica,Arial,sans-serif" font-size="10.00">src/lib/data/shapes/catalog&#45;files/vocab.ts:388 text.describe(</text>
+<text fill="currentColor" xml:space="preserve" text-anchor="start" x="358.43" y="-1339" font-family="Helvetica,Arial,sans-serif" font-size="10.00">src/lib/data/shapes/catalog&#45;files/vocab.ts:390 text.describe(</text>
 </g>
-<!-- lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:388 -->
+<!-- lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:390 -->
 <g id="edge359" class="edge">
-<title>lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:388</title>
+<title>lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:390</title>
 <path fill="none" stroke="currentColor" stroke-dasharray="5,2" d="M105.67,-1175C141.81,-1175 177.95,-1175 214.09,-1175 214.09,-1231 214.09,-1287 214.09,-1343 257.83,-1343 301.56,-1343 345.3,-1343"/>
 <polygon fill="currentColor" stroke="currentColor" points="344.92,-1345.1 350.92,-1343 344.92,-1340.9 344.92,-1345.1"/>
 </g>
-<!-- ? src/lib/data/shapes/catalog&#45;files/vocab.ts:389 -->
+<!-- ? src/lib/data/shapes/catalog&#45;files/vocab.ts:391 -->
 <g id="node401" class="node">
-<title>? src/lib/data/shapes/catalog&#45;files/vocab.ts:389</title>
+<title>? src/lib/data/shapes/catalog&#45;files/vocab.ts:391</title>
 <polygon fill="none" stroke="currentColor" points="348.25,-1368 348.25,-1390 629.41,-1390 629.41,-1368 348.25,-1368"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="start" x="354.25" y="-1375" font-family="Helvetica,Arial,sans-serif" font-size="10.00">src/lib/data/shapes/catalog&#45;files/vocab.ts:389 colour.optional(</text>
+<text fill="currentColor" xml:space="preserve" text-anchor="start" x="354.25" y="-1375" font-family="Helvetica,Arial,sans-serif" font-size="10.00">src/lib/data/shapes/catalog&#45;files/vocab.ts:391 colour.optional(</text>
 </g>
-<!-- lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:389 -->
+<!-- lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:391 -->
 <g id="edge360" class="edge">
-<title>lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:389</title>
+<title>lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:391</title>
 <path fill="none" stroke="currentColor" stroke-dasharray="5,2" d="M105.67,-1183C139.81,-1183 173.95,-1183 208.09,-1183 208.09,-1248.33 208.09,-1313.67 208.09,-1379 252.33,-1379 296.57,-1379 340.8,-1379"/>
 <polygon fill="currentColor" stroke="currentColor" points="340.75,-1381.1 346.75,-1379 340.75,-1376.9 340.75,-1381.1"/>
 </g>
@@ -5779,51 +5779,51 @@
 <path fill="none" stroke="currentColor" stroke-dasharray="5,2" d="M105.67,-1199C135.81,-1199 165.95,-1199 196.09,-1199 196.09,-1283 196.09,-1367 196.09,-1451 247.12,-1451 298.16,-1451 349.19,-1451"/>
 <polygon fill="currentColor" stroke="currentColor" points="349.09,-1453.1 355.09,-1451 349.09,-1448.9 349.09,-1453.1"/>
 </g>
-<!-- ? src/lib/data/shapes/catalog&#45;files/vocab.ts:549 -->
+<!-- ? src/lib/data/shapes/catalog&#45;files/vocab.ts:551 -->
 <g id="node404" class="node">
-<title>? src/lib/data/shapes/catalog&#45;files/vocab.ts:549</title>
+<title>? src/lib/data/shapes/catalog&#45;files/vocab.ts:551</title>
 <polygon fill="none" stroke="currentColor" points="344.09,-1476 344.09,-1498 633.57,-1498 633.57,-1476 344.09,-1476"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="start" x="350.09" y="-1483" font-family="Helvetica,Arial,sans-serif" font-size="10.00">src/lib/data/shapes/catalog&#45;files/vocab.ts:549 textMap.optional(</text>
+<text fill="currentColor" xml:space="preserve" text-anchor="start" x="350.09" y="-1483" font-family="Helvetica,Arial,sans-serif" font-size="10.00">src/lib/data/shapes/catalog&#45;files/vocab.ts:551 textMap.optional(</text>
 </g>
-<!-- lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:549 -->
+<!-- lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:551 -->
 <g id="edge363" class="edge">
-<title>lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:549</title>
+<title>lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:551</title>
 <path fill="none" stroke="currentColor" stroke-dasharray="5,2" d="M105.67,-1207C133.81,-1207 161.95,-1207 190.09,-1207 190.09,-1300.33 190.09,-1393.67 190.09,-1487 238.99,-1487 287.89,-1487 336.79,-1487"/>
 <polygon fill="currentColor" stroke="currentColor" points="336.58,-1489.1 342.58,-1487 336.58,-1484.9 336.58,-1489.1"/>
 </g>
-<!-- ? src/lib/data/shapes/catalog&#45;files/vocab.ts:559 -->
-<g id="node405" class="node">
-<title>? src/lib/data/shapes/catalog&#45;files/vocab.ts:559</title>
-<polygon fill="none" stroke="currentColor" points="352.43,-1512 352.43,-1534 625.23,-1534 625.23,-1512 352.43,-1512"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="start" x="358.43" y="-1519" font-family="Helvetica,Arial,sans-serif" font-size="10.00">src/lib/data/shapes/catalog&#45;files/vocab.ts:559 text.describe(</text>
-</g>
-<!-- lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:559 -->
-<g id="edge364" class="edge">
-<title>lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:559</title>
-<path fill="none" stroke="currentColor" stroke-dasharray="5,2" d="M105.67,-1215C131.81,-1215 157.95,-1215 184.09,-1215 184.09,-1317.67 184.09,-1420.33 184.09,-1523 237.79,-1523 291.49,-1523 345.19,-1523"/>
-<polygon fill="currentColor" stroke="currentColor" points="344.92,-1525.1 350.92,-1523 344.92,-1520.9 344.92,-1525.1"/>
-</g>
 <!-- ? src/lib/data/shapes/catalog&#45;files/vocab.ts:56 -->
-<g id="node406" class="node">
+<g id="node405" class="node">
 <title>? src/lib/data/shapes/catalog&#45;files/vocab.ts:56</title>
-<polygon fill="none" stroke="currentColor" points="356.59,-1548 356.59,-1570 621.07,-1570 621.07,-1548 356.59,-1548"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="start" x="362.59" y="-1555" font-family="Helvetica,Arial,sans-serif" font-size="10.00">src/lib/data/shapes/catalog&#45;files/vocab.ts:56 text.optional(</text>
+<polygon fill="none" stroke="currentColor" points="356.59,-1512 356.59,-1534 621.07,-1534 621.07,-1512 356.59,-1512"/>
+<text fill="currentColor" xml:space="preserve" text-anchor="start" x="362.59" y="-1519" font-family="Helvetica,Arial,sans-serif" font-size="10.00">src/lib/data/shapes/catalog&#45;files/vocab.ts:56 text.optional(</text>
 </g>
 <!-- lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:56 -->
-<g id="edge365" class="edge">
+<g id="edge364" class="edge">
 <title>lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:56</title>
-<path fill="none" stroke="currentColor" stroke-dasharray="5,2" d="M105.67,-1223C129.81,-1223 153.95,-1223 178.09,-1223 178.09,-1335 178.09,-1447 178.09,-1559 235.1,-1559 292.12,-1559 349.13,-1559"/>
-<polygon fill="currentColor" stroke="currentColor" points="349.09,-1561.1 355.09,-1559 349.09,-1556.9 349.09,-1561.1"/>
+<path fill="none" stroke="currentColor" stroke-dasharray="5,2" d="M105.67,-1215C131.81,-1215 157.95,-1215 184.09,-1215 184.09,-1317.67 184.09,-1420.33 184.09,-1523 239.16,-1523 294.24,-1523 349.31,-1523"/>
+<polygon fill="currentColor" stroke="currentColor" points="349.09,-1525.1 355.09,-1523 349.09,-1520.9 349.09,-1525.1"/>
 </g>
-<!-- ? src/lib/data/shapes/catalog&#45;files/vocab.ts:577 -->
+<!-- ? src/lib/data/shapes/catalog&#45;files/vocab.ts:561 -->
+<g id="node406" class="node">
+<title>? src/lib/data/shapes/catalog&#45;files/vocab.ts:561</title>
+<polygon fill="none" stroke="currentColor" points="352.43,-1548 352.43,-1570 625.23,-1570 625.23,-1548 352.43,-1548"/>
+<text fill="currentColor" xml:space="preserve" text-anchor="start" x="358.43" y="-1555" font-family="Helvetica,Arial,sans-serif" font-size="10.00">src/lib/data/shapes/catalog&#45;files/vocab.ts:561 text.describe(</text>
+</g>
+<!-- lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:561 -->
+<g id="edge365" class="edge">
+<title>lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:561</title>
+<path fill="none" stroke="currentColor" stroke-dasharray="5,2" d="M105.67,-1223C129.81,-1223 153.95,-1223 178.09,-1223 178.09,-1335 178.09,-1447 178.09,-1559 233.73,-1559 289.37,-1559 345.01,-1559"/>
+<polygon fill="currentColor" stroke="currentColor" points="344.92,-1561.1 350.92,-1559 344.92,-1556.9 344.92,-1561.1"/>
+</g>
+<!-- ? src/lib/data/shapes/catalog&#45;files/vocab.ts:579 -->
 <g id="node407" class="node">
-<title>? src/lib/data/shapes/catalog&#45;files/vocab.ts:577</title>
+<title>? src/lib/data/shapes/catalog&#45;files/vocab.ts:579</title>
 <polygon fill="none" stroke="currentColor" points="352.43,-1584 352.43,-1606 625.23,-1606 625.23,-1584 352.43,-1584"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="start" x="358.43" y="-1591" font-family="Helvetica,Arial,sans-serif" font-size="10.00">src/lib/data/shapes/catalog&#45;files/vocab.ts:577 text.describe(</text>
+<text fill="currentColor" xml:space="preserve" text-anchor="start" x="358.43" y="-1591" font-family="Helvetica,Arial,sans-serif" font-size="10.00">src/lib/data/shapes/catalog&#45;files/vocab.ts:579 text.describe(</text>
 </g>
-<!-- lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:577 -->
+<!-- lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:579 -->
 <g id="edge366" class="edge">
-<title>lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:577</title>
+<title>lib/data/shapes/catalog&#45;files/vocab.ts&#45;&gt;? src/lib/data/shapes/catalog&#45;files/vocab.ts:579</title>
 <path fill="none" stroke="currentColor" stroke-dasharray="5,2" d="M105.67,-1231C127.81,-1231 149.95,-1231 172.09,-1231 172.09,-1352.33 172.09,-1473.67 172.09,-1595 229.84,-1595 287.59,-1595 345.35,-1595"/>
 <polygon fill="currentColor" stroke="currentColor" points="344.92,-1597.1 350.92,-1595 344.92,-1592.9 344.92,-1597.1"/>
 </g>

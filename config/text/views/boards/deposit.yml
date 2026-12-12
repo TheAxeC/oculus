@@ -16,6 +16,11 @@ text:
         cancel_title: Stop the git command running for this deposit
         changes: Changed ({0})
         changes_none: Nothing changed since the mirror's last commit.
+        check: Check deposits
+        check_title: Fetch every deposit mirror with a remote, then compare each project's deposit with its code folder and with the commit its reproduction ran
+        checks: Deposit check
+        checks_at: 'compared {0}, the mirror last fetched {1}'
+        checks_at_unfetched: 'compared {0}, the mirror never fetched'
         commit: Commit
         commit_confirm:
             one: Commit {0} changed path on {1}?
@@ -25,6 +30,10 @@ text:
         ahead: '{0} ahead of its upstream'
         compared: 'Against origin/main: {0} ahead, {1} behind'
         compared_unknown: origin/main is not known to the mirror yet; press Fetch to compare.
+        deposit_behind:
+            one: 'The deposit differs from what the code folder would ship in {0} file:'
+            other: 'The deposit differs from what the code folder would ship in {0} files:'
+        deposit_current: The deposit holds what the code folder would ship.
         diff_close: Hide the diff of {0}
         diff_loading: Reading the two texts...
         diff_open: Show the diff of {0}
@@ -54,6 +63,15 @@ text:
         push_detail: The manifest's code_availability gets the status deposit_statuses names for the repository's visibility, the URL and today's date.
         push_title: Push the mirror to {0}
         remote_none: no remote yet
+        repro: Reproduction
+        repro_ambiguous: 'reproduced.commit {0} names more than one commit of the deposit; write more of its hash.'
+        repro_current: 'The reproduction ran {0}, which holds the deposit as it stands.'
+        repro_no_commit: reproduced.commit is empty; add the commit of the deposit the run was made from.
+        repro_not_a_hash: 'reproduced.commit {0} is not a commit hash; write the commit as 7 to 40 hex characters, in quotes.'
+        repro_not_held: 'The reproduction ran {0}, which the deposit does not hold.'
+        repro_older:
+            one: 'The reproduction ran {1}, one commit older than the deposit, with other files:'
+            other: 'The reproduction ran {1}, {0} commits older than the deposit, with other files:'
         retry: Try Again
         snapshot: Snapshot
         snapshot_confirm: Replace the history of {0} with one commit?
@@ -63,6 +81,12 @@ text:
         suggest_pending: Suggesting...
         suggest_title: Write a message from the mirror's staged diff
         title: Deposit
+        toolbar: Deposit actions
+        unchecked_compare_failed: 'Not checked: a git command or a read of the code folder failed during the comparison.'
+        unchecked_fetch_failed: 'Not checked: the last fetch of the mirror failed. Fetch or Check deposits fetches it again.'
+        unchecked_mirror_busy: "Not checked: another git held the mirror's lock. Fetch or Check deposits tries again."
+        unchecked_never_fetched: Not checked, since the mirror has never been fetched. Fetch or Check deposits fetches it.
+        unchecked_no_code: "Not checked: the project's code folder is not on disk."
         unknown: The snapshot holds no project with the id {0}.
         why_busy: A request is in flight.
         why_findings: The plan has findings; fix them first.

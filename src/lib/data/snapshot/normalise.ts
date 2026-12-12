@@ -227,6 +227,7 @@ function reproduced(value: unknown): Reproduced | undefined {
     return present<Reproduced>({
         status: str(value.status),
         date: str(value.date),
+        commit: typeof value.commit === 'number' ? String(value.commit) : str(value.commit),
         note: str(value.note)
     });
 }
