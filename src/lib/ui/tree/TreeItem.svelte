@@ -364,7 +364,7 @@
     }
 
     .twisty {
-        display: inline-flex;
+        display: var(--tree-twisty, inline-flex);
         flex: 0 0 auto;
         justify-content: center;
         width: calc(var(--icon-box) * var(--text-scale, 1));
@@ -376,7 +376,7 @@
         transform: rotate(90deg);
     }
 
-    /* The arrow slot of a row that does not open, which a tree drops with `--tree-leaf-twisty`. */
+    /* A tree drops a leaf's arrow slot by `--tree-leaf-twisty`, and each one by `--tree-twisty`. */
     .twisty.leaf {
         display: var(--tree-leaf-twisty, inline-flex);
     }

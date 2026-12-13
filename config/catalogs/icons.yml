@@ -123,6 +123,7 @@ icons:
     coin: coins
     author: user
     folder: folder
+    folder_open: folder-open
     link: link
     journals: newspaper
     conference: mic

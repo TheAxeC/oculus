@@ -266,7 +266,7 @@ On the first run the program's two lines that read `hasOpenFolderIcon` and `firs
 | A7 `docs/apps.md` | DONE | |
 | B1 `orderedGroups` in `folds.ts`, used by `listGroups` and `sessionsByWorkspace` | DONE | G163 rows 1 to 3 |
 | B2 row order, `needsInput` out of the rank | DONE | G163 rows 4 to 10 |
-| B3 first working folder (`firstCwd`), `group.ts` groups by it | DONE | program above |
+| B3 first working folder (`firstCwd`), `group.ts` lists by it (`listedUnder`, repair round 1) | DONE | repair round 1, item 4 |
 | B4 comments of `folds.ts` `:162`, `:171-173` | DONE | |
 | C two `docs/HELP.md` lines, word for word | DONE | `docs/HELP.md:206` and `:227` |
 | D G163 and G13 tests | DONE | unchanged-tree failures quoted below |
@@ -382,11 +382,11 @@ Other notes on the spec: the case-run program in `.agents/scratch/` was edited o
 ## Judgment calls
 
 1. Order applied twice on the Sessions view: `sessionsByWorkspace` orders the server tree through `orderedGroups`, and `listGroups` orders its groups through it again, since B1 names both. The second sort is a no-op on an ordered input and costs one sort of a few groups.
-2. `sessionsByWorkspace` is now ordered for every caller: the Sessions view, the picker, `Customizations.svelte` and `Composer.svelte` (both pass it to `composerPlaces`, which sorts its own output, `composer.ts:302`), and `Terminal.svelte` (`terminalChoices`, whose choice list now follows the folder order).
+2. `sessionsByWorkspace` is now ordered for every caller: the Sessions view, the picker, `Customizations.svelte` and `Composer.svelte` (both pass it to `composerPlaces`, which sorts its own output, `composer.ts:302`), and `Terminal.svelte`, whose `terminalChoices` (`folds.ts`) lists the terminals in their own order and reads the sessions only to find each terminal's session (`terminalSession`, `session-link.ts`, a `records.find`), so its choice list does not change with the order (corrected in repair round 1).
 3. A group on no list is ordered by its `name` as the server sends it (the folder's last part, "(unknown)" for `''`), then by its key, in code-point order (`byText`), not locale order, so it is the same on every machine.
 4. A folder that does not exist arrives with `real: ''`; `folderPlace` never matches the key `''`, so "(unknown)" stays last.
 5. Rows: pinned first, then `newestStart` (null start counts as newest), then id in code-point order. `needsInput` stays in `folds.ts` for `rowState`.
-6. The first folder is a new wire field `firstCwd: string | null` on `SessionRecord`, set once by `workIn` (`acc.firstCwd ??= cwd`), carried in the acc cache shape as optional. `group.ts` places the workspace by `firstCwd`; the area vote still counts the latest `cwd` twice, so a moved session stays in its workspace while its area can follow where it works. The acc cache is refolded on any change under `src/lib/server/sessions` (`cache.ts` reader folders), so no stored record lacks the field.
+6. The first folder is a new wire field `firstCwd: string | null` on `SessionRecord`, set once by `workIn` (`acc.firstCwd ??= cwd`), carried in the acc cache shape as optional. `group.ts` finds from it only the new field `listedUnder` on the grouped session, which the Sessions list and the session picker group by; the session's `workspace`, the tree's workspaces and the area vote read the latest `cwd`, as at the base (repair round 1, item 3). The acc cache is refolded on any change under `src/lib/server/sessions` (`cache.ts` reader folders), so no stored record lacks the field.
 7. `hasOpenFolderIcon` compares the open face with the closed face by value (`sameFace`: same image address, or same font character, family, colour and size), so a theme that points two ids at one picture counts as having none.
 8. Under hidden arrows, the new-name row of a folder draws the theme's icon only when the theme has its own open folder, otherwise the closed `folder` glyph (the row is never open).
 9. Built-in Seti (`file_icons: seti`) is no icon theme held, so under `theme` it shows the arrows, as the brief's case says. Whether VS Code's own Seti theme file sets `hidesExplorerArrows` was not checked (no such file is in the repository: `grep -rln hidesExplorerArrows --include=*.json .` printed nothing).
@@ -418,7 +418,7 @@ Other notes on the spec: the case-run program in `.agents/scratch/` was edited o
 - `folds.ts` `ListGroup` doc (`:162`) and `listGroups` doc (`:208-212`): rewritten.
 - `SessionList.svelte:36-37` head ("in the order of the open workspace's folders"): rewritten.
 - `selectors.svelte.ts` `sessionsByWorkspace` doc: rewritten. `sessionsForProject` doc (`:783-788`, "the area the grouping chose, or the working directory itself"): still true.
-- `group.ts` head (`:3-10`): rewritten (workspace from the folder the session started in); the comment at `place`: new. `group.ts:340` `sortByActivity` of the server tree: still true (the server order is unchanged, B1).
+- `group.ts` head (`:3-10`): rewritten (the workspace is the checkout the session sits in; `listedUnder` the one it started in); the comment at `place`: new. `group.ts:340` `sortByActivity` of the server tree: still true (the server order is unchanged, B1).
 - `record.ts` `Acc.firstCwd` doc and `workIn` doc: new. `model-sessions.ts` `firstCwd` doc: new.
 - `theme.ts` head paragraph on `hidesExplorerArrows`: new; `held.svelte.ts` head: rewritten.
 - `tree-rows.ts` head: rewritten (names `hidesFolderArrows`); `files.ts` head: rewritten ("and folder arrows").
@@ -433,3 +433,375 @@ Other notes on the spec: the case-run program in `.agents/scratch/` was edited o
 1. A4 "`RowIcon.svelte` takes the open glyph as a prop": not built as written. `RowIcon` is drawn only by `TreeItem.svelte:154` (`grep -rn RowIcon src --include=*.svelte` lists only `TreeItem.svelte:61` and `:154`): `<RowIcon {file} {folder} {expanded} {glyph} {glyphStyle} {picture} />`. A new `RowIcon` prop reaches a row only if `TreeItem` declares and passes it, which adds lines to a component at 520 lines, the cap the brief forbids passing. The behaviour A4 asks for is built with the props `RowIcon` already has: `FileRow.svelte` hands `folder={row.name}` only when the theme has its own open folder (or the arrows show), and `glyph` = `files.folder_open_glyph` for an open folder under hidden arrows, else `files.folder_glyph`; `RowIcon.svelte:28-37` then draws the theme's icon or the glyph. No other tree's rows change.
 2. Premise line 17, "`TreeItem.svelte` ... is not changed: the hiding is a style of the tree that draws through it". A style in `Tree.svelte` over `TreeItem`'s `.twisty` (`.rows.foldless :global(.twisty) { display: none; }`) fails `tests/checks/tree/boundaries.test.ts` 'lets no view or shell component style a primitive own class', output as printed: `"views/shared/explorer/tree/Tree.svelte styles .twisty of ui/tree/TreeItem.svelte through .rows.foldless :global(.twisty)"`. Its allow list's comment (`tests/checks/tree/allow-styling.ts:4-8`) names the fix: give the primitive the token it is missing. So `TreeItem.svelte`'s `.twisty` reads `display: var(--tree-twisty, inline-flex)`, the same pattern as its existing `--tree-leaf-twisty`, and `Tree.svelte`'s `.foldless` sets both variables to `none`. `TreeItem.svelte` stays at 520 lines (two lines changed, none added); the hiding is still a style of `Tree.svelte`, and no other tree sets the variable. No entry was added to the allow list.
 3. B1 "The page is sent each folder's `real` path beside its `dir`": already true on main, so `src/lib/server/files/workspace/folders.ts` is unchanged. `src/lib/server/files/fs.ts:433-440` builds each folder with `real: real ?? ''`, and `src/lib/state/sources/fs-transport.ts:248,260` reads `real` into the folder the page holds; `selectors.svelte.ts:308` types the workspace's folders as `{ key; dir; real?: string }`.
+
+# Repair round 1
+
+Every item of `agents/briefs/O211-round1.md` is done. The earlier first-run output is not used; item 4's runs replace it.
+
+| Item | State | Command that proves it |
+| --- | --- | --- |
+| 1 Rename row of an open folder under hidden arrows | DONE | by reading (look case below); `npm run check` 0 errors; `npx eslint` no output |
+| 2 Picker rows in the Sessions list's order, same code | DONE | by reading: `SessionPicker.svelte` calls `listedGroups`, which `listGroups` calls; G163 table passes (15 rows run, below) |
+| 3 First folder decides only the listed group | DONE | `node .agents/scratch/cases.ts <tree>` (item 4): `workspace`, tree workspace and area are the worktree, `listedUnder` the checkout; G163 row 'a session that moved into its own worktree, ...' |
+| 4 Case evidence rerun with a written program, base and worktree | DONE | the two programs and the shim quoted below, with both runs |
+| 5 `terminalChoices` sentence corrected | DONE | judgment call 2 above rewritten; `folds.ts:369-371` maps `terminals`, `session-link.ts:61-68` `records.find` |
+| 6 Check runs counted | DONE | below, "Check runs" |
+| 7 G13 empty-catalog row of its own | DONE | `reads 'a configuration with no catalog yet'` passes; no other row asserts null |
+| 8 `sessionsByWorkspace` doc | DONE | `selectors.svelte.ts:643-648` |
+
+## Item 1
+
+`NameInput.svelte` adds `openFolder = arrowsHidden && row.kind === 'dir' && row.editing === 'rename' && row.open`. While it holds, the row hands `glyph` = `files.folder_open_glyph` and `expanded={true}`, so `RowIcon` draws the theme's open icon when `themed` holds (the theme has an open folder of its own, `ownOpenFolder`) and the glyph `folder_open` otherwise. A closed folder's rename row and the new-name row (`editing` `'new'`) keep `folder_glyph` and no `expanded`. With the arrows shown `openFolder` is false, so the row hands what it handed before this round. The `expanded` it hands also draws `TreeItem`'s arrow span, which `.foldless` hides (`--tree-twisty: none`), and sets `aria-expanded="true"` on that row. Look on landing: Files view, `files.folder_arrows: hidden`, an open folder renamed with F2: the open-folder icon while the input shows; a closed folder renamed: the closed icon; New Folder: the closed icon.
+
+## Item 2
+
+`folds.ts` now has `listedGroups(tree, keep, top, folders)`: the rows `keep` holds, grouped by `listedUnder`, ordered pinned first, then `newestStart`, then id, the groups through `orderedGroups`. `listGroups` is `listedGroups` with `keep` = `keptByFilter`. `SessionPicker.svelte` builds its menu from `listedGroups(sessionsByWorkspace(false), () => true, isTop, workspaces().folders)`, so its groups and the rows inside them come from the same code. A row's activity is not read by the order. Look on landing: Session view picker, two sessions of one group, the older one writing: the picker's order does not change, and it matches the Sessions list.
+
+## Item 3
+
+How the record carries both: `SessionRecord.firstCwd` (the first working folder) as before, and a new field `listedUnder: string` on `GroupedSession` (and in its placement, `placedOf`), the checkout of `firstCwd` found by `workspaceOf`, or `workspace` for a record that names no first folder. `group.ts` sets `workspace = workspaceOf(cwd)` as at the base and puts the session in the tree under that workspace, as at the base. A pinned area that moves the session into another workspace (`forcedWorkspace`) sets `listedUnder` to that workspace too. Only `listedGroups` reads `listedUnder`.
+
+| Reader | Field it reads | At the base | After the first build | Now |
+| --- | --- | --- | --- | --- |
+| Sessions list groups (`folds.ts` `listedGroups`) | `listedUnder` | tree workspace (latest folder) | tree workspace (first folder) | `listedUnder` (first folder) |
+| Session view picker groups (`SessionPicker.svelte`) | `listedUnder` | tree workspace (latest) | tree workspace (first) | `listedUnder` (first) |
+| Files view follow mode (`tab-roots.ts:96-98`) | `session.workspace` | latest | first | latest |
+| Changes section (`ChangesSection.svelte:64`, `ChangesRepository.svelte:57`) | `record.workspace` | latest | first | latest |
+| Details pinnable areas (`DetailsSection.svelte:88`) | `record.workspace` | latest | first | latest |
+| Area vote (`group.ts:113`, `score(record, cwd, workspace, ...)`) | `workspace` | latest | first | latest |
+| Git roots watched (`watch/git.ts` `rootsOf`, the tree's workspace keys) | tree workspace | latest | first | latest |
+| Known areas of a workspace (`selectors.svelte.ts` `knownAreas`) | tree workspace | latest | first | latest |
+| Composer's default place (`composer.ts:163`) | `record.workspace` | latest | first | latest |
+| Resume and export | `cwd` | latest | latest | latest |
+
+The program run of item 4 shows the moved-session case: on the worktree, `{"treeWorkspace":"<place>/oculus/.agents/worktrees/step","workspace":"<place>/oculus/.agents/worktrees/step","listedUnder":"<place>/oculus","area":"<place>/oculus/.agents/worktrees/step"}`, where the base gives the same workspace, tree workspace and area and no `listedUnder`.
+
+`model-sessions.ts` was at 880 lines, the cap, and the field takes 7 more lines, so the file was split by responsibility first: its usage section (the types of the `usage` channel, `UsageTool` to `UsagePayload`, moved word for word) is now `src/lib/data/model/accounts/model-usage.ts` (70 lines), re-exported by `src/lib/data/model/index.ts` as before, so no importer changes (every importer reaches the types through the facade: `grep -rn "model-sessions\|model-usage" src tests utils` lists only the facade and the model files). `model-sessions.ts` is now 822 lines; `accounts/` holds 5 items.
+
+Look on landing: a session started in `~/workspace/oculus` that moves into `.agents/worktrees/<name>`: listed under oculus in the Sessions list and the picker; its Changes section reads the worktree's repository; follow mode opens the worktree.
+
+## Item 4
+
+Every file the runs load outside the source trees is quoted here in full: the two programs and the shim. The source modules each program imports are the named tree's own (`<tree>/src/lib/...`); each import is listed at the top of each program. Both trees resolve their packages from the main checkout's `node_modules` or the worktree's. No file of the base copy was written (`find ../migration-O211-base -newer .agents/scratch/cases.ts` printed nothing).
+
+`.agents/scratch/cases.ts` (the reader, icon theme and moved-session cases; it needs no shim):
+
+```ts
+// Case-run program of O211, repair round 1. Prints the result of the non-look cases no test covers
+// (the reader cases, the icon theme cases, the moved-session case) for the source tree named by
+// its first argument: the base copy or the worktree. Each function the base lacks is reported as
+// absent instead of called.
+import { mkdirSync, rmSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+const root = resolve(process.argv[2] ?? '.');
+const from = (path: string) => import(join(root, 'src/lib', path));
+
+const config = await from('data/sources/config.ts');
+const reader = await from('data/sources/config/settings/reader.ts');
+const catalogs = await from('data/sources/config/catalogs.ts');
+const files = await from('data/sources/config/settings/files.ts');
+const theme = await from('ui/display/icon-theme/theme.ts');
+const record = await from('server/sessions/record.ts');
+const fold = await from('server/sessions/fold.ts');
+const group = await from('server/sessions/group.ts');
+
+const say = (name: string, value: unknown) => console.log(`${name}: ${JSON.stringify(value)}`);
+const tried = (run: () => unknown): unknown => {
+    try {
+        return run();
+    } catch (error) {
+        return `threw: ${(error as Error).message}`;
+    }
+};
+
+// The reader: absent and a word outside the three, over the shipped config.
+const loaded = config.loadConfig(config.engineDir());
+const withFiles = (held: Record<string, unknown>) => ({
+    ...loaded.config,
+    files: { ...(loaded.config.files as object), ...held }
+});
+const where = { engine: config.engineDir(), hub: null, from: loaded.from };
+for (const [name, held] of [
+    ['folder_arrows absent', {}],
+    ['folder_arrows sideways', { folder_arrows: 'sideways' }]
+] as const) {
+    const problems: { key: string; problem?: { kind: string } }[] = [];
+    const value =
+        typeof files.folderArrows === 'function'
+            ? files.folderArrows(withFiles(held), problems)
+            : tried(() => reader.settingReader(withFiles(held), problems).text('files.folder_arrows'));
+    say(name, { value, problems: problems.map((one) => `${one.key}: ${one.problem?.kind}`) });
+    const worded = catalogs
+        .settingFindings(where, withFiles(held))
+        .filter((one: { key?: string }) => one.key === 'files.folder_arrows')
+        .map((one: { message: string }) => one.message);
+    say(`${name}, the findings naming the key`, worded);
+}
+const shipped = [
+    ...catalogs.iconFindings(config.engineDir(), loaded.config),
+    ...catalogs.behaviorFindings(where, loaded.config),
+    ...catalogs.settingFindings(where, loaded.config)
+];
+say('shipped config, icon, behavior and setting findings (count)', shipped.length);
+
+// The icon theme cases, for a folder named `src`.
+const image = (src: string) => ({ iconPath: src });
+const themes: [string, Record<string, unknown>, boolean][] = [
+    ['folder and a different folderExpanded', { iconDefinitions: { a: image('a.svg'), b: image('b.svg') }, folder: 'a', folderExpanded: 'b' }, true],
+    ['folder only', { iconDefinitions: { a: image('a.svg') }, folder: 'a' }, true],
+    ['folderExpanded the same definition as folder', { iconDefinitions: { a: image('a.svg') }, folder: 'a', folderExpanded: 'a' }, true],
+    ['folderExpanded only in light, light colour theme', { iconDefinitions: { a: image('a.svg'), b: image('b.svg') }, folder: 'a', light: { folderExpanded: 'b' } }, false],
+    ['hidesExplorerArrows true', { iconDefinitions: {}, hidesExplorerArrows: true }, true],
+    ['hidesExplorerArrows false', { iconDefinitions: {}, hidesExplorerArrows: false }, true],
+    ['hidesExplorerArrows absent', { iconDefinitions: {} }, true],
+    ['hidesExplorerArrows "true" (not a boolean)', { iconDefinitions: {}, hidesExplorerArrows: 'true' }, true]
+];
+for (const [name, raw, dark] of themes) {
+    const read = theme.readIconTheme(raw);
+    say(`theme, ${name}`, {
+        hides: 'hidesExplorerArrows' in read ? read.hidesExplorerArrows : 'no field',
+        ownOpen:
+            typeof theme.hasOpenFolderIcon === 'function'
+                ? theme.hasOpenFolderIcon(read, 'src', dark)
+                : 'no function',
+        closed: theme.themedFolderIcon(read, 'src', false, dark),
+        open: theme.themedFolderIcon(read, 'src', true, dark)
+    });
+}
+
+// A session that starts in a checkout and moves into a worktree of it, its own git root.
+// The folders are made in the scratch folder of the run's own directory, never in the tree run.
+const place = resolve('.agents/scratch/moved');
+rmSync(place, { recursive: true, force: true });
+const checkout = join(place, 'oculus');
+const worktree = join(checkout, '.agents/worktrees/step');
+// A `.git` folder in each makes each a git root, as group.ts looks for one (`gitRoot`).
+mkdirSync(join(checkout, '.git'), { recursive: true });
+mkdirSync(join(worktree, '.git'), { recursive: true });
+const acc = record.newAcc('s1', '/t/s1.jsonl', 'slug', 'claude');
+const stamp = (hours: number) => new Date(Date.parse('2026-12-13T12:00:00Z') - hours * 3600e3).toISOString();
+fold.foldClaude(acc, { type: 'user', cwd: checkout, timestamp: stamp(1), message: { role: 'user', content: 'hi' } });
+fold.foldClaude(acc, { type: 'assistant', cwd: worktree, timestamp: stamp(0), message: { role: 'assistant', content: [] } });
+const finished = record.finish(acc, 'idle');
+const short = (path: unknown) => (typeof path === 'string' ? path.replace(place, '<place>') : path);
+say('moved session, its record', { cwd: short(finished.cwd), firstCwd: short(finished.firstCwd ?? 'no field') });
+const tree = group.group([finished], [], []);
+for (const workspace of tree) {
+    for (const area of workspace.areas) {
+        for (const session of area.sessions) {
+            say('moved session, as grouped', {
+                treeWorkspace: short(workspace.key),
+                workspace: short(session.workspace),
+                listedUnder: short(session.listedUnder ?? 'no field'),
+                area: short(session.area)
+            });
+        }
+    }
+}
+rmSync(place, { recursive: true, force: true });
+```
+
+Command, from the worktree root, with `S=$PWD/.agents/scratch`: `for r in ../migration-O211-base .; do echo "=== $r"; TMPDIR=$S GIT_CEILING_DIRECTORIES=$S nice -n 10 node .agents/scratch/cases.ts $r 2>&1 | grep -v ExperimentalWarning; done`. Output as printed:
+
+```
+=== ../migration-O211-base
+folder_arrows absent: {"value":"threw: config/options/behavior.yml holds no entry, or no default that reads, for files.folder_arrows, so files.folder_arrows cannot be read","problems":[]}
+folder_arrows absent, the findings naming the key: []
+folder_arrows sideways: {"value":"threw: config/options/behavior.yml holds no entry, or no default that reads, for files.folder_arrows, so files.folder_arrows cannot be read","problems":[]}
+folder_arrows sideways, the findings naming the key: []
+shipped config, icon, behavior and setting findings (count): 0
+theme, folder and a different folderExpanded: {"hides":"no field","ownOpen":"no function","closed":{"kind":"image","src":"a.svg"},"open":{"kind":"image","src":"b.svg"}}
+theme, folder only: {"hides":"no field","ownOpen":"no function","closed":{"kind":"image","src":"a.svg"},"open":{"kind":"image","src":"a.svg"}}
+theme, folderExpanded the same definition as folder: {"hides":"no field","ownOpen":"no function","closed":{"kind":"image","src":"a.svg"},"open":{"kind":"image","src":"a.svg"}}
+theme, folderExpanded only in light, light colour theme: {"hides":"no field","ownOpen":"no function","closed":{"kind":"image","src":"a.svg"},"open":{"kind":"image","src":"b.svg"}}
+theme, hidesExplorerArrows true: {"hides":"no field","ownOpen":"no function","closed":null,"open":null}
+theme, hidesExplorerArrows false: {"hides":"no field","ownOpen":"no function","closed":null,"open":null}
+theme, hidesExplorerArrows absent: {"hides":"no field","ownOpen":"no function","closed":null,"open":null}
+theme, hidesExplorerArrows "true" (not a boolean): {"hides":"no field","ownOpen":"no function","closed":null,"open":null}
+moved session, its record: {"cwd":"<place>/oculus/.agents/worktrees/step","firstCwd":"no field"}
+moved session, as grouped: {"treeWorkspace":"<place>/oculus/.agents/worktrees/step","workspace":"<place>/oculus/.agents/worktrees/step","listedUnder":"no field","area":"<place>/oculus/.agents/worktrees/step"}
+=== .
+folder_arrows absent: {"value":"theme","problems":[]}
+folder_arrows absent, the findings naming the key: []
+folder_arrows sideways: {"value":"theme","problems":["files.folder_arrows: choice"]}
+folder_arrows sideways, the findings naming the key: ["files.folder_arrows must be one of theme, shown, hidden, not \"sideways\"; the default is used"]
+shipped config, icon, behavior and setting findings (count): 0
+theme, folder and a different folderExpanded: {"hides":false,"ownOpen":true,"closed":{"kind":"image","src":"a.svg"},"open":{"kind":"image","src":"b.svg"}}
+theme, folder only: {"hides":false,"ownOpen":false,"closed":{"kind":"image","src":"a.svg"},"open":{"kind":"image","src":"a.svg"}}
+theme, folderExpanded the same definition as folder: {"hides":false,"ownOpen":false,"closed":{"kind":"image","src":"a.svg"},"open":{"kind":"image","src":"a.svg"}}
+theme, folderExpanded only in light, light colour theme: {"hides":false,"ownOpen":true,"closed":{"kind":"image","src":"a.svg"},"open":{"kind":"image","src":"b.svg"}}
+theme, hidesExplorerArrows true: {"hides":true,"ownOpen":false,"closed":null,"open":null}
+theme, hidesExplorerArrows false: {"hides":false,"ownOpen":false,"closed":null,"open":null}
+theme, hidesExplorerArrows absent: {"hides":false,"ownOpen":false,"closed":null,"open":null}
+theme, hidesExplorerArrows "true" (not a boolean): {"hides":false,"ownOpen":false,"closed":null,"open":null}
+moved session, its record: {"cwd":"<place>/oculus/.agents/worktrees/step","firstCwd":"<place>/oculus"}
+moved session, as grouped: {"treeWorkspace":"<place>/oculus/.agents/worktrees/step","workspace":"<place>/oculus/.agents/worktrees/step","listedUnder":"<place>/oculus","area":"<place>/oculus/.agents/worktrees/step"}
+```
+
+`.agents/scratch/rows.ts` (the two test rows this round adds, run on each tree; it imports `folds.ts`, whose imports reach `.svelte.ts` modules, so it runs with the shim):
+
+```ts
+// The test rows repair round 1 of O211 adds, run on the source tree named by the first argument
+// (the base copy or the worktree): G163's row of a session that moved into its own worktree, and
+// G13's row of a configuration with no catalog yet. Each input is the row's input as the test
+// file writes it; each line prints what the tree answers and what the row expects.
+import { join, resolve } from 'node:path';
+
+const root = resolve(process.argv[2] ?? '.');
+const from = (path: string) => import(join(root, 'src/lib', path));
+const say = (name: string, value: unknown) => console.log(`${name}: ${JSON.stringify(value)}`);
+
+const folds = await from('state/sessions/folds.ts');
+const files = await from('data/sources/config/settings/files.ts');
+
+const OCULUS = '/u/workspace/oculus';
+const WORKTREE = `${OCULUS}/.agents/worktrees/migration-step`;
+const FOLDERS = [
+    { key: 'research-hub', dir: '/u/workspace/research-hub', real: '/u/workspace/research-hub' },
+    { key: 'cathedra', dir: '/u/workspace/cathedra', real: '/u/workspace/cathedra' },
+    { key: 'oculus', dir: '/u/link/oculus', real: '/u/workspace/oculus' },
+    { key: 'gone', dir: '/u/workspace/gone', real: '' }
+];
+const NOW = Date.parse('2026-12-13T12:00:00.000Z');
+const ago = (hours: number) => new Date(NOW - hours * 3600e3).toISOString();
+const row = (id: string, started: number, active: number, over: Record<string, unknown>) => ({
+    id,
+    title: id,
+    lastPrompt: '',
+    branch: null,
+    timeline: [],
+    live: false,
+    state: 'ended',
+    liveStatus: null,
+    hook: null,
+    tool: 'claude',
+    hidden: false,
+    started: ago(started),
+    lastActivity: ago(active),
+    ...over
+});
+const sitting = (key: string, sessions: Record<string, unknown>[]) => ({
+    key,
+    name: key.slice(key.lastIndexOf('/') + 1),
+    lastActivity: null,
+    areas: [{ key, short: '', full: '', known: false, lastActivity: null, sessions }]
+});
+const tree = [
+    sitting(WORKTREE, [row('moved', 1, 0, { workspace: WORKTREE, listedUnder: OCULUS })]),
+    sitting(OCULUS, [row('o', 2, 2, { workspace: OCULUS, listedUnder: OCULUS })])
+];
+const groups = folds.listGroups(
+    tree,
+    { states: [], agents: [], query: '' },
+    () => false,
+    () => false,
+    FOLDERS
+);
+say('G163 a session that moved into its own worktree, answered', groups.map(
+    (one: { key: string; rows: { id: string }[] }) => `${one.key}: ${one.rows.map((r) => r.id).join(' ')}`
+));
+say('G163 a session that moved into its own worktree, expected', [`${OCULUS}: moved o`]);
+
+const problems: unknown[] = [];
+let value: unknown;
+try {
+    value = files.folderArrows({}, problems);
+} catch (error) {
+    value = `threw: ${(error as Error).message}`;
+}
+say('G13 a configuration with no catalog yet, answered', { value, problems });
+say('G13 a configuration with no catalog yet, expected', { value: null, problems: [] });
+```
+
+`.agents/scratch/runes.mjs` (the shim):
+
+```js
+// Stand-ins for the Svelte runes a `.svelte.ts` module calls at its top level, so plain node can
+// load a module that imports one: `$state` and `$state.raw` hand back their value, `$derived`
+// hands back its value, `$derived.by` calls its function once, and `$effect` does nothing.
+const state = (value) => value;
+state.raw = (value) => value;
+state.snapshot = (value) => value;
+const derived = (value) => value;
+derived.by = (run) => run();
+const effect = () => {};
+effect.root = (run) => run();
+effect.pre = () => {};
+globalThis.$state = state;
+globalThis.$derived = derived;
+globalThis.$effect = effect;
+```
+
+Command: `for r in ../migration-O211-base .; do echo "=== $r"; TMPDIR=$S GIT_CEILING_DIRECTORIES=$S nice -n 10 node --import ./.agents/scratch/runes.mjs .agents/scratch/rows.ts $r 2>&1 | grep -v ExperimentalWarning; done`. Output as printed:
+
+```
+=== ../migration-O211-base
+G163 a session that moved into its own worktree, answered: ["/u/workspace/oculus/.agents/worktrees/migration-step: moved","/u/workspace/oculus: o"]
+G163 a session that moved into its own worktree, expected: ["/u/workspace/oculus: moved o"]
+G13 a configuration with no catalog yet, answered: {"value":"threw: files.folderArrows is not a function","problems":[]}
+G13 a configuration with no catalog yet, expected: {"value":null,"problems":[]}
+=== .
+G163 a session that moved into its own worktree, answered: ["/u/workspace/oculus: moved o"]
+G163 a session that moved into its own worktree, expected: ["/u/workspace/oculus: moved o"]
+G13 a configuration with no catalog yet, answered: {"value":null,"problems":[]}
+G13 a configuration with no catalog yet, expected: {"value":null,"problems":[]}
+```
+
+The first try of `rows.ts` without the shim stopped at `ReferenceError: $state is not defined` in `src/lib/state/shared/words/generation.svelte.ts:23`, on both trees, which is why the second command loads the shim.
+
+## Item 7
+
+`settings.test.ts`, describe 'folderArrows', table 'reads $input': each row carries its `config`; the new row 'a configuration with no catalog yet' has `config: {}` and the outcome `{ value: null, problems: [] }`, and the `toBeNull` line that sat in the body of every row is gone. Run on the base copy: `rows.ts` above, "threw: files.folderArrows is not a function". After: passes (below).
+
+## Item 8
+
+`selectors.svelte.ts:643-648` now ends: "Asking for the dismissed ones gives every session of the payload's tree, in the same order of the workspace's folders."
+
+## Tests of this round
+
+- G163 gains one row: `tests/state/sessions/list-order.test.ts`, describe 'the order of the Sessions list', 'orders $input', row 'a session that moved into its own worktree, listed under the checkout it began in'. The table's helper `group()` now sets each row's `listedUnder` to its group's key, and a new helper `sitting()` puts a row in a workspace without changing its `listedUnder`; every other row's input and expectation is unchanged. The head comment names `listedGroups` and `listedUnder`.
+- G13: as item 7.
+- `tests/fixtures/sessions-fixture.ts`: `listedUnder: '/ws'` added to `record()`, which `GroupedSession` now requires.
+- `npx vitest run --reporter=verbose tests/state/sessions/list-order.test.ts tests/data/sources/config/settings/settings.test.ts -t "order of the Sessions list|folderArrows"`: the 11 G163 rows and the 4 G13 rows each print `[ok]` (vitest's check mark written as `[ok]`), "Tests  15 passed | 76 skipped (91)".
+
+## Checks of this round
+
+Run from the worktree root over the files this round changes: `src/lib/data/model/accounts/model-usage.ts` (new), `src/lib/data/model/model-sessions.ts`, `src/lib/data/model/index.ts`, `src/lib/server/sessions/group.ts`, `src/lib/server/sessions/record.ts`, `src/lib/state/sessions/folds.ts`, `src/lib/state/client/selectors.svelte.ts`, `src/lib/views/shared/sessions/SessionPicker.svelte`, `src/lib/views/shared/explorer/tree/NameInput.svelte`, `tests/state/sessions/list-order.test.ts`, `tests/data/sources/config/settings/settings.test.ts`, `tests/fixtures/sessions-fixture.ts`.
+
+- vitest (`--maxWorkers=4`, TMPDIR unset): `list-order`, `settings`, `tests/server/sessions/` (background-agents, hooks, overrides, transcript-routes, transcripts, usage-sessions), `tests/state/system/machine/usage/refresh.test.ts`, `served-roots.client`, `terminal/reading-tab`, `terminal/ending.client`, `tests/server/git/folder.test.ts`, `limited`, `owner-rows`, `discard-untracked`, `diff-read`, `routes/sessions` terminal, compose, terminal-chat, `checks/tree` boundaries and size: "Test Files  21 passed (21) / Tests  294 passed (294)".
+- `npx prettier --check <the 12 files>`: "All matched files use Prettier code style!" (`folds.ts` and `list-order.test.ts` were formatted with `npx prettier --write` first).
+- `npx eslint <the 12 files>`: no output, exit 0.
+- ASCII gate: no output, exit 0 (`find` reports "bin: No such file or directory", as on main).
+- `npm run check`: "COMPLETED 4758 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS".
+- `npm run diagrams` and `npm run docs:palette`: exit 0, run after the last code change; `docs/palette.md` unchanged.
+- `sh utils/unused-exports.sh` against the base list: the same one line as before (`OculusRequest` dropped from `context.ts`, a file no round touches); no line added. `listedGroups` is used by `SessionPicker.svelte` and `listGroups`; the `Usage*` types are re-exported as before.
+- `sh utils/tree/folder-check.sh`: exit 0. Line counts (`wc -l`): `model-usage.ts` 70, `model-sessions.ts` 822, `index.ts` 874, `group.ts` 442, `record.ts` 392, `folds.ts` 404, `selectors.svelte.ts` 875, `SessionPicker.svelte` 107, `NameInput.svelte` 129, `list-order.test.ts` 183, `settings.test.ts` 759, `sessions-fixture.ts` 172.
+
+## Check runs
+
+- This round: the closing round of checks ran once: the vitest set above once, then `npm run diagrams` and `npm run docs:palette`, prettier, eslint, the ASCII gate, `npm run check` and `unused-exports.sh` once each, with no code change after the vitest run. Besides it: `npm run check` once before the closing round (after the field was added), two `prettier --check` runs (one given the file list as a single quoted word, which matched no file, and one that found the two files to format), and one filtered vitest run of the two D files for the row titles above. No whole-suite command ran (`npm test`, `npm run test:quick`, `npm run test:checks`).
+- The first build (this session, after its context was summarized): the closing vitest set 1 ran twice, red on `boundaries.test.ts` and then green after the `TreeItem.svelte` token; set 2 once; prettier, eslint and the ASCII gate twice; `npm run check` and `unused-exports.sh` once after the last change; `npm run diagrams` and `npm run docs:palette` twice. How often checks ran before that summary is not verified. No whole-suite command ran in the part of the session this can be read from.
+
+## Judgment calls of this round
+
+1. `listedUnder` is a field of the grouped session, sent in the placement. The server tree stays grouped by the session's current workspace, so the git watcher, the known areas and every reader of `workspace` keep the base behaviour, and the two lists regroup on the page.
+2. A group a session is listed under that holds no session in the tree is named by the last part of its path (`groupName` in `folds.ts`), as the server names a workspace (`nameOf`).
+3. A pin that moves a session into another workspace lists it there; a pin inside its own workspace leaves it listed where it began.
+4. The picker reads the pinned mark through `isTop` (the channel's mark). The Sessions list reads its own marks, which draw a pin before the write lands, so for that moment the two can differ.
+5. `model-sessions.ts` was split by moving its usage types to `accounts/model-usage.ts`, the concern that changes for its own reasons, to make room under the 880-line cap.
+6. G163 gains the moved-session row, since the list's grouping is now `folds.ts` code the table reaches.
+
+## Visible changes of this round
+
+- Files view, `files.folder_arrows: hidden`, an open folder renamed: before, the closed icon; after, the open-folder icon (the theme's or `folder_open`).
+- Session view picker, rows inside a group: before, the server's order (areas, then newest activity first); after, pinned first, then start, newest first, the Sessions list's order. A session that moved repository is under the group it started in, in both lists.
+- A session that moved into another repository: its Changes section, Files follow mode, Details' pin choices and its area follow the repository it is in now, as at the base (the first build had moved them to the first folder).
+
+## Files of this round outside the brief's path list
+
+- `src/lib/data/model/model-sessions.ts`, `src/lib/data/model/index.ts`, `src/lib/data/model/accounts/model-usage.ts`: the field and the split it needed.
+- `src/lib/views/shared/sessions/SessionPicker.svelte`: item 2.
+- `tests/fixtures/sessions-fixture.ts`: the field.
+
+`.agents/scratch/` is removed before this report is handed back.

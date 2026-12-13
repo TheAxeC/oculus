@@ -1,8 +1,8 @@
 // Layer 1, data. The typed readers of the settings of files, the editor and repositories: the
-// search, the extensions handed to a program, the Trash confirmation, the Files view's icon place,
-// the repository scan depth and the chat's collection keys (`chatContext`) of sources.yml, the
-// editor's paint limit, the automatic fetch, the Zenodo deposit of a hub's projects
-// (`zenodoSettings`), the deposit statuses the Deposits view's Show starts from
+// search, the extensions handed to a program, the Trash confirmation, the Files view's icon place
+// and folder arrows, the repository scan depth and the chat's collection keys (`chatContext`) of
+// sources.yml, the editor's paint limit, the automatic fetch, the Zenodo deposit of a hub's
+// projects (`zenodoSettings`), the deposit statuses the Deposits view's Show starts from
 // (`shownStatuses`) and the website the hub's files are written into (`websiteSettings`). Each
 // reads its key through settingReader (reader.ts), except `chatContext`, which reads its value by
 // kind alone; the readers the page calls before the config channel's first message answer a fixed
@@ -159,6 +159,30 @@ export function fileIconAtArrow(
     } catch {
         return null;
     }
+}
+
+/** What `files.folder_arrows` says: follow the icon theme, draw the arrows always, or never. */
+const FOLDER_ARROWS = ['theme', 'shown', 'hidden'] as const;
+type FolderArrows = (typeof FOLDER_ARROWS)[number];
+
+/**
+ * Whether the Files view draws its folders' arrows: `files.folder_arrows`, its default when it is
+ * missing or wrong, and null for a configuration that holds no catalog yet, which is what the page
+ * holds until the config channel's first message lands; the tree draws the arrows until then.
+ */
+export function folderArrows(
+    config: Record<string, unknown>,
+    problems: SettingProblem[] = []
+): FolderArrows | null {
+    let word: string;
+    try {
+        word = settingReader(config, problems).text('files.folder_arrows');
+    } catch {
+        return null;
+    }
+    const found = FOLDER_ARROWS.find((one) => one === word);
+    if (found === undefined) throw noRule('files.folder_arrows');
+    return found;
 }
 
 /**

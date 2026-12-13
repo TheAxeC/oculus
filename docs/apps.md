@@ -283,6 +283,7 @@ A host calls `oculus.window.createStatusBarItem(id, alignment, priority)`; a pag
 
 - `themes` name a VS Code colour theme file; it is drawn under a heading of the app's title in the Settings view's choice of theme and in Cmd-K's `:theme`, its row reading `<label> (<app title>)`.
 - `iconThemes` name a VS Code file icon theme file; choose it as File Icon Theme in Settings or with `:file-icons`.
+- An icon theme whose `hidesExplorerArrows` is `true` hides the arrows of the Files view's folders while `files.folder_arrows` is `theme`, its default. With the arrows hidden an open folder draws the theme's open folder when the theme has one of its own: the name's `folderNamesExpanded` icon, else `folderExpanded`, from the tables the colour theme in force reads (a light colour theme reads `light` first), which draws something and differs from the closed folder's icon; otherwise it draws oculus's open-folder glyph.
 - When the app stops acting, both fall back to the default.
 
 ### Display languages

@@ -203,6 +203,7 @@ The folders of the workspace as a tree, with Open Editors, Outline, Backlinks, T
 - A pasted picture is saved to `attachments/` of the hub's notes folder, up to 32 MB.
 - Make Folder a Hub..., Make Folder a Project, Make Folder a Git Repository and Add Repository Configuration..., in a folder's menu, write the files the [Data map](data-map.md#the-files) names, from their templates. Make Folder a Hub... writes nothing when a file it would write is there already, and names that file.
 - The private folders, the `secrets` folder of every hub and `~/.oculus`, are left out of search, the language servers, linter fixes and apps.
+- `files.folder_arrows` draws the Files view's folder arrows as the icon theme says (theme, the default), always (shown) or never (hidden); with them hidden an open folder draws an open-folder icon.
 
 ### Repositories
 
@@ -223,7 +224,7 @@ VS Code's Source Control over every repository of the workspace: its folders, th
 
 The agent sessions on this machine and oculus's terminals. The sections of the picked session stand under them.
 
-- The sessions are grouped by workspace: pinned first, then those that need input, then newest.
+- The sessions are grouped by workspace, in the order of the workspace's folders, other groups after them by name; inside a group pinned first, then by start time, newest first.
 - A press shows the session's terminal, or its transcript, in the page's Terminal tab.
 
 ### Search

@@ -1267,8 +1267,14 @@ options:
     files.file_icon_at_arrow:
         heading: editor
         section: Files
-        help: Whether a file's row in the Files view drops the empty slot of a folder's arrow, so the file's icon sits where its sibling folders' arrows sit. false lines its icon up with its sibling folders' icons, as VS Code's Explorer does.
+        help: Whether a file's row in the Files view drops the empty slot of a folder's arrow, so the file's icon sits where its sibling folders' arrows sit. false lines its icon up with its sibling folders' icons, as VS Code's Explorer does. It changes nothing while files.folder_arrows hides the arrows, since no row then draws the slot.
         control: toggle
+    files.folder_arrows:
+        heading: editor
+        section: Files
+        help: Whether the folders of the Files view draw their arrows. theme follows the file icon theme in force, hiding the arrows when its hidesExplorerArrows is true and drawing them otherwise, as with Seti; shown always draws them; hidden never does, so every row starts with its icon after its indent and an open folder draws an open-folder icon, the icon theme's own when it has one.
+        control: choice
+        options: [theme, shown, hidden]
     files.hidden_folders:
         heading: editor
         section: Files

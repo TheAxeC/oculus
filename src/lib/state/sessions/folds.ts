@@ -159,37 +159,100 @@ export function keptByFilter(row: GroupedSession, archived: boolean, filter: Lis
     return matchesSearch(row, filter.query);
 }
 
-/** One workspace's rows as the list draws them, pinned rows and rows needing input first. */
+/**
+ * The rows listed under one workspace as the list draws them, pinned rows first, then by start,
+ * newest first.
+ */
 export type ListGroup = { key: string; name: string; rows: GroupedSession[] };
 
-/** The moment a row last moved, for the order inside a group. */
-function lastMoved(row: GroupedSession): string {
-    return row.lastActivity ?? row.started ?? '';
+/** A folder of the open workspace: the path it is written as and its path with links followed. */
+type ListedFolder = { dir: string; real?: string };
+
+/** The place of a group among the workspace's folders, or the number of folders for none. */
+function folderPlace(key: string, folders: readonly ListedFolder[]): number {
+    const at = folders.findIndex((one) => key !== '' && (one.dir === key || one.real === key));
+    return at === -1 ? folders.length : at;
+}
+
+/** Two texts in code-point order, so the order is the same on every machine. */
+function byText(one: string, other: string): number {
+    return one < other ? -1 : one > other ? 1 : 0;
 }
 
 /**
- * The tree's rows grouped by workspace, its areas flattened, each group ordered pinned first, then
- * needing input, then newest; a group the filter leaves empty is dropped. The groups keep the
- * tree's order, which is the newest workspace first.
+ * The groups in the order of the open workspace's `folders:` list: a group whose key is a listed
+ * folder's written path or its path with links followed takes that folder's place, and every other
+ * group follows, by its name, then by its key, the group of no workspace (`''`) last. A group's
+ * activity never moves it.
  */
+export function orderedGroups<T extends { key: string; name: string }>(
+    groups: readonly T[],
+    folders: readonly ListedFolder[]
+): T[] {
+    const rank = (one: T): number =>
+        one.key === '' ? folders.length + 1 : folderPlace(one.key, folders);
+    return [...groups].sort(
+        (a, b) => rank(a) - rank(b) || byText(a.name, b.name) || byText(a.key, b.key)
+    );
+}
+
+/**
+ * Two rows by when they started, newest first: a row with no start stamp yet counts as the newest,
+ * so it keeps its place when its first stamp is read.
+ */
+function newestStart(one: GroupedSession, other: GroupedSession): number {
+    if (one.started === other.started) return 0;
+    if (one.started === null) return -1;
+    if (other.started === null) return 1;
+    return byText(other.started, one.started);
+}
+
+/**
+ * The name of the group a session is listed under: the tree's name for that workspace, and for a
+ * workspace the tree holds no session in now, the last part of its path, as the server names one.
+ */
+function groupName(key: string, tree: readonly Workspace[]): string {
+    return (
+        tree.find((one) => one.key === key)?.name ?? (key.slice(key.lastIndexOf('/') + 1) || key)
+    );
+}
+
+/**
+ * The rows `keep` holds, each under the workspace it is listed under (`listedUnder`, the checkout
+ * its first working folder is in), the groups in the workspace's folder order (`orderedGroups`)
+ * and each group's rows pinned to the top first, then by start, newest first, two of one start by
+ * id; a group left with no row is dropped. Neither a row's activity nor its waiting for input moves
+ * it, so a row moves only when a session starts, is pinned or unpinned, or the workspace's folders
+ * change. The Sessions list and the Session view's picker both list their sessions through it.
+ */
+export function listedGroups(
+    tree: Workspace[],
+    keep: (row: GroupedSession) => boolean,
+    top: (row: GroupedSession) => boolean,
+    folders: readonly ListedFolder[]
+): ListGroup[] {
+    const byKey = new Map<string, GroupedSession[]>();
+    for (const row of sessionRows(tree).filter(keep)) {
+        byKey.set(row.listedUnder, [...(byKey.get(row.listedUnder) ?? []), row]);
+    }
+    const rank = (row: GroupedSession): number => (top(row) ? 0 : 1);
+    const groups = [...byKey].map(([key, rows]) => ({
+        key,
+        name: groupName(key, tree),
+        rows: rows.sort((a, b) => rank(a) - rank(b) || newestStart(a, b) || byText(a.id, b.id))
+    }));
+    return orderedGroups(groups, folders);
+}
+
+/** The Sessions list's groups: `listedGroups` over the rows the filter keeps. */
 export function listGroups(
     tree: Workspace[],
     filter: ListFilter,
     archived: (row: GroupedSession) => boolean,
-    top: (row: GroupedSession) => boolean
+    top: (row: GroupedSession) => boolean,
+    folders: readonly ListedFolder[]
 ): ListGroup[] {
-    const groups: ListGroup[] = [];
-    for (const workspace of tree) {
-        const rows = workspace.areas
-            .flatMap((area) => area.sessions)
-            .filter((row) => keptByFilter(row, archived(row), filter));
-        if (rows.length === 0) continue;
-        const rank = (row: GroupedSession): number =>
-            (top(row) ? 0 : 2) + (needsInput(row) ? 0 : 1);
-        rows.sort((a, b) => rank(a) - rank(b) || lastMoved(b).localeCompare(lastMoved(a)));
-        groups.push({ key: workspace.key, name: workspace.name, rows });
-    }
-    return groups;
+    return listedGroups(tree, (row) => keptByFilter(row, archived(row), filter), top, folders);
 }
 
 /** One turn of a timeline: the prompt that opened it, when, and what followed. */

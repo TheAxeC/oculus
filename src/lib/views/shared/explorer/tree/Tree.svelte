@@ -43,6 +43,11 @@
     // read again of a group whose row says why it could not be read (`onretry`). A row that is a
     // sentence (`said`) is drawn muted, with the read again when it offers one, and takes no press
     // or key.
+    //
+    // A tree handed `arrowsHidden` (the Files view's tree and its Notes section, as
+    // `files.folder_arrows` and the icon theme decide) draws no row's arrow slot, so every row
+    // starts with its icon after its indent, and an open folder shows by its icon instead
+    // (tree/FileRow.svelte); every other tree draws the arrows.
 
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import TreeView from '$lib/ui/tree/TreeView.svelte';
@@ -113,7 +118,8 @@
         rowOrder,
         naming: namingHooks,
         rowActions,
-        onretry
+        onretry,
+        arrowsHidden = false
     }: TreeProps = $props();
 
     const client = useState();
@@ -123,9 +129,11 @@
     const view = viewAccess(client, () => owner);
     /**
      * Whether a file's row drops its empty arrow slot (`files.file_icon_at_arrow`): not before the
-     * page holds the setting.
+     * page holds the setting, and the setting is not read while no row draws an arrow at all.
      */
-    const arrowless = $derived(fileIconAtArrow(client.selectors.configMap()) === true);
+    const arrowless = $derived(
+        !arrowsHidden && fileIconAtArrow(client.selectors.configMap()) === true
+    );
 
     /** What this tree's Files view remembers, reactive. */
     const held = $derived(filesViewOf(client.ui.instanceState(owner)));
@@ -196,7 +204,8 @@
         onselect: (row) => onselect(row),
         ontoggle: (row) => ontoggle(row),
         onopen: (row, preview, pressedAt) => onopen(row, preview, pressedAt),
-        onup: (to) => onup?.(to)
+        onup: (to) => onup?.(to),
+        arrowsHidden: () => arrowsHidden
     });
 
     const dragger = createDragging({
@@ -296,6 +305,7 @@
         <ul
             class="rows"
             class:arrowless
+            class:foldless={arrowsHidden}
             role="none"
             ondragleave={dragger.left}
             ondragover={dragger.overTail}
@@ -346,6 +356,7 @@
                             <NameInput
                                 {row}
                                 {nav}
+                                {arrowsHidden}
                                 taken={naming.takenIn(row)}
                                 onaccept={(text: string) => void naming.named(text)}
                                 oncancel={() => view.patch({ naming: null })}
@@ -359,6 +370,7 @@
                                 <FileRow
                                     {row}
                                     {nav}
+                                    {arrowsHidden}
                                     selected={isSelected(row)}
                                     marked={marked.includes(rowKey(row))}
                                     decoration={fold === undefined
@@ -417,6 +429,14 @@
     /* A file's row drops its empty arrow slot, so its icon sits where its sibling folders' arrows
        sit. */
     .arrowless {
+        --tree-leaf-twisty: none;
+    }
+
+    /* With the folder arrows hidden no row draws the arrow slot, a folder's or a leaf's, so every
+       row starts with its icon after its indent. The workspace header is drawn outside the rows
+       and keeps its arrow. */
+    .foldless {
+        --tree-twisty: none;
         --tree-leaf-twisty: none;
     }
 

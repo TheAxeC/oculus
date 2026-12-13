@@ -12,7 +12,9 @@
     // the order the notes keep) are notes-section.svelte.ts's. A group that lists nothing says why
     // in one muted row, with the read again for notes that could not be read; a workspace with no
     // hub is that one row and no New Note. The head is the tree's first row, so the arrow keys walk
-    // from it into the groups, and Alt+Up and Alt+Down on it move the section.
+    // from it into the groups, and Alt+Up and Alt+Down on it move the section. The rows draw their
+    // folder arrows as the Files tree does, by `files.folder_arrows` and the icon theme, and the
+    // head keeps its arrow.
 
     import { untrack } from 'svelte';
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
@@ -21,6 +23,8 @@
     import Tree from '$lib/views/shared/explorer/tree/Tree.svelte';
     import type { SectionMove } from '$lib/views/shared/explorer/sections/list-drag.svelte';
     import { HEADER_ID, type TreeRow } from '$lib/state/sources/fs';
+    import { hidesFolderArrows } from '$lib/state/sources/explorer/rows/tree-rows';
+    import { iconThemeHidesArrows } from '$lib/ui/display/icon-theme/held.svelte';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
     import { createNotesSection } from './notes-section.svelte';
@@ -139,5 +143,6 @@
         naming={section.naming}
         rowActions={groupActions}
         onretry={retryNotes}
+        arrowsHidden={hidesFolderArrows(client.selectors.configMap(), iconThemeHidesArrows())}
     />
 </div>

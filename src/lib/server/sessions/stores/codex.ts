@@ -31,7 +31,8 @@ import {
     countTool,
     stampShape,
     textShape,
-    touch
+    touch,
+    workIn
 } from '../record.ts';
 import { filledTextShape } from '../../../data/shapes/shapes.ts';
 
@@ -220,7 +221,7 @@ function openSession(acc: Acc, payload: MetaPayload): void {
     acc.metaSeen = true;
     const ident = payload.id ?? payload.session_id;
     if (ident) acc.id = ident;
-    if (payload.cwd) acc.cwd = payload.cwd;
+    if (payload.cwd) workIn(acc, payload.cwd);
     if (payload.cli_version) acc.version = payload.cli_version;
     if (payload.originator) acc.entrypoint = payload.originator;
     if (payload.git?.branch) acc.branch = payload.git.branch;
@@ -229,7 +230,7 @@ function openSession(acc: Acc, payload: MetaPayload): void {
 /** Each turn declares the model it runs and the collaboration mode it runs under. */
 function turnContext(acc: Acc, payload: ContextPayload): void {
     if (payload.model) acc.model = payload.model;
-    if (payload.cwd) acc.cwd = payload.cwd;
+    if (payload.cwd) workIn(acc, payload.cwd);
     if (payload.effort) acc.effort = payload.effort;
     const mode = payload.collaboration_mode;
     if (mode === undefined) return;

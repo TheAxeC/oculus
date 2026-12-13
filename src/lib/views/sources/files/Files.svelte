@@ -35,7 +35,8 @@
     // drawn by shared/explorer/RootedTree.svelte, the tree a project card draws as well; the writes
     // into the state are shared/explorer/control/tab-actions.ts's, and the bookmark's are
     // shared/explorer/control/bookmark-actions.ts's. What stays in this view is what only a Files
-    // tab has: the workspace header, follow mode, the rooted tab and the sections.
+    // tab has: the workspace header, follow mode, the rooted tab and the sections, and whether its
+    // tree draws folder arrows, which `files.folder_arrows` and the icon theme decide.
     //
     // The sections are files/sections/'s: the outline, the backlinks and clangd's two read the file
     // tab shown last on the page, the timeline the file pinned, else the one selected, else the one
@@ -105,6 +106,8 @@
         type RowRef
     } from '$lib/state/sources/fs';
     import { rootKeysOf } from '$lib/state/sources/fs-transport';
+    import { hidesFolderArrows } from '$lib/state/sources/explorer/rows/tree-rows';
+    import { iconThemeHidesArrows } from '$lib/ui/display/icon-theme/held.svelte';
     import { followedSession, keepShown } from '$lib/state/workbench/selection.svelte';
     import { t } from '$lib/state/shared/words/text';
     import type { ViewProps } from '$lib/state/workbench/navigation/registry';
@@ -206,6 +209,10 @@
         following: () => follow.following
     });
     const { tab, marking } = tree;
+    /** Whether the tree draws no folder arrows, by `files.folder_arrows` and the icon theme. */
+    const arrowsHidden = $derived(
+        hidesFolderArrows(client.selectors.configMap(), iconThemeHidesArrows())
+    );
     const { patch, patchAt, answerAt, flip, toggleSection } = tab;
 
     /**
@@ -353,6 +360,7 @@
             {header}
             {headerOpen}
             onmoveheader={(direction: 'up' | 'down') => sectionDrag.step('files', direction)}
+            {arrowsHidden}
         />
         {#if headerOpen}
             <Empty message={t('files.none')} glyph={t('files.none_glyph')} action={addFolder} />
@@ -373,6 +381,7 @@
             {headerOpen}
             onreorder={headed ? (keys: string[]) => void reorderRoots(keys) : undefined}
             onmoveheader={(direction: 'up' | 'down') => sectionDrag.step('files', direction)}
+            {arrowsHidden}
         />
     {/if}
 {/snippet}

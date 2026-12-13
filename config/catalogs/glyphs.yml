@@ -124,6 +124,7 @@ glyphs:
   coin: "($)"
   author: "(u)"
   folder: "[f]"
+  folder_open: "[o]"
   link: "&"
   journals: "[n]"
   conference: "(m)"

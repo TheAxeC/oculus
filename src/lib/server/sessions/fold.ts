@@ -24,6 +24,7 @@ import {
     stampShape,
     textShape,
     touch,
+    workIn,
     type Acc
 } from './record.ts';
 import { filledTextShape } from '../../data/shapes/shapes.ts';
@@ -228,7 +229,7 @@ export function foldClaude(acc: Acc, record: Record<string, unknown>): void {
 function foldContext(acc: Acc, found: UserRecord | AssistantRecord): void {
     acc.seen += 1;
     acc.messages += 1;
-    if (found.cwd) acc.cwd = found.cwd;
+    if (found.cwd) workIn(acc, found.cwd);
     if (found.gitBranch) acc.branch = found.gitBranch;
     if (found.version) acc.version = found.version;
     if (found.permissionMode) acc.permissionMode = found.permissionMode;

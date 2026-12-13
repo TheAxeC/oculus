@@ -14,6 +14,7 @@
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import NameField from '$lib/ui/tree/row/NameField.svelte';
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
+    import { ownOpenFolder } from '$lib/ui/display/icon-theme/held.svelte';
     import { rowKey, type TreeRow } from '$lib/state/sources/fs';
     import { stemLength } from '$lib/state/sources/explorer/ops.svelte';
     import { t } from '$lib/state/shared/words/text';
@@ -28,9 +29,27 @@
         taken: (name: string) => boolean;
         onaccept: (name: string) => void;
         oncancel: () => void;
+        /**
+         * Whether the tree draws no arrows, where a folder draws the icon theme's folder only when
+         * the theme has an open folder of its own, as the folder's row does, and the rename row of
+         * an open folder draws it open.
+         */
+        arrowsHidden: boolean;
     };
 
-    let { row, nav, taken, onaccept, oncancel }: Props = $props();
+    let { row, nav, taken, onaccept, oncancel, arrowsHidden }: Props = $props();
+
+    /** Whether a folder draws the icon theme's folder, as tree/FileRow.svelte decides it. */
+    const themed = $derived(
+        row.kind === 'dir' && row.name !== '' && (!arrowsHidden || ownOpenFolder(row.name))
+    );
+    /**
+     * Whether the row renames an open folder in a tree with no arrows, which then draws the open
+     * folder as the folder's own row does, its icon being all that says the folder is open.
+     */
+    const openFolder = $derived(
+        arrowsHidden && row.kind === 'dir' && row.editing === 'rename' && row.open
+    );
 
     /** The name the row has, and the empty string for a new item. */
     const value = $derived(row.name);
@@ -80,9 +99,14 @@
     id={rowKey(row)}
     {nav}
     level={row.depth + 1}
-    glyph={row.kind === 'dir' ? t('files.folder_glyph') : undefined}
+    glyph={row.kind !== 'dir'
+        ? undefined
+        : openFolder
+          ? t('files.folder_open_glyph')
+          : t('files.folder_glyph')}
     file={row.kind === 'file' && row.name !== '' ? row.name : undefined}
-    folder={row.kind === 'dir' && row.name !== '' ? row.name : undefined}
+    folder={themed ? row.name : undefined}
+    expanded={openFolder ? true : undefined}
     depth={row.depth}
     selected
 >

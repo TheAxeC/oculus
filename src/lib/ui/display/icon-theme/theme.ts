@@ -10,6 +10,11 @@
 // each table's `light` entry first and the table's own entry after it. A definition draws as the
 // picture of its `iconPath` or as the character `fontCharacter` of its font; a definition that
 // gives neither draws nothing.
+//
+// A theme whose `hidesExplorerArrows` is `true` asks for an explorer with no folder arrows, which
+// the Files view honours while `files.folder_arrows` is `theme`. A tree with no arrows shows an
+// open folder by its icon, so it asks whether the theme draws an open folder with an icon of its
+// own (`hasOpenFolderIcon`): one that draws something and differs from the closed folder's.
 
 /** What one definition of the theme draws. */
 export type IconFace =
@@ -41,6 +46,8 @@ export type IconTheme = {
     fontCss: string;
     base: Tables;
     light: Tables;
+    /** Whether the theme asks for no folder arrows in the explorer: only a `true` in the file. */
+    hidesExplorerArrows: boolean;
 };
 
 /** The family name a font id is drawn under; the id is the theme's, so it is made safe to quote. */
@@ -146,7 +153,8 @@ export function readIconTheme(raw: unknown): IconTheme | null {
         firstFont,
         fontCss: rules.join('\n'),
         base: tablesOf(raw),
-        light: tablesOf(raw.light)
+        light: tablesOf(raw.light),
+        hidesExplorerArrows: raw.hidesExplorerArrows === true
     };
 }
 
@@ -228,4 +236,32 @@ export function themedFolderIcon(
         .map((one) => (open ? one.folderExpanded : one.folder))
         .find((id) => id !== '');
     return faceOf(theme, plain ?? sets.map((one) => one.folder).find((id) => id !== ''));
+}
+
+/** Whether two faces draw the same thing. */
+function sameFace(one: IconFace, other: IconFace | null): boolean {
+    if (one.kind === 'image') return other?.kind === 'image' && other.src === one.src;
+    return (
+        other?.kind === 'font' &&
+        other.char === one.char &&
+        other.family === one.family &&
+        other.colour === one.colour &&
+        other.size === one.size
+    );
+}
+
+/**
+ * Whether the theme draws an open folder of this name with an icon of its own: the name's
+ * `folderNamesExpanded` icon, else the `folderExpanded` icon, of the tables the colour theme reads,
+ * when it draws something and draws other than the closed folder. A theme with no open icon, or
+ * whose open icon is the closed one, has none.
+ */
+export function hasOpenFolderIcon(theme: IconTheme, name: string, dark: boolean): boolean {
+    const base = name.slice(name.lastIndexOf('/') + 1).toLowerCase();
+    const sets = setsOf(theme, dark);
+    const id =
+        found(sets, 'folderNamesExpanded', base) ??
+        sets.map((one) => one.folderExpanded).find((one) => one !== '');
+    const open = faceOf(theme, id);
+    return open !== null && !sameFace(open, themedFolderIcon(theme, name, false, dark));
 }

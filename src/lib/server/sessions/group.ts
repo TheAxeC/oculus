@@ -3,7 +3,9 @@
 // A session is not naturally filed anywhere: a transcript records a working directory and a pile
 // of touched paths, nothing more. This arranges those into workspace (the checkout the session
 // sits in) and area (the project inside it that is actually being worked on), so twelve open
-// sessions read as four places rather than one list.
+// sessions read as four places rather than one list. Each session also carries the checkout it is
+// listed under (`listedUnder`), found from the working directory of its first record that names
+// one, so the Sessions list keeps a session that moves into another repository where it began.
 //
 // The area is inferred, not declared. Every file the session touched votes for the project folder
 // holding it, the working directory votes twice, and the winner takes the session. That heuristic
@@ -103,12 +105,20 @@ function place(
     const override = pins[record.id] ?? {};
     const cwd = clean(record.cwd);
     let workspace = workspaceOf(cwd, roots, resolved);
+    // The folder the session started in names the checkout it is listed under, so a session that
+    // moves into another repository keeps its place in the list; a record that names no first
+    // folder is listed where it sits.
+    const first = clean(record.firstCwd);
+    let listedUnder = first ? workspaceOf(first, roots, resolved) : workspace;
     const scores = score(record, cwd, workspace, folders);
     let primary = primaryArea(scores);
 
     const forced = clean(typeof override.area === 'string' ? override.area : '');
     if (forced) {
-        workspace = forcedWorkspace(forced, workspace, roots, resolved);
+        // A pin that moves the session into another workspace lists it there too.
+        const moved = forcedWorkspace(forced, workspace, roots, resolved);
+        if (moved !== workspace) listedUnder = moved;
+        workspace = moved;
         primary = forced;
     }
     if (!primary) primary = general(workspace);
@@ -116,6 +126,7 @@ function place(
     const session: ListedSession = {
         ...record,
         workspace,
+        listedUnder,
         area: primary,
         secondaryAreas: secondary(scores, primary, workspace),
         kind: attached.has(record.id) ? 'attached' : 'observed',

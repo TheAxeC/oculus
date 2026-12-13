@@ -40,6 +40,8 @@ export type Acc = {
     slug: string;
     tool: SessionTool;
     cwd: string | null;
+    /** The working folder of the first record that names one, which the session is listed by. */
+    firstCwd: string | null;
     branch: string | null;
     version: string | null;
     permissionMode: string | null;
@@ -93,6 +95,7 @@ export function newAcc(id: string, path: string, slug: string, tool: SessionTool
         slug,
         tool,
         cwd: null,
+        firstCwd: null,
         branch: null,
         version: null,
         permissionMode: null,
@@ -140,6 +143,7 @@ export const accShape = z.object({
     slug: z.string().optional(),
     tool: z.enum(['claude', 'codex']).optional(),
     cwd: nullableTextShape.optional(),
+    firstCwd: nullableTextShape.optional(),
     branch: nullableTextShape.optional(),
     version: nullableTextShape.optional(),
     permissionMode: nullableTextShape.optional(),
@@ -228,6 +232,16 @@ export function touch(acc: Acc, stamp: string | null): void {
     if (stamp === null) return;
     acc.started ??= stamp;
     acc.lastActivity = stamp;
+}
+
+/**
+ * Note the folder a record says the session works in: the first one named is the folder the
+ * Sessions list files the session by and stays, and `cwd` follows every one, so the session's
+ * workspace, a resume and an export use the latest.
+ */
+export function workIn(acc: Acc, cwd: string): void {
+    acc.firstCwd ??= cwd;
+    acc.cwd = cwd;
 }
 
 export function addEvent(acc: Acc, ts: string | null, kind: string, text: string): void {
@@ -342,6 +356,7 @@ export function finish(acc: Acc, state: string): SessionRecord {
         slug: acc.slug,
         tool: acc.tool,
         cwd: acc.cwd,
+        firstCwd: acc.firstCwd,
         branch: acc.branch,
         title: title(acc),
         lastPrompt: acc.lastPrompt,

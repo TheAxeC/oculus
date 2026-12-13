@@ -8,6 +8,11 @@
     // git's; a folder holding some draws a dot in the worst colour at 40% opacity. A row's star and
     // its new-tab control show on hover.
     //
+    // In a tree that draws no arrows (`arrowsHidden`) the twistie is not drawn, so a folder shows
+    // whether it is open by its icon: the icon theme's open and closed folders when the theme has
+    // an open folder of its own for the name, and otherwise the glyph `folder` for a closed folder
+    // and `folder_open` for an open one.
+    //
     // The apps' file decorations join git's: their badges follow git's letter, the two together at
     // most two characters, their tooltips are the row's hover words one to a line, and the colour
     // of the name is git's when git gives one and the apps' otherwise. A folder an app's decoration
@@ -24,6 +29,7 @@
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
+    import { ownOpenFolder } from '$lib/ui/display/icon-theme/held.svelte';
     import {
         namePartsOf,
         rowKey,
@@ -41,6 +47,8 @@
     type Props = {
         row: TreeRow;
         nav: TreeNav;
+        /** Whether the tree draws no arrows, so an open folder shows by its icon. */
+        arrowsHidden: boolean;
         selected: boolean;
         /** Whether a bookmark of the reader's own names the row. */
         marked: boolean;
@@ -72,6 +80,7 @@
     let {
         row,
         nav,
+        arrowsHidden,
         selected,
         marked,
         decoration,
@@ -84,6 +93,15 @@
     }: Props = $props();
 
     const opens = $derived((row.kind === 'dir' && row.up !== true) || row.nests === true);
+    /**
+     * Whether a folder draws the icon theme's folders: always while the arrows show, and with them
+     * hidden only when the theme has an open folder of its own, so open and closed differ.
+     */
+    const themed = $derived(row.kind === 'dir' && (!arrowsHidden || ownOpenFolder(row.name)));
+    /** A folder's glyph, the open one for an open folder of a tree with no arrows. */
+    const folderGlyph = $derived(
+        arrowsHidden && opens && row.open ? t('files.folder_open_glyph') : t('files.folder_glyph')
+    );
     const parts = $derived(namePartsOf(row.name, row.hits));
     /** The letters git and the apps give, two at most. */
     const letters = $derived(`${decoration?.mark ?? ''}${apps?.badge ?? ''}`.slice(0, 2));
@@ -183,8 +201,8 @@
     {nav}
     level={row.depth + 1}
     file={row.kind === 'file' ? row.name : undefined}
-    folder={row.kind === 'dir' ? row.name : undefined}
-    glyph={row.kind === 'dir' ? t('files.folder_glyph') : undefined}
+    folder={themed ? row.name : undefined}
+    glyph={row.kind === 'dir' ? folderGlyph : undefined}
     depth={row.depth}
     expanded={opens ? row.open : undefined}
     {selected}

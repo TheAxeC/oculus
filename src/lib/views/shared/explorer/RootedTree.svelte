@@ -44,6 +44,11 @@
         onreorder?: (keys: string[]) => void;
         /** Alt+Up or Alt+Down on the workspace header row moves the tree's section. */
         onmoveheader?: (direction: 'up' | 'down') => void;
+        /**
+         * Whether no row draws a folder's arrow, which the Files view decides by
+         * `files.folder_arrows`; a tree given none, a project card's, draws the arrows.
+         */
+        arrowsHidden?: boolean;
     };
 
     let {
@@ -54,7 +59,8 @@
         headerOpen = true,
         onup,
         onreorder,
-        onmoveheader
+        onmoveheader,
+        arrowsHidden = false
     }: Props = $props();
 
     /** The roots the reader may move, in the order the workspace writes them. */
@@ -108,6 +114,7 @@
     {onreorder}
     {onmoveheader}
     onrefused={(note: string, told: boolean) => tree.tab.answerAt(owner, { note, told })}
+    {arrowsHidden}
 />
 {#if tree.filtering && matchedNothing(tree.shown)}
     <Empty message={t('files.filter_none')} glyph={t('files.none_glyph')} />

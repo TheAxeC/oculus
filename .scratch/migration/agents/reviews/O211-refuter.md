@@ -237,3 +237,258 @@ Cases of the brief's "Cases":
 - Whether code-point order (`byText`) for groups on no list is what Axel means by "by name". An upper-case name sorts before every lower-case one. The report states this as judgment call 3, and it is his call.
 
 Reviewer usage: abadd08f99185611b, claude-opus-5-5, 285534 tokens, 87 tool uses, 13m 59s.
+
+# Repair round 1, refuted
+
+Two checks are red on the worktree, and both failures first appear in this round. Neither is in the builder's closing set. `tests/checks/source/keys.test.ts` fails on the computed text key the round added to `NameInput.svelte` (item 1). `tests/checks/source/comment-width.test.ts` fails on a 101-column comment the round added to `tests/state/sessions/list-order.test.ts` (item 3, G163). Both are one-line fixes at landing. Every other claim of the round reproduces.
+
+## Verification
+
+All commands were run from `/Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O211`, with vitest at `env -u TMPDIR nice -n 10 npx vitest run --maxWorkers=4`.
+
+The vitest set covering the changed files: list-order, settings, tests/server/sessions/* (6 files), usage refresh, served-roots.client, reading-tab, ending.client, git/folder, limited, owner-rows, discard-untracked, diff-read, routes/sessions terminal, compose and terminal-chat, checks/tree boundaries, size and duplication, checks/source keys, history, comment-width, strip-types and catalog-file-keys, checks/config config, config-folder, glyph-config and setting-findings, layers/catalogs, views/shared/explorer (4 files), website-files and routes/docs/audit.
+
+```
+$ uptime
+ 0:02  up 8 days, 12:41, 1 user, load averages: 3.98 3.77 4.63
+$ ... --reporter=dot <the 39 files above>
+ Test Files  4 failed | 35 passed (39)
+      Tests  4 failed | 546 passed | 2 skipped (552)
+
+$ ... --reporter=dot <the checks/source files, duplication, explorer, audit, website-files>
+ FAIL  |unit| tests/checks/source/catalog-file-keys.test.ts > catalog file keys > has a reader for every top-level key of every catalog file
+Error: Test timed out in 5000ms.
+ FAIL  |unit| tests/checks/source/comment-width.test.ts > a comment line > ends by the hundredth column everywhere under src, tests and utils
+AssertionError: expected [ Array(1) ] to deeply equal []
++ Received
++ [
++   "tests/state/sessions/list-order.test.ts:56",
++ ]
+ FAIL  |unit| tests/checks/source/history.test.ts > no history in code > names no package id, date or session in any comment
+Error: Test timed out in 5000ms.
+ FAIL  |unit| tests/checks/source/keys.test.ts > text keys > uses literals except at the documented computed prefixes
+AssertionError: expected [ Array(1) ] to deeply equal []
++ Received
++ [
++   "lib/views/shared/explorer/tree/NameInput.svelte: t(openFolder ? 'files.folder_open_glyph' : 'files.folder_glyph')",
++ ]
+ Test Files  4 failed | 8 passed (12)
+      Tests  4 failed | 170 passed (174)
+
+$ ... --reporter=dot tests/checks/source/history.test.ts            (alone, load 5.71)
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 passed (6)
+$ ... --reporter=dot tests/checks/source/catalog-file-keys.test.ts  (alone)
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+$ ... --testTimeout=60000 history.test.ts catalog-file-keys.test.ts (diagnostic only; nothing committed changed)
+ Test Files  2 passed (2)
+      Tests  7 passed (7)
+   Duration  8.18s (transform 1.19s, setup 0ms, import 2.32s, tests 13.09s, environment 0ms)
+
+$ awk 'NR==56{print length($0)": "$0}' tests/state/sessions/list-order.test.ts
+101: /** A group of the server's tree holding the sessions, each listed under the workspace it sits in. */
+$ grep -n "folder_glyph\|folder_open_glyph" <snapshot NameInput> <worktree NameInput>
+migration-O211-round-1/src/lib/views/shared/explorer/tree/NameInput.svelte:94:    glyph={row.kind === 'dir' ? t('files.folder_glyph') : undefined}
+migration-O211/src/lib/views/shared/explorer/tree/NameInput.svelte:103:        ? t(openFolder ? 'files.folder_open_glyph' : 'files.folder_glyph')
+
+$ ... --reporter=dot <the builder's round set, as quoted, with tests/state/system/machine/usage/refresh.test.ts>
+ Test Files  21 passed (21)
+      Tests  294 passed (294)
+$ ls tests/state/system/machine/usage/
+ls: tests/state/system/machine/usage/: No such file or directory
+$ ... --reporter=dot tests/server/machine/usage/refresh.test.ts tests/checks/utils/claude-usage.test.ts
+ Test Files  2 passed (2)
+      Tests  4 passed (4)
+
+$ ... --reporter=verbose list-order.test.ts settings.test.ts -t "order of the Sessions list|folderArrows"
+ (11 G163 rows and 4 folderArrows rows, each marked passed)
+ Test Files  2 passed (2)
+      Tests  15 passed | 76 skipped (91)
+
+$ bash -c '... npx prettier --check <the 36 changed files outside docs/diagrams and .scratch, the two new files included>'
+Checking formatting...
+All matched files use Prettier code style!
+$ npx eslint <the changed .ts and .svelte files>
+eslint exit 0
+
+$ LC_ALL=C perl -ne '...ASCII gate...' $(find src tests bin config -type f ! -name local.yml)
+bfs: error: bin: No such file or directory.
+gate exit 0
+$ LC_ALL=C grep -c '[^ -~]' docs/HELP.md docs/apps.md
+docs/apps.md:0
+docs/HELP.md:0
+
+$ nice -n 10 npm run check
+1797203173035 COMPLETED 4758 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
+$ sh utils/unused-exports.sh > <my scratch>; diff ../migration-O211-base/unused-exports.txt <my scratch>
+270c270
+< src/lib/server/root/context.ts: OculusRequest, ContextDependencies
+---
+> src/lib/server/root/context.ts: ContextDependencies
+$ sh utils/tree/folder-check.sh
+folder-check exit 0
+```
+
+The case-run programs the report quotes in full (`cases.ts`, `rows.ts`, `runes.mjs`, at report lines 489-603, 644-715 and 719-734) were copied into the reviewer's scratch folder and run from there with `TMPDIR` and `GIT_CEILING_DIRECTORIES` set to it, once against the base copy and once against the worktree. The output matches the report's line for line:
+
+```
+=== migration-O211-base
+folder_arrows absent: {"value":"threw: config/options/behavior.yml holds no entry, or no default that reads, for files.folder_arrows, so files.folder_arrows cannot be read","problems":[]}
+...
+moved session, its record: {"cwd":"<place>/oculus/.agents/worktrees/step","firstCwd":"no field"}
+moved session, as grouped: {"treeWorkspace":"<place>/oculus/.agents/worktrees/step","workspace":"<place>/oculus/.agents/worktrees/step","listedUnder":"no field","area":"<place>/oculus/.agents/worktrees/step"}
+=== migration-O211
+folder_arrows absent: {"value":"theme","problems":[]}
+folder_arrows sideways: {"value":"theme","problems":["files.folder_arrows: choice"]}
+folder_arrows sideways, the findings naming the key: ["files.folder_arrows must be one of theme, shown, hidden, not \"sideways\"; the default is used"]
+shipped config, icon, behavior and setting findings (count): 0
+theme, folder and a different folderExpanded: {"hides":false,"ownOpen":true,"closed":{"kind":"image","src":"a.svg"},"open":{"kind":"image","src":"b.svg"}}
+theme, folder only: {"hides":false,"ownOpen":false,...}
+theme, folderExpanded the same definition as folder: {"hides":false,"ownOpen":false,...}
+theme, folderExpanded only in light, light colour theme: {"hides":false,"ownOpen":true,...}
+theme, hidesExplorerArrows true: {"hides":true,"ownOpen":false,"closed":null,"open":null}
+theme, hidesExplorerArrows false / absent / "true": {"hides":false,...}
+moved session, its record: {"cwd":"<place>/oculus/.agents/worktrees/step","firstCwd":"<place>/oculus"}
+moved session, as grouped: {"treeWorkspace":"<place>/oculus/.agents/worktrees/step","workspace":"<place>/oculus/.agents/worktrees/step","listedUnder":"<place>/oculus","area":"<place>/oculus/.agents/worktrees/step"}
+
+=== migration-O211-base (rows.ts with the shim)
+G163 a session that moved into its own worktree, answered: ["/u/workspace/oculus/.agents/worktrees/migration-step: moved","/u/workspace/oculus: o"]
+G13 a configuration with no catalog yet, answered: {"value":"threw: files.folderArrows is not a function","problems":[]}
+=== migration-O211
+G163 a session that moved into its own worktree, answered: ["/u/workspace/oculus: moved o"]
+G13 a configuration with no catalog yet, answered: {"value":null,"problems":[]}
+```
+
+`git status --short` printed the same 44 lines before and after the runs. `find ../migration-O211-base -newer ../migration-O211-round-1/files.txt -type f` printed nothing.
+
+## Verdicts
+
+Items of the brief's "What to build", over the whole diff since the base:
+
+- A1: holds. The reader output is above, and the folderArrows table passes 4 of 4.
+- A2: holds. The eight icon theme cases give the expected answers above.
+- A3: holds. `arrowsHidden` is handed only by `Files.svelte` and `Notes.svelte`, and `.foldless` sets `--tree-twisty` and `--tree-leaf-twisty`. The `TreeItem.svelte` token was accepted by the orchestrator (Spec 2).
+- A4: holds in behaviour. The mechanism was accepted by the orchestrator (Spec 1), and the rename row of an open folder now draws the open icon (round item 1). Its new line fails `keys.test.ts` (Standards 1).
+- A5: holds.
+- A6: holds. `pressing.ts` and the keys are unchanged. Open item 836 is not raised again.
+- A7: holds.
+- B1: holds. `orderedGroups` orders the groups in `listedGroups` and in `sessionsByWorkspace`, and `group.ts`'s server order is unchanged.
+- B2: holds. G163 rows 5-11 cover it.
+- B3: holds. `listedUnder` comes from `firstCwd`; `workspace`, the tree and the area vote read the latest `cwd`; resume and export read `cwd`.
+- B4: holds.
+- C: holds. HELP.md is unchanged in this round, and the first review found both lines word for word.
+- D: holds in content: G163 has 11 rows and G13's `folderArrows` table has 4. The G163 file fails `comment-width.test.ts` (Standards 2).
+
+Cases of the brief's "Cases":
+
+- `folder_arrows` absent: met.
+- `sideways`: met.
+- `theme`, Seti (look): met by reading.
+- `shown`, Seti (look): met by reading.
+- `hidden`, Seti (look): met by reading.
+- `hidden`, multi-root (look): met by reading.
+- `hidden`, a nesting file (look): met by reading.
+- `hidden`, new-name row (look): met by reading.
+- Theme with a different `folderExpanded`: met.
+- `folder` only, or the same definition: met.
+- `folderExpanded` in `light` only: met.
+- `hidesExplorerArrows` true / false / absent / not a boolean: met.
+- Icon theme changed live (look): met by reading.
+- `hidden`, click and Right/Left (look): met by reading.
+- Other trees keep their arrows (look): met by reading.
+- Workspace header (look): met by reading.
+- Notes section (look): met by reading.
+- Settings view row (look): met by reading.
+- `glyphs.yml`/`icons.yml` with `folder_open`: met (glyph-config passes; 0 shipped findings).
+- research-hub / cathedra / oculus order: met (G163 row 1).
+- Worktree, `zeta`, "(unknown)": met (G163 row 3).
+- Listed folder through a link: met (G163 row 2).
+- Pinned / now / an hour ago, and the hour-ago session writing: met (G163 rows 5-6).
+- A session needing input: met (row 8; `rowState` is unchanged).
+- A new session with no stamp: met (rows 9-10).
+- A row unpinned: met (row 7).
+- A session that changes repository: met. The program output above and G163 row 4 show it listed under the first checkout, with its workspace, tree and area in the latest one and Resume on `cwd`.
+- `folders:` reordered (look): met by reading.
+- Sessions limited to a folder: met by reading. `sessionsInFolder` filters each session by its area or its `cwd`, and the groups are then formed by `listedUnder`.
+- Session view's picker (look): met by reading, for both the groups and the rows inside them, through `listedGroups`.
+
+Items of the round brief:
+
+1. Holds for its text: the open glyph or the theme's open icon under hidden, the closed icon for a closed folder or a new name, unchanged under shown. Its line fails `keys.test.ts` (Standards 1).
+2. Holds. `SessionPicker.svelte:49` calls `listedGroups`, the function `listGroups` calls, so no copy. The rows are ordered by pin, then start, then id.
+3. Holds. Only `folds.ts:236` reads `listedUnder` (grep over src, tests, utils, config and docs). Every reader item 3 names still reads `workspace` or the tree, as at the base.
+4. Holds. All three loaded files are quoted, and the rerun reproduces both runs.
+5. Holds. `terminalChoices` (`folds.ts:369-371`) maps `terminals`, and `terminalSession` (`session-link.ts:61-68`) is a `records.find`.
+6. Holds. The report's "Check runs" states the counts.
+7. Holds. The row 'a configuration with no catalog yet' expects `{ value: null, problems: [] }`, and no other row asserts null.
+8. Holds. See `selectors.svelte.ts:643-648`.
+
+## 1. Spec
+
+none
+
+## 2. Proof
+
+- Proof 1. In the report, "Checks of this round": the vitest list names `tests/state/system/machine/usage/refresh.test.ts`.
+  - What is wrong: no such path exists (`ls` above). The quoted set gives "21 passed (21)" because the usage refresh test (`tests/server/machine/usage/refresh.test.ts`) never ran. The round moved the usage types into `accounts/model-usage.ts`, and that test file is the one the report meant to run.
+  - What the rerun showed: the real file and `claude-usage.test.ts` pass, 4 of 4. `npm run check` also covers the type move.
+  - Failure scenario: a reader takes the line as proof that the usage test ran after the split.
+  - Verdict: none (item 6 and item 3's split hold by the rerun).
+- Proof 2. The report's "Check runs" says the closing round "ran once" and lists the vitest set above.
+  - What is wrong: that set contains none of the tree checks under `tests/checks/source`, which read every source file and so exercise every file the round changed. Two of them are red on lines this round added (Standards 1 and 2).
+  - Failure scenario: the landing's `npm run test:quick` turns red on `keys.test.ts` and `comment-width.test.ts`, and the step cannot be booked until both lines are fixed.
+  - Verdict: items 1 and 3 (their "Verify before you report").
+
+## 3. Standards
+
+- Standards 1. `src/lib/views/shared/explorer/tree/NameInput.svelte:102-104`: `glyph={row.kind === 'dir' ? t(openFolder ? 'files.folder_open_glyph' : 'files.folder_glyph') : undefined}`.
+  - What is wrong: the text key passed to `t()` is computed, and `tests/checks/source/keys.test.ts` 'uses literals except at the documented computed prefixes' refuses it. `FileRow.svelte:103` writes the same choice as two literal calls.
+  - Failure scenario: the landing's gate is red.
+  - Fix at landing: `openFolder ? t('files.folder_open_glyph') : t('files.folder_glyph')`, then rerun keys.test.
+  - Verdict: round item 1 (verification), A4.
+- Standards 2. `tests/state/sessions/list-order.test.ts:56`: a 101-column doc comment.
+  - What is wrong: the rules file asks for comments wrapped at 100 columns, and `comment-width.test.ts` refuses this line.
+  - Failure scenario: the landing's gate is red.
+  - Fix at landing: wrap the doc comment over two lines.
+  - Verdict: round item 3 (its G163 row), D.
+
+## 4. Behaviour
+
+- Behaviour 1. `src/lib/views/shared/explorer/tree/NameInput.svelte:107`: `expanded={openFolder ? true : undefined}`.
+  - What is wrong: under `hidden`, the rename row of an open folder now carries `aria-expanded="true"` (`TreeItem.svelte:185`); under `shown` it carries none, as at the base. The report's item 1 text says so, but its "Visible changes of this round" table does not list it. The state it announces is true.
+  - Failure scenario: at the look, a screen reader announces "expanded" on the rename field under `hidden` only.
+  - Verdict: none.
+- Behaviour 2. `src/lib/server/sessions/group.ts:117-121`: `if (moved !== workspace) listedUnder = moved;`.
+  - What is wrong: nothing against an item. A session that started in checkout A and moved into B, pinned to an area of B, stays listed under A, while Details offers only B's areas. The report states this as judgment call 3 of the round.
+  - Failure scenario: a reader pins such a session to an area of the worktree it is in, and it stays in the first checkout's group.
+  - Verdict: none (the orchestrator's call).
+- Behaviour 3. `src/lib/views/shared/sessions/SessionPicker.svelte:49`: the picker passes `isTop`, the channel's mark, as its top rule, where the Sessions list passes `topNow[row.id] ?? isTop(row)` (`session-marks.svelte.ts:78`).
+  - What is wrong: while a pin to the top is being written, the list draws the new order and the picker the old one. Round judgment call 4 states this.
+  - Failure scenario: a reader pins a session and opens the picker within the write's round trip, and the two orders differ for that moment.
+  - Verdict: none.
+
+On the delta as a whole: no finding was closed by removing a check; no fix reaches beyond its finding (the `model-sessions.ts` split was needed by the 880-line limit and moved the `Usage*` types word for word, re-exported by `index.ts`); the split's direct importers import none of the moved types; `listedUnder` reaches its only writer `group.ts:129`, the placement in `model-sessions.ts:266` and `:316` (so `changes.ts:158` and `differences.ts:44` carry it), the fixture `sessions-fixture.ts:71` and its one reader `folds.ts:236`; no page-side schema strips it and no synthetic data builds a `GroupedSession`.
+
+## Declined to judge
+
+- `npm run diagrams` and `npm run docs:palette`, which write files. The round's `.dot` deltas agree with the one new import in `SessionPicker.svelte`. `tests/checks/diagrams` was not run.
+- Whether the 5000 ms timeouts of `history.test.ts` and `catalog-file-keys.test.ts` come from the step or from the machine's load. Both pass with a longer timeout.
+- What the screen draws: the open-folder icon on the rename row, the picker's rows and the indent under hidden arrows; seen at the look.
+- Whether the round's `npx prettier --write` on `folds.ts` and `list-order.test.ts` counts as a script under the round's "Edit and Write tools only". The rules file names formatting as `npm run format`, which runs the same tool. The orchestrator's call.
+- Every fact that only `git log` or another git command gives. None is needed for a verdict here.
+
+Reviewer usage: addcea4787ae1d179, claude-opus-5-5, 231146 tokens, 65 tool uses, 10m 0s.
+
+## Closed
+
+- Round 1, Standards 1 (computed text key in `NameInput.svelte`): fixed at landing, two literal `t()` calls as `FileRow.svelte` writes them.
+- Round 1, Standards 2 (101-column comment in `list-order.test.ts:56`): fixed at landing, the doc comment wrapped.
+- Round 1, Proof 2 (the closing round left out the source checks): closed by the two fixes above and the plan's whole verify list run on main at landing.
+- Round 1, Proof 1 (a test path that does not exist in the report): no decision rests on it; the reviewer's run of the real usage tests passed 4 of 4. Noted in the booking.
+- Round 1, Behaviour 1 (`aria-expanded="true"` on an open folder's rename row under hidden): kept, since the folder is open and the row now draws it open; named in the booking and seen at the look.
+- Round 1, Behaviour 2 (an area pin inside the folder a session moved into leaves it listed where it began): kept, as ruling 835 (4) says a session stays in the group of the folder it started in; a pin that moves the workspace moves the listing. Named in the booking.
+- Round 1, Behaviour 3 (the picker reads the channel's pin mark while the list draws a pin ahead of its write): kept, the two agree once the write lands, within one round trip. Named in the booking.
+- Round 1, declined point on `npx prettier --write`: the project's own formatter, which `npm run format` runs; not a script written for the step.
+- Open item 836, ruled (a) 2026-12-14: built at landing in `control/pressing.ts` and `Tree.svelte`, the step's one repair round being spent.
+- First run: Spec 1 and Spec 2 accepted (round brief, "Closed by the orchestrator"); Spec 4 booked at landing as a premise correction; Spec 6 (the `sed -i` program) discarded, its evidence redone with quoted programs in round 1 and reproduced by the reviewer; Proof 3 (timeouts under load) judged at landing on main; every other first-run finding sent in round 1 and found holding above.

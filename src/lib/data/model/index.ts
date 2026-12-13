@@ -606,14 +606,6 @@ export type {
     HubNotes,
     NoteEntry,
     NoteLinkRow,
-    UsageAccount,
-    UsageAccountConfig,
-    UsageDay,
-    UsageLiveSession,
-    UsagePayload,
-    UsageRefresher,
-    UsageTool,
-    UsageWindow,
     LiveEntry,
     OpenFileMessage,
     PlacedWorkspace,
@@ -632,6 +624,16 @@ export type {
     Workspace
 } from './model-sessions.ts';
 export { BRANCH_NOT_MERGED, joinSessions, newestActivity, placedOf } from './model-sessions.ts';
+export type {
+    UsageAccount,
+    UsageAccountConfig,
+    UsageDay,
+    UsageLiveSession,
+    UsagePayload,
+    UsageRefresher,
+    UsageTool,
+    UsageWindow
+} from './accounts/model-usage.ts';
 export type {
     ClusterResolution,
     ClusterRow,

@@ -90,6 +90,7 @@ const DEFAULTS: Record<string, unknown> = {
     'file_index.ext': ['.a'],
     'file_index.skip_folders': ['cache'],
     'files.hidden_folders': ['build'],
+    'files.folder_arrows': 'shown',
     'website.schema_section': 'Site',
     'apps.connect_timeout_s': 11,
     'apps.state_max_kb': 70,

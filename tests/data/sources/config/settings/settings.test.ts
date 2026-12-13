@@ -1,9 +1,9 @@
 // Layer 1, data tests. The typed readers of single settings out of the merged map (slurm, calendar,
 // search, literature search, open, mail, the change log's length, the usage tiers, the Processes
 // view's program names, the usage refresh, the automatic fetch, the editor's paint limit, the
-// Files view's delete prompt, the project cards' file finder, the apps' limits and closed folders,
-// the Repositories view's scan depth, the website's schema section, the hidden folders and the
-// chat's collection keys of sources.yml). The writing tools' readers are tested in
+// Files view's delete prompt and folder arrows, the project cards' file finder, the apps' limits
+// and closed folders, the Repositories view's scan depth, the website's schema section, the hidden
+// folders and the chat's collection keys of sources.yml). The writing tools' readers are tested in
 // writing.test.ts. Each reader is run over the map of synthetic.ts, whose every default differs
 // from the shipped one, so a default written in code instead of read from the entry fails a row. A
 // wrong value answers the entry's default and a problem naming the key; a missing key answers the
@@ -34,6 +34,7 @@ import {
 } from '../../../../../src/lib/data/sources/config.ts';
 import { behaviorFindings } from '../../../../../src/lib/data/sources/config/catalogs.ts';
 import {
+    folderArrows,
     paintLimit,
     programApps,
     websiteSection
@@ -390,6 +391,27 @@ describe('confirmDelete', () => {
         const wrong = mapWith({ files: { confirm_delete: 'no' } });
         expect(confirmDelete(wrong)).toBe(false);
         expect(confirmDelete({})).toBe(true);
+    });
+});
+
+describe('folderArrows', () => {
+    it.each([
+        { input: 'nothing set', config: mapWith({ files: {} }), value: 'shown', problems: [] },
+        {
+            input: 'one of the three words',
+            config: mapWith({ files: { folder_arrows: 'hidden' } }),
+            value: 'hidden',
+            problems: []
+        },
+        {
+            input: 'a word outside the three (G13)',
+            config: mapWith({ files: { folder_arrows: 'sideways' } }),
+            value: 'shown',
+            problems: ['files.folder_arrows: choice']
+        },
+        { input: 'a configuration with no catalog yet', config: {}, value: null, problems: [] }
+    ])('reads $input', ({ config, value, problems }) => {
+        expect(outcome((p) => folderArrows(config, p))).toStrictEqual({ value, problems });
     });
 });
 

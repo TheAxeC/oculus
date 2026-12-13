@@ -54,6 +54,7 @@ text:
         filter_none: No expanded folder holds a name with that text.
         filters: File filters
         folder_glyph: folder
+        folder_open_glyph: folder_open
         follow: Follow the session
         follow_none: No session is picked, so there is no workspace to follow.
         follow_pin: Keep following this session when the selection moves

@@ -2,9 +2,10 @@
 // config/defaults/appearance.yml names one. The app declares a VS Code icon theme file; the server
 // reads it and answers it with the paths of its pictures and fonts turned into the addresses of the
 // app's files (GET /api/app-icons), and this holds the theme read, puts the theme's `@font-face`
-// rules in the document, and answers the icon a file or a folder gets. With no theme held, and
-// until the colour theme drawn has said whether it is dark, every answer is null, and FileIcon
-// draws Seti as it does for `file_icons: seti`.
+// rules in the document, and answers the icon a file or a folder gets, whether the theme asks for
+// no folder arrows and whether it draws an open folder with an icon of its own. With no theme
+// held, and until the colour theme drawn has said whether it is dark, every icon answer is null and
+// every other answer false, and FileIcon draws Seti as it does for `file_icons: seti`.
 //
 // The theme is held once for the page, as the app colour theme's rules are (ui/theme/app-rules.ts):
 // every file icon of the page asks it, and it is a rune so that an icon is drawn again when the
@@ -12,6 +13,7 @@
 
 import { languageOf, type LanguageMap } from '$lib/data/helpers/files/languages';
 import {
+    hasOpenFolderIcon,
     readIconTheme,
     themedFileIcon,
     themedFolderIcon,
@@ -105,4 +107,18 @@ export function themedFile(name: string): IconFace | null {
 export function themedFolder(name: string, open: boolean): IconFace | null {
     const { theme, dark } = held;
     return theme === null || dark === null ? null : themedFolderIcon(theme, name, open, dark);
+}
+
+/** Whether the theme in force asks for an explorer with no folder arrows; false with none held. */
+export function iconThemeHidesArrows(): boolean {
+    return held.theme?.hidesExplorerArrows === true;
+}
+
+/**
+ * Whether the held theme draws an open folder of this name with an icon of its own, which a tree
+ * with no arrows shows an open folder by; false with no theme in force.
+ */
+export function ownOpenFolder(name: string): boolean {
+    const { theme, dark } = held;
+    return theme !== null && dark !== null && hasOpenFolderIcon(theme, name, dark);
 }

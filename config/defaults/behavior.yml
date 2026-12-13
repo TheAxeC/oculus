@@ -539,10 +539,11 @@ changes:
 
 
 # === The Files view =========================================================
-# Whether moving a file or folder to the Trash asks first, as VS Code's explorer.confirmDelete. A permanent delete always asks. The question's "Do not ask me again" box writes false here. file_icon_at_arrow: whether a file's row drops the empty slot of a folder's arrow, so its icon sits where its sibling folders' arrows sit; false lines its icon up with theirs, as VS Code's Explorer does. hidden_folders: the folders, by name at any depth, the Files view lists only when hidden files are shown, beside every dotfile, as VS Code's files.exclude, and that no walk of a served folder enters: an app's file search and its workspaceContains look, a folder's Fix All and the Markdown server's list of files.
+# Whether moving a file or folder to the Trash asks first, as VS Code's explorer.confirmDelete. A permanent delete always asks. The question's "Do not ask me again" box writes false here. file_icon_at_arrow: whether a file's row drops the empty slot of a folder's arrow, so its icon sits where its sibling folders' arrows sit; false lines its icon up with theirs, as VS Code's Explorer does; it changes nothing while folder_arrows hides the arrows. folder_arrows: whether the Files view draws its folders' arrows: theme draws them unless the file icon theme in force says hidesExplorerArrows, shown always draws them and hidden never does, every row then starting with its icon and an open folder drawing an open-folder icon. hidden_folders: the folders, by name at any depth, the Files view lists only when hidden files are shown, beside every dotfile, as VS Code's files.exclude, and that no walk of a served folder enters: an app's file search and its workspaceContains look, a folder's Fix All and the Markdown server's list of files.
 files:
   confirm_delete: true
   file_icon_at_arrow: true
+  folder_arrows: theme
   hidden_folders: [node_modules, __pycache__, .git]
 
 

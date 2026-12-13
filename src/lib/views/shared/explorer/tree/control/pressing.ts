@@ -1,7 +1,9 @@
 // Layer 3, view partial of tree/Tree.svelte. What a press on a row of the Files tree does: a plain
 // press moves the cursor and opens or closes a folder or opens a file, Cmd (Ctrl off macOS) toggles
 // the row in the selection and Shift selects the range from the anchor. A press that landed on one
-// segment of a compacted folder chain acts on that segment's folder alone.
+// segment of a compacted folder chain acts on that segment's folder alone. In a tree that draws no
+// arrows, a press on a file with files nested under it also shows or hides them, since the file's
+// arrow is not there to press.
 
 import type { RowRef, TreeRow } from '$lib/state/sources/fs';
 import { rowAt, selectRange, selectToggled } from '$lib/state/sources/explorer/acts/selection';
@@ -22,6 +24,8 @@ export type PressDeps = {
     onopen: (row: TreeRow, preview: boolean, pressedAt?: number) => void;
     /** The `..` row of a rooted tab was pressed. */
     onup?: (to: RowRef) => void;
+    /** Whether the tree draws no arrows, as `files.folder_arrows` and the icon theme decide. */
+    arrowsHidden: () => boolean;
 };
 
 /** What a press landed on: a segment of a folder chain, and the twistie. */
@@ -51,6 +55,9 @@ export function createPressed(
         deps.onselect(here);
         if (row.up === true) deps.onup?.({ root: row.root, path: row.path });
         else if (row.kind === 'dir' || (hit.twisty && row.nests === true)) deps.ontoggle(row);
-        else deps.onopen(row, true, event.timeStamp);
+        else {
+            if (row.nests === true && deps.arrowsHidden()) deps.ontoggle(row);
+            deps.onopen(row, true, event.timeStamp);
+        }
     };
 }

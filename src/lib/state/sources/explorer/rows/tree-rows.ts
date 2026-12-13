@@ -7,9 +7,12 @@
 // A line is a root, a folder, a file, a file nested under another file (nesting.ts), a run of
 // folders drawn as one line (compact.ts), the pending line of a name being typed, or the line above
 // a rooted tab's head that moves it up. Whether a file's line drops the empty slot of a folder's
-// arrow is `files.file_icon_at_arrow`, which the tree's view reads through `fileIconAtArrow`.
+// arrow is `files.file_icon_at_arrow`, which the tree's view reads through `fileIconAtArrow`, and
+// whether the Files view's lines draw no arrow at all is `files.folder_arrows` with the icon theme
+// in force (`hidesFolderArrows`).
 
 import type { NestingRule } from '../../../../data/helpers/files/nesting.ts';
+import { folderArrows } from '../../../../data/sources/config/settings/files.ts';
 
 export { fileIconAtArrow } from '../../../../data/sources/config/settings/files.ts';
 import type { Naming } from '../naming.ts';
@@ -27,6 +30,16 @@ import {
 } from '../view/place.ts';
 import { compactChain, type HeldListing } from './compact.ts';
 import { nestEntries } from './nesting.ts';
+
+/**
+ * Whether the Files view's tree draws no arrows: `files.folder_arrows` of the merged map is
+ * `hidden`, or `theme` while the file icon theme in force hides them (`themeHides`). Until the page
+ * holds the setting the arrows show.
+ */
+export function hidesFolderArrows(config: Record<string, unknown>, themeHides: boolean): boolean {
+    const setting = folderArrows(config);
+    return setting === 'hidden' || (setting === 'theme' && themeHides);
+}
 
 /**
  * What a tree is drawn with beyond the listings and the open folders: the listings as read, null

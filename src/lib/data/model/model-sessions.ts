@@ -1,9 +1,9 @@
-// Layer 1, data. Session, project command, git and usage records carried by runtime channels
-// (the HPC records are machine/model-hpc.ts's). This concern module keeps the live operational
-// wire types separate from portfolio snapshots. The project commands of a repository are here as
-// the server lists them and the page draws them: the command, where it was read from, what could
-// not be read, the context the page sends with a run, and the diagnostics a task terminal's output
-// gives.
+// Layer 1, data. Session, project command and git records carried by runtime channels (the HPC
+// records are machine/model-hpc.ts's, the usage records accounts/model-usage.ts's). This concern
+// module keeps the live operational wire types separate from portfolio snapshots. The project
+// commands of a repository are here as the server lists them and the page draws them: the command,
+// where it was read from, what could not be read, the context the page sends with a run, and the
+// diagnostics a task terminal's output gives.
 
 import type { Id } from './model-entities.ts';
 import type { AppTaskRef } from './apps/model-apps-tools.ts';
@@ -132,6 +132,8 @@ export type SessionRecord = {
     slug: string;
     tool: SessionTool;
     cwd: string | null;
+    /** The working folder the session's first record names, which `listedUnder` is found from. */
+    firstCwd: string | null;
     branch: string | null;
     title: string;
     lastPrompt: string;
@@ -207,8 +209,14 @@ export type SecondaryArea = {
 
 /** A session as grouping files it: the record, plus where it landed and how it got there. */
 export type GroupedSession = SessionRecord & {
-    /** Absolute path of the workspace, empty for a record with no cwd. */
+    /** Absolute path of the workspace the session works in now, empty for a record with no cwd. */
     workspace: string;
+    /**
+     * Absolute path of the workspace the Sessions list and the session picker list the session
+     * under: the one its first working folder is in, so a session that moves into another checkout
+     * keeps its place; empty with `workspace`.
+     */
+    listedUnder: string;
     /** Absolute path of the area, or `<workspace>/(general)` when nothing scored. */
     area: string;
     secondaryAreas: SecondaryArea[];
@@ -255,7 +263,7 @@ export type SessionsPayload = {
 /** Where grouping filed one session: what a grouped session adds to its record, and its title. */
 type PlacedSession = Pick<
     GroupedSession,
-    'path' | 'workspace' | 'area' | 'secondaryAreas' | 'kind' | 'pinned' | 'title'
+    'path' | 'workspace' | 'listedUnder' | 'area' | 'secondaryAreas' | 'kind' | 'pinned' | 'title'
 > & { top: boolean };
 
 /**
@@ -305,6 +313,7 @@ export function placedOf(workspaces: Workspace[]): PlacedWorkspace[] {
             sessions: area.sessions.map((session: GroupedSession & { top?: boolean }) => ({
                 path: session.path,
                 workspace: session.workspace,
+                listedUnder: session.listedUnder,
                 area: session.area,
                 secondaryAreas: session.secondaryAreas,
                 kind: session.kind,
@@ -724,71 +733,6 @@ export type HubNotes = {
     error: string;
     entries: NoteEntry[];
 };
-
-// ------------------------------------------------------------------ usage
-export type UsageTool = 'claude' | 'codex';
-/**
- * One account row of a hub's `local.yml`; `hub` names the workspace folder whose file holds it, and
- * is absent on a default row no file holds.
- */
-export type UsageAccountConfig = { tool: UsageTool; dir: string; label: string; hub?: string };
-export type UsageWindow = {
-    name: 'five_hour' | 'seven_day' | 'weekly_model' | 'primary' | 'secondary';
-    usedPercent: number;
-    resetsAt: number;
-    windowMinutes: number;
-    model?: string;
-    severity?: 'normal' | 'warning' | 'critical';
-    active?: boolean;
-    observedAt: string;
-};
-export type UsageLiveSession = {
-    sessionId: string;
-    model: string;
-    contextPercent: number | null;
-    costUsd: number | null;
-    updatedAt: string;
-    cwd: string;
-};
-export type UsageRefresher = {
-    /** `refreshing` while a tick runs, `running` after a good one, `down` after a failed one. */
-    state: 'running' | 'refreshing' | 'down';
-    since: string;
-    reason: string;
-    lastRefresh: string;
-    /**
-     * Whether the last refresh moved the account file; Claude Code renews it only after five
-     * minutes.
-     */
-    renewed: boolean;
-};
-export type UsageAccount = {
-    tool: UsageTool;
-    label: string;
-    /** The hub whose `.oculus/local.yml` holds the account, absent for a default account. */
-    hub?: string;
-    dir: string;
-    email: string;
-    organisation: string;
-    tier: string;
-    tierLabel: string;
-    billing: string;
-    fetchedAt?: string;
-    windows: UsageWindow[];
-    live: UsageLiveSession[];
-    refresher?: UsageRefresher;
-};
-export type UsageDay = {
-    tool: UsageTool;
-    account: string;
-    day: string;
-    model: string;
-    input: number;
-    output: number;
-    cacheRead: number;
-    cacheCreation: number;
-};
-export type UsagePayload = { accounts: UsageAccount[]; days: UsageDay[]; builtAt: string };
 
 /** Where a command was read from, in the order they are listed. */
 export type CommandSource = 'file' | 'found' | 'app';

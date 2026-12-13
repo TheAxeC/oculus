@@ -1,9 +1,13 @@
 <script lang="ts">
     // Layer 3, shared view. The one control a session view picks its session through, on the
     // view's bar: a menu of every session grouped by workspace, and beside it the pin that keeps
-    // the view on the session it shows. A view that follows the selection picks by selecting, so
-    // the other views that follow it move too; a view pinned to a session is pinned to the one
-    // picked instead, and the rest are left where they are.
+    // the view on the session it shows. The menu lists its groups and the sessions in each as the
+    // Sessions list draws them (state/sessions/folds.ts `listedGroups`): the groups in the order
+    // of the workspace's folders, each session under the workspace it started in, pinned sessions
+    // first, then by start, newest first, so a session's activity moves no item. A view that
+    // follows the selection picks by selecting, so the other views that follow it move too; a view
+    // pinned to a session is pinned to the one picked instead, and the rest are left where they
+    // are.
     //
     // A view that follows the selection keeps the session the selection shows it in its own state
     // (`keepShown`), which it reads while the selection names none, so a reload, which starts with
@@ -13,6 +17,7 @@
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import type { MenuGroup } from '$lib/ui/menu/menu-items';
     import { keepShown, pinnedSession } from '$lib/state/workbench/selection.svelte';
+    import { isTop, listedGroups } from '$lib/state/sessions/folds';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
 
@@ -24,6 +29,7 @@
     let { instance }: Props = $props();
 
     const {
+        fs: { workspaces },
         layout: { instanceLayoutState, pinInstance, restateInstance, unpinInstance },
         selection: { select, selected },
         selectors: { sessionFor, sessionsByWorkspace }
@@ -40,17 +46,17 @@
     });
 
     const groups = $derived(
-        sessionsByWorkspace(false).map((workspace): MenuGroup => ({
-            id: workspace.key,
-            heading: workspace.name === '' ? t('sessions.no_workspace') : workspace.name,
-            items: workspace.areas
-                .flatMap((area) => area.sessions)
-                .map((row) => ({
+        listedGroups(sessionsByWorkspace(false), () => true, isTop, workspaces().folders).map(
+            (group): MenuGroup => ({
+                id: group.key,
+                heading: group.name === '' ? t('sessions.no_workspace') : group.name,
+                items: group.rows.map((row) => ({
                     id: row.id,
                     label: row.title === '' ? row.id : row.title,
                     active: row.id === record?.id
                 }))
-        }))
+            })
+        )
     );
 
     function picked(id: string): void {

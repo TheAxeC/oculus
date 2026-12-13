@@ -62,6 +62,7 @@ import {
 import { readAs } from '../../data/shapes/shapes.ts';
 import type { WordsOf } from '../../data/shapes/vocab-keys.ts';
 import { pathUnder } from '../../data/helpers/files/paths.ts';
+import { orderedGroups } from '../sessions/folds.ts';
 import { createFileSettings, type FileSettings } from '../sessions/source/file-settings.svelte.ts';
 import { createReadMemo } from '../shared/stores/read-memo.ts';
 import { configGeneration } from '../shared/words/generation.svelte.ts';
@@ -302,7 +303,10 @@ export function createSelectors(
     selection: SelectionStore,
     enginePlace: () => EnginePlace,
     enginePlaceSettled: () => Promise<EnginePlace>,
-    workspace: () => { primary: string | null; folders: { key: string; dir: string }[] },
+    workspace: () => {
+        primary: string | null;
+        folders: { key: string; dir: string; real?: string }[];
+    },
     served: () => readonly { dir: string; real?: string }[]
 ): SelectorsStore {
     /**
@@ -636,12 +640,14 @@ export function createSelectors(
     }
 
     /**
-     * The workspace tree, with the sessions the user dismissed taken out of it. An area left with
-     * no session, and a workspace left with no area, are dropped as well, so nothing draws an empty
-     * heading. Asking for the dismissed ones gives the tree exactly as the payload holds it.
+     * The workspace tree in the order of the open workspace's folders (sessions/folds.ts
+     * `orderedGroups`), with the sessions the user dismissed taken out of it. An area left with no
+     * session, and a workspace left with no area, are dropped as well, so nothing draws an empty
+     * heading. Asking for the dismissed ones gives every session of the payload's tree, in the same
+     * order of the workspace's folders.
      */
     function sessionsByWorkspace(includeDismissed = false): Workspace[] {
-        const tree = entities.sessions()?.workspaces ?? [];
+        const tree = orderedGroups(entities.sessions()?.workspaces ?? [], workspace().folders);
         if (includeDismissed) return tree;
         const kept: Workspace[] = [];
         for (const workspace of tree) {

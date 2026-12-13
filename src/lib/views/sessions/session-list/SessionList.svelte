@@ -33,10 +33,11 @@
     // The list is one tree (ui/tree/TreeView.svelte), so it is one stop of the focus order: the
     // fold's head, the group rows and the rows under them are its rows (session-list.ts `listRows`)
     // and the arrows walk them, scrolling a row into the fold. It holds the sessions grouped by
-    // workspace, then every terminal oculus started with each by-hand terminal. A line across the
-    // whole width of the pane stands under the fold, between the list and the sections after it:
-    // the first of the session's sections, or Customizations when no session is followed, is told
-    // it stands under the line (`divided`) and draws no line across its own head's top edge.
+    // workspace, in the order of the open workspace's folders (state/sessions/folds.ts
+    // `listGroups`), then every terminal oculus started with each by-hand terminal. A line across
+    // the whole width of the pane stands under the fold, between the list and the sections after
+    // it: the first of the session's sections, or Customizations when no session is followed, is
+    // told it stands under the line (`divided`) and draws no line across its own head's top edge.
     //
     // A session's title is typed in one of two fields: in place of its row's title in the list, or
     // in place of the title row's value in Details. The tab keeps one `TitleField` naming the one
@@ -191,7 +192,7 @@
             ? sessionsByWorkspace(true)
             : sessionsInFolder(sessionsByWorkspace(true), dir)
     );
-    const listed = $derived(listGroups(tree, filter, archived, top));
+    const listed = $derived(listGroups(tree, filter, archived, top, workspaces().folders));
     const names = $derived(
         placeNames(
             listed.map((group) => group.key).filter((key) => key !== ''),

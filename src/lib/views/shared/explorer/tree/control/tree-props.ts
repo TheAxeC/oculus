@@ -73,4 +73,9 @@ export type TreeProps = {
     rowActions?: Snippet<[TreeRow, number]>;
     /** Read again what a row that is a sentence says could not be read. */
     onretry?: () => void;
+    /**
+     * Whether no row draws a folder's arrow, as the Files view's `files.folder_arrows` decides for
+     * its tree and its Notes section; a tree given none draws the arrows.
+     */
+    arrowsHidden?: boolean;
 };
