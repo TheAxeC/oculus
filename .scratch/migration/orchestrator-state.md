@@ -24,6 +24,9 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
+- step: O209
+  brief_check: "running: ac4a6721dfddf68fb"
+  landing: preparing
 ```
 
 ## The standing demands (from Axel, in force)
@@ -175,7 +178,6 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
-- 829 (2026-12-13, step O209, /spec, the tests the step needs and two visible details no ruling names): (1) Tests. `agents/spec.md` lets a step write a test only for an entry of `agents/guarded.md`, and a new entry is Axel's. Options: (a) delete G30 (the secret scan, removed by ruling 828); reword G155 and G157 to drop the Snapshot and the scan; widen G79 to the project's own code folder (`paths.code_dir`, else the hub's `code_dir`); widen G6's confirm list (Snapshot out, Publish to GitHub in); widen G141 to a review copy made from the deposit's last pushed commit, refused in plain words while the deposit has no pushed commit or holds changes not pushed or not committed; and three new entries: G159, a project's `paths.code_dir`, `paths.deck_dir` and `paths.<label of a project_docs row>` replace the hub's value for that project in every reader, and a value that is absolute or leaves the project folder, or a `paths` key naming none of these nor `cluster`, is a finding and is not read (one resolver, a table test); G160, the Deposits view's rows and words: one row per project whose folder holds its code folder, the one tag each row draws, the statuses `deposit.shown_statuses` ticks at first, and Publish's line naming an older reproduced commit (a table test of each); G161, Push is plain git to any remote and writes url, date and status, Update GitHub Details is refused for a remote not on github.com, and Add Remote... is refused on a deposit that has a remote (a table test). Pro: every behaviour whose failure costs something (a wrong folder deposited, a stale record on Zenodo, a wrong host written to) has its test. Con: three new entries to keep. (b) the deletions and rewordings alone, the rest judged at the look; con: a wrong code folder or a stale Zenodo upload is caught only by eye; the lazy option. Recommendation (a). (2) Which one tag a row draws when several apply. Options: (a) the first of: never fetched, changes not committed, commits not pushed, reproduction behind, since the others are not known before a fetch and each later one waits on the one before; (b) the order of the ruled list (changes not committed, commits not pushed, never fetched, reproduction behind); con: a row never fetched can then read as only changes not committed. Recommendation (a). (3) The rail badge of Deposits. Options: (a) the count of rows with a tag among the projects whose status `deposit.shown_statuses` lists, so legacy and no-deposit projects never raise it; (b) every row with a tag; con: hidden rows raise a count the view does not show at first. Recommendation (a).
 
 
 
@@ -188,6 +190,7 @@ An entry leaves this list for the closed log the moment Axel rules on it. What a
 
 ## Closed items
 - 825 (2026-12-13), closed by Axel the same day: (a), O207's lines written as given in `docs/HELP.md` (line 64, the Deposits section, the Pull line) and `docs/data-map.md:179`; neither option was the lazy one.
+- 829 (2026-12-13): closed, ruled 1 (a), 2 (a), 3 (a): O209's guarded entries (G30 deleted, G155 and G157 reworded, G79, G6 and G141 widened, G159 to G161 new), the tag order never fetched, changes not committed, commits not pushed, reproduction behind, and the rail badge over the shown statuses; booked in plan.md.
 - 828 (2026-12-13): closed, ruled 1 (a) `deposit.shown_statuses` and 2 (a) the Zenodo copy made from the deposit's pushed commit, the scan removed everywhere; booked in plan.md's Rulings and on O209's line.
 - 826 (2026-12-13): closed, Axel approved O209's screen list; booked as plan.md's Rulings line and step O209.
 - 827 (2026-12-13): closed, ruled (a), looks on 8790 with the app swapped before the landing; the standing demands, `.agents/plan.yaml` `look:` and `agents/spec.md` rewritten.
