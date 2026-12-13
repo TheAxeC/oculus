@@ -1,0 +1,8 @@
+# O207, send-back
+
+Your report leaves two items of the brief unbuilt with no run or reference proving they cannot be built. Finish both, in the worktree, under the brief and the rules file, and append a section "Send-back" to your report with what was done and the runs.
+
+1. "Verify before you report" 3: every new or changed test is run on the unchanged tree. Run each of these changed test files against the base copy `/Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O207-base/` (its src, config and tests at 779436b86), as the test file stands now: `tests/server/git/deposit/deposit-compare.test.ts`, `tests/server/git/deposit/deposit.test.ts`, `tests/server/git/deposit/compare/checks.test.ts`, `tests/routes/git/deposit.test.ts`, `tests/routes/git/credentials.test.ts`, `tests/state/workbench/layout/folder-opener.test.ts`, `tests/checks/config/config-folder.test.ts`, `tests/checks/source/keys.test.ts`. Quote each run. For each test of a behaviour the step adds or changes, the run on the base fails, and the report quotes the failure; for each test of a kept behaviour, the run on the base passes where it can run there (a test that cannot run there, because a module it imports does not exist on the base, is named with that reason). Say of each changed test whether it is a proof or an audit.
+2. G6: a test that the deposit route refuses `discard` without the confirm the page sets and runs nothing, in the describe beside the Take confirm test, with its failing run on the unchanged tree quoted (or, where the action does not exist there, that reason).
+
+Write the report into your worktree at the brief's path as before; if the Write tool refuses, put the whole appended section in your final message.

@@ -47,6 +47,8 @@ dispatch:           # steps in flight, up to six (Z632)
   session_id: a59ee5fb68ece2611 (claude-opus-5-5)
   launched: 2026-12-12
   report: .scratch/migration/agents/reviews/O207-report.md
+  builder_usage: 361898 tokens, 1366 tool uses, 127m 55s
+  send_back: .scratch/migration/agents/briefs/O207-send-back.md
   round: 0
   brief_check: ".scratch/migration/agents/reviews/O207-brief-check.md (a8673dffc4741838b, claude-opus-5-5, 215192 tokens, 83 tool uses, 16m 8s)"
   shared_paths: "with O208 of this plan: src/lib/views/shared/changes/CommitBox.svelte (O207 adds the commit-action prop, O208 limits stageAndCommit to a folder), src/lib/views/shared/changes/groups/ (O207 only props for reuse, O208 the owner grouping), src/lib/server/git/git-routes.ts (O207 refuses commit actions on a mirror root, O208 adds a limited commit entry), config/text/server.yml and config/text/views/sources/repositories.yml (new keys each), docs/diagrams/ (regenerated); simple: different named functions and entries, a hand merge at the later landing"
