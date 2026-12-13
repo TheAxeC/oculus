@@ -51,7 +51,17 @@ dispatch:           # steps in flight, up to six (Z632)
   brief_check: ".scratch/migration/agents/reviews/O210-brief-check.md (a086f987af90e3c99, claude-opus-5-5, 234120 tokens, 68 tool uses, 7m 57s)"
   landing: not-started
 - step: O211
-  landing: preparing
+  base: e80a231bd
+  worktree: .agents/worktrees/migration-O211
+  executor: agent
+  worker: claude:opus
+  session_id: a4edbd7ac3a7f16b2 (claude-opus-5-5)
+  launched: 2026-12-13
+  report: .scratch/migration/agents/reviews/O211-report.md
+  round: 0
+  shared_paths: "config/defaults/behavior.yml, config/options/behavior.yml, files.ts, problems.ts and config.ts with migration O209 and migration O210; docs/HELP.md with migration O210. Simple: each step adds its own key in its own block (O211 the files: block) and its own reader beside the others; in HELP.md O211 inserts after line 205 and rewrites line 226 while O210 inserts after 218 and rewrites 219-220; a hand merge of separate hunks."
+  brief_check: ".scratch/migration/agents/reviews/O211-brief-check.md (added57d516d46fe9, claude-opus-5-5, 206857 tokens, 75 tool uses, 7m 45s)"
+  landing: not-started
 ```
 
 ## The standing demands (from Axel, in force)
