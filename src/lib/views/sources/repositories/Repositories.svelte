@@ -58,7 +58,14 @@
     //
     // A tab a workbench limited to a folder lists the repositories inside the folder and the one
     // that holds it, so a project folder of the hub lists the hub's repository, with the line "In
-    // root/folder" and the control that lists every repository again.
+    // root/folder" and the control that lists every repository again. Of a repository that holds
+    // the folder it lists only the changes under the folder (state/sources/repositories/changes/
+    // limited.ts), in its Changes, its counts and its row's count, and the Changes section's
+    // writes and the commit box act on those alone. The Changes of the repository shown, and of
+    // each one limited to the folder, cover every changed path: where the channel cut a change
+    // list at 200, the tab reads the lists uncut (changes/uncut-reads.svelte.ts). The rail's badge
+    // stays the count of the whole workspace. Group by Owner, in the head of the Changes section,
+    // is the instance's state too (`owner`).
     //
     // The source controls the apps' hosts created (`oculus.scm.createSourceControl`) are rows of
     // the same list, after the repositories, with the count their host gives as a badge; the one
@@ -90,10 +97,17 @@
     import { viewMenu } from './menus/view-menu';
     import { toggleExpanded } from '$lib/state/sources/fs';
     import {
+        limitDir,
         limitOf,
         limitedRepositories,
         withLimit
     } from '$lib/state/sources/explorer/view/limit';
+    import { repositoryFolder } from '$lib/state/sources/repositories/changes/limited';
+    import { ownerFoldIds } from '$lib/state/sources/repositories/changes/owner-rows';
+    import { UncutReads } from './changes/uncut-reads.svelte';
+    import { useOwnerIndex } from './changes/owner-index.svelte';
+    import { repoAsks } from './repo/repo-asks';
+    import type { GitState } from '$lib/state/client/selectors.svelte';
     import { servesRoot } from '$lib/state/sources/fs-transport';
     import { scmKey } from '$lib/state/system/apps/tools/scm.svelte';
     import { prunedCollapsed } from '$lib/state/sources/repositories/change-tree';
@@ -113,7 +127,6 @@
         visibleRoots,
         type RepositoriesView
     } from '$lib/state/sources/repositories/repositories';
-    import { plannedPath } from '$lib/state/sources/repositories/worktrees';
     import type {
         StashMode,
         WorktreeStart
@@ -151,7 +164,31 @@
     const roots = $derived(visibleRoots(every, view.closed));
     const labels = $derived(repositoryLabels(every, gitFor));
     const shown = $derived(shownRoot(roots, view.root));
-    const held = $derived(gitFor(shown));
+    /** The tab's folder as a real path, which each repository's folder is read against. */
+    const dir = $derived(folder === null ? null : limitDir(fsRoots(), folder));
+
+    /** The folder of a repository the tab lists the changes of; empty for all of them. */
+    function listedFolder(root: string): string {
+        return repositoryFolder(gitFor(root)?.top ?? '', dir);
+    }
+
+    /** The change lists as the tab lists them, uncut for the one shown and each one limited. */
+    const uncut = new UncutReads({
+        roots: () => roots,
+        shown: () => shown,
+        gitFor,
+        folderOf: listedFolder,
+        get: (url: string) => fetch(url)
+    });
+
+    /** A repository's git state as the tab lists it: its folder's changes, uncut once read. */
+    function stateOf(root: string): GitState | null {
+        return uncut.stateOf(root);
+    }
+
+    const held = $derived(stateOf(shown));
+    /** The records of the repository shown, which Group by Owner groups its changes under. */
+    const records = useOwnerIndex(() => held?.top ?? '');
     const readable = $derived(held !== null && repoShape(shown, held) === 'readable');
     let asking: Ask | null = $state(null);
     let prompting: PromptRequest | null = $state(null);
@@ -198,12 +235,18 @@
         ask(words.message, words.detail, act);
     }
 
-    /** Open or close one section, group or folder, dropping the folders that no longer exist. */
+    /**
+     * Open or close one section, group, folder, kind or record, dropping the closed folders, kinds
+     * and records that hold no change.
+     */
     function toggled(id: string): void {
         const next = toggleExpanded(view.collapsed, id);
-        patch({
-            collapsed: held === null ? next : prunedCollapsed(next, shown, held, view.commit)
-        });
+        if (held === null) {
+            patch({ collapsed: next });
+            return;
+        }
+        const owned = ownerFoldIds(shown, held, records.index);
+        patch({ collapsed: prunedCollapsed(next, shown, held, view.commit, owned) });
     }
 
     /**
@@ -239,9 +282,9 @@
         const root = shown;
         const git = held;
         if (group === 'stash') {
-            stash(root, id as StashMode);
+            asks.stash(root, id as StashMode);
         } else if (group === 'tags') {
-            if (id === 'create') createTag(root);
+            if (id === 'create') asks.createTag(root);
             else
                 ask(t('repositories.tags_push_confirm'), t('repositories.tags_push_detail'), () => {
                     void repositories.pushTags(root);
@@ -260,71 +303,12 @@
         }
     }
 
-    function stash(root: string, mode: StashMode): void {
-        const verbs: Record<StashMode, string> = {
-            tracked: t('repositories.stash_tracked'),
-            untracked: t('repositories.stash_untracked'),
-            staged: t('repositories.stash_staged')
-        };
-        prompting = {
-            message: verbs[mode],
-            detail: t('repositories.stash_message_detail'),
-            fields: [{ label: t('repositories.stash_message'), value: '' }],
-            verb: t('repositories.stash_do'),
-            act: ([message = '']) => {
-                prompting = null;
-                void repositories.stash(root, mode, message);
-            }
-        };
-    }
-
-    function createTag(root: string): void {
-        prompting = {
-            message: t('repositories.tag_create'),
-            detail: t('repositories.tag_create_detail'),
-            fields: [
-                { label: t('repositories.tag_name'), value: '' },
-                { label: t('repositories.tag_message'), value: '' }
-            ],
-            verb: t('repositories.tag_do'),
-            act: ([name = '', message = '']) => {
-                prompting = null;
-                void repositories.createTag(root, name.trim(), message);
-            }
-        };
-    }
-
-    function switchTo(root: string, name: string): void {
-        ask(t('git.branch_switch_confirm', name), t('git.branch_switch_detail'), () => {
-            void repositories.switchBranch(root, name);
-        });
-    }
-
-    function createBranch(root: string, name: string): void {
-        ask(t('git.branch_new_confirm', name), t('git.branch_switch_detail'), () => {
-            void repositories.createBranch(root, name);
-        });
-    }
-
-    function createWorktree(root: string, dir: string, name: string, start: WorktreeStart): void {
-        const agent = start === 'claude' ? t('sessions.kind_claude') : t('sessions.kind_codex');
-        const path = plannedPath(root, name, dir);
-        ask(
-            t('repositories.worktree_new_confirm', name),
-            start === 'shell'
-                ? t('repositories.worktree_new_detail', path)
-                : t('repositories.worktree_new_agent_detail', path, agent),
-            () => {
-                void repositories.createWorktree(root, name, dir, start);
-            }
-        );
-    }
-
-    function removeWorktree(root: string, path: string, label: string): void {
-        ask(t('repositories.remove_confirm', label), t('repositories.remove_detail'), () => {
-            void repositories.removeWorktree(root, path);
-        });
-    }
+    /** The questions asked before a write on the repository shown (repo/repo-asks.ts). */
+    const asks = repoAsks({
+        ask,
+        prompt: (request: PromptRequest | null) => (prompting = request),
+        repositories
+    });
 
     async function reveal(root: string): Promise<void> {
         reveals += 1;
@@ -333,12 +317,6 @@
         const answer = await openFolder(root);
         if (mine !== reveals || answer.ok) return;
         refused = t('repositories.reveal_failed', answer.error ?? '');
-    }
-
-    function mergeBack(root: string, branch: string, onto: string): void {
-        ask(t('repositories.merge_confirm', branch, onto), t('repositories.merge_detail'), () => {
-            void repositories.merge(root, branch);
-        });
     }
 </script>
 
@@ -424,7 +402,8 @@
                 {roots}
                 {labels}
                 {shown}
-                stateOf={gitFor}
+                {stateOf}
+                folderOf={listedFolder}
                 collapsed={view.collapsed}
                 ontoggle={toggled}
                 onpick={(root: string) => patch({ root, commit: '', source: '' })}
@@ -464,17 +443,24 @@
                         {ask}
                         picked={view.picked}
                         onpicked={(ids: string[]) => patch({ picked: ids })}
-                        onswitch={(name: string) => switchTo(shown, name)}
-                        onbranch={(name: string) => createBranch(shown, name)}
+                        onswitch={(name: string) => asks.switchTo(shown, name)}
+                        onbranch={(name: string) => asks.createBranch(shown, name)}
                         onworktree={(name: string, start: WorktreeStart) =>
-                            createWorktree(shown, held.worktreesDir, name, start)}
+                            asks.createWorktree(shown, held.worktreesDir, name, start)}
                         onremove={(path: string, label: string) =>
-                            removeWorktree(shown, path, label)}
-                        onmerge={(branch: string, onto: string) => mergeBack(shown, branch, onto)}
+                            asks.removeWorktree(shown, path, label)}
+                        onmerge={(branch: string, onto: string) =>
+                            asks.mergeBack(shown, branch, onto)}
                         onterminal={(path: string, label: string) =>
                             void repositories.shellIn(shown, path, label)}
                         onagent={(path: string, agent: AgentId) =>
                             void repositories.agentIn(shown, path, agent)}
+                        folder={listedFolder(shown)}
+                        limited={folder !== null}
+                        owner={view.owner}
+                        onowner={() => patch({ owner: !view.owner })}
+                        records={records.index}
+                        failure={uncut.failure(shown)}
                     />
                 {/key}
             {/if}

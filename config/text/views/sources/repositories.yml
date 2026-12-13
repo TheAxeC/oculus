@@ -57,6 +57,7 @@ text:
         change_next_title: Go to the next change (Alt+F5)
         change_prev: Previous Change
         change_prev_title: Go to the previous change (Shift+Alt+F5)
+        changes_failed: The changes of this repository could not be read in full.
         clear_scope: Show every repository
         clear_scope_title: List every repository again, not only those of the folder
         clone: Clone Repository...
@@ -109,6 +110,7 @@ text:
         graph_failed: The graph could not be read.
         graph_more: Load More
         graph_pending: Reading the graph
+        group_by_owner: Group by Owner
         group_diff_changed: Changes
         group_diff_staged: Staged Changes
         hunk_head: '@@ -{0},{1} +{2},{3} @@'
@@ -185,6 +187,11 @@ text:
         outcome_close: Close
         outcome_close_glyph: dismiss
         outgoing: Outgoing Changes
+        owner_discard_title: Throw away every change of this group of records
+        owner_hub: Hub
+        owner_projects: Projects
+        owner_stage_title: Stage every change of this group of records
+        owner_unstage_title: Unstage every change of this group of records
         publish: Publish Branch
         publish_confirm: Publish {0} to {1}?
         publish_detail: The branch is pushed to that remote and tracks it from then on. Nothing is forced.

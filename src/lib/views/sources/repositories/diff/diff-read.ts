@@ -1,21 +1,23 @@
 // Layer 3, view helper of views/sources/repositories/diff/Diff.svelte. The reads a diff is made of:
 // the one request of a file's, a commit's, a stash's, a worktree's or a Replace Preview's diff (the
 // last a POST, answers.ts's diffRequest), a file of the Refactor Preview (read from the preview),
-// or several reads joined into one answer. A group of changes is one read per path, and a
-// comparison of a ref with a commit is one read of the files the two differ in and then one per
-// file, each holding the file's two sides; a comparison named with a path is that one file's
-// read. Reads of the same diff run a few at a time. The
-// comparison of a save conflict is one read of the file as the disk holds it, which is the left
-// side; the right side is the source tab's own text, which the pane puts in as the tab changes.
-// The comparison of an app's quick diff is the file as the disk holds it against the original the
-// app's source control gives, asked of the host with a `scm` request of `/api/app-host`.
-// `readKeyOf` is the key a pane's read is made under, which tells it when to read again.
+// or several reads joined into one answer. A group of changes is one read per path (for a pane the
+// Repositories view opened, the group's paths read uncut first when the git state cut it or the tab
+// is limited to a folder, whose paths under it alone it takes; a session's pane reads the paths its
+// section lists), and a comparison of a ref with a commit is one read of the files the two differ
+// in and then one per file, each holding the file's two sides; a comparison named with a path is
+// that one file's read. Reads of the same diff run a few at a time. The comparison of a save
+// conflict is one read of the file as the disk holds it, which is the left side; the right side is
+// the source tab's own text, which the pane puts in as the tab changes. The comparison of an app's
+// quick diff is the file as the disk holds it against the original the app's source control gives,
+// asked of the host with a `scm` request of `/api/app-host`. `readKeyOf` is the key a pane's read
+// is made under, which tells it when to read again.
 
 import { readJson } from '$lib/data/shapes/shapes';
 import { refusedAnswer } from '$lib/state/shared/answers/answers';
 import { TEXT_LIMIT } from '$lib/state/sources/fs';
 import { readCapped } from '$lib/state/sources/fs.svelte';
-import { previewKey } from '$lib/state/sources/repositories/replace-preview';
+import { previewKey } from '$lib/state/sources/repositories/diff/replace-preview';
 import type { PreviewSides } from '$lib/state/system/machine/refactor/preview.svelte';
 import { refactorKey } from '$lib/state/sources/repositories/diff/refactor-subject';
 import {
@@ -27,7 +29,17 @@ import {
 } from '$lib/state/sources/repositories/answers';
 import { joinAnswers, refCompareUrl } from '$lib/state/sources/repositories/diff/compare';
 import { diffUrl, type DiffState } from '$lib/state/sources/repositories/diff/subject';
-import { fileDiffUrl, groupPaths, readAll } from '$lib/state/sources/repositories/repositories';
+import {
+    changesUrl,
+    fileDiffUrl,
+    groupPaths,
+    readAll
+} from '$lib/state/sources/repositories/repositories';
+import {
+    changesAnswerOf,
+    limitedGit,
+    wantsUncut
+} from '$lib/state/sources/repositories/changes/limited';
 
 /** How many files of a group's or a comparison's diff are read at once. */
 const GROUP_READS = 6;
@@ -136,6 +148,29 @@ function refactorSide(state: DiffState, sides: RefactorSides): DiffAnswer {
 }
 
 /**
+ * The paths of a group's pane: the group as the repository's state `repo` lists it, or, for a pane
+ * the Repositories view opened (one that names a folder, the empty one for the whole repository)
+ * whose folder is not empty or whose group the state cut, the group read uncut (GET
+ * /api/git?status=) under that folder. A session's pane names no folder and reads the paths the
+ * state lists. A refused read answers its sentence.
+ */
+async function groupList(
+    state: DiffState,
+    repo: Git | null,
+    group: 'staged' | 'changed'
+): Promise<string[] | string> {
+    if (repo === null) return [];
+    const { folder } = state;
+    if (folder === undefined || (folder === '' && !wantsUncut(repo))) {
+        return groupPaths(repo, group);
+    }
+    const response = await fetch(changesUrl(state.root, folder));
+    const read = changesAnswerOf(response.ok, await readJson(response));
+    if (read.lists === null) return read.failure;
+    return groupPaths(limitedGit(repo, folder, read.lists), group);
+}
+
+/**
  * What a diff pane shows for `state`: the one request (a Replace Preview's is a POST carrying the
  * page's write `token`), the files of a comparison, or one read per path of a group of the
  * repository `repo`. A file of the pending Refactor Preview is read from the preview (`sides`) and
@@ -174,7 +209,11 @@ export async function readPaneDiff(
         );
     }
     if (group === undefined) return answer(diffRequest(state, token));
-    const paths = repo === null ? [] : groupPaths(repo, group);
+    const listed = await groupList(state, repo, group);
+    if (typeof listed === 'string') {
+        return { ok: false, files: null, attributes: null, conflicted: false, error: listed };
+    }
+    const paths = listed;
     return joinAnswers(
         await readAll(paths, GROUP_READS, (path) =>
             answer({ url: fileDiffUrl(state.root, path, group === 'staged') })

@@ -9,26 +9,27 @@ import { z } from 'zod';
 import { compareUrl, savedUrl, type ReplacePreview } from '../../../../data/file-ops.ts';
 import { fileBytesUrl } from '../../../../data/helpers/files/address.ts';
 import { anyNumberShape, readAs } from '../../../../data/shapes/shapes.ts';
-import { replacePreviewShape } from '../replace-preview.ts';
+import { replacePreviewShape } from './replace-preview.ts';
 import { commitUrl, fileDiffUrl, stashUrl, worktreeDiffUrl } from '../repositories.ts';
 import { refCompareUrl, workspaceUrl } from './compare.ts';
 import { refactorShape, type RefactorSubject } from './refactor-subject.ts';
 
 /**
  * What one diff pane is over: a file under a root, staged or not; a whole worktree; one commit's
- * change to a file (`commit`); a whole stash (`stash`); every path of a change group (`group`); the
- * files between a ref and a commit, or one of them (`compare`); or one file of a linked worktree
- * against the main worktree's (`workspace`). `against` is the file selected for compare, which
- * makes the pane the comparison of two files: the file at `root` and `path` on the right and
- * `against` on the left. `unsaved` is the instance id of a source tab, which makes the pane the
- * comparison of that tab's file as the disk holds it (left) with the tab's own text (right,
- * editable): the tab's save conflict. `original` names a source control of an app whose quick diff
- * gives the file's original, which makes the pane the comparison of the file as the disk holds it
- * (right) with the text the control gives as its original (left). `refactor` names the pending
- * Refactor Preview, which makes the pane the comparison of one of its files with the file as the
- * checked edits would leave it. `line` is the line of the new side the pane opens at, 0 for its
- * top. `session` is the id of the session record the pane was opened for, empty or absent for a
- * pane opened from the Repositories view.
+ * change to a file (`commit`); a whole stash (`stash`); every path of a change group (`group`),
+ * read under the folder the Repositories tab lists when the pane names one (`folder`, empty for the
+ * whole repository; a session's group pane names none); the files between a ref and a commit, or
+ * one of them (`compare`); or one file of a linked worktree against the main worktree's
+ * (`workspace`). `against` is the file selected for compare, which makes the pane the comparison of
+ * two files: the file at `root` and `path` on the right and `against` on the left. `unsaved` is the
+ * instance id of a source tab, which makes the pane the comparison of that tab's file as the disk
+ * holds it (left) with the tab's own text (right, editable): the tab's save conflict. `original`
+ * names a source control of an app whose quick diff gives the file's original, which makes the pane
+ * the comparison of the file as the disk holds it (right) with the text the control gives as its
+ * original (left). `refactor` names the pending Refactor Preview, which makes the pane the
+ * comparison of one of its files with the file as the checked edits would leave it. `line` is the
+ * line of the new side the pane opens at, 0 for its top. `session` is the id of the session record
+ * the pane was opened for, empty or absent for a pane opened from the Repositories view.
  */
 export type DiffSubject = {
     root: string;
@@ -41,6 +42,12 @@ export type DiffSubject = {
     stash?: string;
     /** Every path of a change group, for the diff pane a group head opens; the path is empty. */
     group?: 'staged' | 'changed';
+    /**
+     * The folder of the repository the Repositories tab lists, for a group's pane opened there
+     * (empty for the whole repository): the group's paths under the folder alone, read uncut where
+     * the channel cut them. A session's group pane names none and reads the paths the state lists.
+     */
+    folder?: string;
     /**
      * A ref and a commit hash, for the pane over `git diff <from> <to>`: every file when the path
      * is empty, the one file at the path otherwise (a file of Incoming Changes or Outgoing
@@ -82,7 +89,12 @@ function sideOf(subject: DiffSubject): string {
     if (subject.replace !== undefined) return 'replace';
     if (subject.refactor !== undefined) return 'refactor';
     if ((subject.unsaved ?? '') !== '') return `unsaved@${subject.unsaved ?? ''}`;
-    if ((subject.group ?? '') !== '') return `group@${subject.group ?? ''}`;
+    if ((subject.group ?? '') !== '') {
+        const { folder } = subject;
+        return folder === undefined
+            ? `group@${subject.group ?? ''}`
+            : `group@${subject.group ?? ''}@${folder}`;
+    }
     if (subject.worktree) return 'worktree';
     if ((subject.commit ?? '') !== '') return `commit@${subject.commit ?? ''}`;
     if ((subject.stash ?? '') !== '') return `stash@${subject.stash ?? ''}`;
@@ -129,6 +141,7 @@ const heldDiffShape = z
         save: z.string().catch(''),
         stash: z.string().catch(''),
         group: z.enum(['staged', 'changed']).optional().catch(undefined),
+        folder: z.string().optional().catch(undefined),
         against: againstShape.optional().catch(undefined),
         compare: compareShape.optional().catch(undefined),
         workspace: z.literal(true).optional().catch(undefined),
@@ -156,6 +169,7 @@ export function heldDiff(state: unknown): DiffState {
             save: '',
             stash: '',
             group: undefined,
+            folder: undefined,
             against: undefined,
             compare: undefined,
             workspace: undefined,

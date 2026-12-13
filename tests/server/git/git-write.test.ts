@@ -29,10 +29,8 @@ import {
     applyPatch,
     commit,
     createBranch,
-    createWorktree,
     discard,
     push,
-    removeWorktree,
     stage,
     statusHolds,
     statusIn,
@@ -44,11 +42,11 @@ import {
 import type { StatusRecord } from '../../../src/lib/server/core/git/parse.ts';
 import { worktreePath } from '../../../src/lib/data/helpers/worktrees.ts';
 import { abortMerge, merge, stageAll, stoppedOn } from '../../../src/lib/server/git/git-index.ts';
-import { stash } from '../../../src/lib/server/git/git-refs.ts';
+import { createWorktree, removeWorktree, stash } from '../../../src/lib/server/git/git-refs.ts';
 import { pull } from '../../../src/lib/server/git/git-remote.ts';
 import { it, scratchDir, test } from '../../fixtures/scratch.ts';
 import { TEXT } from '../text.ts';
-import { gitAt, isolateGit } from './refs/repo.ts';
+import { gitAt, isolateGit, put, scratchRepo } from './refs/repo.ts';
 
 isolateGit();
 
@@ -115,6 +113,33 @@ describe('staging', () => {
         expect(back.ok).toBe(true);
         expect(status()).toContain(' M kept.txt');
         expect(readFileSync(join(repo, 'kept.txt'), 'utf8')).toBe('two\n');
+    });
+
+    it('stages, unstages and discards a path whose name holds brackets, and not the path they match', async () => {
+        const root = scratchRepo('oculus-literal-');
+        const roots = allowedRoots([], root);
+        put(root, 'x[1].txt', 'one\n');
+        put(root, 'x1.txt', 'one\n');
+        git(root, 'add', '-A');
+        git(root, 'commit', '-q', '-m', 'Both');
+        put(root, 'x[1].txt', 'two\n');
+        put(root, 'x1.txt', 'two\n');
+        const lines = (): string[] =>
+            git(root, 'status', '--porcelain')
+                .split('\n')
+                .filter((line) => line !== '');
+
+        expect((await stage(gitAt(root), ['x[1].txt'], TEXT, roots)).ok).toBe(true);
+        expect(lines()).toEqual([' M x1.txt', 'M  x[1].txt']);
+
+        git(root, 'add', 'x1.txt');
+        expect((await unstage(gitAt(root), ['x[1].txt'], TEXT, roots)).ok).toBe(true);
+        expect(lines()).toEqual(['M  x1.txt', ' M x[1].txt']);
+
+        git(root, 'reset', '-q');
+        expect((await discard(gitAt(root), ['x[1].txt'], TEXT, roots)).ok).toBe(true);
+        expect(readFileSync(join(root, 'x[1].txt'), 'utf8')).toBe('one\n');
+        expect(readFileSync(join(root, 'x1.txt'), 'utf8')).toBe('two\n');
     });
 
     it('discards a tracked change', async () => {

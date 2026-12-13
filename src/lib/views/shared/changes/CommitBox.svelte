@@ -34,7 +34,17 @@
     // paths, then the untracked ones, through the store's Stage All, and commits once both took. A
     // stage that fails commits nothing, and what an earlier stage took stays staged. Suggest is
     // pressable on the same rule, and with nothing staged describes what such a commit would stage
-    // (server/git/git-message.ts).
+    // (server/git/commit/git-message.ts).
+    //
+    // In a Repositories tab limited to a folder (`folder`, a folder of the repository; `git` then
+    // holds the folder's changes alone), every count, the conflicts that block and the stage-first
+    // rule are the folder's: the stage takes the changed and untracked paths the tab lists, read
+    // once when the confirm is asked, so the confirm counts what is staged
+    // (state/sources/repositories/changes/limited.ts `commitStage`), through the store's listed
+    // writes; the commit is the store's commit of the folder, which takes the staged paths under it
+    // alone, and Suggest describes those. The confirm says that a path staged outside the folder
+    // stays staged. Such a commit waits while a merge or a cherry pick is in progress, and while a
+    // change list of the folder is cut and no full read of it has landed.
 
     import { untrack } from 'svelte';
     import AskConfirm from '$lib/views/shared/writes/AskConfirm.svelte';
@@ -48,20 +58,27 @@
     import {
         actionButton,
         checkedOutBranch,
+        cutGroups,
         messageRows,
         preparedMessage,
         publishWords,
         syncWords,
         upstreamOf
     } from '$lib/state/sources/repositories/repositories';
+    import { commitStage } from '$lib/state/sources/repositories/changes/limited';
     import type { GitState } from '$lib/state/client/selectors.svelte';
     import { plural, t } from '$lib/state/shared/words/text';
     import { followPrepared } from './prepared-message';
     import { useState } from '$lib/state/client/use';
 
-    type Props = { root: string; git: GitState };
+    type Props = {
+        root: string;
+        git: GitState;
+        /** The folder of the repository a limited tab lists; empty for the whole repository. */
+        folder?: string;
+    };
 
-    let { root, git }: Props = $props();
+    let { root, git, folder = '' }: Props = $props();
 
     const { repositories } = useState();
 
@@ -100,6 +117,10 @@
     function blocked(how: CommitHow): string {
         if (busy) return repositories.busyWords(root);
         if (unmerged > 0) return plural('git.commit_unmerged', unmerged, unmerged);
+        if (folder !== '' && (git.sequence === 'merging' || git.sequence === 'cherry-picking')) {
+            return t('git.commit_folder_sequence');
+        }
+        if (folder !== '' && cutGroups(git).length > 0) return t('git.commit_folder_cut');
         if ((how === 'push' || how === 'sync') && !tracked) return t('git.push_none');
         if (how === 'amend') return git.log.length === 0 ? t('git.amend_none') : '';
         if (unstaged && pending === 0) return t('git.commit_none');
@@ -128,8 +149,9 @@
         if (blocked(how) !== '') return;
         const count = git.staged.length;
         const staging = unstaged && how !== 'amend';
-        const changed = staging ? git.held.changes : 0;
-        const untracked = staging ? git.held.untracked : 0;
+        const plan = commitStage(git, folder);
+        const changed = staging ? plan.changed : 0;
+        const untracked = staging ? plan.untracked : 0;
         let question = plural('git.commit_confirm', count, count, git.branch);
         let detail = t('git.commit_detail');
         if (how === 'amend') {
@@ -144,8 +166,8 @@
         }
         asking = {
             message: question,
-            detail,
-            act: () => void stageAndCommit(how, changed, untracked)
+            detail: folder === '' ? detail : `${detail} ${t('git.commit_folder_detail', folder)}`,
+            act: () => void stageAndCommit(how, changed, untracked, plan.paths)
         };
     }
 
@@ -172,17 +194,32 @@
 
     /**
      * Stage what a commit with nothing staged takes, the changed paths and then the untracked ones,
-     * each through the store's Stage All, and commit once every stage took. A stage that fails
-     * commits nothing: the store says its failure, and what an earlier stage took stays staged.
+     * each through the store's Stage All, or in a limited tab the `paths` read when the confirm was
+     * asked, and commit once every stage took. A stage that fails commits nothing: the store says
+     * its failure, and what an earlier stage took stays staged.
      */
     async function stageAndCommit(
         how: CommitHow,
         changed: number,
-        untracked: number
+        untracked: number,
+        paths: { changed: string[]; untracked: string[] } | null
     ): Promise<void> {
-        if (changed > 0 && !(await repositories.stageAll(root, 'changed'))) return;
-        if (untracked > 0 && !(await repositories.stageAll(root, 'untracked'))) return;
-        await repositories.commit(root, how, message);
+        if (changed > 0 && !(await stageGroup('changed', paths?.changed))) return;
+        if (untracked > 0 && !(await stageGroup('untracked', paths?.untracked))) return;
+        if (folder === '') await repositories.commit(root, how, message);
+        else await repositories.commitFolder(root, folder, how, message);
+    }
+
+    /** Stage a group whole, or the paths `listed` of it, answering whether it took. */
+    function stageGroup(group: 'changed' | 'untracked', listed?: string[]): Promise<boolean> {
+        if (listed === undefined) return repositories.stageAll(root, group);
+        return repositories.stageListed(root, group, folder, listed);
+    }
+
+    /** Suggest a message for what a commit made now would take. */
+    function suggest(): void {
+        if (folder === '') void repositories.suggest(root);
+        else void repositories.suggestFolder(root, folder);
     }
 
     /** Ask the question of a sync or a publish, then run the write on a yes. */
@@ -231,7 +268,7 @@
                 compact
                 bare
                 disabled={busy || suggesting || (unstaged && pending === 0)}
-                onclick={() => void repositories.suggest(root)}
+                onclick={suggest}
             />
         </div>
     </div>

@@ -1,17 +1,19 @@
 // Layer 2, server. The diff texts the writing module's `diff` call site answers for a reader:
 // what a commit made now would take, which the suggested commit message is written from
-// (git-message.ts), one file's diff for the pane the Repositories view opens over a row, and a
-// worktree's diff from the branch it came from (git-reads.ts). They are reads, kept beside
+// (commit/git-message.ts), one file's diff for the pane the Repositories view opens over a row,
+// and a worktree's diff from the branch it came from (git-reads.ts). They are reads, kept beside
 // git-write.ts rather than in server/core/git/ because `diff` is run from git-write.ts's call
 // site, which already answers the writes' diffs; each is refused for a root the writes may not
 // name, as a write is.
 //
 // What a commit made now would take is what is staged, or, with nothing staged, what the commit
 // box stages before it commits (views/shared/changes/CommitBox.svelte): every tracked change and
-// every untracked path. The untracked paths are read NUL separated from `status -z`, so a name
-// with a space or a letter outside ASCII reaches the diff as git wrote it, and each is read from
-// the disk with no link followed. A name holding a quote, a backslash or a control character is
-// written C-quoted, as git writes it.
+// every untracked path, the Stage All of each group. A commit of one folder, which a tab limited
+// to that folder makes, takes the same of the paths under the folder alone, so its diff is read
+// under the folder as a literal pathspec. The untracked paths are read NUL separated from
+// `status -z`, so a name with a space or a letter outside ASCII reaches the diff as git wrote it,
+// and each is read from the disk with no link followed. A name holding a quote, a backslash or a
+// control character is written C-quoted, as git writes it.
 //
 // The diff with nothing staged is held to the bound a staged diff is held to (`MAX_OUTPUT`): the
 // untracked files are read one at a time, in the order git lists them, until the next one's
@@ -24,11 +26,13 @@
 
 import { existsSync, lstatSync, readFileSync, readlinkSync, type Stats } from 'node:fs';
 import { join } from 'node:path';
+import { changeUnder } from '../../data/helpers/files/paths.ts';
 import { isWholeText } from '../../data/helpers/files/text-kind.ts';
 import { isBinaryFile } from '../files/source/source.ts';
 import { permitted } from '../core/paths.ts';
 import { words } from '../core/words.ts';
 import { PANE_DIFF } from '../core/git/parse.ts';
+import { pathInside } from '../core/git/run.ts';
 import {
     MAX_OUTPUT,
     allowedRoots,
@@ -37,10 +41,10 @@ import {
     failed,
     revParse,
     statusIn,
-    worktreeRefusal,
     type GitAt,
     type Outcome
 } from './git-write.ts';
+import { worktreeRefusal } from './git-refs.ts';
 
 /** The largest untracked text file whose content the commit's diff holds; a larger one is named. */
 const UNTRACKED_TEXT_MAX = 64 * 1024;
@@ -50,24 +54,30 @@ const UNTRACKED_TEXT_MAX = 64 * 1024;
  * while anything is staged; with nothing staged, the diff of every tracked change against HEAD
  * (none in a repository with no commit yet, where every path is untracked), then every untracked
  * path as a new file (`untrackedDiff`), within `MAX_OUTPUT` as the head comment says. Empty when
- * nothing is staged, changed or untracked.
+ * nothing is staged, changed or untracked. With `folder`, a path of the repository, each of these
+ * is read under that folder alone, as a commit limited to it takes them.
  */
 export async function commitDiff(
     at: GitAt,
     text: Record<string, string>,
-    roots: string[] = allowedRoots()
+    roots: string[] = allowedRoots(),
+    folder = ''
 ): Promise<Outcome> {
     if (!permitted(at.root, roots)) return failed(words(text, 'server.git.unknown_directory'));
-    const staged = await diff(unquoted(at), ['--cached']);
+    if (folder !== '' && !pathInside(at.root, folder)) {
+        return failed(words(text, 'server.git.path_outside_workspace', folder));
+    }
+    const under = folder === '' ? [] : ['--', `:(literal)${folder}`];
+    const staged = await diff(unquoted(at), ['--cached', ...under]);
     if (!staged.ok || staged.output.trim() !== '') return staged;
     const head = await revParse(at, ['--verify', '--quiet', 'HEAD']);
     const tracked = head.ok
-        ? await diff(unquoted(at), ['HEAD'])
+        ? await diff(unquoted(at), ['HEAD', ...under])
         : { ok: true, output: '', error: '' };
     if (!tracked.ok) return tracked;
     const paths: string[] = [];
     const listed = await statusIn(at, (record) => {
-        if (record.code === '??') paths.push(record.path);
+        if (record.code === '??' && changeUnder(folder, record)) paths.push(record.path);
     });
     if (!listed.ok) return listed;
     const parts = [tracked.output];

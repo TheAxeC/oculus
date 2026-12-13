@@ -34,6 +34,9 @@ text:
             other: Commit {0} staged paths on {1}?
         commit_detail: The message is committed as it stands in the box.
         commit_empty: Write a commit message first.
+        commit_folder_cut: The changes under this folder are still being read in full.
+        commit_folder_detail: Only the paths under {0} are committed; a path staged outside it stays staged.
+        commit_folder_sequence: A commit of one folder waits until the merge or cherry pick in progress is finished.
         commit_label: Commit message
         commit_more: More ways to commit
         commit_none: Nothing is changed, so there is nothing to commit.

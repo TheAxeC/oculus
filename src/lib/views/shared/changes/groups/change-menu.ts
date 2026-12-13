@@ -11,7 +11,8 @@
 // the pressed row alone.
 //
 // A folder row of the tree mode offers the actions of its group over every path under it: Unstage
-// in Staged, Stage and Discard in Changes, Stage in Untracked.
+// in Staged, Stage and Discard in Changes, Stage in Untracked. A kind or a record row of Group by
+// Owner offers a folder row's over its paths.
 //
 // The merge group keeps its own controls and gets no menu. Discard Changes on an untracked path is
 // not a restore, which git has no form for: the path goes to the Trash (`trashUntracked`) behind
@@ -23,10 +24,12 @@
 //
 // The items are pure functions of the group, so which items a row offers is asserted without a DOM,
 // and the words come in as `t` so every label is a catalog key. A question that counts paths is
-// worded by the catalog's `plural`, which picks the form of the count.
+// worded by the catalog's `plural`, which picks the form of the count. The subject of the pane a
+// group head's Open Changes opens is a pure function too (`groupSubject`).
 
 import { grouped, type MenuItem } from '$lib/ui/menu/menu-items';
 import { plural } from '$lib/state/shared/words/text';
+import type { DiffSubject } from '$lib/state/sources/repositories/diff/subject';
 
 type Words = (key: string, ...args: (string | number)[]) => string;
 
@@ -118,9 +121,10 @@ export function groupMenu(group: MenuGroupId, count: number, busy: boolean, t: W
 /**
  * A folder row's items, the ones its controls offer over every path under the folder: Unstage
  * Changes in Staged, Stage Changes, Discard Changes and Add to .gitignore in Changes and in
- * Untracked.
+ * Untracked. A kind or a record row of Group by Owner offers the same less Add to .gitignore
+ * (`ignore` false).
  */
-export function folderMenu(group: MenuGroupId, busy: boolean, t: Words): MenuItem[] {
+export function folderMenu(group: MenuGroupId, busy: boolean, t: Words, ignore = true): MenuItem[] {
     if (busy) return [];
     const item = (id: string, label: string): MenuItem => ({ id, label });
     if (group === 'staged') return [item(CHANGE_UNSTAGE, t('repositories.menu_unstage'))];
@@ -128,7 +132,7 @@ export function folderMenu(group: MenuGroupId, busy: boolean, t: Words): MenuIte
         [item(CHANGE_STAGE, t('repositories.menu_stage'))],
         [
             item(CHANGE_DISCARD, t('repositories.menu_discard')),
-            item(CHANGE_IGNORE, t('repositories.menu_ignore'))
+            ...(ignore ? [item(CHANGE_IGNORE, t('repositories.menu_ignore'))] : [])
         ]
     ]);
 }
@@ -197,10 +201,36 @@ export function askTrash(
     );
 }
 
-/** Run a pick from a folder row's menu. */
+/**
+ * The subject of the diff pane a group head's Open Changes opens over the staged or the changed
+ * group of `root`. In the Repositories view (no `session`) it names the folder the tab lists, the
+ * empty folder for the whole repository, so the pane reads the group uncut where the channel cut
+ * it (views/sources/repositories/diff/diff-read.ts); a session's names no folder, and its pane
+ * reads the paths the section lists.
+ */
+export function groupSubject(
+    root: string,
+    group: 'staged' | 'changed',
+    folder: string,
+    session: string | undefined
+): DiffSubject {
+    const subject = { root, path: '', staged: group === 'staged', worktree: false, group };
+    return session === undefined ? { ...subject, folder } : subject;
+}
+
+/**
+ * Run a pick from a folder row's menu. The Trash question of a folder names the folder; that of a
+ * kind or a record row of Group by Owner (`owned`) names its one file or counts its files.
+ */
 export function folderPicked(
     pick: string,
-    target: { root: string; folder: string; paths: readonly string[]; group: string },
+    target: {
+        root: string;
+        folder: string;
+        paths: readonly string[];
+        group: string;
+        owned?: boolean;
+    },
     deps: FolderDeps,
     t: Words
 ): void {
@@ -213,7 +243,7 @@ export function folderPicked(
             target.paths,
             { ask: deps.ask, trash: deps.trashPaths },
             t,
-            target.folder
+            target.owned === true ? undefined : target.folder
         );
     } else if (pick === CHANGE_DISCARD) askDiscardFolder(target, deps, t);
 }

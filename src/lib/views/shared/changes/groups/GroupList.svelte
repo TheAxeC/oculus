@@ -41,6 +41,19 @@
     // shortened says so in one muted row under its own, one step in. A linked worktree's rows offer
     // Compare with Workspace. A session's rows open their diff as that session's (`session`) and
     // carry the caller's mark beside the path (`mark`).
+    //
+    // The Repositories view hands two more things a session's section leaves out. `folder` is the
+    // folder of the repository a tab limited to it lists the changes of (`git` then holds those
+    // alone): the group heads' Stage All, Stage All Untracked, Unstage All and Discard All write
+    // the paths the groups list, through the store's listed writes, Discard All Untracked trashes
+    // them, the questions count them, and a group the channel cut and the tab has not yet read
+    // uncut draws no count. Open Changes of the Repositories view names the folder to the pane,
+    // which reads the group uncut where the channel cut it; a session's opens the paths its group
+    // lists (change-menu.ts `groupSubject`). `owners` is the repository's records while Group by
+    // Owner is on: the staged, changed and untracked groups then draw their rows under a row per
+    // kind of record and a row per record (state/sources/repositories/changes/owner-rows.ts), each
+    // drawn by FolderRow.svelte with its count and its controls over its paths. A kind, a record or
+    // a folder that closes with the focus on a row it hides takes the focus.
 
     import type { Snippet } from 'svelte';
     import type { Attachment } from 'svelte/attachments';
@@ -51,16 +64,10 @@
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
     import ChangeRow from './ChangeRow.svelte';
     import FolderRow from './FolderRow.svelte';
-    import {
-        changeGroups,
-        changeTree,
-        folderId,
-        insideFolder,
-        leafOf,
-        visibleRows,
-        type GroupFolds,
-        type TreeRow
-    } from '$lib/state/sources/repositories/change-tree';
+    import { changeGroups, type GroupFolds } from '$lib/state/sources/repositories/change-tree';
+    import { groupRows, rowsUnder } from '$lib/state/sources/repositories/changes/owner-rows';
+    import type { OwnerIndex } from '$lib/state/sources/repositories/changes/owners';
+    import { entryPaths } from '$lib/state/sources/repositories/changes/limited';
     import { cutGroups } from '$lib/state/sources/repositories/repositories';
     import type { GitEntry, GitState } from '$lib/state/client/selectors.svelte';
     import { plural, t } from '$lib/state/shared/words/text';
@@ -73,6 +80,7 @@
         GROUP_UNSTAGE_ALL,
         askTrash,
         groupMenu,
+        groupSubject,
         hasMenu,
         type MenuGroupId
     } from './change-menu';
@@ -101,6 +109,10 @@
         session?: string;
         /** Drawn beside a row's path: the caller's mark of the file. */
         mark?: Snippet<[GitEntry]>;
+        /** The folder of the repository a limited tab lists; empty for the whole repository. */
+        folder?: string;
+        /** The repository's records while Group by Owner is on, else null. */
+        owners?: OwnerIndex | null;
     };
 
     let {
@@ -116,7 +128,9 @@
         picked,
         onpress,
         session,
-        mark
+        mark,
+        folder = '',
+        owners = null
     }: Props = $props();
 
     const { repositories } = useState();
@@ -125,6 +139,13 @@
     const busy = $derived(repositories.busy(root));
     /** The groups whose list git cut at 200 entries. */
     const cut = $derived(cutGroups(git));
+    /**
+     * Whether a group's head writes wait: while a write runs on the repository, and in a limited
+     * tab while the group is cut, since the paths it lists are not yet all of the folder's.
+     */
+    function stuck(group: string): boolean {
+        return busy || (folder !== '' && cut.includes(group));
+    }
     /** Whether the repository is a linked worktree, whose rows compare with the main one. */
     const linked = $derived(git.worktrees.some((one) => one.path === root && !one.main));
 
@@ -136,62 +157,59 @@
         return t('sessions.ch_untracked');
     }
 
-    /** The row id of one path of a group, which is what the tree and the keys know it by. */
-    function rowId(group: string, path: string): string {
-        return `change:${group}:${path}`;
-    }
-
-    /** The id a row of a group is known by. */
-    function idOf(group: string, row: TreeRow<GitEntry>): string {
-        return row.kind === 'folder' ? folderId(root, group, row.path) : rowId(group, row.path);
-    }
-
-    /** Whether the folder at `path` of a group is open. */
-    function folderOpen(group: string, path: string): boolean {
-        return !folds.folded(folds.folder(group, path));
-    }
-
-    /** The rows each group draws: its files, or in tree mode its folders and files that show. */
+    /**
+     * The rows each group draws: its files, or in tree mode its folders and files that show, under
+     * the rows of their kinds and records while Group by Owner is on.
+     */
     const shown = $derived(
         groups.map((group) => {
-            const tree = mode === 'tree' && group.id !== 'merge';
-            const rows: TreeRow<GitEntry>[] = tree
-                ? visibleRows(changeTree(group.entries), (path) => !folderOpen(group.id, path))
-                : group.entries.map((entry) => ({
-                      kind: 'file' as const,
-                      name: leafOf(entry.path),
-                      path: entry.path,
-                      depth: 0,
-                      entry
-                  }));
-            const at = new Map(rows.map((row, index) => [idOf(group.id, row), index]));
+            const rows = groupRows(group.id, group.entries, { root, mode, folds, owners });
+            const at = new Map(rows.map((row, index) => [row.id, index]));
             return { ...group, rows, at };
         })
     );
 
-    /** Open or close a folder; a folder closing over the row that holds the focus takes it. */
-    function folderToggled(group: string, path: string): void {
-        const open = folderOpen(group, path);
-        ontoggle(folds.folder(group, path));
-        if (open && nav.kept().some((held) => insideFolder(held, root, group, path))) {
-            nav.focus(folderId(root, group, path));
+    /**
+     * Open or close a folder, a kind or a record row; one closing over the row that holds the
+     * focus takes it.
+     */
+    function rowToggled(group: (typeof shown)[number], at: number): void {
+        const one = group.rows[at];
+        ontoggle(one.fold);
+        const hidden = rowsUnder(group.rows, at);
+        if (one.open && nav.kept().some((held) => hidden.includes(held))) nav.focus(one.id);
+    }
+
+    /** Stage every path a group lists: all of the group, or in a limited tab the listed ones. */
+    function stageAll(group: 'changed' | 'untracked'): void {
+        if (folder === '') {
+            void repositories.stageAll(root, group);
+            return;
         }
+        const paths = entryPaths(group === 'changed' ? git.unstaged : git.untracked);
+        void repositories.stageListed(root, group, folder, paths);
+    }
+
+    /** Unstage every path Staged lists: all of it, or in a limited tab the listed ones. */
+    function unstageAll(): void {
+        if (folder === '') void repositories.unstageAll(root);
+        else void repositories.unstageListed(root, folder, entryPaths(git.staged));
     }
 
     /** A pick from a group row's menu: what the row's control of the same name does. */
     function groupPicked(pick: string): void {
-        if (pick === GROUP_UNSTAGE_ALL) void repositories.unstageAll(root);
-        else if (pick === GROUP_STAGE_ALL) void repositories.stageAll(root, 'changed');
-        else if (pick === GROUP_STAGE_UNTRACKED) void repositories.stageAll(root, 'untracked');
+        if (pick === GROUP_UNSTAGE_ALL) unstageAll();
+        else if (pick === GROUP_STAGE_ALL) stageAll('changed');
+        else if (pick === GROUP_STAGE_UNTRACKED) stageAll('untracked');
         else if (pick === GROUP_DISCARD_ALL) discardAll();
         else if (pick === GROUP_DISCARD_UNTRACKED) discardUntracked();
     }
 
-    /** Ask before moving every untracked path to the Trash. */
+    /** Ask before moving every untracked path the group lists to the Trash. */
     function discardUntracked(): void {
         askTrash(
             root,
-            git.untracked.map((one) => one.path),
+            entryPaths(git.untracked),
             {
                 ask,
                 trash: (at: string, paths: readonly string[]) =>
@@ -201,18 +219,20 @@
         );
     }
 
+    /** Ask before throwing away every change Changes lists, naming how many paths it lists. */
     function discardAll(): void {
         const count = git.unstaged.length;
         const question = plural('git.discard_all_confirm', count, count);
         ask(question, t('git.discard_all_detail'), () => {
-            void repositories.discardAll(root);
+            if (folder === '') void repositories.discardAll(root);
+            else void repositories.discardListed(root, folder, entryPaths(git.unstaged));
         });
     }
 
-    /** Open the diff pane over every path of the staged or the changed group. */
+    /** Open the diff pane over every path of the staged or the changed group the view lists. */
     function openGroup(id: 'staged' | 'changed'): void {
         repositories.openDiff(
-            { root, path: '', staged: id === 'staged', worktree: false, group: id },
+            groupSubject(root, id, folder, session),
             id === 'staged'
                 ? t('repositories.group_diff_staged')
                 : t('repositories.group_diff_changed')
@@ -226,7 +246,7 @@
         {#if hasMenu(group.id)}
             <ContextMenu
                 label={labelOf(group.id)}
-                items={groupMenu(group.id, group.entries.length, busy, t)}
+                items={groupMenu(group.id, group.entries.length, stuck(group.id), t)}
                 onpick={groupPicked}
             >
                 <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
@@ -245,16 +265,17 @@
     {#if open}
         <VirtualRows
             count={group.rows.length}
-            key={(at: number) => idOf(group.id, group.rows[at])}
+            key={(at: number) => group.rows[at].id}
             {nav}
             owns={(id: string) => group.at.get(id) ?? -1}
             label={(id: string) => {
                 const at = group.at.get(id);
-                return at === undefined ? undefined : group.rows[at].name;
+                return at === undefined ? undefined : group.rows[at].row.name;
             }}
         >
             {#snippet item(at: number, measure: Attachment<HTMLElement>)}
-                {@const row = group.rows[at]}
+                {@const one = group.rows[at]}
+                {@const row = one.row}
                 {#if row.kind === 'folder'}
                     <FolderRow
                         {root}
@@ -263,11 +284,13 @@
                         {nav}
                         level={level + 1 + row.depth}
                         depth={depth + 1 + row.depth}
-                        open={folderOpen(group.id, row.path)}
+                        open={one.open}
                         {busy}
-                        ontoggle={() => folderToggled(group.id, row.path)}
+                        ontoggle={() => rowToggled(group, at)}
                         {ask}
                         {measure}
+                        id={one.id}
+                        owner={one.owner}
                     />
                 {:else}
                     <ChangeRow
@@ -300,7 +323,7 @@
         {nav}
         {level}
         {depth}
-        count={group.entries.length}
+        count={folder !== '' && cut.includes(group.id) ? undefined : group.entries.length}
         badge
         expanded={open}
         tone={group.id === 'merge' ? 'error' : undefined}
@@ -322,8 +345,8 @@
                     glyph="unstage"
                     compact
                     tabindex={reach}
-                    disabled={busy}
-                    onclick={() => void repositories.unstageAll(root)}
+                    disabled={stuck(group.id)}
+                    onclick={unstageAll}
                 />
             {:else if group.id === 'changed' && group.entries.length > 0}
                 <ToolButton
@@ -331,7 +354,7 @@
                     glyph="note_back"
                     compact
                     tabindex={reach}
-                    disabled={busy}
+                    disabled={stuck(group.id)}
                     onclick={discardAll}
                 />
                 <ToolButton
@@ -339,8 +362,8 @@
                     glyph="stage"
                     compact
                     tabindex={reach}
-                    disabled={busy}
-                    onclick={() => void repositories.stageAll(root, 'changed')}
+                    disabled={stuck(group.id)}
+                    onclick={() => stageAll('changed')}
                 />
             {:else if group.id === 'untracked' && group.entries.length > 0}
                 <ToolButton
@@ -348,7 +371,7 @@
                     glyph="note_back"
                     compact
                     tabindex={reach}
-                    disabled={busy}
+                    disabled={stuck(group.id)}
                     onclick={discardUntracked}
                 />
                 <ToolButton
@@ -356,8 +379,8 @@
                     glyph="stage"
                     compact
                     tabindex={reach}
-                    disabled={busy}
-                    onclick={() => void repositories.stageAll(root, 'untracked')}
+                    disabled={stuck(group.id)}
+                    onclick={() => stageAll('untracked')}
                 />
             {/if}
         {/snippet}

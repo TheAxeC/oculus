@@ -4,12 +4,14 @@
 // the log, the refs, the worktrees and the stashes for the `git` channel and
 // server/core/git/reads.ts the graph, the blame and the gutter marks on demand, and
 // server/git/git-write.ts and server/git/deposit/deposit.ts read the branches for their branch
-// menus. Every reader of `status --porcelain=v1 -z` (core/git/state.ts, and git-write.ts,
-// git-refs.ts, git-index.ts and deposit.ts under server/git) takes its records one by one through
-// core/git/records.ts as `StatusRecord`, and core/git/state.ts sorts them into the change lists by
-// statusCollector with the line counts of parseNumstat. One parser with one format beside it is
-// what keeps them from disagreeing about what a row is: a branch row is read from REFS_FORMAT by
-// parseRefs, whether `for-each-ref` or `branch` printed it.
+// menus. Every reader of `status --porcelain=v1 -z` (core/git/state.ts, and under server/git
+// git-write.ts, git-refs.ts, git-index.ts, git-diffs.ts, deposit/deposit.ts through
+// deposit/deposit-git.ts, commit/folder-commit.ts and commit/folder-changes.ts) takes its records
+// one by one through core/git/records.ts as `StatusRecord`, and core/git/state.ts and
+// commit/folder-changes.ts sort them into the change lists by statusCollector with the line counts
+// of parseNumstat. One parser with one format beside it is what keeps them from disagreeing about
+// what a row is: a branch row is read from REFS_FORMAT by parseRefs, whether `for-each-ref` or
+// `branch` printed it.
 //
 // Nothing here runs a process or touches a file: text in, rows out, and nothing thrown for output
 // that is not what was asked for.
@@ -264,9 +266,9 @@ export type StatusRecord = { code: string; path: string; from: string | null };
 /** git's own letter for a path it does not track. */
 export const UNTRACKED = '?';
 /** An index or worktree column saying "nothing here". */
-const QUIET = [' ', UNTRACKED, '!'];
+export const QUIET = [' ', UNTRACKED, '!'];
 /** The pairs `status --porcelain` reports an unmerged path by: both columns name the conflict. */
-const UNMERGED = ['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU'];
+export const UNMERGED = ['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU'];
 
 /** path to (added, deleted) in the worktree; null where git reported a binary file. */
 export type LineCounts = Map<string, [number | null, number | null]>;

@@ -419,6 +419,8 @@ text:
             dirty_merge: The repository has changes of its own, so the merge would carry them in
             dirty_switch: The working tree is dirty, so switching would carry the changes across
             exit_status: '{0} stopped with exit status {1} and gave no reason'
+            folder_commit_in_progress: A commit of one folder waits until the merge or cherry pick in progress is finished
+            folder_conflicted: The folder {0} holds a path in conflict, so nothing was committed
             git_said: '{0} (Git said: {1})'
             git_too_old_for_staged: This git is older than 2.35, the first git that stashes only what is staged
             gitignore_changed: The .gitignore changed while it was written, so check its last lines

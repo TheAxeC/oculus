@@ -34,6 +34,9 @@ import {
     cherryPickIn,
     diff,
     failed,
+    LISTED,
+    LITERAL,
+    nulList,
     rebaseIn,
     removeIn,
     restore,
@@ -124,24 +127,35 @@ export async function applyHunk(
  * git reads every path before it stages one, so a status read that fails ends the add with nothing
  * staged, and the status read's failure is the answer. The add has no time limit, since its time
  * grows with the files it stages, and Cancel ends it.
+ *
+ * With `paths`, the group is the paths a tab limited to a folder lists, and only they are staged,
+ * handed on standard input as `listedPaths` hands them.
  */
 export async function stageAll(
     at: GitAt,
     group: string,
     text: Record<string, string>,
     roots: string[] = allowedRoots(),
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    paths?: string[]
 ): Promise<Outcome> {
     if (!permitted(at.root, roots)) return failed(words(text, 'server.git.unknown_directory'));
+    if (group !== 'changed' && group !== 'untracked') {
+        return failed(words(text, 'server.git.not_a_group'));
+    }
+    if (paths !== undefined) {
+        return listedPaths(at, paths, text, roots, (listed) =>
+            addTo(at, LISTED, { input: nulList(listed), env: LITERAL, signal }, NO_TIME_LIMIT)
+        );
+    }
     if (group === 'changed') return addTo(at, ['-u', '--', '.']);
-    if (group !== 'untracked') return failed(words(text, 'server.git.not_a_group'));
     const add = pathAdder(at, signal);
     const state = await statusIn(
         at,
         (record) => {
             if (record.code === '??') add.take(record.path);
         },
-        'normal'
+        { untracked: 'normal' }
     );
     if (!add.taken()) {
         return state.ok ? failed(words(text, 'server.git.nothing_untracked')) : state;
@@ -173,10 +187,10 @@ function pathAdder(
                 paths = new PassThrough();
                 added = addTo(
                     at,
-                    ['--pathspec-from-file=-', '--pathspec-file-nul'],
+                    LISTED,
                     {
                         input: paths,
-                        env: { GIT_LITERAL_PATHSPECS: '1' },
+                        env: LITERAL,
                         signal:
                             signal === undefined
                                 ? stop.signal
@@ -196,28 +210,54 @@ function pathAdder(
     };
 }
 
-/** Take everything back out of the index, leaving the worktree as it is. */
-export async function unstageAll(
+/**
+ * A write over the paths a tab limited to a folder lists: each held to the repository first, then
+ * handed to `write`, which gives them to git on standard input, NUL separated and read as literal
+ * names, with no time limit and ended by Cancel. An empty list is refused before git runs.
+ */
+function listedPaths(
     at: GitAt,
+    paths: string[],
     text: Record<string, string>,
-    roots: string[] = allowedRoots()
+    roots: string[],
+    write: (paths: string[]) => Promise<Outcome>
 ): Promise<Outcome> {
-    if (!permitted(at.root, roots)) return failed(words(text, 'server.git.unknown_directory'));
-    return restore(at, ['.'], true);
+    const wrong = checkPaths(at.root, paths, text, roots);
+    return wrong === '' ? write(paths) : Promise.resolve(failed(wrong));
 }
 
 /**
- * Throw away every worktree change to a tracked path. Untracked paths are left where they are:
- * the only command that would take them is `clean`, and a file git never saw is a file nobody can
- * get back.
+ * Take everything back out of the index, leaving the worktree as it is; with `paths`, only the
+ * paths a tab limited to a folder lists.
+ */
+export async function unstageAll(
+    at: GitAt,
+    text: Record<string, string>,
+    roots: string[] = allowedRoots(),
+    paths?: string[],
+    signal?: AbortSignal
+): Promise<Outcome> {
+    if (!permitted(at.root, roots)) return failed(words(text, 'server.git.unknown_directory'));
+    if (paths === undefined) return restore(at, ['.'], true);
+    return listedPaths(at, paths, text, roots, (listed) => restore(at, listed, true, { signal }));
+}
+
+/**
+ * Throw away every worktree change to a tracked path; with `paths`, only the paths a tab limited to
+ * a folder lists. Untracked paths are left where they are: the only command that would take them
+ * is `clean`, and a file git never saw is a file nobody can get back, so git refuses a listed path
+ * it does not track and nothing is discarded.
  */
 export async function discardAll(
     at: GitAt,
     text: Record<string, string>,
-    roots: string[] = allowedRoots()
+    roots: string[] = allowedRoots(),
+    paths?: string[],
+    signal?: AbortSignal
 ): Promise<Outcome> {
     if (!permitted(at.root, roots)) return failed(words(text, 'server.git.unknown_directory'));
-    return restore(at, ['.'], false);
+    if (paths === undefined) return restore(at, ['.'], false);
+    return listedPaths(at, paths, text, roots, (listed) => restore(at, listed, false, { signal }));
 }
 
 /**
@@ -393,7 +433,7 @@ async function unmergedPaths(at: GitAt): Promise<string[]> {
 }
 
 /** Which of the three the repository is in the middle of, read as git itself would. */
-async function inProgress(at: GitAt): Promise<Unfinished | ''> {
+export async function inProgress(at: GitAt): Promise<Unfinished | ''> {
     const merging = await revParse(at, ['--verify', '--quiet', 'MERGE_HEAD']);
     if (merging.ok) return 'merge';
     for (const name of ['rebase-merge', 'rebase-apply']) {

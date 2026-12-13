@@ -97,3 +97,66 @@ Changed-file list: `git diff 78240f008 --name-only` plus the untracked files, wi
 - Whether knip's configuration is why the T4 types are not listed: not run.
 
 Usage: ac69fa72e12656de6, claude-opus-5-5, 286087 tokens, 82 tool uses, 14m 21s.
+
+# Repair round 1, refuted
+
+## Verification lines
+
+- 48 changed files (`diff -rq --exclude=local.yml` of src, tests and config against `migration-O208-base`); `git status --short | wc -l` printed `57` before and after; scratch removed.
+- prettier over the 48: `All matched files use Prettier code style!`, `prettier exit 0`. eslint over the 45 non-yml: `eslint exit 0`. ASCII gate: `ascii exit 0`.
+- Git tests together (`--maxWorkers 4 --testTimeout 20000 --hookTimeout 60000`, load averages 21.33 21.56 19.09): `Test Files  3 failed | 9 passed (12)`, `Tests  2 failed | 78 passed | 17 skipped (97)`, three timeouts and no assertion failing. With `--maxWorkers 1`: every folder.test.ts case passed; git.test.ts 'refuses each asking action...' timed out at 22350ms; git-ops.test.ts `Hook timed out in 10000ms.`. Alone: the git.test.ts case passed in 11427ms (13207ms on the base); git-ops.test.ts `Tests  17 passed (17)`.
+- Other tests of the changed files: `Test Files  18 passed (18)`, `Tests  254 passed (254)`.
+- The ten tree checks: `Test Files  10 passed (10)`, `Tests  126 passed (126)`. strip-types and config: `Tests  40 passed (40)`. `sh utils/tree/folder-check.sh`: exit 0.
+- `npm run check`: `COMPLETED 4740 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS`.
+- `sh utils/unused-exports.sh`: 335 lines; against the base only the git-message.ts move and `< change-tree.ts: TREE_GROUPS, folderPathsOf` removed; no line added.
+- The round's new tests on the unchanged tree reproduce the failures the round's section quotes (missing modules, `expected [ 'M  x1.txt', 'M  x[1].txt' ] to deeply equal [ ' M x1.txt', 'M  x[1].txt' ]`, the hook and renames-off cases red, the Repositories diff-read case red, the session case passing).
+- `grep -rn "shortOf\|deepestTop" src tests config docs README.md --exclude=local.yml`: no output.
+
+## The 17 round items
+
+All closed: B1, B2, B3, B5, B6 (with S1 and B1 below), S5, T6, T5, P2, P3, P4, T1, T2, T3 (the head paragraph; T3 below), T4, S4, B4.
+
+## Item verdicts
+
+0-12 hold (1 with P1, 11 with B1 and S1).
+
+## Case verdicts
+
+All non-look cases met; the three looks not verifiable.
+
+## Spec
+
+- S1. `change-tree.ts:208`, `Repositories.svelte:247-249`: the prune runs only for shown repositories, so `owner:` ids of a repository the tab no longer lists stay in the saved state.
+
+## Proof
+
+- P1. `limited.test.ts:109-111` asserts `listedCount(CHANNEL, '')` is 250 (the cut lists) while `held` counts 459, pinning the undercount of an unlimited tab as expected.
+- P2. `owner-rows.test.ts:100-103` asserts that no owners drop every closed kind and record, fixing B1 as expected.
+
+## Standards
+
+- T1. `git-write.ts:26`: the head comment's `status` line omits `--renames`, which `statusIn` now appends (`:759`).
+- T2. `CommitBox.svelte:46-47`: says the commit waits while a change list of the folder is read in full; after item 4 it waits only for the first read or after a failed first read.
+- T3. `diff-read.ts:153` ends short inside the edited `groupList` doc comment.
+- T4. The report names no red line for its third run, and quotes its runs at `--testTimeout 60000 --hookTimeout 120000`.
+
+## Behaviour
+
+- B1. `Repositories.svelte:247-249`: while the snapshot's records are unread (`records.index` null) `ownerFoldIds` gives an empty set and `prunedCollapsed` drops every `owner:<shown>:` id; on cut lists before the first uncut read, a closed record whose paths lie past the cut is pruned. A reload then reopens closed kinds and records.
+
+## Declined to judge
+
+- The looks; the renames-off test against the snapshot (it would remove the fix); the concurrent-run timeouts, judged as load; `npm run diagrams`; the 600-path and synthetic-hub runs, not rerun.
+
+Usage: a9e62a027e6971fe7, claude-opus-5-5, 251981 tokens, 96 tool uses, 30m 53s.
+
+## Closed (the run over round 1)
+
+- B1: fixed at landing. `ownerFoldIds` (`src/lib/state/sources/repositories/changes/owner-rows.ts`) returns undefined, which keeps every `owner:` id, while the records are unread or a list is cut and not yet read uncut. Test 'keeps every closed kind and record while the records are unread or a list is cut' in `tests/state/sources/repositories/changes/owner-rows.test.ts`, red on the code as landed (`expected [ 'changes' ] to deeply equal [ 'changes', <horizontal ellipsis>(2) ]`), green after.
+- P2: fixed at landing with B1: the assertion that no owners drop every closed id is gone; the new test asserts they keep them.
+- P1: fixed at landing. `listedCount` (`changes/limited.ts`) draws the sum of the four `held` counts, so a tab limited to none counts the paths past the channel's cut. The test now expects 459; red on the code as landed (`expected 250 to be 459`), green after.
+- T1: fixed at landing: `git-write.ts:26` names `[--renames]`.
+- T2: fixed at landing: the CommitBox head comment says the commit waits while a list of the folder is cut and no full read of it has landed.
+- T3: fixed at landing: the `groupList` doc comment of `diff-read.ts` rewrapped.
+- S1: closed with no change. The round's ruling prunes `owner:` ids "as it prunes `dir:` ids", and the `dir:` ids of a repository the tab no longer lists are kept, so its folds come back when it is listed again; the parenthetical in the ruling overstated it.
+- T4: closed with no change: it concerns the report's account of its runs, and the reviewer's own runs at the brief's limits are quoted above; nothing in the tree rests on it.

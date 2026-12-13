@@ -1,9 +1,9 @@
 // Layer 2, server. The suggested commit message: the diff of what a commit made now would take
 // (git-diffs.ts's `commitDiff`: what is staged, or with nothing staged every tracked change and
-// every untracked path, which the commit box stages first) read by `claude -p` once, and the text
-// it answers with handed to the page for the user to edit. Nothing here commits anything. The
-// program is the `claude_bin` of local.yml, which the route passes in, so one key names the Claude
-// CLI for every caller.
+// every untracked path, which the commit box stages first, each under one folder for a tab limited
+// to it) read by `claude -p` once, and the text it answers with handed to the page for the user to
+// edit. Nothing here commits anything. The program is the `claude_bin` of local.yml, which the
+// route passes in, so one key names the Claude CLI for every caller.
 //
 // The instruction is the catalog's `git.message_prompt`, so the shape of a hub commit message (a
 // capitalised imperative subject, a blank line, `- Verb ...` bullets, no attribution of any kind)
@@ -22,12 +22,12 @@
 
 import { execFile } from 'node:child_process';
 import { z } from 'zod';
-import type { AgentAccount } from '../../data/model/index.ts';
-import { usageAccountLabel, type LocalConfig } from '../../data/sources/config.ts';
-import { words } from '../core/words.ts';
-import { accountEnv, agentAccounts } from '../machine/pty/start/compose.ts';
-import { allowedRoots, MAX_OUTPUT, type GitAt, type Outcome } from './git-write.ts';
-import { commitDiff } from './git-diffs.ts';
+import type { AgentAccount } from '../../../data/model/index.ts';
+import { usageAccountLabel, type LocalConfig } from '../../../data/sources/config.ts';
+import { words } from '../../core/words.ts';
+import { accountEnv, agentAccounts } from '../../machine/pty/start/compose.ts';
+import { allowedRoots, MAX_OUTPUT, type GitAt, type Outcome } from '../git-write.ts';
+import { commitDiff } from '../git-diffs.ts';
 
 /** Milliseconds the CLI is given to answer. */
 export const TIMEOUT_MS = 60000;
@@ -38,8 +38,16 @@ export const TIMEOUT_MS = 60000;
 export type Ask = (prompt: string, model: string, input: string) => Promise<Outcome>;
 
 export type MessageOptions = {
-    /** What a commit made now would take; server/git/git-diffs.ts's own reader when absent. */
-    diff?: (at: GitAt, text: Record<string, string>, roots: string[]) => Promise<Outcome>;
+    /**
+     * What a commit made now would take, under `folder` when it is not empty;
+     * server/git/git-diffs.ts's own reader when absent.
+     */
+    diff?: (
+        at: GitAt,
+        text: Record<string, string>,
+        roots: string[],
+        folder: string
+    ) => Promise<Outcome>;
     /** How the CLI is asked; the real subprocess when absent. */
     ask?: Ask;
     /** The model to pass, or the empty string for the CLI's default. */
@@ -81,7 +89,8 @@ export function messageModel(config: Record<string, unknown>): string {
  * anything is staged, and with nothing staged every tracked change and every untracked path, which
  * the commit box stages before it commits. A repository with nothing staged, changed or untracked
  * is refused before the CLI is started, since there is nothing for it to read and a minute of
- * waiting would say so.
+ * waiting would say so. With `folder`, a path of the repository, the message is for the commit
+ * limited to that folder, read from what is under it alone.
  */
 export async function suggestMessage(
     at: GitAt,
@@ -89,13 +98,14 @@ export async function suggestMessage(
     text: Record<string, string>,
     claudeBin: string,
     options: MessageOptions = {},
-    roots: string[] = allowedRoots()
+    roots: string[] = allowedRoots(),
+    folder = ''
 ): Promise<Outcome> {
     const read = options.diff ?? commitDiff;
     const account = options.account ?? null;
     const asked =
         options.ask ?? ((one, model, input) => run(claudeBin, account, one, model, input, text));
-    const diff = await read(at, text, roots);
+    const diff = await read(at, text, roots, folder);
     if (!diff.ok) return diff;
     if (diff.output.trim() === '') {
         return {

@@ -41,11 +41,9 @@ import {
     allowedRoots,
     commit,
     createBranch,
-    createWorktree,
     discard,
     failed,
     push,
-    removeWorktree,
     stage,
     switchBranch,
     switchDetached,
@@ -71,14 +69,17 @@ import {
 } from './git-index.ts';
 import {
     createTag,
+    createWorktree,
     deleteBranch,
     deleteBranchAnyway,
     deleteTag,
+    removeWorktree,
     stash,
     stashAct,
     type StashMode
 } from './git-refs.ts';
-import { messageModel, suggestMessage, type MessageOptions } from './git-message.ts';
+import { messageModel, suggestMessage, type MessageOptions } from './commit/git-message.ts';
+import { commitFolder } from './commit/folder-commit.ts';
 import type { AgentAccount } from '../../data/model/index.ts';
 import { handleGitBranches, handleGitGet, type ReadOptions } from './git-reads.ts';
 
@@ -209,8 +210,11 @@ export type GitOptions = {
     run?: GitRun;
     /** Which roots a request may name; the published workspaces and the hub when absent. */
     rootsFor?: () => string[];
-    /** How a message is suggested; the real `claude -p` when absent. */
-    suggest?: (root: string, roots: string[]) => Promise<Outcome>;
+    /**
+     * How a message is suggested, for the commit limited to `folder` when it is not empty; the
+     * real `claude -p` when absent.
+     */
+    suggest?: (root: string, roots: string[], folder: string) => Promise<Outcome>;
     /** Overrides for the default diff reader and message subprocess. */
     message?: MessageOptions;
     /** Re-read a root after a write, whatever git answered; settles when the read has landed. */
@@ -278,6 +282,9 @@ const textFieldShape = z.string().catch('');
  * The body of POST /api/git: the action among ACTIONS and every field an action reads, each with
  * the fallback the action gives it. The page sends `mode` as a word, and an empty one reads as
  * `tracked`; a word that is no stash mode reaches `stash`, which refuses it in its own sentence.
+ * `folder` is the folder of the repository a tab limited to it acts in: with it, Stage All,
+ * Unstage All and Discard All take the `paths` the tab lists, and Commit and Suggest take what is
+ * under the folder alone; the empty folder is the whole repository.
  */
 export const gitBodyShape = z.looseObject({
     action: z.enum(ACTIONS),
@@ -305,7 +312,8 @@ export const gitBodyShape = z.looseObject({
         .transform((held) =>
             held === undefined ? undefined : typeof held === 'string' ? held : ''
         ),
-    mode: z.custom<StashMode>((held) => typeof held === 'string' && held !== '').catch('tracked')
+    mode: z.custom<StashMode>((held) => typeof held === 'string' && held !== '').catch('tracked'),
+    folder: textFieldShape
 });
 
 type GitBody = z.output<typeof gitBodyShape>;
@@ -348,11 +356,12 @@ export function messagePrompt(config: Record<string, unknown>): string {
 
 /**
  * The real suggestion: the instruction from the catalog, the model from the merged config, under
- * the account the route read.
+ * the account the route read, for the commit limited to `folder` when it is not empty.
  */
 async function suggestFor(
     at: GitAt,
     roots: string[],
+    folder: string,
     config: Record<string, unknown>,
     text: Record<string, string>,
     claudeBin: string,
@@ -364,7 +373,8 @@ async function suggestFor(
         text,
         claudeBin,
         { ...options, model: messageModel(config) },
-        roots
+        roots,
+        folder
     );
 }
 
@@ -382,6 +392,14 @@ type GitOperation = (
     signal: AbortSignal
 ) => Promise<Outcome>;
 
+/**
+ * The paths a group write of a tab limited to a folder acts on: the body's `paths` when it names a
+ * folder, and none, which is the whole group, when it does not.
+ */
+function listedOf(fields: GitBody): string[] | undefined {
+    return fields.folder === '' ? undefined : fields.paths;
+}
+
 /** Run a write that changes files the Files view also writes behind that view's write chain. */
 function ordered(options: GitOptions, work: () => Promise<Outcome>): Promise<Outcome> {
     return options.writes === undefined ? work() : chained(options.writes, work);
@@ -396,11 +414,15 @@ export const OPERATIONS: Record<string, GitOperation> = {
     unstagePatch: (at, fields, text, roots) => applyHunk(at, fields.patch, 'unstage', text, roots),
     revertPatch: (at, fields, text, roots) => applyHunk(at, fields.patch, 'revert', text, roots),
     stageAll: (at, fields, text, roots, _options, signal) =>
-        stageAll(at, fields.group, text, roots, signal),
-    unstageAll: (at, _fields, text, roots) => unstageAll(at, text, roots),
-    discardAll: (at, _fields, text, roots) => discardAll(at, text, roots),
+        stageAll(at, fields.group, text, roots, signal, listedOf(fields)),
+    unstageAll: (at, fields, text, roots, _options, signal) =>
+        unstageAll(at, text, roots, listedOf(fields), signal),
+    discardAll: (at, fields, text, roots, _options, signal) =>
+        discardAll(at, text, roots, listedOf(fields), signal),
     commit: (at, fields, text, roots, _options, signal) =>
-        commit(at, fields.message, text, roots, fields.amend, signal),
+        fields.folder === ''
+            ? commit(at, fields.message, text, roots, fields.amend, signal)
+            : commitFolder(at, fields.folder, fields.message, text, roots, fields.amend, signal),
     push: (at, _fields, text, roots, _options, signal) => push(at, text, roots, signal),
     pull: (at, _fields, text, roots, _options, signal) => pull(at, text, roots, signal),
     fetch: (at, _fields, text, roots) => fetchAll(at, text, roots),
@@ -491,14 +513,14 @@ export async function handleGit(
     if (action === 'suggest') {
         const answer = await (
             options.suggest ??
-            ((selected, allowed) => {
+            ((selected, allowed, folder) => {
                 const at: GitAt = { root: selected, credentials: options.credentials };
-                return suggestFor(at, allowed, options.config, text, options.claudeBin, {
+                return suggestFor(at, allowed, folder, options.config, text, options.claudeBin, {
                     ...options.message,
                     account: options.account ?? null
                 });
             })
-        )(root, roots);
+        )(root, roots, shaped.read.folder);
         if (!answer.ok) return json({ error: answer.error }, { status: 400, headers: NO_STORE });
         return json({ ok: true, output: answer.output }, { headers: NO_STORE });
     }

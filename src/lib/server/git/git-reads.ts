@@ -2,10 +2,11 @@
 // listing, one file's diff, a worktree's diff, a page of the graph, one commit's files or its diff
 // of one file, a file's blame, its gutter marks, the three versions of a conflicted path, a stash's
 // diff, the commits that touched one file, a file as HEAD or the index holds it, a comparison
-// between a ref and a commit, the refs a picker lists, and a file of a linked worktree against the
-// main worktree's. Each is same-origin only and refused for a root this server has not published,
-// and each is read when a pane asks rather than published, since the channel carries state and
-// these are text or a page of history a reader asked for.
+// between a ref and a commit, the refs a picker lists, a file of a linked worktree against the
+// main worktree's, and a repository's change lists uncut, under one folder or whole
+// (commit/folder-changes.ts). Each is same-origin only and refused for a root this server has not
+// published, and each is read when a pane asks rather than published, since the channel carries
+// state and these are text or a page of history a reader asked for.
 //
 // The four diff reads answer `files`, the two versions of each file with git's head lines for it
 // (`DiffSides`); a file's own diff also answers what git's attributes say of converting it, which
@@ -47,6 +48,7 @@ import {
 import type { GitCredentials } from '../core/git/credentials.ts';
 import { allowedRoots, branches, parseBranches, type GitAt } from './git-write.ts';
 import { fileDiff, worktreeFrom, worktreeRange } from './git-diffs.ts';
+import { changesUnder } from './commit/folder-changes.ts';
 
 /**
  * A file's own diff: its files, what git's attributes say of converting it, and whether the path is
@@ -216,7 +218,8 @@ export async function worktreeSides(
  * or is in no row of the log is refused) and `stash=<ref>&root=`, `head=<root>&path=&stage=` a file
  * as HEAD or the index holds it, `compare=<root>&from=<ref>&to=<hash>[&path=]` a comparison,
  * `refs=<root>` the refs a picker lists, `workspace=<root>&path=` a linked worktree's file against
- * the main worktree's, and `root=` alone the branch listing.
+ * the main worktree's, `status=<root>[&folder=<path>]` the change lists uncut, under the folder
+ * when one is named, and `root=` alone the branch listing.
  */
 export async function handleGitGet(request: Request, options: ReadOptions): Promise<Response> {
     const parameters = new URL(request.url).searchParams;
@@ -276,6 +279,12 @@ export async function handleGitGet(request: Request, options: ReadOptions): Prom
             return answer(await reads.compareFiles(credentials, root, from, to, text), 'files');
         }
         return answer(await reads.compareSides(credentials, root, from, to, path, text), 'files');
+    }
+    if (parameters.has('status')) {
+        const root = named('status');
+        if (root === null) return unknown(text);
+        const folder = parameters.get('folder') ?? '';
+        return answer(await changesUnder(credentials, root, folder, text, roots), 'lists');
     }
     if (parameters.has('refs')) {
         const root = named('refs');

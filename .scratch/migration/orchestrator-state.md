@@ -24,24 +24,6 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
-- step: O208
-  base: 78240f008
-  worktree: .agents/worktrees/migration-O208
-  executor: agent
-  worker: claude:opus
-  session_id: aca176e594c119ef4 (claude-opus-5-5)
-  launched: 2026-12-12
-  report: .scratch/migration/agents/reviews/O208-report.md
-  builder_usage: 323025 tokens, 675 tool uses, 95m 1s; round 1 to the pause not recorded by a completion notice, after it 166980 tokens, 68 tool uses, 22m 42s
-  reviewer_report: ".scratch/migration/agents/reviews/O208-refuter.md (ac69fa72e12656de6, claude-opus-5-5, 286087 tokens, 82 tool uses, 14m 21s)"
-  round: 1
-  reviewer_report_round_1: running (a9e62a027e6971fe7, claude-opus-5-5)
-  round_brief: .scratch/migration/agents/briefs/O208-round-1.md
-  brief_check: ".scratch/migration/agents/reviews/O208-brief-check.md (ab6667ebbcb7fefe4, claude-opus-5-5, 208342 tokens, 74 tool uses, 7m 34s)"
-  shared_paths: "with O207 of this plan: src/lib/views/shared/changes/CommitBox.svelte (O207 a commit-action prop, O208 the limited stageAndCommit), src/lib/views/shared/changes/groups/ (O207 props for reuse, O208 the owner rows), src/lib/server/git/git-routes.ts (O207 refusals on mirror roots, O208 the commit's folder field and the uncut read), config/text/server.yml and config/text/views/sources/repositories.yml (new keys each), tests/routes/git/git.test.ts (new cases each), docs/diagrams/ (regenerated); simple: different named functions and entries, a hand merge at the later landing"
-  shared_paths_found: "after both builds: O207 also changed Repositories.svelte (-78 lines, the graph and refs moved to views/shared/changes), repo/Repo.svelte, RepoList.svelte and git-write.ts, which O208 also changed (Repositories.svelte -86, repo-asks.ts split, git-write.ts worktree functions moved to git-refs.ts); not a few named functions, so the later landing redoes its change on the first one's head (plan-orchestration 'Two steps in flight', the later step back through Steps 6)"
-  paused: 2026-12-13, by Axel, mid repair round 1; resumed 2026-12-13 at Axel's word
-  landing: not-started
 - step: O207
   base: 779436b86
   worktree: .agents/worktrees/migration-O207
@@ -58,6 +40,7 @@ dispatch:           # steps in flight, up to six (Z632)
   brief_check: ".scratch/migration/agents/reviews/O207-brief-check.md (a8673dffc4741838b, claude-opus-5-5, 215192 tokens, 83 tool uses, 16m 8s)"
   shared_paths: "with O208 of this plan: src/lib/views/shared/changes/CommitBox.svelte (O207 adds the commit-action prop, O208 limits stageAndCommit to a folder), src/lib/views/shared/changes/groups/ (O207 only props for reuse, O208 the owner grouping), src/lib/server/git/git-routes.ts (O207 refuses commit actions on a mirror root, O208 adds a limited commit entry), config/text/server.yml and config/text/views/sources/repositories.yml (new keys each), docs/diagrams/ (regenerated); simple: different named functions and entries, a hand merge at the later landing"
   paused: 2026-12-13, by Axel, mid send-back; resumed 2026-12-13 at Axel's word
+  on_new_head: O208 landed first on the files both steps changed (`shared_paths_found` of O208's booking in `plan.md`), so O207 goes back through its re-preparation on main's head before its landing, as plan-orchestration's 'Two steps in flight' says
   landing: not-started
 ```
 
@@ -208,6 +191,8 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
+
+- 824 (2026-12-13, O208's landing): the step's text for `docs/HELP.md`, which the builder proposed and did not write (`agents/reviews/O208-report.md`, "Doc text" and "Doc text of the round"). Line 215 becomes: "A write that runs the repository's hooks, Stage All's add of new files, and each group action of a workbench's Repositories has no time limit and Cancel stops it. Other git commands time out after 10 seconds (60 for Fetch)." Two lines are added after line 218: "On a workbench, Changes lists the paths under the folder alone, and its counts, Stage All, Unstage All, Discard All, Open Changes, Suggest and Commit act on those paths. Commit commits what is staged under the folder and leaves a path staged outside it staged; with nothing staged there it first stages the folder's changed and new files. It is refused during a merge or a cherry pick." and "Group by Owner, in the head of Changes, sorts Staged, Changes and Untracked under Projects, the collections in the order of the view catalogue, and Hub (the repository's folder name in a repository that is no hub), then under the project, entry or data file that holds each path; a project is named as its card names it. A record of another hub carries that hub's name. It is not offered on a workbench, nor for a repository that holds no record." Options: (a) the three lines written as given; (b) the same lines, with your wording changes. Recommendation: (a), since each line matches what landed and what the look showed (a judgment).
 
 
 
@@ -966,6 +951,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-13 (O208 landed; O207 in repair round 1). O208 landed on main from base 78240f008, the whole range (the build and repair round 1) with seven fixes at landing from the run over round 1, 58 paths, booked and ticked in `plan.md` with its landing report `agents/reviews/O208-landing.md`; G33 and G6 in `agents/guarded.md` gained its tests. `npm run test:quick` passed on main on its second run (the first failed on seven timeouts at load about 20 from another session's job, each passing alone). The look on port 8797 is in the landing report. O207's builder a59ee5fb68ece2611 is on repair round 1 (`agents/briefs/O207-round-1.md`); O207 goes back through re-preparation on main's head before its landing, since both steps changed the same files. In flight (1 of 6): O207. Next: O207's round report, /refute over the round, its re-preparation on the new head, /land O207. Open items: 824. The app stays as it is until O207 has landed (ruling (b) of 2026-12-13).
 - 2026-12-12 (O206 landed; no step in flight). O206 landed on main from base d3c306a2a, the whole range (the build and repair round 1) with the fixes at landing, 77 paths, booked and ticked in `plan.md` (508 of 554 step lines) with its landing report `agents/reviews/O206-landing.md`. `npm run test:quick` on main with the fixes passes ('every command passed'). The look on 8797 over a copy of the research hub is in the landing report. Open item 821 ruled (a), the doc lines made; the hub commit d7c37521f holds 15 `reproduced.commit` lines, bt-operator-theory's left out since its line belongs to a rewritten `reproduced` block not committed. bt-operator-theory's whole `reproduced` block committed on Axel's (a) as hub commit 27738469c. `~/Applications/oculus.app` is replaced once O207 and O208 have landed, not after O206 (Axel, 2026-12-12). Next: O207 through `/spec`.
 - 2026-12-12 (O206 reviewed; repair round 1 sent). O206's builder a110af65a5ed2ca49 reported (`agents/reviews/O206-report.md`, usage under builder_usage); the orchestrator read the whole diff. The review ae92ed16a3efea7a5 (claude-opus-5-5) is saved in `agents/reviews/O206-refuter.md`: every verify command passes on rerun; item E violated (Spec-1, a throw in one code folder aborts the run). Round 1 (`agents/briefs/O206-round1.md`, nine items; snapshot `.agents/worktrees/migration-O206-round-1` with `files.txt`, 77 paths) carries Spec-1, Spec-2 with Standards-4 and Behaviour-4 (skip_tiers), Standards-1 (default from behavior.yml), Standards-3 with Behaviour-1 (route Fetch re-checks), Behaviour-2, Behaviour-3 (new tag word `{0}, commit unclear`, to report to Axel), Proof-2, Standards-2, -6, -7. Spec-3 closed under "Unapproved builder scripts", hunks read; Standards-5 has no rule behind it; Standards-9 not a clash (`agents/spec.md:50`). At landing: guarded.md 106 and 173 and the G155/G156 Test lines; `~/.oculus/deposit-checks.json`, written by a test (`{"checks": {}}`), removed. In flight (1 of 6): O206 (round 1). Open items: none.
 - 2026-12-07 (app replaced after O205). `~/Applications/oculus.app` is the build of 3df55247f (`npm run app:release -- --platform darwin --arch arm64`, `release/oculus-1.1.0-darwin-arm64.zip`, 307972791 bytes), installed on Axel's go for O205: `tmux list-sessions` before listed oculus-0e56d5-shell, oculus-6163bc-shell and oculus-d1fa62-shell; the running app (pid 67121) quit with `kill -TERM`, 8790 free; the old app in the Trash as `oculus-1.1.0-before-O205.app`; `codesign --verify --deep --strict` ok, `diff -rq` against the extracted build empty, its CSS holding the tabs' `flex:1 1000 var(--tabs-least)`; started again and listening on 8790 (pid 45987), the same three sessions listed with the app's usage sessions. No release, tag or push. In flight (0 of 6): none. Open items: none.

@@ -185,13 +185,17 @@ export function withoutClosedCommits(
 
 /**
  * The closed list without a folder id of `root` in a change group whose folder is in none of the
- * entries of that group, and without the folder ids of `root`'s commits other than `commit`.
+ * entries of that group, without the folder ids of `root`'s commits other than `commit`, and, when
+ * `owned` is given, without an `owner:` id of `root` that is not among `owned`, the ids of the
+ * kind, record and folder rows Group by Owner makes of the repository's changes
+ * (changes/owner-rows.ts `ownerFoldIds`).
  */
 export function prunedCollapsed(
     collapsed: readonly string[],
     root: string,
     git: GitState,
-    commit: string
+    commit: string,
+    owned?: ReadonlySet<string>
 ): string[] {
     const alive = new Set<string>();
     const groups = { staged: git.staged, changed: git.unstaged, untracked: git.untracked };
@@ -201,9 +205,11 @@ export function prunedCollapsed(
         }
     }
     const prefixes = TREE_GROUPS.map((group) => folderId(root, group, ''));
-    return withoutClosedCommits(collapsed, root, commit).filter(
-        (id) => !prefixes.some((prefix) => id.startsWith(prefix)) || alive.has(id)
-    );
+    const ownerPrefix = `owner:${root}:`;
+    return withoutClosedCommits(collapsed, root, commit).filter((id) => {
+        if (prefixes.some((prefix) => id.startsWith(prefix))) return alive.has(id);
+        return owned === undefined || !id.startsWith(ownerPrefix) || owned.has(id);
+    });
 }
 
 /**
@@ -324,13 +330,16 @@ export function changeGroupRows(
  * The rows of one repository as its keyboard reads them (ui/tree/tree-keys.ts's KeyRow), in the
  * order the view draws them: each section head, and under an open one its groups and rows. A line
  * that only says something (a section is empty, the .gitignore lacks the rule) and the lines a name
- * is typed into are not among them.
+ * is typed into are not among them. `changes`, when given, are the rows of the Changes section's
+ * groups as the view draws them (with Group by Owner, changes/owner-rows.ts's), in place of
+ * `changeGroupRows`.
  */
 export function repositoryKeyRows(
     git: GitState,
     collapsed: string[],
     graph: readonly KeyRow[] = [],
-    tree?: { root: string; mode: 'list' | 'tree' }
+    tree?: { root: string; mode: 'list' | 'tree' },
+    changes?: readonly KeyRow[]
 ): KeyRow[] {
     const rows: KeyRow[] = [];
     const head = (id: string): boolean => {
@@ -344,10 +353,11 @@ export function repositoryKeyRows(
     if (head('changes')) {
         const root = tree?.root ?? '';
         rows.push(
-            ...changeGroupRows(git, 'changes', collapsedFolds(collapsed, root), {
-                root,
-                mode: tree?.mode ?? 'list'
-            })
+            ...(changes ??
+                changeGroupRows(git, 'changes', collapsedFolds(collapsed, root), {
+                    root,
+                    mode: tree?.mode ?? 'list'
+                }))
         );
     }
     // The graph's rows are read on demand, so the view hands in the rows it has drawn, each under

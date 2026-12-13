@@ -76,6 +76,28 @@ describe('the git endpoint', () => {
         expect(ran).toEqual([]);
     });
 
+    it('refuses a commit limited to a folder that the page did not confirm', async () => {
+        const fields = { message: 'Add a thing', folder: 'projects/alpha' };
+        const into = options();
+        const unconfirmed = await handleGit(
+            request({ action: 'commit', root: ROOT, ...fields }),
+            TOKEN,
+            into
+        );
+        expect(unconfirmed.status).toBe(400);
+        expect(await unconfirmed.json()).toEqual({
+            error: 'This action needs the page to confirm it'
+        });
+        expect(ran).toEqual([]);
+        const confirmed = await handleGit(
+            request({ action: 'commit', root: ROOT, ...fields, confirm: true }),
+            TOKEN,
+            into
+        );
+        expect(confirmed.status).toBe(200);
+        expect(ran[0].fields).toMatchObject(fields);
+    });
+
     it('says the merge a cancelled run left in progress', async () => {
         const left = { code: 'cancelled', detail: '', program: 'git', left: 'merge' } as const;
         const response = await handleGit(

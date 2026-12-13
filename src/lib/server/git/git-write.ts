@@ -8,6 +8,10 @@
 //     git -C <root> apply --cached [--reverse] --recount -    (the patch on standard input)
 //     git -C <root> apply --reverse --recount -
 //     git -C <root> restore [--staged] -- <paths | .>
+//     git -C <root> restore [--staged] --pathspec-from-file=- --pathspec-file-nul
+//     git -C <root> read-tree HEAD | read-tree --empty    (into a temporary index)
+//     git -C <root> ls-files -s -z -- <:(literal)paths>
+//     git -C <root> update-index -z --index-info | --force-remove --stdin    (a temporary index)
 //     git -C <root> rm --quiet -- <path>
 //     git -C <root> commit [--amend] -F <file> | commit --amend --no-edit
 //     git -C <root> cherry-pick <hash> | cherry-pick --abort
@@ -19,7 +23,7 @@
 //     git -C <root> branch [--format=... | -d <name> | -D <name>]
 //     git -C <root> switch [-c <name> [<hash>] | --detach <ref> | <name>]
 //     git -C <root> check-ref-format [--branch <name> | refs/tags/<name>]
-//     git -C <root> status --porcelain=v1 -z --untracked-files=<all | normal>
+//     git -C <root> status --porcelain=v1 -z --untracked-files=<all | normal> [--renames]
 //     git -C <root> diff [--cached | --ours] [-U0] [--name-only --diff-filter=U | <range>]
 //         [-- <path>]
 //     git -C <root> rev-parse [--abbrev-ref] <rev> | rev-parse --verify --quiet MERGE_HEAD |
@@ -32,20 +36,24 @@
 //     git -C <root> tag [-a <name> -F <file> [<hash>] | <name> [<hash>] | -d <name>]
 //
 // A command that runs the repository's hooks (commit, merge, cherry-pick, rebase --continue, push,
-// pull, switch and worktree add), and Stage All's add of the untracked group, whose time grows with
-// the files it stages, has no time limit, as `NO_TIME_LIMIT` of server/core/git/parse.ts says, and
-// takes the signal of the run it belongs to: Cancel (server/core/git/running.ts) aborts it and the
-// write answers `cancelled`. Every other command keeps its limit.
+// pull, switch and worktree add), and an add or a restore of paths handed on standard input, whose
+// time grows with the files it takes, has no time limit, as `NO_TIME_LIMIT` of
+// server/core/git/parse.ts says, and takes the signal of the run it belongs to: Cancel
+// (server/core/git/running.ts) aborts it and the write answers `cancelled`. Every other command
+// keeps its limit. A commit of one folder (server/git/commit/folder-commit.ts) is made from a
+// temporary index, named to `read-tree`, `update-index` and `commit` by `GIT_INDEX_FILE`. The
+// paths a page names to `add`, `restore` and `ls-files` are read as literal names, never as globs,
+// so a name holding `[` or `*` takes that one path.
 //
 // A commit is made with `user.useConfigOnly` set through the environment (`GIT_CONFIG_COUNT`,
 // `GIT_CONFIG_KEY_0`, `GIT_CONFIG_VALUE_0`), so a repository with no configured name and email is
 // refused with git's own message instead of committing as a name guessed from the machine; the
 // argument vector is the one written above.
 //
-// The operations over the remote, over the index and over stashes and tags are in the modules
-// beside this one (git-remote.ts, git-index.ts, git-refs.ts), each reaching git through the call
-// sites exported below, so every subcommand still has exactly one place it is run from and that
-// place is in this file.
+// The operations over the remote, over the index, over stashes, tags and worktrees, and the commit
+// of one folder are in the modules beside this one (git-remote.ts, git-index.ts, git-refs.ts,
+// commit/folder-commit.ts), each reaching git through the call sites exported below, so every
+// subcommand has exactly one place it is run from and that place is in this file.
 //
 // Two callers reach this module. server/git-routes.ts answers POST /api/git only for a request
 // carrying the write token, coming from this application's own page, and (for the actions that can
@@ -78,13 +86,12 @@
 // reader signed in to in Account setup is answered with its token.
 
 import { execFile, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, isAbsolute, join, resolve } from 'node:path';
+import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { scalar } from '../../data/helpers/guards.ts';
 import type { GitBranch } from '../../data/model/index.ts';
-import { isWorktreePath, validName, worktreePath } from '../../data/helpers/worktrees.ts';
 import { defaultMirrorsDir } from './deposit/deposit-git.ts';
 import {
     NO_TIME_LIMIT,
@@ -98,7 +105,7 @@ import type { GitCredentials } from '../core/git/credentials.ts';
 import { readRecords, type RecordVisit } from '../core/git/records.ts';
 import { endWith } from '../core/git/running.ts';
 import { GIT, pathInside } from '../core/git/run.ts';
-import { permitted, realPath } from '../core/paths.ts';
+import { permitted } from '../core/paths.ts';
 import { words } from '../core/words.ts';
 
 export { parseBranches };
@@ -323,7 +330,9 @@ export async function discard(
  *
  * With `amend`, the commit replaces the one at HEAD, keeping its message when the box is empty.
  * An amend of a commit the upstream already holds is refused before anything runs: the only way
- * on from there is a forced push, which nothing here runs.
+ * on from there is a forced push, which nothing here runs. `index` names a temporary index the
+ * commit is made from in place of the repository's own (`GIT_INDEX_FILE`), which the hooks it runs
+ * are handed too.
  */
 export async function commit(
     at: GitAt,
@@ -331,18 +340,20 @@ export async function commit(
     text: Record<string, string>,
     roots: string[] = allowedRoots(),
     amend = false,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    index?: string
 ): Promise<Outcome> {
     if (!permitted(at.root, roots)) return failed(words(text, 'server.git.unknown_directory'));
     const body = typeof message === 'string' ? message : '';
     if (!amend && body.trim() === '') return failed(words(text, 'server.git.commit_needs_message'));
+    const made = { signal, index };
     if (amend) {
         const pushed = await pushedAlready(at);
         if (pushed) return failed(words(text, 'server.git.amend_pushed'));
-        if (body.trim() === '') return commitWith(at, ['--amend', '--no-edit'], signal);
+        if (body.trim() === '') return commitWith(at, ['--amend', '--no-edit'], made);
     }
     return withFile('oculus-commit-', body, (file) =>
-        commitWith(at, [...(amend ? ['--amend'] : []), '-F', file], signal)
+        commitWith(at, [...(amend ? ['--amend'] : []), '-F', file], made)
     );
 }
 
@@ -498,98 +509,71 @@ export async function switchDetached(
     return switched(switchTo(at, ['--detach', ref], signal), text);
 }
 
-// ---------------------------------------------------------------- worktrees and the merge back
-
-/**
- * The refusal of a worktree read or write at `path`: a repository outside the roots served, or a
- * path that is no worktree this tool made under the root's worktrees folder `dir`, the folder
- * `git.worktrees_dir` names; null when neither holds. Both sides go through realpath first, so a
- * `..` inside either is worked out and a symbolic link under the worktrees folder that points at
- * another repository resolves to where it points and is refused; a path that does not exist is
- * refused too, since there is nothing to remove or diff. The rule itself is
- * data/helpers/worktrees.ts's, which the page reads too.
- */
-export function worktreeRefusal(
-    at: GitAt,
-    { path, dir }: { path: string; dir: string },
-    text: Record<string, string>,
-    roots: string[]
-): Outcome | null {
-    if (!permitted(at.root, roots)) return failed(words(text, 'server.git.unknown_directory'));
-    const named = typeof path === 'string' && path !== '' && isAbsolute(path);
-    const full = named && validName(basename(resolve(path))) ? realPath(path) : null;
-    const top = realPath(at.root);
-    if (full === null || top === null || !isWorktreePath(top, full, dir)) {
-        return failed(words(text, 'server.git.outside_worktrees'));
-    }
-    return null;
-}
-
-/**
- * Make a worktree of the root on a new branch of the same name, under the root's own worktrees
- * folder `dir`. The name is one path segment and a name git accepts as a branch, and the folder
- * must not already be there: a worktree over an existing folder is a merge of two unrelated things.
- */
-export async function createWorktree(
-    at: GitAt,
-    name: string,
-    dir: string,
-    text: Record<string, string>,
-    roots: string[] = allowedRoots(),
-    signal?: AbortSignal
-): Promise<Outcome> {
-    const wrong = await checkName(at, name, text, roots);
-    if (wrong !== '') return failed(wrong);
-    if (!validName(name)) return failed(words(text, 'server.git.worktree_name', name));
-    const path = worktreePath(at.root, name, dir);
-    if (existsSync(path)) return failed(words(text, 'server.git.already_something', path));
-    return worktree(at, ['add', '-b', name, path, 'HEAD'], signal);
-}
-
-/**
- * Take a worktree away, and the branch it was on with it. A worktree holding uncommitted work is
- * refused before anything runs: `git worktree remove` would refuse it too, and the reason is worth
- * more than git's. The branch goes by `-d`, which git refuses for a branch not merged into its
- * upstream, or into HEAD when it has none, so such a branch stays and the answer says so. `dir` is
- * the worktrees folder the path must lie in.
- */
-export async function removeWorktree(
-    at: GitAt,
-    path: string,
-    dir: string,
-    text: Record<string, string>,
-    roots: string[] = allowedRoots()
-): Promise<Outcome> {
-    const refused = worktreeRefusal(at, { path, dir }, text, roots);
-    if (refused !== null) return refused;
-    if (!existsSync(path)) return failed(words(text, 'server.git.no_worktree_at', path));
-    // Untracked files count here, unlike the merge: `git worktree remove` would take the folder and
-    // them with it, and a file git never saw is a file nobody can get back.
-    const tree: GitAt = { ...at, root: path };
-    const dirty = await statusHolds(tree, () => true);
-    if (dirty !== false) {
-        return dirty === true ? failed(words(text, 'server.git.worktree_dirty')) : dirty;
-    }
-    const head = await revParse(tree, ['--abbrev-ref', 'HEAD']);
-    const name = head.ok ? head.output.trim() : '';
-    const gone = await worktree(at, ['remove', path]);
-    if (!gone.ok) return gone;
-    if (name === '' || name === 'HEAD') return gone;
-    const dropped = await branch(at, ['-d', name]);
-    if (dropped.ok) return { ok: true, output: `${gone.output}${dropped.output}`, error: '' };
-    return {
-        ok: true,
-        output: `${gone.output}${words(text, 'server.git.branch_kept', name, dropped.error)}`,
-        error: ''
-    };
-}
-
 // ---------------------------------------------------------------- the shared call sites
 
-/** The one `restore` call site: staged is the unstage, unstaged is the discard. */
-export function restore(at: GitAt, paths: string[], staged: boolean): Promise<Outcome> {
+/**
+ * The paths of a list handed to git on standard input, NUL separated and each read as a literal
+ * name (`GIT_LITERAL_PATHSPECS`), so no count of them is too long for the argument vector and no
+ * name is read as a glob.
+ */
+export const LISTED = ['--pathspec-from-file=-', '--pathspec-file-nul'];
+
+/** The variable that has git read every pathspec as a literal name. */
+export const LITERAL = { GIT_LITERAL_PATHSPECS: '1' };
+
+/** A list of paths as `LISTED` hands it to git: each followed by a NUL. */
+export function nulList(paths: readonly string[]): string {
+    return paths.map((path) => `${path}\0`).join('');
+}
+
+/**
+ * The one `restore` call site: staged is the unstage, unstaged is the discard. The paths go in the
+ * argument vector under the write's time limit, or, with `listed`, on standard input as `LISTED`
+ * says, with no time limit and ended by Cancel's signal, as Stage All's add is.
+ */
+export function restore(
+    at: GitAt,
+    paths: string[],
+    staged: boolean,
+    listed?: { signal?: AbortSignal }
+): Promise<Outcome> {
     const flags = staged ? ['--staged'] : [];
-    return run(at, ['restore', ...flags, '--', ...paths], TIMEOUT_MS);
+    if (listed === undefined) {
+        return run(at, ['restore', ...flags, '--', ...paths], TIMEOUT_MS, { env: LITERAL });
+    }
+    const extra = { input: nulList(paths), env: LITERAL, signal: listed.signal };
+    return run(at, ['restore', ...flags, ...LISTED], NO_TIME_LIMIT, extra);
+}
+
+/**
+ * The one `read-tree` call site: a temporary index (`index`, the file `GIT_INDEX_FILE` names)
+ * filled from HEAD, or emptied for a repository with no commit yet.
+ */
+export function readTree(at: GitAt, args: string[], index: string): Promise<Outcome> {
+    return run(at, ['read-tree', ...args], TIMEOUT_MS, { env: { GIT_INDEX_FILE: index } });
+}
+
+/**
+ * The one `ls-files` call site: the entries of the repository's own index under literal paths,
+ * with their mode, object and stage (`-s`), NUL separated.
+ */
+export function stagedEntries(at: GitAt, paths: readonly string[]): Promise<Outcome> {
+    const named = paths.map((path) => `:(literal)${path}`);
+    return run(at, ['ls-files', '-s', '-z', '--', ...named], TIMEOUT_MS);
+}
+
+/**
+ * The one `update-index` call site, over a temporary index: entries written from `--index-info`
+ * lines, or paths taken out with `--force-remove --stdin`, both read NUL separated from `input`.
+ */
+export function updateIndex(
+    at: GitAt,
+    args: string[],
+    input: string,
+    index: string
+): Promise<Outcome> {
+    const env = { GIT_INDEX_FILE: index };
+    return run(at, ['update-index', '-z', ...args], TIMEOUT_MS, { input, env });
 }
 
 /**
@@ -603,7 +587,7 @@ export function removeIn(at: GitAt, args: string[]): Promise<Outcome> {
 /**
  * The one `add` call site: named paths, every tracked change under the root with `-u`, and a list
  * of paths too long for the argument vector read from standard input (`extra.input`), under the
- * write's time limit or `NO_TIME_LIMIT` where Cancel ends it.
+ * write's time limit or `NO_TIME_LIMIT` where Cancel ends it. Every path is a literal name.
  */
 export function addTo(
     at: GitAt,
@@ -611,7 +595,7 @@ export function addTo(
     extra: Extra = {},
     timeout: number = TIMEOUT_MS
 ): Promise<Outcome> {
-    return run(at, ['add', ...args], timeout, extra);
+    return run(at, ['add', ...args], timeout, { ...extra, env: { ...extra.env, ...LITERAL } });
 }
 
 /**
@@ -624,11 +608,18 @@ export function applyPatch(at: GitAt, flags: string[], patch: string): Promise<O
 }
 
 /**
- * The one `commit` call site: a message from a file, an amend, and a merge's commit. It runs the
- * repository's commit hooks, so it has no time limit.
+ * The one `commit` call site: a message from a file, an amend, and a merge's commit, made from the
+ * repository's index or from the temporary one `made.index` names. It runs the repository's commit
+ * hooks, so it has no time limit.
  */
-function commitWith(at: GitAt, args: string[], signal?: AbortSignal): Promise<Outcome> {
-    return run(at, ['commit', ...args], NO_TIME_LIMIT, { env: CONFIG_ONLY, signal });
+function commitWith(
+    at: GitAt,
+    args: string[],
+    made: { signal?: AbortSignal; index?: string }
+): Promise<Outcome> {
+    const env =
+        made.index === undefined ? CONFIG_ONLY : { ...CONFIG_ONLY, GIT_INDEX_FILE: made.index };
+    return run(at, ['commit', ...args], NO_TIME_LIMIT, { env, signal: made.signal });
 }
 
 /**
@@ -745,14 +736,15 @@ function switchTo(at: GitAt, args: string[], signal?: AbortSignal): Promise<Outc
  * `visit`, which answers false to end git once it has its answer; the outcome carries no output,
  * since what the read found is what `visit` kept. By default every untracked file is listed on its
  * own line, as server/core/git/state.ts lists them for the view, so a write over the paths the view
- * drew finds each of them here; `untracked` `normal` lists a folder git tracks nothing in as one
- * entry, which Stage All hands to the add. A read that fails, runs out of time or cannot start
- * answers as `run` answers.
+ * drew finds each of them here; `untracked: 'normal'` lists a folder git tracks nothing in as one
+ * entry, which Stage All hands to the add. `renames` reads a staged rename as one record of its two
+ * paths whatever `status.renames` and `diff.renames` the reader's configuration sets, as the state
+ * read does. A read that fails, runs out of time or cannot start answers as `run` answers.
  */
 export function statusIn(
     at: GitAt,
     visit: RecordVisit,
-    untracked: 'all' | 'normal' = 'all'
+    how: { untracked?: 'normal'; renames?: true } = {}
 ): Promise<Outcome> {
     const child = spawn(
         GIT,
@@ -763,7 +755,8 @@ export function statusIn(
             'status',
             '--porcelain=v1',
             '-z',
-            `--untracked-files=${untracked}`
+            `--untracked-files=${how.untracked ?? 'all'}`,
+            ...(how.renames === true ? ['--renames'] : [])
         ],
         { stdio: ['ignore', 'pipe', 'pipe'] }
     );
@@ -820,7 +813,7 @@ export function branch(at: GitAt, args: string[], extra: Extra = {}): Promise<Ou
  * The one `worktree` call site: the add, which runs the post-checkout hook and has no time limit,
  * and the remove, which keeps the local limit. The list is server/core/git/state.ts's read.
  */
-function worktree(at: GitAt, args: string[], signal?: AbortSignal): Promise<Outcome> {
+export function worktreeIn(at: GitAt, args: string[], signal?: AbortSignal): Promise<Outcome> {
     const limit = args[0] === 'add' ? NO_TIME_LIMIT : TIMEOUT_MS;
     return run(at, ['worktree', ...args], limit, { signal });
 }

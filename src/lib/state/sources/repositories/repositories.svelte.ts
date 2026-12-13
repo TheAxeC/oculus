@@ -121,6 +121,31 @@ export type RepositoriesStore = {
     stageAll: (root: string, group: ChangeGroup) => Promise<boolean>;
     unstageAll: (root: string) => Promise<void>;
     discardAll: (root: string) => Promise<void>;
+    /**
+     * Stage All, Unstage All and Discard All of a tab limited to `folder`, a folder of the
+     * repository: the write of the whole group over the `paths` the tab lists of it alone, sent
+     * through standard input as literal names. Discard asks first in the view.
+     */
+    stageListed: (
+        root: string,
+        group: ChangeGroup,
+        folder: string,
+        paths: readonly string[]
+    ) => Promise<boolean>;
+    unstageListed: (root: string, folder: string, paths: readonly string[]) => Promise<void>;
+    discardListed: (root: string, folder: string, paths: readonly string[]) => Promise<void>;
+    /**
+     * Commit the staged paths under `folder` alone with the message, then push or sync for those
+     * two; a path staged outside the folder stays staged. Clears the message as `commit` does.
+     */
+    commitFolder: (
+        root: string,
+        folder: string,
+        how: CommitHow,
+        message: string
+    ) => Promise<boolean>;
+    /** Fill this root's message from the diff a commit limited to `folder` would take. */
+    suggestFolder: (root: string, folder: string) => Promise<void>;
     /** Send untracked paths to the Trash; the view asks first. A folder path ends in `/`. */
     trashUntracked: (root: string, paths: readonly string[]) => Promise<void>;
     /** Append paths to the repository's .gitignore, then open that file in a source tab. */
@@ -448,8 +473,18 @@ export function createRepositories(
         return true;
     }
 
-    async function commit(root: string, how: CommitHow, message: string): Promise<boolean> {
-        const fields = { message, ...(how === 'amend' ? { amend: true } : {}) };
+    /** A commit of the whole index, or with `folder` of the staged paths under it alone. */
+    async function commit(
+        root: string,
+        how: CommitHow,
+        message: string,
+        folder = ''
+    ): Promise<boolean> {
+        const fields = {
+            message,
+            ...(how === 'amend' ? { amend: true } : {}),
+            ...(folder === '' ? {} : { folder })
+        };
         if (!(await act(root, 'commit', fields, true))) return false;
         setMessage(root, '');
         if (how === 'push') return act(root, 'push', {}, true);
@@ -467,11 +502,12 @@ export function createRepositories(
         await writes.writeGit('cancel', root);
     }
 
-    async function suggest(root: string): Promise<void> {
+    /** Suggest a message for the whole repository, or with `folder` for what is under it. */
+    async function suggest(root: string, folder = ''): Promise<void> {
         if (busy(root) || state.suggesting.includes(root)) return;
         state.suggesting = [...state.suggesting, root];
         try {
-            const answer = await send(root, 'suggest');
+            const answer = await send(root, 'suggest', folder === '' ? {} : { folder });
             if (answer.ok && answer.output !== '') setMessage(root, answer.output);
         } finally {
             state.suggesting = state.suggesting.filter((one) => one !== root);
@@ -500,8 +536,18 @@ export function createRepositories(
         message: (root) => state.messages[root] ?? '',
         setMessage,
         suggesting: (root) => state.suggesting.includes(root),
-        suggest,
-        commit,
+        suggest: (root) => suggest(root),
+        commit: (root, how, message) => commit(root, how, message),
+        stageListed: (root, group, folder, paths) =>
+            act(root, 'stageAll', { group, folder, paths: [...paths] }),
+        async unstageListed(root, folder, paths) {
+            await act(root, 'unstageAll', { folder, paths: [...paths] });
+        },
+        async discardListed(root, folder, paths) {
+            await act(root, 'discardAll', { folder, paths: [...paths] }, true);
+        },
+        commitFolder: (root, folder, how, message) => commit(root, how, message, folder),
+        suggestFolder: (root, folder) => suggest(root, folder),
         stage: (root, path) => stagePaths(root, [path]),
         unstage: (root, path) => unstagePaths(root, [path]),
         discard: (root, path) => discardPaths(root, [path]),

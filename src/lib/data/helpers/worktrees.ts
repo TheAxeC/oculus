@@ -1,7 +1,7 @@
 // Layer 1, data. Where a worktree of a repository lives, what its name may be, and whether the
 // repository's own .gitignore keeps the folder out of its history.
 //
-// The rule has two readers: the write that makes a worktree (server/git/git-write.ts) and the view
+// The rule has two readers: the write that makes a worktree (server/git/git-refs.ts) and the view
 // that names the path before the worktree is made (views/sources/repositories/), so it lives here
 // once rather than twice. Every root uses the one folder `git.worktrees_dir` names, relative to the
 // repository, one worktree per name inside it; each function takes that folder as `dir`.
@@ -48,8 +48,7 @@ export function validName(name: string): boolean {
  *
  * Both arguments must already be resolved. A prefix test over a path holding `..` would take
  * `<root>/<dir>/../../elsewhere` for a worktree, so the caller resolves first and this then
- * compares whole segments: the caller on the server is `worktreeRefusal` in
- * server/git/git-write.ts.
+ * compares whole segments: the caller on the server is `worktreeRefusal` in server/git/git-refs.ts.
  */
 export function isWorktreePath(root: string, resolved: string, dir: string): boolean {
     if (typeof resolved !== 'string' || resolved === '') return false;

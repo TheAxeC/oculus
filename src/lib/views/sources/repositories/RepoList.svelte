@@ -37,6 +37,10 @@
     // words and the tone of views/shared/changes/repo-shape.ts at its end and git's reason as
     // their hover words, so a reader sees why a root has nothing to show before choosing it.
     //
+    // The badge counts the changes the tab lists (`stateOf`); in a tab limited to a folder
+    // (`folderOf`) a repository draws none while a change list of the folder is cut and not yet
+    // read uncut (state/sources/repositories/changes/limited.ts `listedCount`).
+    //
     // A row opens a right-click menu (menus/repo-menu.ts) of a shell in the repository and Reveal
     // in Finder, Open Containing Folder off macOS, then Add Command... (each for a folder that is
     // there), then Close Repository and, while more than one is listed, Close Other Repositories.
@@ -61,13 +65,13 @@
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
     import {
         canPublish,
-        changeCount,
         publishWords,
         repoShape,
         syncWords,
         tracksUpstream
     } from '$lib/state/sources/repositories/repositories';
     import { repoListRows } from '$lib/state/sources/repositories/change-tree';
+    import { listedCount } from '$lib/state/sources/repositories/changes/limited';
     import type { RunningAction } from '$lib/state/sources/repositories/repositories.svelte';
     import type { GitState } from '$lib/state/client/selectors.svelte';
     import { scmKey } from '$lib/state/system/apps/tools/scm.svelte';
@@ -83,6 +87,8 @@
         labels: Record<string, string>;
         shown: string;
         stateOf: (root: string) => GitState | null;
+        /** The folder of a repository the tab lists the changes of; empty for all of them. */
+        folderOf: (root: string) => string;
         collapsed: string[];
         ontoggle: (id: string) => void;
         onpick: (root: string) => void;
@@ -111,6 +117,7 @@
         labels,
         shown,
         stateOf,
+        folderOf,
         collapsed,
         ontoggle,
         onpick,
@@ -204,7 +211,8 @@
                     {@const git = stateOf(root)}
                     {@const shape = repoShape(root, git)}
                     {@const readable = shape === 'readable' && git !== null}
-                    {@const count = git === null || !readable ? 0 : changeCount(git)}
+                    {@const count =
+                        git === null || !readable ? 0 : listedCount(git, folderOf(root))}
                     {@const running = runningOn(root)}
                     <li role="none">
                         <ContextMenu
@@ -226,9 +234,13 @@
                                 glyph="repositories"
                                 title={root}
                                 current={root === shown}
-                                count={count > 0 ? count : undefined}
+                                count={count !== null && count > 0 ? count : undefined}
                                 badge
-                                countTitle={plural('repositories.list_changes', count, count)}
+                                countTitle={plural(
+                                    'repositories.list_changes',
+                                    count ?? 0,
+                                    count ?? 0
+                                )}
                                 nameStyle="font-weight: 400"
                                 showActions={readable}
                                 yielding={readable}

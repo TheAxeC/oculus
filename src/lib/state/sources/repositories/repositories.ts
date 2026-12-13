@@ -34,6 +34,7 @@ import type {
 import { z } from 'zod';
 import { fieldItemsShape, readAs } from '../../../data/shapes/shapes.ts';
 import { plural, t } from '../../shared/words/text.ts';
+import { limitShape, type LimitFolder } from '../explorer/view/limit.ts';
 
 export { validName, worktreePath } from '../../../data/helpers/worktrees.ts';
 
@@ -85,6 +86,14 @@ export function blameUrl(root: string, path: string, stage?: 'head' | 'index'): 
  */
 export function headUrl(root: string, path: string, stage: 'head' | 'index'): string {
     return gitUrl({ head: root, path, stage });
+}
+
+/**
+ * The endpoint a repository's change lists are read from uncut, under one of its folders (a path
+ * relative to its top) or, for the empty folder, whole.
+ */
+export function changesUrl(root: string, folder: string): string {
+    return gitUrl(folder === '' ? { status: root } : { status: root, folder });
 }
 
 /** The endpoint the refs a picker lists (branches, remote branches, tags) are read from. */
@@ -173,8 +182,9 @@ export async function readAll<T, R>(
  * files are open (the empty string for none), whether the change groups are lists or trees, a
  * request to open the Branches section, which the repository answers and clears, and the roots the
  * reader closed (Close Repository), which this view's list leaves out and Reopen Closed
- * Repositories brings back, and the change rows the reader selected, whose controls act on them
- * together.
+ * Repositories brings back, the change rows the reader selected, whose controls act on them
+ * together, the folder a workbench limits the tab to, and whether the change groups are grouped
+ * by the record that owns each path (Group by Owner).
  */
 export type RepositoriesView = {
     root: string;
@@ -187,6 +197,10 @@ export type RepositoriesView = {
     picked: string[];
     /** The key of the app source control the view shows in place of a repository, or empty. */
     source: string;
+    /** The folder a workbench limits the tab to (explorer/view/limit.ts); absent for none. */
+    folder?: LimitFolder;
+    /** Whether the change groups are drawn under the records that own their paths. */
+    owner: boolean;
 };
 
 const repositoriesViewShape = z.object({
@@ -197,7 +211,9 @@ const repositoriesViewShape = z.object({
     reveal: z.enum(['', 'branches']).catch(''),
     closed: fieldItemsShape,
     picked: fieldItemsShape,
-    source: z.string().catch('')
+    source: z.string().catch(''),
+    folder: limitShape.optional().catch(undefined),
+    owner: z.boolean().catch(false)
 }) satisfies z.ZodType<RepositoriesView>;
 
 /**
@@ -213,7 +229,8 @@ export function repositoriesViewOf(state: unknown): RepositoriesView {
             reveal: '',
             closed: [],
             picked: [],
-            source: ''
+            source: '',
+            owner: false
         }
     );
 }

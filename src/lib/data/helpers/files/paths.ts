@@ -1,10 +1,11 @@
 // Layer 1, data. The `/` path rules the page reads a path by: a path's last name, a folder without
 // its trailing slashes, a folder joined with a path below it, the way from one folder to a target,
 // the path of a target below a folder, whether a path runs through a hidden or dependency folder,
-// and the deepest of several folders holding a target. The server reads real paths by the last of
-// these too: the Processes view's project of a process (server/machine/processes/read.ts) and the
-// project Submit plans for (server/machine/hpc/submit.ts), so a change made here for the page's
-// sake changes those two answers as well.
+// whether a change git lists lies under a folder of its repository, and the deepest of several
+// folders holding a target. The server reads paths by the last two of these too: the Processes
+// view's project of a process (server/machine/processes/read.ts), the project Submit plans for
+// (server/machine/hpc/submit.ts) and the changes a commit of one folder takes
+// (server/git/commit/), so a change made here for the page's sake changes those answers as well.
 //
 // The page holds paths as the server wrote them, always with `/`, so these are string rules over
 // that separator and import nothing from node; `state/` and the views may import them beside
@@ -101,6 +102,21 @@ export function pathUnder(folder: string, target: string): string | null {
     if (path === base) return '';
     const prefix = base.endsWith('/') ? base : `${base}/`;
     return path.startsWith(prefix) ? path.slice(prefix.length) : null;
+}
+
+/**
+ * Whether a change git lists lies under a folder of its repository, both written relative to the
+ * repository's top: its path is the folder or below it, or, for a rename or a copy, the path it
+ * came from is. The empty folder is the whole repository and holds every change. The page's
+ * Changes of a tab limited to a folder and the server's commit of that folder read it alike.
+ */
+export function changeUnder(
+    folder: string,
+    change: { path: string; from?: string | null }
+): boolean {
+    if (trimSlash(folder) === '') return true;
+    if (pathUnder(folder, change.path) !== null) return true;
+    return typeof change.from === 'string' && pathUnder(folder, change.from) !== null;
 }
 
 /**

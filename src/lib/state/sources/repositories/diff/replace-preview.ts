@@ -9,9 +9,9 @@
 // tells the pane to read again when the field changed.
 
 import { z } from 'zod';
-import type { ReplacePreview, ReplaceQuery } from '../../../data/file-ops.ts';
-import { anyNumberShape } from '../../../data/shapes/shapes.ts';
-import type { DiffSubject } from './diff/subject.ts';
+import type { ReplacePreview, ReplaceQuery } from '../../../../data/file-ops.ts';
+import { anyNumberShape } from '../../../../data/shapes/shapes.ts';
+import type { DiffSubject } from './subject.ts';
 
 /** The field of a diff pane's saved state that makes it a Replace Preview. */
 export const replacePreviewShape = z.object({

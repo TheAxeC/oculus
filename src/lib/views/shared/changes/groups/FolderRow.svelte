@@ -7,6 +7,12 @@
     // naming how many paths and the folder) and Stage in Changes, Stage in Untracked; the menu adds
     // Add to .gitignore, and Discard in Untracked sends the paths to the Trash behind the Trash
     // question. All are disabled while a write runs on the repository.
+    //
+    // With Group by Owner (state/sources/repositories/changes/owner-rows.ts) the same row stands
+    // for a kind of record or a record (`owner`): named by the kind or the record's title, with
+    // the count of its paths at its right edge and, for a record of another hub, that hub's name
+    // after its title, muted. Its controls and its menu are a folder row's over its paths, less
+    // Add to .gitignore, and its questions name the kind or the record.
 
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
@@ -35,14 +41,31 @@
         ask: (message: string, detail: string, act: () => void, confirm?: string) => void;
         /** The row's measuring hook, handed by the list that draws only the rows in view. */
         measure: Attachment<HTMLElement>;
+        /** The row's id in the tree, when it is not the folder's own (`folderId`). */
+        id?: string;
+        /** A kind or a record row: the count of its paths and the hub name it carries. */
+        owner?: { count: number; detail: string };
     };
 
-    let { root, group, row, nav, level, depth, open, busy, ontoggle, ask, measure }: Props =
-        $props();
+    let {
+        root,
+        group,
+        row,
+        nav,
+        level,
+        depth,
+        open,
+        busy,
+        ontoggle,
+        ask,
+        measure,
+        id: given,
+        owner
+    }: Props = $props();
 
     const { repositories } = useState();
 
-    const id = $derived(folderId(root, group, row.path));
+    const id = $derived(given ?? folderId(root, group, row.path));
 
     /** The calls a pick from the folder's menu runs, and its Discard control's question. */
     const deps = {
@@ -59,13 +82,44 @@
         ignorePaths: (at: string, paths: readonly string[]) => void repositories.ignore(at, paths)
     };
 
-    const target = $derived({ root, folder: row.path, paths: row.paths, group });
+    const target = $derived({
+        root,
+        folder: row.path,
+        paths: row.paths,
+        group,
+        owned: owner !== undefined
+    });
+
+    /** The words of a control: a folder row's, or a kind or a record row's. */
+    function titleOf(write: 'discard' | 'stage' | 'unstage'): string {
+        const owned = owner !== undefined;
+        if (write === 'discard') {
+            return owned
+                ? t('repositories.owner_discard_title')
+                : t('repositories.folder_discard_title');
+        }
+        if (write === 'unstage') {
+            return owned
+                ? t('repositories.owner_unstage_title')
+                : t('repositories.folder_unstage_title');
+        }
+        return owned ? t('repositories.owner_stage_title') : t('repositories.folder_stage_title');
+    }
 </script>
 
-<li role="none" data-folder={row.path} {@attach measure}>
+{#snippet hub()}
+    <span class="hub">{owner?.detail ?? ''}</span>
+{/snippet}
+
+<li
+    role="none"
+    data-folder={owner === undefined ? row.path : undefined}
+    data-owner={owner === undefined ? undefined : id}
+    {@attach measure}
+>
     <ContextMenu
         label={row.path}
-        items={folderMenu(group, busy, t)}
+        items={folderMenu(group, busy, t, owner === undefined)}
         onpick={(pick: string) => folderPicked(pick, target, deps, t)}
     >
         <TreeItem
@@ -76,15 +130,16 @@
             {level}
             {depth}
             expanded={open}
+            count={owner?.count}
+            badge={owner !== undefined}
+            detail={owner !== undefined && owner.detail !== '' ? hub : undefined}
             onclick={() => ontoggle(id)}
         >
             {#snippet actions(reach: number)}
                 {#if group === 'changed'}
                     <ToolButton
-                        label={t('repositories.folder_discard_title')}
-                        title={busy
-                            ? repositories.busyWords(root)
-                            : t('repositories.folder_discard_title')}
+                        label={titleOf('discard')}
+                        title={busy ? repositories.busyWords(root) : titleOf('discard')}
                         glyph="note_back"
                         compact
                         tabindex={reach}
@@ -94,10 +149,8 @@
                 {/if}
                 {#if group === 'staged'}
                     <ToolButton
-                        label={t('repositories.folder_unstage_title')}
-                        title={busy
-                            ? repositories.busyWords(root)
-                            : t('repositories.folder_unstage_title')}
+                        label={titleOf('unstage')}
+                        title={busy ? repositories.busyWords(root) : titleOf('unstage')}
                         glyph="unstage"
                         compact
                         tabindex={reach}
@@ -106,10 +159,8 @@
                     />
                 {:else}
                     <ToolButton
-                        label={t('repositories.folder_stage_title')}
-                        title={busy
-                            ? repositories.busyWords(root)
-                            : t('repositories.folder_stage_title')}
+                        label={titleOf('stage')}
+                        title={busy ? repositories.busyWords(root) : titleOf('stage')}
                         glyph="stage"
                         compact
                         tabindex={reach}
@@ -121,3 +172,13 @@
         </TreeItem>
     </ContextMenu>
 </li>
+
+<style>
+    /* The name of another hub after a record's title, at the size and opacity of a change row's
+       folder (ChangeRow.svelte). */
+    .hub {
+        margin-left: 0.5em;
+        font-size: calc(var(--tree-font) * var(--text-scale, 1) * 0.9);
+        opacity: 0.7;
+    }
+</style>

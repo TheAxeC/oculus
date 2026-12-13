@@ -10,6 +10,7 @@
     import CardGrid from '../CardGrid.svelte';
     import { useInstance } from '$lib/state/client/instance-context';
     import type { Project } from '$lib/state/boards/collection';
+    import { labelOf } from '$lib/state/boards/focus';
     import { mapShape, readAs, recordItemsShape } from '$lib/data/shapes/shapes';
     import { storedState } from '$lib/state/workbench/layout/instance';
     import { useState } from '$lib/state/client/use';
@@ -53,11 +54,6 @@
         const next = more.includes(id) ? more.filter((one) => one !== id) : [...more, id];
         setInstanceState(pane, storedState({ ...held(), more: next }, ['more']));
     }
-
-    /** The short handle where there is one, which is what a board's tab and card are called. */
-    function shortOf(project: Project): string {
-        return project.short === undefined || project.short === '' ? project.title : project.short;
-    }
 </script>
 
 <CardGrid>
@@ -68,8 +64,8 @@
             cursor={false}
             more={more.includes(item.id)}
             onmore={() => toggleMore(item.id)}
-            label={shortOf(item.project)}
-            tab={shortOf(item.project)}
+            label={labelOf(item.project)}
+            tab={labelOf(item.project)}
             staleLag={lag}
             {onsaid}
         />

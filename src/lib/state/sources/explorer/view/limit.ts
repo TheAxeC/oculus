@@ -16,8 +16,11 @@ import { readAs } from '../../../../data/shapes/shapes.ts';
 /** A folder as a view's instance state holds it: a served root's key and a path inside it. */
 export type LimitFolder = { root: string; path: string };
 
-/** A saved folder: a root key that carries something and a path. */
-const limitShape = z.object({ root: z.string().min(1), path: z.string() });
+/**
+ * A saved folder: a root key that carries something and a path. The Repositories view's state
+ * shape reads its `folder` with it, so no writer of that state drops the folder.
+ */
+export const limitShape = z.object({ root: z.string().min(1), path: z.string() });
 
 /** The folder an instance state is limited to, or null for a tab that is limited to none. */
 export function limitOf(state: unknown): LimitFolder | null {

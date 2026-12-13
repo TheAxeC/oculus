@@ -38,6 +38,13 @@
     // through Add Command... of the repository row's menu (../menus/repo-menu.ts). The Branch
     // control of a repository's row asks for the Branches section to open with the focus on its
     // head, through `reveal`.
+    //
+    // In a tab limited to a folder, `git` holds the changes under the folder alone and `folder`
+    // names it to the commit box and the Changes section, whose writes act on those paths. Group by
+    // Owner is the view's instance state (`owner`): while it is on and the repository holds a
+    // record (`records`, which the view reads through changes/owner-index.svelte.ts), the Changes
+    // section draws its kinds and records and the key rows list them
+    // (state/sources/repositories/changes/owner-rows.ts); a limited tab offers no such toggle.
 
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import TreeView from '$lib/ui/tree/TreeView.svelte';
@@ -55,7 +62,9 @@
     import { createChangePicks } from '$lib/views/shared/changes/groups/change-picks.svelte';
     import { repoShape, type RepoShape } from '$lib/state/sources/repositories/repositories';
     import type { AgentId } from '$lib/state/sessions/agents.svelte';
-    import { repositoryKeyRows } from '$lib/state/sources/repositories/change-tree';
+    import { collapsedFolds, repositoryKeyRows } from '$lib/state/sources/repositories/change-tree';
+    import { ownerChangeRows } from '$lib/state/sources/repositories/changes/owner-rows';
+    import type { OwnerIndex } from '$lib/state/sources/repositories/changes/owners';
     import type { WorktreeStart } from '$lib/state/sources/repositories/repositories.svelte';
     import type { GitState } from '$lib/state/client/selectors.svelte';
     import { plural, t } from '$lib/state/shared/words/text';
@@ -93,6 +102,17 @@
         picked: string[];
         /** The selection changed to these rows. */
         onpicked: (ids: string[]) => void;
+        /** The folder of the repository a limited tab lists; empty for the whole repository. */
+        folder: string;
+        /** Whether the tab is limited to a folder, which offers no Group by Owner. */
+        limited: boolean;
+        /** Whether Group by Owner is on, and its toggle was pressed. */
+        owner: boolean;
+        onowner: () => void;
+        /** The repository's records (changes/owner-index.svelte.ts), null when it holds none. */
+        records: OwnerIndex | null;
+        /** Why the uncut change lists could not be read, or the empty string. */
+        failure: string;
     };
 
     let {
@@ -115,10 +135,20 @@
         onterminal,
         onagent,
         picked,
-        onpicked
+        onpicked,
+        folder,
+        limited,
+        owner,
+        onowner,
+        records,
+        failure
     }: Props = $props();
 
     const { commands, repositories } = useState();
+
+    /** Whether the Changes head offers Group by Owner: unlimited, and a record is held. */
+    const ownable = $derived(!limited && records !== null);
+    const owners = $derived(ownable && owner ? records : null);
 
     // The repository's commands are held while it is drawn, so the bar is drawn only for a
     // repository that has some.
@@ -129,7 +159,22 @@
 
     let graphRows: KeyRow[] = $state([]);
 
-    const keyRows = $derived(repositoryKeyRows(git, collapsed, graphRows, { root, mode }));
+    const keyRows = $derived(
+        repositoryKeyRows(
+            git,
+            collapsed,
+            graphRows,
+            { root, mode },
+            owners === null
+                ? undefined
+                : ownerChangeRows(git, 'changes', {
+                      root,
+                      mode,
+                      folds: collapsedFolds(collapsed, root),
+                      owners
+                  })
+        )
+    );
     const shape = $derived(repoShape(root, git));
     const busy = $derived(repositories.busy(root));
 
@@ -230,7 +275,7 @@
             </div>
         {/if}
         <div class="commit">
-            <CommitBox {root} {git} />
+            <CommitBox {root} {git} {folder} />
         </div>
         {#if git.fetchFailure !== undefined}
             <!-- The line ssh or git wrote as the hover words, the attribute the failed read's row
@@ -279,6 +324,12 @@
                     {mode}
                     picked={picks.live}
                     onpress={picks.pressed}
+                    {folder}
+                    {ownable}
+                    owner={owners !== null}
+                    {onowner}
+                    {owners}
+                    {failure}
                 />
 
                 <Graph
