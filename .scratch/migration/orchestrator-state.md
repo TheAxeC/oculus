@@ -174,6 +174,8 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
+- 826 (2026-12-13, after O207's landing, Axel on the Deposits view: the row list too long and unfiltered, the comparison, check, reproduction and Zenodo blocks drawn below Worktrees with no section, Fetch buried there). A new step O209 rebuilds the Deposits view: (1) rows only for projects with a code folder, filtered by deposit status in the view's Show menu (the words of `deposit_statuses` and no status), legacy and none hidden by default; the software projects that are their own repository leave the list, which the Repositories view covers; (2) every part a folding section of the one tree: Status first (in step with GitHub or not, which files, the reproduction check, when last fetched, with Fetch in its head), then Changes, Graph, Stashes, Tags, Branches, Worktrees and Zenodo; the separate origin/main block and its second file list removed; (3) Fetch and Check All in the view's toolbar, and Fetch on each row and in the Status head. The step is built by a builder through /spec, /refute and /land, with the look judged as Axel uses the view. Options: (a) the step as written; (b) the step with your changes to the design. Recommendation (a). Leaving the view as it is would be the lazy option and is not offered.
+
 
 
 
