@@ -33,7 +33,9 @@ dispatch:           # steps in flight, up to six (Z632)
   paused: 2026-12-13, by Axel, mid build; the builder stopped through the runner, its worktree kept as it stood; resumed 2026-12-13 at Axel's word by a message to the same agent id
   launched: 2026-12-13
   report: .scratch/migration/agents/reviews/O209-report.md
-  round: 0
+  builder_usage: before the pause not given (the runner gave no completion notice for the stopped run); after it 272440 tokens, 372 tool uses, 54m 11s
+  round: 1
+  reviewer_report: ".scratch/migration/agents/reviews/O209-refuter.md (a30b27b5d2520de81, claude-opus-5-5, 150664 tokens, 100 tool uses, 16m 15s)"
   brief_check: ".scratch/migration/agents/reviews/O209-brief-check.md (ac4a6721dfddf68fb, claude-opus-5-5, 239598 tokens, 86 tool uses, 11m 13s)"
   landing: not-started
 ```
