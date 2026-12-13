@@ -1,6 +1,7 @@
 In flight (0 of 6 slots in use): none.
 
-Queued, in order (0 steps): none.
+Queued, in order (1 step):
+- O209 (the Deposits view rebuilt as the Repositories view over each project's code folder), waits for Axel's yes on its screen list (open item 826) and his ruling on where its look is taken (open item 827).
 
 Owed looks: none.
 
