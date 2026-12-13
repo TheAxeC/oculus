@@ -172,3 +172,37 @@ Brief ASCII check: `LC_ALL=C grep -n '[^ -~]' .scratch/migration/agents/briefs/O
 - How the Settings view draws a choice row's three values. I read only the title rule (`key-titles.ts`), not the choice control.
 
 Usage: added57d516d46fe9, claude-opus-5-5, 206857 tokens, 75 tool uses, 7m 45s
+
+## Closed
+
+The brief was rewritten after the check, under open item 835's rulings (all five (a)); each finding is closed by the change named.
+
+- Names, `workbench.yml:15` (`desc_behavior`): A1 adds `files.folder_arrows` there; the line is on the path list.
+- Names, the comments of `folds.ts:162,171-173`: B4 rewrites them.
+- Names, `docs/HELP.md:226`: part C carries its ruled wording (835 (2)(a)).
+- Names, the Session view's picker: ruled 835 (3)(a); B1 orders it through the same function, `selectors.svelte.ts` on the path list.
+- Names, the Apps guide: A7, `docs/apps.md:282-286` on the path list (spec.md's Apps guide rule).
+- Names and Cases 3, `docs/templates.md`: no longer named.
+- Premises, line numbers (`behavior.yml:543-546`, `files.ts:145-158`, `folds.ts:175-193`, `record.ts:226-230`, `fold.ts:228-237`, `reader.ts` 286 lines): corrected.
+- Premises, `TreeItem.svelte` at 520 lines: stated, and A3 hides the arrows by a style of `Tree.svelte` over its rows.
+- Premises, `FileRow`'s `opens` and nested files: stated, and A3 and decision 2 cover the nested-file parent.
+- Cases 1, tests against spec.md:60: part D keeps only G163 (new, ruled 835 (1)(a)) and G13; the arrows are checked at the look.
+- Cases 2, HELP.md against spec.md:74: the lines are now ruled (835 (2)(a)).
+- Cases 4, the page-only cases: each is marked "look", and the Cases section says how a look case is reported.
+- Cases 5, a session with no start stamp: B2 counts it as the newest, so it does not move when its first stamp is read; a case added.
+- Cases, the checks of places the step does not change (Outline, Repositories tree mode): kept as look cases of item 8, with the project card's tree added.
+- The question, items 1 to 8: every arrow case is a look case; A2 defines the theme's own open icon (different definition that draws something), so a theme whose open icon is the closed one gets the glyph pair.
+- The question, item 8 and the project card's tree: A3 makes the hiding a prop of `Tree.svelte` whose default draws the arrows, handed by the Files view alone.
+- The question, items 9 and 10, the real path: B1 matches a group by the folder's `dir` or `real`, and the page is sent `real`; a case added.
+- The question, item 13, a session changing folder: ruled 835 (4)(a); B3 groups by the first working folder, `cwd` kept for resume; a case added.
+- The question, verify 3's grep: removed.
+- Implied inputs 1 to 8 (card tree, Notes section, workspace header, root rows, nested files, `..` row, new-name row, folders that cannot open): A3, decisions 2 and 3, and cases.
+- Implied inputs 9 and 10 (theme changing while open, before the config loads): A3 reads reactively; decision 4; a case added.
+- Implied inputs 11 and 12 (light-only `folderExpanded`, same definition as `folder`): A2 and two cases.
+- Implied input 13, the stand-in of `folder_open`: ruled 835 (5)(a), `[o]` in A4.
+- Implied inputs 14, 15, 22, 23 (link paths, "(unknown)", the open workspace's list, the picker): B1.
+- Implied inputs 16 to 18 (a session changing folder, resumed or forked stamps, no start stamp): B2 and B3; a resumed or forked session is placed by its own first stamp, as `started` reads.
+- Implied input 24, `SessionList.svelte` at 507 lines: B1's function lives in `src/lib/state/sessions/`, and the path list's size rule names the file.
+- Cases, the ASCII gate, the filter, the list-item rules and "committed": Verify 4 is spec.md's perl form; the filter and the list-item rules are removed; Verify 6 says the regenerated files stay in the worktree.
+- Base copy and unused-exports baseline: named at the top; Verify 7 compares with it.
+- Dictated text added after the check, held line by line: the G163 sentence of part D is open item 835 (1)(a)'s words, and the two HELP.md lines of part C are open item 835 (2)(a)'s words (`grep -n 'G163, new\|grouped by workspace, in the order\|draws the Files view.s folder arrows' .scratch/migration/agents/briefs/O211.md`); the stand-in `[o]` is 835 (5)(a); each is ruled, ASCII, one line, and holds against spec.md's prose rules.

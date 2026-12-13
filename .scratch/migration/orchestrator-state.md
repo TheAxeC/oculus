@@ -50,6 +50,8 @@ dispatch:           # steps in flight, up to six (Z632)
   shared_paths: "config/defaults/behavior.yml, config/options/behavior.yml, src/lib/data/sources/config/settings/files.ts, problems.ts, rail-badges.svelte.ts, ChangesSection.svelte, Repositories.svelte, diff-read.ts and CommitBox.svelte with migration O209; behavior.yml, files.ts, problems.ts and docs/HELP.md with migration O211. Simple: O209 adds deposit keys and readers in their own blocks and swaps the list/tree button for a shared component, O211 adds the files: key and its reader; O210 adds the git: key, its reader, and the shown-state reads at other lines; a hand merge of separate hunks."
   brief_check: ".scratch/migration/agents/reviews/O210-brief-check.md (a086f987af90e3c99, claude-opus-5-5, 234120 tokens, 68 tool uses, 7m 57s)"
   landing: not-started
+- step: O211
+  landing: preparing
 ```
 
 ## The standing demands (from Axel, in force)
