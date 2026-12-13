@@ -198,6 +198,7 @@ An entry leaves this list for the closed log the moment Axel rules on it. What a
 
 ## Closed items
 - 825 (2026-12-13), closed by Axel the same day: (a), O207's lines written as given in `docs/HELP.md` (line 64, the Deposits section, the Pull line) and `docs/data-map.md:179`; neither option was the lazy one.
+- 832 (2026-12-13): closed, ruled (a), mixed the default; step O210 added after O209.
 - 830 (2026-12-13): closed, ruled (a): the Deposits count on its tab only, `counts.deposits.rail: false`; booked on O209.
 - 831 (2026-12-13): closed, ruled (a): the scroll fix of VirtualRows.svelte folded into O209; booked on O209.
 - 829 (2026-12-13): closed, ruled 1 (a), 2 (a), 3 (a): O209's guarded entries (G30 deleted, G155 and G157 reworded, G79, G6 and G141 widened, G159 to G161 new), the tag order never fetched, changes not committed, commits not pushed, reproduction behind, and the rail badge over the shown statuses; booked in plan.md.
