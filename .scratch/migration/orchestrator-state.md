@@ -30,6 +30,7 @@ dispatch:           # steps in flight, up to six (Z632)
   executor: agent
   worker: claude:opus
   session_id: a133749fa6e320161 (claude-opus-5-5)
+  paused: 2026-12-13, by Axel, mid build; the builder stopped through the runner, its worktree kept as it stood; resumed by a message to the same agent id at Axel's word
   launched: 2026-12-13
   report: .scratch/migration/agents/reviews/O209-report.md
   round: 0
