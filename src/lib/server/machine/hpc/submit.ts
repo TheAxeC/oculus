@@ -1,13 +1,14 @@
 // Layer 2, server. Submit on a job script: the clusters the Submit box offers with the one its
 // project's `compute:` picks, the plan of what will be copied and run, and the run of a plan the
 // reader confirmed. The plan names the cluster of `slurm.resource` the reader picked, the code
-// folder of the script's project (its hub's `code_dir`), the folder on the cluster it is copied to
-// (one folder per project, whichever cluster), the files sent (git's list without the hub's
-// `slurm.unsent`), the rsync arguments and the one remote command, and warns when the script never
-// names the cluster's per-job scratch folder of `slurm.scratch_roots` (scratch.ts), a cluster with
-// none having no such rule. A plan naming a key `slurm.resource` does not list is refused. The run
-// computes the plan again at the press and runs it only when it equals the plan the reader
-// confirmed, so what runs is what the confirm showed, on the connection of the cluster it names.
+// folder of the script's project (its `paths.code_dir`, else its hub's `code_dir`), the folder on
+// the cluster it is copied to (one folder per project, whichever cluster), the files sent (git's
+// list without the hub's `slurm.unsent`), the rsync arguments and the one remote command, and
+// warns when the script never names the cluster's per-job scratch folder of `slurm.scratch_roots`
+// (scratch.ts), a cluster with none having no such rule. A plan naming a key `slurm.resource` does
+// not list is refused. The run computes the plan again at the press and runs it only when it
+// equals the plan the reader confirmed, so what runs is what the confirm showed, on the connection
+// of the cluster it names.
 //
 // The only processes started are rsync (transfer.ts) and one ssh that runs
 // `cd <folder> && sbatch --parsable <script>` (ssh.ts), both injected so a test starts neither. One
@@ -116,8 +117,8 @@ export type PlanDeps = {
     catalog: () => TextCatalog;
     /**
      * The layout of the served root whose folder is given, the project's hub or repository, read
-     * from its settings (server/root/process/config-cache.ts): its `codeDir`, `clusterFolder` and
-     * `unsent`.
+     * from its settings (server/root/process/config-cache.ts): its `clusterFolder` and `unsent`.
+     * The code folder is the project's own (`Project.places`).
      */
     layout: (dir: string) => HubLayout;
     /**
@@ -291,7 +292,9 @@ async function compute(
     const folder = root === null ? null : projectDirectory(root, project);
     const layout = deps.layout(root ?? '');
     const home = folder === null ? null : realPath(folder, true);
-    const code = home === null ? null : realPath(`${home}/${layout.codeDir}`, true);
+    const codeDir = project.places?.codeDir;
+    const code =
+        home === null || codeDir === undefined ? null : realPath(`${home}/${codeDir}`, true);
     if (home === null || code === null || !inside(code, home) || !inside(file, code)) {
         return refuse('outside-code');
     }

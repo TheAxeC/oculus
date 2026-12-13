@@ -28,6 +28,7 @@ import { pluralOf, t } from '../../shared/words/text.ts';
 import { statusTone, toneOf } from '../../shared/words/tones.ts';
 import { countRow, countText, leadsDue, linkedinOverdue, matchedEntries } from './rail-badges.ts';
 import { railCount } from '../../../data/shapes/boards/categories.ts';
+import { byKey } from '../../../data/helpers/guards.ts';
 import type { BoardItem, BoardPreset } from '../../boards/board/index.ts';
 import { stagedEntries } from '../../boards/focus/focus-lanes.ts';
 import type { Collection, GitState } from '../../../data/model/index.ts';
@@ -90,8 +91,9 @@ export type RailBadgesStore = {
     problemsCount: () => number;
     repositoriesCount: () => number;
     /**
-     * The deposits the deposit checks found behind their code folder or with a reproduction
-     * finding, none while `audit.deposit_freshness` is off (state/system/deposit-words.ts).
+     * The rows of the Deposits view with a tag among the projects whose status
+     * `deposit.shown_statuses` lists, none while `audit.deposit_freshness` is off
+     * (state/system/deposit-words.ts).
      */
     depositsCount: () => number;
     /** The rows the Findings view holds open: its file findings and its unparked audit findings. */
@@ -332,7 +334,12 @@ export function createRailBadges(
     }
 
     function depositsCount(): number {
-        return depositsCountOf(entities.deposits(), selectors.configMap());
+        const projects = entities.portfolio()?.entities.projects ?? {};
+        return depositsCountOf(
+            entities.deposits(),
+            selectors.configMap(),
+            (id) => byKey(projects, id)?.codeAvailability?.status ?? ''
+        );
     }
 
     /**

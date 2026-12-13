@@ -11,11 +11,12 @@
 // files, nearly all of them under a project's code folder or a folder of dead ends, so a build
 // there would otherwise rebuild the portfolio on every write. An event counts only when its
 // filename ends in .yml or .md, which the later filter (reads.ts) narrows to the Markdown slide
-// files of a deck, and its path lies in none of the folders the hubs' settings leave out (each
-// hub's `code_dir` and `audit.skip_folders`), which also drops an editor's swap and lock files, or
-// when it is a path the audit reads, a required file inside the code folder included (audited.ts,
-// built again at every rebuild from the hubs' settings). The flat LinkedIn folder also accepts the
-// post filenames read by server/edit/feeds/feeds.ts.
+// files of a deck, and its path lies in none of the folders the settings leave out (each project's
+// code folder, its `paths.code_dir` else its hub's `code_dir`, and each hub's
+// `audit.skip_folders`), which also drops an editor's swap and lock files, or when it is a path
+// the audit reads, a required file inside the code folder included (audited.ts, built again at
+// every rebuild from the hubs' settings and the projects' places). The flat LinkedIn folder also
+// accepts the post filenames read by server/edit/feeds/feeds.ts.
 //
 // An event for a folder names no .yml or .md, so that filter takes none. The store of folder-glob
 // matches the decks are read through, which the server holds and every rebuild reads
@@ -78,6 +79,7 @@ import type {
     Finding,
     HostInfo,
     PortfolioConfig,
+    ProjectPlaces,
     RepositoryRoot
 } from '../../../../data/model/index.ts';
 import type { Hub } from '../../../core/channels.ts';
@@ -277,6 +279,8 @@ export function watchPortfolio(
     let scanned: string[] = [];
     /** The folders of the projects the last snapshot names, whose removal rebuilds. */
     let projectDirs: string[] = [];
+    /** The places of the projects the last snapshot names, which the filters follow. */
+    let placesHeld: ProjectPlaces[] = [];
     const globs = globWatch({
         source: paths.globs,
         covered: (dir) => [...deep].some((one) => inside(dir, one)),
@@ -671,26 +675,33 @@ export function watchPortfolio(
                     return [{ key, dir, merged: held.merged, layout: held.layout }];
                 })
                 .map((one) => ({ ...one, setting: hubAuditSetting(one.dir, one.merged) }));
-            scope = watchScope(audits);
             // The website the primary hub's files are written into, whose files the audit compares
             // with what the hub's files give and so watches one by one.
             const website = websiteSettings(config);
             const siteDir = primaryDir === null ? '' : websiteDir(primaryDir, website.folder);
-            relevant = relevantTo(scope);
-            const byHub =
-                primaryDir === null
-                    ? [namedByRoots(roots)]
-                    : [namedByConfig(primaryDir, portfolio, scope, roots)];
-            byHub.push(...others.map((one) => namedByConfig(one.dir, one.portfolio, scope)));
-            named = (path) => byHub.some((one) => one(path));
-            // A workspace repository's project is audited with the primary hub alone.
-            watchAuditFiles(
-                auditFiles(
-                    siteFiles(siteDir, website.files),
-                    primaryDir === null ? [] : roots,
-                    scope.paths
-                )
-            );
+            // The filters under the hubs' settings and the places of the projects `places` holds:
+            // those of the last snapshot before this build, and this build's after it, so a
+            // project's own code folder, deck folder and documents are followed from the build
+            // that reads them.
+            const scoped = (places: readonly ProjectPlaces[]): void => {
+                scope = watchScope(audits, places);
+                relevant = relevantTo(scope);
+                const byHub =
+                    primaryDir === null
+                        ? [namedByRoots(roots)]
+                        : [namedByConfig(primaryDir, portfolio, scope, roots)];
+                byHub.push(...others.map((one) => namedByConfig(one.dir, one.portfolio, scope)));
+                named = (path) => byHub.some((one) => one(path));
+                // A workspace repository's project is audited with the primary hub alone.
+                watchAuditFiles(
+                    auditFiles(
+                        siteFiles(siteDir, website.files),
+                        primaryDir === null ? [] : roots,
+                        scope.paths
+                    )
+                );
+            };
+            scoped(placesHeld);
             watchRootParents(roots);
             for (const root of roots) openFile(join(root.dir, MANIFEST));
             // The directories are opened before the snapshot is read, so a write that lands
@@ -734,6 +745,10 @@ export function watchPortfolio(
                 paths.globs.store
             );
             const snapshot = built.snapshot;
+            placesHeld = Object.values(snapshot.entities.projects).flatMap((one) =>
+                one.places === undefined ? [] : [one.places]
+            );
+            scoped(placesHeld);
             const rootDir = new Map(workspace.roots.map((one) => [one.key, one.dir]));
             projectDirs = Object.values(snapshot.entities.projects).flatMap((one) => {
                 if (isAbsolute(one.folder)) return [one.folder];

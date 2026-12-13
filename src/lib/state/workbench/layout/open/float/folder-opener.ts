@@ -16,7 +16,8 @@
 // The Deposits tab belongs to the project the page was opened for (the item is the project view):
 // it starts limited to that project's deposit (`project` in its state), and the arrangement drops
 // it for a page opened for no project and for a project with no deposit. Whether a project has a
-// deposit is data/shapes/project-facts.ts's `hasDeposit`, the rule the Deposits view's list keeps.
+// deposit, its folder holding its code folder, is data/shapes/project-facts.ts's `hasDeposit`, the
+// rule the Deposits view's list keeps.
 
 import { fields } from '../../../../../data/helpers/guards.ts';
 import type { Project } from '../../../../../data/model/index.ts';
@@ -81,11 +82,9 @@ function projectIdOf(item: FolderItem | undefined): string {
     return item?.view === PROJECT_VIEW ? stateRecord(item.state) : '';
 }
 
-/** Whether a project has a deposit: its code folder, or a `repo` or `url` its manifest names. */
+/** Whether a project has a deposit: its folder holds its code folder. */
 function depositOf(project: Project | undefined): boolean {
-    return (
-        project !== undefined && hasDeposit(project.codeFolder === true, project.codeAvailability)
-    );
+    return project !== undefined && hasDeposit(project);
 }
 
 /**

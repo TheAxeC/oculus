@@ -25,6 +25,7 @@ import type { BuildOutcome, Project } from '../../../data/model/index.ts';
 import { keyOf, rootOf as hubOf } from '../../../data/helpers/hub-names.ts';
 import {
     isLatexFile,
+    manuscriptFolder,
     stemOf,
     type Formatter,
     type LatexRefusal
@@ -56,17 +57,17 @@ import { run, type Run, type Tools } from '../../core/program.ts';
 import { readCount } from './tools.ts';
 
 /**
- * What a LaTeX read needs: the hub, the portfolio an id is checked against, and the served roots.
+ * What a LaTeX read needs: the portfolio an id is checked against, with each project's places,
+ * and the served roots.
  */
 export type LatexTarget = {
-    project: (id: string) => Pick<Project, 'folder' | 'root' | 'workspaceFolder'> | null;
+    /**
+     * The project of an id, with its places: the folder it keeps its mains in is the folder of its
+     * `.tex` document (data/prose/latex.ts, manuscriptFolder over `places.docs`).
+     */
+    project: (id: string) => Pick<Project, 'folder' | 'root' | 'workspaceFolder' | 'places'> | null;
     /** The roots the file browser serves, which a root key of a request is looked up in. */
     roots: () => Root[];
-    /**
-     * The folder a project of the hub at a folder keeps its mains in, against the project folder
-     * (data/prose/latex.ts, manuscriptFolder over that hub's `project_docs`), or null for none.
-     */
-    manuscript: (hub: string) => string | null;
     /** The formatter Format Document runs, read from the merged config at each request. */
     formatting: () => LatexFormatting;
     /** What a build and SyncTeX are set by, read from the merged config at each request. */
@@ -205,7 +206,7 @@ function relativeTo(base: string, path: string): string {
 
 /**
  * The scope of a project's folder of mains, or the response that ends the request: a refusal, or
- * the answer with no main for a project of a hub whose `project_docs` names no `.tex` file.
+ * the answer with no main for a project whose documents name no `.tex` file.
  */
 function projectScope(into: LatexTarget, id: string): Scope | Response {
     if (id === '') return refuse(400, 'not-an-action');
@@ -226,9 +227,9 @@ function projectScope(into: LatexTarget, id: string): Scope | Response {
     }
     const home = project.workspaceFolder ?? { root: key, dir: hub };
     const under = project.workspaceFolder === undefined ? project.folder : '';
-    // A hub whose `project_docs` names no `.tex` file gives its projects no folder of mains, so the
-    // project holds no main file and draws no LaTeX panel.
-    const manuscript = into.manuscript(hub);
+    // A project whose documents name no `.tex` file (its `paths.<label>`, else its hub's
+    // `project_docs`) has no folder of mains, so it holds no main file and draws no LaTeX panel.
+    const manuscript = project.places === undefined ? null : manuscriptFolder(project.places.docs);
     if (manuscript === null) {
         const none: ProjectAnswer = { root: home.root, folder: under, manuscript: '', mains: [] };
         return json(none, { headers: NO_STORE });

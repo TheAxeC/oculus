@@ -44,7 +44,7 @@ import { below } from '../../core/paths.ts';
 import { words } from '../../core/words.ts';
 
 /**
- * The Markdown slide files of a project's deck folder `deck` (the hub's `deck_dir`), as
+ * The Markdown slide files of a project's deck folder `deck` (its places' `deckDir`), as
  * folder-relative names, which are scanned for the same markers as its documents.
  */
 function deckDocuments(folder: string, deck: string): string[] {
@@ -124,19 +124,20 @@ function newestDoc(project: Project): string {
 }
 
 /**
- * The open markers of one project's documents (the Markdown documents of the hub's `project_docs`
- * and the slides of its deck) and of every collection entry. A hub whose `audit.markers` names none
- * is scanned for none.
+ * The open markers of one project's documents (the Markdown documents of its places, the hub's
+ * `project_docs` at the project's own place for each, and the slides of its deck folder) and of
+ * every collection entry. A hub whose `audit.markers` names none is scanned for none.
  */
 export function markers(input: AuditInput, add: (f: Raised) => void): void {
-    const { documents } = input.rules;
-    const deck = input.layout.deckDir;
     const pattern = markerPattern(input.layout.auditMarkers);
     if (pattern === null) return;
     for (const project of input.projects) {
-        if (isPersonal(project, input.rules)) continue;
+        if (isPersonal(project, input.rules) || project.places === undefined) continue;
         const folder = folderOnDisk(input.hub, project);
-        for (const name of [...documents, ...deckDocuments(folder, deck)]) {
+        const documents = project.places.docs
+            .map((one) => one.name)
+            .filter((name) => name.endsWith('.md'));
+        for (const name of [...documents, ...deckDocuments(folder, project.places.deckDir)]) {
             const path = join(folder, name);
             if (!existsSync(path)) continue;
             const text = slurp(path);

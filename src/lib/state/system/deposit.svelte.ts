@@ -1,18 +1,18 @@
 // Layer 2, client state. What the Deposits view knows of the deposits beside what the `mirrors`
 // channel carries: the rows of its list, the mirror state and the Zenodo readiness of one project,
-// the Code Folder group of one deposit, and the two texts of one file for the diff editor; and what
-// one tab of the view keeps in its state (`depositsViewOf`), with the state a project card's
-// Deposit row gives a tab (`chooseDeposit`).
+// the Changes group of one deposit, and the reproduction check run for Publish's confirm; what one
+// tab of the view keeps in its state (`depositsViewOf`); and the tab a project card's Deposit item
+// shows (`limitedTab`, `limitState`).
 //
 // The mirrors live outside the hub tree, under ~/.oculus/deposits, so nothing about them is in the
 // snapshot. Each answer is asked of GET /api/deposit the first time the view reads it (`?list` for
-// the rows, `?changes` for the Code Folder group, the bare GET for the state) and asked again after
-// every write the view makes. The answers' shapes are data/model's, the one declaration the
-// server's side (server/git/deposit/) sends by. The git state of each mirror (its branch, its
-// staged and changed files, its graph) is the `mirrors` channel's, read through the selectors'
-// `mirrorFor`, never here.
+// the rows, `?changes` for the Changes group, the bare GET for the state) and asked again after
+// every write the view makes; `?reproduction` is asked at a press of Publish alone. The answers'
+// shapes are data/model's, the one declaration the server's side (server/git/deposit/) sends by.
+// The git state of each mirror (its branch, its staged files, its graph) is the `mirrors`
+// channel's, read through the selectors' `mirrorFor`, never here.
 //
-// The Code Folder group follows the code folder and the mirror's index without a press: a `files`
+// The Changes group follows the code folder and the mirror's index without a press: a `files`
 // message naming a folder at or under a held deposit's code folder, and every `mirrors` message,
 // mark the held groups stale after a pause of FOLLOW_MS, so a burst of saves asks once. Only a
 // group a view has asked for is held, and a stale group is asked again only while a view reads it,
@@ -20,9 +20,10 @@
 // mirror's objects and nothing the mirror's state is read from, so the `mirrors` channel publishes
 // nothing for it and the follow never loops.
 //
-// What the deposit check and the reproduction check last found for each project is no answer of
-// the GET: the server pushes it on the `deposits` channel whenever a run of the checks ends, and
-// the view and a project card read it from there (`checked`, `checking`).
+// The tag and the change count of each row, whether a run of the deposit checks is in flight,
+// and what the deposit checks last found for each project, are no answer of the GET: the server
+// pushes them on the `deposits` channel whenever a run of the checks ends, and the view and a
+// project card read them from there (`mark`, `checked`, `checking`).
 //
 // The answers are held in the client state's query client, and a fetch is scheduled on a microtask
 // by state/client/queries/queries.svelte.ts rather than run inside the call, so reading this from a
@@ -35,10 +36,10 @@ import type {
     CodeAvailability,
     DepositChanges,
     DepositCheck,
-    DepositFinding,
+    DepositMark,
     DepositRow,
-    MainComparison,
-    MirrorState
+    MirrorState,
+    ReproductionFreshness
 } from '../../data/model/index.ts';
 import { isMap } from '../../data/helpers/guards.ts';
 import { fieldItemsShape, readAs, readJson } from '../../data/shapes/shapes.ts';
@@ -48,70 +49,86 @@ import type { EntitiesStore, Queries } from '../shared/stores/shapes.ts';
 import { inBrowser } from '../shared/stores/in-browser.ts';
 
 /** The answers' shapes (data/model), under the names the Deposits view reads them by. */
-export type Finding = DepositFinding;
-export type { CheckedPath, CodeAvailability, DepositChanges, DepositRow, MainComparison };
-export type { DepositCheck, ReproductionFreshness, Unchecked } from '../../data/model/index.ts';
+export type { CheckedPath, CodeAvailability, DepositChanges, DepositRow };
 
 /**
- * The branch the mirror is compared against, the one server/git/deposit/compare/deposit-compare.ts
- * reads.
+ * Whether a project has a deposit, its folder holding its code folder: the one definition of
+ * data/shapes/project-facts.ts, which a project card reads to draw its Deposit item.
  */
-export const REMOTE_MAIN = 'origin/main';
+export { hasDeposit } from '../../data/shapes/project-facts.ts';
 
-/**
- * The comparison a diff of the view is one of, as the deposit route's GET names it: `code` (the
- * index against the code folder's file), `deposit` (the index against the checkout's file),
- * `staged` (HEAD against the index) and `main` (`origin/main` against HEAD).
- */
-export type DepositSide = 'code' | 'deposit' | 'staged' | 'main';
-
-/** The row of the Changes section whose diff the view shows, and when it was pressed. */
-export type DepositOpened = { side: DepositSide; path: string; letter: string; pressed: number };
+/** How a tab draws the files of Changes: one list, or a tree of their folders. */
+export type DepositMode = 'list' | 'tree';
 
 /**
  * What one tab of the Deposits view keeps: the project whose deposit is chosen, the project a
- * workbench page limits the tab to (the empty text for none), the sections closed, and the commit
- * of the graph whose files are open.
+ * workbench page or a project card limits the tab to (the empty text for none), the sections and
+ * folders closed, the commit of the graph whose files are open, how Changes is drawn, and the
+ * words of Show the tab ticks (null until the reader changes a tick, when the primary hub's
+ * `deposit.shown_statuses` is read).
  */
 export type DepositsView = {
     chosen: string;
     project: string;
     collapsed: string[];
     commit: string;
+    mode: DepositMode;
+    shown: string[] | null;
 };
 
 const depositsViewShape = z.object({
     chosen: z.string().catch(''),
     project: z.string().catch(''),
     collapsed: fieldItemsShape,
-    commit: z.string().catch('')
+    commit: z.string().catch(''),
+    mode: z.enum(['list', 'tree']).catch('list'),
+    shown: z.array(z.string()).nullable().catch(null)
 }) satisfies z.ZodType<DepositsView>;
 
 /** A tab's state as the Deposits view reads it, every field defaulted. */
 export function depositsViewOf(state: unknown): DepositsView {
     return (
-        readAs(depositsViewShape, state) ?? { chosen: '', project: '', collapsed: [], commit: '' }
+        readAs(depositsViewShape, state) ?? {
+            chosen: '',
+            project: '',
+            collapsed: [],
+            commit: '',
+            mode: 'list',
+            shown: null
+        }
     );
 }
 
+/** The view id of the Deposits view. */
+export const DEPOSITS_VIEW = 'deposits';
+
+/** A tab, by the id of its instance and of the page or float that holds it. */
+type HeldTab = { id: string; host: string };
+
 /**
- * A tab's state with the deposit of the project `id` chosen and the graph's open commit closed;
- * a tab a workbench page limits to another project lists every deposit again, so the row shows.
+ * The Deposits tab limited to the project `id` among `tabs` (each with its view and the page or
+ * float holding it), read through `stateOf`, or null when no tab is: the tab a project card's
+ * Deposit item focuses.
  */
-export function chooseDeposit(state: unknown, id: string): Record<string, unknown> {
-    const held = isMap(state) ? state : {};
-    const view = depositsViewOf(state);
-    return { ...held, chosen: id, commit: '', project: view.project === id ? id : '' };
+export function limitedTab(
+    tabs: readonly (HeldTab & { view: string })[],
+    stateOf: (instance: string) => unknown,
+    id: string
+): HeldTab | null {
+    const found = tabs.find(
+        (tab) => tab.view === DEPOSITS_VIEW && depositsViewOf(stateOf(tab.id)).project === id
+    );
+    return found === undefined ? null : { id: found.id, host: found.host };
 }
 
-/** How long the Code Folder group waits after the last message that moves it before it asks. */
-const FOLLOW_MS = 400;
+/** A tab's state limited to the project `id`, its deposit chosen and the graph's commit closed. */
+export function limitState(state: unknown, id: string): Record<string, unknown> {
+    const held = isMap(state) ? state : {};
+    return { ...held, project: id, chosen: id, commit: '' };
+}
 
-const findingShape = z.object({
-    kind: z.enum(['secret', 'large', 'readme']),
-    path: z.string(),
-    mb: z.number()
-}) satisfies z.ZodType<Finding>;
+/** How long the Changes group waits after the last message that moves it before it asks. */
+const FOLLOW_MS = 400;
 
 const pathShape = z.object({
     path: z.string(),
@@ -120,26 +137,21 @@ const pathShape = z.object({
 
 const changesShape = z.object({
     folder: z.boolean(),
-    code: z.array(pathShape),
-    findings: z.array(findingShape)
+    code: z.array(pathShape)
 }) satisfies z.ZodType<DepositChanges>;
 
 const rowShape = z.object({
     id: z.string(),
     hub: z.string(),
+    title: z.string(),
     repo: z.string(),
+    status: z.string(),
     mirror: z.string(),
     made: z.boolean(),
-    folder: z.boolean(),
+    remote: z.boolean(),
+    github: z.boolean(),
     code: z.string()
 }) satisfies z.ZodType<DepositRow>;
-
-const mainShape = z.object({
-    known: z.boolean(),
-    ahead: z.number(),
-    behind: z.number(),
-    differ: z.array(z.string())
-}) satisfies z.ZodType<MainComparison>;
 
 /** A state whose every field is of its type; one that is not whole reads as no state. */
 const mirrorStateShape = z.object({
@@ -149,9 +161,6 @@ const mirrorStateShape = z.object({
     exists: z.boolean(),
     branch: z.string(),
     remote: z.string(),
-    upstream: z.string(),
-    ahead: z.number(),
-    main: mainShape,
     reproduced: z.boolean()
 }) satisfies z.ZodType<MirrorState>;
 
@@ -178,31 +187,30 @@ function pending<T>(value: T): Asked<T> {
     return { value, error: '', loading: true };
 }
 
-/** The two texts of one file, or the sentence that says why they were not given. */
-export type FileTexts =
-    { ok: true; original: string; modified: string } | { ok: false; error: string };
-
-const textsShape = z.object({ original: z.string(), modified: z.string() });
-
 /** The deposits, held for one client. */
 export type DepositStore = {
     /** The rows of the Deposits view's list, null while the first answer is to come. */
     rows: () => Asked<DepositRow[] | null>;
     /** The mirror of one project, and whether its Zenodo token is held. */
     mirror: (id: string) => Held;
-    /** The Code Folder group of one deposit, null while its first answer is to come. */
+    /** The Changes group of one deposit, null while its first answer is to come. */
     changes: (id: string) => Asked<DepositChanges | null>;
-    /** The two texts of one file of a comparison, for the diff editor. */
-    texts: (id: string, against: DepositSide, path: string) => Promise<FileTexts>;
+    /**
+     * The reproduction check run on one project's mirror now, or the sentence saying why it was
+     * not answered: what Publish's confirm puts in words.
+     */
+    reproduction: (id: string) => Promise<Asked<ReproductionFreshness | null>>;
     /** Ask the list, and the mirror and the group of `id` when one is named, again. */
     reload: (id: string) => void;
-    /** What the deposit checks last found for one project, or undefined for none. */
+    /** The tag and the change count the last run of the checks read for one row, or undefined. */
+    mark: (id: string) => DepositMark | undefined;
+    /** What the last run of the deposit checks found for one project, or undefined. */
     checked: (id: string) => DepositCheck | undefined;
     /** Whether a run of the deposit checks is in flight on the server. */
     checking: () => boolean;
 };
 
-/** The key the list is held under, and the prefixes of a project's mirror and Code Folder group. */
+/** The key the list is held under, and the prefixes of a project's mirror and Changes group. */
 const LIST = ['deposits'];
 const STATE = 'deposit';
 const CHANGES = 'deposit-changes';
@@ -225,8 +233,15 @@ async function asked<T>(query: string, shape: z.ZodType<T>): Promise<Asked<T | n
     }
 }
 
+/** The reproduction verdict as the route answers it; its every state is data/model's. */
+const reproductionShape = z.object({
+    reproduction: z.custom<ReproductionFreshness>(
+        (value) => isMap(value) && typeof value.state === 'string'
+    )
+});
+
 export function createDeposit(queries: Queries, entities: EntitiesStore): DepositStore {
-    /** The pause before each held Code Folder group is asked again, by project id. */
+    /** The pause before each held Changes group is asked again, by project id. */
     const follows = new Map<string, ReturnType<typeof setTimeout>>();
 
     const listFetch = async (): Promise<Asked<DepositRow[] | null>> => {
@@ -246,7 +261,7 @@ export function createDeposit(queries: Queries, entities: EntitiesStore): Deposi
         return { ...read, value: read.value?.changes ?? null };
     };
 
-    /** Ask one held Code Folder group again once nothing has moved it for FOLLOW_MS. */
+    /** Ask one held Changes group again once nothing has moved it for FOLLOW_MS. */
     function follow(id: string): void {
         const waiting = follows.get(id);
         if (waiting !== undefined) clearTimeout(waiting);
@@ -281,21 +296,10 @@ export function createDeposit(queries: Queries, entities: EntitiesStore): Deposi
         }
     });
 
-    async function texts(id: string, against: DepositSide, path: string): Promise<FileTexts> {
-        const query = new URLSearchParams({ id, against, path });
-        try {
-            const response = await fetch(`/api/deposit?${query.toString()}`);
-            const raw = await readJson(response);
-            if (raw === undefined || !response.ok) {
-                return { ok: false, error: failedAnswer(response, raw) };
-            }
-            const body = textsShape.safeParse(raw);
-            return body.success
-                ? { ok: true, ...body.data }
-                : { ok: false, error: failedAnswer(response, raw) };
-        } catch (error) {
-            return { ok: false, error: error instanceof Error ? error.message : String(error) };
-        }
+    async function reproduction(id: string): Promise<Asked<ReproductionFreshness | null>> {
+        const query = new URLSearchParams({ id, reproduction: '1' }).toString();
+        const read = await asked(query, reproductionShape);
+        return { ...read, value: read.value?.reproduction ?? null };
     }
 
     function rows(): Asked<DepositRow[] | null> {
@@ -327,8 +331,9 @@ export function createDeposit(queries: Queries, entities: EntitiesStore): Deposi
         rows,
         mirror,
         changes,
-        texts,
+        reproduction,
         reload,
+        mark: (id) => (id === '' ? undefined : entities.deposits()?.marks[id]),
         checked: (id) => (id === '' ? undefined : entities.deposits()?.checks[id]),
         checking: () => entities.deposits()?.running ?? false
     };

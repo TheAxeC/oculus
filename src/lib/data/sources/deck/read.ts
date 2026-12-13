@@ -71,25 +71,34 @@ import { splitSlides, type RawSlide } from './split.ts';
 export const DECK_FILE = 'present.yml';
 
 /**
- * The name of a deck folder: for a folder that ends with the deck folder `deck` (the hub's
- * `deck_dir`), the name of the folder that holds it, which is the project's; else its own name.
+ * The name of a deck folder that is no project's deck: for a folder that ends with one of the deck
+ * folders `decks` (the hub's and those the projects keep their decks in), the name of the folder
+ * that holds it; else its own name.
  */
-function deckName(path: string, deck: string): string {
+function deckName(path: string, decks: ReadonlySet<string>): string {
     const parts = path.split(/[\\/]/).filter((one) => one !== '');
-    const tail = deck.split('/').filter((one) => one !== '');
-    const at = parts.length - tail.length;
-    const ends = tail.length > 0 && at > 0 && tail.every((one, index) => parts[at + index] === one);
-    return ends ? parts[at - 1] : basename(path);
+    for (const deck of decks) {
+        const tail = deck.split('/').filter((one) => one !== '');
+        const at = parts.length - tail.length;
+        if (tail.length > 0 && at > 0 && tail.every((one, index) => parts[at + index] === one)) {
+            return parts[at - 1];
+        }
+    }
+    return basename(path);
 }
 
 /** What the reader is given besides a folder. */
 export type DeckContext = {
     /** The hub's folder, and the key its files are served under. */
     hub: DeckRoot;
+    /**
+     * The hub's projects, each with the folder it keeps its deck in (`deckDir`); a deck there is
+     * named by its project's folder.
+     */
     projects: DeckProject[];
     /**
-     * The folder a project keeps its deck in, against the project folder, the hub's `deck_dir`;
-     * a deck there is named by its project's folder.
+     * The hub's deck folder (`deck_dir`): a deck in a folder of that name that is no project's,
+     * its folder holding no manifest, is named by the folder that holds it, as a project's is.
      */
     deck: string;
     /** The engine's `tag_tones`, which a deck's own `defaults` override. */
@@ -253,16 +262,33 @@ export function createReader(context: DeckContext): DeckReader {
         return drafts.get(realOf(path) ?? path) ?? readFileSync(path, 'utf8');
     }
 
-    /** The real folder of each project's deck, with the project and the root that holds it. */
-    const projectDirs = new Map<string, { project: DeckProject; root: DeckRoot }>();
+    /**
+     * The real folder of each project's deck, with the project, the root that holds it and the
+     * name of the project's folder, which names the deck; `places` holds the same folders as
+     * joined, links not followed, by that name, and `decks` the deck folders the projects use with
+     * the hub's.
+     */
+    const projectDirs = new Map<string, { project: DeckProject; root: DeckRoot; name: string }>();
+    const places = new Map<string, string>();
+    const decks = new Set<string>([context.deck]);
     for (const project of context.projects) {
+        if (project.deckDir === undefined) continue;
         const root =
             project.workspaceFolder === undefined
                 ? context.hub
                 : { key: project.workspaceFolder.root, dir: project.workspaceFolder.dir };
-        const folder = project.workspaceFolder === undefined ? project.folder : '';
-        const dir = realOf(join(root.dir, folder, context.deck));
-        if (dir !== null) projectDirs.set(dir, { project, root });
+        const folder = join(root.dir, project.workspaceFolder === undefined ? project.folder : '');
+        const place = join(folder, project.deckDir);
+        const name = basename(folder);
+        places.set(place, name);
+        decks.add(project.deckDir);
+        const dir = realOf(place);
+        if (dir !== null) projectDirs.set(dir, { project, root, name });
+    }
+
+    /** The name of the deck in the absolute folder `dir`: its project's, or its own. */
+    function nameOf(dir: string): string {
+        return projectDirs.get(dir)?.name ?? places.get(dir) ?? deckName(dir, decks);
     }
 
     /** The project a deck folder belongs to, none for a deck that is no project's. */
@@ -275,7 +301,7 @@ export function createReader(context: DeckContext): DeckReader {
         const held = docs.get(dir);
         if (held !== undefined) return held;
         const base = realOf(root.dir) ?? root.dir;
-        const name = deckName(dir, context.deck);
+        const name = nameOf(dir);
         const file = join(dir, DECK_FILE);
         const raise = raiseFor(file);
         const doc: Doc = {
@@ -729,7 +755,7 @@ export function createReader(context: DeckContext): DeckReader {
             root: root.key,
             hub: context.hub.key,
             path,
-            name: deckName(path, context.deck),
+            name: nameOf(join(root.dir, path)),
             title: basename(path),
             state,
             slides: [],

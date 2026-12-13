@@ -237,6 +237,7 @@ export function contextFixture(overrides: Partial<ServerContext> = {}): ServerCo
         mirrors: { refresh: () => Promise.resolve(), close: noop },
         depositChecks: overrides.depositChecks ?? {
             results: () => ({}),
+            marks: () => ({}),
             checkAll: () => Promise.resolve(),
             checkProjects: () => Promise.resolve(),
             fetched: () => Promise.resolve(),

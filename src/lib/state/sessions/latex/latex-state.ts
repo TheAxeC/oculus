@@ -266,7 +266,8 @@ const mainShape = z.object({
 /**
  * The body of a state answer: its mains, the project folder a project's answer is against, under
  * the root of the project's hub, and the project's folder of mains under that folder
- * (`manuscript`, the folder of the `.tex` row of its hub's `project_docs`).
+ * (`manuscript`, the folder of its `.tex` document: its `paths.<label>` of the `.tex` row of its
+ * hub's `project_docs`, else that row).
  */
 export const bodyShape = z.object({
     mains: rowsShape(mainShape).catch([]),

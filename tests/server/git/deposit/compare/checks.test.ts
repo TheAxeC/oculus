@@ -21,7 +21,6 @@
 // @module-tag slow: its cases run real git over fixture mirrors, so npm test leaves it out.
 
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
@@ -52,6 +51,7 @@ import type { WriteTarget } from '../../../../../src/lib/server/edit/writes.ts';
 import { buildOneHub } from '../../../../fixtures/hubs/hub-build.ts';
 import { it, scratchDir, test } from '../../../../fixtures/scratch.ts';
 import {
+    collidingCommits,
     depositTarget,
     gitIn,
     isolateDepositGit,
@@ -347,23 +347,6 @@ function commitIn(other: string, message: string, files: Record<string, string>)
     gitIn(other, 'add', '-A');
     gitIn(other, 'commit', '-q', '--allow-empty', '-m', message);
     return gitIn(other, 'rev-parse', 'HEAD').trim();
-}
-
-/**
- * Two commit objects over the tree `tree` whose hashes begin with the same 7 characters, found by
- * hashing commit texts that differ in their message until two share the prefix.
- */
-function collidingCommits(tree: string): [string, string] {
-    const seen = new Map<string, string>();
-    for (let n = 0; ; n++) {
-        const body = `tree ${tree}\nauthor t <t@t> 0 +0000\ncommitter t <t@t> 0 +0000\n\nprobe ${n}\n`;
-        const hash = createHash('sha1')
-            .update(`commit ${Buffer.byteLength(body)}\0${body}`)
-            .digest('hex');
-        const before = seen.get(hash.slice(0, 7));
-        if (before !== undefined) return [before, body];
-        seen.set(hash.slice(0, 7), body);
-    }
 }
 
 /** A commit text written into the objects of `mirror`, answering its hash. */

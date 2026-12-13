@@ -28,6 +28,7 @@ import {
     primaryKeyOf,
     type Finding,
     type PortfolioConfig,
+    type ProjectPlaces,
     type RawPortfolio,
     type ScanRule,
     type SchemaField
@@ -457,9 +458,10 @@ function displayNone(
 /**
  * Generate the schemas of one build and check the hub against them. `checker` holds the validators
  * compiled so far, so a build whose schemas did not change compiles nothing. `unread` names the
- * sources whose file did not read, whose keys are not known. `others` holds the keys the other hubs
- * of the workspace hold, by source, which a field that names a record takes beside the hub's own,
- * so the editor marks no value the merge of the hubs resolves.
+ * sources whose file did not read, whose keys are not known. `places` is the hub's places, the deck
+ * folder a project with no `paths.deck_dir` keeps its deck in among them. `others` holds the keys
+ * the other hubs of the workspace hold, by source, which a field that names a record takes beside
+ * the hub's own, so the editor marks no value the merge of the hubs resolves.
  */
 export function runSchemas(
     hub: string,
@@ -467,6 +469,7 @@ export function runSchemas(
     raw: RawPortfolio,
     checker: Checker,
     unread: ReadonlySet<string>,
+    places: ProjectPlaces,
     others: Readonly<Record<string, readonly string[]>> = {}
 ): SchemaRun {
     const texts: Record<string, string> = {};
@@ -601,7 +604,7 @@ export function runSchemas(
         findings.push(...keyFindings(config.text, file, marks, block, undefined));
     }
 
-    for (const one of projectFileSchemas(config, lists)) {
+    for (const one of projectFileSchemas(config, lists, raw, places)) {
         texts[one.name] = schemaText(one.schema);
         rules.push({ name: one.name, ...one.rule });
     }

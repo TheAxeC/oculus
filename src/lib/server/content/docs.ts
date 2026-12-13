@@ -17,13 +17,13 @@
 // engine's own docs/HELP.md and takes no path. Everything else is a 404 naming what was wrong.
 //
 // The path read is the reader's, never the request's: the id names a project the server already
-// holds in its portfolio, the name is one of the Markdown files of the owning hub's `project_docs`
-// (`markdownDocs`), each a path inside the project folder by its rule, and the join of the two
-// is checked against the hub again before the file is opened. An `engine` path is checked against
-// the engine folder in the same way, and also for its real place, so a link inside the folder that
-// leads out of it is refused; the engine folder may lie outside the hub, which is why this read
-// does not go through the hub's roots. A request naming anything else is answered 404 and nothing
-// is opened.
+// holds in its portfolio, the name is one of the Markdown files of the project's places, the
+// owning hub's `project_docs` at the project's own place for each (`markdownDocs`), each a path
+// inside the project folder by its rule, and the join of the two is checked against the hub again
+// before the file is opened. An `engine` path is checked against the engine folder in the same
+// way, and also for its real place, so a link inside the folder that leads out of it is refused;
+// the engine folder may lie outside the hub, which is why this read does not go through the hub's
+// roots. A request naming anything else is answered 404 and nothing is opened.
 //
 // The folder comes from the snapshot the request carries, so one document costs one file read. A
 // process that has published no portfolio yet has no snapshot to ask, and the folder is then the
@@ -69,7 +69,7 @@ import { renderDocumentParts } from '../../data/prose/markdown/markdown.ts';
 import { keyFile, type ConfigWhere } from '../../data/sources/config.ts';
 import { readManifests } from '../../data/sources/manifests.ts';
 import { isFinding, readDoc } from '../../data/sources/documents/docs.ts';
-import { projectDocList } from '../../data/sources/config/settings/hub-rows.ts';
+import { hubPlaces, projectPlaces } from '../../data/sources/documents/places.ts';
 import { hubId, splitHubId } from '../../data/helpers/hub-names.ts';
 import { catalogueGroupIds } from '../../data/helpers/keys/oculus/rail-letters.ts';
 import type { HubTarget } from '../files/roots.ts';
@@ -140,17 +140,30 @@ function hubsOf(into: DocTarget): { key: string; dir: string }[] {
 }
 
 /**
- * The names this route serves in a hub whose merged settings are `merged`: the Markdown files of
- * its `project_docs` rows, read when a document is asked for, so an edit of the rows is followed.
- * The other rows (a PDF and a LaTeX source in oculus's own list) are nothing `marked` can render,
- * so they are refused here rather than answered with rubbish, and a row the rule refuses (a name
- * outside the project folder among them) is no row, so its name is refused too. readDoc splits the
- * front matter off, so what this answers with is the body alone.
+ * The names this route serves for the project `id` of the hub `into`: the Markdown files of its
+ * places, the rows of the hub's `project_docs` at the project's own place for each, read when a
+ * document is asked for, so an edit of the rows or of the manifest's `paths` is followed. The
+ * project is the snapshot's, or the manifest the scan reader finds when the server has published
+ * no portfolio yet. The other rows (a PDF and a LaTeX source in oculus's own list) are nothing
+ * `marked` can render, so they are refused here rather than answered with rubbish, and a row the
+ * rule refuses (a name outside the project folder among them) is no row, so its name is refused
+ * too. readDoc splits the front matter off, so what this answers with is the body alone.
  */
-function markdownDocs(merged: Record<string, unknown>): string[] {
-    return projectDocList(merged)
-        .map((doc) => doc.name)
-        .filter((name) => name.endsWith('.md'));
+function markdownDocs(into: Scope, id: string): string[] {
+    const hub = hubPlaces(into.config.layout, into.config.merged);
+    const held = into.project?.(id)?.places;
+    const found =
+        held === undefined
+            ? readManifests(into.hub, into.config.scan, into.config.text).manifests.find(
+                  (one) => one.id === id
+              )
+            : undefined;
+    const docs =
+        held?.docs ??
+        (found === undefined
+            ? hub.docs
+            : projectPlaces(join(into.hub, found.folder), found.paths, hub).places.docs);
+    return docs.map((doc) => doc.name).filter((name) => name.endsWith('.md'));
 }
 
 /**
@@ -564,18 +577,19 @@ export function renderDoc(into: DocTarget, id: string, name: string, held = ''):
         hubsOf(into).map((one) => one.key)
     );
     const owner = within(into, named.root);
-    if (!markdownDocs(owner?.config.merged ?? into.config.merged).includes(name)) {
+    if (owner === null) {
+        return json({ error: `no project with the id ${id}` }, { status: 404, headers: NO_STORE });
+    }
+    if (!markdownDocs(owner, named.id).includes(name)) {
         return json(
             { error: `not a document this route serves: ${name}` },
             { status: 404, headers: NO_STORE }
         );
     }
-    const repository = owner?.project?.(named.id)?.workspaceFolder;
-    if (owner !== null && repository !== undefined) {
-        return renderRepositoryDoc(owner, repository, name, held);
-    }
-    const folder = owner === null ? null : folderOf(owner, named.id);
-    if (owner === null || folder === null)
+    const repository = owner.project?.(named.id)?.workspaceFolder;
+    if (repository !== undefined) return renderRepositoryDoc(owner, repository, name, held);
+    const folder = folderOf(owner, named.id);
+    if (folder === null)
         return json({ error: `no project with the id ${id}` }, { status: 404, headers: NO_STORE });
 
     const path = join(owner.hub, folder, name);

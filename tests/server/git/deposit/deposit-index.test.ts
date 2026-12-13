@@ -1,11 +1,11 @@
 // Layer 4, server test. The index of a deposit's mirror as the Deposits view works it: the files
 // where the tree the code folder would ship differs from the mirror's index, Stage and Unstage of
-// chosen paths, the commit of the index as staged with the secret scan over exactly the changes it
-// stages, never a flagged file HEAD already holds (G157, G30), and Take into code folder, which
-// writes the index's version through the file write chain and moves a file the deposit lacks to
-// the Trash (G158), Take All taking only the files its confirm named. A path that resolves outside
-// the code folder or the mirror is refused by Stage, Unstage and Take before any file is touched,
-// and the route refuses Take and Discard that the page did not confirm before any git runs (G6).
+// chosen paths, the commit of the index holding exactly the files staged, whatever their names
+// (G157), and Take into Code Folder, which writes the index's version through the file write chain
+// and moves a file the deposit lacks to the Trash (G158), Take All taking only the files its
+// confirm named. A path that resolves outside the code folder or the mirror is refused by Stage,
+// Unstage and Take before any file is touched, and the route refuses a Take the page did not
+// confirm before any git runs (G6).
 //
 // Every repository is made under the system temporary directory with the real git: a hub, a
 // mirrors folder and a bare repository standing in for GitHub. `gh` is the stub below, the Trash a
@@ -27,11 +27,8 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
-import {
-    adopt,
-    push,
-    type DepositOptions
-} from '../../../../src/lib/server/git/deposit/deposit.ts';
+import { adopt, type DepositOptions } from '../../../../src/lib/server/git/deposit/deposit.ts';
+import { createGithub, push } from '../../../../src/lib/server/git/deposit/deposit-remote.ts';
 import type { GhRun, Outcome } from '../../../../src/lib/server/git/deposit/deposit-git.ts';
 import { depositFreshness } from '../../../../src/lib/server/git/deposit/compare/code-tree.ts';
 import { codeChanges, stage, unstage } from '../../../../src/lib/server/git/deposit/index/stage.ts';
@@ -40,7 +37,6 @@ import { take } from '../../../../src/lib/server/git/deposit/index/take.ts';
 import { handleDeposit } from '../../../../src/lib/server/git/deposit/deposit-routes.ts';
 import { takeWords } from '../../../../src/lib/state/system/deposit-words.ts';
 import { setCatalog } from '../../../../src/lib/state/shared/words/text.ts';
-import { fsWrites } from '../../../../src/lib/server/core/json.ts';
 import { mintToken } from '../../../../src/lib/server/core/auth.ts';
 import { words } from '../../../../src/lib/server/core/words.ts';
 import type { WriteTarget } from '../../../../src/lib/server/edit/writes.ts';
@@ -50,7 +46,8 @@ import {
     depositTarget,
     gitIn,
     isolateDepositGit,
-    writeInside
+    writeInside,
+    writingOptions
 } from '../../../fixtures/hubs/deposit-world.ts';
 import { TEXT } from '../../text.ts';
 
@@ -90,7 +87,7 @@ const gh: GhRun = (args) => {
     if (args[1] === 'view') {
         const url = known.get(name);
         if (url === undefined) return answer(false, '', 'could not resolve to a Repository');
-        return answer(true, JSON.stringify({ url, defaultBranchRef: { name: 'main' } }), '');
+        return answer(true, JSON.stringify({ url }), '');
     }
     if (args[1] === 'create') {
         const source = args[args.indexOf('--source') + 1];
@@ -105,43 +102,43 @@ const gh: GhRun = (args) => {
 };
 
 function options(): DepositOptions {
-    return {
-        mirrors,
-        into,
-        gh,
-        credentials: noCredentials(),
-        ops: () => ({
-            roots: [{ key: 'hub', dir: hub, label: 'hub' }],
-            writes: fsWrites(),
-            history: join(dir, 'history')
-        }),
-        trash: (path) => {
-            trashed.push(path);
-            rmSync(path, { force: true });
-            return Promise.resolve();
-        }
-    };
+    return writingOptions({ mirrors, into, gh, hub, history: join(dir, 'history') }, (path) =>
+        trashed.push(path)
+    );
 }
 
-/** The paths of the Code folder group, each with its letter. */
+/** The paths of the Changes group, each with its letter. */
 async function listed(): Promise<string[]> {
     const changes = await codeChanges(ID, TEXT, options());
     expect(changes.ok).toBe(true);
     return (changes.changes?.code ?? []).map((one) => `${one.letter} ${one.path}`);
 }
 
+/** Every file under `root` outside `.git`, each with what it holds. */
+function filesOf(root: string): string[] {
+    return readdirSync(root, { recursive: true, withFileTypes: true })
+        .filter((one) => one.isFile() && !one.parentPath.includes('.git'))
+        .map(
+            (one) =>
+                `${one.parentPath}/${one.name}:${readFileSync(join(one.parentPath, one.name), 'utf8')}`
+        )
+        .sort();
+}
+
 /** What the mirror's index and the code folder hold, to show a refusal touched nothing. */
 function untouched(): string {
-    const files = (root: string): string[] =>
-        readdirSync(root, { recursive: true, withFileTypes: true })
-            .filter((one) => one.isFile() && !one.parentPath.includes('.git'))
-            .map(
-                (one) =>
-                    `${one.parentPath}/${one.name}:${readFileSync(join(one.parentPath, one.name), 'utf8')}`
-            )
-            .sort();
     const index = statSync(join(mirror, '.git', 'index'));
-    return JSON.stringify([index.mtimeMs, index.size, files(code()), files(mirror)]);
+    return JSON.stringify([index.mtimeMs, index.size, filesOf(code()), filesOf(mirror)]);
+}
+
+/**
+ * The entries the mirror's index stages and what the code folder and the mirror's checkout hold,
+ * to show a refusal staged nothing and wrote no file. A refusal read from `git status` leaves the
+ * index's entries as they were, though git may write the index again with fresh file times.
+ */
+function unstaged(): string {
+    const entries = gitIn(mirror, 'ls-files', '-s');
+    return JSON.stringify([entries, filesOf(code()), filesOf(mirror)]);
 }
 
 /**
@@ -200,19 +197,18 @@ test.beforeAll(async () => {
     write(code(), 'f.py', 'print("head")\n');
     into = depositTarget(dir, hub, { scan: [{ dir: 'projects/manuscripts' }] });
     expect((await adopt(ID, TEXT, options())).ok).toBe(true);
-    // The first commit, made by Stage All and Commit, and pushed so `origin/main` holds it.
-    expect((await stage(ID, { paths: [], all: true, group: 'code' }, TEXT, options())).ok).toBe(
-        true
-    );
+    // The first commit, made by Stage All and Commit, and sent by Publish to GitHub so
+    // `origin/main` holds it.
+    expect((await stage(ID, { paths: [], all: true }, TEXT, options())).ok).toBe(true);
     expect((await commitIndex(ID, 'First', TEXT, options())).ok).toBe(true);
-    expect((await push(ID, TEXT, options())).ok).toBe(true);
+    expect((await createGithub(ID, TEXT, options())).ok).toBe(true);
 });
 
 test.afterAll(() => {
     if (dir !== '') rmSync(dir, { recursive: true, force: true });
 });
 
-describe('the Code folder group and a commit of the index as staged (G157)', () => {
+describe('the Changes group and a commit of the index as staged (G157)', () => {
     it('lists an added, a changed and a removed file, and a staged file against the index, not HEAD', async () => {
         write(code(), 'a.py', 'print("new")\n');
         write(code(), 'm.py', 'print("changed")\n');
@@ -226,12 +222,12 @@ describe('the Code folder group and a commit of the index as staged (G157)', () 
 
     it('commits exactly the two files staged, leaves the third listed, and the check counts origin/main until Push', async () => {
         // The index's f.py is a version only the deposit holds, so Unstage leaves it in the
-        // checkout, where it is a Deposit only change, and puts the index back to HEAD's.
+        // checkout, which then differs from the index, and puts the index back to HEAD's.
         expect((await unstage(ID, { paths: ['f.py'] }, TEXT, options())).ok).toBe(true);
         expect(read(mirror, 'f.py')).toBe('print("staged")\n');
         expect(gitIn(mirror, 'diff', '--name-only').trim()).toBe('f.py');
-        const staged = await stage(ID, { paths: ['a.py', 'm.py'], group: 'code' }, TEXT, options());
-        expect(staged).toMatchObject({ ok: true, findings: [] });
+        const staged = await stage(ID, { paths: ['a.py', 'm.py'] }, TEXT, options());
+        expect(staged.ok).toBe(true);
         expect((await commitIndex(ID, 'Two of three', TEXT, options())).ok).toBe(true);
         const held = gitIn(mirror, 'show', '--name-only', '--format=', 'HEAD').trim().split('\n');
         expect(held.sort()).toEqual(['a.py', 'm.py']);
@@ -286,20 +282,6 @@ describe('Take into code folder and the paths every index action refuses (G158)'
         expect(existsSync(join(code(), 'n.py'))).toBe(true);
     });
 
-    it('refuses Discard without the confirm the page sets, and runs nothing (G6)', async () => {
-        write(mirror, 'stray.py', 'print("deposit only")\n');
-        trashed = [];
-        const before = untouched();
-        const response = await posted('discard', ['stray.py']);
-        expect(response.status).toBe(400);
-        expect(await response.json()).toEqual({
-            error: words(TEXT, 'server.git.confirm_needed')
-        });
-        expect(trashed).toEqual([]);
-        expect(untouched()).toBe(before);
-        rmSync(join(mirror, 'stray.py'));
-    });
-
     it('takes with Take All the files its confirm named and leaves one the group listed after', async () => {
         write(code(), 'named.py', 'print("named")\n');
         // The page's list, read before the confirm; the root .gitignore is never taken.
@@ -347,7 +329,7 @@ describe('Take into code folder and the paths every index action refuses (G158)'
         trashed = [];
         const before = untouched();
         const refusal = words(TEXT, 'server.deposit.outside_folder', path);
-        const staged = await stage(ID, { paths: [path], group: 'code' }, TEXT, options());
+        const staged = await stage(ID, { paths: [path] }, TEXT, options());
         const unstaged = await unstage(ID, { paths: [path] }, TEXT, options());
         const taken = await take(ID, { paths: [path] }, TEXT, options());
         expect([staged.error, unstaged.error, taken.error]).toEqual([refusal, refusal, refusal]);
@@ -357,52 +339,30 @@ describe('Take into code folder and the paths every index action refuses (G158)'
     });
 });
 
-describe('the secret scan of a deposit commit (G30)', () => {
-    it('refuses a commit holding a staged secret, naming the file, and commits past an unstaged one', async () => {
+describe('a commit of the index holds exactly the files staged (G157)', () => {
+    it('commits a staged .env with no scan, and leaves a file not staged listed', async () => {
         rmSync(join(code(), 'out'), { force: true });
         rmSync(join(mirror, 'out'), { force: true });
         // The m.py the case above staged and took is committed first, so the index holds nothing.
         expect((await commitIndex(ID, 'Taken', TEXT, options())).ok).toBe(true);
         write(code(), '.env', 'TOKEN=shhh\n');
         write(code(), 'b.py', 'print("b")\n');
-        const staged = await stage(ID, { paths: ['.env'], group: 'code' }, TEXT, options());
-        expect(staged.findings).toEqual([{ kind: 'secret', path: '.env', mb: 0 }]);
-        const refused = await commitIndex(ID, 'With a secret', TEXT, options());
-        expect(refused.ok).toBe(false);
-        expect(refused.error).toContain('.env');
-        expect(gitIn(mirror, 'log', '-1', '--format=%s').trim()).not.toBe('With a secret');
-        expect((await unstage(ID, { paths: ['.env'] }, TEXT, options())).ok).toBe(true);
-        expect((await stage(ID, { paths: ['b.py'], group: 'code' }, TEXT, options())).ok).toBe(
-            true
-        );
-        const written = await commitIndex(ID, 'Past the secret', TEXT, options());
+        const staged = await stage(ID, { paths: ['.env'] }, TEXT, options());
+        expect(staged).toEqual({ ok: true, output: expect.any(String) as string, error: '' });
+        const written = await commitIndex(ID, 'With .env', TEXT, options());
         expect(written.ok).toBe(true);
-        expect(gitIn(mirror, 'show', '--name-only', '--format=', 'HEAD').trim()).toBe('b.py');
-        expect(await listed()).toContain('A .env');
+        expect(gitIn(mirror, 'show', '--name-only', '--format=', 'HEAD').trim()).toBe('.env');
+        expect(await listed()).toContain('A b.py');
     });
 
-    it('commits a clean staged file past flagged files HEAD holds and the index leaves as they are', async () => {
-        // Two flagged files committed into the mirror past the deposit's commit: `held.env`
-        // changed in the mirror's checkout and not staged, `server.key` held as HEAD holds it.
-        write(mirror, 'held.env', 'TOKEN=one\n');
-        write(mirror, 'server.key', 'KEY\n');
-        gitIn(mirror, 'add', '--', 'held.env', 'server.key');
-        gitIn(mirror, 'commit', '-q', '-m', 'Flagged at HEAD');
-        write(mirror, 'held.env', 'TOKEN=two\n');
-        write(code(), 'clean.py', 'print("clean")\n');
-        const staged = await stage(ID, { paths: ['clean.py'], group: 'code' }, TEXT, options());
-        expect(staged).toMatchObject({ error: '', findings: [] });
-        const written = await commitIndex(ID, 'Clean past the flagged', TEXT, options());
-        expect(written.ok).toBe(true);
-        expect(gitIn(mirror, 'show', '--name-only', '--format=', 'HEAD').trim()).toBe('clean.py');
-    });
-
-    it('refuses the commit once a flagged file is staged, naming it', async () => {
-        const staged = await stage(ID, { paths: ['held.env'], group: 'deposit' }, TEXT, options());
-        expect(staged.findings).toEqual([{ kind: 'secret', path: 'held.env', mb: 0 }]);
-        const refused = await commitIndex(ID, 'With the flagged file', TEXT, options());
-        expect(refused.ok).toBe(false);
-        expect(refused.error).toContain('held.env');
-        expect(gitIn(mirror, 'log', '-1', '--format=%s').trim()).toBe('Clean past the flagged');
+    it('refuses Stage of a file whose deposit checkout differs from its index, naming it', async () => {
+        write(code(), 'w.py', 'print("code")\n');
+        write(mirror, 'w.py', 'print("deposit")\n');
+        const before = unstaged();
+        const staged = await stage(ID, { paths: ['w.py'] }, TEXT, options());
+        expect(staged.error).toBe(words(TEXT, 'server.deposit.deposit_change', 'w.py'));
+        expect(unstaged()).toBe(before);
+        rmSync(join(mirror, 'w.py'));
+        rmSync(join(code(), 'w.py'));
     });
 });

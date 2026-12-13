@@ -117,7 +117,7 @@ const auditShape = unchangedAs<Payloads['audit']>(
 );
 
 const depositsShape = unchangedAs<Payloads['deposits']>(
-    z.object({ checks: mapShape, running: z.boolean() })
+    z.object({ checks: mapShape, marks: mapShape, running: z.boolean() })
 );
 
 const stateShape = unchangedAs<Payloads['state']>(

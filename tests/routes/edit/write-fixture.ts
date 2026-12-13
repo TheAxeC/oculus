@@ -21,7 +21,8 @@ import { mintToken } from '../../../src/lib/server/core/auth.ts';
 import { portfolioConfigFrom } from '../../../src/lib/data/index.ts';
 import { engineDir, loadConfig } from '../../../src/lib/data/sources/config.ts';
 import { folderGlobs } from '../../../src/lib/data/sources/documents/folder-globs.ts';
-import type { PortfolioConfig, Project } from '../../../src/lib/data/model/index.ts';
+import { hubPlaces } from '../../../src/lib/data/sources/documents/places.ts';
+import type { PortfolioConfig, Project, ProjectPlaces } from '../../../src/lib/data/model/index.ts';
 import { handleWrite } from '../../../src/lib/server/edit/writes.ts';
 import type { Change, ChangeLog } from '../../../src/lib/server/core/changes.ts';
 import type { PrimaryTarget, WriteTarget } from '../../../src/lib/server/edit/writes.ts';
@@ -290,8 +291,11 @@ export const DECK_ORDER = ['intro.md', 'slides:pillars', 'slides:more'];
 /** The hub folder of the portfolio deck the deck target holds. */
 const DECK_FOLDER = 'deck';
 
-/** One project of the hub `hub` that holds a deck of one slide, at the tier it is found by. */
-function deckProject(id: string, tier: string): Project {
+/**
+ * One project of the hub `hub` that holds a deck of one slide, at the tier it is found by, with the
+ * places `places` a manifest with no `paths` gets from the build.
+ */
+function deckProject(id: string, tier: string, places: ProjectPlaces): Project {
     return fixtureProject({
         id: `hub:${id}`,
         root: 'hub',
@@ -299,7 +303,8 @@ function deckProject(id: string, tier: string): Project {
         stage: tier === 'research' ? 'exploring' : 'published',
         title: id,
         folder: `projects/${tier}/${id}`,
-        file: `projects/${tier}/${id}/project.yml`
+        file: `projects/${tier}/${id}/project.yml`,
+        places
     });
 }
 
@@ -316,18 +321,19 @@ export function deckTarget(): PrimaryTarget {
     mkdirSync(join(dir, DECK_FOLDER), { recursive: true });
     writeFileSync(file, DECK);
     writeFileSync(join(dir, DECK_FOLDER, 'intro.md'), '# Intro\n');
+    const real = portfolioConfigFrom(engineConfigCopy());
+    const places = hubPlaces(real.layout, real.merged);
     const projects = [
-        deckProject('alpha', 'research'),
-        deckProject('beta', 'research'),
-        deckProject('gamma', 'personal')
+        deckProject('alpha', 'research', places),
+        deckProject('beta', 'research', places),
+        deckProject('gamma', 'personal', places)
     ];
     for (const project of projects) {
-        const folder = join(dir, project.folder, 'present');
+        const folder = join(dir, project.folder, places.deckDir);
         mkdirSync(folder, { recursive: true });
         writeFileSync(join(folder, 'present.yml'), 'order: [main.md]\n');
         writeFileSync(join(folder, 'main.md'), `# ${project.title}\n`);
     }
-    const real = portfolioConfigFrom(engineConfigCopy());
     const changes = join(dir, 'changes.jsonl');
     expect(resolve(changes).startsWith(resolve(dir) + sep)).toBe(true);
     return {

@@ -3,9 +3,10 @@
 //
 // The files are the ones the build reads. The hub's data files and the manifests come as the texts
 // `runSchemas` read, so no file is read twice; the decks (the portfolio deck's `present.yml` and
-// the `present.yml` of each project's deck folder, the hub's `deck_dir`) and oculus's own
-// configuration files that carry a reference (`defaults/behavior.yml`, `defaults/sources.yml` and
-// the other defaults files whose options name a hub list, and `catalogs/vocab.yml`) are read here.
+// the `present.yml` of each project's deck folder, its `paths.deck_dir` else the hub's
+// `deck_dir`) and oculus's own configuration files that carry a reference
+// (`defaults/behavior.yml`, `defaults/sources.yml` and the other defaults files whose options name
+// a hub list, and `catalogs/vocab.yml`) are read here.
 // A file under the hub's folder of secrets (its `secrets_dir`) and the manifest of a workspace
 // folder outside the hub are never read.
 //

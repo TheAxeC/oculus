@@ -3,12 +3,13 @@
 // data/index.ts), which reads them through the same deck module the deck route reads the merged
 // snapshot's projects through, so the two give a deck the same projects, domains and facts.
 //
-// Each project is read from its manifest (`manifestProject` of normalise.ts) and given the
-// internal id `<hub>:<key>` and its hub's name in `root`. Each reference a deck reads (the domain,
-// the people, the pillars, the datasets, the funding, the venue, the compute) resolves to the
-// record of its own hub when that hub holds the key, else to the record of the one other hub of
-// the workspace that holds it, and to none when no hub or two or more other hubs hold it
-// (`resolvedId` of helpers/hub-names.ts, as merge.ts resolves it); the ids are then ordered and
+// Each project is read from its manifest (`manifestProject` of normalise.ts) with the places the
+// read gave it, whose deck folder the deck read looks in, and given the internal id `<hub>:<key>`
+// and its hub's name in `root`. Each reference a deck reads (the domain, the people, the pillars,
+// the datasets, the funding, the venue, the compute) resolves to the record of its own hub when
+// that hub holds the key, else to the record of the one other hub of the workspace that holds it,
+// and to none when no hub or two or more other hubs hold it (`resolvedId` of
+// helpers/hub-names.ts, as merge.ts resolves it); the ids are then ordered and
 // their repeats dropped by the links of the snapshot (`linked` of normalise-parts/links.ts). The
 // related projects are left empty and `waiting-on` as the manifest writes it, since no deck reads
 // them. The words name each id by its record as the snapshot of the hub that holds it carries it
@@ -16,7 +17,13 @@
 
 import { byKey, isMap } from '../../helpers/guards.ts';
 import { addressOfId, hubId, resolvedId, type Holders } from '../../helpers/hub-names.ts';
-import type { Id, PortfolioConfig, Project, RawManifest } from '../../model/index.ts';
+import type {
+    Id,
+    PortfolioConfig,
+    Project,
+    ProjectPlaces,
+    RawManifest
+} from '../../model/index.ts';
 import type { FactRecordKind, FactRecords, FactWords } from '../../shapes/project-facts.ts';
 import { vocabKeys } from '../../shapes/vocab-keys.ts';
 import { manifestProject } from '../normalise.ts';
@@ -45,11 +52,13 @@ type HubProjects = {
 };
 
 /**
- * The projects of the hub `own`, read from its manifests with the settings `config` of the hub,
- * each reference resolved in `own` and then in `others`, the other hubs of the workspace.
+ * The projects of the hub `own`, read from its manifests with the settings `config` of the hub and
+ * the places `places` the read gave each, by its key in the hub, each reference resolved in `own`
+ * and then in `others`, the other hubs of the workspace.
  */
 export function hubProjects(
     manifests: readonly RawManifest[],
+    places: Readonly<Record<Id, ProjectPlaces>>,
     own: HubRecords,
     others: readonly HubRecords[],
     config: Pick<PortfolioConfig, 'merged'>
@@ -88,7 +97,7 @@ export function hubProjects(
             return id === null ? [] : [id];
         });
     const projects = manifests.map((manifest) => {
-        const read = manifestProject(manifest, undefined, undefined, tiers);
+        const read = manifestProject(manifest, undefined, undefined, tiers, places[manifest.id]);
         const project: Project = {
             ...read,
             root: own.key,

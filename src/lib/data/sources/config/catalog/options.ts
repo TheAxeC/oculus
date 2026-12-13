@@ -679,6 +679,7 @@ const FROM_CONFIG: readonly Source[] = [
     'project_stages',
     'project_forms',
     'tiers',
+    'deposit_statuses',
     'roles',
     'stage_flags',
     'status_chips',
@@ -775,6 +776,8 @@ export function configItems(source: Source, config: Record<string, unknown>): st
             return vocabKeys(config.forms);
         case 'tiers':
             return vocabKeys(config.tiers);
+        case 'deposit_statuses':
+            return vocabKeys(config.deposit_statuses);
         case 'roles':
             return vocabKeys(config.roles);
         case 'stage_flags':

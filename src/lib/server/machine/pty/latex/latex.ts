@@ -45,7 +45,6 @@ import type {
     TerminalJob
 } from '../../../../data/model/index.ts';
 import { manuscriptFolder, stemOf } from '../../../../data/prose/latex.ts';
-import { projectDocList } from '../../../../data/sources/config/settings/hub-rows.ts';
 import { addressOfId, hubId, rootOf as hubOf } from '../../../../data/helpers/hub-names.ts';
 import { inside, realPath } from '../../../core/paths.ts';
 import { onPath } from '../../../core/program.ts';
@@ -199,7 +198,7 @@ function latexFolder(
     if (hub === undefined) return refusal('no-project');
     // A project of a repository is built from the repository, which also bounds what it reads.
     const bound = project.workspaceFolder?.dir ?? hub;
-    const manuscript = manuscriptFolder(projectDocList(options.hubSettings(hub).config));
+    const manuscript = project.places === undefined ? null : manuscriptFolder(project.places.docs);
     if (manuscript === null) return refusal('no-manuscript');
     return {
         dir: join(projectDirectory(hub, project), manuscript),
@@ -422,8 +421,8 @@ async function stopBuild(
 
 /**
  * Run one step on one main file, as a task terminal in the folder of the main file: a project's
- * folder of mains (the folder of the `.tex` row of its hub's `project_docs`) or a folder of a
- * served root.
+ * folder of mains (the folder of its `.tex` document: its `paths.<label>`, else the name of the
+ * `.tex` row of its hub's `project_docs`) or a folder of a served root.
  */
 export async function startLatex(
     message: Record<string, unknown>,

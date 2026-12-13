@@ -1,4 +1,4 @@
-// Layer 2, server. Whether a path an index action names (Stage, Unstage, Discard, Take) stays
+// Layer 2, server. Whether a path an index action names (Stage, Unstage, Take) stays
 // inside the folders it is read or written in: the project's code folder and the deposit's mirror.
 // A path is a relative path of plain segments, as git lists one: an absolute path, an empty
 // segment, `.` and `..` are refused as written. Its folders are then read on the disk: the nearest

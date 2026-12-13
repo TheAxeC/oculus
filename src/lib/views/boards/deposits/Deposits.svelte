@@ -1,8 +1,9 @@
 <script module lang="ts">
-    // Layer 3, view registration. Deposits follows Repositories in the Explorer page's group: the
-    // projects' public code deposits, read as repositories. Its badge, its count, is the number of
-    // deposits the deposit checks found behind their code folder or with a reproduction to check,
-    // none while `audit.deposit_freshness` is off; its row of `counts` says where it is drawn.
+    // Layer 3, view registration. Deposits follows Repositories in the Explorer page's group: each
+    // project's code folder and its deposit, read as repositories. Its count is the number of rows
+    // with a tag among the projects whose status `deposit.shown_statuses` lists, none while
+    // `audit.deposit_freshness` is off; its row of `counts` draws it on its tab and in the view
+    // catalogue, and adds nothing to the Explorer rail badge.
     import type { ViewRegistration } from '$lib/state/workbench/navigation/registry';
 
     export const registration: ViewRegistration = {
@@ -17,26 +18,31 @@
 </script>
 
 <script lang="ts">
-    // Layer 3, view. The deposits of every project, one at a time, laid out as the Repositories
-    // view lays out the repositories: the list (DepositList.svelte), one row per project with a
-    // deposit, and under it the deposit chosen (DepositRepo.svelte), its mirror drawn as a
-    // repository with the Changes section of the deposit's own groups.
+    // Layer 3, view. The deposits of every project whose folder holds its code folder, one at a
+    // time, laid out as the Repositories view lays out the repositories: the list
+    // (DepositList.svelte), one row per project whose deposit status Show ticks, and under it the
+    // deposit chosen (DepositRepo.svelte), its mirror drawn as a repository whose working folder is
+    // the project's code folder.
     //
-    // Which deposit is shown, which sections are closed and which commit of the graph is open are
-    // the instance's own state (state/system/deposit.svelte.ts `depositsViewOf`), so the view comes
-    // back as it was left. A tab a workbench page made for a project is limited to that project's
-    // deposit (`project`), with a line naming the project and the control that lists every deposit
-    // again; a project card's Deposit row chooses its deposit (`chooseDeposit`).
+    // Which deposit is shown, which sections are closed, which commit of the graph is open, how
+    // Changes draws its files and what Show ticks are the instance's own state
+    // (state/system/deposit.svelte.ts `depositsViewOf`), so the view comes back as it was left. A
+    // tab a workbench page or a project card made for a project is limited to that project's row
+    // (`project`), with a line naming the project and the control that lists every deposit again.
     //
-    // The toolbar holds Check Deposits, which fetches every mirror with a remote and runs the
-    // deposit checks over every project, Snapshot, which replaces the remote with one commit of
-    // what the code folder would ship, with the commit box's message, after its confirm, and the
-    // `...` menu: Fetch, through the deposit route; Pull, through the git route, which aborts and
-    // refuses a pull that would conflict; Push, or Publish to GitHub for a deposit with no
-    // repository yet, through the deposit route's push with its manifest write; the three stashes;
-    // Create Tag. Push Tags is left out: it sends the commits its tags point to past the deposit's
-    // Push, and the git route refuses it on a mirror. A write of the deposit route is said on one
-    // line with its Cancel while it runs, and what it answered on the line until the next one.
+    // The toolbar holds New Deposit..., a menu of every project whose deposit is not made, a pick
+    // choosing its row, shown whatever Show ticks, with Create Deposit; Fetch All, which fetches
+    // every deposit with a remote and reads every row's tag again, turning while it runs; Show, a
+    // tick per word of `deposit_statuses` and one for no status, started from the primary hub's
+    // `deposit.shown_statuses`; View as List or View as Tree, as the Repositories view's; and the
+    // `...` menu of the deposit shown: its stashes and Create Tag. Push Tags is left out: it sends
+    // the commits its tags point to past the deposit's Push, and the git route refuses it on a
+    // mirror. A row's own `...` menu holds the remote actions: Fetch, through the deposit route;
+    // Pull, through the git route, which aborts and refuses a pull that would conflict; Push,
+    // Update GitHub Details, Publish to GitHub and Add Remote..., through the deposit route. A
+    // write of the deposit route is said on one line with its Cancel while it runs, Cancel stopping
+    // the write of the deposit it acts on, whichever row it came from, and what it answered on the
+    // line until the next one.
     import WriteDialogs from '$lib/views/shared/writes/WriteDialogs.svelte';
     import { askWith, type Ask } from '$lib/views/shared/writes/ask';
     import type { PromptRequest } from '$lib/ui/forms/prompt';
@@ -48,20 +54,26 @@
     import Toolbar from '$lib/ui/frame/toolbar/Toolbar.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import FolderLine from '$lib/views/shared/links/FolderLine.svelte';
+    import ListTreeToggle from '$lib/views/shared/changes/groups/ListTreeToggle.svelte';
     import DepositList from './DepositList.svelte';
     import DepositRepo from './DepositRepo.svelte';
     import { toggleExpanded } from '$lib/state/sources/fs';
-    import { pullWords, upstreamOf } from '$lib/state/sources/repositories/repositories';
-    import { depositsViewOf, type DepositsView } from '$lib/state/system/deposit.svelte';
+    import { pullWords } from '$lib/state/sources/repositories/repositories';
+    import {
+        depositsViewOf,
+        type DepositRow,
+        type DepositsView
+    } from '$lib/state/system/deposit.svelte';
+    import { depositTicks, shownWord, shownWords } from '$lib/state/system/deposit-words';
     import { t } from '$lib/state/shared/words/text';
     import { instanceMap } from '$lib/state/workbench/layout';
     import type { ViewProps } from '$lib/state/workbench/navigation/registry';
     import { useState } from '$lib/state/client/use';
 
     const {
-        deposit: { rows: depositRows, mirror, reload, checking },
+        deposit: { rows: depositRows, reload, checking },
         repositories,
-        selectors: { mirrorFor, projectOf },
+        selectors: { configMap, mirrorFor, projectOf },
         ui: { instanceState, setInstanceState },
         writes: { writeDeposit }
     } = useState();
@@ -71,9 +83,19 @@
     const view = $derived(depositsViewOf(instanceState(instance.id)));
     const listed = $derived(depositRows());
     const every = $derived(listed.value ?? []);
-    /** The rows this tab lists: the one project a workbench limits it to, else every deposit. */
+    const ticks = $derived(depositTicks(configMap(), view.shown));
+    const ticked = $derived(shownWords(configMap(), view.shown));
+    /**
+     * The rows this tab lists: the one project a workbench page or a card limits it to, else every
+     * row whose status Show ticks, and the row chosen whatever Show ticks.
+     */
     const rows = $derived(
-        view.project === '' ? every : every.filter((row) => row.id === view.project)
+        view.project === ''
+            ? every.filter(
+                  (row) =>
+                      row.id === view.chosen || ticked.includes(shownWord(configMap(), row.status))
+              )
+            : every.filter((row) => row.id === view.project)
     );
     const shown = $derived(
         rows.find((row) => row.id === view.chosen) ??
@@ -81,14 +103,19 @@
             rows.at(0)
     );
     const git = $derived(shown?.made === true ? mirrorFor(shown.mirror) : null);
-    /** The mirror's state as the deposit route answers it: its remote and its branch. */
-    const made = $derived(shown === undefined ? null : mirror(shown.id).value);
+    /** The projects whose deposit is not made, which New Deposit... lists. */
+    const unmade = $derived(every.filter((row) => !row.made));
 
     let asking: Ask | null = $state(null);
     let prompting: PromptRequest | null = $state(null);
-    /** Set while a write of the deposit route is in flight, so a second press waits. */
-    let busy = $state(false);
-    /** Set from this view's press of Check Deposits until its answer. */
+    /**
+     * The id of the deposit a write of the deposit route in flight acts on, the empty text for
+     * none: a second press waits while it is set, and the busy line's Cancel cancels that
+     * deposit's write, whichever row it came from.
+     */
+    let running = $state('');
+    const busy = $derived(running !== '');
+    /** Set from this view's press of Fetch All until its answer. */
     let pressed = $state(false);
     /** What the last write of the deposit route answered, shown until the next one. */
     let outcome = $state('');
@@ -110,103 +137,124 @@
     }
 
     /**
-     * One write of the deposit route on the deposit shown. `confirmed` is set by a caller that came
-     * through a dialog, and by no other: the route refuses the confirmed actions without it.
+     * One write of the deposit route on the deposit `id`, the one shown unless named. `confirmed`
+     * is set by a caller that came through a dialog, and by no other: the route refuses the
+     * confirmed actions without it.
      */
     async function run(
         action: string,
         fields: Record<string, unknown> = {},
-        confirmed = false
+        confirmed = false,
+        id = shown?.id ?? ''
     ): Promise<{ ok: boolean; output: string; error: string }> {
-        const id = shown?.id ?? '';
         if (id === '' || busy) return { ok: false, output: '', error: '' };
-        busy = true;
+        running = id;
         outcome = '';
         const answer = await writeDeposit(
             action,
             id,
             confirmed ? { ...fields, confirm: true } : fields
         );
-        busy = false;
+        running = '';
         failed = !answer.ok;
-        outcome = answer.ok ? t('deposits.done') : (answer.error ?? '');
+        outcome = answer.ok ? (answer.output ?? t('deposits.done')) : (answer.error ?? '');
         reload(id);
         return { ok: answer.ok, output: answer.output ?? '', error: answer.error ?? '' };
     }
 
-    /** Check Deposits; what the checks found reaches the view on the `deposits` channel. */
-    async function checkDeposits(): Promise<void> {
+    /** Fetch All; the tags and the checks it read reach the view on the `deposits` channel. */
+    async function fetchAll(): Promise<void> {
         if (pressed) return;
         pressed = true;
-        const answer = await writeDeposit('check', '');
+        const answer = await writeDeposit('fetchAll', '');
         pressed = false;
         failed = !answer.ok;
         outcome = answer.ok ? (answer.output ?? '') : (answer.error ?? '');
         reload(shown?.id ?? '');
     }
 
-    function snapshot(): void {
-        if (shown === undefined) return;
-        const message = repositories.message(shown.mirror);
-        if (message.trim() === '') {
-            failed = true;
-            outcome = t('deposits.snapshot_message');
-            return;
-        }
-        ask(t('deposits.snapshot_confirm', shown.repo), t('deposits.snapshot_detail'), () => {
-            void run('snapshot', { message }, true);
-        });
+    /** The pick id of the tick for no status, which no word of the vocabulary is. */
+    const NO_STATUS = '-';
+
+    /** Show's menu: one tick per word of `deposit_statuses`, then no status. */
+    const showItems = $derived(
+        ticks.map((tick): MenuItem => ({
+            id: tick.word === '' ? NO_STATUS : tick.word,
+            label: tick.label,
+            checked: tick.ticked
+        }))
+    );
+
+    function showPicked(id: string): void {
+        const word = id === NO_STATUS ? '' : id;
+        const next = ticked.includes(word)
+            ? ticked.filter((one) => one !== word)
+            : [...ticked, word];
+        patch({ shown: next });
     }
 
-    /** The `...` menu, holding only what the deposit shown can do now. */
+    /** New Deposit...'s menu: every project whose deposit is not made, by its title. */
+    const newItems = $derived(
+        unmade.map((row): MenuItem => ({
+            id: row.id,
+            label: row.title === '' ? row.id : row.title
+        }))
+    );
+
+    /** The view's `...` menu: the stashes and the tags of the deposit shown. */
     const menu = $derived.by((): MenuGroup[] => {
-        if (shown === undefined || git === null || made === null) return [];
-        const remote: MenuItem[] = [{ id: 'fetch', label: t('deposits.fetch'), glyph: 'fetch' }];
-        if (upstreamOf(git) !== '') {
-            remote.push({ id: 'pull', label: t('repositories.pull'), glyph: 'pull' });
-        }
-        remote.push(
-            made.remote === ''
-                ? { id: 'publish', label: t('deposits.publish'), glyph: 'publish' }
-                : { id: 'push', label: t('deposits.push'), glyph: 'push' }
-        );
-        return [
-            { id: 'remote', heading: t('repositories.menu_remote'), items: remote },
-            ...stashTagGroups(false)
-        ];
+        if (shown === undefined || git === null) return [];
+        return stashTagGroups(false);
     });
 
     function picked(id: string, _event: MouseEvent, group?: string): void {
-        if (shown === undefined || git === null || made === null) return;
-        const root = shown.mirror;
-        if (pickedStashTag(root, id, group, { prompt, ask, repositories })) return;
-        if (id === 'fetch') {
-            void run('fetch');
-        } else if (id === 'pull') {
-            const words = pullWords(git);
-            ask(words.message, words.detail, () => void repositories.pull(root));
-        } else if (id === 'push' || id === 'publish') {
+        if (shown === undefined || git === null) return;
+        pickedStashTag(shown.mirror, id, group, { prompt, ask, repositories });
+    }
+
+    /** One pick of a row's `...` menu: a remote action of that row's deposit. */
+    function remote(row: DepositRow, pick: string): void {
+        const title = row.title === '' ? row.id : row.title;
+        if (pick === 'fetch') {
+            void run('fetch', {}, false, row.id);
+        } else if (pick === 'pull') {
+            const held = mirrorFor(row.mirror);
+            if (held === null) return;
+            const words = pullWords(held);
+            ask(words.message, words.detail, () => void repositories.pull(row.mirror));
+        } else if (pick === 'push') {
+            ask(t('deposits.push_confirm', title), t('deposits.push_detail'), () => {
+                void run('push', {}, true, row.id);
+            });
+        } else if (pick === 'githubDetails') {
             ask(
-                made.remote === ''
-                    ? t('deposits.push_create_confirm', made.repo)
-                    : t('deposits.push_confirm', made.branch, made.remote),
-                t('deposits.push_detail'),
-                () => void run('push', {}, true)
+                t('deposits.github_details_confirm', title),
+                t('deposits.github_details_detail'),
+                () => {
+                    void run('githubDetails', {}, true, row.id);
+                }
             );
+        } else if (pick === 'githubCreate') {
+            ask(t('deposits.push_github_confirm', title), t('deposits.push_github_detail'), () => {
+                void run('githubCreate', {}, true, row.id);
+            });
+        } else if (pick === 'addRemote') {
+            prompt({
+                message: t('deposits.add_remote_title', title),
+                fields: [{ label: t('deposits.add_remote_address'), value: '', required: true }],
+                verb: t('deposits.add_remote'),
+                act: ([address]) => {
+                    prompt(null);
+                    void run('addRemote', { address }, false, row.id);
+                }
+            });
         }
     }
 
     /** Create Deposit on a row of the list: the row is chosen, then its mirror made. */
     function create(id: string): void {
         patch({ chosen: id, commit: '' });
-        void (async () => {
-            busy = true;
-            const answer = await writeDeposit('adopt', id);
-            busy = false;
-            failed = !answer.ok;
-            outcome = answer.ok ? (answer.output ?? t('deposits.done')) : (answer.error ?? '');
-            reload(id);
-        })();
+        void run('adopt', {}, false, id);
     }
 </script>
 
@@ -223,27 +271,44 @@
 
 {#snippet tools()}
     <Toolbar label={t('views.deposits')} overflow>
-        <ToolButton
-            label={t('deposits.check')}
-            title={t('deposits.check_title')}
-            glyph="fetch"
-            compact
-            bare
-            turning={pressed || checking()}
-            disabled={pressed}
-            onclick={() => void checkDeposits()}
-        />
-        {#if git !== null}
-            <ToolButton
-                label={t('deposits.snapshot')}
-                title={t('deposits.snapshot_title')}
-                glyph="save"
+        {#if view.project === ''}
+            <Menu
+                label={t('deposits.new_deposit')}
+                glyph="add"
                 compact
                 bare
-                disabled={busy}
-                onclick={snapshot}
+                placement="down"
+                align="right"
+                items={newItems.length > 0
+                    ? newItems
+                    : [{ id: '', label: t('deposits.new_none'), disabled: true }]}
+                onpick={(id: string) => {
+                    if (id !== '') patch({ chosen: id, commit: '' });
+                }}
             />
         {/if}
+        <ToolButton
+            label={t('deposits.fetch_all')}
+            title={t('deposits.fetch_all_title')}
+            glyph="fetch"
+            small
+            turning={pressed || checking()}
+            disabled={pressed}
+            onclick={() => void fetchAll()}
+        />
+        {#if view.project === ''}
+            <Menu
+                label={t('deposits.show')}
+                title={t('deposits.show_title')}
+                small
+                bare
+                placement="down"
+                align="right"
+                items={showItems}
+                onpick={showPicked}
+            />
+        {/if}
+        <ListTreeToggle mode={view.mode} bare onmode={(mode: 'list' | 'tree') => patch({ mode })} />
         {#if menu.length > 0}
             <Menu
                 label={t('deposits.menu')}
@@ -278,9 +343,11 @@
             <Empty message={t('deposits.loading')} />
         {:else if rows.length === 0}
             <Empty
-                message={view.project === ''
-                    ? t('deposits.empty')
-                    : t('deposits.project_gone', view.project)}
+                message={view.project !== ''
+                    ? t('deposits.project_gone', projectOf(view.project)?.title ?? view.project)
+                    : every.length === 0
+                      ? t('deposits.empty')
+                      : t('deposits.none_shown')}
                 glyph={t('deposits.empty_glyph')}
             />
         {:else}
@@ -291,6 +358,7 @@
                 ontoggle={toggled}
                 onpick={(id: string) => patch({ chosen: id, commit: '' })}
                 oncreate={create}
+                onremote={remote}
                 {busy}
             />
             {#if busy || outcome !== ''}
@@ -301,7 +369,7 @@
                             small
                             label={t('deposits.cancel')}
                             title={t('deposits.cancel_title')}
-                            onclick={() => void writeDeposit('cancel', shown?.id ?? '')}
+                            onclick={() => void writeDeposit('cancel', running)}
                         />
                     {:else}
                         <span class="line" class:failed>
@@ -316,12 +384,12 @@
                         row={shown}
                         collapsed={view.collapsed}
                         commit={view.commit}
+                        mode={view.mode}
                         ontoggle={toggled}
                         oncommit={(hash: string) => patch({ commit: hash })}
                         {ask}
                         {run}
                         {busy}
-                        model={instance.id}
                     />
                 {/key}
             {/if}

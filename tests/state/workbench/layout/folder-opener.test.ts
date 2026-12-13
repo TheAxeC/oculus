@@ -73,13 +73,19 @@ function projectItem(): FolderItem {
 
 const WITH_DEPOSIT: [string, Partial<Project>][] = [
     ['a code folder', { codeFolder: true }],
-    ['a code_availability url', { codeAvailability: { url: 'https://github.com/a/b' } }],
-    ['a code_availability repo', { codeAvailability: { repo: 'alpha-code' } }]
+    [
+        'a code folder and a code_availability url',
+        { codeFolder: true, codeAvailability: { url: 'https://github.com/a/b' } }
+    ]
 ];
 
 const WITHOUT_DEPOSIT: [string, Partial<Project>][] = [
     ['no code folder and no code_availability', {}],
-    ['a code_availability naming neither repo nor url', { codeAvailability: { status: 'pending' } }]
+    [
+        'a code_availability url and no code folder',
+        { codeAvailability: { url: 'https://github.com/a/b' } }
+    ],
+    ['a code_availability repo and no code folder', { codeAvailability: { repo: 'alpha-code' } }]
 ];
 
 describe('the Deposits tab of a workbench page', () => {

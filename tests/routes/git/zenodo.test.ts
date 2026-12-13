@@ -6,9 +6,11 @@
 //
 // The hub's settings file lays `deposit.zenodo.address` at the fake Zenodo of
 // tests/fixtures/hubs/zenodo-answers.ts, which answers each call in Zenodo's documented shape and
-// keeps every call; the hub, its token and the press are tests/fixtures/hubs/zenodo-world.ts's.
-// No git process runs here; the copy made by the real git is
-// tests/server/git/deposit/deposit-compare.test.ts's. No request leaves the process.
+// keeps every call; the hub, its token, the press and the mirror pushed before it are
+// tests/fixtures/hubs/zenodo-world.ts's. The refusals of a deposit with no pushed commit or with
+// changes not pushed are tests/server/git/deposit/zenodo-copy.test.ts's. No request leaves the
+// process.
+// @module-tag slow: each press runs the real git to make and push the project's mirror first.
 
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -49,7 +51,10 @@ import {
     type ManifestSetup,
     type Pressed
 } from '../../fixtures/hubs/zenodo-world.ts';
+import { isolateDepositGit } from '../../fixtures/hubs/deposit-world.ts';
 import { it } from '../../fixtures/scratch.ts';
+
+isolateDepositGit();
 
 /** The name a Cancel of the fixture's project is registered under, as the route keys a deposit. */
 const RUN = `deposit:${PROJECT}`;
@@ -132,11 +137,6 @@ const ROWS: Row[] = [
         name: 'replaces a term written in any case',
         files: { 'notes.txt': 'quillmore QUILLMORE Quillmore\n' },
         check: uploaded('alpha.zip', { 'notes.txt': 'Anonymous Anonymous Anonymous\n' })
-    },
-    {
-        name: 'refuses a finding of the deposit scan, naming the file, before any request',
-        files: { '.env': 'KEY=1\n' },
-        check: refused('server.zenodo.scan_found', '.env')
     },
     {
         name: 'refuses a row with an empty term, naming the row, before any request',

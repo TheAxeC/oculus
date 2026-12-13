@@ -1,7 +1,12 @@
-// Layer 2, server. The files a Zenodo deposit uploads, as one zip: the project's code folder staged
-// by git as the GitHub mirror is (deposit-tree.ts), in a folder of its own under the OS temp folder
-// with its own `git init`, removed when the files are read, so a project with no mirror needs no
-// Adopt. The deposit scan's findings refuse it as they refuse a commit (deposit-scan.ts).
+// Layer 2, server. The files a Zenodo deposit uploads, as one zip: the tree of the mirror's
+// `origin/main`, the deposit's last pushed commit, never the code folder (G141). The tree's files
+// are written out through an index file of their own into a folder under the OS temp folder
+// (deposit-git.ts `treeOut`), so the mirror's own index and checkout are never touched, and the
+// folder is removed when the files are read. The copy is refused in plain words before any of it is
+// read while the mirror is not made or has no `origin/main`, while its HEAD holds commits
+// `origin/main` lacks, and while the code folder's tree (compare/code-tree.ts) differs from
+// `origin/main`'s, so what is uploaded is the code the deposit's repository shows and the code
+// folder holds.
 //
 // For review, every path segment and every text file has each term of
 // `code_availability.anonymize` replaced, without regard to case, by its `as` (`Anonymous` when it
@@ -14,19 +19,19 @@
 // the forms above that does not inflate), and two paths that become one refuse the whole upload,
 // each naming its file, before any request is sent.
 //
-// The zip is written in memory with fflate; its entries are the paths relative to the code folder
-// with no top folder, as the GitHub repository holds them.
+// The zip is written in memory with fflate; its entries are the paths of the tree with no top
+// folder, as the deposit's repository holds them.
 
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { gunzipSync, inflateSync, unzipSync, unzlibSync, zipSync } from 'fflate';
 import { isMap, scalar } from '../../../../data/helpers/guards.ts';
 import { words } from '../../../core/words.ts';
-import { failed } from '../deposit.ts';
-import { initMirror, type Outcome, type Where } from '../deposit-git.ts';
-import { scan, sizedOnDisk } from '../deposit-scan.ts';
-import { pathsOf, stageTree } from '../deposit-tree.ts';
+import { failed, made, type Deposit } from '../deposit.ts';
+import { countCommits, lsTree, revParse, treeOut, type Outcome } from '../deposit-git.ts';
+import { codeTree } from '../compare/code-tree.ts';
+import { REMOTE_MAIN } from '../compare/deposit-compare.ts';
 
 /** What a term is replaced by when its row names nothing else. */
 const ANONYMOUS = 'Anonymous';
@@ -43,7 +48,7 @@ const UNREAD = ['.bz2', '.xz', '.7z', '.rar', '.zst'];
 /** A row of `code_availability.anonymize` as the copy applies it. */
 export type Term = { term: string; as: string };
 
-/** The files of the copy, each its path against the code folder and its bytes, in path order. */
+/** The files of the copy, each its path in the pushed tree and its bytes, in path order. */
 export type Files = [string, Uint8Array][];
 
 /** A refusal of the copy, worded. */
@@ -83,38 +88,70 @@ function escaped(term: string): string {
     return term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/** A refusal of the copy in the words `message`. */
+function refusedWith(message: string): Refused {
+    return { refused: failed(message) };
+}
+
+/** The paths of the files (blobs) of an `ls-tree -r -z` answer, in path order. */
+function blobPaths(output: string): string[] {
+    return output
+        .split('\0')
+        .filter((one) => one.includes('\t'))
+        .filter((one) => one.split(/\s+/)[1] === 'blob')
+        .map((one) => one.slice(one.indexOf('\t') + 1))
+        .sort();
+}
+
 /**
- * The files git stages out of `code` with the hub's default patterns `ignored` (deposit-tree.ts),
- * read from a folder under the OS temp folder that is removed before the answer; `where` points a
- * command at that folder. A scan finding refuses them, naming each file, the README `readme`
- * among them when the files lack it.
+ * Why the deposit's last pushed commit is not the code to upload, refused in plain words: no
+ * mirror or no `origin/main`, commits `origin/main` lacks, or a code folder whose tree differs from
+ * `origin/main`'s; null when the pushed commit is the code folder's code.
  */
-export async function stagedFiles(
-    code: string,
-    ignored: readonly string[],
-    readme: string | null,
-    where: (dir: string, mirrors: string) => Where,
+async function unpushed(deposit: Deposit, text: Record<string, string>): Promise<Refused | null> {
+    const { at } = deposit;
+    if (!made(at)) return refusedWith(words(text, 'server.zenodo.no_pushed'));
+    const main = await revParse(at, ['--verify', '--quiet', `${REMOTE_MAIN}^{tree}`]);
+    if (!main.ok) return refusedWith(words(text, 'server.zenodo.no_pushed'));
+    if ((await revParse(at, ['--verify', '--quiet', 'HEAD'])).ok) {
+        const ahead = await countCommits(at, `${REMOTE_MAIN}..HEAD`);
+        if (!ahead.ok) return { refused: ahead };
+        if (Number.parseInt(ahead.output.trim(), 10) > 0) {
+            return refusedWith(words(text, 'server.zenodo.not_pushed'));
+        }
+    }
+    if (!existsSync(deposit.code)) return refusedWith(words(text, 'server.deposit.no_code'));
+    const computed = await codeTree(deposit.code, deposit.ignored, at);
+    if (!computed.ok) return { refused: failed(computed.error) };
+    if (computed.tree !== main.output.trim()) {
+        return refusedWith(words(text, 'server.zenodo.not_committed'));
+    }
+    return null;
+}
+
+/**
+ * The files of the tree of the deposit's `origin/main`, each its path and its bytes, written out of
+ * the mirror's objects into a folder under the OS temp folder that is removed before the answer;
+ * or the refusal that says why the pushed commit is not the code to upload.
+ */
+export async function pushedFiles(
+    deposit: Deposit,
     text: Record<string, string>
 ): Promise<Files | Refused> {
-    if (!existsSync(code)) return { refused: failed(words(text, 'server.deposit.no_code')) };
+    const refused = await unpushed(deposit, text);
+    if (refused !== null) return refused;
+    const { at } = deposit;
+    const listed = await lsTree(at, REMOTE_MAIN);
+    if (!listed.ok) return { refused: listed };
     const root = mkdtempSync(join(tmpdir(), 'oculus-zenodo-'));
     try {
         const dir = join(root, 'copy');
-        mkdirSync(dir);
-        const at = where(dir, root);
-        const started = await initMirror(at);
-        if (!started.ok) return { refused: started };
-        const { staged, listed } = await stageTree(code, ignored, at);
-        if (!staged.ok) return { refused: staged };
-        if (!listed.ok) return { refused: listed };
-        const paths = pathsOf(listed.output).sort();
-        const found = [
-            ...new Set(scan(sizedOnDisk(dir, paths), paths, readme).map((one) => one.path))
-        ];
-        if (found.length > 0) {
-            return { refused: failed(words(text, 'server.zenodo.scan_found', found.join(', '))) };
-        }
-        return paths.map((path) => [path, new Uint8Array(readFileSync(join(dir, path)))]);
+        const written = await treeOut(at, REMOTE_MAIN, join(root, 'index'), `${dir}/`);
+        if (!written.ok) return { refused: written };
+        return blobPaths(listed.output).map((path) => [
+            path,
+            new Uint8Array(readFileSync(join(dir, path)))
+        ]);
     } finally {
         rmSync(root, { recursive: true, force: true });
     }

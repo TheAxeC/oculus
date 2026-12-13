@@ -1,49 +1,43 @@
 // Layer 2, server. The git and `gh` calls of the deposit, kept apart from server/git/git-write.ts.
 //
-// The decision on git writes and the deposit: a project's code folder (the hub's `code_dir`) is
-// ordinary tracked content of the hub and never carries a `.git` of its own, and the deposit lives
-// outside the hub tree as one mirror clone per deposit repo under the machine-local state folder.
-// Every command here therefore works on the repository of the mirror its `Where` names and no
-// other, which is the first refusal of `run` and is checked again by every operation's caller: a
-// directory under the mirrors folder, or, for the Zenodo copy, under the temporary folder
-// `stagedFiles` (zenodo/zenodo-copy.ts) makes and passes as that `Where`'s mirrors folder. The
+// The decision on git writes and the deposit: a project's code folder (its `paths.code_dir`, else
+// the hub's `code_dir`) is ordinary tracked content of the hub and never carries a `.git` of its
+// own, and the deposit lives outside the hub tree as one mirror clone per deposit repo under the
+// machine-local state folder. Every command here therefore works on the repository of the mirror
+// its `Where` names and no other, a directory under the mirrors folder, which is the first refusal
+// of `run` and is checked again by every operation's caller. The
 // three commands that read the files of another folder run in that folder with the mirror as their
 // repository and that folder as their work tree (`overWorkTree`): the code folder, whose files
 // `hashCodeFiles` reads into the mirror's objects, and the folder of names, which `ignoredNames`
 // and `stagedNames` read git's ignore rules over, so a path they are handed is relative to that
 // folder; the mirror is gated there as `run` gates it. Every other command runs with `-C <mirror>`.
 //
-//     git -C <mirror> clone|init|symbolic-ref|remote|add|ls-files|status|commit|push|branch|switch
-//     git -C <mirror> rev-parse|log|diff|show|fetch|rm|restore
+//     git -C <mirror> clone|init|symbolic-ref|remote|ls-files|status|commit|push
+//     git -C <mirror> rev-parse|diff|show|fetch|rm|restore
 //     git -C <mirror> hash-object|merge-base|rev-list|cat-file|config|update-index|write-tree
-//     git -C <mirror> ls-tree|checkout-index
+//     git -C <mirror> ls-tree|checkout-index|read-tree
 //     git -C <folder> --git-dir <mirror>/.git --work-tree <folder> check-ignore|ls-files
 //     git -C <folder> --git-dir <mirror>/.git --work-tree <folder> update-index
-//     gh repo view <name> --json url,defaultBranchRef
+//     gh repo view <name> --json url
 //     gh repo create <name> --public|--private --source <mirror> --remote origin --push
 //     gh repo edit <owner/repo> --description ... --homepage ... --add-topic ...
-//     gh repo edit <owner/repo> --default-branch main
 //
-// `defaultBranchOf` and `urlOf` read the two fields of the answer of `gh repo view`.
+// `urlOf` reads the one field of the answer of `gh repo view`; `webAddress` reads a remote's
+// address as the web address the manifest's `url` holds, and `onGithub` whether that address is on
+// github.com.
 //
-// This module exists rather than growing git-write.ts because the force option appears nowhere in
-// that file, and the snapshot mode of the deposit needs it exactly once
-// (the one forced push in oculus). Here it appears at one call site,
-// `forcePushSnapshot`.
-//
-// A command that runs the mirror's hooks (the commit, the switch and the push) has no time limit,
-// and every command takes the signal `Where` carries, which ends it when Cancel aborts the run.
+// A command that runs the mirror's hooks (the commit and the push) has no time limit, and every
+// command takes the signal `Where` carries, which ends it when Cancel aborts the run.
 //
 // Every operation answers `{ ok, output, error }` and never throws. Its operations are called by
-// deposit.ts and the index actions of index/ (Stage, Unstage, Discard, Commit and Take, which
-// write the mirror's own index and checkout through `indexInfo`, `checkoutIndex`, `restoreCmd` and
-// `rmCmd`), reached only from POST /api/deposit with the write token, by deposit-tree.ts, which
-// stages a tree for deposit.ts and for the Zenodo copy (`addAll`, `lsFiles`), by
-// zenodo/zenodo-copy.ts, which runs `initMirror` in the temporary folder, by
-// compare/deposit-compare.ts, which runs `diffCmd`, `fetchCmd`, `logCmd`, `revParse` and `showCmd`
-// for the two texts of a file, Fetch and the comparison with `origin/main`, reached from
-// /api/deposit too, and by the deposit checks of compare/, which the server's start, a timer (the
-// automatic fetch) and Check Deposits run: they fetch a mirror (`fetchCmd`, `remoteCmd`,
+// deposit.ts and deposit-remote.ts (Create Deposit, Fetch, Push, Publish to GitHub, Update GitHub
+// Details and Add Remote...), by the index actions of index/ (Stage, Unstage, Commit and Take,
+// which write the mirror's own index and checkout through `indexInfo`, `checkoutIndex`,
+// `restoreCmd` and `rmCmd`), all reached only from POST /api/deposit with the write token, by
+// compare/deposit-compare.ts, which runs `fetchCmd` and `showCmd` for Fetch and the two texts of a
+// file, by zenodo/zenodo-copy.ts, which writes the tree of `origin/main` out through an index file
+// of its own (`treeOut`), and by the deposit checks of compare/, which the server's start, a timer
+// (the automatic fetch) and Fetch All run: they fetch a mirror (`fetchCmd`, `remoteCmd`,
 // `configValue`), which writes its remote-tracking refs and `FETCH_HEAD` as any fetch does, and
 // read it. Besides the fetch, their writes are of objects into the mirror's store (`hashText`,
 // `hashCodeFiles`, `writeTree`) and of a temporary index outside the mirror that `GIT_INDEX_FILE`
@@ -78,6 +72,12 @@ const REASON_WIDTH = 200;
 
 /** A clone and every `gh` call cross the network, so they are given two minutes. */
 export const NETWORK_TIMEOUT_MS = 120000;
+
+/**
+ * How long reading the kept files of a code folder into the mirror's objects, or writing a tree's
+ * files out of them, may take.
+ */
+const HASH_TIMEOUT_MS = 120000;
 
 /** How much output one command may produce. */
 export const MAX_OUTPUT = 8 * 1024 * 1024;
@@ -150,8 +150,6 @@ type MirrorRunner = (
  * Every git subcommand this module may run.
  */
 export const SUBCOMMANDS = [
-    'add',
-    'branch',
     'cat-file',
     'check-ignore',
     'checkout-index',
@@ -162,11 +160,11 @@ export const SUBCOMMANDS = [
     'fetch',
     'hash-object',
     'init',
-    'log',
     'ls-files',
     'ls-tree',
     'merge-base',
     'push',
+    'read-tree',
     'remote',
     'restore',
     'rev-list',
@@ -174,7 +172,6 @@ export const SUBCOMMANDS = [
     'rm',
     'show',
     'status',
-    'switch',
     'symbolic-ref',
     'update-index',
     'write-tree'
@@ -361,14 +358,9 @@ export function setHeadMain(at: Where): Promise<Outcome> {
     return symbolicRef(at, ['HEAD', 'refs/heads/main']);
 }
 
-/** Stage everything the mirror's own `.gitignore` does not exclude. */
-export function addAll(at: Where): Promise<Outcome> {
-    return run(at, ['add', '-A']);
-}
-
 /**
- * What the mirror would ship: the staged tree, each path ended by a NUL as git holds it, so a path
- * with a character git would otherwise quote is read as it is (deposit-tree.ts's `pathsOf`).
+ * The paths the mirror's index tracks, each ended by a NUL as git holds it, so a path with a
+ * character git would otherwise quote is read as it is (deposit-tree.ts's `pathsOf`).
  */
 export function lsFiles(at: Where): Promise<Outcome> {
     return run(at, ['ls-files', '-z']);
@@ -434,27 +426,9 @@ export function remoteCmd(at: Where, args: string[]): Promise<Outcome> {
     return run(at, ['remote', ...args]);
 }
 
-/** The one `branch` call site: the list, the move and the delete. */
-export function branchCmd(at: Where, args: string[]): Promise<Outcome> {
-    return run(at, ['branch', ...args]);
-}
-
-/**
- * The one `switch` call site: an existing branch, a new one, and the orphan of the snapshot. The
- * mirror's post-checkout hook runs, so it has no time limit.
- */
-export function switchCmd(at: Where, args: string[]): Promise<Outcome> {
-    return run(at, ['switch', ...args], NO_TIME_LIMIT);
-}
-
-/** The one `rev-parse` call site: the current branch and whether it has an upstream. */
+/** The one `rev-parse` call site: refs, hashes, the current branch and its upstream. */
 export function revParse(at: Where, args: string[]): Promise<Outcome> {
     return run(at, ['rev-parse', ...args]);
-}
-
-/** The one `log` call site: the commits the mirror is ahead of its upstream by. */
-export function logCmd(at: Where, args: string[]): Promise<Outcome> {
-    return run(at, ['log', ...args]);
 }
 
 /**
@@ -480,25 +454,13 @@ export function showCmd(at: Where, args: string[]): Promise<Outcome> {
 }
 
 /**
- * The one `push` call site, for both the ordinary push and the snapshot below it. The mirror's
- * pre-push hook runs, so it has no time limit.
+ * The one `push` call site: the mirror's current branch to its upstream, or, for a branch named in
+ * `branch` that has none yet, to `origin` with the upstream set (`-u`). Nothing is forced. The
+ * mirror's pre-push hook runs, so it has no time limit.
  */
-function pushCmd(at: Where, args: string[]): Promise<Outcome> {
+export function push(at: Where, branch: string | null): Promise<Outcome> {
+    const args = branch === null ? [] : ['-u', 'origin', branch];
     return run(at, ['push', ...args], NO_TIME_LIMIT);
-}
-
-/** Push the mirror's current branch to its upstream. Nothing is forced here. */
-export function push(at: Where): Promise<Outcome> {
-    return pushCmd(at, []);
-}
-
-/**
- * The snapshot of the deposit, kept as a second button: the
- * orphan commit replaces the remote's `main` outright, so the history that was there is gone. This
- * is the one call in oculus that forces a push.
- */
-export function forcePushSnapshot(at: Where): Promise<Outcome> {
-    return pushCmd(at, ['--force', 'origin', 'HEAD:main']);
 }
 
 // ---------------------------------------------------------------- the index actions
@@ -538,7 +500,25 @@ export function checkoutIndex(
     return run(at, args, TIMEOUT_MS, { input: nulInput(paths), env: LITERAL });
 }
 
-/** The one `restore` call site: Unstage and Discard, `args` ending before the paths. */
+/**
+ * Every file of the tree `tree` written under the folder `prefix` (ending in a separator), through
+ * the index file `index` outside the mirror (`read-tree`, then `checkout-index -a`), so the
+ * mirror's own index and checkout are never touched: the copy of the deposit's last pushed commit
+ * the Zenodo actions upload (zenodo/zenodo-copy.ts).
+ */
+export async function treeOut(
+    at: Where,
+    tree: string,
+    index: string,
+    prefix: string
+): Promise<Outcome> {
+    const env = { GIT_INDEX_FILE: index };
+    const read = await run(at, ['read-tree', tree], TIMEOUT_MS, { env });
+    if (!read.ok) return read;
+    return run(at, ['checkout-index', '-a', '-f', `--prefix=${prefix}`], HASH_TIMEOUT_MS, { env });
+}
+
+/** The one `restore` call site: Unstage, `args` ending before the paths. */
 export function restoreCmd(at: Where, args: string[], paths: readonly string[]): Promise<Outcome> {
     return run(at, ['restore', ...args, '--', ...paths], TIMEOUT_MS, { env: LITERAL });
 }
@@ -548,15 +528,7 @@ export function rmCmd(at: Where, paths: readonly string[]): Promise<Outcome> {
     return run(at, ['rm', '-q', '--cached', '--', ...paths], TIMEOUT_MS, { env: LITERAL });
 }
 
-/** The checkout's version of `paths` staged, a removal included: Stage of a Deposit only row. */
-export function addPaths(at: Where, paths: readonly string[]): Promise<Outcome> {
-    return run(at, ['add', '-A', '--', ...paths], TIMEOUT_MS, { env: LITERAL });
-}
-
 // ---------------------------------------------------------------- the freshness reads
-
-/** How long reading the kept files of a code folder into the mirror's objects may take. */
-const HASH_TIMEOUT_MS = 120000;
 
 /** Paths as one `-z --stdin` input reads them, each ended by a NUL. */
 function nulInput(paths: readonly string[]): string {
@@ -646,9 +618,9 @@ export function configValue(at: Where, key: string): Promise<Outcome> {
 
 // ---------------------------------------------------------------- the `gh` shapes
 
-/** `gh repo view <name> --json url,defaultBranchRef`: whether the repo exists, and where it is. */
+/** `gh repo view <name> --json url`: whether the repo exists, and where it is. */
 export function viewArgs(name: string): string[] {
-    return ['repo', 'view', name, '--json', 'url,defaultBranchRef'];
+    return ['repo', 'view', name, '--json', 'url'];
 }
 
 /** `gh repo create <name> --public|--private --source <mirror> --remote origin --push`. */
@@ -684,9 +656,40 @@ export function editArgs(
     return args.length === 0 ? [] : ['repo', 'edit', slug, ...args];
 }
 
-/** `gh repo edit <owner/repo> --default-branch <branch>`: what the repository's landing page is. */
-export function defaultBranchArgs(slug: string, branch: string): string[] {
-    return ['repo', 'edit', slug, '--default-branch', branch];
+/** The host a remote is on GitHub at. */
+const GITHUB = 'github.com';
+
+/** An ssh address in the scp form `git@<host>:<path>`, its host and its path. */
+const SCP = /^git@([^:/]+):(.+)$/;
+
+/** An ssh address `ssh://git@<host>[:<port>]/<path>`, its host and its path, without the port. */
+const SSH = /^ssh:\/\/git@([^:/]+)(?::\d+)?\/(.+)$/;
+
+/** A path or an address without its trailing slashes and a trailing `.git`. */
+function withoutGit(path: string): string {
+    return path.replace(/\/+$/, '').replace(/\.git$/, '');
+}
+
+/**
+ * A remote's address as a web address: an `https://` or `http://` address as written without a
+ * trailing `.git`, `git@<host>:<path>.git` and `ssh://git@<host>[:<port>]/<path>.git` as
+ * `https://<host>/<path>`, the port dropped, and any other form (a folder, a `file://` address) as
+ * written.
+ */
+export function webAddress(address: string): string {
+    const trimmed = address.trim();
+    if (/^https?:\/\//i.test(trimmed)) return withoutGit(trimmed);
+    const ssh = SCP.exec(trimmed) ?? SSH.exec(trimmed);
+    return ssh === null ? trimmed : `https://${ssh[1]}/${withoutGit(ssh[2])}`;
+}
+
+/** Whether a web address (`webAddress`) has the host github.com. */
+export function onGithub(web: string): boolean {
+    try {
+        return new URL(web).hostname.toLowerCase() === GITHUB;
+    } catch {
+        return false;
+    }
 }
 
 /**
@@ -698,31 +701,16 @@ export function slugOf(url: string): string {
     return at === -1 ? bare : bare.slice(at + 'github.com/'.length);
 }
 
-/** What `gh repo view --json url,defaultBranchRef` says, each part as text. */
-const repoViewShape = z.object({
-    url: z.string().catch(''),
-    defaultBranchRef: z.object({ name: z.string().catch('') }).catch(() => ({ name: '' }))
-});
+/** What `gh repo view --json url` says, as text. */
+const repoViewShape = z.object({ url: z.string().catch('') });
 
-/** The view of `gh repo view --json url,defaultBranchRef`, or one with nothing in it. */
-function repoView(output: string): z.output<typeof repoViewShape> {
+/** The `url` of `gh repo view --json url`, or the empty string. */
+export function urlOf(output: string): string {
     try {
         const view = repoViewShape.safeParse(JSON.parse(output));
-        if (view.success) return view.data;
+        if (view.success) return view.data.url;
     } catch {
         // Output that is not JSON has no view in it.
     }
-    return { url: '', defaultBranchRef: { name: '' } };
-}
-
-/**
- * The `defaultBranchRef.name` of `gh repo view --json url,defaultBranchRef`, or the empty string.
- */
-export function defaultBranchOf(output: string): string {
-    return repoView(output).defaultBranchRef.name;
-}
-
-/** The `url` of `gh repo view --json url,defaultBranchRef`, or the empty string. */
-export function urlOf(output: string): string {
-    return repoView(output).url;
+    return '';
 }

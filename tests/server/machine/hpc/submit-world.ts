@@ -15,6 +15,7 @@ import { portfolioConfigFrom } from '../../../../src/lib/data/index.ts';
 import type { SubmitPlan } from '../../../../src/lib/data/model/index.ts';
 import type { Connection } from '../../../../src/lib/server/machine/hpc/ssh.ts';
 import { engineDir, loadConfig, slurmSettings } from '../../../../src/lib/data/sources/config.ts';
+import { hubPlaces } from '../../../../src/lib/data/sources/documents/places.ts';
 import { fixtureProject } from '../../../fixtures/entities-fixture.ts';
 import { plantScratch } from '../../../fixtures/scratch.ts';
 
@@ -72,6 +73,8 @@ export function world(
     // cache holds them.
     const merged = loadConfig(engineDir(), { hub }).config;
     const layout = portfolioConfigFrom(merged).layout;
+    // Each project's places as the build gives a manifest with no `paths`: the hub's.
+    const places = hubPlaces(layout, merged);
     const scratchRoots = slurmSettings(merged).scratchRoots;
     const copy = vi.fn((_input: unknown) => Promise.resolve(OK));
     const ssh = vi.fn(
@@ -85,13 +88,15 @@ export function world(
                 id: 'hub:p',
                 root: 'hub',
                 folder: 'projects/p',
-                file: join(hub, 'projects', 'p', 'project.yml')
+                file: join(hub, 'projects', 'p', 'project.yml'),
+                places
             }),
             fixtureProject({
                 id: 'hub:q',
                 root: 'hub',
                 folder: 'projects/q',
-                file: join(hub, 'projects', 'q', 'project.yml')
+                file: join(hub, 'projects', 'q', 'project.yml'),
+                places
             })
         ],
         catalog: () => ({}),

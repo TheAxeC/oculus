@@ -1,7 +1,12 @@
 // Layer 2, server. The two Zenodo actions of the Deposits view, For review and Publish, each a
 // press behind the write token and the confirm dialog (deposit-routes.ts).
 //
-// For review sends the anonymised review copy of the code folder (zenodo-copy.ts) as one record
+// Both send the files of the deposit's last pushed commit, the tree of its mirror's `origin/main`,
+// and are refused in plain words while the deposit has no pushed commit or holds changes not
+// pushed or not committed (zenodo-copy.ts). Publish's confirm reads the reproduction check run on
+// the mirror at the press (`publishReproduction`).
+//
+// For review sends the anonymised review copy of those files as one record
 // whose metadata is public and whose files are open only through a share link: one organizational
 // creator "Anonymous", the title and description with the terms replaced. With no
 // `code_availability.doi` it makes a new record; with a `doi` under `zenodo_status: review-anon`
@@ -24,14 +29,24 @@
 // gets no answer reads the draft first (`settled`), and a read after a new record's publish that
 // fails writes nothing and names the record's page.
 
+import type { ReproductionFreshness } from '../../../../data/model/index.ts';
 import { isMap, scalar } from '../../../../data/helpers/guards.ts';
 import { zenodoSettings } from '../../../../data/sources/config/settings/files.ts';
 import { recordWrite, writeManifest } from '../../../edit/writes.ts';
 import { words } from '../../../core/words.ts';
-import { depositFor, done, failed, today, type Deposit, type DepositOptions } from '../deposit.ts';
+import { commitOf, reproductionFreshness } from '../compare/reproduction.ts';
+import {
+    depositFor,
+    done,
+    failed,
+    made,
+    today,
+    type Deposit,
+    type DepositOptions
+} from '../deposit.ts';
 import type { Outcome } from '../deposit-git.ts';
 import { zenodoAccess, zenodoClient, type Answer, type ZenodoClient } from './zenodo-api.ts';
-import { anonymised, replaceTerms, stagedFiles, termsOf, zipOf } from './zenodo-copy.ts';
+import { anonymised, pushedFiles, replaceTerms, termsOf, zipOf } from './zenodo-copy.ts';
 import { creditsOf, type Creator, type FundingRow } from './zenodo-meta.ts';
 
 /** The form of a Zenodo concept DOI, whose number is the concept's record id. */
@@ -76,6 +91,29 @@ export function zenodoPublish(
 }
 
 /**
+ * The reproduction check of the project `id` run on its mirror now, whatever the checks cover,
+ * which Publish's confirm puts in words (state/system/deposit-words.ts `publishLine`). A project
+ * not found or a mirror not made reads as not checked, with the words that say why.
+ */
+export async function publishReproduction(
+    id: string,
+    text: Record<string, string>,
+    options: DepositOptions
+): Promise<ReproductionFreshness> {
+    const deposit = depositFor(id, options, text);
+    const why =
+        deposit === null
+            ? words(text, 'server.deposit.no_project', id)
+            : made(deposit.at)
+              ? ''
+              : words(text, 'server.deposit.no_mirror');
+    if (deposit === null || why !== '') {
+        return { state: 'unchecked', reason: 'compare_failed', error: why };
+    }
+    return reproductionFreshness(deposit.at, commitOf(deposit.manifest).commit);
+}
+
+/**
  * One press: every refusal that needs no request first (the token, the Zenodo state, the DOI, the
  * terms or the credits, the files), then the requests.
  */
@@ -89,7 +127,7 @@ async function press(
     if (deposit === null) return failed(words(text, 'server.deposit.no_project', id));
     const settings = zenodoSettings(deposit.home.into.config.merged);
     const access = zenodoAccess(settings, options.downloads?.() ?? []);
-    if ('missing' in access) return failed(words(text, 'server.zenodo.no_token', access.missing));
+    if ('missing' in access) return failed(words(text, 'server.zenodo.no_token'));
     const code = isMap(deposit.manifest.code_availability)
         ? deposit.manifest.code_availability
         : {};
@@ -125,15 +163,9 @@ async function sendingOf(
         if ('error' in credits) return failed(credits.error);
         ({ creators, funding } = credits);
     }
-    const staged = await stagedFiles(
-        deposit.code,
-        deposit.ignored,
-        deposit.readme,
-        deposit.where,
-        text
-    );
-    if ('refused' in staged) return staged.refused;
-    const files = kind === 'review' ? anonymised(staged, terms, text) : staged;
+    const pushed = await pushedFiles(deposit, text);
+    if ('refused' in pushed) return pushed.refused;
+    const files = kind === 'review' ? anonymised(pushed, terms, text) : pushed;
     if ('refused' in files) return files.refused;
     const title = replaceTerms(scalar(deposit.manifest.title).trim(), terms);
     const description = replaceTerms(scalar(code.description).trim(), terms);
@@ -379,14 +411,12 @@ async function recorded(
             return failed(words(text, 'server.zenodo.failed_unread', page, call, read.status));
         }
     }
-    const written = await write(plan, text, {
+    const written = await write(plan, {
         'code_availability.doi': doi,
         'code_availability.zenodo_status': plan.kind === 'review' ? 'review-anon' : 'deposited',
         'code_availability.zenodo_date': today()
     });
-    if (written !== null) {
-        return failed(words(text, 'server.zenodo.manifest_refused', doi, written));
-    }
+    if (!written) return failed(words(text, 'server.zenodo.manifest_refused', doi));
     if (plan.linked) {
         const asked = { permission: 'view' };
         const link = await client.call('POST', `/records/${draft}/access/links`, asked, null);
@@ -398,29 +428,23 @@ async function recorded(
             }
             return failed(words(text, 'server.zenodo.failed_published', doi, call, link.status));
         }
-        const refused = await write(plan, text, {
+        const linked = await write(plan, {
             'code_availability.review_link': `${page}?token=${encodeURIComponent(token)}`
         });
-        if (refused !== null) {
-            return failed(words(text, 'server.zenodo.manifest_refused', doi, refused));
-        }
+        if (!linked) return failed(words(text, 'server.zenodo.manifest_refused', doi));
     }
     if (plan.kind === 'review') return done(words(text, 'server.zenodo.reviewed', doi));
     return done(words(text, 'server.zenodo.published', doi));
 }
 
 /**
- * Write fields of the manifest as values oculus computed and record the write in History; the
- * first field refused, or null.
+ * Write fields of the manifest as values oculus computed and record the write in History; whether
+ * the project was found and took every field.
  */
-async function write(
-    plan: Plan,
-    text: Record<string, string>,
-    given: Record<string, string>
-): Promise<string | null> {
+async function write(plan: Plan, given: Record<string, string>): Promise<boolean> {
     const { into, id } = plan.deposit.home;
     const outcome = writeManifest(into.hub, into.config, id, given, 'machine');
-    if (!outcome.found) return words(text, 'server.deposit.no_project', plan.deposit.id);
+    if (!outcome.found) return false;
     await recordWrite(outcome, 'manifest', into);
-    return outcome.refused.length > 0 ? outcome.refused[0].field : null;
+    return outcome.refused.length === 0;
 }

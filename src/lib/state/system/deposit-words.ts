@@ -1,34 +1,81 @@
 // Layer 2, client state. The words and counts the Deposits view (views/boards/deposits/) draws from
-// what the deposit checks last found and from the rows of its list: the few words and the tone at
-// the end of a row, the count of the view's badge, the words of a finding of the scan, and the
-// questions of Take into Code Folder and of Discard, each naming the files it acts on. A module of
-// its own so the rail's badge and the view count one thing one way, and the questions are read
-// without a browser.
+// the rows of its list and from what the run of the deposit checks last read: the tag of a row,
+// the ticks of Show and which rows they show, the count of the view's badge, the line Publish's
+// confirm adds from the reproduction check, the question of Take into Code Folder naming the
+// files it acts on, and the address the Zenodo section's DOI links to. A module of its own so the
+// tab's count and the view count one thing one way, and the words are read without a browser.
 
 import type {
     CheckedPath,
-    DepositCheck,
     DepositChecksPayload,
-    DepositFinding,
-    DepositRow
+    DepositTag,
+    ReproductionFreshness
 } from '../../data/model/index.ts';
 import { isMap } from '../../data/helpers/guards.ts';
+import { vocabKeys } from '../../data/shapes/vocab-keys.ts';
+import { DEPOSIT_STATUSES } from '../../data/shapes/project-facts.ts';
+import { shownStatuses, websiteSettings } from '../../data/sources/config/settings/files.ts';
 import { plural, t } from '../shared/words/text.ts';
 
 /** A question of the confirm dialog: its sentence and the lines under it. */
 export type DepositQuestion = { message: string; detail: string };
 
-/** The reproduction verdicts that are a finding, the ones a project card's Reproduced tag says. */
-const REPRO_FINDINGS = ['older', 'not_held', 'no_commit', 'not_a_hash', 'ambiguous'];
+/**
+ * One tick of Show: a word of `deposit_statuses` with its label there, or the empty word for a
+ * project with no status or a status the list does not hold, with the view's own words.
+ */
+export type DepositTick = { word: string; label: string; ticked: boolean };
 
-/** Whether the deposit checks found the deposit behind its code folder. */
-function behindOf(check: DepositCheck | undefined): number {
-    return check?.deposit.state === 'behind' ? check.deposit.paths.length : 0;
+/** The words of `deposit_statuses` in the merged configuration, in its order. */
+function statusWords(config: Record<string, unknown>): string[] {
+    return vocabKeys(config[DEPOSIT_STATUSES]);
 }
 
-/** Whether the reproduction check found something to fix: a run older, unclear or not held. */
-function reproFinding(check: DepositCheck | undefined): boolean {
-    return REPRO_FINDINGS.includes(check?.reproduction?.state ?? '');
+/** The label `deposit_statuses` gives `word`, else the word itself. */
+function statusLabel(config: Record<string, unknown>, word: string): string {
+    const rows = config[DEPOSIT_STATUSES];
+    const row = isMap(rows) ? rows[word] : undefined;
+    return isMap(row) && typeof row.label === 'string' ? row.label : word;
+}
+
+/**
+ * The ticks of Show, one per word of `deposit_statuses` and the last for no status, each ticked
+ * when `shown` holds its word: the tab's own choice, else the primary hub's
+ * `deposit.shown_statuses`, whose refused words a finding names and no tick reads.
+ */
+export function depositTicks(
+    config: Record<string, unknown>,
+    shown: readonly string[] | null = null
+): DepositTick[] {
+    const start = shown ?? shownStatuses(config) ?? [];
+    const words = statusWords(config);
+    const ticks = words.map((word) => ({
+        word,
+        label: statusLabel(config, word),
+        ticked: start.includes(word)
+    }));
+    return [...ticks, { word: '', label: t('deposits.no_status'), ticked: start.includes('') }];
+}
+
+/**
+ * The word of Show a project's deposit status is shown under: the status when `deposit_statuses`
+ * holds it, else the empty word of no status.
+ */
+export function shownWord(config: Record<string, unknown>, status: string): string {
+    return statusWords(config).includes(status) ? status : '';
+}
+
+/**
+ * The words of Show the tab ticks: its own choice, else the primary hub's
+ * `deposit.shown_statuses`.
+ */
+export function shownWords(
+    config: Record<string, unknown>,
+    shown: readonly string[] | null
+): string[] {
+    return depositTicks(config, shown)
+        .filter((tick) => tick.ticked)
+        .map((tick) => tick.word);
 }
 
 /**
@@ -41,44 +88,80 @@ function freshnessOff(config: Record<string, unknown>): boolean {
 }
 
 /**
- * The count of the Deposits view's badge: the deposits the checks found behind their code folder
- * or with a reproduction finding, each counted once; none when `audit.deposit_freshness` is off.
+ * The count of the Deposits view's badge: the rows with a tag among the projects whose status
+ * `deposit.shown_statuses` lists, `statuses` giving each project's status by its id; none while
+ * `audit.deposit_freshness` is false.
  */
 export function depositsCount(
     payload: DepositChecksPayload | null,
-    config: Record<string, unknown>
+    config: Record<string, unknown>,
+    statuses: (id: string) => string | undefined
 ): number {
     if (payload === null || freshnessOff(config)) return 0;
-    return Object.values(payload.checks).filter(
-        (check) => behindOf(check) > 0 || reproFinding(check)
-    ).length;
+    const listed = shownStatuses(config) ?? [];
+    return Object.entries(payload.marks).filter(([id, mark]) => {
+        const status = statuses(id);
+        return mark.tag !== null && status !== undefined && listed.includes(status);
+    }).length;
 }
 
 /**
- * The few words at the end of a row of the list and their hue, from what the row and the checks
- * say, the most pressing first: no mirror, behind its code folder by a count of files, a
- * reproduction to check, a check that gave no verdict. The empty words for a deposit with nothing
- * to say.
+ * The address the DOI `doi` resolves at, the hub's `website.doi_origin` before it; the empty text
+ * for no DOI, no origin set, or a configuration the page does not hold yet, whose catalog gives the
+ * reader no rule and so throws.
  */
-export function rowWords(
-    row: DepositRow,
-    check: DepositCheck | undefined
-): { words: string; tone: string } {
-    if (!row.made) return { words: t('deposits.row_no_mirror'), tone: 'blue' };
-    const behind = behindOf(check);
-    if (behind > 0) return { words: plural('deposits.row_behind', behind, behind), tone: 'amber' };
-    if (reproFinding(check)) return { words: t('deposits.row_repro'), tone: 'amber' };
-    if (check?.deposit.state === 'unchecked') {
-        return { words: t('deposits.row_unchecked'), tone: 'grey' };
+export function doiAddress(config: Record<string, unknown>, doi: string): string {
+    if (doi === '') return '';
+    try {
+        const origin = websiteSettings(config).doiOrigin;
+        return origin === '' ? '' : `${origin}${doi}`;
+    } catch {
+        return '';
     }
-    return { words: '', tone: 'grey' };
+}
+
+/** The words of each tag of a row, one reader per tag. */
+const TAG_WORDS: Record<DepositTag, () => string> = {
+    never_fetched: () => t('deposits.tag_never_fetched'),
+    uncommitted: () => t('deposits.tag_uncommitted'),
+    unpushed: () => t('deposits.tag_unpushed'),
+    reproduction: () => t('deposits.tag_reproduction')
+};
+
+/** The words of a row's tag. */
+export function tagWords(tag: DepositTag): string {
+    return TAG_WORDS[tag]();
 }
 
 /**
- * The question of Take into Code Folder over `rows` of the Code Folder group: how many files it
- * takes, then one line per file saying what happens to it. A file only the code folder holds (git's
- * `A`) moves to the Trash, since the deposit does not hold it; every other file gets the deposit's
- * staged version. The last line says the writes can be undone.
+ * The line Publish's confirm adds from the reproduction check run at the press: the reproduced
+ * commit by its short hash and how many commits older it is than `origin/main`; that the
+ * reproduced commit is not found in the code being published; or nothing, for a run at the
+ * published commit or its tree, a manifest naming no commit and a check with no verdict.
+ */
+export function publishLine(verdict: ReproductionFreshness): string {
+    switch (verdict.state) {
+        case 'older':
+            return plural(
+                'deposits.publish_older',
+                verdict.count,
+                verdict.commit.slice(0, 7),
+                verdict.count
+            );
+        case 'not_held':
+        case 'ambiguous':
+        case 'not_a_hash':
+            return t('deposits.publish_not_found');
+        default:
+            return '';
+    }
+}
+
+/**
+ * The question of Take into Code Folder over `rows` of Changes: how many files it takes, then one
+ * line per file saying what happens to it. A file only the code folder holds (git's `A`) moves to
+ * the Trash, since the deposit does not hold it; every other file gets the deposit's staged
+ * version. The last line says the writes can be undone.
  */
 export function takeWords(rows: readonly CheckedPath[]): DepositQuestion {
     const lines = rows.map((row) =>
@@ -87,22 +170,5 @@ export function takeWords(rows: readonly CheckedPath[]): DepositQuestion {
     return {
         message: plural('deposits.take_confirm', rows.length, rows.length),
         detail: [...lines, t('deposits.take_detail')].join('\n')
-    };
-}
-
-/** One finding of the scan over what the index stages, in the words the view draws it in. */
-export function findingWords(finding: DepositFinding): string {
-    if (finding.kind === 'secret') return t('deposits.finding_secret', finding.path);
-    if (finding.kind === 'large') {
-        return t('deposits.finding_large', String(finding.mb), finding.path);
-    }
-    return t('deposits.finding_readme', finding.path);
-}
-
-/** The question of Discard over `paths` of the Deposit Only group, naming every file. */
-export function discardWords(paths: readonly string[]): DepositQuestion {
-    return {
-        message: plural('deposits.discard_confirm', paths.length, paths.length),
-        detail: t('deposits.discard_detail', paths.join(', '))
     };
 }

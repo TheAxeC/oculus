@@ -29,6 +29,7 @@ function project(id: string): DeckProject {
         id,
         file: `projects/active/${id}/project.yml`,
         folder: `projects/active/${id}`,
+        deckDir: hubLayout(VOCAB, []).deckDir,
         tier: 'research',
         chips: [],
         short: id,

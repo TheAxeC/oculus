@@ -8,7 +8,6 @@ import { relative } from 'node:path';
 import { z } from 'zod';
 import { findingText, pluralFindingText } from '../../../data/helpers/finding-text.ts';
 import { byKey, isMap, scalar } from '../../../data/helpers/guards.ts';
-import { projectDocList } from '../../../data/sources/config/settings/hub-rows.ts';
 import { settingReader } from '../../../data/sources/config/settings/reader.ts';
 import { filledText } from '../../../data/shapes/shapes.ts';
 import { skippedTiers, wordsWith } from '../../../data/shapes/vocab-keys.ts';
@@ -38,11 +37,6 @@ export type AuditRules = {
      * `focus.stale_lag_days`.
      */
     staleLagDays: number;
-    /**
-     * The documents of a project the marker scan reads, project-relative: the Markdown files of the
-     * hub's `project_docs`, in its order.
-     */
-    documents: string[];
     /**
      * The domains a project is expected to name a dataset in, by the ids of the merged portfolio:
      * the entries of the hubs' domains registries marked `expects_datasets: true`.
@@ -189,9 +183,6 @@ export function auditRules(
         readLimits,
         // A value the options refuse is the entry's default here; the config check names it.
         staleLagDays: settingReader(config).number('focus.stale_lag_days'),
-        documents: projectDocList(config)
-            .map((one) => one.name)
-            .filter((name) => name.endsWith('.md')),
         dataDomains: new Set(
             domains.filter((one) => one.expectsDatasets === true).map((one) => one.id)
         ),

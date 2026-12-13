@@ -1,5 +1,7 @@
 // What the deposit does to a mirror: the root `.gitignore` Stage writes from the catalog's header
-// line and the ignore rules, and the manifest a Push of a project of the second hub writes.
+// line and the ignore rules, the code folder a project's own `paths.code_dir` names read by Stage,
+// the Changes list, Take and the tree the checks compute (G79), and the manifest a Publish to
+// GitHub of a project of the second hub writes.
 //
 // Every repository here is made under the system temporary directory with the real git: a hub, a
 // mirrors folder, and a bare repository standing in for GitHub. `gh` is never run:
@@ -13,16 +15,15 @@
 // @module-tag slow: its cases run real git against a bare remote, so npm test leaves it out.
 
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
 import { parse } from 'yaml';
-import {
-    adopt,
-    push,
-    type DepositOptions
-} from '../../../../src/lib/server/git/deposit/deposit.ts';
-import { stage } from '../../../../src/lib/server/git/deposit/index/stage.ts';
+import { adopt, type DepositOptions } from '../../../../src/lib/server/git/deposit/deposit.ts';
+import { createGithub } from '../../../../src/lib/server/git/deposit/deposit-remote.ts';
+import { codeTree } from '../../../../src/lib/server/git/deposit/compare/code-tree.ts';
+import { codeChanges, stage } from '../../../../src/lib/server/git/deposit/index/stage.ts';
+import { take } from '../../../../src/lib/server/git/deposit/index/take.ts';
 import { type GhRun, type Outcome } from '../../../../src/lib/server/git/deposit/deposit-git.ts';
 import type { WriteTarget } from '../../../../src/lib/server/edit/writes.ts';
 import { noCredentials } from '../../../fixtures/doubles.ts';
@@ -31,7 +32,8 @@ import {
     depositTarget,
     gitIn,
     isolateDepositGit,
-    writeInside
+    writeInside,
+    writingOptions
 } from '../../../fixtures/hubs/deposit-world.ts';
 import { TEXT } from '../../text.ts';
 
@@ -82,7 +84,7 @@ const gh: GhRun = (args) => {
     if (action === 'view') {
         const url = known.get(name);
         if (url === undefined) return answer(false, '', 'could not resolve to a Repository');
-        return answer(true, JSON.stringify({ url, defaultBranchRef: { name: 'main' } }), '');
+        return answer(true, JSON.stringify({ url }), '');
     }
     if (action === 'create') {
         const source = args[args.indexOf('--source') + 1];
@@ -102,7 +104,7 @@ function answer(ok: boolean, output: string, error: string): Promise<Outcome> {
 }
 
 function options(): DepositOptions {
-    return { mirrors, into, gh, credentials: noCredentials() };
+    return writingOptions({ mirrors, into, gh, hub, history: join(dir, 'history') });
 }
 
 test.beforeAll(() => {
@@ -125,6 +127,15 @@ test.beforeAll(() => {
     write(codeOf('alpha'), join('__pycache__', 'run.pyc'), 'bytes\n');
     write(codeOf('alpha'), '.depositignore', '# the hub keeps these\nresults/\nfigures/\nattic/\n');
 
+    // A project whose code folder is `src`, named by its own `paths.code_dir`.
+    write(
+        hub,
+        join('projects', 'manuscripts', 'gamma', 'project.yml'),
+        `${manifest('gamma', 'gamma')}paths:\n  code_dir: src\n`
+    );
+    write(join(hub, 'projects', 'manuscripts', 'gamma', 'src'), 'README.md', '# gamma\n');
+    write(join(hub, 'projects', 'manuscripts', 'gamma', 'src'), 'run.py', 'print(2)\n');
+
     write(
         lab,
         join('projects', 'manuscripts', 'alpha', 'project.yml'),
@@ -142,13 +153,32 @@ test.afterAll(() => {
 describe('the generated .gitignore', () => {
     it("writes the mirror's .gitignore under the catalog's header line, then the patterns (G79)", async () => {
         expect((await adopt('hub:alpha', TEXT, options())).ok).toBe(true);
-        const ask = { paths: ['.gitignore'], group: 'code' as const };
-        const staged = await stage('hub:alpha', ask, TEXT, options());
+        const staged = await stage('hub:alpha', { paths: ['.gitignore'] }, TEXT, options());
         expect(staged.error).toBe('');
         const written = readFileSync(join(mirrors, 'alpha-code', '.gitignore'), 'utf8');
         expect(written).toBe(
             `${TEXT['server.deposit.ignore_header']}\nresults/\nfigures/\nattic/\n`
         );
+    });
+
+    it('stages, lists, takes and computes the tree of the code folder paths.code_dir names (G79)', async () => {
+        const src = join(hub, 'projects', 'manuscripts', 'gamma', 'src');
+        const mirror = join(mirrors, 'gamma');
+        expect((await adopt('hub:gamma', TEXT, options())).ok).toBe(true);
+        const changes = await codeChanges('hub:gamma', TEXT, options());
+        expect((changes.changes?.code ?? []).map((one) => one.path).sort()).toEqual([
+            '.gitignore',
+            'README.md',
+            'run.py'
+        ]);
+        expect((await stage('hub:gamma', { paths: [], all: true }, TEXT, options())).ok).toBe(true);
+        const at = { dir: mirror, mirrors, text: TEXT, credentials: noCredentials() };
+        const computed = await codeTree(src, into.config.layout.depositIgnored, at);
+        expect(computed.ok ? computed.tree : '').toBe(gitIn(mirror, 'write-tree').trim());
+        write(src, 'run.py', 'print("changed")\n');
+        expect((await take('hub:gamma', { paths: ['run.py'] }, TEXT, options())).ok).toBe(true);
+        expect(readFileSync(join(src, 'run.py'), 'utf8')).toBe('print(2)\n');
+        expect(existsSync(join(hub, 'projects', 'manuscripts', 'gamma', 'code'))).toBe(false);
     });
 });
 
@@ -157,20 +187,26 @@ describe('a deposit of a project of the second hub', () => {
         const manifestOf = (root: string): string =>
             join(root, 'projects', 'manuscripts', 'alpha', 'project.yml');
         const published = 'https://github.com/someone/alpha-lab-code';
-        let created = false;
+        // `gh repo create` as GitHub runs it: origin set, the branch pushed; the bare repository
+        // stands in for GitHub, and origin then reads as GitHub's address.
         const sent: GhRun = (args) => {
-            if (args[1] === 'create') created = true;
-            if (args[1] !== 'view') return answer(true, '', '');
-            return created
-                ? answer(true, JSON.stringify({ url: published, defaultBranchRef: null }), '')
-                : answer(false, '', 'could not resolve to a Repository');
+            if (args[1] === 'view') return answer(false, '', 'could not resolve to a Repository');
+            if (args[1] !== 'create') return answer(true, '', '');
+            const source = args[args.indexOf('--source') + 1];
+            const bare = join(dir, 'remote', 'alpha-lab-code.git');
+            execFileSync('git', ['init', '-q', '--bare', '-b', 'main', bare]);
+            gitIn(source, 'remote', 'add', 'origin', bare);
+            gitIn(source, 'push', '-q', '-u', 'origin', 'HEAD:main');
+            gitIn(source, 'remote', 'set-url', 'origin', `${published}.git`);
+            return answer(true, '', '');
         };
         const hubs = [{ key: 'lab', hub: lab, config: into.config }];
         const both = { mirrors, into: { ...into, hubs }, gh: sent, credentials: noCredentials() };
         const firstBefore = readFileSync(manifestOf(hub), 'utf8');
         expect((await adopt('lab:alpha', TEXT, both)).ok).toBe(true);
-        const pushed = await push('lab:alpha', TEXT, both);
-        expect(pushed.ok).toBe(true);
+        gitIn(join(mirrors, 'alpha-lab-code'), 'commit', '-q', '--allow-empty', '-m', 'First');
+        const pushed = await createGithub('lab:alpha', TEXT, both);
+        expect(pushed.error).toBe('');
         const block = (
             parse(readFileSync(manifestOf(lab), 'utf8')) as {
                 code_availability: { status: string; url: string };

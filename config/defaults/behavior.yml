@@ -556,10 +556,12 @@ git:
   worktrees_dir: .agents/worktrees
 
 # === The Zenodo deposit =====================================================
-# The Deposits view's For review and Publish send a project's code/ to Zenodo through this row: `address` is the base of every call, `timeout_s` the seconds one upload is given (every other call keeps the reader's limit), and `auth` reads the token from the downloads row it names in the primary hub's .oculus/local.yml. A hub's .oculus/config.yml lays its own fields over these one by one, so a hub that sets only `address` (Zenodo's sandbox) keeps this `auth` and `timeout_s`.
+# The Deposits view's For review and Publish send the files of a deposit's last pushed commit to Zenodo through this row: `address` is the base of every call, `timeout_s` the seconds one upload is given (every other call keeps the reader's limit), and `auth` reads the token from the downloads row it names in the primary hub's .oculus/local.yml. A hub's .oculus/config.yml lays its own fields over these one by one, so a hub that sets only `address` (Zenodo's sandbox) keeps this `auth` and `timeout_s`.
 # `default_ignore` is the patterns the deposit's generated .gitignore adds when a project's code folder holds no .depositignore, a setting of the hub kept in its .oculus/config.yml, and none here.
+# `shown_statuses` is the deposit statuses the Deposits view's Show ticks when a tab opens, each a word of deposit_statuses in vocab.yml; a project with no status, or with a status deposit_statuses does not hold, shows only when Show ticks no status, and the count on the Deposits tab is the rows with a tag among the projects of these statuses. A setting of the hub kept in the primary hub's .oculus/config.yml.
 deposit:
   default_ignore: []
+  shown_statuses: [deposited, review-anon, pending]
   zenodo:
     address: https://zenodo.org/api
     timeout_s: 600

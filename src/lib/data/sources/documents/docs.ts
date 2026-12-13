@@ -7,7 +7,7 @@
 // the `docs:` list of config/defaults/layout.yml, go through it like any other.
 // projectDocs is the cheap existence check a project card shows, and it opens no file. The build
 // reads no document of a project's folder but its manifest and the slide files of its deck folder
-// (the hub's `deck_dir`), which sources/deck/ reads.
+// (its `paths.deck_dir`, else the hub's `deck_dir`, places.ts), which sources/deck/ reads.
 
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -130,13 +130,13 @@ function readFrontmatter(
 }
 
 /**
- * Which of the documents `docs` names the folder has (the hub's `project_docs` rows, each a path
- * inside the project folder, settings/hub-rows.ts), one record per name in that order, whether
- * present or not, and when each was last written. No file is opened: it is the one stat per name
- * the presence check already made, so this stays cheap enough to run over every project on a
- * rebuild. A directory named like a document counts as absent. The mtime is what normalise reads a
- * project's staleness from: a document written after the project.yml is a manifest that is behind
- * its own folder.
+ * Which of the documents `docs` names the folder has (the project's places of the hub's
+ * `project_docs` rows, each a path inside the project folder, places.ts), one record per name in
+ * that order, whether present or not, and when each was last written. No file is opened: it is the
+ * one stat per name the presence check already made, so this stays cheap enough to run over every
+ * project on a rebuild. A directory named like a document counts as absent. The mtime is what
+ * normalise reads a project's staleness from: a document written after the project.yml is a
+ * manifest that is behind its own folder.
  */
 export function projectDocs(folder: string, docs: readonly ProjectDoc[]): DocPresence[] {
     return docs.map(({ name, label }) => {

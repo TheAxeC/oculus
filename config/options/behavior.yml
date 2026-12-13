@@ -92,7 +92,7 @@ options:
     audit.deposit_freshness:
         heading: boards
         section: Audit checks
-        help: Whether the deposit check and the reproduction check run over the hub's projects whose deposit status carries shipped and whose deposit mirror is on this machine, other than the projects of a tier research_audit.skip_tiers names. The deposit check compares the tree the project's code folder would ship with the deposit's origin/main; the reproduction check compares the commit a dated run names in reproduced.commit with it. Each says what differs as a finding of the Missing data section, in the Deposits view and on the project's card, and runs at the server's start, after a Fetch, Commit, Push, Snapshot or Take into Code Folder of the project and after a git action on its mirror, on Check Deposits and after each automatic fetch. On by default; false runs neither for the hub. This is a setting of the hub, kept in its .oculus/config.yml.
+        help: Whether the deposit check and the reproduction check run over the hub's projects whose deposit status carries shipped and whose deposit mirror is on this machine, other than the projects of a tier research_audit.skip_tiers names. The deposit check compares the tree the project's code folder would ship with the deposit's origin/main; the reproduction check compares the commit a dated run names in reproduced.commit with it. Each says what differs as a finding of the Missing data section and on the project's card, and runs at the server's start, after a Create Deposit, Fetch, Stage, Unstage, Commit, Push, Publish to GitHub, Add Remote... or Take into Code Folder of the project and after a git action on its mirror, on Fetch All and after each automatic fetch. While it is on, the count on the Deposits tab is the rows with a tag among the projects whose deposit status is one of the statuses the Deposits view's Show ticks when a tab opens; while it is false the count is none. On by default; false runs neither for the hub. This is a setting of the hub, kept in its .oculus/config.yml.
         control: toggle
     website.folder:
         heading: sources
@@ -1285,7 +1285,7 @@ options:
     git.autofetch_minutes:
         heading: editor
         section: Git
-        help: Minutes between two automatic git fetch --prune of every repository oculus shows that has a remote, as VS Code's auto fetch, which also fetches every deposit mirror with a remote and then runs the deposit checks. 0, the default, fetches only when Fetch or Check Deposits is pressed; nothing else reaches a remote unasked. It is read again within a minute of a change.
+        help: Minutes between two automatic git fetch --prune of every repository oculus shows that has a remote, as VS Code's auto fetch, which also fetches every deposit mirror with a remote and then runs the deposit checks. 0, the default, fetches only when Fetch or Fetch All is pressed; nothing else reaches a remote unasked. It is read again within a minute of a change.
         control: number
         min: 0
         max: 35791
@@ -1301,6 +1301,13 @@ options:
         section: Deposit
         help: The patterns, in .gitignore's form, that the deposit's generated .gitignore adds when a project's code folder holds no .depositignore, such as a folder of dead ends the hub keeps and a deposit never ships. A code folder that holds a .depositignore is deposited by its own patterns alone. Empty adds none. This is a setting of the hub, kept in its .oculus/config.yml.
         control: list
+    deposit.shown_statuses:
+        heading: editor
+        section: Deposit
+        help: "The deposit statuses the Deposits view's Show ticks when a tab opens, each a word of deposit_statuses in vocab.yml; the ticks are then the tab's own. A project shows when its status is ticked, and a project with no status, or with a status deposit_statuses does not hold, only when Show ticks no status. The count on the Deposits tab is the rows with a tag among the projects of these statuses. A word deposit_statuses does not hold is a finding and is not ticked, and the other words are ticked; the empty list ticks nothing; a value that is no list is a finding and this setting's default is ticked. This is a setting of the hub, kept in the primary hub's .oculus/config.yml and read from it alone."
+        control: multi
+        from: deposit_statuses
+        empty: true
     deposit.zenodo.address:
         heading: editor
         section: Deposit

@@ -37,6 +37,8 @@ export type SettingProblem =
     | { key: string; where: 'this-mac' }
     | { key: string; where: 'row'; issue: RowIssue }
     | { key: string; where: 'repeat'; name: string }
+    /** A row whose `name` is a word the setting keeps for a purpose of its own. */
+    | { key: string; where: 'reserved'; name: string }
     | { key: string; where: 'unnamed' }
     | {
           key: string;

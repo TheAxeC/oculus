@@ -1,16 +1,17 @@
 // Layer 2, server. The tree a project's code folder would ship, computed without copying the code
 // folder and without touching the mirror's checkout, index or branches, and that tree against the
-// mirror's `origin/main`: the deposit check of compare/checks.ts.
+// mirror's `origin/main`: the deposit check of compare/checks.ts, the Changes group and Stage of
+// index/stage.ts, and the check the Zenodo copy makes before it uploads (zenodo/zenodo-copy.ts).
 //
-// The tree is the one `stageTree` (deposit-tree.ts) commits. `stageTree` copies the code folder
-// into the checkout without the names `copyable` refuses, writes the root `.gitignore` as
-// `ignoreText` gives it in place of the code folder's own, removes the root `.depositignore`, and
-// stages with `git add -A` in the mirror, so the user's excludes file, the mirror's `info/exclude`
-// and every nested `.gitignore` apply, and a path the mirror's index already tracks stays staged
-// whatever the ignore rules say. Here the same rules are read over a folder of names under the OS
-// temporary folder: the code folder's folders and files by name, each file empty but a nested
-// `.gitignore`, which is copied, the root `.gitignore` written from `ignoreText`, a link made with
-// its target as written, and the names `copyable` refuses and the root `.depositignore` left out.
+// The tree is what `git add -A` in the mirror would stage from a copy of the code folder without
+// the names `copyable` (deposit-tree.ts) refuses, under the root `.gitignore` `ignoreText` gives in
+// place of the code folder's own and without the root `.depositignore`: the user's excludes file,
+// the mirror's `info/exclude` and every nested `.gitignore` apply, and a path the mirror's index
+// already tracks stays staged whatever the ignore rules say. Those rules are read here over a
+// folder of names under the OS temporary folder: the code folder's folders and files by name, each
+// file empty but a nested `.gitignore`, which is copied, the root `.gitignore` written from
+// `ignoreText`, a link made with its target as written, and the names `copyable` refuses and the
+// root `.depositignore` left out.
 // The folders of each level are asked of `check-ignore` before the level below is read, so a
 // folder the rules exclude is never listed, only the paths the mirror's index tracks inside it;
 // git cannot take a file back out of an excluded folder, so nothing below it ships otherwise.

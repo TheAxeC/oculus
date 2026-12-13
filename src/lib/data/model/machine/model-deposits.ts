@@ -1,9 +1,10 @@
 // Layer 1, data. The deposits of this machine as the server hands them to the page, declared once
 // here and re-exported by data/model/index.ts: a deposit's mirror as GET and POST /api/deposit
-// answer it (server/git/deposit/), and what the deposit check and the reproduction check found for
-// each project with a deposit, as the server keeps them in this machine's results file and hands
-// them to the page on the `deposits` channel (server/git/deposit/compare/), for the audit, the
-// Deposits view and a project card.
+// answer it (server/git/deposit/), what the deposit check and the reproduction check found for
+// each project with a deposit, as the server keeps them in this machine's results file, and the
+// tag and the change count of each row of the Deposits view, both handed to the page on the
+// `deposits` channel (server/git/deposit/compare/), for the audit, the Deposits view, its tab's
+// count and a project card.
 //
 // The deposit check compares the tree the project's code folder would ship with the tree of the
 // deposit's `origin/main`; the reproduction check compares the commit a dated run names in
@@ -11,60 +12,60 @@
 // checked, so a project never reads up to date when nothing was compared.
 
 /**
- * What the scan objected to in the files a commit or a Snapshot would hold: a credential, a file
- * too big for a public repository, a missing README.
- */
-export type DepositFinding = { kind: 'secret' | 'large' | 'readme'; path: string; mb: number };
-
-/**
  * One path two trees differ in, with git's letter read from the first tree to the second: `A` a
  * path only the second holds, `D` one only the first holds, `M` a path whose content or mode
- * differs. The checks read it from `origin/main` to the other tree, and the Code folder group of
- * the Deposits view from the mirror's index to the code folder's tree.
+ * differs. The checks read it from `origin/main` to the other tree, and the Changes group of the
+ * Deposits view from the mirror's index to the code folder's tree.
  */
 export type CheckedPath = { path: string; letter: string };
 
 /**
- * What the Code folder group of the Deposits view lists for one deposit, as GET
- * /api/deposit?changes=1 answers it, and what the scan finds in the files the mirror's index
- * stages against its HEAD, which a commit would hold.
+ * What the Changes group of the Deposits view lists for one deposit, as GET
+ * /api/deposit?changes=1 answers it.
  */
 export type DepositChanges = {
     /** Whether the project's code folder is on the disk; without one there is no group. */
     folder: boolean;
     /** The files the code folder's tree and the mirror's index differ in, read from the index. */
     code: CheckedPath[];
-    findings: DepositFinding[];
 };
 
 /**
- * One row of the Deposits view's list, as GET /api/deposit?list=1 answers it: a project with a
- * mirror made, a code folder, or a `code_availability` naming a `repo` or a `url`.
+ * One row of the Deposits view's list, as GET /api/deposit?list=1 answers it: a project, of any
+ * tier, whose folder holds its code folder, whatever its status and whether its mirror is made.
  */
 export type DepositRow = {
     id: string;
     /** The name of the hub the project is read from. */
     hub: string;
+    /** The manifest's `title`, the empty text for none. */
+    title: string;
     repo: string;
+    /** The manifest's `code_availability.status` as written, the empty text for none. */
+    status: string;
     /** The mirror's folder, the key of its state on the `mirrors` channel. */
     mirror: string;
     /** Whether the mirror is made: its folder holds a `.git`. */
     made: boolean;
-    /** Whether the project's code folder is on the disk. */
-    folder: boolean;
+    /** Whether the mirror has a remote, `origin`. */
+    remote: boolean;
+    /** Whether that remote's web address has the host github.com. */
+    github: boolean;
     /** The project's code folder, whose writes on the `files` channel read its changes again. */
     code: string;
 };
 
-/** The mirror's branch against `origin/main`. */
-export type MainComparison = {
-    /** Whether `origin/main` and a commit of the mirror both exist to compare. */
-    known: boolean;
-    ahead: number;
-    behind: number;
-    /** The paths the mirror's commits and `origin/main` differ in, sorted. */
-    differ: string[];
-};
+/**
+ * The tags a row of the Deposits view draws, in the order the first that applies is drawn: a
+ * remote never fetched, changes not committed, commits not pushed, a reproduction behind.
+ */
+export type DepositTag = 'never_fetched' | 'uncommitted' | 'unpushed' | 'reproduction';
+
+/**
+ * What the run of the deposit checks read of one made mirror of a row: the one tag it draws, or
+ * none, and the number of files its Changes would list, staged and not.
+ */
+export type DepositMark = { tag: DepositTag | null; changes: number };
 
 /** Where the mirror is and what state it is in. */
 export type MirrorState = {
@@ -74,12 +75,6 @@ export type MirrorState = {
     exists: boolean;
     branch: string;
     remote: string;
-    /** The current branch's upstream as git names it, or the empty name without one. */
-    upstream: string;
-    /** Commits the current branch is ahead of its upstream; 0 without an upstream. */
-    ahead: number;
-    /** The current branch against `origin/main`; nothing known until the mirror has fetched. */
-    main: MainComparison;
     /**
      * Whether `HEAD` reaches the commit the manifest's `reproduced.commit` names, the history the
      * Graph reads; false with no such commit in the mirror or no hash in the manifest.
@@ -129,6 +124,19 @@ export type ReproductionFreshness =
     | { state: 'older'; commit: string; count: number; paths: CheckedPath[] }
     | Unchecked;
 
+/**
+ * The reproduction verdicts that are a finding: a run older, a commit the deposit does not hold, no
+ * commit named, a value that is no hash, a short hash several commits begin with. A row of the
+ * Deposits view draws its reproduction behind tag for them, and a project card its Reproduced tag.
+ */
+export const REPRODUCTION_FINDINGS: readonly string[] = [
+    'older',
+    'not_held',
+    'no_commit',
+    'not_a_hash',
+    'ambiguous'
+];
+
 /** The two checks of one project, as the last run left them. */
 export type DepositCheck = {
     /** When the comparison ran, as an ISO time. */
@@ -146,7 +154,11 @@ export type DepositCheck = {
 };
 
 /**
- * The `deposits` channel: every checked project's checks by its id (`<hub>:<key>`), and whether a
- * run of the checks is in flight.
+ * The `deposits` channel: every checked project's checks by its id (`<hub>:<key>`), the mark of
+ * every row whose mirror is made by the same id, and whether a run of the checks is in flight.
  */
-export type DepositChecksPayload = { checks: Record<string, DepositCheck>; running: boolean };
+export type DepositChecksPayload = {
+    checks: Record<string, DepositCheck>;
+    marks: Record<string, DepositMark>;
+    running: boolean;
+};

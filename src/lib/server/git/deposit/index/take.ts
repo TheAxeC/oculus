@@ -1,10 +1,10 @@
-// Layer 2, server. Take into code folder of the Deposits view: the mirror's index version of chosen
-// Code folder files written into the project's code folder, and a file the index does not hold
+// Layer 2, server. Take into Code Folder of the Deposits view: the mirror's index version of chosen
+// files of Changes written into the project's code folder, and a file the index does not hold
 // moved from the code folder to the Trash (G158). The route takes it only with the page's confirm,
 // whose words name each file and say which go to the Trash.
 //
 // Every path is checked before anything is written: it must resolve inside the code folder and the
-// mirror (index/paths.ts), be a file of the Code folder group (index/stage.ts), not be the root
+// mirror (index/paths.ts), be a file of the Changes group (index/stage.ts), not be the root
 // `.gitignore`, which the deposit generates, and not be a link in the index. The index versions are
 // written out by `checkout-index` into a folder of their own under the OS temporary folder, so a
 // binary file is copied byte for byte, and each file then reaches the code folder as an operation
@@ -47,7 +47,7 @@ function refusal(answer: Awaited<ReturnType<typeof runOps>>): string {
 }
 
 /**
- * Take the Code folder files `ask.paths` of the deposit `id` into its code folder: the exact list
+ * Take the files `ask.paths` of Changes of the deposit `id` into its code folder: the exact list
  * the page's confirm named, so a file the group lists only after the confirm was read is left as
  * it is, and a named file the group no longer lists refuses the whole Take.
  */

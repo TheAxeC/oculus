@@ -1,5 +1,6 @@
-// Layer 1, data. What a project's folder holds, as the snapshot says it: the documents of its
-// hub's `project_docs` by presence, read for normalise.ts.
+// Layer 1, data. What a project's folder holds, as the snapshot says it: its documents (the rows of
+// its hub's `project_docs`, each at the project's `paths.<label>` when set) by presence, read for
+// normalise.ts.
 
 import type { DocFlag, DocPresence } from '../../model/index.ts';
 import { compact } from '../compact.ts';

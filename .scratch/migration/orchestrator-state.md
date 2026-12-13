@@ -24,20 +24,6 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
-- step: O209
-  base: ea100a778
-  worktree: .agents/worktrees/migration-O209
-  executor: agent
-  worker: claude:opus
-  session_id: a133749fa6e320161 (claude-opus-5-5)
-  paused: 2026-12-13, by Axel, mid build; the builder stopped through the runner, its worktree kept as it stood; resumed 2026-12-13 at Axel's word by a message to the same agent id
-  launched: 2026-12-13
-  report: .scratch/migration/agents/reviews/O209-report.md
-  builder_usage: before the pause not given (the runner gave no completion notice for the stopped run); after it 272440 tokens, 372 tool uses, 54m 11s; round 1 324590 tokens, 278 tool uses, 32m 25s
-  round: 1
-  reviewer_report: ".scratch/migration/agents/reviews/O209-refuter.md (a30b27b5d2520de81, claude-opus-5-5, 150664 tokens, 100 tool uses, 16m 15s)"
-  brief_check: ".scratch/migration/agents/reviews/O209-brief-check.md (ac4a6721dfddf68fb, claude-opus-5-5, 239598 tokens, 86 tool uses, 11m 13s)"
-  landing: not-started
 - step: O210
   base: 3148ec42e
   worktree: .agents/worktrees/migration-O210
@@ -984,6 +970,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-13 (O209 landed). O209, the Deposits view rebuilt as the Repositories view over each project's code folder, landed on main from base ea100a778 with five fixes at landing (booking in `plan.md` under the O209 line, landing report `agents/reviews/O209-landing.md`); `agents/guarded.md` holds G159, G160 and G161 and the entries reworded as ruled on open item 829. The look on 8790 found the card's Deposit item doing nothing when the project's limited Deposits tab sits on another page; fixed at landing in `ProjectCard.svelte` (`switchPage` before `activateInstance`) and seen working on a scratch server on 8797. The app is being rebuilt from main with that fix for 8790. The builders of O211 (a4edbd7ac3a7f16b2: 184843 tokens, 286 tool uses, 33m 19s) and O210 (a006e94e11cd3f281: 280335 tokens, 404 tool uses, 43m 56s) have finished; their reports are saved after this landing's commit, then each diff is read, /refute runs, and each lands on main's new head, O211 first. In flight (2 of 6): O210, O211. Open items: none.
 - 2026-12-13 (app replaced after O207 and O208). `~/Applications/oculus.app` is the build of 2d43ebec4 (`npm run app:release -- --platform darwin --arch arm64`, `release/oculus-1.1.0-darwin-arm64.zip`, 308173696 bytes), installed on Axel's word: `tmux list-sessions` before listed oculus-0e56d5-shell, oculus-164095-shell, oculus-6ac534-shell, oculus-7af312-shell and oculus-b4ce5f-shell; the running app (pid 45455) quit with `kill -TERM`, 8790 free; with the app stopped, the three tabs of the removed `deposit` view in `~/.oculus/layouts.json` (the workbench pages of raw-pls, hccnet-revision and bt-operator-theory) rewritten once as `deposits` tabs with their project in the page's `states`, the file before kept as `~/.oculus/layouts.json.before-O207`; the old app in the Trash as `oculus-1.1.0-before-O207.app`; `codesign --verify --deep --strict` ok, `diff -rq` against the extracted build empty; started again and listening on 8790 (pid 24821), the same five sessions listed with the app's usage sessions. No release, tag or push. In flight (0 of 6): none. Open items: none.
 - 2026-12-13 (824 and 825 ruled; hub reworded; app replacement next). Axel ruled (a) on 824 and 825: the lines are written in `docs/HELP.md` and `docs/data-map.md`. On his yes the hub commit 5897ba1c9 renames the Deposit view to the Deposits view in six hub files (the three named, plus `projects/manuscripts/btfno/admin/build_supplement.sh`, `projects/manuscripts/clinical-hccnet/README.md` and `projects/manuscripts/conformal-tensor-factors/code/.depositignore`), the rename alone, the other uncommitted edits of three of them left on disk. `queue.md` rewritten. Next: the app built and `~/Applications/oculus.app` replaced on his word. In flight (0 of 6): none. Open items: none.
 - 2026-12-13 (O207 landed; no step in flight). O207, the Deposits view, landed on main from base 779436b86, the whole range (the build, its send-back and repair round 1) replayed on O208's head with the conflicts resolved at landing, and the fixes at landing from the run over round 1 and from the look, 164 paths, booked and ticked in `plan.md` with its landing report `agents/reviews/O207-landing.md`; G30 widened and G157 and G158 written in `agents/guarded.md` as ruled on open item 823. `npm run check` (0 errors) and `npm run test:quick` ('every command passed') on main. The look on port 8797 is in the landing report. The three hub files that name the Deposit view (`README.md:130`, `projects/manuscripts/btfno/CLAUDE.md:22`, `projects/archive/published/2026/glassbox-decision-pipelines/README.md:101`) wait for Axel's word for a hub commit; replacing `~/Applications/oculus.app` now that O207 and O208 have landed waits for his word, and the scratch layouts showed the old Deposit tab as an unknown view, so the layouts data change comes with that replacement. In flight (0 of 6): none. Open items: 825, 824.

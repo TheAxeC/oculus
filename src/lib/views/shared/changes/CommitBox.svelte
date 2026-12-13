@@ -47,12 +47,12 @@
     // change list of the folder is cut and no full read of it has landed.
     //
     // A caller whose commits go another way hands that way in (`way`), as the Deposits view does
-    // for a deposit's mirror, whose commit is the deposit route's with its secret scan. The box
-    // then draws Commit alone, with no list of other commits and no Sync Changes or Publish Branch;
-    // a commit with nothing staged is refused in the caller's sentence (`way.nothingStaged`) and
-    // stages nothing, and Suggest waits for something staged; the confirm's question is the box's
-    // and its detail the caller's, and a yes runs the caller's commit, which empties the field once
-    // it went through.
+    // for a deposit's mirror, whose commit is the deposit route's Commit. The box then draws Commit
+    // alone, with no list of other commits and no Sync Changes or Publish Branch; a commit with
+    // nothing staged is refused in the caller's sentence (`way.nothingStaged`) and stages nothing,
+    // and Suggest waits for something staged; the confirm's question is the box's and its detail
+    // the caller's, and a yes runs the caller's commit, which empties the field once it went
+    // through.
 
     import { untrack } from 'svelte';
     import AskConfirm from '$lib/views/shared/writes/AskConfirm.svelte';

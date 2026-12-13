@@ -35,10 +35,10 @@
     // (views/shared/card/record/RecordCounts.svelte), and the Related line lists the rest.
     //
     // Every project is drawn by this card, whatever its tier: its folder is the one `placeOf`
-    // names, a repository's own Files root for a project read from a repository. Every card carries
-    // the Deposit row in its menu, on every page that draws it, a project read from a repository
-    // included; the row shows the Deposits tab of the page (opening one when the page has none)
-    // with the project's deposit chosen (state/system/deposit.svelte.ts `chooseDeposit`). The team
+    // names, a repository's own Files root for a project read from a repository. The card of a
+    // project whose folder holds its code folder carries the Deposit item in its menu, which shows
+    // the Deposits view limited to the project: the tab already limited to it, or a new one
+    // (state/system/deposit.svelte.ts `limitedTab`, `limitState`). The team
     // is the TEAM row of tags (CardLinks.svelte) alone, and a project whose `lead:` names the
     // person marked `self: true`, the user, carries the Lead badge.
     import type { Snippet } from 'svelte';
@@ -68,7 +68,13 @@
     import { useState } from '$lib/state/client/use';
     import { absoluteOf } from '$lib/state/workbench/navigation/pages';
     import { recordField, recordState } from '$lib/state/shared/page/records';
-    import { chooseDeposit } from '$lib/state/system/deposit.svelte';
+    import {
+        DEPOSITS_VIEW,
+        hasDeposit,
+        limitState,
+        limitedTab
+    } from '$lib/state/system/deposit.svelte';
+    import { tabsOf } from '$lib/state/workbench/layout/instance';
 
     const client = useState();
 
@@ -76,7 +82,15 @@
         clone: { cloneProject, cloning },
         entities: { portfolio },
         folders,
-        layout: { openBeside, openView, showDeck, showFolderInFiles },
+        layout: {
+            activateInstance,
+            hosts,
+            openBeside,
+            openView,
+            showDeck,
+            showFolderInFiles,
+            switchPage
+        },
         selection: { select },
         selectors: { configMap, gitRoots, hubDirOf },
         terminals: { showTerminal, startChat },
@@ -222,18 +236,16 @@
                 title: t('project.helper.copy_context_tip'),
                 glyph: t('project.card.copy_glyph'),
                 onclick: copyContext
-            },
-            {
+            }
+        ];
+        if (hasDeposit(item.project)) {
+            rows.push({
                 id: 'deposit',
                 label: t('project.card.deposit'),
                 glyph: t('project.card.deposit_glyph'),
-                onclick: () => {
-                    const shown = openView('deposits');
-                    if (shown === '') return;
-                    setInstanceState(shown, chooseDeposit(instanceState(shown), item.id));
-                }
-            }
-        ];
+                onclick: showDeposit
+            });
+        }
         if (!page) {
             rows.push({
                 id: 'page',
@@ -338,6 +350,30 @@
             onsaid(t('project.card.copy_failed'));
         }
     }
+    /**
+     * Show the Deposits view limited to the project: a Deposits tab already limited to it is
+     * focused, wherever a page or a float holds it, and the page that holds it is shown; otherwise
+     * a new tab limited to it opens, its own `id` making it another tab than any open one, so no
+     * tab listing every deposit is narrowed.
+     */
+    function showDeposit(): void {
+        const tabs = hosts().flatMap((host) =>
+            tabsOf(host.workbench.root).map((tab) => ({
+                id: tab.id,
+                view: tab.view,
+                host: host.id
+            }))
+        );
+        const held = limitedTab(tabs, instanceState, item.id);
+        if (held !== null) {
+            switchPage(held.host);
+            activateInstance(held.id, held.host);
+            return;
+        }
+        const shown = openView(DEPOSITS_VIEW, { id: `${item.id}@${Date.now()}` });
+        if (shown !== '') setInstanceState(shown, limitState(instanceState(shown), item.id));
+    }
+
     /** Ask the host to reveal the project's folder. */
     async function showFolder(): Promise<void> {
         const answer =

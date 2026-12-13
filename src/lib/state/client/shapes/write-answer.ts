@@ -9,15 +9,10 @@ import type { WriteAnswer } from '../../shared/stores/shapes.ts';
 /** One refusal the endpoint names, answered as the endpoint sent it. */
 const refusalShape = unchanged(z.object({ field: z.string(), reason: z.string() }));
 
-/** One finding of a deposit Stage's or Commit's secret scan, as the endpoint sent it. */
-const findingShape = unchanged(
-    z.object({ kind: z.enum(['secret', 'large', 'readme']), path: z.string(), mb: z.number() })
-);
-
 /**
  * The parts of a write's answer the page reads, each with the value it takes when the answer has
- * none: a list that is no list is empty (`findings` absent), a text that is no text is absent,
- * and an item a list should hold and does not is left out of it.
+ * none: a list that is no list is empty, a text that is no text is absent, and an item a list
+ * should hold and does not is left out of it.
  */
 export const answerShape = z.object({
     error: optionalTextShape,
@@ -26,7 +21,6 @@ export const answerShape = z.object({
     changed: survivorsShape(z.string()).catch([]),
     refused: survivorsShape(refusalShape).catch([]),
     output: optionalTextShape,
-    findings: survivorsShape(findingShape).optional().catch(undefined),
     id: optionalTextShape,
     hash: optionalTextShape,
     file: optionalTextShape,
@@ -40,7 +34,6 @@ export const answerShape = z.object({
         | 'changed'
         | 'refused'
         | 'output'
-        | 'findings'
         | 'id'
         | 'hash'
         | 'file'

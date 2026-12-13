@@ -1,5 +1,6 @@
 // Layer 2, server. When the deposit check (code-tree.ts) and the reproduction check
-// (reproduction.ts) run, over which projects, and what is kept of them.
+// (reproduction.ts) run, over which projects, what is kept of them, and the mark of each row of the
+// Deposits view read in the same run.
 //
 // A project is checked when its hub's `audit.deposit_freshness` is on (content/audit/setting.ts),
 // its tier is none `research_audit.skip_tiers` names, its `code_availability.status` is a word of
@@ -7,15 +8,27 @@
 // when its `reproduced.status` carries `dated`. Any other project has no result, so it reads as not
 // checked and draws as it would with no checks.
 //
+// The mark (`DepositMark`) is read for every row whose mirror is made, a row being a project whose
+// folder holds its code folder, whatever its status, tier or hub switch: the number of files its
+// Changes would list (index/stage.ts `changeCount`) and the first tag that applies, in the order
+// of `DepositTag`. Never fetched is a mirror with a remote that has neither `.git/FETCH_HEAD` nor
+// a remote-tracking ref of `origin`, so a fresh clone counts as fetched; changes not committed is a
+// count above 0, the code folder's tree or the index differing from HEAD; commits not pushed is a
+// HEAD with commits that `origin/main` lacks, or commits and no remote, a remote with no `main`
+// reading so; reproduction behind is a reproduction verdict of `REPRODUCTION_FINDINGS`, read where
+// the reproduction check ran.
+//
 // The checks run when the first portfolio is published, which is the server's start; for the
 // projects whose deposit fields changed, when a later portfolio is published; for one project,
-// after its Fetch, Commit, Push, Snapshot or Take through the deposit route and after any action
-// of the git route on its mirror (mirror-root.ts); and for every project after the automatic fetch
-// and on Check Deposits, both of which fetch every mirror with a remote first. They never run
-// inside the audit's rebuild: each run ends by writing the results file (results.ts), publishing
-// them on the `deposits` channel and asking for the audit to be built again over them.
+// after its Create Deposit, Fetch, Stage, Unstage, Commit, Push, Publish to GitHub, Add Remote...
+// or Take through the deposit route and after any action of the git route on its mirror
+// (mirror-root.ts); and for every project after the automatic fetch and on Fetch All, both of
+// which fetch every made mirror with a remote first, whatever its project's coverage. They never
+// run inside the audit's rebuild: each run ends by writing the results file (results.ts),
+// publishing the results and the marks on the `deposits` channel and asking for the audit to be
+// built again over them. The marks are kept in memory only, since every run reads them again.
 //
-// One run at a time: a run waits for the one before it, and Check Deposits pressed while a run of
+// One run at a time: a run waits for the one before it, and Fetch All pressed while a run of
 // every project is in flight or waiting joins that run. A fetch or a check of a mirror holds that
 // mirror (`exclusive`), which the deposit route holds too while its git runs, so no two fetches of
 // one mirror and no route write over a fetch run at once. A fetch is unattended, as the automatic
@@ -28,18 +41,22 @@
 // until a fetch of the mirror goes through: the checks' own fetch, or a Fetch through the deposit
 // route (`fetched`).
 
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import { join } from 'node:path';
-import { isNode, parseDocument } from 'yaml';
-import type {
-    DepositCheck,
-    RawManifest,
-    Snapshot,
-    Unchecked
+import {
+    REPRODUCTION_FINDINGS,
+    type DepositCheck,
+    type DepositMark,
+    type Snapshot,
+    type Unchecked
 } from '../../../../data/model/index.ts';
 import { isMap } from '../../../../data/helpers/guards.ts';
 import { rootOf } from '../../../../data/helpers/hub-names.ts';
-import { DEPOSIT_STATUSES, REPRODUCED_STATUSES } from '../../../../data/shapes/project-facts.ts';
+import {
+    DEPOSIT_STATUSES,
+    REPRODUCED_STATUSES,
+    hasDeposit
+} from '../../../../data/shapes/project-facts.ts';
 import { wordsWith } from '../../../../data/shapes/vocab-keys.ts';
 import { auditRules, isPersonal, type AuditRules } from '../../../content/audit/rules.ts';
 import { hubAuditSetting } from '../../../content/audit/setting.ts';
@@ -49,19 +66,25 @@ import {
     depositFor,
     depositHubs,
     everyDeposit,
+    made,
+    remoteUrl,
     type Deposit,
     type DepositOptions
 } from '../deposit.ts';
 import {
     configValue,
+    countCommits,
     defaultChecksFile,
     fetchCmd,
     remoteCmd,
+    revParse,
     type Outcome,
     type Where
 } from '../deposit-git.ts';
+import { changeCount } from '../index/stage.ts';
 import { depositFreshness } from './code-tree.ts';
-import { reproductionFreshness, writtenVerdict, type WrittenCommit } from './reproduction.ts';
+import { REMOTE_MAIN } from './deposit-compare.ts';
+import { commitOf, reproductionFreshness, writtenVerdict } from './reproduction.ts';
 import { readResults, writeResults } from './results.ts';
 
 /** The channel the results are published on. */
@@ -95,12 +118,15 @@ export type DepositChecksOptions = {
 export type DepositChecks = {
     /** The checks of every checked project, by project id. */
     results: () => Record<string, DepositCheck>;
+    /** The mark of every row whose mirror is made, by project id. */
+    marks: () => Record<string, DepositMark>;
     /**
-     * Run both checks for every project, after a fetch of every mirror with a remote when `fetch`
-     * is set. A call while such a run is in flight or waiting answers that run.
+     * Run both checks for every project and read every row's mark, after a fetch of every made
+     * mirror with a remote when `fetch` is set. A call while such a run is in flight or waiting
+     * answers that run.
      */
     checkAll: (fetch: boolean) => Promise<void>;
-    /** Run both checks for the projects `ids`, with no fetch. */
+    /** Run both checks and read the mark for the projects `ids`, with no fetch. */
     checkProjects: (ids: readonly string[]) => Promise<void>;
     /**
      * The mirror of the project `id` was fetched through the deposit route: the failed or held-off
@@ -136,36 +162,26 @@ function lastFetch(mirror: string): string | undefined {
     }
 }
 
-/** The text `reproduced.commit` is written as in the manifest file, or none when not read. */
-function writtenText(file: string): string | undefined {
-    try {
-        const source = readFileSync(file, 'utf8');
-        const node = parseDocument(source).getIn(['reproduced', 'commit'], true);
-        if (!isNode(node) || node.range == null) return undefined;
-        return source.slice(node.range[0], node.range[1]).trim();
-    } catch {
-        return undefined;
-    }
+/**
+ * Whether the mirror has read its remote: a `.git/FETCH_HEAD`, or a remote-tracking ref of
+ * `origin`, which a clone and a push with `-u` both leave.
+ */
+async function readRemote(at: Where): Promise<boolean> {
+    if (lastFetch(at.dir) !== undefined) return true;
+    const refs = await revParse(at, ['--remotes=origin']);
+    return refs.ok && refs.output.trim() !== '';
 }
 
 /**
- * The manifest's `reproduced.commit` as the reproduction check reads it, and as the text the
- * project's record holds (data/snapshot/normalise.ts: a number as its digits, any other value that
- * is no text as none), which a verdict is shown against. A value that is no text (a YAML number, a
- * boolean, a date, a list or a map) is carried as the manifest writes it.
+ * Whether the mirror holds commits its remote's `main` lacks: commits and no remote, commits and a
+ * remote with no `main`, or `HEAD` ahead of `origin/main`. A mirror with no commit holds none.
  */
-function commitOf(manifest: RawManifest): { commit: WrittenCommit; text: string } {
-    const block = manifest.reproduced;
-    const value = isMap(block) ? block.commit : undefined;
-    if (value === undefined || value === null) return { commit: { kind: 'none' }, text: '' };
-    if (typeof value === 'string') {
-        const commit: WrittenCommit =
-            value.trim() === '' ? { kind: 'none' } : { kind: 'text', value };
-        return { commit, text: value };
-    }
-    const text = typeof value === 'number' ? String(value) : '';
-    const written = writtenText(manifest.file) ?? (text === '' ? JSON.stringify(value) : text);
-    return { commit: { kind: 'written', written }, text };
+async function unpushed(at: Where, remote: boolean): Promise<boolean> {
+    if (!(await revParse(at, ['--verify', '--quiet', 'HEAD'])).ok) return false;
+    if (!remote) return true;
+    if (!(await revParse(at, ['--verify', '--quiet', REMOTE_MAIN])).ok) return true;
+    const counted = await countCommits(at, `${REMOTE_MAIN}..HEAD`);
+    return counted.ok && Number.parseInt(counted.output.trim(), 10) > 0;
 }
 
 /**
@@ -186,6 +202,8 @@ function fieldsOf(snapshot: Snapshot, switches: Map<string, boolean>): Map<strin
                 run?.status,
                 run?.commit,
                 project.folder,
+                project.codeFolder,
+                project.places?.codeDir,
                 project.workspaceFolder?.dir,
                 switches.get(rootOf(project))
             ])
@@ -201,6 +219,7 @@ export function watchDepositChecks(options: DepositChecksOptions): DepositChecks
     const log = options.log ?? ((line: string) => console.error(line));
     const lockWait = options.lockWait ?? LOCK_WAIT_MS;
     let held = readResults(file);
+    let marks: Record<string, DepositMark> = {};
     /** The failed fetches, by project id, the ones the file kept among them. */
     const failures = new Map<string, FetchFailure>();
     for (const [id, check] of Object.entries(held)) {
@@ -217,7 +236,7 @@ export function watchDepositChecks(options: DepositChecksOptions): DepositChecks
 
     function publish(): void {
         if (closed) return;
-        hub.publish(DEPOSITS_CHANNEL, { checks: held, running: running > 0 });
+        hub.publish(DEPOSITS_CHANNEL, { checks: held, marks, running: running > 0 });
     }
 
     /** The mirror `key` held for `work`, after whatever held it before. */
@@ -268,15 +287,15 @@ export function watchDepositChecks(options: DepositChecksOptions): DepositChecks
     }
 
     /**
-     * The projects the checks cover, by project id: none of a hub whose switch is off, and none of
-     * a tier `research_audit.skip_tiers` names, which the audit holds to none of the checks its
-     * `audit:` setting names (content/audit/rules.ts `isPersonal`).
+     * The projects of `deposits` the checks cover, by project id: none of a hub whose switch is
+     * off, and none of a tier `research_audit.skip_tiers` names, which the audit holds to none of
+     * the checks its `audit:` setting names (content/audit/rules.ts `isPersonal`).
      */
-    function covered(): Map<string, Covered> {
+    function covered(deposits: readonly Deposit[]): Map<string, Covered> {
         const on = switches();
         const rules = new Map<string, AuditRules>();
         const found = new Map<string, Covered>();
-        for (const one of everyDeposit(options.deposit())) {
+        for (const one of deposits) {
             const { primary: name, config } = one.home.into;
             if (on.get(name) === false) continue;
             const hubRules = rules.get(name) ?? auditRules(config.merged);
@@ -285,7 +304,7 @@ export function watchDepositChecks(options: DepositChecksOptions): DepositChecks
             const code = one.manifest.code_availability;
             const status = textOf(isMap(code) ? code.status : undefined);
             if (!wordsWith(config.merged, DEPOSIT_STATUSES, 'shipped').includes(status)) continue;
-            if (!existsSync(join(one.at.dir, '.git'))) continue;
+            if (!made(one.at)) continue;
             const run = one.manifest.reproduced;
             const word = textOf(isMap(run) ? run.status : undefined);
             found.set(one.id, {
@@ -361,39 +380,72 @@ export function watchDepositChecks(options: DepositChecksOptions): DepositChecks
         }
     }
 
-    /** Keep the results, write them, publish them and build the audit again. */
-    function keep(next: Record<string, DepositCheck>): void {
+    /**
+     * The mark of one row whose mirror is made, with the reproduction check `check` read for its
+     * reproduction behind tag. A count that could not be read is said and counts no change.
+     */
+    async function markOf(one: Deposit, check: DepositCheck | undefined): Promise<DepositMark> {
+        const { at } = one;
+        let changes = 0;
+        try {
+            const counted = await changeCount(at, one.code, one.ignored);
+            if (counted.ok) changes = counted.count;
+            else log(`deposit checks: ${one.id}: ${counted.error}`);
+        } catch (error) {
+            log(`deposit checks: ${one.id}: ${reason(error)}`);
+        }
+        const remote = (await remoteUrl(at)) !== '';
+        if (remote && !(await readRemote(at))) return { tag: 'never_fetched', changes };
+        if (changes > 0) return { tag: 'uncommitted', changes };
+        if (await unpushed(at, remote)) return { tag: 'unpushed', changes };
+        const verdict = check?.reproduction?.state ?? '';
+        if (REPRODUCTION_FINDINGS.includes(verdict)) return { tag: 'reproduction', changes };
+        return { tag: null, changes };
+    }
+
+    /** Keep the results and the marks, write the results, publish both and build the audit. */
+    function keep(next: Record<string, DepositCheck>, read: Record<string, DepositMark>): void {
         held = next;
+        marks = read;
         const written = writeResults(file, held);
         if (!written.ok) log(`deposit checks: ${written.error}`);
         publish();
         options.reaudit();
     }
 
-    /** Check the projects `ids`, every covered project for none, fetching first when asked. */
+    /**
+     * Check the projects `ids` and read their marks, every project for none, fetching every made
+     * mirror among them first when asked.
+     */
     async function run(ids: readonly string[] | null, fetch: boolean): Promise<void> {
-        const projects = covered();
-        const asked = ids ?? [...projects.keys()];
+        const deposits = everyDeposit(options.deposit());
+        const projects = covered(deposits);
+        const mirrors = new Map(deposits.filter((one) => made(one.at)).map((one) => [one.id, one]));
+        const asked = ids ?? deposits.map((one) => one.id);
         if (fetch) {
             for (const id of asked) {
-                const one = projects.get(id);
+                const one = mirrors.get(id);
                 if (one === undefined || closed) continue;
-                const failed = await holding(one.deposit.at.dir, () => fetchMirror(one.deposit.at));
+                const failed = await holding(one.at.dir, () => fetchMirror(one.at));
                 if (failed === null) failures.delete(id);
                 else failures.set(id, failed);
             }
         }
         const next: Record<string, DepositCheck> = ids === null ? {} : { ...held };
+        const read: Record<string, DepositMark> = ids === null ? {} : { ...marks };
         for (const id of asked) {
-            const one = projects.get(id);
             if (closed) return;
-            if (one === undefined) {
-                Reflect.deleteProperty(next, id);
+            const one = projects.get(id);
+            if (one === undefined) Reflect.deleteProperty(next, id);
+            else next[id] = await holding(one.deposit.at.dir, () => checkOne(id, one));
+            const row = mirrors.get(id);
+            if (row === undefined || !hasDeposit(row)) {
+                Reflect.deleteProperty(read, id);
                 continue;
             }
-            next[id] = await holding(one.deposit.at.dir, () => checkOne(id, one));
+            read[id] = await holding(row.at.dir, () => markOf(row, next[id]));
         }
-        if (!closed) keep(next);
+        if (!closed) keep(next, read);
     }
 
     /** A portfolio published: every project at the first, then the ones whose fields changed. */
@@ -437,6 +489,7 @@ export function watchDepositChecks(options: DepositChecksOptions): DepositChecks
 
     return {
         results: () => held,
+        marks: () => marks,
         checkAll,
         checkProjects,
         fetched: (id) => {

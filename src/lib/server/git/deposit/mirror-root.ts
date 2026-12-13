@@ -2,21 +2,21 @@
 // Deposits view draws the mirror's Graph, Stashes, Tags, Branches and Worktrees with the views of
 // the Repositories view, whose actions post to /api/git with the mirror's folder as the root.
 //
-// What may not happen there is a commit that the deposit route's scan never read: on a root under
+// Every deposit commit is made by the Deposits view's Commit and sent by its Push, after which the
+// deposit checks run again and Push writes the project's address, date and status: on a root under
 // the mirrors folder, a mirror's own worktrees included, the git route refuses every action that
 // makes a commit (Commit, Amend, Cherry Pick, Merge, Continue Rebase, Sync) and every action that
-// sends one (Push, Publish, and Push Tags, which sends the commits its tags point to), whose path
-// is the deposit route's Push with its manifest write (G30). Every other action on a mirror runs
-// inside the deposit checks' hold on its project, so no check reads the mirror halfway through it,
-// and the checks run again for the project after it; a Fetch that went through drops the failed
-// fetch kept for the mirror first, as the deposit route's Fetch does (G156).
+// sends one (Push, Publish, and Push Tags, which sends the commits its tags point to) (G30). Every
+// other action on a mirror runs inside the deposit checks' hold on its project, so no check reads
+// the mirror halfway through it, and the checks run again for the project after it; a Fetch that
+// went through drops the failed fetch kept for the mirror first, as the deposit route's Fetch does
+// (G156).
 //
 // Pull on a mirror merges whatever the user's `pull.rebase` says (`--no-rebase --no-edit`); a
 // merge that stops on conflicts is aborted at once and refused in the catalog's words, so a mirror
 // is never left mid-merge for a view that has no merge editor. A worktree of a mirror is made where
 // the git route makes any worktree, `<mirror>/<git.worktrees_dir>/<name>`; before it is made, that
-// folder is written into the mirror's `.git/info/exclude`, so neither its status nor a Snapshot's
-// `add -A` takes it in, and the Snapshot leaves it standing (deposit-tree.ts).
+// folder is written into the mirror's `.git/info/exclude`, so the mirror's status never lists it.
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

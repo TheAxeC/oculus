@@ -32,6 +32,7 @@ function project(id: string, tier: string, extra: Partial<DeckProject> = {}): De
         id,
         file: `projects/manuscripts/${id}/project.yml`,
         folder: `projects/manuscripts/${id}`,
+        deckDir: DECK,
         tier,
         chips: [],
         short: id,

@@ -651,15 +651,14 @@ export function createWrites(
     }
 
     /**
-     * One deposit action on one project: adopt, fetch, stage, unstage, discard, commit, push,
-     * snapshot, take, or the Zenodo actions For review and Publish; or Check Deposits (`check`),
-     * which names no project and runs the deposit checks over every one. The endpoint is
-     * /api/deposit; what the action did to the mirror reaches the page on the `mirrors` channel and
-     * through state/system/deposit.svelte.ts, whose queries the Deposits view asks again, and the
-     * answer carries only what the scan found (`findings`). An action that writes outside this
-     * machine, over the code folder or over a change of the mirror's checkout carries `confirm:
-     * true`, which the view sets only from its dialog. The answer is waited for with no limit of
-     * the page's, as `writeGit` does, and `cancel` keeps the configured wait.
+     * One deposit action on one project: adopt, fetch, stage, unstage, commit, push, githubCreate,
+     * githubDetails, addRemote, take, or the Zenodo actions For review and Publish; or Fetch All
+     * (`fetchAll`), which names no project, fetches every deposit with a remote and reads every
+     * row again. The endpoint is /api/deposit; what the action did to the mirror reaches the page
+     * on the `mirrors` channel and through state/system/deposit.svelte.ts, whose queries the
+     * Deposits view asks again. An action that writes outside this machine or over the code folder
+     * carries `confirm: true`, which the view sets only from its dialog. The answer is waited for
+     * with no limit of the page's, as `writeGit` does, and `cancel` keeps the configured wait.
      */
     async function writeDeposit(
         action: string,
@@ -765,8 +764,7 @@ export function createWrites(
                         error,
                         status: response.status,
                         ...(held.code === undefined ? {} : { code: held.code }),
-                        ...(held.reason === undefined ? {} : { reason: held.reason }),
-                        ...(held.findings === undefined ? {} : { findings: held.findings })
+                        ...(held.reason === undefined ? {} : { reason: held.reason })
                     }
                 };
             }
@@ -779,7 +777,6 @@ export function createWrites(
                     changed: held.changed,
                     refused: held.refused,
                     output: held.output,
-                    findings: held.findings,
                     id: held.id,
                     hash: held.hash,
                     file: held.file,

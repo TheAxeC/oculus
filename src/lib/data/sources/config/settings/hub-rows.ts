@@ -51,6 +51,13 @@ export type UpdateTaskRow = {
 /** One document of `project_docs`: its path inside the project folder and its card label. */
 export type ProjectDoc = { name: string; label: string };
 
+/**
+ * The keys of a manifest's `paths` block that name a place of their own rather than a document:
+ * the cluster folder Submit reads, the code folder and the deck folder. A `project_docs` label is
+ * a key of the same block, so no label may be one of them.
+ */
+export const PLACE_KEYS: readonly string[] = ['cluster', 'code_dir', 'deck_dir'];
+
 /** The text a row's field holds, which the rule has already held to a text. */
 function textAt(row: Record<string, unknown>, name: string): string {
     const held = row[name];
@@ -193,7 +200,8 @@ export function updateTasks(
 /**
  * The documents of `project_docs` the rule takes, in the file's order: a row whose name is not a
  * path inside the project folder or whose label is empty is a problem and is not read, and so is a
- * row whose name or label an earlier row took, since a card marks a document by its label.
+ * row whose name or label an earlier row took, since a card marks a document by its label, and a
+ * row whose label is one of PLACE_KEYS, since a manifest's `paths.<label>` names the document.
  */
 export function projectDocList(
     config: Record<string, unknown>,
@@ -209,6 +217,10 @@ export function projectDocList(
         }
         const name = textAt(row, 'name');
         const label = textAt(row, 'label');
+        if (PLACE_KEYS.includes(label)) {
+            problems.push({ key, where: 'reserved', name: label });
+            continue;
+        }
         const taken = kept.some((one) => one.name === name)
             ? name
             : kept.some((one) => one.label === label)

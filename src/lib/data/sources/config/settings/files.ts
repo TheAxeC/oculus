@@ -2,7 +2,8 @@
 // search, the extensions handed to a program, the Trash confirmation, the Files view's icon place,
 // the repository scan depth and the chat's collection keys (`chatContext`) of sources.yml, the
 // editor's paint limit, the automatic fetch, the Zenodo deposit of a hub's projects
-// (`zenodoSettings`) and the website the hub's files are written into (`websiteSettings`). Each
+// (`zenodoSettings`), the deposit statuses the Deposits view's Show starts from
+// (`shownStatuses`) and the website the hub's files are written into (`websiteSettings`). Each
 // reads its key through settingReader (reader.ts), except `chatContext`, which reads its value by
 // kind alone; the readers the page calls before the config channel's first message answer a fixed
 // value for a configuration that holds no catalog yet.
@@ -19,6 +20,7 @@ import {
     checkedRows,
     heldAt,
     noRule,
+    settingEntry,
     settingReader,
     type SettingProblem,
     type SettingReader
@@ -465,6 +467,65 @@ export function zenodoSettings(
         timeoutS: read.number('deposit.zenodo.timeout_s'),
         auth
     };
+}
+
+/** The key of the deposit statuses the Deposits view's Show starts from. */
+const SHOWN_STATUSES = 'deposit.shown_statuses';
+
+/**
+ * The words of `deposit.shown_statuses`, each once, in the file's order, or null for a
+ * configuration that holds no catalog yet. A value that is not a list of texts, one text alone
+ * among them, is a problem and the entry's default is read; an empty list reads no word; a word
+ * `deposit_statuses` does not hold is a problem naming its place and that word alone is not read,
+ * the other words read, and so is a word given twice.
+ */
+export function shownStatuses(
+    config: Record<string, unknown>,
+    problems: SettingProblem[] = []
+): string[] | null {
+    let entry: CatalogEntry;
+    try {
+        entry = settingEntry(config, SHOWN_STATUSES, BEHAVIOR);
+    } catch {
+        return null;
+    }
+    const held = heldAt(config, SHOWN_STATUSES, problems);
+    const listed = held.present && held.value !== null ? textList(held.value) : null;
+    if (held.present && held.value !== null && listed === null) {
+        const problem = { kind: 'words' as const };
+        problems.push({
+            key: SHOWN_STATUSES,
+            where: 'value',
+            problem,
+            spec: entry,
+            value: held.value
+        });
+    }
+    const words = listed ?? textList(entry.default) ?? [];
+    const known = sourcedItems(entry, config) ?? [];
+    const kept: string[] = [];
+    for (const [index, word] of words.entries()) {
+        if (!known.includes(word)) {
+            problems.push({
+                key: `${SHOWN_STATUSES}[${index}]`,
+                where: 'entry',
+                problem: { kind: 'choice', values: known },
+                spec: entry,
+                value: word
+            });
+        } else if (kept.includes(word)) {
+            problems.push({ key: SHOWN_STATUSES, where: 'repeat', name: word });
+        } else {
+            kept.push(word);
+        }
+    }
+    return kept;
+}
+
+/** A value that is a list of texts, or null for any other value. */
+function textList(value: unknown): string[] | null {
+    if (!Array.isArray(value) || !value.every((one) => typeof one === 'string')) return null;
+    return value;
 }
 
 /**

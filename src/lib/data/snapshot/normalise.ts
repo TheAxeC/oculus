@@ -37,6 +37,7 @@ import type {
     Pillar,
     Project,
     Reproduced,
+    ProjectPlaces,
     RawDeck,
     RawEntry,
     RawFeeds,
@@ -259,15 +260,17 @@ function staleDays(found: DocPresence[] | undefined, manifest: number | undefine
 }
 
 /**
- * A project. Every field comes from the manifest key of the same meaning, and nothing else does.
- * The snapshot build's read of the decks (snapshot/hubs/deck-facts.ts `hubProjects`) makes the
- * hub's projects from it too.
+ * A project. Every field comes from the manifest key of the same meaning, and nothing else does,
+ * but for what the read found in its folder: `found`, `deck` and `places`, its places as the
+ * manifest's `paths` and the hub's settings give them. The snapshot build's read of the decks
+ * (snapshot/hubs/deck-facts.ts `hubProjects`) makes the hub's projects from it too.
  */
 export function manifestProject(
     manifest: RawManifest,
     found: DocPresence[] | undefined,
     deck: RawDeck | undefined,
-    tiers: readonly string[]
+    tiers: readonly string[],
+    places?: ProjectPlaces
 ): Project {
     const status = readOr(mapShape, manifest.status, {});
     const domain = str(manifest.domain);
@@ -317,6 +320,7 @@ export function manifestProject(
         supervisors: strings(manifest.supervisors),
         staleDays: lag > 0 ? lag : undefined,
         docs: docFlags(found),
+        places,
         deck: deck?.path,
         codeFolder: manifest.codeFolder === true ? true : undefined,
         deckTags: deck !== undefined && deck.tags.length > 0 ? deck.tags : undefined,
@@ -672,7 +676,13 @@ export function normalise(
 ): HubSnapshot {
     const tiers = vocabKeys(merged.tiers);
     const projects = raw.manifests.map((manifest) =>
-        manifestProject(manifest, raw.docs[manifest.id], raw.decks[manifest.id], tiers)
+        manifestProject(
+            manifest,
+            raw.docs[manifest.id],
+            raw.decks[manifest.id],
+            tiers,
+            raw.places[manifest.id]
+        )
     );
     const { venues, datasets, pillars, domains, schemes, people, organisations, resources } =
         hubRecords(raw.registries, readers);

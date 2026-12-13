@@ -30,7 +30,7 @@ import { z } from 'zod';
 import { readPeriod } from '../../../data/helpers/dates.ts';
 import { byKey, isMap } from '../../../data/helpers/guards.ts';
 import { ROOT_FOLDER, inScan, tierOf } from '../../../data/helpers/hub-names.ts';
-import { projectDocList } from '../../../data/sources/config/settings/hub-rows.ts';
+import { hubPlaces } from '../../../data/sources/documents/places.ts';
 import { projectFileIn } from '../../../data/sources/manifests.ts';
 import { hubManifests } from '../../files/roots.ts';
 import { throughSchema } from '../../../data/snapshot/hubs/references.ts';
@@ -641,11 +641,12 @@ function reachesInside(folder: string, hub: string, scans: string[]): boolean {
 }
 
 /**
- * The README a new project gets: the name of the first `.md` row of the hub's `project_docs` that
- * sits in the project folder itself, or null when no row does and no README is written.
+ * The README a new project gets: the name of the first `.md` document of its places that sits in
+ * the project folder itself, or null when none does and no README is written. A new manifest sets
+ * no `paths`, so its places are the hub's (`hubPlaces`).
  */
-function readmeOf(merged: Record<string, unknown>): string | null {
-    const row = projectDocList(merged).find(
+function readmeOf(config: PortfolioConfig): string | null {
+    const row = hubPlaces(config.layout, config.merged).docs.find(
         (one) => !one.name.includes('/') && one.name.toLowerCase().endsWith('.md')
     );
     return row?.name ?? null;
@@ -784,7 +785,7 @@ export function createIdea(
         nextText === undefined
             ? `# ${title}\n\n${eli5}\n`
             : `# ${title}\n\n${eli5}\n\n## ${heading}\n\n${nextText}\n`;
-    const readmeName = readmeOf(config.merged);
+    const readmeName = readmeOf(config);
 
     mkdirSync(dirname(folder), { recursive: true });
     mkdirSync(folder);

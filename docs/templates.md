@@ -125,7 +125,9 @@ The hub's own settings. A key of oculus's `config/catalogs/vocab.yml` set here i
 
 # The documents a project card marks a project for, in its order: a file inside the project folder
 # and the short label the card shows for it. New project writes its README under the name of the
-# first .md row that sits in the project folder itself, and no README when no row does.
+# first .md row that sits in the project folder itself, and no README when no row does. A
+# project's manifest sets its own place of a document as `paths.<label>`; a label of cluster,
+# code_dir or deck_dir is a finding.
 # project_docs:
 #   - { name: README.md, label: README }
 #   - { name: code/README.md, label: CODE }
@@ -135,11 +137,13 @@ The hub's own settings. A key of oculus's `config/catalogs/vocab.yml` set here i
 # The folder of a project that holds its code, against the project folder: the folder the deposit
 # mirrors, the folder an HPC submit sends a job's code from and a folder a project chat is told to
 # read. Inside it the audit reads only the documents of project_docs and the files the audit
-# setting requires, and a change to any other file in it rebuilds nothing.
+# setting requires, and a change to any other file in it rebuilds nothing. A project's manifest
+# sets its own as `paths.code_dir`; a project whose folder holds its code folder has a deposit.
 # code_dir: code
 
 # The folder of a project that holds its deck, against the project folder: the Present view and
-# the portfolio read a project's slides from its present.yml there.
+# the portfolio read a project's slides from its present.yml there. A project's manifest sets its
+# own as `paths.deck_dir`.
 # deck_dir: present
 
 # The word a meta.log line of the leads feed holds after its leading date when the line records a
@@ -363,9 +367,13 @@ The hub's own settings. A key of oculus's `config/catalogs/vocab.yml` set here i
 # hub's local.yml, sent in its header after its prefix to `address` alone. Each field laid here
 # replaces oculus's own, so a hub that sets only `address` (Zenodo's sandbox) keeps oculus's
 # `timeout_s` and `auth`. `default_ignore` is the patterns the deposit's generated .gitignore
-# adds when a project's code folder holds no .depositignore; none by default.
+# adds when a project's code folder holds no .depositignore; none by default. `shown_statuses` is
+# the words of `deposit_statuses` the Deposits view's Show ticks when a tab opens, read from the
+# primary hub alone; the count on the Deposits tab is the rows with a tag among the projects of
+# these statuses.
 # deposit:
 #   default_ignore: []
+#   shown_statuses: [deposited, review-anon, pending]
 #   zenodo:
 #     address: https://zenodo.org/api
 #     timeout_s: 600
@@ -1331,7 +1339,7 @@ stage: nascent          # nascent, scoping, umbrella, de-risking, exploring, in-
 #   rank: 1             # the place in the CV's projects, lowest first
 
 # --- Rare
-# paths: {}             # where a document is when it is not in its usual place
+# paths: {}             # code_dir, deck_dir, cluster and a project_docs label, each when not the hub's
 ```
 
 `id` is the folder's name and is never written. `subtasks` and `snooze` are written by the card.

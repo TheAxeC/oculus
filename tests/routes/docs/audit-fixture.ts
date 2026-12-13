@@ -14,6 +14,7 @@ import type {
 import { auditFindings, hubAuditSetting } from '../../../src/lib/server/content/audit/scan.ts';
 import { auditRules } from '../../../src/lib/server/content/audit/rules.ts';
 import { hubLayout } from '../../../src/lib/data/sources/config/settings/hub-rows.ts';
+import { hubPlaces } from '../../../src/lib/data/sources/documents/places.ts';
 import type { WebsiteCheck } from '../../../src/lib/server/content/audit/publications.ts';
 import { holdersOf } from '../../../src/lib/data/helpers/hub-names.ts';
 import { fixtureProject } from '../../fixtures/entities-fixture.ts';
@@ -51,7 +52,8 @@ export function projectAt(folder: string, over: Partial<Project> = {}): Project 
 /**
  * The audit of a hub over its projects, with the rules of its merged settings and the setting its
  * own settings file holds, as the portfolio watcher scans it, the website check given (none by
- * default) and the user's keys.
+ * default) and the user's keys. A project given without places gets the hub's, built for this call,
+ * as the build gives a manifest with no `paths`.
  */
 export function findingsOf(
     hub: string,
@@ -63,17 +65,21 @@ export function findingsOf(
     deposits: Readonly<Record<string, DepositCheck>> = {}
 ): AuditFinding[] {
     const merged = loadConfig(engineDir(), { hub }).config;
+    const layout = hubLayout(merged, []);
+    const placed = projects.map((one) =>
+        one.places === undefined ? { ...one, places: hubPlaces(layout, merged) } : one
+    );
     return auditFindings({
         hub,
         root: 'hub',
         primary,
-        held: holdersOf(projects),
+        held: holdersOf(placed),
         self,
-        projects,
+        projects: placed,
         collections,
         rules: auditRules(merged),
         setting: hubAuditSetting(hub, merged),
-        layout: hubLayout(merged, []),
+        layout,
         website,
         deposits,
         catalog

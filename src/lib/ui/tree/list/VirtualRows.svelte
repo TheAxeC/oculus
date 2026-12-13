@@ -16,7 +16,8 @@
     // it, a commit with its files open under it) is drawn at. A few rows past each edge are drawn
     // as well, and a box with no height draws no row until it has one. Until the list has found
     // its scroll box, as on the server and at the first render in the page, it draws its first
-    // rows (two overscans) and holds the rest at `--tree-row` times the text scale.
+    // rows (two overscans) and holds the rest at `--tree-row` times the text scale. A list that
+    // finds its scroll box leaves the box where it is scrolled to.
     //
     // A list in a ui/tree/TreeView.svelte registers with it through `nav`: a key that moves the
     // focus to a row the list holds but has not drawn has the list scroll the row into view and
@@ -85,6 +86,10 @@
     const virtualizer = new Virtualizer<HTMLElement, HTMLElement>({
         count: 0,
         getScrollElement: () => box,
+        // Where the scroll box is when the list finds it, so a list that first appears in a box
+        // already scrolled (the first file staged, under a long list of changes) leaves it there;
+        // the virtualizer scrolls its box to this offset when it first meets it.
+        initialOffset: () => box?.scrollTop ?? 0,
         estimateSize: () => size,
         overscan: OVERSCAN,
         observeElementRect,

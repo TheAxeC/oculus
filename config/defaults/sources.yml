@@ -56,17 +56,17 @@ leads_run_word: ''
 # The update tasks the update tray offers for this hub, in the tray's order: each row a `task`, the name of its file `.oculus/tasks/<task>.md` (lowercase letters, digits and dashes, starting with a letter), the `label` and the `note` its tray row shows, the `view` a notice of its run opens, and `last_run`, where the tray reads its last run from: `radar` (the hub's radar feed), `scout` (its leads feed), `linkedin` (the last post of its LinkedIn folder) or `inbox` (the machine's inbox notes), and a row without `last_run` shows no last run; and `stale_days`, the whole days from 0 up after that last run at which the Focus board's refresh strip nudges to run the task, which a row without it never gets. A row is offered while the hub holds its file. The engine names none.
 update_tasks: []
 
-# The documents a project card marks a project for, in the card's order: each row the `name` of a file inside the project folder and the short `label` the card shows for it.
+# The documents a project card marks a project for, in the card's order: each row the `name` of a file inside the project folder and the short `label` the card shows for it. A project's manifest sets its own file for a row in `paths.<label>` (such as `paths.TEX`), read in place of `name` for that project; the CODE row follows the project's own code folder (`paths.code_dir`) when `paths.CODE` is not set. A label is never `cluster`, `code_dir` or `deck_dir`, the keys of `paths` that name a folder.
 project_docs:
   - { name: README.md, label: README }
   - { name: code/README.md, label: CODE }
   - { name: manuscript/main.pdf, label: PDF }
   - { name: manuscript/main.tex, label: TEX }
 
-# The folder of a project that holds its code, against the project folder: the folder the deposit mirrors, the folder an HPC submit sends a job's code from and a folder a project chat is told to read. Inside it the portfolio's audit reads only the documents of project_docs and the files the hub's audit setting requires, and a change to any other file in it rebuilds nothing. The project card's deposit control is drawn for a project whose folder holds it.
+# The folder of a project that holds its code, against the project folder: the folder the deposit mirrors, the folder an HPC submit sends a job's code from and a folder a project chat is told to read. Inside it the portfolio's audit reads only the documents of project_docs and the files the hub's audit setting requires, and a change to any other file in it rebuilds nothing. A project whose folder holds it has a row in the Deposits view and a Deposit item on its card. A project's manifest sets its own folder in `paths.code_dir`, read in place of this one for that project.
 code_dir: code
 
-# The folder of a project that holds its deck, against the project folder: the Present view and the portfolio read a project's slides from its present.yml there.
+# The folder of a project that holds its deck, against the project folder: the Present view and the portfolio read a project's slides from its present.yml there. A project's manifest sets its own folder in `paths.deck_dir`, read in place of this one for that project.
 deck_dir: present
 
 

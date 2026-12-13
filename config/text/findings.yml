@@ -100,6 +100,13 @@ text:
             new_project_dir_outside: 'the folder {1} of new_project_dir for {0} is not a scan folder and lies under none; the entry is not used'
             picture_folder_text: '{0} is no folder name; the folder {1} is used'
             picture_folder_outside: 'the folder {1} of {0} lies outside the hub; the folder {2} is used'
+        places:
+            not_map: "paths must be a map of places in the project folder, not {1}; the hub's places are used"
+            not_text: "{0} must be a folder or file in the project folder written as text, not {1}; the hub's value is used"
+            empty: "{0} is empty; the hub's value is used"
+            absolute: "{0} must be a path inside the project folder, not the absolute path {1}; the hub's value is used"
+            outside: "{0} names {1}, which lies outside the project folder; the hub's value is used"
+            unknown: "{0} names no place of the project, which are cluster, code_dir, deck_dir and the labels of the hub's project_docs; the key is not read"
         wallpaper:
             form: 'wallpaper.image is {0}, which is neither random nor a hub name and a file path joined by a slash; no wallpaper is shown'
             name: 'wallpaper.image is {0}, whose file part leaves the wallpaper folder or names a dot file or folder; no wallpaper is shown'
@@ -194,6 +201,7 @@ text:
             setting_entry: '{0} must be {1}, not {2}; the entry is not read'
             setting_repeat: '{0} holds the name {1} more than once; the first is read and the others are not'
             setting_unnamed: '{0} has no name; the row is not read'
+            setting_reserved: "{0} holds the label {1}, which is a key of a project's paths block of its own (cluster, code_dir, deck_dir); the row is not read"
             setting_this_mac: '{0} holds {1}, which names this Mac and no cluster; it is left out'
             setting_field: '{0} must be {1}, not {2}; the field is not read'
             setting_field_unset: '{0} must be {1} and is not set; the field is not read'

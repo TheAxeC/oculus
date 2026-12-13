@@ -12,8 +12,9 @@ import {
     handleLatexPost,
     type LatexTarget
 } from '../../../src/lib/server/content/latex/endpoint.ts';
-import { manuscriptFolder, type Formatter } from '../../../src/lib/data/prose/latex.ts';
-import { projectDocList } from '../../../src/lib/data/sources/config/settings/hub-rows.ts';
+import type { Formatter } from '../../../src/lib/data/prose/latex.ts';
+import { portfolioConfigFrom } from '../../../src/lib/data/index.ts';
+import { hubPlaces } from '../../../src/lib/data/sources/documents/places.ts';
 import { engineDir, loadConfig } from '../../../src/lib/data/sources/config.ts';
 import {
     latexBuild,
@@ -44,16 +45,22 @@ function newBin(): string {
     return realpathSync(scratchDir('oculus-latex-bin-'));
 }
 
+/** oculus's own places, which every project of the case keeps. */
+const PLACES = (() => {
+    const config = loadConfig(engineDir()).config;
+    const { docs, ...folders } = hubPlaces(portfolioConfigFrom(config).layout, config);
+    return { ...folders, docs: [...docs] };
+})();
+
 const TARGET: LatexTarget = {
     project: (id) => {
-        if (id === 'hub:alpha') return { folder: FOLDER, root: 'hub' };
-        return id === 'hub:gamma' ? { folder: OUTLINED, root: 'hub' } : null;
+        if (id === 'hub:alpha') return { folder: FOLDER, root: 'hub', places: PLACES };
+        return id === 'hub:gamma' ? { folder: OUTLINED, root: 'hub', places: PLACES } : null;
     },
     roots: () => [
         { key: 'hub', dir: HUB, hub: true },
         { key: 'docs', dir: join(HUB, 'docs') }
     ],
-    manuscript: () => manuscriptFolder(projectDocList(loadConfig(engineDir()).config)),
     text: () => TEXT,
     formatting: formatting('tex-fmt'),
     building: () => latexBuild(loadConfig(engineDir()).config)

@@ -75,6 +75,7 @@ function deckProject(project: Project, words: FactWords): DeckProject {
         facts: projectFacts(project, words)
     };
     if (project.workspaceFolder !== undefined) one.workspaceFolder = project.workspaceFolder;
+    if (project.places !== undefined) one.deckDir = project.places.deckDir;
     if (project.stage !== undefined) one.stage = project.stage;
     if (project.form !== undefined) one.form = project.form;
     if (project.year !== undefined) one.year = project.year;
@@ -104,7 +105,7 @@ type BuildHub = {
     hub: string;
     root: string;
     config: PortfolioConfig;
-    raw: Pick<RawPortfolio, 'manifests'>;
+    raw: Pick<RawPortfolio, 'manifests' | 'places'>;
 };
 
 /**
@@ -121,7 +122,7 @@ export function readDecks(
 ): { decks: Record<Id, RawDeck>; findings: Finding[] } {
     const { config } = read;
     const hub = { key: read.root, dir: read.hub, config };
-    const made = hubProjects(read.raw.manifests, own, others, config);
+    const made = hubProjects(read.raw.manifests, read.raw.places, own, others, config);
     const reader = deckReader({ hub, projects: made.projects, words: made.words, globs });
     const decks: Record<Id, RawDeck> = {};
     for (const one of reader.projectDecks()) decks[one.id] = { path: one.path, tags: one.tags };

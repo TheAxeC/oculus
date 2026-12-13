@@ -434,8 +434,8 @@ const COMPUTED_PREFIXES = [
     },
     {
         // A file of the Deposits view's Changes is named as a change row is, by its path and the
-        // word of git's letter: the mirror's own status letters in Staged and Deposit Only, and A,
-        // M or D in Code Folder.
+        // word of git's letter: the mirror's own status letters in Staged, and A, M or D in
+        // Changes.
         file: 'lib/views/boards/deposits/DepositChange.svelte',
         start: 't(statusWordKey(',
         keys: () => GIT_LETTERS.map((status) => statusWordKey(status))

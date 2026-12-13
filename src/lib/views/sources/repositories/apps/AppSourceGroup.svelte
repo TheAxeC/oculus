@@ -13,6 +13,7 @@
     import ActionStrip from '$lib/ui/tabs/ActionStrip.svelte';
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
     import type { Attachment } from 'svelte/attachments';
+    import GroupFolder from '$lib/views/shared/changes/groups/GroupFolder.svelte';
     import AppSourceRow from './AppSourceRow.svelte';
     import { groupId, groupRows, resourceId } from '$lib/state/system/apps/tools/source-rows';
     import { folderId } from '$lib/state/sources/repositories/change-tree';
@@ -141,16 +142,7 @@
                         items={folderMenu.items}
                         onpick={(pick: string) => runFolder(folderMenu.offers, pick, paths, false)}
                     >
-                        <TreeItem
-                            label={row.name}
-                            folder={row.name}
-                            {id}
-                            {nav}
-                            level={3 + row.depth}
-                            depth={2 + row.depth}
-                            expanded={!collapsed.includes(id)}
-                            onclick={() => ontoggle(id)}
-                        >
+                        <GroupFolder {row} {id} {nav} {collapsed} {ontoggle} folder={row.name}>
                             {#snippet actions()}
                                 <ActionStrip
                                     label={t('repositories.app_source_folder_actions')}
@@ -159,7 +151,7 @@
                                         runFolder(folderInline.offers, pick, paths, event.altKey)}
                                 />
                             {/snippet}
-                        </TreeItem>
+                        </GroupFolder>
                     </ContextMenu>
                 </li>
             {:else}

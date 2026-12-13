@@ -14,6 +14,7 @@ import type {
     Person,
     Pillar,
     Project,
+    ProjectPlaces,
     RawManifest,
     RawRegistry,
     RegistryFiles,
@@ -65,8 +66,10 @@ export type RawPortfolio = {
      * the folder, and a reader that put it on the record would be adding a key no schema names.
      */
     docs: Record<Id, DocPresence[]>;
+    /** Where each project keeps its code, deck and documents, by project id, for that reason. */
+    places: Record<Id, ProjectPlaces>;
     /**
-     * The deck each project's deck folder (the hub's `deck_dir`) holds, by project id, from
+     * The deck each project's deck folder (`ProjectPlaces.deckDir`) holds, by project id, from
      * sources/deck/. It sits beside `docs` for the same reason: no manifest key names it, it is
      * read from the folder. A project whose deck folder holds no `present.yml` has no entry.
      */
@@ -464,6 +467,7 @@ export type {
     Pillar,
     Project,
     ProjectCv,
+    ProjectPlaces,
     CvFieldRole,
     Publication,
     RawCollection,
@@ -488,7 +492,7 @@ export type {
 export type * from './machine/model-recover.ts';
 export { MAC_TARGET } from './machine/model-recover.ts';
 export type * from './machine/model-deposits.ts';
-export { UNCHECKED_REASONS } from './machine/model-deposits.ts';
+export { REPRODUCTION_FINDINGS, UNCHECKED_REASONS } from './machine/model-deposits.ts';
 
 export type {
     Deck,

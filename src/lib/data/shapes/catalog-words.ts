@@ -78,6 +78,7 @@ export const SOURCES = [
     'project_stages',
     'project_forms',
     'tiers',
+    'deposit_statuses',
     'roles',
     'stage_flags',
     'status_chips',

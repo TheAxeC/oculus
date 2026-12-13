@@ -2,12 +2,16 @@
 // folder holding the project `alpha`, its settings laying `deposit.zenodo.address` at the fake
 // Zenodo of zenodo-answers.ts, a second hub beside it, the people, organisations and funding a
 // Publish credits, and a press through lib/server/git/deposit/deposit-routes.ts. The Zenodo token
-// is a fixture word in a `downloads` row handed to the route as the machine's rows. Git is a fake
-// behind the deposit's `git` option that lists the files of the review copy as they lie, so no git
-// process runs.
+// is a fixture word in a `downloads` row handed to the route as the machine's rows. For review and
+// Publish upload the deposit's last pushed commit, so before its first press a project's mirror is
+// made with the real git and holds the code folder as Stage All stages it, committed and pushed to
+// a bare repository beside the hub (`pushedMirror`); the calling file isolates git
+// (`isolateDepositGit` of deposit-world.ts).
 
-import { readFileSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { expect } from 'vitest';
 import { parse } from 'yaml';
 import { portfolioConfigFrom } from '../../../src/lib/data/index.ts';
 import { engineDir, loadConfig, textCatalog } from '../../../src/lib/data/sources/config.ts';
@@ -17,11 +21,12 @@ import { fsWrites } from '../../../src/lib/server/core/json.ts';
 import type { Account } from '../../../src/lib/server/core/reader/request.ts';
 import { words } from '../../../src/lib/server/core/words.ts';
 import type { WriteTarget } from '../../../src/lib/server/edit/writes.ts';
-import type { GitRunner } from '../../../src/lib/server/git/deposit/deposit-git.ts';
+import { mirrorOf } from '../../../src/lib/server/git/deposit/deposit.ts';
 import { handleDeposit } from '../../../src/lib/server/git/deposit/deposit-routes.ts';
+import { stage } from '../../../src/lib/server/git/deposit/index/stage.ts';
 import { noCredentials } from '../doubles.ts';
 import { plantFile, scratchDir } from '../scratch.ts';
-import { depositTarget } from './deposit-world.ts';
+import { depositTarget, gitIn } from './deposit-world.ts';
 import { engineConfigCopy, engineParses } from './engine-load.ts';
 import { ZENODO_ADDRESS, type FakeZenodo } from './zenodo-answers.ts';
 
@@ -245,12 +250,6 @@ export function filesUnder(root: string): string[] {
         .sort();
 }
 
-/** A git that lists the files of the folder it is pointed at as they lie, and runs nothing. */
-const listing: GitRunner = (argv) => {
-    if (argv[2] !== 'ls-files') return Promise.resolve({ ok: true, output: '', error: '' });
-    return Promise.resolve({ ok: true, output: filesUnder(argv[1]).join('\0'), error: '' });
-};
-
 /** A POST of one deposit action as the page sends it from the confirm dialog. */
 function post(action: string, id: string): Request {
     return new Request(`http://${HOST}/api/deposit`, {
@@ -278,10 +277,28 @@ export function depositOptions(at: Fixture, downloads: Account[], zenodo?: FakeZ
         into: at.into,
         mirrors: join(at.dir, 'mirrors'),
         credentials: noCredentials(),
-        git: listing,
         ...(zenodo === undefined ? {} : { fetch: zenodo.fetch }),
         downloads: () => downloads
     };
+}
+
+/**
+ * Make the mirror of the project `id`, when it is not made yet, holding the project's code folder
+ * as Stage All stages it in one commit pushed to a bare repository of its own, so its `origin/main`
+ * is the code folder's tree and For review and Publish upload it.
+ */
+async function pushedMirror(at: Fixture, id: string): Promise<void> {
+    const options = depositOptions(at, []);
+    const mirror = mirrorOf(id, options);
+    if (mirror === '' || existsSync(join(mirror, '.git'))) return;
+    const bare = join(at.dir, 'remote', `${id.replace(':', '-')}.git`);
+    execFileSync('git', ['init', '-q', '--bare', '-b', 'main', bare]);
+    execFileSync('git', ['init', '-q', '-b', 'main', mirror]);
+    const staged = await stage(id, { paths: [], all: true }, TEXT, options);
+    expect(staged.error).toBe('');
+    gitIn(mirror, 'commit', '-q', '--allow-empty', '-m', 'First');
+    gitIn(mirror, 'remote', 'add', 'origin', bare);
+    gitIn(mirror, 'push', '-q', '-u', 'origin', 'main');
 }
 
 /** Press one Zenodo action of the fixture's project against a fake Zenodo. */
@@ -291,6 +308,7 @@ export async function press(
     zenodo: FakeZenodo,
     { id = PROJECT, running }: Aimed = {}
 ): Promise<Pressed> {
+    await pushedMirror(at, id);
     const rows = [{ service: 'zenodo', secret: ZENODO_TOKEN }];
     const response = await handleDeposit(post(action, id), TOKEN, {
         idsFor: () => [id],

@@ -185,7 +185,7 @@ options:
     project_docs:
         heading: sources
         section: Project scan
-        help: The documents a project card marks a project for, in the card's order, each a file inside the project folder and the short label the card shows for it. A row whose file is empty, absolute or holds .., whose label is empty, or whose file or label repeats an earlier row's is a finding and is not read; a value that is no list is a finding and the shipped rows are read in its place. New project writes its README under the name of the first .md row that sits in the project folder itself, and no README when no row does. This is a setting of the hub, kept in its .oculus/config.yml.
+        help: The documents a project card marks a project for, in the card's order, each a file inside the project folder and the short label the card shows for it. A row whose file is empty, absolute or holds .., whose label is empty, whose label is cluster, code_dir or deck_dir, or whose file or label repeats an earlier row's is a finding and is not read; a value that is no list is a finding and the shipped rows are read in its place. A project sets its own file for a row in its manifest's paths under the row's label, read in place of the row's file for that project, and the CODE row follows the project's own code folder when paths.CODE is not set. New project writes its README under the name of the first .md row that sits in the project folder itself, and no README when no row does. This is a setting of the hub, kept in its .oculus/config.yml.
         fields:
             name:
                 help: the document's path inside the project folder, written relative to it
@@ -197,13 +197,13 @@ options:
     code_dir:
         heading: sources
         section: Project scan
-        help: The folder of a project that holds its code, written relative to the project folder. The deposit mirrors it, an HPC submit sends a job's code from it, a project chat is told to read it, and the project card draws its deposit control for a project whose folder holds it. Inside it the portfolio's audit reads only the documents of project_docs and the files the hub's audit setting requires, and a change to any other file in it rebuilds nothing. This is a setting of the hub, kept in its .oculus/config.yml.
+        help: The folder of a project that holds its code, written relative to the project folder. The deposit mirrors it, an HPC submit sends a job's code from it and a project chat is told to read it; a project whose folder holds it has a row in the Deposits view and a Deposit item on its card. Inside it the portfolio's audit reads only the documents of project_docs and the files the hub's audit setting requires, and a change to any other file in it rebuilds nothing. A project sets its own folder in its manifest's paths.code_dir, read in place of this one for that project. This is a setting of the hub, kept in its .oculus/config.yml.
         control: text
         form: inner_path
     deck_dir:
         heading: sources
         section: Project scan
-        help: The folder of a project that holds its deck, written relative to the project folder; the Present view and the portfolio read the project's slides from the present.yml in it. This is a setting of the hub, kept in its .oculus/config.yml.
+        help: The folder of a project that holds its deck, written relative to the project folder; the Present view and the portfolio read the project's slides from the present.yml in it. A project sets its own folder in its manifest's paths.deck_dir, read in place of this one for that project. This is a setting of the hub, kept in its .oculus/config.yml.
         control: text
         form: inner_path
     linkedin_dir:

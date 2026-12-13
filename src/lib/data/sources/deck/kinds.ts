@@ -36,6 +36,11 @@ export type DeckProject = {
     folder: string;
     /** The root and folder of the repository the project is read from, when it is in one. */
     workspaceFolder?: { root: string; dir: string };
+    /**
+     * The folder the project keeps its deck in, against the project folder (its places' `deckDir`);
+     * absent on a project whose places were not read, which then has no deck of its own.
+     */
+    deckDir?: string;
     /** The manifest's `tier`, absent when it names no word of `tiers:` in vocab.yml. */
     tier?: string;
     /** The manifest's `status.chips`, which a `find:` with `status:` keeps a deck by. */

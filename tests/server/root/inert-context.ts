@@ -46,6 +46,7 @@ export function inertDependencies(): Partial<ContextDependencies> {
         watchAutofetch: () => inert(),
         watchDepositChecks: () => ({
             results: () => ({}),
+            marks: () => ({}),
             checkAll: () => Promise.resolve(),
             checkProjects: () => Promise.resolve(),
             fetched: () => Promise.resolve(),

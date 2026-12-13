@@ -7,7 +7,12 @@
 // These schemas serve the editor. The readers of their files report their own findings, so the gate
 // of the snapshot does not check these files again.
 
-import type { PortfolioConfig, SchemaField } from '../../model/index.ts';
+import type {
+    PortfolioConfig,
+    ProjectPlaces,
+    RawPortfolio,
+    SchemaField
+} from '../../model/index.ts';
 import { PROJECTS_TARGET, VOCAB_PREFIX, collectionFiles } from '../../helpers/hub-names.ts';
 import { fieldsOf } from './field.ts';
 import { fileSchema } from './hub.ts';
@@ -74,15 +79,28 @@ export function schemaFileProblems(
 }
 
 /**
- * The schemas of the decks, the `present.yml` of a project's deck folder (the hub's `deck_dir`)
- * under a scan folder and the portfolio deck's, and the C++ file.
+ * The schemas of the decks, the `present.yml` of a project's deck folder under a scan folder (the
+ * deck folder of the hub's places `hub`, which its caller resolves from the hub's `deck_dir`, and
+ * the deck folder of each project's places in `raw`, its `paths.deck_dir`) and the portfolio
+ * deck's, and the C++ file.
  */
-export function projectFileSchemas(config: PortfolioConfig, lists: Lists): NamedSchema[] {
+export function projectFileSchemas(
+    config: PortfolioConfig,
+    lists: Lists,
+    raw: Pick<RawPortfolio, 'places'>,
+    hub: ProjectPlaces
+): NamedSchema[] {
     const found: NamedSchema[] = [];
     const scans = config.scan.map((rule) => rule.dir.replace(/\/+$/, ''));
     const deck = sections(config.merged.deck_schema, lists);
     if (deck !== null) {
-        const decks = scans.map((dir) => `${dir}/**/${config.layout.deckDir}/present.yml`);
+        const folders = new Set([
+            hub.deckDir,
+            ...Object.values(raw.places).map((one) => one.deckDir)
+        ]);
+        const decks = scans.flatMap((dir) =>
+            [...folders].map((folder) => `${dir}/**/${folder}/present.yml`)
+        );
         if (config.portfolioDeck !== null) decks.push(`${config.portfolioDeck}/present.yml`);
         found.push({ name: 'deck', schema: deck, rule: { hub: decks } });
     }

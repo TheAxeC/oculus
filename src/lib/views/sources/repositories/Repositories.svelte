@@ -89,6 +89,7 @@
     import Pane from '$lib/ui/frame/Pane.svelte';
     import Toolbar from '$lib/ui/frame/toolbar/Toolbar.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
+    import ListTreeToggle from '$lib/views/shared/changes/groups/ListTreeToggle.svelte';
     import FolderLine from '$lib/views/shared/links/FolderLine.svelte';
     import Repo from './repo/Repo.svelte';
     import RepoList from './RepoList.svelte';
@@ -321,23 +322,7 @@
 
 {#snippet tools()}
     <Toolbar label={t('views.repositories')} overflow>
-        {#if view.mode === 'tree'}
-            <ToolButton
-                label={t('repositories.view_list')}
-                glyph="list"
-                compact
-                bare
-                onclick={() => patch({ mode: 'list' })}
-            />
-        {:else}
-            <ToolButton
-                label={t('repositories.view_tree')}
-                glyph="view_tree"
-                compact
-                bare
-                onclick={() => patch({ mode: 'tree' })}
-            />
-        {/if}
+        <ListTreeToggle mode={view.mode} bare onmode={(mode: 'list' | 'tree') => patch({ mode })} />
         {#if view.closed.length > 0}
             <ToolButton
                 label={t('repositories.reopen_closed')}

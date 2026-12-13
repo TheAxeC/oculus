@@ -271,50 +271,51 @@ text:
             folders_unreadable: The workspace file does not read, so its folders were not written
             folders_invalid: The folders of the workspace file are written in a form this cannot edit in place, so the file is left as it is
         deposit:
-            checked: Checked every deposit
+            checked: Fetched every deposit with a remote and read each row again
             cloned: Cloned {0}
             code_unserved: The project's code folder is in no folder of the open workspace, so nothing can be written into it
             commit_needs_message: A commit needs a message
-            deposit_change: '{0} has a change in the deposit; stage or discard it first'
-            diff_not_listed: 'The mirror has no change to {0} to show'
+            deposit_change: "{0} was changed in the deposit's own folder, so Stage leaves it as it is; undo that change there first"
+            diff_not_listed: 'The deposit has no change to {0} to show'
             diff_too_large: '{0} is too large to show'
-            diff_unknown_side: 'The comparison {0} is not one the mirror offers'
-            discarded:
-                one: Discarded {0} change in the deposit
-                other: Discarded {0} changes in the deposit
+            diff_unknown_side: 'The comparison {0} is not one the deposit offers'
             fetched: Fetched {0}
-            folder_not_mirror: '{0} holds files but no .git, so no mirror is made there; move the files out of it first'
+            folder_not_mirror: "The deposit's folder on this machine holds files but is no git repository, so no deposit is made there; empty that folder first"
+            github_nothing: The project has no description, homepage or topics to send to GitHub
+            github_updated: Sent the description, homepage and topics to GitHub
             ignore_header: '# Generated, cached and dead-end files, which are not part of this deposit.'
             ignored_path: "{0} is left out by the deposit's ignore patterns"
-            manifest_refused: The push was made, but the manifest refused {0}
-            mirror_made: Made an empty mirror on {0}
-            mirror_present: The mirror is already there
+            manifest_refused: The push was made, but the project did not take the repository's address, the date and the status; add them to the project by hand
+            mirror_made: Made an empty deposit on {0}
+            mirror_present: The deposit is already made
             no_action_named: No deposit action is named {0}
-            no_checks: This server runs no deposit checks, so nothing was checked
+            no_checks: This server reads no deposits, so nothing was fetched
             no_code: The project has no code folder to deposit
-            no_mirror: There is no mirror yet; create the deposit first
+            no_mirror: The deposit is not made yet; press Create Deposit first
             no_project: The hub holds no project with the id {0}
-            no_remote: The mirror has no remote yet; push creates the repository
-            no_remote_main: 'The mirror holds no {0}, so there is nothing to compare with'
+            no_remote: The deposit has no remote yet; Publish to GitHub or Add Remote... gives it one
+            no_remote_main: 'The deposit holds no {0} yet, so there is nothing to compare with; push or fetch first'
             not_a_change: '{0} is not a change of the deposit'
-            not_a_mirror: That directory is not a deposit mirror
+            not_a_mirror: That folder is not a deposit
             not_an_action: The body is not a deposit action
+            not_github: The deposit's remote is not on GitHub, so there are no GitHub details to update
             nothing_staged: Nothing is staged; stage the files to commit first
-            one_commit: The remote now holds one commit
-            one_commit_other_default: The remote now holds one commit, and its default branch is not {0}
             outside_folder: '{0} lies outside the code folder or the deposit'
             portfolio_no_project: The portfolio holds no project with that id
             pull_conflict: The pull would end in conflicts, so it was taken back and the deposit is as it was
-            scan_found_commit: 'The scan found something in {0}; nothing was committed'
-            scan_found_push: The scan found something; nothing was pushed
-            snapshot_needs_message: A snapshot needs a message
+            push_detached: The deposit is on no branch, so there is nothing to push; switch to a branch first
+            pushed: Pushed to {0}
+            remote_added: Added the remote; Push sends the deposit to it
+            remote_empty: Type the address of the repository to add as the remote
+            remote_option: "An address cannot start with a dash; type the repository's address"
+            remote_present: The deposit has a remote already
             staged:
                 one: Staged {0} file
                 other: Staged {0} files
             take_ignore: The deposit writes its own .gitignore, so it is never taken into the code folder
             take_link: '{0} is a link in the deposit, so it is not taken into the code folder'
             take_refused: '{0} was not taken: {1}'
-            take_unlisted: '{0} is no longer in Code Folder, so nothing was taken; look at the list again'
+            take_unlisted: '{0} is no longer listed in Changes, so nothing was taken; look at the list again'
             taken:
                 one: Took {0} file into the code folder
                 other: Took {0} files into the code folder
@@ -457,7 +458,7 @@ text:
             main_worktree_unknown: The main worktree is not a workspace oculus knows
             merge_no_branch: This repository has no branch checked out, so there is nothing to merge into
             merge_not_text: The merge result is not text
-            mirror_commit: "This is a deposit's mirror: commit and push it in the Deposits view, whose scan reads what a commit holds"
+            mirror_commit: "This is a project's deposit: commit and push it with the Deposits view's Commit and Push, after which its checks run again"
             names_no_commit: The name {0} names no commit
             no_action_named: No git action is named {0}
             no_directory: There is no such directory
@@ -650,28 +651,30 @@ text:
             deposited: 'The code is published on Zenodo as {0}, so For review sends no anonymous copy of it'
             doi_form: '{0} is no Zenodo DOI of the form 10.5281/zenodo.<number>, so nothing was sent'
             doi_no_concept: 'Zenodo gave no concept DOI for {0}, so nothing was sent'
-            doi_not_concept: '{0} is a version DOI of the concept {1}; code_availability.doi holds the concept DOI, so nothing was sent'
+            doi_not_concept: "{0} is a version DOI of the concept {1}; the project's Zenodo DOI is the concept DOI, so nothing was sent"
             doi_published: '{0} names a record published with its own authors, so nothing was sent'
             draft_kept: '{0}. Zenodo did not delete the draft {1}; delete it on Zenodo'
             failed_draft: 'Zenodo answered {1} to {0}; the draft was deleted, so nothing was published'
             failed_none: 'Zenodo answered {1} to {0}, so nothing was published'
             failed_published: 'Zenodo answered {2} to {1}; the record is published as {0} and its DOI is written'
-            failed_unread: 'Zenodo answered {2} to {1}; the record is published at {0} and its DOI is not written. Write the DOI from that page into code_availability.doi before pressing again'
-            funder_unknown: 'The funder of the funding entry {0} is no key of organisations.yml, so nothing was sent'
+            failed_unread: "Zenodo answered {2} to {1}; the record is published at {0} and its DOI is not written. Add the DOI from that page as the project's Zenodo DOI before pressing again"
+            funder_unknown: 'The funder of the funding entry {0} is no organisation of the hub, so nothing was sent'
             funding_no_funder: 'The funding entry {0} names no funder, so nothing was sent'
-            funding_unknown: '{0} is no key of funding.yml, so nothing was sent'
-            manifest_refused: 'Zenodo holds the record {0}, but the manifest refused {1}'
-            no_token: "Zenodo needs the downloads row {0} of the primary hub's .oculus/local.yml, the row deposit.zenodo.auth names, so nothing was sent"
-            person_name: 'The name of {0} in people.yml does not end with its family name, so nothing was sent'
-            person_no_family: '{0} has no family name in people.yml, so nothing was sent'
-            person_unknown: '{0} is no key of people.yml, so nothing was sent'
-            publish_unknown: 'The publish got no clear answer and Zenodo could not be read, so nothing was deleted and no DOI is written. If {0} opens, the record is published: write its DOI into code_availability.doi before pressing again'
+            funding_unknown: '{0} is no funding entry of the hub, so nothing was sent'
+            manifest_refused: "Zenodo holds the record {0}, but the project did not take what Zenodo answered; add the record's DOI and its share link to the project by hand"
+            no_pushed: 'The deposit has no pushed commit yet, so nothing was sent; push it first'
+            no_token: "Zenodo needs the Zenodo token in this machine's settings, so nothing was sent; add it there first"
+            not_committed: "The code folder has changes the deposit's pushed commit does not hold, so nothing was sent; commit and push them first"
+            not_pushed: 'The deposit has commits that are not pushed, so nothing was sent; push them first'
+            person_name: "The name of {0} in the hub's people does not end with its family name, so nothing was sent"
+            person_no_family: "{0} has no family name in the hub's people, so nothing was sent"
+            person_unknown: '{0} is no person of the hub, so nothing was sent'
+            publish_unknown: "The publish got no clear answer and Zenodo could not be read, so nothing was deleted and no DOI is written. If {0} opens, the record is published: add its DOI as the project's Zenodo DOI before pressing again"
             published: 'Published on Zenodo as {0}'
             reviewed: 'Sent to Zenodo for review as {0}'
-            scan_found: 'The deposit scan found {0}, so nothing was sent'
-            term_empty: 'Row {0} of code_availability.anonymize has no term, so nothing was sent'
-            term_in_bytes: '{0} holds a term of code_availability.anonymize in a form that cannot be rewritten, so nothing was sent'
+            term_empty: "Row {0} of the project's terms to anonymise has no term, so nothing was sent"
+            term_in_bytes: "{0} holds one of the project's terms to anonymise in a form that cannot be rewritten, so nothing was sent"
             unanswered_draft: 'Zenodo gave no answer to {0}; the draft was deleted, so nothing was published'
             unanswered_none: 'Zenodo gave no answer to {0}, so nothing was published'
             unanswered_published: 'Zenodo gave no answer to {1}; the record is published as {0} and its DOI is written'
-            unanswered_unread: 'Zenodo gave no answer to {1}; the record is published at {0} and its DOI is not written. Write the DOI from that page into code_availability.doi before pressing again'
+            unanswered_unread: "Zenodo gave no answer to {1}; the record is published at {0} and its DOI is not written. Add the DOI from that page as the project's Zenodo DOI before pressing again"

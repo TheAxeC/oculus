@@ -15,7 +15,7 @@
     // tracked row opens its diff as the session's, beside the pane, and on an untracked row its
     // file beside the pane.
 
-    import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
+    import ListTreeToggle from '$lib/views/shared/changes/groups/ListTreeToggle.svelte';
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
     import type { SectionMove } from '$lib/views/shared/explorer/sections/list-drag.svelte';
     import { usePaneFold } from '$lib/views/shared/card/pane-fold';
@@ -97,23 +97,11 @@
 </script>
 
 {#snippet modes(reach: number)}
-    {#if view.mode === 'tree'}
-        <ToolButton
-            label={t('repositories.view_list')}
-            glyph="list"
-            compact
-            tabindex={reach}
-            onclick={() => keep({ mode: 'list' })}
-        />
-    {:else}
-        <ToolButton
-            label={t('repositories.view_tree')}
-            glyph="view_tree"
-            compact
-            tabindex={reach}
-            onclick={() => keep({ mode: 'tree' })}
-        />
-    {/if}
+    <ListTreeToggle
+        mode={view.mode}
+        tabindex={reach}
+        onmode={(mode: 'list' | 'tree') => keep({ mode })}
+    />
 {/snippet}
 
 <SessionSection

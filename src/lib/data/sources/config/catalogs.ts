@@ -298,6 +298,13 @@ function settingText(catalog: TextCatalog, problem: EditorProblem): string {
                 problem.key,
                 problem.name
             );
+        case 'reserved':
+            return findingText(
+                catalog,
+                'findings.config.setting_reserved',
+                problem.key,
+                problem.name
+            );
         case 'unnamed':
             return findingText(catalog, 'findings.config.setting_unnamed', problem.key);
         case 'this-mac':

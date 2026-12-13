@@ -21,7 +21,7 @@ import {
     withManifestFields,
     wordsWith
 } from './shapes/vocab-keys.ts';
-import { manifestDir, readHubManifests, withCodeFolders } from './sources/manifests.ts';
+import { readHubManifests } from './sources/manifests.ts';
 import { settingReader } from './sources/config/settings/reader.ts';
 import {
     REGISTRY_NAMES,
@@ -40,7 +40,7 @@ import {
 } from './sources/collections.ts';
 import { readCareer } from './sources/documents/career.ts';
 import { readFeeds } from './sources/documents/feeds.ts';
-import { projectDocs } from './sources/documents/docs.ts';
+import { hubPlaces, withPlaces, type PlacedManifests } from './sources/documents/places.ts';
 import type { TextCatalog } from './helpers/finding-text.ts';
 import {
     DATA_FOLDER,
@@ -50,7 +50,7 @@ import {
     type RegistryWord
 } from './helpers/hub-names.ts';
 import { hubKeysOf } from './shapes/hub-keys.ts';
-import { feedRegistries, hubLayout, projectDocList } from './sources/config/settings/hub-rows.ts';
+import { feedRegistries, hubLayout } from './sources/config/settings/hub-rows.ts';
 import { hubRowFindings } from './sources/config/catalogs.ts';
 import { engineDir } from './places/engine-dir.ts';
 import { engineFile } from './sources/config/folder.ts';
@@ -101,14 +101,12 @@ import type { ReferenceIndex } from './snapshot/references/model.ts';
 import { domainColorOf, optionKeys, optionLabel } from './model/index.ts';
 import type {
     CollectionEntry,
-    DocPresence,
     FeedFiles,
     FeedKind,
     Finding,
     HubSnapshot,
     HubVocab,
     HubVocabs,
-    Id,
     ListedCollection,
     PortfolioConfig,
     RawManifest,
@@ -294,21 +292,21 @@ function heldUnnamed(hub: string, unnamed: PortfolioConfig['unnamed']): Portfoli
 }
 
 /**
- * Which of the documents of the hub's `project_docs` each project folder holds, by project id. It
- * is existence only, one `stat` call per document and folder, so it runs on every rebuild beside
- * the manifests themselves.
+ * The manifests `read` of the hub at `hub` (the empty text for the project folders that are no hub)
+ * with each project's places and documents, and the findings of the manifests and their `paths`.
  */
-function documents(
+function placed(
     hub: string,
-    manifests: RawManifest[],
-    merged: Record<string, unknown>
-): Record<Id, DocPresence[]> {
-    const docs = projectDocList(merged);
-    const found: Record<Id, DocPresence[]> = {};
-    for (const manifest of manifests) {
-        found[manifest.id] = projectDocs(manifestDir(hub, manifest), docs);
-    }
-    return found;
+    read: { manifests: RawManifest[]; findings: Finding[] },
+    config: PortfolioConfig
+): PlacedManifests {
+    const at = withPlaces(
+        hub,
+        read.manifests,
+        hubPlaces(config.layout, config.merged),
+        config.text
+    );
+    return { ...at, findings: [...read.findings, ...at.findings] };
 }
 
 /** The records of the hub `read` that a project's facts name, under the hub's name. */
@@ -454,16 +452,18 @@ export function readHubBeforeDecks(
         config.career === null
             ? { career: null, findings: [] }
             : readCareer(hub, config.career, config.text);
+    const projects = placed(hub, manifests, config);
     const raw: RawPortfolio = {
-        manifests: withCodeFolders(hub, manifests.manifests, config.layout.codeDir),
+        manifests: projects.manifests,
+        places: projects.places,
         registries,
         collections: collections.collections,
         feeds: feeds.feeds,
         career: career.career,
-        docs: documents(hub, manifests.manifests, config.merged),
+        docs: projects.docs,
         decks: {},
         findings: [
-            ...manifests.findings,
+            ...projects.findings,
             ...registries.findings,
             ...listed,
             ...collections.findings,
@@ -514,7 +514,15 @@ export function builtHub(read: HubRead, options: BuildOptions): HubBuild {
     const { hub, root, config, raw } = read;
     const { engine } = options;
     const unread = unreadSources(raw, hub, config.registries);
-    const run = runSchemas(hub, config, raw, options.checker, unread, options.others);
+    const run = runSchemas(
+        hub,
+        config,
+        raw,
+        options.checker,
+        unread,
+        hubPlaces(config.layout, config.merged),
+        options.others
+    );
     const findings = sortFindings([
         ...validate(raw, {
             vocab: config.vocab,
@@ -568,15 +576,14 @@ export function readFolders(config: PortfolioConfig): RawPortfolio {
     const registries = Object.fromEntries(
         REGISTRIES.map((name) => [name, { entries: [], meta: {} }])
     ) as unknown as RawPortfolio['registries'];
+    const projects = placed('', manifests, config);
     return {
-        manifests: withCodeFolders('', manifests.manifests, config.layout.codeDir),
+        ...projects,
         registries,
         collections: {},
         feeds: { leads: null, radar: null, scout: null, linkedin: null },
         career: null,
-        docs: documents('', manifests.manifests, config.merged),
-        decks: {},
-        findings: manifests.findings
+        decks: {}
     };
 }
 

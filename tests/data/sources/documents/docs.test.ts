@@ -3,11 +3,15 @@
 // directory first.
 
 import { describe, expect } from 'vitest';
-import { isFinding, projectDocs, readDoc } from '../../../src/lib/data/sources/documents/docs.ts';
-import { engineDir, loadConfig, textCatalog } from '../../../src/lib/data/sources/config.ts';
-import { projectDocList } from '../../../src/lib/data/sources/config/settings/hub-rows.ts';
-import type { DocPresence } from '../../../src/lib/data/model/index.ts';
-import { it, plantFile, scratchDir } from '../../fixtures/scratch.ts';
+import {
+    isFinding,
+    projectDocs,
+    readDoc
+} from '../../../../src/lib/data/sources/documents/docs.ts';
+import { engineDir, loadConfig, textCatalog } from '../../../../src/lib/data/sources/config.ts';
+import { projectDocList } from '../../../../src/lib/data/sources/config/settings/hub-rows.ts';
+import type { DocPresence } from '../../../../src/lib/data/model/index.ts';
+import { it, plantFile, scratchDir } from '../../../fixtures/scratch.ts';
 
 function scratch(): string {
     const dir = scratchDir('oculus-docs-');

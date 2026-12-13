@@ -64,11 +64,12 @@ describe('the file a deposit action writes', () => {
 
     it.each([
         ['push', MANIFEST],
+        ['githubCreate', MANIFEST],
         ['zenodoReview', MANIFEST],
         ['zenodoPublish', MANIFEST],
         ['commit', null],
         ['adopt', null],
-        ['snapshot', null]
+        ['addRemote', null]
     ])(
         "answers for %s the project's manifest, or no file for an action of the mirror",
         (action, file) => {

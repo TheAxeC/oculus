@@ -13,12 +13,12 @@ import { audited, folderAt, type WatchScope } from './audited.ts';
 /**
  * The hub files a rebuild actually reads: every registry, collection and YAML feed file, the career
  * file, every `project.yml` and `present.yml` under a scan tier, the Markdown files inside a
- * project's deck folder (the hub's `deck_dir`, in the layout of `config`), the `.yml` and `.md`
- * files of the portfolio deck's folder, and under a scan tier the paths the audit reads (`scope`,
- * audited.ts). A `.yml` kept beside one of them (a note next to a registry, a draft, a second file
- * in a project folder) changes nothing the snapshot holds, so an event for it is not a rebuild. The
- * set is derived from the same config the build was made from, which is why the predicate is built
- * again at every rebuild rather than held as a constant.
+ * project's deck folder (the deck folders of `scope`, the hub's `deck_dir` and each project's own),
+ * the `.yml` and `.md` files of the portfolio deck's folder, and under a scan tier the paths the
+ * audit reads (`scope`, audited.ts). A `.yml` kept beside one of them (a note next to a registry,
+ * a draft, a second file in a project folder) changes nothing the snapshot holds, so an event for
+ * it is not a rebuild. The set is derived from the same config the build was made from, which is
+ * why the predicate is built again at every rebuild rather than held as a constant.
  */
 export function namedByConfig(
     hub: string,
@@ -40,7 +40,6 @@ export function namedByConfig(
     const tiers = config.scan.map((rule) => join(hub, rule.dir) + sep);
     const deck = config.portfolioDeck === null ? null : join(hub, config.portfolioDeck) + sep;
     const perProject = [MANIFEST, DECK_FILE];
-    const projectDeck = config.layout.deckDir.split('/').filter((part) => part !== '');
     return (path: string): boolean => {
         if (files.has(path)) return true;
         if (deck !== null && path.startsWith(deck)) return /\.(yml|md)$/.test(path);
@@ -48,13 +47,7 @@ export function namedByConfig(
         if (tier === undefined) return false;
         if (perProject.includes(basename(path))) return true;
         const below = path.slice(tier.length).split(sep);
-        if (
-            path.endsWith('.md') &&
-            projectDeck.length > 0 &&
-            folderAt(below.slice(0, -1), [projectDeck]) >= 0
-        ) {
-            return true;
-        }
+        if (path.endsWith('.md') && folderAt(below.slice(0, -1), scope.decks) >= 0) return true;
         // The audit reads a project's documents and folders off the disk, so an event on one of
         // them under a tier is a rebuild like a changed manifest; the path is read tier-relative,
         // so a folder of the hub above the tier never counts as one of a project's.

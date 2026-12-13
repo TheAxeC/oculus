@@ -1,20 +1,25 @@
 <script lang="ts">
     // Layer 3, partial of Deposits.svelte. The list of the deposits, in the place and the row style
     // of the Repositories view's list (repositories/RepoList.svelte): one section per hub, the
-    // primary hub's first as the deposit route orders them, each row a project with a deposit,
-    // named by the project's title with its deposit repository as the hover words. The few words
-    // at a row's end say what the deposit checks found (state/system/deposit-words.ts `rowWords`),
-    // in their hue: no mirror, behind the code folder, a reproduction to check, not checked. A row
-    // with no mirror offers Create Deposit under the pointer. A press shows the deposit under the
-    // list.
+    // primary hub's first as the deposit route orders them, each row a project whose folder holds
+    // its code folder, named by the project's title. A row whose mirror is made draws at its end
+    // the one tag the last run of the deposit checks read for it, when one applies
+    // (state/system/deposit-words.ts `tagWords`), then the number of files its Changes lists as a
+    // badge, as a repository row draws its changes, then its `...` menu of the remote actions:
+    // Fetch, Pull and, with a remote, Push and, for a remote on github.com, Update GitHub Details;
+    // with no remote, Publish to GitHub and Add Remote.... A row with no mirror draws Create
+    // Deposit in place of the tag. A press shows the deposit under the list.
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import TreeView from '$lib/ui/tree/TreeView.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
+    import Menu from '$lib/ui/menu/Menu.svelte';
+    import ContextMenu from '$lib/ui/menu/ContextMenu.svelte';
+    import type { MenuItem } from '$lib/ui/menu/menu-items';
     import type { KeyRow, TreeNav } from '$lib/ui/tree/tree-keys';
     import type { DepositRow } from '$lib/state/system/deposit.svelte';
-    import { rowWords } from '$lib/state/system/deposit-words';
-    import { t } from '$lib/state/shared/words/text';
+    import { tagWords } from '$lib/state/system/deposit-words';
+    import { plural, t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
 
     type Props = {
@@ -26,14 +31,15 @@
         onpick: (id: string) => void;
         /** Create Deposit on a row with no mirror. */
         oncreate: (id: string) => void;
+        /** A pick of a row's `...` menu. */
+        onremote: (row: DepositRow, pick: string) => void;
         busy: boolean;
     };
 
-    let { rows, chosen, collapsed, ontoggle, onpick, oncreate, busy }: Props = $props();
+    let { rows, chosen, collapsed, ontoggle, onpick, oncreate, onremote, busy }: Props = $props();
 
     const {
-        deposit: { checked },
-        selectors: { projectOf }
+        deposit: { mark }
     } = useState();
 
     /** The rows by hub, in the order the route lists them. */
@@ -55,6 +61,28 @@
         }
         return made;
     });
+
+    /** The remote actions of a row's `...` menu and its right-click menu. */
+    function remoteMenu(row: DepositRow): MenuItem[] {
+        const item = (id: string, label: string, glyph: string): MenuItem => ({
+            id,
+            label,
+            glyph,
+            disabled: busy
+        });
+        const items = [
+            item('fetch', t('deposits.fetch'), 'fetch'),
+            item('pull', t('repositories.pull'), 'pull')
+        ];
+        if (row.remote) {
+            items.push(item('push', t('deposits.push'), 'push'));
+            if (row.github) items.push(item('githubDetails', t('deposits.github_details'), 'sync'));
+        } else {
+            items.push(item('githubCreate', t('deposits.push_github'), 'publish'));
+            items.push(item('addRemote', t('deposits.add_remote'), 'add'));
+        }
+        return items;
+    }
 </script>
 
 <TreeView label={t('deposits.list')} rows={keyRows} {ontoggle}>
@@ -70,45 +98,65 @@
                     ontoggle={() => ontoggle(`hub:${one.hub}`)}
                 >
                     {#each one.rows as row (row.id)}
-                        {@const said = rowWords(row, checked(row.id))}
+                        {@const held = row.made ? mark(row.id) : undefined}
+                        {@const count = held?.changes ?? 0}
+                        {@const items = row.made ? remoteMenu(row) : []}
                         <li role="none" data-deposit-row={row.id}>
-                            <TreeItem
-                                label={projectOf(row.id)?.title ?? row.repo}
-                                id={`deposit:${row.id}`}
-                                {nav}
-                                level={2}
-                                depth={1}
-                                glyph="published"
-                                title={row.repo}
-                                current={row.id === chosen}
-                                nameStyle="font-weight: 400"
-                                showActions={!row.made}
-                                onclick={() => onpick(row.id)}
+                            <ContextMenu
+                                label={row.title === '' ? row.id : row.title}
+                                {items}
+                                onpick={(pick: string) => onremote(row, pick)}
                             >
-                                {#snippet actions(reach: number)}
-                                    {#if !row.made}
-                                        <ToolButton
-                                            label={t('deposits.create')}
-                                            title={t('deposits.create_title')}
-                                            glyph="add"
-                                            compact
-                                            tabindex={reach}
-                                            disabled={busy}
-                                            onclick={() => oncreate(row.id)}
-                                        />
-                                    {/if}
-                                {/snippet}
-                                {#snippet end()}
-                                    {#if said.words !== ''}
-                                        <span
-                                            class="said"
-                                            style={`--tone-txt: var(--c-${said.tone}-txt)`}
-                                        >
-                                            {said.words}
-                                        </span>
-                                    {/if}
-                                {/snippet}
-                            </TreeItem>
+                                <TreeItem
+                                    label={row.title === '' ? row.id : row.title}
+                                    id={`deposit:${row.id}`}
+                                    {nav}
+                                    level={2}
+                                    depth={1}
+                                    glyph="published"
+                                    current={row.id === chosen}
+                                    count={count > 0 ? count : undefined}
+                                    badge
+                                    countTitle={plural('deposits.row_changes', count, count)}
+                                    nameStyle="font-weight: 400"
+                                    showActions
+                                    yielding
+                                    onclick={() => onpick(row.id)}
+                                >
+                                    {#snippet actions(reach: number)}
+                                        {#if !row.made}
+                                            <ToolButton
+                                                label={t('deposits.create')}
+                                                title={t('deposits.create_title')}
+                                                glyph="add"
+                                                compact
+                                                tabindex={reach}
+                                                disabled={busy}
+                                                onclick={() => oncreate(row.id)}
+                                            />
+                                        {:else if held !== undefined && held.tag !== null}
+                                            <span class="tag" data-deposit-tag={held.tag}>
+                                                {tagWords(held.tag)}
+                                            </span>
+                                        {/if}
+                                    {/snippet}
+                                    {#snippet after(reach: number)}
+                                        {#if row.made}
+                                            <Menu
+                                                label={t('ui.row_menu')}
+                                                glyph="more"
+                                                compact
+                                                bare
+                                                placement="down"
+                                                align="right"
+                                                {items}
+                                                tabindex={reach}
+                                                onpick={(pick: string) => onremote(row, pick)}
+                                            />
+                                        {/if}
+                                    {/snippet}
+                                </TreeItem>
+                            </ContextMenu>
                         </li>
                     {/each}
                 </TreeSection>
@@ -118,8 +166,9 @@
 </TreeView>
 
 <style>
-    .said {
-        color: var(--tone-txt, var(--muted-txt));
+    .tag {
+        color: var(--c-amber-txt, var(--muted-txt));
         white-space: nowrap;
+        font-size: calc(var(--tree-font) * var(--text-scale, 1) * 0.9);
     }
 </style>

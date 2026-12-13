@@ -239,7 +239,13 @@ function buildReaders(hubs: readonly HubAt[]): (key: string) => DeckReader {
         if (at < 0) throw new Error(`no hub ${key}`);
         const one = reads[at];
         const others = records.filter((_, index) => index !== at);
-        const made = hubProjects(one.raw.manifests, records[at], others, one.config);
+        const made = hubProjects(
+            one.raw.manifests,
+            one.raw.places,
+            records[at],
+            others,
+            one.config
+        );
         const hub = { key, dir: one.dir, config: one.config };
         return deckReader({
             hub,

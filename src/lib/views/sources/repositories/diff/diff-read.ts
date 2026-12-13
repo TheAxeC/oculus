@@ -10,10 +10,11 @@
 // conflict is one read of the file as the disk holds it, which is the left side; the right side is
 // the source tab's own text, which the pane puts in as the tab changes. The comparison of an app's
 // quick diff is the file as the disk holds it against the original the app's source control gives,
-// asked of the host with a `scm` request of `/api/app-host`. `readKeyOf` is the key a pane's read
-// is made under, which tells it when to read again.
+// asked of the host with a `scm` request of `/api/app-host`. A file of a deposit's Changes is the
+// two texts the deposit route answers for it. `readKeyOf` is the key a pane's read is made under,
+// which tells it when to read again.
 
-import { readJson } from '$lib/data/shapes/shapes';
+import { mapShape, readJson, readOr } from '$lib/data/shapes/shapes';
 import { refusedAnswer } from '$lib/state/shared/answers/answers';
 import { TEXT_LIMIT } from '$lib/state/sources/fs';
 import { readCapped } from '$lib/state/sources/fs.svelte';
@@ -148,6 +149,32 @@ function refactorSide(state: DiffState, sides: RefactorSides): DiffAnswer {
 }
 
 /**
+ * A file of a deposit's Changes, as the deposit route answers its two texts: the deposit's index
+ * against the code folder's file, or its HEAD against its index. No git diff of one repository
+ * compares the two, so the file carries no git line changes and the pane draws Monaco's own.
+ */
+async function depositSide(state: DiffState): Promise<DiffAnswer> {
+    const response = await fetch(diffUrl(state), { cache: 'no-cache' });
+    const body = await readJson(response);
+    const held = readOr(mapShape, body, {});
+    const { original, modified } = held;
+    if (!response.ok || typeof original !== 'string' || typeof modified !== 'string') {
+        const said = typeof held.error === 'string' ? held.error : refusedAnswer(response.status);
+        return { ok: false, files: null, attributes: null, conflicted: false, error: said };
+    }
+    const file = {
+        oldPath: state.path,
+        newPath: state.path,
+        head: [],
+        binary: false,
+        encoded: false,
+        original,
+        modified
+    };
+    return { ok: true, files: [file], attributes: null, conflicted: false, error: undefined };
+}
+
+/**
  * The paths of a group's pane: the group as the repository's state `repo` lists it, or, for a pane
  * the Repositories view opened (one that names a folder, the empty one for the whole repository)
  * whose folder is not empty or whose group the state cut, the group read uncut (GET
@@ -184,6 +211,7 @@ export async function readPaneDiff(
 ): Promise<DiffAnswer> {
     const { group, compare } = state;
     if (state.refactor !== undefined) return refactorSide(state, sides);
+    if (state.deposit !== undefined) return depositSide(state);
     if ((state.unsaved ?? '') !== '') return diskSide(state);
     if (state.original !== undefined) return sourceSide(state, token);
     const url = diffUrl(state);
@@ -226,7 +254,8 @@ export async function readPaneDiff(
  * Preview, its preview and the revision of that preview (`revision`) when it is the diff of a file
  * of the Refactor Preview, and for the comparison of a save conflict (a pane naming the source tab
  * whose text is its right side) the hash of the file on disk, so the comparison is read again when
- * the file changes. A pane of any other kind is not read again for a change of the file.
+ * the file changes, and for a file of a deposit's Changes the time its row was pressed, so each
+ * press reads it again. A pane of any other kind is not read again for a change of the file.
  */
 export function readKeyOf(
     held: {
@@ -236,11 +265,14 @@ export function readKeyOf(
         replace?: Parameters<typeof previewKey>[0];
         refactor?: Parameters<typeof refactorKey>[0];
         unsaved?: string | undefined;
+        deposit?: { pressed: number } | undefined;
     },
     diskHash: (root: string, path: string) => string | null | undefined,
     revision: (id: string) => number = () => 0
 ): string {
     const disk = held.unsaved === undefined ? '' : (diskHash(held.root, held.path) ?? '');
     const moved = held.refactor === undefined ? 0 : revision(held.refactor.id);
-    return `${held.id}${previewKey(held.replace)}${refactorKey(held.refactor, moved)}${disk}`;
+    const pressed = held.deposit === undefined ? '' : `@${held.deposit.pressed}`;
+    const read = `${previewKey(held.replace)}${refactorKey(held.refactor, moved)}${disk}`;
+    return `${held.id}${read}${pressed}`;
 }

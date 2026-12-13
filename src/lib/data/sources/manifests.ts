@@ -482,17 +482,3 @@ export function manifestDir(
 ): string {
     return manifest.workspaceFolder?.dir ?? join(hub, manifest.folder);
 }
-
-/**
- * The manifests, each whose project folder holds the folder `code` names (the hub's `code_dir`,
- * against the project folder) marked `codeFolder`, which is what the deposit mirrors.
- */
-export function withCodeFolders(
-    hub: string,
-    manifests: RawManifest[],
-    code: string
-): RawManifest[] {
-    return manifests.map((manifest) =>
-        isDir(join(manifestDir(hub, manifest), code)) ? { ...manifest, codeFolder: true } : manifest
-    );
-}

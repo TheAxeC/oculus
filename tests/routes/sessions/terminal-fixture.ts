@@ -19,7 +19,9 @@ import {
     localDefaults,
     textCatalog
 } from '../../../src/lib/data/sources/config.ts';
-import type { SessionRecord } from '../../../src/lib/data/model/index.ts';
+import type { ProjectPlaces, SessionRecord } from '../../../src/lib/data/model/index.ts';
+import { portfolioConfigFrom } from '../../../src/lib/data/index.ts';
+import { hubPlaces } from '../../../src/lib/data/sources/documents/places.ts';
 import { Turns } from '../../../src/lib/server/machine/pty/latex/turns.ts';
 import { contextFixture } from '../../server/root/context-fixture.ts';
 import { noCredentials, pagePost } from '../../fixtures/doubles.ts';
@@ -370,6 +372,12 @@ export async function answer(response: Response): Promise<Record<string, unknown
 /** The project of the synthetic chat hub whose manuscript the latex route tests build in. */
 export const LATEX_PROJECT = 'projects/active/alpha';
 
+/** The places of that project, built per call as the build gives a manifest with no `paths`. */
+function latexPlaces(): ProjectPlaces {
+    const config = loadConfig(engineDir()).config;
+    return hubPlaces(portfolioConfigFrom(config).layout, config);
+}
+
 /** The home a latex request looks for latexmkrc files in, apart from the reader's `~`. */
 export const latexHome = (task: TaskConfig): string => join(task.root, 'latex-home');
 
@@ -393,7 +401,12 @@ export function latexRouteOptions(
         configFor: () => BASE_CHAT_CONFIG,
         projectFor: (id) =>
             id === 'hub:alpha'
-                ? { title: 'Alpha Study', folder: LATEX_PROJECT, root: 'hub' }
+                ? {
+                      title: 'Alpha Study',
+                      folder: LATEX_PROJECT,
+                      root: 'hub',
+                      places: latexPlaces()
+                  }
                 : null,
         programFound: () => true,
         ...extra

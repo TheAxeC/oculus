@@ -1,6 +1,7 @@
 // Layer 2, server. The reproduction check of compare/checks.ts: whether the commit a dated run
 // names in `reproduced.commit` is the deposit's `origin/main`, or a commit `origin/main` reaches
-// and how far behind it is.
+// and how far behind it is. Publish's confirm runs it too, on the mirror at the press, whatever the
+// project's coverage (zenodo/zenodo.ts `publishReproduction`).
 //
 // The value is read before any git command: no value asks for the commit; a value that is not 7
 // to 40 hex characters (a ref name such as `main` or `HEAD`, other text, a value starting with `-`,
@@ -9,10 +10,13 @@
 // deposit to hold it. A hash is resolved in the mirror as one argument after `--verify --quiet`; a
 // short hash several commits begin with is ambiguous. The deposit holds the commit when
 // `origin/main` reaches it (`merge-base --is-ancestor`): a commit only the mirror holds, or one a
-// Snapshot took off the remote, is not in the deposit. Every git command runs through
+// force push took off the remote, is not in the deposit. Every git command runs through
 // deposit-git.ts and only reads.
 
-import type { ReproductionFreshness } from '../../../../data/model/index.ts';
+import { readFileSync } from 'node:fs';
+import { isNode, parseDocument } from 'yaml';
+import type { RawManifest, ReproductionFreshness } from '../../../../data/model/index.ts';
+import { isMap } from '../../../../data/helpers/guards.ts';
 import { words } from '../../../core/words.ts';
 import {
     countCommits,
@@ -38,6 +42,38 @@ const COMMIT_ISH = ['commit', 'tag'];
  */
 export type WrittenCommit =
     { kind: 'none' } | { kind: 'text'; value: string } | { kind: 'written'; written: string };
+
+/** The text `reproduced.commit` is written as in the manifest file, or none when not read. */
+function writtenText(file: string): string | undefined {
+    try {
+        const source = readFileSync(file, 'utf8');
+        const node = parseDocument(source).getIn(['reproduced', 'commit'], true);
+        if (!isNode(node) || node.range == null) return undefined;
+        return source.slice(node.range[0], node.range[1]).trim();
+    } catch {
+        return undefined;
+    }
+}
+
+/**
+ * The manifest's `reproduced.commit` as the reproduction check reads it, and as the text the
+ * project's record holds (data/snapshot/normalise.ts: a number as its digits, any other value that
+ * is no text as none), which a verdict is shown against. A value that is no text (a YAML number, a
+ * boolean, a date, a list or a map) is carried as the manifest writes it.
+ */
+export function commitOf(manifest: RawManifest): { commit: WrittenCommit; text: string } {
+    const block = manifest.reproduced;
+    const value = isMap(block) ? block.commit : undefined;
+    if (value === undefined || value === null) return { commit: { kind: 'none' }, text: '' };
+    if (typeof value === 'string') {
+        const commit: WrittenCommit =
+            value.trim() === '' ? { kind: 'none' } : { kind: 'text', value };
+        return { commit, text: value };
+    }
+    const text = typeof value === 'number' ? String(value) : '';
+    const written = writtenText(manifest.file) ?? (text === '' ? JSON.stringify(value) : text);
+    return { commit: { kind: 'written', written }, text };
+}
 
 /** The verdict of a git command that failed: no verdict, with what git said. */
 function failedWith(done: Outcome): ReproductionFreshness {

@@ -1,9 +1,9 @@
 // Layer 2, client state. The identity of a diff pane: what it is over (a file under a root, a
 // worktree, a commit's change to a file, a stash, a change group, the files between two refs, a
 // file of a linked worktree against the main worktree's, a comparison of two files, a source tab's
-// save conflict, an app source control's original, a pending Refactor Preview), the state the pane
-// keeps in its tab and reads back, and the address its text is read from. The addresses of the
-// reads themselves are repositories.ts's.
+// save conflict, an app source control's original, a pending Refactor Preview, a file of a
+// deposit's Changes), the state the pane keeps in its tab and reads back, and the address its text
+// is read from. The addresses of the reads themselves are repositories.ts's.
 
 import { z } from 'zod';
 import { compareUrl, savedUrl, type ReplacePreview } from '../../../../data/file-ops.ts';
@@ -68,9 +68,19 @@ export type DiffSubject = {
     unsaved?: string;
     /** The original an app's source control gives the file, for the pane over the file and it. */
     original?: { app: string; id: string };
+    /**
+     * A file of a deposit's Changes, for the pane the Deposits view opens: the project, the
+     * comparison (`code`, the deposit's index against the code folder's file; `staged`, its HEAD
+     * against its index) and when its row was pressed, so a press reads the file again. The root
+     * is the code folder and the path the file's under it.
+     */
+    deposit?: DepositDiff;
     line?: number;
     session?: string;
 };
+
+/** A file of a deposit's Changes: the project, the comparison and when its row was pressed. */
+type DepositDiff = { id: string; against: 'code' | 'staged'; pressed: number };
 
 /**
  * One diff pane's state, as the instance carries it. `id` is what makes two panes two instances.
@@ -79,6 +89,9 @@ export type DiffState = DiffSubject & { id: string; label: string };
 
 /** Which diff a subject is, the part of its id that is not the root and the path. */
 function sideOf(subject: DiffSubject): string {
+    if (subject.deposit !== undefined) {
+        return `deposit@${subject.deposit.id}@${subject.deposit.against}`;
+    }
     if (subject.compare !== undefined) return `ref@${subject.compare.from}...${subject.compare.to}`;
     if (subject.workspace === true) return 'workspace';
     if (subject.against !== undefined)
@@ -127,6 +140,13 @@ const originalShape = z.object({ app: z.string().min(1), id: z.string().min(1) }
 /** The two sides of a ref compare: a ref and a commit hash, both filled. */
 const compareShape = z.object({ from: z.string().min(1), to: z.string().min(1) });
 
+/** A file of a deposit's Changes: a project named, one of the two comparisons, a press time. */
+const depositShape = z.object({
+    id: z.string().min(1),
+    against: z.enum(['code', 'staged']),
+    pressed: anyNumberShape.catch(0)
+});
+
 /** The fields of a diff pane's state, each read as itself and otherwise as its empty value. */
 const heldDiffShape = z
     .object({
@@ -149,6 +169,7 @@ const heldDiffShape = z
         refactor: refactorShape.optional().catch(undefined),
         unsaved: z.string().optional().catch(undefined),
         original: originalShape.optional().catch(undefined),
+        deposit: depositShape.optional().catch(undefined),
         line: anyNumberShape.catch(0),
         session: z.string().catch('')
     })
@@ -177,6 +198,7 @@ export function heldDiff(state: unknown): DiffState {
             refactor: undefined,
             unsaved: undefined,
             original: undefined,
+            deposit: undefined,
             line: 0,
             session: ''
         }
@@ -187,9 +209,14 @@ export function heldDiff(state: unknown): DiffState {
  * The address one diff pane reads, by what it is over. A Replace Preview is no address: it is read
  * by the POST `diffRequest` of answers.ts makes. A save conflict's address is the file route's,
  * which answers the left side's text; the right side is the source tab's draft. The comparison
- * with an app's original reads the file from the same route, as its right side.
+ * with an app's original reads the file from the same route, as its right side. A file of a
+ * deposit's Changes is read from the deposit route, which answers its two texts.
  */
 export function diffUrl(state: DiffSubject): string {
+    if (state.deposit !== undefined) {
+        const { id, against } = state.deposit;
+        return `/api/deposit?${new URLSearchParams({ id, against, path: state.path }).toString()}`;
+    }
     if ((state.unsaved ?? '') !== '' || state.original !== undefined) {
         return fileBytesUrl(state.root, state.path);
     }
@@ -206,11 +233,12 @@ export function diffUrl(state: DiffSubject): string {
 
 /**
  * Whether a diff pane's hunks can be staged, unstaged or reverted: a file's own diff, staged or
- * not, and nothing a commit, a stash, a worktree or a whole group holds.
+ * not, and nothing a commit, a stash, a worktree, a whole group or a deposit holds.
  */
 export function diffActs(state: DiffSubject): boolean {
     return (
         !state.worktree &&
+        state.deposit === undefined &&
         (state.commit ?? '') === '' &&
         (state.stash ?? '') === '' &&
         (state.group ?? '') === '' &&

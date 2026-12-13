@@ -256,6 +256,7 @@ function portfolio(): RawPortfolio {
         career: null,
         docs: { alpha: documents('alpha', ['README.md']) },
         decks: {},
+        places: {},
         findings: []
     };
 }

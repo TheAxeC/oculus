@@ -1,12 +1,13 @@
 // The deposit endpoint. A route module may export only its verbs, so everything it does lives in
 // lib/server/git/deposit/deposit-routes.ts and this is the two lines that join them. The GET
-// answers the Deposits view's rows, a deposit's changes, a file's two texts and one mirror's state,
-// and is same-origin only; the POST writes and carries the token ServerContext minted, as with
-// /api/write, /api/git and /api/terminal. The machine's `downloads` rows are handed over for the
-// Zenodo actions, which read their token from the row `deposit.zenodo.auth` names, and the write
-// target carries the change log, so a press is in History. Take into code folder writes through
-// the Files view's writer, over the roots the file browser serves and its write chain `opsWrites`,
-// so a Take and a Files operation over one file are ordered and a Take can be undone.
+// answers the Deposits view's rows, a deposit's changes, its reproduction check for Publish's
+// confirm, a file's two texts and one mirror's state, and is same-origin only; the POST writes and
+// carries the token ServerContext minted, as with /api/write, /api/git and /api/terminal. The
+// machine's `downloads` rows are handed over for the Zenodo actions, which read their token from
+// the row `deposit.zenodo.auth` names, and the write target carries the change log, so a press is
+// in History. Take into Code Folder writes through the Files view's writer, over the roots the
+// file browser serves and its write chain `opsWrites`, so a Take and a Files operation over one
+// file are ordered and a Take can be undone.
 
 import { carriedOf, target } from '$lib/server/edit/writes';
 import { defaultHistoryDir } from '$lib/server/files/fs/history';

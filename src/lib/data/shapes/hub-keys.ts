@@ -44,7 +44,8 @@ import { CV_FIELD_ROLES } from '../model/index.ts';
  * vocabulary (every list of vocab.yml) and the fields it adds to the project form, the reader rows
  * of its literature sources, its Recover sources and its journal browser, the links every page link
  * is built from, the patterns a deposit leaves out of a code folder with no `.depositignore`
- * (`deposit.default_ignore`), and the Zenodo deposit of its projects (`deposit.zenodo`, each of its
+ * (`deposit.default_ignore`), the deposit statuses the Deposits view's Show ticks when a tab opens
+ * (`deposit.shown_statuses`), and the Zenodo deposit of its projects (`deposit.zenodo`, each of its
  * three fields a key of its own, so a hub that sets one keeps oculus's other two). Its domains and
  * theme words are its own registry files'. Which of them each hub's own file is read for, and which
  * the primary's alone, is `OWN_HUB_KEYS` below.
@@ -162,6 +163,7 @@ const HUB_LIST: readonly { key: string; file: string }[] = [
     { key: 'venues.browser', file: 'behavior.yml' },
     { key: 'links', file: 'behavior.yml' },
     { key: 'deposit.default_ignore', file: 'behavior.yml' },
+    { key: 'deposit.shown_statuses', file: 'behavior.yml' },
     { key: 'deposit.zenodo.address', file: 'behavior.yml' },
     { key: 'deposit.zenodo.timeout_s', file: 'behavior.yml' },
     { key: 'deposit.zenodo.auth', file: 'behavior.yml' }

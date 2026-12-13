@@ -1,14 +1,14 @@
 <script lang="ts">
     // Layer 3, partial of Deposits.svelte. The one deposit the view shows, laid out as the
     // Repositories view lays out its chosen repository (repositories/repo/Repo.svelte): a header
-    // row with the deposit's repository name and its branch, the commit box, the line of the scan's
-    // findings over what the index stages, then Changes (DepositChanges.svelte), Graph, Stashes,
-    // Tags, Branches and Worktrees as one tree, and under it the diff section
-    // (DepositCompare.svelte), the checks' verdicts (DepositChecks.svelte) and the Zenodo section
-    // (DepositZenodo.svelte), which is drawn whether or not the mirror is made.
+    // row with the project's title and the deposit's branch, the commit box, then Changes
+    // (DepositChanges.svelte), Graph, Stashes, Tags, Branches, Worktrees and Zenodo
+    // (DepositZenodo.svelte) as one tree.
     //
-    // The commit box commits through the deposit route (`way`), which scans the index and refuses a
-    // finding; its Commit is disabled while nothing is staged. The Graph marks the commit the
+    // The commit box commits through the deposit route (`way`), after which the deposit checks run
+    // again; its Commit is disabled while nothing is staged. A press on a file of Changes opens its
+    // diff in the diff pane, as a press in the Repositories view does, read from the deposit route
+    // (state/sources/repositories/diff/subject.ts `deposit`). The Graph marks the commit the
     // project's `reproduced.commit` names, and when the mirror's `HEAD` reaches that commit beyond
     // the loaded pages, names it on a line with the control that reads on to it. The sections under
     // Changes are the ones the Repositories view draws (views/shared/changes/graph/ and refs/),
@@ -19,12 +19,10 @@
     // and Publish Branch are drawn disabled with the reason (`deposits.mirror_commit`) as their
     // hover words, and the view's menu holds no Push Tags.
     //
-    // A deposit with no mirror says so, with Create Deposit. The file whose diff the diff section
-    // shows is the row of Changes last pressed, kept here, so it closes when another deposit is
-    // chosen.
+    // A deposit with no mirror says so under its header; its row of the list carries Create
+    // Deposit.
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import TreeView from '$lib/ui/tree/TreeView.svelte';
-    import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import Empty from '$lib/ui/frame/Empty.svelte';
     import type { KeyRow, TreeNav } from '$lib/ui/tree/tree-keys';
     import Branches from '$lib/views/shared/changes/refs/Branches.svelte';
@@ -37,23 +35,21 @@
     import RepoMessage from '$lib/views/shared/changes/RepoMessage.svelte';
     import CommitBox from '$lib/views/shared/changes/CommitBox.svelte';
     import DepositChanges from './DepositChanges.svelte';
-    import DepositChecks from './DepositChecks.svelte';
-    import DepositCompare from './DepositCompare.svelte';
     import DepositZenodo from './DepositZenodo.svelte';
     import { branchOf } from '$lib/views/shared/changes/branch-words';
     import { askBranchDelete, askTagDelete } from '$lib/views/shared/changes/graph/graph-menu';
     import { plannedPath } from '$lib/state/sources/repositories/worktrees';
     import type { WorktreeStart } from '$lib/state/sources/repositories/repositories.svelte';
     import type { AgentId } from '$lib/state/sessions/agents.svelte';
-    import type { CheckedPath, DepositOpened, DepositRow } from '$lib/state/system/deposit.svelte';
-    import { discardWords, findingWords, takeWords } from '$lib/state/system/deposit-words';
+    import type { CheckedPath, DepositMode, DepositRow } from '$lib/state/system/deposit.svelte';
+    import { takeWords } from '$lib/state/system/deposit-words';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
     import {
         ROOT_IGNORE,
+        ZENODO_ID,
         depositGroups,
         depositKeyRows,
-        findingsByPath,
         type AllAct,
         type ChangeAct,
         type DepositGroup
@@ -68,24 +64,24 @@
 
     type Props = {
         row: DepositRow;
-        /** The section ids the reader closed. */
+        /** The section and folder ids the reader closed. */
         collapsed: string[];
         /** The commit of the graph whose files are open. */
         commit: string;
+        /** How Changes draws its files. */
+        mode: DepositMode;
         ontoggle: (id: string) => void;
         oncommit: (hash: string) => void;
         ask: (message: string, detail: string, act: () => void, confirm?: string) => void;
         run: Run;
         /** Whether a write of the deposit route is in flight. */
         busy: boolean;
-        /** A name unique to the view instance, which names the diff editors' models. */
-        model: string;
     };
 
-    let { row, collapsed, commit, ontoggle, oncommit, ask, run, busy, model }: Props = $props();
+    let { row, collapsed, commit, mode, ontoggle, oncommit, ask, run, busy }: Props = $props();
 
     const {
-        deposit: { mirror, changes, checked },
+        deposit: { mirror, changes },
         repositories,
         selectors: { mirrorFor, projectOf }
     } = useState();
@@ -94,8 +90,8 @@
     const held = $derived(mirror(row.id));
     const asked = $derived(changes(row.id));
     const groups = $derived(git === null ? [] : depositGroups(git, asked.value));
-    const findings = $derived(asked.value?.findings ?? []);
     const project = $derived(projectOf(row.id));
+    const title = $derived(row.title === '' ? row.id : row.title);
     const reproduced = $derived(project?.reproduced?.commit ?? '');
     /** Whether the mirror's `HEAD`, the history the Graph reads, reaches the reproduced commit. */
     const reproducedHeld = $derived(held.value?.reproduced === true);
@@ -104,10 +100,12 @@
     let graphRows: KeyRow[] = $state([]);
     /** The row the tree is asked to scroll to and focus once it is among the rows (TreeView). */
     let revealing: { id: string; seq: number } | null = $state(null);
-    /** The row of Changes last pressed, whose diff the diff section draws first. */
-    let opened: DepositOpened | null = $state(null);
+    /** The row of Changes last pressed, whose diff the diff pane shows. */
+    let opened: { side: DepositGroup; path: string } | null = $state(null);
 
-    const keyRows = $derived(git === null ? [] : depositKeyRows(git, groups, collapsed, graphRows));
+    const keyRows = $derived(
+        git === null ? [] : depositKeyRows(git, groups, collapsed, graphRows, mode)
+    );
 
     const way = {
         commit: async (message: string) => (await run('commit', { message }, true)).ok,
@@ -115,51 +113,67 @@
         detail: t('deposits.commit_detail')
     };
 
-    /** The files of the Code Folder group Take All writes, the root `.gitignore` left out. */
+    /** The files of the Changes group Take All writes, the root `.gitignore` left out. */
     function takeable(): CheckedPath[] {
         const code = groups.find((group) => group.id === 'code')?.rows ?? [];
         return code.filter((one) => one.path !== ROOT_IGNORE);
     }
 
-    /** The file `path` of the group `group`, as Changes lists it. */
-    function fileOf(group: DepositGroup, path: string): CheckedPath | undefined {
-        return groups.find((one) => one.id === group)?.rows.find((one) => one.path === path);
+    /** The files of the Changes group at `paths`, as Changes lists them. */
+    function filesAt(paths: readonly string[]): CheckedPath[] {
+        const code = groups.find((group) => group.id === 'code')?.rows ?? [];
+        return code.filter((one) => paths.includes(one.path));
+    }
+
+    /** Open the diff of one file of a group in the diff pane, read again at each press. */
+    function openDiff(group: DepositGroup, path: string): void {
+        opened = { side: group, path };
+        const against = group === 'staged' ? 'staged' : 'code';
+        repositories.openDiff(
+            {
+                root: row.code,
+                path,
+                staged: group === 'staged',
+                worktree: false,
+                deposit: { id: row.id, against, pressed: Date.now() }
+            },
+            path
+        );
+    }
+
+    /** Take into Code Folder over `files`, after the question naming each of them. */
+    function take(files: CheckedPath[]): void {
+        if (files.length === 0) return;
+        const words = takeWords(files);
+        const paths = files.map((one) => one.path);
+        ask(words.message, words.detail, () => void run('take', { paths }, true));
     }
 
     function acted(group: DepositGroup, act: ChangeAct, path: string, all?: AllAct): void {
-        const letter = fileOf(group, path);
         if (act === 'open') {
-            opened = { side: group, path, letter: letter?.letter ?? '', pressed: Date.now() };
+            openDiff(group, path);
         } else if (act === 'file') {
             repositories.openFile(row.code, path);
         } else if (act === 'stage') {
-            void run('stage', { paths: [path], group: group === 'deposit' ? 'deposit' : 'code' });
+            void run('stage', { paths: [path] });
         } else if (act === 'unstage') {
             void run('unstage', { paths: [path] });
-        } else if (act === 'take' && letter !== undefined) {
-            const words = takeWords([letter]);
-            ask(words.message, words.detail, () => void run('take', { paths: [path] }, true));
-        } else if (act === 'discard') {
-            const words = discardWords([path]);
-            ask(words.message, words.detail, () => void run('discard', { paths: [path] }, true));
-        } else if (act === 'all') {
-            allActed(group, all);
+        } else if (act === 'take') {
+            take(filesAt([path]));
+        } else if (group === 'staged') {
+            void run('unstage', { all: true });
+        } else if (all === 'stage') {
+            void run('stage', { all: true });
+        } else if (all === 'take') {
+            // The request names the files the question named, so a file listed later is not taken.
+            take(takeable());
         }
     }
 
-    /** Unstage All, Stage All or Take All. */
-    function allActed(group: DepositGroup, all?: AllAct): void {
-        if (group === 'staged') {
-            void run('unstage', { all: true });
-        } else if (all === 'stage') {
-            void run('stage', { all: true, group: 'code' });
-        } else if (all === 'take') {
-            // The request names the files the confirm named, so a file listed later is not taken.
-            const named = takeable();
-            const words = takeWords(named);
-            const paths = named.map((one) => one.path);
-            ask(words.message, words.detail, () => void run('take', { paths }, true));
-        }
+    /** Unstage, Stage or Take into Code Folder over every file under a folder of the tree mode. */
+    function folderActed(_group: DepositGroup, act: 'stage' | 'unstage' | 'take', paths: string[]) {
+        if (act === 'take') take(filesAt(paths));
+        else void run(act, { paths });
     }
 
     function switchTo(name: string): void {
@@ -212,7 +226,7 @@
         );
     }
 
-    /** Zenodo's two actions, each from the yes of the section's own dialog. */
+    /** Zenodo's two actions, each from the yes of the view's dialog. */
     function zenodo(action: 'zenodoReview' | 'zenodoPublish'): Promise<Ran> {
         return run(action, {}, true);
     }
@@ -225,40 +239,22 @@
 {/snippet}
 
 <section class="repo" data-deposit={row.id}>
-    <div class="head" title={row.mirror}>
+    <div class="head">
         <TreeItem
-            label={row.repo}
+            label={title}
             glyph="published"
             heading
             detail={git !== null && git.branch !== '' ? branchWords : undefined}
         />
     </div>
     {#if !row.made}
-        <Empty message={t('deposits.no_mirror', row.repo)}>
-            {#snippet action()}
-                <ToolButton
-                    small
-                    label={t('deposits.create')}
-                    title={t('deposits.create_title')}
-                    glyph="add"
-                    disabled={busy}
-                    onclick={() => void run('adopt')}
-                />
-            {/snippet}
-        </Empty>
+        <Empty message={t('deposits.no_mirror', title)} />
     {:else if git === null}
         <Empty message={t('deposits.loading')} />
     {:else}
         <div class="commit">
             <CommitBox root={row.mirror} {git} {way} />
         </div>
-        {#if findings.length > 0}
-            <ul class="findings" data-findings>
-                {#each findings as one (`${one.kind}:${one.path}`)}
-                    <li>{findingWords(one)}</li>
-                {/each}
-            </ul>
-        {/if}
         <TreeView label={t('views.deposits')} rows={keyRows} {ontoggle} reveal={revealing}>
             {#snippet children(nav: TreeNav)}
                 <DepositChanges
@@ -266,13 +262,14 @@
                     {nav}
                     {collapsed}
                     {ontoggle}
-                    findings={findingsByPath(findings)}
-                    folder={row.folder}
+                    folder={asked.value?.folder ?? true}
                     codeError={asked.error}
                     codeLoading={asked.loading}
                     {busy}
+                    {mode}
                     {opened}
                     onact={acted}
+                    onfolder={folderActed}
                 />
 
                 <Graph
@@ -343,30 +340,21 @@
                     oncreate={createWorktree}
                     commitRefused={t('deposits.mirror_commit')}
                 />
+
+                <DepositZenodo
+                    id={row.id}
+                    {title}
+                    code={project?.codeAvailability}
+                    ready={held.zenodo}
+                    {busy}
+                    {nav}
+                    open={!collapsed.includes(ZENODO_ID)}
+                    ontoggle={() => ontoggle(ZENODO_ID)}
+                    {ask}
+                    onpress={zenodo}
+                />
             {/snippet}
         </TreeView>
-        {#if held.value !== null}
-            <DepositCompare
-                id={row.id}
-                {opened}
-                comparison={held.value.main}
-                upstream={held.value.ahead}
-                upstreamName={held.value.upstream}
-                {busy}
-                {model}
-                onfetch={() => void run('fetch')}
-            />
-        {/if}
-    {/if}
-    <DepositChecks check={checked(row.id)} commit={reproduced} />
-    <DepositZenodo
-        id={row.id}
-        code={project?.codeAvailability}
-        ready={held.zenodo}
-        {busy}
-        onpress={zenodo}
-    />
-    {#if row.made}
         <RepoMessage root={row.mirror} />
     {/if}
 </section>
@@ -392,14 +380,5 @@
 
     .commit {
         padding: 0 12px 0 11px;
-    }
-
-    /* The scan's findings over the staged files, under the commit box, in the error hue. */
-    .findings {
-        margin: 0;
-        padding: 0 12px 0 27px;
-        color: var(--c-red-txt, var(--muted-txt));
-        font-size: var(--fs-md);
-        overflow-wrap: anywhere;
     }
 </style>

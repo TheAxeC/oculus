@@ -26,6 +26,7 @@ import {
     paintLimit,
     repositoryScanDepth,
     searchSettings,
+    shownStatuses,
     websiteSection,
     websiteSettings,
     worktreesDir,
@@ -78,7 +79,8 @@ const PROBLEM_READERS: ((
     lintSettings,
     websiteSettings,
     websiteSection,
-    zenodoSettings
+    zenodoSettings,
+    shownStatuses
 ];
 
 /**

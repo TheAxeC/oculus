@@ -12,8 +12,9 @@
 // `.jnw`, `.pnw`), directly in a folder whose text carries `\documentclass` outside a comment. No
 // manifest key names one, so a folder that gains a supplement or a highlights file is found the
 // moment it is written, and nothing has to be kept in step with the folder. A project's mains sit
-// in the folder of the `.tex` row of its hub's `project_docs` (data/prose/latex.ts,
-// manuscriptFolder); any other folder of a served root is read the same way.
+// in the folder of its `.tex` document, its `paths.<label>` of the `.tex` row of its hub's
+// `project_docs`, else that row (data/prose/latex.ts, manuscriptFolder over the project's places);
+// any other folder of a served root is read the same way.
 //
 // The program a main asks for is a magic comment of its head (`% !TEX program = xelatex`), read by
 // data/prose/latex.ts, the one reader of LaTeX text the page shares, bound to the parser by

@@ -18,7 +18,6 @@ import type {
     CalendarPayload,
     ConfigPayload,
     DebugConsoleAppend,
-    DepositFinding,
     DebugPayload,
     DepositChecksPayload,
     FeedsPayload,
@@ -183,11 +182,6 @@ export type WriteAnswer = {
     status?: number;
     /** What the endpoint had to say: git's own output, or the suggested commit message. */
     output?: string;
-    /**
-     * What the secret scan found in the files a deposit Stage staged or a deposit Commit would
-     * hold, on a refusal as on a success. Absent on every other write.
-     */
-    findings?: DepositFinding[];
     /**
      * The id the file gives the entry an entry write made or edited. Absent on every other write.
      */

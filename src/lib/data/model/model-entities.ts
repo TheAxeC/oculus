@@ -109,7 +109,7 @@ export type RawManifest = {
      * are read from. A project of a scan folder has none.
      */
     workspaceFolder?: { root: string; dir: string };
-    /** Set when the project's folder holds its code folder (`code_dir`), the deposit's source. */
+    /** Set when the project's folder holds its code folder (`ProjectPlaces`): it has a deposit. */
     codeFolder?: true;
 };
 
@@ -171,9 +171,22 @@ export type RawCollection = {
     entries: RawEntry[];
 };
 
+/**
+ * Where one project keeps its code, its deck and its documents, each against the project folder:
+ * the manifest's own `paths.code_dir`, `paths.deck_dir` and `paths.<label>` where it sets one that
+ * reads, else the hub's `code_dir`, `deck_dir` and `project_docs`
+ * (data/sources/documents/places.ts).
+ */
+export type ProjectPlaces = {
+    codeDir: string;
+    deckDir: string;
+    /** The hub's `project_docs` rows in their order, each `name` the project's own. */
+    docs: readonly { name: string; label: string }[];
+};
+
 /** Whether one of the hub's project documents is on disk, by existence only; nothing is read. */
 export type DocPresence = {
-    /** Folder-relative path, the `name` of a row of the hub's `project_docs`. */
+    /** Folder-relative path, the project's place of a row of the hub's `project_docs`. */
     name: string;
     /** The label the document control draws, distinct from its file name. */
     label: string;
@@ -505,19 +518,21 @@ export type Project = Rooted & {
      * work; the `projectPerson` table holds the same pairs from the other side.
      */
     supervisors: Id[];
-    /** The hub's project documents, in the order its `project_docs` lists them, presence only. */
+    /** The project's documents, in the order the hub's `project_docs` lists them, presence only. */
     docs: DocFlag[];
     /**
-     * The project's own deck: the path of its deck folder (the hub's `deck_dir`) relative to the
-     * Files root that holds the project (the hub, or the repository's root), present when that
-     * folder holds a `present.yml`. Absent for a project with no deck, which is most of the hub,
-     * so the wire carries the key only where there is something to open.
+     * Where the project keeps its code, deck and documents. Set on every project the build reads
+     * from its hub's manifests; absent on a project made from a manifest alone (the deck facts').
+     */
+    places?: ProjectPlaces;
+    /**
+     * The project's own deck: the path of its deck folder (`places.deckDir`) relative to the Files
+     * root that holds the project (the hub, or the repository's root), present when that folder
+     * holds a `present.yml`. Absent for a project with no deck, which is most of the hub, so the
+     * wire carries the key only where there is something to open.
      */
     deck?: string;
-    /**
-     * Set when the project's folder holds its code folder (the hub's `code_dir`). With a
-     * `code_availability` that names a `repo` or a `url`, it is what gives the project a deposit.
-     */
+    /** Set when the project's folder holds its code folder (`places.codeDir`): it has a deposit. */
     codeFolder?: true;
     /**
      * The `tag.class` of every `kind: project` slide of the project's deck, each once, which the
