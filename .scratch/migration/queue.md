@@ -1,7 +1,7 @@
 In flight (0 of 6 slots in use): none.
 
 Queued, in order (1 step):
-- O209 (the Deposits view rebuilt as the Repositories view over each project's code folder, with the screen list Axel approved), stopped at /spec for open item 828 (the setting of the statuses Show ticks at first, and the Zenodo copy's scan).
+- O209 (the Deposits view rebuilt as the Repositories view over each project's code folder, with the screen list Axel approved), stopped at /spec for open item 829 (its tests, the row tag's order, the rail badge).
 
 Owed looks: none.
 
