@@ -38,6 +38,8 @@ dispatch:           # steps in flight, up to six (Z632)
   round_brief: .scratch/migration/agents/briefs/O208-round-1.md
   brief_check: ".scratch/migration/agents/reviews/O208-brief-check.md (ab6667ebbcb7fefe4, claude-opus-5-5, 208342 tokens, 74 tool uses, 7m 34s)"
   shared_paths: "with O207 of this plan: src/lib/views/shared/changes/CommitBox.svelte (O207 a commit-action prop, O208 the limited stageAndCommit), src/lib/views/shared/changes/groups/ (O207 props for reuse, O208 the owner rows), src/lib/server/git/git-routes.ts (O207 refusals on mirror roots, O208 the commit's folder field and the uncut read), config/text/server.yml and config/text/views/sources/repositories.yml (new keys each), tests/routes/git/git.test.ts (new cases each), docs/diagrams/ (regenerated); simple: different named functions and entries, a hand merge at the later landing"
+  shared_paths_found: "after both builds: O207 also changed Repositories.svelte (-78 lines, the graph and refs moved to views/shared/changes), repo/Repo.svelte, RepoList.svelte and git-write.ts, which O208 also changed (Repositories.svelte -86, repo-asks.ts split, git-write.ts worktree functions moved to git-refs.ts); not a few named functions, so the later landing redoes its change on the first one's head (plan-orchestration 'Two steps in flight', the later step back through Steps 6)"
+  paused: 2026-12-13, by Axel, mid repair round 1; work kept in the worktree; resume by a message to the same builder naming the round's brief
   landing: not-started
 - step: O207
   base: 779436b86
@@ -52,6 +54,7 @@ dispatch:           # steps in flight, up to six (Z632)
   round: 0
   brief_check: ".scratch/migration/agents/reviews/O207-brief-check.md (a8673dffc4741838b, claude-opus-5-5, 215192 tokens, 83 tool uses, 16m 8s)"
   shared_paths: "with O208 of this plan: src/lib/views/shared/changes/CommitBox.svelte (O207 adds the commit-action prop, O208 limits stageAndCommit to a folder), src/lib/views/shared/changes/groups/ (O207 only props for reuse, O208 the owner grouping), src/lib/server/git/git-routes.ts (O207 refuses commit actions on a mirror root, O208 adds a limited commit entry), config/text/server.yml and config/text/views/sources/repositories.yml (new keys each), docs/diagrams/ (regenerated); simple: different named functions and entries, a hand merge at the later landing"
+  paused: 2026-12-13, by Axel, mid send-back; work kept in the worktree; resume by a message to the same builder naming the send-back file
   landing: not-started
 ```
 
