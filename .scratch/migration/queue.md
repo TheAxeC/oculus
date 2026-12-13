@@ -5,6 +5,7 @@ Queued, in order (0 steps): none.
 Owed looks: none.
 
 Landed, newest first:
+- `~/Applications/oculus.app` replaced by the build of 2d43ebec4 (O207, O208 and their help text), 2026-12-13, no release; the three saved workbench tabs of the removed Deposit view rewritten as Deposits tabs in `~/.oculus/layouts.json`.
 - O207 (the Deposits view in place of the per-project Deposit view: rows grouped by hub, the Repositories sections over each mirror, per-file staging in the mirror's index, Take into Code Folder, every commit on a mirror behind the secret scan), 2026-12-13, f4cc49030; its help text (open item 825) in this commit; hub 5897ba1c9.
 - O208 (a workbench's Repositories tab limited to its folder; Group by Owner for the hub's changes), 2026-12-13, f0c669099; its help text (open item 824) in this commit.
 - O206 (`reproduced.commit`; the deposit check against the tree the code folder would ship and the reproduction check against `origin/main`, with their findings, the Deposit view's groups, Check deposits and the card tags), 2026-12-12.
