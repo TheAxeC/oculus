@@ -40,6 +40,18 @@ export type FactWords = {
 /** The vocabulary list of the words a manifest's `code_availability.status` takes. */
 export const DEPOSIT_STATUSES = 'deposit_statuses';
 
+/**
+ * Whether a project has a deposit, leaving aside whether its mirror is made: its folder holds its
+ * code folder (the hub's `code_dir`), or its `code_availability` names a `repo` or a `url`. The
+ * Deposits view's list (server/git/deposit/deposit.ts) and the workbench page's Deposits tab
+ * (state/workbench/layout/open/float/folder-opener.ts) both read it.
+ */
+export function hasDeposit(codeFolder: boolean, code: unknown): boolean {
+    if (codeFolder) return true;
+    if (!isMap(code)) return false;
+    return (str(code.repo) ?? '') !== '' || (str(code.url) ?? '') !== '';
+}
+
 /** The vocabulary list of the words a manifest's `reproduced.status` takes. */
 export const REPRODUCED_STATUSES = 'reproduced_statuses';
 

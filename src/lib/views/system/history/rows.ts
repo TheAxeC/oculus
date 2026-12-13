@@ -79,6 +79,7 @@ export function fileOperation(field: string, after: unknown): string {
     if (field === 'delete-configuration') return t('history.file_delete_configuration');
     if (field === 'set-primary-key') return t('history.file_set_primary_key');
     if (field === 'write-file') return t('history.file_write_file');
+    if (field === 'take-from-deposit') return t('history.file_take_from_deposit');
     if (field === 'trash') return t('history.file_trash');
     if (field === 'delete') return t('history.file_delete');
     if (field === 'replace') {

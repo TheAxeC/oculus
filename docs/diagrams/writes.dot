@@ -1604,9 +1604,9 @@ resourcesOfKind, slideTagClasses", pos="e,615.42,3148.75 502.31,3148.75 516.94,3
     subgraph "cluster_61. lost" {
         bb="319.47,2168.00,625.47,2228.00"; lp="355.16,2216.80";
         label="not placed"; style=dashed;
-        "61. ? src/lib/data/shapes/project-facts.ts:194" [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD><TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD PORT="i0" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR></TABLE></TD><TD CELLPADDING="4">src/lib/data/shapes/project-facts.ts:194 FACT_FIELDS.flatMap(</TD></TR></TABLE>>, pos="472.47,2187.00!"];
+        "61. ? src/lib/data/shapes/project-facts.ts:206" [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD><TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD PORT="i0" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR></TABLE></TD><TD CELLPADDING="4">src/lib/data/shapes/project-facts.ts:206 FACT_FIELDS.flatMap(</TD></TR></TABLE>>, pos="472.47,2187.00!"];
     }
-    "61. lib/data/shapes/project-facts.ts" -> "61. ? src/lib/data/shapes/project-facts.ts:194" [style=dashed, pos="e,327.47,2187.00 292.62,2187.00 298.90,2187.00 305.19,2187.00 311.47,2187.00 314.39,2187.00 317.31,2187.00 320.23,2187.00"];
+    "61. lib/data/shapes/project-facts.ts" -> "61. ? src/lib/data/shapes/project-facts.ts:206" [style=dashed, pos="e,327.47,2187.00 292.62,2187.00 298.90,2187.00 305.19,2187.00 311.47,2187.00 314.39,2187.00 317.31,2187.00 320.23,2187.00"];
     subgraph "cluster_62. lib/data/sources/config/merge" {
         bb="8.00,1924.00,236.26,2128.00"; lp="94.38,2116.80";
         label="lib/data/sources/config/merge"; style=solid;

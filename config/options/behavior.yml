@@ -92,7 +92,7 @@ options:
     audit.deposit_freshness:
         heading: boards
         section: Audit checks
-        help: Whether the deposit check and the reproduction check run over the hub's projects whose deposit status carries shipped and whose deposit mirror is on this machine, other than the projects of a tier research_audit.skip_tiers names. The deposit check compares the tree the project's code folder would ship with the deposit's origin/main; the reproduction check compares the commit a dated run names in reproduced.commit with it. Each says what differs as a finding of the Missing data section, in the Deposit view and on the project's card, and runs at the server's start, after a Fetch, Sync, Commit, Push or Snapshot of the project, on Check deposits and after each automatic fetch. On by default; false runs neither for the hub. This is a setting of the hub, kept in its .oculus/config.yml.
+        help: Whether the deposit check and the reproduction check run over the hub's projects whose deposit status carries shipped and whose deposit mirror is on this machine, other than the projects of a tier research_audit.skip_tiers names. The deposit check compares the tree the project's code folder would ship with the deposit's origin/main; the reproduction check compares the commit a dated run names in reproduced.commit with it. Each says what differs as a finding of the Missing data section, in the Deposits view and on the project's card, and runs at the server's start, after a Fetch, Commit, Push, Snapshot or Take into Code Folder of the project and after a git action on its mirror, on Check Deposits and after each automatic fetch. On by default; false runs neither for the hub. This is a setting of the hub, kept in its .oculus/config.yml.
         control: toggle
     website.folder:
         heading: sources
@@ -965,7 +965,7 @@ options:
     editor.opacity:
         heading: editor
         section: Source editor
-        help: How solid the editor stays over the wallpaper, from 0 to 1 (1 is opaque), applied as a whole percentage. It covers a Source tab's editor and its read-only code window, the files of the Diff view and the Merge view. Leaving the key out, as the defaults do, takes wallpaper.panel_opacity. It counts only while a wallpaper shows; a diff drawn inside another view, as the Deposit view draws one, and an editor inside a free float take that view's or that float's share instead.
+        help: How solid the editor stays over the wallpaper, from 0 to 1 (1 is opaque), applied as a whole percentage. It covers a Source tab's editor and its read-only code window, the files of the Diff view and the Merge view. Leaving the key out, as the defaults do, takes wallpaper.panel_opacity. It counts only while a wallpaper shows; a diff drawn inside another view, as the Deposits view draws one, and an editor inside a free float take that view's or that float's share instead.
         control: number
         min: 0
         max: 1
@@ -1285,7 +1285,7 @@ options:
     git.autofetch_minutes:
         heading: editor
         section: Git
-        help: Minutes between two automatic git fetch --prune of every repository oculus shows that has a remote, as VS Code's auto fetch, which also fetches every deposit mirror with a remote and then runs the deposit checks. 0, the default, fetches only when Fetch or Check deposits is pressed; nothing else reaches a remote unasked. It is read again within a minute of a change.
+        help: Minutes between two automatic git fetch --prune of every repository oculus shows that has a remote, as VS Code's auto fetch, which also fetches every deposit mirror with a remote and then runs the deposit checks. 0, the default, fetches only when Fetch or Check Deposits is pressed; nothing else reaches a remote unasked. It is read again within a minute of a change.
         control: number
         min: 0
         max: 35791
@@ -1304,7 +1304,7 @@ options:
     deposit.zenodo.address:
         heading: editor
         section: Deposit
-        help: "The https address every call of the Deposit view's For review and Publish is built from, Zenodo's API; a share link is this address with its trailing /api taken off, then /records/<id>?token=<token>. Oculus ships the address of Zenodo's own API. Each hub's .oculus/config.yml may set its own for its own projects, such as the API address of Zenodo's sandbox, and keeps the shipped auth and timeout_s unless it sets them too."
+        help: "The https address every call of the Deposits view's For review and Publish is built from, Zenodo's API; a share link is this address with its trailing /api taken off, then /records/<id>?token=<token>. Oculus ships the address of Zenodo's own API. Each hub's .oculus/config.yml may set its own for its own projects, such as the API address of Zenodo's sandbox, and keeps the shipped auth and timeout_s unless it sets them too."
         control: text
         form: https_address
     deposit.zenodo.timeout_s:
@@ -2166,7 +2166,7 @@ groups:
     files: The Files view, whether a move to the Trash asks first, and where a file's icon sits beside its sibling folders' arrows.
     git: Git in oculus, the model a suggested commit message is asked of, and how often every repository and every deposit mirror with a remote is fetched.
     deposit: The deposit of a project's code beside its GitHub repository.
-    deposit.zenodo: The Zenodo deposit of the Deposit view, the address its calls go to, how long one upload is given and the token it signs in with.
+    deposit.zenodo: The Zenodo deposit of the Deposits view, the address its calls go to, how long one upload is given and the token it signs in with.
     search: The Search view and the palette's file mode, how many hits and file names an answer carries, and how long one root is searched.
     literature: The Literature search, how long a source is given, how many hits a page asks of each source, how long an answer is kept, the reader rows of its sources and the order a merged paper takes its fields from them.
     literature.prefer: The order of the sources a paper found by several takes its fields, its abstract and its open PDF from.

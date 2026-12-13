@@ -79,10 +79,11 @@
     // when more than one is closed. With every repository closed the view says so and offers the
     // same control.
 
-    import AskConfirm from '$lib/views/shared/writes/AskConfirm.svelte';
-    import type { Ask } from '$lib/views/shared/writes/ask';
-    import Prompt from '$lib/ui/forms/Prompt.svelte';
+    import WriteDialogs from '$lib/views/shared/writes/WriteDialogs.svelte';
+    import { askWith, type Ask } from '$lib/views/shared/writes/ask';
     import type { PromptRequest } from '$lib/ui/forms/prompt';
+    import { pickedStashTag } from '$lib/views/shared/changes/refs/stash-tag';
+    import { askNewBranch, askSwitch } from '$lib/views/shared/changes/refs/branch-asks';
     import Empty from '$lib/ui/frame/Empty.svelte';
     import Menu from '$lib/ui/menu/Menu.svelte';
     import Pane from '$lib/ui/frame/Pane.svelte';
@@ -93,7 +94,7 @@
     import RepoList from './RepoList.svelte';
     import AppSource from './apps/AppSource.svelte';
     import QuickPick from '$lib/ui/forms/choice/QuickPick.svelte';
-    import { closedChoices } from './menus/repo-menu';
+    import { closedChoices } from '$lib/views/shared/changes/refs/repo-menu';
     import { viewMenu } from './menus/view-menu';
     import { toggleExpanded } from '$lib/state/sources/fs';
     import {
@@ -127,10 +128,7 @@
         visibleRoots,
         type RepositoriesView
     } from '$lib/state/sources/repositories/repositories';
-    import type {
-        StashMode,
-        WorktreeStart
-    } from '$lib/state/sources/repositories/repositories.svelte';
+    import type { WorktreeStart } from '$lib/state/sources/repositories/repositories.svelte';
     import type { AgentId } from '$lib/state/sessions/agents.svelte';
     import { t } from '$lib/state/shared/words/text';
     import { instanceMap } from '$lib/state/workbench/layout';
@@ -209,10 +207,7 @@
         setInstanceState(instance.id, withLimit(instanceState(instance.id), null));
     }
 
-    function ask(message: string, detail: string, act: () => void, confirm?: string): void {
-        asking =
-            confirm === undefined ? { message, detail, act } : { message, detail, act, confirm };
-    }
+    const ask = askWith((one) => (asking = one));
 
     /** Close a repository in this tab; the view moves to the first one left if it was shown. */
     function closeRoot(root: string): void {
@@ -281,15 +276,8 @@
         if (held === null) return;
         const root = shown;
         const git = held;
-        if (group === 'stash') {
-            asks.stash(root, id as StashMode);
-        } else if (group === 'tags') {
-            if (id === 'create') asks.createTag(root);
-            else
-                ask(t('repositories.tags_push_confirm'), t('repositories.tags_push_detail'), () => {
-                    void repositories.pushTags(root);
-                });
-        } else if (id === 'fetch') {
+        if (pickedStashTag(root, id, group, { prompt, ask, repositories })) return;
+        if (id === 'fetch') {
             void repositories.fetch(root);
         } else if (id === 'pull') {
             question(pullWords(git), () => void repositories.pull(root));
@@ -303,12 +291,12 @@
         }
     }
 
-    /** The questions asked before a write on the repository shown (repo/repo-asks.ts). */
-    const asks = repoAsks({
-        ask,
-        prompt: (request: PromptRequest | null) => (prompting = request),
-        repositories
-    });
+    function prompt(request: PromptRequest | null): void {
+        prompting = request;
+    }
+
+    /** The questions asked before a worktree write or a merge back (repo/repo-asks.ts). */
+    const asks = repoAsks({ ask, repositories });
 
     async function reveal(root: string): Promise<void> {
         reveals += 1;
@@ -443,8 +431,9 @@
                         {ask}
                         picked={view.picked}
                         onpicked={(ids: string[]) => patch({ picked: ids })}
-                        onswitch={(name: string) => asks.switchTo(shown, name)}
-                        onbranch={(name: string) => asks.createBranch(shown, name)}
+                        onswitch={(name: string) => askSwitch(shown, name, { ask, repositories })}
+                        onbranch={(name: string) =>
+                            askNewBranch(shown, name, { ask, repositories })}
                         onworktree={(name: string, start: WorktreeStart) =>
                             asks.createWorktree(shown, held.worktreesDir, name, start)}
                         onremove={(path: string, label: string) =>
@@ -478,22 +467,19 @@
     />
 {/if}
 
-<AskConfirm {asking} onclose={() => (asking = null)} />
-
-{#if prompting !== null}
-    <Prompt
-        request={prompting}
-        cancel={t('ui.confirm_cancel')}
-        oncancel={() => (prompting = null)}
-    />
-{/if}
+<WriteDialogs
+    {asking}
+    {prompting}
+    onask={() => (asking = null)}
+    onprompt={() => (prompting = null)}
+/>
 
 <style>
     /* The icon controls of the rows draw 1px of padding round the 16px icon, and are a 20px box
        because the compact control's min-width and height are `--header-action`, with no border;
        the last part of a row (its count or status letter) sits 12px from the row's edge. The view
-       fills the pane, so the repository's message line (repo/RepoMessage.svelte) sits at the
-       pane's foot. */
+       fills the pane, so the repository's message line (views/shared/changes/RepoMessage.svelte)
+       sits at the pane's foot. */
     .repos {
         --tree-end-inset: 12px;
         --action-pad: 1px;

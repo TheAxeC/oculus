@@ -357,7 +357,7 @@ The hub's own settings. A key of oculus's `config/catalogs/vocab.yml` set here i
 #     - { key: doi, address: 'https://doi.org/{id|path}' }
 #     - { key: shellcheck, address: 'https://www.shellcheck.net/wiki/{id}' }
 
-# The Zenodo deposit of the Deposit view's For review and Publish: `address` the base of every
+# The Zenodo deposit of the Deposits view's For review and Publish: `address` the base of every
 # call, `timeout_s` the seconds one upload is given (every other call keeps the reader's limit),
 # and `auth` the entry the token is read by, from the `downloads` row it names in the primary
 # hub's local.yml, sent in its header after its prefix to `address` alone. Each field laid here
@@ -934,7 +934,7 @@ This machine's own values. Keep the file out of git. Oculus reads the keys from 
 
 # Accounts for the services the reader rows name, one row per service: a row's `auth` names the
 # `service` it reads, for the Literature search's keys and the Data view's Recover, and the
-# Deposit view's For review and Publish read the Zenodo token from the row `deposit.zenodo.auth`
+# Deposits view's For review and Publish read the Zenodo token from the row `deposit.zenodo.auth`
 # names (`zenodo`), which no reader row is handed. A row nothing names is read and unused.
 # downloads:
 #   - { service: physionet, user: <user name>, secret: <password> }

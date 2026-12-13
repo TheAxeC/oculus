@@ -117,7 +117,8 @@ import {
     nestedFound,
     startAutofetch,
     startDepositChecks,
-    startGit
+    startGit,
+    startMirrors
 } from './watch/repos/git-start.ts';
 import { changedKeys, changedPaths, rebuiltBy, type ChangedKey } from './watch/local.ts';
 import { startPollers, usageStarters } from './watch/pollers.ts';
@@ -376,6 +377,7 @@ export function createServerContext(
         credentials,
         () => owned().portfolio.reaudit()
     );
+    const mirrors = startMirrors(make, hub, () => configCache.quiet().config, credentials);
     const startAutofetchWatcher = (): AutofetchWatcher =>
         startAutofetch(make, hub, () => owned().git, gitFetchFailures, credentials, depositChecks);
     const paths = () => perOculus(open().primaryDir, configCache.quiet().config);
@@ -653,7 +655,7 @@ export function createServerContext(
         },
         opener: machineOpener(local),
         openPath: pathOpener(),
-        depositPlans: new Map(),
+        mirrors,
         depositChecks,
         recover,
         rescan: () => owned().portfolio.rescan(),
@@ -681,6 +683,7 @@ export function createServerContext(
             current.bookmarks.close();
             current.autofetch.close();
             depositChecks.close();
+            mirrors.close();
             current.git.close();
             current.usage.close();
             current.sessions.close();

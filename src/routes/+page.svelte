@@ -311,6 +311,7 @@
             'feeds',
             'audit',
             'deposits',
+            'mirrors',
             'processes',
             'schedule',
             'apps',

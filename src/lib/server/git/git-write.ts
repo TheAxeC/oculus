@@ -246,13 +246,12 @@ function keptStream(said: Outcome, stderr: unknown): Outcome {
 
 /**
  * The roots a write may name: the folders on the `git` channel, a hub folder, and the deposit
- * mirrors folder. The third is there for the suggested commit message of the deposit panel, which
- * asks this module for a message over the mirror's staged diff; every other write on a mirror goes
- * through server/git/deposit/deposit.ts, whose own gate is the enumerated subcommands of
- * deposit-git.ts.
- *
- * The folders and the hub folder are named by the caller, which is the route: it holds the open
- * workspace on the request's server context, so nothing here reads a file to find them.
+ * mirrors folder. A mirror is a root of the Deposits view's Graph, Stashes, Tags, Branches,
+ * Worktrees and Pull, and of the suggested commit message over its staged diff; the git route
+ * refuses on a mirror every action that makes a commit or sends one (deposit/mirror-root.ts), which
+ * go through server/git/deposit/ and its enumerated subcommands of deposit-git.ts. The folders and
+ * the hub folder are named by the caller, the route, which holds the open workspace on the
+ * request's server context, so nothing here reads a file to find them.
  */
 export function allowedRoots(workspaces: string[] = [], hub?: string): string[] {
     const roots = new Set(workspaces);
@@ -654,11 +653,11 @@ export function pushTo(at: GitAt, args: string[], signal?: AbortSignal): Promise
 }
 
 /**
- * The one `pull` call site, with the repository's own configuration and nothing imposed. A pull
- * merges and runs the post-merge hook, so it has no time limit.
+ * The one `pull` call site, with the repository's own configuration unless `flags` names a way
+ * (deposit/mirror-root.ts). A pull merges and runs the post-merge hook, so it has no time limit.
  */
-export function pullIn(at: GitAt, signal?: AbortSignal): Promise<Outcome> {
-    return run(at, ['pull'], NO_TIME_LIMIT, { signal });
+export function pullIn(at: GitAt, signal?: AbortSignal, flags: string[] = []): Promise<Outcome> {
+    return run(at, ['pull', ...flags], NO_TIME_LIMIT, { signal });
 }
 
 /** How a fetch nobody pressed is told never to wait for a person. */

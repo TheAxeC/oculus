@@ -13,13 +13,14 @@
 // composer opens in it. Files and LaTeX carry no folder name, so their tabs read Files and LaTeX. A
 // tab of a view that is not listed here starts as the arrangement gives it.
 //
-// The Deposit tab belongs to the project the page was opened for (the item is the project view): it
-// starts as that project's deposit, and the arrangement drops it for a page opened for no project
-// and for a project with no deposit. A project has a deposit when its folder holds its code folder
-// (the hub's `code_dir`), or its `code_availability:` names a `repo` or a `url`.
+// The Deposits tab belongs to the project the page was opened for (the item is the project view):
+// it starts limited to that project's deposit (`project` in its state), and the arrangement drops
+// it for a page opened for no project and for a project with no deposit. Whether a project has a
+// deposit is data/shapes/project-facts.ts's `hasDeposit`, the rule the Deposits view's list keeps.
 
 import { fields } from '../../../../../data/helpers/guards.ts';
 import type { Project } from '../../../../../data/model/index.ts';
+import { hasDeposit } from '../../../../../data/shapes/project-facts.ts';
 import { parseArrangement } from '../../../navigation/arrangement.ts';
 import { defaultAgent } from '../../../../shared/words/appearance.ts';
 import {
@@ -32,7 +33,7 @@ import {
     type FolderLayout,
     type FolderRef
 } from '../../index.ts';
-import { recordField, stateRecord } from '../../../../shared/page/records.ts';
+import { stateRecord } from '../../../../shared/page/records.ts';
 import type { LayoutStore } from '../../../layout.svelte.ts';
 import type { FsRoot } from '../../../../sources/explorer/view/place.ts';
 import { limitDir, withLimit } from '../../../../sources/explorer/view/limit.ts';
@@ -72,16 +73,19 @@ export type FolderPages = {
 /** The view a page opened for a project holds in its documents pane. */
 const PROJECT_VIEW = 'project';
 
+/** The view of the deposits, whose tab a page opened for a project with a deposit keeps. */
+const DEPOSITS_VIEW = 'deposits';
+
 /** The id of the project a page was opened for, or the empty text. */
 function projectIdOf(item: FolderItem | undefined): string {
     return item?.view === PROJECT_VIEW ? stateRecord(item.state) : '';
 }
 
 /** Whether a project has a deposit: its code folder, or a `repo` or `url` its manifest names. */
-function hasDeposit(project: Project | undefined): boolean {
-    if (project === undefined) return false;
-    const code = project.codeAvailability;
-    return project.codeFolder === true || (code?.repo ?? '') !== '' || (code?.url ?? '') !== '';
+function depositOf(project: Project | undefined): boolean {
+    return (
+        project !== undefined && hasDeposit(project.codeFolder === true, project.codeAvailability)
+    );
 }
 
 /**
@@ -106,8 +110,8 @@ function startOf(view: string, folder: FolderRef, project: string, dir: string |
             return { ui: withLimit(undefined, folder) };
         case 'latex':
             return { layout: { root: folder.root, path: folder.path } };
-        case 'deposit':
-            return { layout: recordField(project) };
+        case DEPOSITS_VIEW:
+            return { ui: { project } };
         case TERMINAL_VIEW:
             return dir === null || agent === null ? {} : { ui: splitState(dir, agent) };
         default:
@@ -117,7 +121,7 @@ function startOf(view: string, folder: FolderRef, project: string, dir: string |
 
 /**
  * The arrangement given the folder and the project the page is for (the empty text for none): each
- * tab restated, the ui state each one starts with, and no Deposit tab unless `deposit` is true.
+ * tab restated, the ui state each one starts with, and no Deposits tab unless `deposit` is true.
  */
 function arranged(
     node: unknown,
@@ -131,7 +135,7 @@ function arranged(
     let root = made.root;
     const states: Record<string, unknown> = {};
     for (const tab of tabsOf(root)) {
-        if (tab.view === 'deposit' && !deposit) {
+        if (tab.view === DEPOSITS_VIEW && !deposit) {
             root = closeInstance(root, tab.id);
             continue;
         }
@@ -147,7 +151,7 @@ export function createFolderPages(deps: FolderPagesDeps): FolderPages {
 
     function make(folder: FolderRef, item?: FolderItem): FolderLayout | null {
         const project = projectIdOf(item);
-        const deposit = project !== '' && hasDeposit(deps.project(project));
+        const deposit = project !== '' && depositOf(deps.project(project));
         const dir = limitDir(deps.roots(), folder);
         return arranged(fields(deps.config()).workbench, folder, project, deposit, dir);
     }

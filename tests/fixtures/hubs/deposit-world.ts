@@ -1,6 +1,6 @@
 // Layer 4, test helper. What the deposit tests share: git over a throwaway path, a file written
-// inside the throwaway tree and nowhere else, the write target of a hub in it, and the git
-// configuration and committer the cases run under.
+// inside the throwaway tree and nowhere else, the write target of a hub in it, the options of a
+// deposit write with no GitHub, and the git configuration and committer the cases run under.
 
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -11,7 +11,10 @@ import { engineDir } from '../../../src/lib/data/sources/config.ts';
 import { folderGlobs } from '../../../src/lib/data/sources/documents/folder-globs.ts';
 import type { WriteTarget } from '../../../src/lib/server/edit/writes.ts';
 import { careerRules } from '../../../src/lib/server/edit/writes/subtasks.ts';
+import type { DepositOptions } from '../../../src/lib/server/git/deposit/deposit.ts';
+import type { GhRun } from '../../../src/lib/server/git/deposit/deposit-git.ts';
 import { isolateGit } from '../../server/git/refs/repo.ts';
+import { noCredentials } from '../doubles.ts';
 import { test } from '../scratch.ts';
 import { engineConfigCopy } from './engine-load.ts';
 
@@ -81,4 +84,16 @@ export function depositTarget(
         glyphs: [],
         deckGlobs: folderGlobs()
     };
+}
+
+/** A `gh` that answers every call with failure, so a mirror is made from the manifest or empty. */
+const noRepository: GhRun = () =>
+    Promise.resolve({ ok: false, output: '', error: 'could not resolve to a Repository' });
+
+/**
+ * The options of a deposit write that never runs `gh` and has no credentials: mirrors under
+ * `mirrors`, written through the hub's target `into`.
+ */
+export function offlineOptions(mirrors: string, into: WriteTarget): DepositOptions {
+    return { mirrors, into, gh: noRepository, credentials: noCredentials() };
 }

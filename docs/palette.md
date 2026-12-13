@@ -19,7 +19,7 @@ Every registered view is listed by its words.
 | Math Preview | math-preview |
 | Present | present |
 | Apps | apps |
-| Deposit | deposit |
+| Deposits | deposits |
 | Editor | editor |
 | Entry | entry |
 | Focus | focus |

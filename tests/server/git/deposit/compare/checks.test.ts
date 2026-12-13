@@ -45,18 +45,17 @@ import {
     readResults,
     writeResults
 } from '../../../../../src/lib/server/git/deposit/compare/results.ts';
-import type { DepositOptions, Plan } from '../../../../../src/lib/server/git/deposit/deposit.ts';
-import type { GhRun } from '../../../../../src/lib/server/git/deposit/deposit-git.ts';
+import type { DepositOptions } from '../../../../../src/lib/server/git/deposit/deposit.ts';
 import { handleDeposit } from '../../../../../src/lib/server/git/deposit/deposit-routes.ts';
 import { ignoreText } from '../../../../../src/lib/server/git/deposit/deposit-tree.ts';
 import type { WriteTarget } from '../../../../../src/lib/server/edit/writes.ts';
-import { noCredentials } from '../../../../fixtures/doubles.ts';
 import { buildOneHub } from '../../../../fixtures/hubs/hub-build.ts';
 import { it, scratchDir, test } from '../../../../fixtures/scratch.ts';
 import {
     depositTarget,
     gitIn,
     isolateDepositGit,
+    offlineOptions,
     writeInside
 } from '../../../../fixtures/hubs/deposit-world.ts';
 import { catalog, findingsOf, said } from '../../../../routes/docs/audit-fixture.ts';
@@ -375,11 +374,8 @@ function writeCommit(mirror: string, body: string): string {
     }).trim();
 }
 
-const gh: GhRun = () =>
-    Promise.resolve({ ok: false, output: '', error: 'could not resolve to a Repository' });
-
 function options(): DepositOptions {
-    return { mirrors, into, gh, plans: new Map<string, Plan>(), credentials: noCredentials() };
+    return offlineOptions(mirrors, into);
 }
 
 test.beforeAll(() => {
@@ -638,7 +634,7 @@ describe('what a run of the deposit checks covers and what it survives', () => {
         }
     });
 
-    it('reads a verdict for a project whose last fetch failed once a Fetch of the Deposit view goes through', async () => {
+    it('reads a verdict for a project whose last fetch failed once a Fetch of the Deposits view goes through', async () => {
         const target = ownHub('refetched', ['again']);
         const file = join(dir, 'refetched.json');
         const lost = {

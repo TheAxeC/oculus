@@ -58,6 +58,11 @@ import {
 } from '../../watch/autofetch.ts';
 import { watchBookmarks, type BookmarksWatchOptions } from '../../watch/bookmarks.ts';
 import { watchGit, type GitWatcher, type GitWatchOptions } from '../../watch/git.ts';
+import {
+    watchMirrors,
+    type MirrorsWatchOptions,
+    type MirrorsWatcher
+} from '../../watch/repos/mirrors.ts';
 import { watchLocal, type LocalWatcher } from '../../watch/local.ts';
 import { watchPortfolio, type Watcher } from '../../watch/portfolio/portfolio.ts';
 import { watchSessions } from '../../watch/sessions.ts';
@@ -91,6 +96,8 @@ export type ContextDependencies = {
     watchAutofetch: (hub: Hub, options: AutofetchOptions) => AutofetchWatcher;
     /** The deposit check and the reproduction check, which fetch and read the deposit mirrors. */
     watchDepositChecks: (options: DepositChecksOptions) => DepositChecks;
+    /** The watcher of the deposit mirrors, which publishes their git state on `mirrors`. */
+    watchMirrors: (hub: Hub, options: MirrorsWatchOptions) => MirrorsWatcher;
     watchBookmarks: (hub: Hub, options: BookmarksWatchOptions) => Watcher;
     watchSchedules: (hub: Hub, options: SchedulesOptions) => SchedulesWatcher;
     /** The Live HPC watcher of one cluster, handing its payloads to `out`. */
@@ -125,6 +132,7 @@ export const contextDependencies: ContextDependencies = {
     watchGit: (hub, options) => watchGit(hub, options),
     watchAutofetch: (hub, options) => watchAutofetch(hub, options),
     watchDepositChecks,
+    watchMirrors,
     watchBookmarks,
     watchSchedules,
     watchHpc,

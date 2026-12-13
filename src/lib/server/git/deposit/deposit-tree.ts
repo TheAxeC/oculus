@@ -1,16 +1,18 @@
 // Layer 2, server. What a deposit ships out of a project's code folder (the hub's `code_dir`), as
-// git's own answer: a folder's checkout emptied of everything but `.git`, the code folder copied in
-// without `__pycache__`, `*.pyc` and `.git`, a `.gitignore` written from the patterns of the code
-// folder's `.gitignore` and `.depositignore` (with the hub's `deposit.default_ignore` added when
-// there is no `.depositignore`), `git add -A`, `git ls-files -z`, and whatever git did not stage
-// removed. The GitHub mirror (deposit.ts) is staged this way, and so is the Zenodo review copy
-// (zenodo-copy.ts) in a folder of its own under the OS temp folder, so both ship the same files.
+// git's own answer: a folder's checkout emptied of everything but `.git` and the repository's own
+// worktrees, the code folder copied in without `__pycache__`, `*.pyc` and `.git`, a `.gitignore`
+// written from the patterns of the code folder's `.gitignore` and `.depositignore` (with the hub's
+// `deposit.default_ignore` added when there is no `.depositignore`), `git add -A`, `git ls-files
+// -z`, and whatever git did not stage removed. The Snapshot of the GitHub mirror (deposit.ts) is
+// staged this way, and so is the Zenodo review copy (zenodo/zenodo-copy.ts) in a folder of its own
+// under the OS temp folder, so both ship the same files.
 // A link is copied with its target as written. The deposit check computes the tree this commits
 // without copying (compare/code-tree.ts), from the same `copyable` and `ignoreText`. Every git
 // command runs through deposit-git.ts.
 
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, dirname, join, relative, sep } from 'node:path';
+import { below, realPath } from '../../core/paths.ts';
 import { words } from '../../core/words.ts';
 import { addAll, lsFiles, type Outcome, type Where } from './deposit-git.ts';
 
@@ -40,7 +42,8 @@ export async function stageTree(
     ignored: readonly string[],
     at: Where
 ): Promise<Staged> {
-    emptyCheckout(at.dir);
+    const kept = worktreesIn(at.dir);
+    emptyCheckout(at.dir, kept);
     cpSync(code, at.dir, { recursive: true, filter: copyable, verbatimSymlinks: true });
     const header = words(at.text, 'server.deposit.ignore_header');
     rmSync(join(at.dir, DEPOSIT_IGNORE), { force: true });
@@ -48,7 +51,7 @@ export async function stageTree(
     const staged = await addAll(at);
     if (!staged.ok) return { staged, listed: staged };
     const listed = await lsFiles(at);
-    if (listed.ok) prune(at.dir, new Set(pathsOf(listed.output)));
+    if (listed.ok) prune(at.dir, new Set(pathsOf(listed.output)), kept);
     return { staged, listed };
 }
 
@@ -57,13 +60,39 @@ export function pathsOf(output: string): string[] {
     return output.split('\0').filter((one) => one !== '');
 }
 
+/**
+ * The folders of the checkout at `dir` that are worktrees of its own repository, against `dir`:
+ * each `.git/worktrees/<name>/gitdir` names the `.git` file of one. A worktree the Deposits view
+ * made lies under the mirror (server/git/deposit/mirror-root.ts), and neither the empty checkout
+ * nor the prune removes it.
+ */
+function worktreesIn(dir: string): Set<string> {
+    const kept = new Set<string>();
+    const listed = join(dir, '.git', 'worktrees');
+    if (!existsSync(listed)) return kept;
+    const names = readdirSync(listed);
+    const real = realPath(dir) ?? dir;
+    for (const name of names) {
+        const pointed = linesOf(join(listed, name, 'gitdir'))[0]?.trim() ?? '';
+        if (pointed === '') continue;
+        const folder = realPath(dirname(pointed)) ?? dirname(pointed);
+        if (below(folder, real)) kept.add(relative(real, folder).split(sep).join('/'));
+    }
+    return kept;
+}
+
+/** Whether `rel` is a kept folder or holds one. */
+function holdsKept(rel: string, kept: Set<string>): boolean {
+    return [...kept].some((one) => one === rel || one.startsWith(`${rel}/`));
+}
+
 /** Everything the checkout holds that git did not stage, so the checkout is what ships. */
-function prune(dir: string, tracked: Set<string>, prefix = ''): void {
+function prune(dir: string, tracked: Set<string>, kept: Set<string>, prefix = ''): void {
     for (const entry of readdirSync(join(dir, prefix), { withFileTypes: true })) {
         const rel = prefix === '' ? entry.name : `${prefix}/${entry.name}`;
-        if (rel === '.git') continue;
+        if (rel === '.git' || kept.has(rel)) continue;
         if (entry.isDirectory()) {
-            prune(dir, tracked, rel);
+            prune(dir, tracked, kept, rel);
             if (readdirSync(join(dir, rel)).length === 0)
                 rmSync(join(dir, rel), { force: true, recursive: true });
             continue;
@@ -72,11 +101,16 @@ function prune(dir: string, tracked: Set<string>, prefix = ''): void {
     }
 }
 
-/** Everything but `.git` goes, so a file deleted from the code folder leaves the deposit too. */
-function emptyCheckout(dir: string): void {
-    for (const entry of readdirSync(dir)) {
-        if (entry === '.git') continue;
-        rmSync(join(dir, entry), { recursive: true, force: true });
+/**
+ * Everything but `.git` and the worktrees `kept` goes, so a file deleted from the code folder
+ * leaves the deposit too.
+ */
+function emptyCheckout(dir: string, kept: Set<string>, prefix = ''): void {
+    for (const entry of readdirSync(join(dir, prefix))) {
+        const rel = prefix === '' ? entry : `${prefix}/${entry}`;
+        if (rel === '.git' || kept.has(rel)) continue;
+        if (holdsKept(rel, kept)) emptyCheckout(dir, kept, rel);
+        else rmSync(join(dir, rel), { recursive: true, force: true });
     }
 }
 

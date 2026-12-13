@@ -1,13 +1,14 @@
-// Layer 2, server. What the Deposit view shows of a mirror beside the plan: how far the current
+// Layer 2, server. What the Deposits view shows of a mirror beside its Changes: how far the current
 // branch is ahead of its upstream, how far it is ahead of and behind `origin/main`, the files its
 // commits differ from `origin/main` in, Fetch, and the two texts of one file for the diff editor. A
 // leaf over `Where`: it finds no project and reads no manifest, so deposit.ts resolves the mirror
 // and calls it.
 //
 // The comparison with `origin/main` is between commits: the files `git diff origin/main HEAD`
-// names, each shown as the text of `origin/main` against the text of `HEAD`. The sync plan's diff
-// of a changed file is the text of `HEAD` against the file the sync left in the mirror. Only a path
-// the caller names as listed is read, so a request cannot reach another file of the mirror.
+// names, each shown as the text of `origin/main` against the text of `HEAD`. A file of the Changes
+// is shown as the index's text against the code folder's file (Code folder), against the
+// checkout's file (Deposit only), or as `HEAD`'s text against the index's (Staged). Only a path the
+// caller names as listed is read, so a request cannot reach another file of the mirror.
 //
 // Nothing here moves the mirror's checkout or its current branch: `fetch origin` writes the
 // remote-tracking refs alone, and the rest reads.
@@ -85,15 +86,18 @@ export async function upstreamOf(at: Where): Promise<{ name: string; ahead: numb
     return { name, ahead: counted.ok ? lines(counted.output).length : 0 };
 }
 
-/** The text of a path in a commit, empty when the commit holds no such path. */
+/**
+ * The text of a path in a commit, or in the index for the empty name, empty when it holds no such
+ * path.
+ */
 async function committed(at: Where, commit: string, path: string): Promise<string> {
     const shown = await showCmd(at, [`${commit}:${path}`]);
     return shown.ok ? shown.output : '';
 }
 
-/** The text of a path in the mirror's checkout, empty when the file is not there. */
-function onDisk(mirror: string, path: string): { text: string; size: number } {
-    const file = join(mirror, path);
+/** The text of a path in a folder (the checkout or the code folder), empty for a file not there. */
+function onDisk(folder: string, path: string): { text: string; size: number } {
+    const file = join(folder, path);
     try {
         const size = statSync(file).size;
         return { text: size > MAX_OUTPUT ? '' : readFileSync(file, 'utf8'), size };
@@ -103,14 +107,30 @@ function onDisk(mirror: string, path: string): { text: string; size: number } {
 }
 
 /**
- * The two texts of `path` for the diff editor, in the comparison `against` names. A path the
- * comparison does not list is refused, as is a file past what one command may answer.
+ * The comparisons a diff of the Deposits view is one of: `main` (`origin/main` against `HEAD`),
+ * `code` (the index against the code folder's file), `deposit` (the index against the checkout's
+ * file) and `staged` (`HEAD` against the index).
+ */
+const TEXT_SIDES = ['main', 'code', 'deposit', 'staged'] as const;
+
+/** The left side of each comparison: a commit, or the index (the empty name, as in `:path`). */
+const ORIGINAL: Record<(typeof TEXT_SIDES)[number], string> = {
+    main: REMOTE_MAIN,
+    code: '',
+    deposit: '',
+    staged: 'HEAD'
+};
+
+/**
+ * The two texts of `path` for the diff editor, in the comparison `against` names. The caller lists
+ * the paths of `code`, `deposit` and `staged` (`listed`) and names the code folder (`code`); a path
+ * the comparison does not list is refused, as is a file past what one command may answer.
  */
 export async function textsOf(
     at: Where,
     against: string,
     path: string,
-    planned: { path: string }[],
+    listed: { paths: readonly string[]; code: string },
     text: Record<string, string>
 ): Promise<TextsOutcome> {
     const refused = (error: string): TextsOutcome => ({
@@ -119,23 +139,22 @@ export async function textsOf(
         error,
         texts: null
     });
-    if (against !== 'plan' && against !== 'main') {
+    const side = TEXT_SIDES.find((one) => one === against);
+    if (side === undefined) {
         return refused(words(text, 'server.deposit.diff_unknown_side', against));
     }
-    const listed =
-        against === 'main' ? (await compareWithMain(at)).differ : planned.map((one) => one.path);
-    if (!listed.includes(path)) {
+    const paths = side === 'main' ? (await compareWithMain(at)).differ : listed.paths;
+    if (!paths.includes(path)) {
         return refused(words(text, 'server.deposit.diff_not_listed', path));
     }
-    if (against === 'main') {
-        const original = await committed(at, REMOTE_MAIN, path);
-        const modified = await committed(at, 'HEAD', path);
+    const original = await committed(at, ORIGINAL[side], path);
+    if (side === 'main' || side === 'staged') {
+        const modified = await committed(at, side === 'main' ? 'HEAD' : '', path);
         return { ok: true, output: '', error: '', texts: { original, modified } };
     }
-    const synced = onDisk(at.dir, path);
-    if (synced.size > MAX_OUTPUT) {
+    const read = onDisk(side === 'code' ? listed.code : at.dir, path);
+    if (read.size > MAX_OUTPUT) {
         return refused(words(text, 'server.deposit.diff_too_large', path));
     }
-    const original = await committed(at, 'HEAD', path);
-    return { ok: true, output: '', error: '', texts: { original, modified: synced.text } };
+    return { ok: true, output: '', error: '', texts: { original, modified: read.text } };
 }

@@ -9,13 +9,13 @@
 //
 // The checks run when the first portfolio is published, which is the server's start; for the
 // projects whose deposit fields changed, when a later portfolio is published; for one project,
-// after its Fetch, Sync, Commit, Push or Snapshot through the deposit route; and for every project
-// after the automatic fetch and on Check deposits, both of which fetch every mirror with a remote
-// first. They never run inside the audit's rebuild: each run ends by writing the results file
-// (results.ts), publishing them on the `deposits` channel and asking for the audit to be built
-// again over them.
+// after its Fetch, Commit, Push, Snapshot or Take through the deposit route and after any action
+// of the git route on its mirror (mirror-root.ts); and for every project after the automatic fetch
+// and on Check Deposits, both of which fetch every mirror with a remote first. They never run
+// inside the audit's rebuild: each run ends by writing the results file (results.ts), publishing
+// them on the `deposits` channel and asking for the audit to be built again over them.
 //
-// One run at a time: a run waits for the one before it, and Check deposits pressed while a run of
+// One run at a time: a run waits for the one before it, and Check Deposits pressed while a run of
 // every project is in flight or waiting joins that run. A fetch or a check of a mirror holds that
 // mirror (`exclusive`), which the deposit route holds too while its git runs, so no two fetches of
 // one mirror and no route write over a fetch run at once. A fetch is unattended, as the automatic

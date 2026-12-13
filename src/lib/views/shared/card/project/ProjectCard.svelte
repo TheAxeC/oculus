@@ -37,9 +37,10 @@
     // Every project is drawn by this card, whatever its tier: its folder is the one `placeOf`
     // names, a repository's own Files root for a project read from a repository. Every card carries
     // the Deposit row in its menu, on every page that draws it, a project read from a repository
-    // included; the row opens the project's deposit beside the card. The team is the TEAM row of
-    // tags (CardLinks.svelte) alone, and a project whose `lead:` names the person marked
-    // `self: true`, the user, carries the Lead badge.
+    // included; the row shows the Deposits tab of the page (opening one when the page has none)
+    // with the project's deposit chosen (state/system/deposit.svelte.ts `chooseDeposit`). The team
+    // is the TEAM row of tags (CardLinks.svelte) alone, and a project whose `lead:` names the
+    // person marked `self: true`, the user, carries the Lead badge.
     import type { Snippet } from 'svelte';
     import Chip from '$lib/ui/controls/Chip.svelte';
     import Tag from '$lib/ui/controls/Tag.svelte';
@@ -67,6 +68,7 @@
     import { useState } from '$lib/state/client/use';
     import { absoluteOf } from '$lib/state/workbench/navigation/pages';
     import { recordField, recordState } from '$lib/state/shared/page/records';
+    import { chooseDeposit } from '$lib/state/system/deposit.svelte';
 
     const client = useState();
 
@@ -78,6 +80,7 @@
         selection: { select },
         selectors: { configMap, gitRoots, hubDirOf },
         terminals: { showTerminal, startChat },
+        ui: { instanceState, setInstanceState },
         writes: { openFolder, writeManifest }
     } = client;
     type Props = {
@@ -225,7 +228,9 @@
                 label: t('project.card.deposit'),
                 glyph: t('project.card.deposit_glyph'),
                 onclick: () => {
-                    openBeside('deposit', recordField(item.id));
+                    const shown = openView('deposits');
+                    if (shown === '') return;
+                    setInstanceState(shown, chooseDeposit(instanceState(shown), item.id));
                 }
             }
         ];

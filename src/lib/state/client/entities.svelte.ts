@@ -92,6 +92,8 @@ export function createEntities(): EntitiesStore {
         feeds: () => payload('feeds'),
         /** The git state of every workspace the sessions payload names, keyed by root. */
         git: () => payload('git'),
+        /** The git state of every deposit mirror, keyed by its folder; no workspace root is one. */
+        mirrors: () => payload('mirrors'),
         /** The latest Live HPC state, or null before the server's starting message. */
         hpc: () => payload('hpc'),
         /** The Recover runs and the login node's sessions, or null before the first push. */

@@ -5,7 +5,8 @@
 // A GET reads, reaching this module only past the origin guard in src/hooks.server.ts's `handle`;
 // server/git/git-reads.ts answers it. A POST writes, and carries the write token and, for the
 // actions that can lose work or move a branch (CONFIRMED below), a `confirm: true` the page sets
-// only from the confirm dialog.
+// only from the confirm dialog. On a deposit's mirror an action that makes or sends a commit is
+// refused, and every other runs inside the deposit checks' hold (deposit/mirror-root.ts).
 //
 // A write is registered with server/core/git/running.ts under its root while it runs, and the
 // action `cancel` (behind the token, with no confirm) aborts the write in flight on the root it
@@ -82,6 +83,14 @@ import { messageModel, suggestMessage, type MessageOptions } from './commit/git-
 import { commitFolder } from './commit/folder-commit.ts';
 import type { AgentAccount } from '../../data/model/index.ts';
 import { handleGitBranches, handleGitGet, type ReadOptions } from './git-reads.ts';
+import {
+    excludeWorktrees,
+    heldOnMirror,
+    mirrorPull,
+    mirrorRefusal,
+    onMirror,
+    type MirrorRoutes
+} from './deposit/mirror-root.ts';
 
 export { handleGitBranches, handleGitGet };
 
@@ -233,6 +242,11 @@ export type GitOptions = {
      * absent.
      */
     fetchFailures?: FetchFailures;
+    /**
+     * The deposit mirrors, whose roots refuse a commit and run every other action inside the
+     * deposit checks' hold (deposit/mirror-root.ts); a mirror root is an ordinary root when absent.
+     */
+    mirrors?: MirrorRoutes;
 } & ReadOptions;
 
 /** Whether an action's success clears a root's failed fetch: it reached the remote and answered. */
@@ -482,6 +496,12 @@ async function operate(
         return failed(words(text, 'server.git.no_action_named', fields.action));
     }
     const at: GitAt = { root, credentials: options.credentials };
+    if (onMirror(options.mirrors, root)) {
+        if (fields.action === 'pull') return mirrorPull(at, text, roots, signal);
+        if (fields.action === 'createWorktree') {
+            excludeWorktrees(root, worktreesDir(options.config));
+        }
+    }
     return operation(at, fields, text, roots, options, signal);
 }
 
@@ -509,6 +529,8 @@ export async function handleGit(
     }
     const refused = unconfirmed(CONFIRMED, action, body, text);
     if (refused !== null) return refused;
+    const barred = mirrorRefusal(options.mirrors, root, action, text);
+    if (barred !== null) return json({ error: barred }, { status: 400, headers: NO_STORE });
 
     if (action === 'suggest') {
         const answer = await (
@@ -533,11 +555,16 @@ export async function handleGit(
     const signal = running.begin(root);
     let outcome: Outcome;
     try {
-        outcome = await (
-            options.run ??
-            ((_action, selected, _body, allowed, held) =>
-                operate(selected, shaped.read, text, allowed, options, held ?? signal))
-        )(action, root, body, roots, signal);
+        const work = () =>
+            (
+                options.run ??
+                ((_action, selected, _body, allowed, held) =>
+                    operate(selected, shaped.read, text, allowed, options, held ?? signal))
+            )(action, root, body, roots, signal);
+        const { mirrors } = options;
+        outcome = await (mirrors !== undefined && onMirror(mirrors, root)
+            ? heldOnMirror(mirrors, root, action, work)
+            : work());
     } finally {
         running.end(root, signal);
     }

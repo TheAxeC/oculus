@@ -31,7 +31,8 @@
     // own accessible name says the repository's name and the running words. While the section is
     // folded the line lies the same way under the word Repositories on the section's head, for the
     // first listed repository with such an action, and the head's accessible name says the words.
-    // For the repository shown, the pane's message line (repo/RepoMessage.svelte) says them too.
+    // For the repository shown, the pane's message line (views/shared/changes/RepoMessage.svelte)
+    // says them too.
     //
     // A root that is no repository, that is gone or whose read failed keeps its row, with the few
     // words and the tone of views/shared/changes/repo-shape.ts at its end and git's reason as
@@ -41,9 +42,10 @@
     // (`folderOf`) a repository draws none while a change list of the folder is cut and not yet
     // read uncut (state/sources/repositories/changes/limited.ts `listedCount`).
     //
-    // A row opens a right-click menu (menus/repo-menu.ts) of a shell in the repository and Reveal
-    // in Finder, Open Containing Folder off macOS, then Add Command... (each for a folder that is
-    // there), then Close Repository and, while more than one is listed, Close Other Repositories.
+    // A row opens a right-click menu (views/shared/changes/refs/repo-menu.ts) of a shell in the
+    // repository and Reveal in Finder, Open Containing Folder off macOS, then Add Command... (each
+    // for a folder that is there), then Close Repository and, while more than one is listed, Close
+    // Other Repositories.
     // Add Command... opens the commands store's form for a new command of the repository, the form
     // the commands bar opens; the view answers the rest: a closed repository leaves this list for
     // the tab and comes back through Reopen Closed Repositories. A readable row draws the same
@@ -59,7 +61,7 @@
     import Menu from '$lib/ui/menu/Menu.svelte';
     import Progress from '$lib/ui/display/meters/Progress.svelte';
     import AppSourceItem from './apps/AppSourceItem.svelte';
-    import { repoPick, repoRowMenu } from './menus/repo-menu';
+    import { repoPick, repoRowMenu } from '$lib/views/shared/changes/refs/repo-menu';
     import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import TreeView from '$lib/ui/tree/TreeView.svelte';
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
@@ -79,7 +81,7 @@
     import { plural, t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
     import { branchState } from '$lib/views/shared/changes/branch-state';
-    import { branchOf, branchTitle } from './repo/branch-words';
+    import { branchOf, branchTitle } from '$lib/views/shared/changes/branch-words';
     import { shapeBadge, shapeBadgeTone } from '$lib/views/shared/changes/repo-shape';
 
     type Props = {

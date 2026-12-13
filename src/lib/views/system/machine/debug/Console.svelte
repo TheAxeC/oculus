@@ -9,7 +9,7 @@
         label: 'views.debug_console',
         glyph: 'views.debug_console_glyph',
         group: 'explorer',
-        order: 9
+        order: 10
     };
 </script>
 

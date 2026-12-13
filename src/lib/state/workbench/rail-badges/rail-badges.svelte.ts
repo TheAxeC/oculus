@@ -15,6 +15,7 @@ import type { EntitiesStore } from '../../shared/stores/shapes.ts';
 import type { FeedsStore, FeedState } from '../../feeds/feeds.svelte.ts';
 import type { AuditStore } from '../../system/audit.svelte.ts';
 import type { ProblemsStore } from '../../system/problems.svelte.ts';
+import { depositsCount as depositsCountOf } from '../../system/deposit-words.ts';
 import type { CalendarStore } from '../../life/calendar.svelte.ts';
 import type { HpcStore } from '../../system/machine/hpc/hpc.svelte.ts';
 import type { InboxStore } from '../../feeds/inbox.svelte.ts';
@@ -88,6 +89,11 @@ export type RailBadgesStore = {
     openCount: (key: string) => number;
     problemsCount: () => number;
     repositoriesCount: () => number;
+    /**
+     * The deposits the deposit checks found behind their code folder or with a reproduction
+     * finding, none while `audit.deposit_freshness` is off (state/system/deposit-words.ts).
+     */
+    depositsCount: () => number;
     /** The rows the Findings view holds open: its file findings and its unparked audit findings. */
     findingsCount: () => number;
     /** The sessions the Session list draws as needing input, an archived one left out. */
@@ -109,6 +115,7 @@ export type RailBadgesStore = {
     problemsBadge: () => string;
     problemsBadgeTitle: () => string;
     repositoriesBadge: () => string;
+    depositsBadge: () => string;
     boardCells: (view: string) => BadgeCell[];
     queueCells: () => BadgeCell[];
     calendarCells: () => BadgeCell[];
@@ -324,6 +331,10 @@ export function createRailBadges(
         return total;
     }
 
+    function depositsCount(): number {
+        return depositsCountOf(entities.deposits(), selectors.configMap());
+    }
+
     /**
      * The cells of a board's tab: the count of each row of `categories` that holds at least one of
      * its cards, in the list's order, in the row's tone, named by the row's label in the form of
@@ -391,6 +402,7 @@ export function createRailBadges(
         openCount,
         problemsCount,
         repositoriesCount,
+        depositsCount,
         findingsCount,
         sessionInputCount,
         leadsCount,
@@ -406,6 +418,7 @@ export function createRailBadges(
         problemsBadge,
         problemsBadgeTitle,
         repositoriesBadge: () => countText(repositoriesCount()),
+        depositsBadge: () => countText(depositsCount()),
         boardCells,
         queueCells,
         calendarCells,

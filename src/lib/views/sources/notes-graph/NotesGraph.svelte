@@ -8,7 +8,7 @@
         label: 'views.notes_graph',
         glyph: 'views.notes_graph_glyph',
         group: 'explorer',
-        order: 10
+        order: 11
     };
 </script>
 

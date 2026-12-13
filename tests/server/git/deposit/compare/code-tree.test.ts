@@ -1,13 +1,14 @@
 // Layer 4, server test. The tree the deposit check computes for a project's code folder
-// (`codeTree`) is the tree a sync stages in the mirror (`stageTree`, then `git write-tree` over the
-// mirror's index), one row per input: the ignore files of the code folder, the hub's default
-// ignore, the user's global ignore file, a negation, a nested `.git`, links, a root `.gitignore`
-// that excludes a folder and a path the mirror already tracks inside an excluded folder (G155). A
-// file the ignore rules exclude is never read into the mirror's objects.
+// (`codeTree`) is the tree of the mirror's index after Stage All of the Deposits view
+// (index/stage.ts's `stage`) and the tree a Snapshot stages (`stageTree`), each read with `git
+// write-tree` over the mirror's index, one row per input: the ignore files of the code folder, the
+// hub's default ignore, the user's global ignore file, a negation, a nested `.git`, links, a root
+// `.gitignore` that excludes a folder and a path the mirror already tracks inside an excluded
+// folder (G155). A file the ignore rules exclude is never read into the mirror's objects.
 //
 // Every repository is made under the system temporary directory with the real git, and the
 // machine's and the user's git configuration are replaced by an empty file (`isolateDepositGit`).
-// `codeTree` runs before `stageTree` in each row, since `stageTree` changes the mirror's index the
+// `codeTree` runs first in each row, since Stage All and `stageTree` change the mirror's index the
 // computation reads.
 // @module-tag slow: its cases run real git over a mirror per row, so npm test leaves it out.
 
@@ -18,9 +19,16 @@ import { describe, expect } from 'vitest';
 import { codeTree } from '../../../../../src/lib/server/git/deposit/compare/code-tree.ts';
 import type { Where } from '../../../../../src/lib/server/git/deposit/deposit-git.ts';
 import { ignoreText, stageTree } from '../../../../../src/lib/server/git/deposit/deposit-tree.ts';
+import { stage } from '../../../../../src/lib/server/git/deposit/index/stage.ts';
 import { noCredentials } from '../../../../fixtures/doubles.ts';
 import { it, scratchDir, test } from '../../../../fixtures/scratch.ts';
-import { gitIn, isolateDepositGit, writeInside } from '../../../../fixtures/hubs/deposit-world.ts';
+import {
+    depositTarget,
+    gitIn,
+    isolateDepositGit,
+    offlineOptions,
+    writeInside
+} from '../../../../fixtures/hubs/deposit-world.ts';
 import { TEXT } from '../../../text.ts';
 
 isolateDepositGit();
@@ -31,17 +39,24 @@ test.beforeAll(() => {
     dir = scratchDir('oculus-code-tree-');
 });
 
-/** One row: its code folder and the mirror it ships into, each in a folder of its own. */
-type Row = { code: string; at: Where };
+/**
+ * One row: a hub of its own holding one project, the project's code folder, the mirror it ships
+ * into, and the project's id, which Stage All names.
+ */
+type Row = { hub: string; code: string; at: Where; id: string };
 
 /**
- * A row named `name`: an empty code folder, and a mirror made with `git init`, holding the files
- * `tracked` in a first commit when given.
+ * A row named `name`: a hub whose one project `name` names the deposit repository `mirror`, its
+ * empty code folder, and the mirror made with `git init`, holding the files `tracked` in a first
+ * commit when given.
  */
 function rowOf(name: string, tracked: Record<string, string> = {}): Row {
+    const hub = join(dir, name, 'hub');
     const mirrors = join(dir, name, 'mirrors');
     const mirror = join(mirrors, 'mirror');
-    const code = join(dir, name, 'code');
+    const folder = join('projects', 'manuscripts', name);
+    const code = join(hub, folder, 'code');
+    writeInside(dir, hub, join(folder, 'project.yml'), manifestOf(name));
     mkdirSync(code, { recursive: true });
     mkdirSync(mirrors, { recursive: true });
     execFileSync('git', ['init', '-q', '-b', 'main', mirror]);
@@ -50,7 +65,32 @@ function rowOf(name: string, tracked: Record<string, string> = {}): Row {
         gitIn(mirror, 'add', '-f', '-A');
         gitIn(mirror, 'commit', '-q', '-m', 'First');
     }
-    return { code, at: { dir: mirror, mirrors, text: TEXT, credentials: noCredentials() } };
+    const at = { dir: mirror, mirrors, text: TEXT, credentials: noCredentials() };
+    return { hub, code, at, id: `hub:${name}` };
+}
+
+/** The manifest of a row's project, naming the deposit repository `mirror`. */
+function manifestOf(name: string): string {
+    return [
+        `id: ${name}`,
+        'tier: research',
+        'stage: exploring',
+        'title: "Row"',
+        'status:',
+        '  line: "the line"',
+        'code_availability:',
+        '  status: pending',
+        '  repo: mirror',
+        ''
+    ].join('\n');
+}
+
+/** Stage All of the Deposits view on a row's mirror, with the hub's default ignore `defaults`. */
+async function stageAll(row: Row, defaults: readonly string[]): Promise<boolean> {
+    const into = depositTarget(dir, row.hub, { scan: [{ dir: 'projects/manuscripts' }] });
+    into.config.layout = { ...into.config.layout, depositIgnored: [...defaults] };
+    const ask = { paths: [], all: true, group: 'code' as const };
+    return (await stage(row.id, ask, TEXT, offlineOptions(row.at.mirrors, into))).ok;
 }
 
 /** Files written into a row's code folder, by their paths. */
@@ -58,19 +98,25 @@ function plant(row: Row, files: Record<string, string>): void {
     for (const [path, body] of Object.entries(files)) writeInside(dir, row.code, path, body);
 }
 
-/** The computed tree and the staged tree of a row, the computed one first. */
+/**
+ * The computed tree of a row, the tree of the mirror's index after Stage All of the Deposits view,
+ * and the tree a Snapshot stages, in that order.
+ */
 async function bothTrees(
     row: Row,
     defaults: readonly string[] = [],
     between: () => void = () => undefined
-): Promise<{ computed: string; staged: string }> {
+): Promise<{ computed: string; all: string; staged: string }> {
     const computed = await codeTree(row.code, defaults, row.at);
     expect(computed).toMatchObject({ ok: true });
+    expect(await stageAll(row, defaults)).toBe(true);
+    const all = gitIn(row.at.dir, 'write-tree').trim();
     between();
     const staged = await stageTree(row.code, defaults, row.at);
     expect(staged.staged.ok).toBe(true);
     return {
         computed: computed.ok ? computed.tree : '',
+        all,
         staged: gitIn(row.at.dir, 'write-tree').trim()
     };
 }
@@ -122,7 +168,7 @@ describe('the tree the deposit check computes for a code folder (G155)', () => {
             encoding: 'utf8'
         }).trim();
         const trees = await bothTrees(row, [], () => expect(holds(row, big)).toBe(false));
-        expect(trees.computed).toBe(trees.staged);
+        expect([trees.all, trees.staged]).toEqual([trees.computed, trees.computed]);
         expect(pathsOf(row, trees.computed)).toEqual([
             '.gitignore',
             'a.py',
@@ -136,7 +182,7 @@ describe('the tree the deposit check computes for a code folder (G155)', () => {
         const row = rowOf('defaults');
         plant(row, { 'a.py': 'print(1)\n', 'results/out.csv': '1,2\n', 'keep/k.py': 'k = 1\n' });
         const trees = await bothTrees(row, ['results/']);
-        expect(trees.computed).toBe(trees.staged);
+        expect([trees.all, trees.staged]).toEqual([trees.computed, trees.computed]);
         expect(pathsOf(row, trees.computed)).toEqual(['.gitignore', 'a.py', 'keep/k.py']);
     });
 
@@ -150,7 +196,7 @@ describe('the tree the deposit check computes for a code folder (G155)', () => {
         process.env.XDG_CONFIG_HOME = join(home, '.config');
         try {
             const trees = await bothTrees(row);
-            expect(trees.computed).toBe(trees.staged);
+            expect([trees.all, trees.staged]).toEqual([trees.computed, trees.computed]);
             expect(pathsOf(row, trees.computed)).toEqual(['.gitignore', 'a.py']);
         } finally {
             for (const [key, value] of Object.entries(held)) {
@@ -169,7 +215,7 @@ describe('the tree the deposit check computes for a code folder (G155)', () => {
             'drop.csv': '2\n'
         });
         const trees = await bothTrees(row);
-        expect(trees.computed).toBe(trees.staged);
+        expect([trees.all, trees.staged]).toEqual([trees.computed, trees.computed]);
         expect(pathsOf(row, trees.computed)).toEqual(['.gitignore', 'keep.csv']);
     });
 
@@ -182,7 +228,7 @@ describe('the tree the deposit check computes for a code folder (G155)', () => {
             'lib/l.py': 'l = 1\n'
         });
         const trees = await bothTrees(row);
-        expect(trees.computed).toBe(trees.staged);
+        expect([trees.all, trees.staged]).toEqual([trees.computed, trees.computed]);
         expect(pathsOf(row, trees.computed)).toEqual(['.gitignore', 'lib/l.py', 'vendor/v.py']);
     });
 
@@ -192,7 +238,7 @@ describe('the tree the deposit check computes for a code folder (G155)', () => {
         symlinkSync('a.py', join(row.code, 'link.py'));
         symlinkSync('../a.py', join(row.code, 'deep', 'up.py'));
         const trees = await bothTrees(row);
-        expect(trees.computed).toBe(trees.staged);
+        expect([trees.all, trees.staged]).toEqual([trees.computed, trees.computed]);
         expect(entriesOf(row, trees.computed)).toEqual([
             '100644 .gitignore',
             '100644 a.py',
@@ -213,7 +259,7 @@ describe('the tree the deposit check computes for a code folder (G155)', () => {
             'data/x.csv': '1\n'
         });
         const trees = await bothTrees(row);
-        expect(trees.computed).toBe(trees.staged);
+        expect([trees.all, trees.staged]).toEqual([trees.computed, trees.computed]);
         expect(pathsOf(row, trees.computed)).toEqual(['.gitignore', 'a.py']);
         const generated = ignoreText(row.code, [], TEXT['server.deposit.ignore_header']);
         expect(gitIn(row.at.dir, 'cat-file', 'blob', `${trees.computed}:.gitignore`)).toBe(
@@ -230,7 +276,7 @@ describe('the tree the deposit check computes for a code folder (G155)', () => {
             'data/other.csv': '2\n'
         });
         const trees = await bothTrees(row);
-        expect(trees.computed).toBe(trees.staged);
+        expect([trees.all, trees.staged]).toEqual([trees.computed, trees.computed]);
         expect(pathsOf(row, trees.computed)).toEqual(['.gitignore', 'a.py', 'data/keep.csv']);
     });
 });

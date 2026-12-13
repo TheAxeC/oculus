@@ -24,8 +24,8 @@ import type { IgnoredCache } from '../../files/fs.ts';
 import type { OpenFiles } from '../../files/fs/open-files.ts';
 import type { PickerState } from '../../files/fs/picker.ts';
 import type { Opener, PathOpener } from '../../files/open.ts';
-import type { Plan } from '../../git/deposit/deposit.ts';
 import type { DepositChecks } from '../../git/deposit/compare/checks.ts';
+import type { MirrorsWatcher } from '../watch/repos/mirrors.ts';
 import type { DebugClient } from '../../machine/debug/session.ts';
 import type { ClusterLogPaths } from '../../machine/hpc/actions.ts';
 import type { HpcClusters } from '../../machine/hpc/clusters/watch.ts';
@@ -208,11 +208,14 @@ export type ServerContext = {
      * way.
      */
     openPath: PathOpener;
-    /** The last deposit plan per project. */
-    depositPlans: Map<string, Plan>;
+    /**
+     * The watcher of the deposit mirrors, which publishes their git state on `mirrors` and reads a
+     * mirror again after a write of the deposit route or the git route.
+     */
+    mirrors: MirrorsWatcher;
     /**
      * The deposit check and the reproduction check, built once for the server's life: the deposit
-     * route runs them after a write and on Check deposits, and holds a mirror while it writes.
+     * route runs them after a write and on Check Deposits, and holds a mirror while it writes.
      */
     depositChecks: DepositChecks;
     /**

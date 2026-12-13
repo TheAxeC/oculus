@@ -45,6 +45,14 @@
     // alone, and Suggest describes those. The confirm says that a path staged outside the folder
     // stays staged. Such a commit waits while a merge or a cherry pick is in progress, and while a
     // change list of the folder is cut and no full read of it has landed.
+    //
+    // A caller whose commits go another way hands that way in (`way`), as the Deposits view does
+    // for a deposit's mirror, whose commit is the deposit route's with its secret scan. The box
+    // then draws Commit alone, with no list of other commits and no Sync Changes or Publish Branch;
+    // a commit with nothing staged is refused in the caller's sentence (`way.nothingStaged`) and
+    // stages nothing, and Suggest waits for something staged; the confirm's question is the box's
+    // and its detail the caller's, and a yes runs the caller's commit, which empties the field once
+    // it went through.
 
     import { untrack } from 'svelte';
     import AskConfirm from '$lib/views/shared/writes/AskConfirm.svelte';
@@ -71,14 +79,25 @@
     import { followPrepared } from './prepared-message';
     import { useState } from '$lib/state/client/use';
 
+    /** A commit made another way than the git route's: its action and its own words. */
+    type CommitWay = {
+        /** Commit what is staged with `message`; true once it went through. */
+        commit: (message: string) => Promise<boolean>;
+        /** Why a commit with nothing staged is refused. */
+        nothingStaged: string;
+        /** The words under the confirm's question. */
+        detail: string;
+    };
+
     type Props = {
         root: string;
         git: GitState;
         /** The folder of the repository a limited tab lists; empty for the whole repository. */
         folder?: string;
+        way?: CommitWay;
     };
 
-    let { root, git, folder = '' }: Props = $props();
+    let { root, git, folder = '', way }: Props = $props();
 
     const { repositories } = useState();
 
@@ -92,7 +111,7 @@
     const unmerged = $derived(git.conflicted.length);
     const upstream = $derived(upstreamOf(git));
     const tracked = $derived(git.upstream === true && upstream !== '');
-    const action = $derived(actionButton(git));
+    const action = $derived(way === undefined ? actionButton(git) : 'commit');
     const branch = $derived(checkedOutBranch(git));
     const placeholder = $derived(
         branch === '' ? t('git.commit_placeholder_bare') : t('git.commit_placeholder', branch)
@@ -123,6 +142,7 @@
         if (folder !== '' && cutGroups(git).length > 0) return t('git.commit_folder_cut');
         if ((how === 'push' || how === 'sync') && !tracked) return t('git.push_none');
         if (how === 'amend') return git.log.length === 0 ? t('git.amend_none') : '';
+        if (unstaged && way !== undefined) return way.nothingStaged;
         if (unstaged && pending === 0) return t('git.commit_none');
         if (message.trim() === '') return t('git.commit_empty');
         return '';
@@ -148,6 +168,14 @@
     function commit(how: CommitHow): void {
         if (blocked(how) !== '') return;
         const count = git.staged.length;
+        if (way !== undefined) {
+            asking = {
+                message: plural('git.commit_confirm', count, count, git.branch),
+                detail: way.detail,
+                act: () => void committedWay(way)
+            };
+            return;
+        }
         const staging = unstaged && how !== 'amend';
         const plan = commitStage(git, folder);
         const changed = staging ? plan.changed : 0;
@@ -222,6 +250,11 @@
         else void repositories.suggestFolder(root, folder);
     }
 
+    /** Commit the caller's way, and empty the field once the commit went through. */
+    async function committedWay(held: CommitWay): Promise<void> {
+        if (await held.commit(message)) repositories.setMessage(root, '');
+    }
+
     /** Ask the question of a sync or a publish, then run the write on a yes. */
     function ask(words: { message: string; detail: string }, act: () => void): void {
         asking = { message: words.message, detail: words.detail, act };
@@ -267,7 +300,7 @@
                 turning={suggesting}
                 compact
                 bare
-                disabled={busy || suggesting || (unstaged && pending === 0)}
+                disabled={busy || suggesting || (unstaged && (way !== undefined || pending === 0))}
                 onclick={suggest}
             />
         </div>
@@ -305,20 +338,22 @@
                 title={blocked('commit') === '' ? t('git.commit_title') : blocked('commit')}
                 glyph="check"
                 primary
-                joined
+                joined={way === undefined}
                 disabled={blocked('commit') !== ''}
                 onclick={pressed}
             />
-            <Menu
-                label={t('git.commit_more')}
-                glyph="disclosure"
-                compact
-                primary
-                placement="down"
-                align="right"
-                items={choices}
-                onpick={(id: string) => commit(id as CommitHow)}
-            />
+            {#if way === undefined}
+                <Menu
+                    label={t('git.commit_more')}
+                    glyph="disclosure"
+                    compact
+                    primary
+                    placement="down"
+                    align="right"
+                    items={choices}
+                    onpick={(id: string) => commit(id as CommitHow)}
+                />
+            {/if}
         {/if}
     </div>
 </div>

@@ -270,6 +270,7 @@ export const payloadShapes: { [K in keyof Payloads]: z.ZodType<Payloads[K]> } = 
     sessions: sessionsShape,
     feeds: feedsShape,
     git: gitShape,
+    mirrors: gitShape,
     hpc: hpcShape,
     recover: recoverShape,
     processes: processesShape,

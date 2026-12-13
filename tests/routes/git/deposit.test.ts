@@ -40,7 +40,7 @@ function options(extra: Partial<DepositOptions> = {}): DepositOptions {
         idsFor: () => [ID],
         run: (action, id, fields) => {
             ran.push({ action, id, fields });
-            return Promise.resolve({ ok: true, output: 'done', error: '', plan: null });
+            return Promise.resolve({ ok: true, output: 'done', error: '' });
         },
         ...extra
     };
@@ -66,7 +66,7 @@ describe('the deposit endpoint', () => {
     it('refuses a request with no token', async () => {
         const into = options();
         const response = await handleDeposit(
-            request({ action: 'plan', id: ID }, { 'x-oculus-token': '' }),
+            request({ action: 'stage', id: ID }, { 'x-oculus-token': '' }),
             TOKEN,
             into
         );
@@ -157,7 +157,7 @@ describe('the deposit endpoint, Fetch and the texts of a file', () => {
                 Promise.resolve({ ok: false, output: '', error: 'Not listed', texts: null })
         });
         const response = await handleDepositState(
-            new Request(`${URL_}?id=${ID}&against=plan&path=x`, { headers: { host: HOST } }),
+            new Request(`${URL_}?id=${ID}&against=code&path=x`, { headers: { host: HOST } }),
             into
         );
         expect(response.status).toBe(400);

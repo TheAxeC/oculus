@@ -1,14 +1,15 @@
 // Layer 2, server. The deposit over one project, as the decision on git writes and the deposit
 // describes it: a project's code folder (the hub's `code_dir`) is ordinary tracked content of the
 // hub and never carries a `.git` of its own, and the deposit is a mirror clone per deposit repo
-// under the machine-local state folder, into which each deposit syncs the code folder minus the
-// deposit-exclude rules and commits with a message, and from which the tool pushes, lists, creates
-// and switches branches.
+// under the machine-local state folder. The Deposits view stages chosen files of the code folder
+// into the mirror's index, commits the index as staged and takes files of the index back into the
+// code folder (index/); this module lists the deposits, makes a mirror, pushes it, takes the
+// Snapshot, fetches it, and answers a mirror's state.
 //
-// The order of one deposit is the order of the functions below: `adopt` makes the mirror (a clone
-// when the repository already exists, which is how a project that is also a public repository keeps
-// its history), `sync` answers the plan, `commit` writes the message, `push` sends it and writes
-// the manifest back. `snapshot` is the mode of today kept as a second button: one orphan commit
+// `adopt` makes the mirror: a clone when the repository already exists, which is how a project that
+// is also a public repository keeps its history, else an empty repository on `main`; a mirror
+// folder that holds files and no `.git` is refused, so nothing is cloned over them. `push` sends it
+// and writes the manifest back. `snapshot` is one orphan commit of the tree the code folder ships,
 // replacing the remote's `main`, after which the history that was there is gone.
 //
 // What ships is the code folder minus `__pycache__`, `*.pyc` and `.git`, with the mirror's
@@ -18,39 +19,34 @@
 // patterns leave out, which is why the exclusion is a file of its own rather than the hub's
 // `.gitignore`.
 //
-// Every command runs through deposit-git.ts, which refuses any directory outside the
-// mirrors folder. Every operation that writes is reached only from deposit-routes.ts, itself
-// reached only from POST /api/deposit with the write token; the Zenodo actions (zenodo.ts) read a
+// Every command runs through deposit-git.ts, which refuses any directory outside the mirrors
+// folder. Every operation that writes is reached only from deposit-routes.ts, itself reached only
+// from POST /api/deposit with the write token; the Zenodo actions (zenodo/zenodo.ts) read a
 // project's deposit through `depositFor`, and the deposit check and the reproduction check
-// (compare/checks.ts), which a timer and the server's start run too, read every project's
-// deposit through `everyDeposit` and call no operation of this module. `push` writes
-// the GitHub keys of `code_availability` (`status`, `url`, `date`) field by field and no other,
-// so the Zenodo keys stand as the Zenodo actions wrote them; `status` is the one word of the hub's
-// `deposit_statuses` whose `push` names the repository's visibility, and with no such word, or
-// two, Push writes `url` and `date` alone.
-//
-// Whether a path lies in a folder is read from server/core/paths.ts (`below`); the records of
-// `status --porcelain=v1 -z` are taken one by one as git writes them, through deposit-git.ts's
-// `statusIn`: the plan keeps every change, and the switch's check of a dirty mirror ends git at the
-// first record.
+// (compare/checks.ts), which a timer and the server's start run too, read every project's deposit
+// through `everyDeposit` and call no operation of this module. `push` writes the GitHub keys of
+// `code_availability` (`status`, `url`, `date`) field by field and no other, so the Zenodo keys
+// stand as the Zenodo actions wrote them; `status` is the one word of the hub's `deposit_statuses`
+// whose `push` names the repository's visibility, and with no such word, or two, Push writes `url`
+// and `date` alone.
 
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
-import { dirname, join, resolve, sep } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { manifestDir } from '../../../data/sources/manifests.ts';
 import { projectDocList } from '../../../data/sources/config/settings/hub-rows.ts';
 import type {
-    DepositChange as Change,
-    DepositPlan as Plan,
+    DepositRow,
     MirrorState,
     PortfolioConfig,
     RawManifest
 } from '../../../data/model/index.ts';
 import { hubManifests } from '../../files/roots.ts';
+import { isMap } from '../../../data/helpers/guards.ts';
+import type { OpsDeps, OpsTarget } from '../../files/fs/ops.ts';
 import { z } from 'zod';
 import {
     NETWORK_TIMEOUT_MS,
     branchCmd,
-    checkRefFormat,
     cloneInto,
     commitMessage,
     createArgs,
@@ -60,9 +56,8 @@ import {
     forcePushSnapshot,
     gh,
     initMirror,
-    lsFiles,
-    parseBranches,
-    statusIn,
+    isAncestor,
+    lsTree,
     push as pushCurrent,
     remoteCmd,
     revParse,
@@ -71,7 +66,6 @@ import {
     switchCmd,
     symbolicRef,
     viewArgs,
-    type Branch,
     type GhRun,
     type GitRunner,
     type Outcome,
@@ -79,25 +73,17 @@ import {
     defaultBranchOf,
     urlOf
 } from './deposit-git.ts';
-import { REFS_FORMAT } from '../../core/git/parse.ts';
 import type { GitCredentials } from '../../core/git/credentials.ts';
 import { scan } from './deposit-scan.ts';
-import { pathsOf, stageTree } from './deposit-tree.ts';
-import {
-    UNCOMPARED,
-    upstreamOf,
-    compareWithMain,
-    fetchOrigin,
-    textsOf,
-    type TextsOutcome
-} from './compare/deposit-compare.ts';
+import { stageTree } from './deposit-tree.ts';
+import { codeTree } from './compare/code-tree.ts';
+import { UNCOMPARED, upstreamOf, compareWithMain, fetchOrigin } from './compare/deposit-compare.ts';
 import { target, writeManifest, type Carried, type WriteTarget } from '../../edit/writes.ts';
 import { routed, type Routed } from '../../edit/writes/hubs.ts';
 import type { Account } from '../../core/reader/request.ts';
-import { hubId } from '../../../data/helpers/hub-names.ts';
-import { DEPOSIT_STATUSES } from '../../../data/shapes/project-facts.ts';
+import { addressOfId, hubId } from '../../../data/helpers/hub-names.ts';
+import { DEPOSIT_STATUSES, hasDeposit } from '../../../data/shapes/project-facts.ts';
 import { oneWordValued } from '../../../data/shapes/vocab-keys.ts';
-import { below } from '../../core/paths.ts';
 import { words } from '../../core/words.ts';
 
 /**
@@ -111,14 +97,8 @@ const ORPHAN = 'oculus-snapshot';
 /** The branch a deposit publishes on, and what the repository's default branch is made to be. */
 const MAIN = 'main';
 
-/** The answers' shapes, declared once for the server and the page (data/model). */
-export type { Change, Plan, MirrorState };
-
-/** An operation's answer, with the plan on the two that make one. */
-export type PlanOutcome = Outcome & { plan: Plan | null };
-
-/** An operation's answer, with the branch rows on the one that reads them. */
-export type BranchOutcome = Outcome & { branches: Branch[] };
+/** The answer's shape, declared once for the server and the page (data/model). */
+export type { MirrorState };
 
 export type DepositOptions = {
     /**
@@ -144,8 +124,6 @@ export type DepositOptions = {
     credentials: GitCredentials;
     /** The signal that ends the commands of this run when Cancel aborts it. */
     signal?: AbortSignal;
-    /** The last plan per project, kept by the owning server context for the GET. */
-    plans?: Map<string, Plan>;
     /** How the Zenodo actions send their requests; the real fetch when absent. A test fakes it. */
     fetch?: typeof fetch;
     /**
@@ -153,6 +131,13 @@ export type DepositOptions = {
      * actions read their token from; none when absent.
      */
     downloads?: () => readonly Account[];
+    /**
+     * The Files view's writer over the served roots, which Take into code folder writes the code
+     * folder through (index/take.ts); Take is refused when absent.
+     */
+    ops?: () => OpsTarget;
+    /** The Trash Take and Discard move a file to; the real one when absent. A test spies on it. */
+    trash?: OpsDeps['trash'];
 };
 
 /** What names the hubs a deposit reads, which is all the list of project ids needs. */
@@ -307,6 +292,21 @@ export function everyDeposit(options: DepositOptions, text?: Record<string, stri
     );
 }
 
+/**
+ * The rows of the Deposits view: every project that has a deposit (a mirror made, or what
+ * `hasDeposit` reads), the primary hub's first, then the other hubs' in the workspace's order.
+ */
+export function depositRows(options: DepositOptions): DepositRow[] {
+    return everyDeposit(options).flatMap((deposit) => {
+        const folder = existsSync(deposit.code);
+        const mirror = made(deposit.at);
+        if (!mirror && !hasDeposit(folder, deposit.manifest.code_availability)) return [];
+        const { hub } = addressOfId(deposit.id);
+        const { id, repo, code } = deposit;
+        return [{ id, hub, repo, mirror: deposit.at.dir, made: mirror, folder, code }];
+    });
+}
+
 /** The deposit of the project `id`, read from its manifest in the hub `home` names. */
 function depositOf(
     id: string,
@@ -386,13 +386,23 @@ export function mirrorOf(id: string, options: DepositOptions): string {
 }
 
 /** Whether a mirror has been made yet. A folder without a `.git` is not one. */
-function made(at: Where): boolean {
+export function made(at: Where): boolean {
     return existsSync(join(at.dir, '.git'));
+}
+
+/** Whether a folder is there and holds anything. */
+function holdsFiles(dir: string): boolean {
+    try {
+        return readdirSync(dir).length > 0;
+    } catch {
+        return false;
+    }
 }
 
 /**
  * Make the mirror. A repository `gh` already knows is cloned, so its history is kept; anything else
- * is an empty repository on `main` with no remote, which `push` turns into a GitHub repository.
+ * is an empty repository on `main` with no remote, which `push` turns into a GitHub repository. A
+ * mirror folder that holds files and no `.git` is refused before anything runs.
  */
 export async function adopt(
     id: string,
@@ -403,6 +413,9 @@ export async function adopt(
     const deposit = depositFor(id, options, text);
     if (deposit === null) return failed(words(text, 'server.deposit.no_project', id));
     if (made(deposit.at)) return done(words(text, 'server.deposit.mirror_present'));
+    if (holdsFiles(deposit.at.dir)) {
+        return failed(words(text, 'server.deposit.folder_not_mirror', deposit.at.dir));
+    }
     mkdirSync(mirrors, { recursive: true });
 
     // A manifest that already names where its deposit lives is cloned from there; only a project
@@ -413,6 +426,7 @@ export async function adopt(
         url = view.ok ? urlOf(view.output) : '';
     }
     if (url !== '') {
+        // The folder is empty or absent here, so the clone makes it afresh.
         rmSync(deposit.at.dir, { recursive: true, force: true });
         const cloned = await cloneInto(where(mirrors, mirrors), url, deposit.repo);
         return cloned.ok ? done(words(text, 'server.deposit.cloned', url)) : cloned;
@@ -423,79 +437,6 @@ export async function adopt(
     if (!started.ok) return started;
     const head = await setHeadMain(deposit.at);
     return head.ok ? done(words(text, 'server.deposit.mirror_made', MAIN)) : head;
-}
-
-/**
- * Put the code folder into the mirror as it stands and answer the plan. This is the dry run of the
- * deposit: it stages, so the plan is git's own answer about what would ship, and it writes nothing
- * outside the mirrors folder.
- */
-export async function sync(
-    id: string,
-    text: Record<string, string>,
-    options: DepositOptions
-): Promise<PlanOutcome> {
-    const deposit = depositFor(id, options, text);
-    if (deposit === null) {
-        return { ...failed(words(text, 'server.deposit.no_project', id)), plan: null };
-    }
-    if (!made(deposit.at))
-        return { ...failed(words(text, 'server.deposit.no_mirror')), plan: null };
-    if (!existsSync(deposit.code)) {
-        return { ...failed(words(text, 'server.deposit.no_code')), plan: null };
-    }
-
-    const staged = await restage(deposit);
-    if (!staged.ok) return { ...staged, plan: null };
-
-    const listed = await lsFiles(deposit.at);
-    if (!listed.ok) return { ...listed, plan: null };
-    const files = pathsOf(listed.output);
-
-    const changes: Change[] = [];
-    const state = await statusIn(deposit.at, (record) => {
-        changes.push({ letters: record.code, path: record.path });
-    });
-    if (!state.ok) return { ...state, plan: null };
-
-    const plan: Plan = {
-        repo: deposit.repo,
-        mirror: deposit.at.dir,
-        branch: await currentBranch(deposit.at),
-        remote: await remoteUrl(deposit.at),
-        files,
-        changes,
-        findings: scan(deposit.at.dir, files, deposit.readme)
-    };
-    options.plans?.set(id, plan);
-    return { ok: true, output: '', error: '', plan };
-}
-
-/** Commit what `sync` staged. A scan finding refuses it, as does an empty message. */
-export async function commit(
-    id: string,
-    message: string,
-    text: Record<string, string>,
-    options: DepositOptions
-): Promise<PlanOutcome> {
-    if (typeof message !== 'string' || message.trim() === '') {
-        return { ...failed(words(text, 'server.deposit.commit_needs_message')), plan: null };
-    }
-    const planned = await sync(id, text, options);
-    if (!planned.ok || planned.plan === null) return planned;
-    if (planned.plan.findings.length > 0) {
-        return {
-            ...failed(words(text, 'server.deposit.scan_found_commit')),
-            plan: planned.plan
-        };
-    }
-    const deposit = depositFor(id, options, text);
-    if (deposit === null) {
-        return { ...failed(words(text, 'server.deposit.no_project', id)), plan: null };
-    }
-    const written = await commitMessage(deposit.at, message);
-    if (!written.ok) return { ...written, plan: planned.plan };
-    return { ...written, plan: await replanned(id, text, options) };
 }
 
 /**
@@ -550,151 +491,77 @@ export async function push(
 }
 
 /**
- * The snapshot: one orphan commit of the synced tree, replacing the remote's `main`. The history
- * the remote had is gone afterwards, which is what the page's confirm says before it is pressed.
+ * The scan's findings over the tree the code folder ships, read before the snapshot touches the
+ * mirror, with each file's size in that tree; or the failure that kept the tree from being read.
+ */
+async function treeFindings(deposit: Deposit): Promise<Outcome & { found: number }> {
+    const computed = await codeTree(deposit.code, deposit.ignored, deposit.at);
+    if (!computed.ok) return { ...failed(computed.error), found: 0 };
+    const listed = await lsTree(deposit.at, computed.tree);
+    if (!listed.ok) return { ...listed, found: 0 };
+    const files = listed.output
+        .split('\0')
+        .filter((one) => one.includes('\t'))
+        .map((one) => {
+            const tab = one.indexOf('\t');
+            const size = one.slice(0, tab).split(/\s+/)[3];
+            return { path: one.slice(tab + 1), bytes: Number(size) || 0 };
+        });
+    const paths = files.map((one) => one.path);
+    return { ...done(''), found: scan(files, paths, deposit.readme).length };
+}
+
+/**
+ * The snapshot: one orphan commit of the tree the code folder ships, replacing the remote's
+ * `main`. The history the remote had is gone afterwards, which is what the page's confirm says
+ * before it is pressed. The scan reads that tree first, and a finding refuses the snapshot before
+ * the mirror is touched.
  */
 export async function snapshot(
     id: string,
     message: string,
     text: Record<string, string>,
     options: DepositOptions
-): Promise<PlanOutcome> {
+): Promise<Outcome> {
     if (typeof message !== 'string' || message.trim() === '') {
-        return { ...failed(words(text, 'server.deposit.snapshot_needs_message')), plan: null };
-    }
-    const planned = await sync(id, text, options);
-    if (!planned.ok || planned.plan === null) return planned;
-    if (planned.plan.findings.length > 0) {
-        return {
-            ...failed(words(text, 'server.deposit.scan_found_push')),
-            plan: planned.plan
-        };
-    }
-    if (planned.plan.remote === '') {
-        return {
-            ...failed(words(text, 'server.deposit.no_remote')),
-            plan: planned.plan
-        };
+        return failed(words(text, 'server.deposit.snapshot_needs_message'));
     }
     const deposit = depositFor(id, options, text);
-    if (deposit === null) {
-        return { ...failed(words(text, 'server.deposit.no_project', id)), plan: null };
+    if (deposit === null) return failed(words(text, 'server.deposit.no_project', id));
+    if (!made(deposit.at)) return failed(words(text, 'server.deposit.no_mirror'));
+    if (!existsSync(deposit.code)) return failed(words(text, 'server.deposit.no_code'));
+    if ((await remoteUrl(deposit.at)) === '') {
+        return failed(words(text, 'server.deposit.no_remote'));
     }
+    const scanned = await treeFindings(deposit);
+    if (!scanned.ok) return scanned;
+    if (scanned.found > 0) return failed(words(text, 'server.deposit.scan_found_push'));
 
     // A branch left behind by an interrupted snapshot would make the orphan switch fail, so it goes
-    // first. It is the tool's own branch name and holds nothing that was not just re-staged.
+    // first. It is the tool's own branch name and holds nothing that is not staged again below.
     await branchCmd(deposit.at, ['-D', ORPHAN]);
     const orphan = await switchCmd(deposit.at, ['--orphan', ORPHAN]);
-    if (!orphan.ok) return { ...orphan, plan: planned.plan };
-    // `switch --orphan` removes the tracked files, so the tree is written again on the new branch.
-    const staged = await restage(deposit);
-    if (!staged.ok) return { ...staged, plan: planned.plan };
+    if (!orphan.ok) return orphan;
+    // `switch --orphan` removes the tracked files, so the tree is written on the new branch.
+    const staged = (await stageTree(deposit.code, deposit.ignored, deposit.at)).staged;
+    if (!staged.ok) return staged;
 
     const written = await commitMessage(deposit.at, message);
-    if (!written.ok) return { ...written, plan: planned.plan };
+    if (!written.ok) return written;
     const sent = await forcePushSnapshot(deposit.at);
-    if (!sent.ok) return { ...sent, plan: planned.plan };
+    if (!sent.ok) return sent;
 
     const moved = await branchCmd(deposit.at, ['-f', MAIN, 'HEAD']);
-    if (!moved.ok) return { ...moved, plan: planned.plan };
+    if (!moved.ok) return moved;
     const back = await switchCmd(deposit.at, [MAIN]);
-    if (!back.ok) return { ...back, plan: planned.plan };
+    if (!back.ok) return back;
     await branchCmd(deposit.at, ['-D', ORPHAN]);
     const pointed = await pointDefaultAtMain(deposit, settings(options, text).run);
-    return {
-        ...done(
-            pointed
-                ? words(text, 'server.deposit.one_commit')
-                : words(text, 'server.deposit.one_commit_other_default', MAIN)
-        ),
-        plan: await replanned(id, text, options)
-    };
-}
-
-/**
- * The plan made again after a commit, so the answer and the plan the GET keeps list what is still
- * changed rather than what the commit holds; null, with no plan kept, when it cannot be made.
- */
-async function replanned(
-    id: string,
-    text: Record<string, string>,
-    options: DepositOptions
-): Promise<Plan | null> {
-    const again = await sync(id, text, options);
-    if (!again.ok) options.plans?.delete(id);
-    return again.plan;
-}
-
-/** Every branch of the mirror, with its upstream and which one is checked out. */
-export async function branches(
-    id: string,
-    text: Record<string, string>,
-    options: DepositOptions
-): Promise<BranchOutcome> {
-    const deposit = depositFor(id, options, text);
-    if (deposit === null) {
-        return { ...failed(words(text, 'server.deposit.no_project', id)), branches: [] };
-    }
-    if (!made(deposit.at)) {
-        return { ...failed(words(text, 'server.deposit.no_mirror')), branches: [] };
-    }
-    const listed = await branchCmd(deposit.at, [REFS_FORMAT]);
-    if (!listed.ok) return { ...listed, branches: [] };
-    return { ...listed, branches: parseBranches(listed.output) };
-}
-
-/** Make a branch in the mirror and check it out. The name is git's own to judge. */
-export async function createBranch(
-    id: string,
-    name: string,
-    text: Record<string, string>,
-    options: DepositOptions
-): Promise<Outcome> {
-    const deposit = depositFor(id, options, text);
-    if (deposit === null) return failed(words(text, 'server.deposit.no_project', id));
-    const wrong = await checkName(deposit.at, name, text);
-    if (wrong !== '') return failed(wrong);
-    return switchCmd(deposit.at, ['-c', name]);
-}
-
-/**
- * Check a branch out in the mirror and copy its files back into the code folder. A dirty mirror is
- * refused, as it is on a workspace: git carries uncommitted changes across a switch. A file the old
- * branch tracked and the new one does not is deleted from the code folder, so the switch leaves the
- * branch rather than the union of the two. What the ignore patterns leave out of the code folder is
- * left as it is, since the mirror never held it; the hub then shows the tracked files of the code
- * folder as modified, which is the record of the switch.
- */
-export async function switchBranch(
-    id: string,
-    name: string,
-    text: Record<string, string>,
-    options: DepositOptions
-): Promise<Outcome> {
-    const deposit = depositFor(id, options, text);
-    if (deposit === null) return failed(words(text, 'server.deposit.no_project', id));
-    const wrong = await checkName(deposit.at, name, text);
-    if (wrong !== '') return failed(wrong);
-    let records = 0;
-    const state = await statusIn(deposit.at, () => {
-        records += 1;
-        return false;
-    });
-    if (!state.ok) return state;
-    if (records > 0) return failed(words(text, 'server.deposit.mirror_dirty'));
-    // Both listings are what the deletion is computed from. Without them there is no difference to
-    // delete, and copying the new branch on top of what the old one left would leave the code
-    // folder holding the union of the two, which is the state the switch is there to avoid: a
-    // listing that failed is a switch that failed, answered with git's own words.
-    const before = await lsFiles(deposit.at);
-    if (!before.ok) return before;
-    const switched = await switchCmd(deposit.at, [name]);
-    if (!switched.ok) return switched;
-    const after = await lsFiles(deposit.at);
-    if (!after.ok) return after;
-    dropGone(deposit, pathsOf(before.output), pathsOf(after.output));
-    copyBack(deposit);
-    return done(words(text, 'server.deposit.code_switched', name));
+    return done(
+        pointed
+            ? words(text, 'server.deposit.one_commit')
+            : words(text, 'server.deposit.one_commit_other_default', MAIN)
+    );
 }
 
 /** Fetch `origin` into the mirror; the checkout and the current branch stay where they are. */
@@ -711,33 +578,10 @@ export async function fetchMirror(
     return fetchOrigin(deposit.at, text);
 }
 
-/**
- * The two texts of one file for the diff editor: the sync plan's changed file (`plan`, the
- * mirror's `HEAD` against the file the last sync left) or a file that `origin/main` and the
- * mirror's commits differ in (`main`).
- */
-export async function fileTexts(
-    id: string,
-    against: string,
-    path: string,
-    text: Record<string, string>,
-    options: DepositOptions
-): Promise<TextsOutcome> {
-    const deposit = depositFor(id, options, text);
-    if (deposit === null) {
-        return { ...failed(words(text, 'server.deposit.no_project', id)), texts: null };
-    }
-    if (!made(deposit.at)) {
-        return { ...failed(words(text, 'server.deposit.no_mirror')), texts: null };
-    }
-    return textsOf(deposit.at, against, path, options.plans?.get(id)?.changes ?? [], text);
-}
-
 /** Where the mirror is and what state it is in, for the GET. */
 export async function state(id: string, options: DepositOptions): Promise<MirrorState | null> {
     const deposit = depositFor(id, options);
     if (deposit === null) return null;
-    const plan = options.plans?.get(id) ?? null;
     if (!made(deposit.at)) {
         return {
             id,
@@ -749,7 +593,7 @@ export async function state(id: string, options: DepositOptions): Promise<Mirror
             upstream: '',
             ahead: 0,
             main: UNCOMPARED,
-            plan
+            reproduced: false
         };
     }
     const upstream = await upstreamOf(deposit.at);
@@ -763,64 +607,20 @@ export async function state(id: string, options: DepositOptions): Promise<Mirror
         upstream: upstream.name,
         ahead: upstream.ahead,
         main: await compareWithMain(deposit.at),
-        plan
+        reproduced: await reachesReproduced(deposit.at, deposit.manifest)
     };
 }
 
-// ---------------------------------------------------------------- what the mirror is made of
+/** A commit hash as the manifest's `reproduced.commit` may write one, whole or abbreviated. */
+const HASH = /^[0-9a-f]{4,40}$/i;
 
-/**
- * Put the code folder into the mirror's checkout as git stages it (deposit-tree.ts), so the mirror
- * is what ships and what the ignore patterns leave out is not kept a second time in the mirrors
- * folder.
- */
-async function restage(deposit: Deposit): Promise<Outcome> {
-    return (await stageTree(deposit.code, deposit.ignored, deposit.at)).staged;
-}
-
-/**
- * The mirror's checkout back into the code folder, everything but `.git` and the generated
- * `.gitignore`.
- */
-function copyBack(deposit: Deposit): void {
-    for (const entry of readdirSync(deposit.at.dir)) {
-        if (entry === '.git' || entry === '.gitignore') continue;
-        cpSync(join(deposit.at.dir, entry), join(deposit.code, entry), {
-            recursive: true,
-            force: true
-        });
-    }
-}
-
-/**
- * Delete from the code folder what the branch just left behind: a path the old branch tracked and
- * the new one does not. Only those paths are touched, each one checked to resolve inside the code
- * folder, and a directory the deletion emptied goes with them.
- */
-function dropGone(deposit: Deposit, before: string[], after: string[]): void {
-    const kept = new Set(after);
-    const root = resolve(deposit.code);
-    for (const rel of before) {
-        if (kept.has(rel)) continue;
-        const full = resolve(join(deposit.code, rel));
-        if (!below(full, root)) continue;
-        rmSync(full, { force: true });
-        dropEmpty(dirname(full), root);
-    }
-}
-
-/** Remove the directories a deletion emptied, up to but never including `root`. */
-function dropEmpty(from: string, root: string): void {
-    let at = resolve(from);
-    while (at.startsWith(root + sep)) {
-        try {
-            if (readdirSync(at).length > 0) return;
-            rmSync(at, { recursive: true, force: true });
-        } catch {
-            return;
-        }
-        at = dirname(at);
-    }
+/** Whether `HEAD` of the mirror reaches the commit the manifest's `reproduced.commit` names. */
+async function reachesReproduced(at: Where, manifest: RawManifest): Promise<boolean> {
+    const block = manifest.reproduced;
+    const commit = isMap(block) && typeof block.commit === 'string' ? block.commit.trim() : '';
+    if (!HASH.test(commit)) return false;
+    const reached = await isAncestor(at, commit, 'HEAD');
+    return reached.ok && reached.exit !== 1;
 }
 
 // ---------------------------------------------------------------- small reads
@@ -837,16 +637,6 @@ async function currentBranch(at: Where): Promise<string> {
 async function remoteUrl(at: Where): Promise<string> {
     const named = await remoteCmd(at, ['get-url', 'origin']);
     return named.ok ? named.output.trim() : '';
-}
-
-async function checkName(at: Where, name: string, text: Record<string, string>): Promise<string> {
-    if (!made(at)) return words(text, 'server.deposit.no_mirror');
-    if (typeof name !== 'string' || name.trim() === '') {
-        return words(text, 'server.deposit.branch_needs_name');
-    }
-    if (name.startsWith('-')) return words(text, 'server.deposit.not_branch_name', name);
-    const judged = await checkRefFormat(at, name);
-    return judged.ok ? '' : words(text, 'server.deposit.not_branch_name', name);
 }
 
 /** The repository's name out of its url: the last segment, without a trailing `.git`. */

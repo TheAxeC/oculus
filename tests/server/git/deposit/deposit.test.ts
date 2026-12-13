@@ -1,5 +1,5 @@
-// What the deposit does to a mirror, and what it refuses to do, and the plan it answers after a
-// commit: made again, so it lists what is still changed.
+// What the deposit does to a mirror: the root `.gitignore` Stage writes from the catalog's header
+// line and the ignore rules, and the manifest a Push of a project of the second hub writes.
 //
 // Every repository here is made under the system temporary directory with the real git: a hub, a
 // mirrors folder, and a bare repository standing in for GitHub. `gh` is never run:
@@ -19,12 +19,10 @@ import { describe, expect } from 'vitest';
 import { parse } from 'yaml';
 import {
     adopt,
-    commit,
     push,
-    sync,
-    type DepositOptions,
-    type Plan
+    type DepositOptions
 } from '../../../../src/lib/server/git/deposit/deposit.ts';
+import { stage } from '../../../../src/lib/server/git/deposit/index/stage.ts';
 import { type GhRun, type Outcome } from '../../../../src/lib/server/git/deposit/deposit-git.ts';
 import type { WriteTarget } from '../../../../src/lib/server/edit/writes.ts';
 import { noCredentials } from '../../../fixtures/doubles.ts';
@@ -141,34 +139,12 @@ test.afterAll(() => {
     if (dir !== '') rmSync(dir, { recursive: true, force: true });
 });
 
-describe('the plan', () => {
-    it('finds a secret and refuses the commit while it stands', async () => {
+describe('the generated .gitignore', () => {
+    it("writes the mirror's .gitignore under the catalog's header line, then the patterns (G79)", async () => {
         expect((await adopt('hub:alpha', TEXT, options())).ok).toBe(true);
-        write(codeOf('alpha'), '.env', 'TOKEN=shhh\n');
-        const planned = await sync('hub:alpha', TEXT, options());
-        expect(planned.plan?.findings).toEqual([{ kind: 'secret', path: '.env', mb: 0 }]);
-        const written = await commit('hub:alpha', 'Add the first files', TEXT, options());
-        expect(written.ok).toBe(false);
-        expect(written.error).toContain('The scan found something');
-        rmSync(join(codeOf('alpha'), '.env'));
-    });
-
-    it('is made again after a commit, so it lists what is still changed', async () => {
-        const plans = new Map<string, Plan>();
-        const before = await sync('hub:alpha', TEXT, { ...options(), plans });
-        expect(before.plan?.changes.length).toBeGreaterThan(0);
-        const written = await commit('hub:alpha', 'Add the first files', TEXT, {
-            ...options(),
-            plans
-        });
-        expect(written.ok).toBe(true);
-        expect({ answered: written.plan?.changes, kept: plans.get('hub:alpha')?.changes }).toEqual({
-            answered: [],
-            kept: []
-        });
-    });
-
-    it("writes the mirror's .gitignore under the catalog's header line, then the patterns (G79)", () => {
+        const ask = { paths: ['.gitignore'], group: 'code' as const };
+        const staged = await stage('hub:alpha', ask, TEXT, options());
+        expect(staged.error).toBe('');
         const written = readFileSync(join(mirrors, 'alpha-code', '.gitignore'), 'utf8');
         expect(written).toBe(
             `${TEXT['server.deposit.ignore_header']}\nresults/\nfigures/\nattic/\n`

@@ -15,7 +15,7 @@
 import { describe, expect, it } from 'vitest';
 import { handleGit } from '../../../src/lib/server/git/git-routes.ts';
 import { mintToken } from '../../../src/lib/server/core/auth.ts';
-import { engineDir, loadConfig } from '../../../src/lib/data/sources/config.ts';
+import { engineDir, loadConfig, textCatalog } from '../../../src/lib/data/sources/config.ts';
 import type { GitOptions } from '../../../src/lib/server/git/git-routes.ts';
 import { contextFixture } from '../../server/root/context-fixture.ts';
 import { gitPost } from './request.ts';
@@ -161,6 +161,62 @@ describe('the Source Control actions', () => {
             }
         }
     );
+});
+
+describe('a deposit mirror as the root (G30)', () => {
+    /** The mirrors folder of the cases, a name like ROOT: nothing opens it. */
+    const MIRRORS = '/mirrors';
+    const MIRROR = '/mirrors/alpha-code';
+
+    /** The route over the mirrors folder: its lock runs the work, and its checks do nothing. */
+    function mirrored(): Partial<GitOptions> {
+        return {
+            rootsFor: () => [ROOT, MIRRORS],
+            mirrors: {
+                dir: MIRRORS,
+                ids: (root) => (root.startsWith(MIRROR) ? ['hub:alpha'] : []),
+                checks: {
+                    exclusive: (_id, work) => work(),
+                    checkProjects: () => Promise.resolve(),
+                    fetched: () => Promise.resolve()
+                }
+            }
+        };
+    }
+
+    it.each([
+        ['commit', { message: 'Add a thing' }],
+        ['commit', { message: 'Add a thing', amend: true }],
+        ['cherryPick', { ref: 'abc1234' }],
+        ['merge', { branch: 'other' }],
+        ['continueRebase', {}],
+        ['sync', {}],
+        ['push', {}],
+        ['publish', { remote: 'origin' }],
+        ['pushTags', {}]
+    ])(
+        'refuses %s with %o on a mirror root and on a worktree of it, and runs nothing',
+        async (action, fields) => {
+            const text = textCatalog(loadConfig(engineDir()).config);
+            const refusal = { error: text['server.git.mirror_commit'] };
+            for (const root of [MIRROR, `${MIRROR}/.agents/worktrees/one`]) {
+                const into = options(mirrored());
+                const body = { action, root, ...fields, confirm: true };
+                const response = await handleGit(request(body), TOKEN, into);
+                expect(response.status, root).toBe(400);
+                expect(await response.json(), root).toEqual(refusal);
+                expect(ran, root).toEqual([]);
+            }
+        }
+    );
+
+    it('takes a commit on a root that is no mirror', async () => {
+        const into = options(mirrored());
+        const body = { action: 'commit', root: ROOT, message: 'Add a thing', confirm: true };
+        const response = await handleGit(request(body), TOKEN, into);
+        expect(response.status).toBe(200);
+        expect(ran.map((one) => one.action)).toEqual(['commit']);
+    });
 });
 
 describe('a body of the wrong shape', () => {

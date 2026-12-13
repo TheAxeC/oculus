@@ -27,6 +27,7 @@ const COUNTED: readonly string[] = [
     'leads',
     'calendar',
     'repositories',
+    'deposits',
     'problems',
     'findings',
     'processes',

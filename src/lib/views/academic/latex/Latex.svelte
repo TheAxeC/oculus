@@ -8,7 +8,7 @@
         label: 'views.latex',
         glyph: 'views.latex_glyph',
         group: 'explorer',
-        order: 4,
+        order: 5,
         listed: true
     };
 </script>

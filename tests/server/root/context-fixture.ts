@@ -234,7 +234,7 @@ export function contextFixture(overrides: Partial<ServerContext> = {}): ServerCo
         },
         opener: noop,
         openPath: noop,
-        depositPlans: new Map(),
+        mirrors: { refresh: () => Promise.resolve(), close: noop },
         depositChecks: overrides.depositChecks ?? {
             results: () => ({}),
             checkAll: () => Promise.resolve(),

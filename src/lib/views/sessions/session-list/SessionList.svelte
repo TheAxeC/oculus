@@ -1,5 +1,5 @@
 <script module lang="ts">
-    // Layer 3, view registration. The Sessions tab is the Explorer's third, after Repositories. Its
+    // Layer 3, view registration. The Sessions tab is the Explorer's fourth, after Deposits. Its
     // badge is how many sessions the list draws as needing input, an archived one left out, its
     // count, drawn in amber where its row of `counts` says; a list limited to a folder carries the
     // same count, the view's.
@@ -11,7 +11,7 @@
         label: 'sessions.rail_title',
         glyph: 'sessions.rail_glyph',
         group: 'explorer',
-        order: 2,
+        order: 3,
         badge: (client) => countText(client.railBadges.sessionInputCount()),
         countPart: (client) => ({
             count: client.railBadges.sessionInputCount(),

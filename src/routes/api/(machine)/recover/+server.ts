@@ -25,7 +25,7 @@ import { sevenZipFolder } from '$lib/server/machine/runs/recover/unpack';
 import { hubId } from '$lib/data/helpers/hub-names';
 import { recoverRows } from '$lib/data/sources/config';
 import { READER_AGENT } from '$lib/server/core/reader/agent';
-import { readerAccounts } from '$lib/server/git/deposit/zenodo-api';
+import { readerAccounts } from '$lib/server/git/deposit/zenodo/zenodo-api';
 import { dataset } from '$lib/server/sessions/stores/hooks';
 import type { RequestHandler } from './$types';
 

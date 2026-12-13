@@ -371,6 +371,7 @@ export const FILE_FIELDS = [
     'delete-configuration',
     'set-primary-key',
     'write-file',
+    'take-from-deposit',
     'trash',
     'delete',
     'replace',
@@ -385,14 +386,16 @@ export type FileField = (typeof FILE_FIELDS)[number];
  * What an upload made by a caller other than the page is recorded as: the writes of a
  * configuration of `launch.yml` and of `cpp.yml` (Add Configuration, and the edit and the deletion
  * of a configuration), the choice of a data file's primary key (Set Primary Key, one record for
- * each file it writes), and a file an app's host writes with `workspace.fs.writeFile`.
+ * each file it writes), a file an app's host writes with `workspace.fs.writeFile`, and a file Take
+ * into code folder of the Deposits view writes from a deposit's index.
  */
 export const UPLOAD_AS = [
     'add-configuration',
     'edit-configuration',
     'delete-configuration',
     'set-primary-key',
-    'write-file'
+    'write-file',
+    'take-from-deposit'
 ] as const;
 
 /** What one upload made by a caller other than the page is recorded as. */

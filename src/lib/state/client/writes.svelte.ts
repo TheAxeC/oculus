@@ -63,7 +63,10 @@ export const OPEN_PATH = '/api/open';
 /** The endpoint of the git panel: one action on one workspace, behind the same token. */
 export const GIT_PATH = '/api/git';
 
-/** The endpoint of the deposit panel: one action on one project, behind the same token. */
+/**
+ * The endpoint of the Deposits view's writes: one action on one project's deposit, or Check
+ * Deposits over every project, behind the same token.
+ */
 export const DEPOSIT_PATH = '/api/deposit';
 
 /** The endpoint of the Memories wall: one picture added to the folder, behind the same token. */
@@ -648,14 +651,15 @@ export function createWrites(
     }
 
     /**
-     * One deposit action on one project: adopt, plan, commit, push, snapshot, a branch, or the
-     * Zenodo actions For review and Publish; or Check deposits (`check`), which names no project
-     * and runs the deposit checks over every one. The endpoint is /api/deposit, and what the action
-     * did to the mirror is read back by state/system/deposit.svelte.ts, whose query is asked again
-     * by the panel, rather than carried here. An action that writes outside this machine or over
-     * the code folder carries `confirm: true`, which the panel sets only from its dialog. The
-     * answer is waited for with no limit of the page's, as `writeGit` does, and `cancel` keeps
-     * the configured wait.
+     * One deposit action on one project: adopt, fetch, stage, unstage, discard, commit, push,
+     * snapshot, take, or the Zenodo actions For review and Publish; or Check Deposits (`check`),
+     * which names no project and runs the deposit checks over every one. The endpoint is
+     * /api/deposit; what the action did to the mirror reaches the page on the `mirrors` channel and
+     * through state/system/deposit.svelte.ts, whose queries the Deposits view asks again, and the
+     * answer carries only what the scan found (`findings`). An action that writes outside this
+     * machine, over the code folder or over a change of the mirror's checkout carries `confirm:
+     * true`, which the view sets only from its dialog. The answer is waited for with no limit of
+     * the page's, as `writeGit` does, and `cancel` keeps the configured wait.
      */
     async function writeDeposit(
         action: string,
@@ -761,7 +765,8 @@ export function createWrites(
                         error,
                         status: response.status,
                         ...(held.code === undefined ? {} : { code: held.code }),
-                        ...(held.reason === undefined ? {} : { reason: held.reason })
+                        ...(held.reason === undefined ? {} : { reason: held.reason }),
+                        ...(held.findings === undefined ? {} : { findings: held.findings })
                     }
                 };
             }
@@ -774,7 +779,7 @@ export function createWrites(
                     changed: held.changed,
                     refused: held.refused,
                     output: held.output,
-                    branches: held.branches,
+                    findings: held.findings,
                     id: held.id,
                     hash: held.hash,
                     file: held.file,

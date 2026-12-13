@@ -6,7 +6,7 @@
         label: 'views.search',
         glyph: 'views.search_glyph',
         group: 'explorer',
-        order: 3
+        order: 4
     };
 </script>
 

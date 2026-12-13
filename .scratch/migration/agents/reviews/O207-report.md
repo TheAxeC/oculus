@@ -262,3 +262,45 @@ Item 1, each file on the unchanged tree:
 8. `tests/checks/source/keys.test.ts`: `Tests 1 failed | 10 passed (11)`. Proof: 'finds the place each documented prefix names in its file' fails with `ENOENT ... src/lib/views/boards/deposits/DepositChange.svelte`.
 
 Item 2: `tests/server/git/deposit/deposit-index.test.ts`, describe 'Take into code folder and the paths every index action refuses (G158)', 'refuses Discard without the confirm the page sets, and runs nothing (G6)', through a shared helper `unconfirmedPost(action, paths)`. Base run: `Cannot find module '../../../../src/lib/server/git/deposit/index/stage.ts'` (line 36); `discard` is not in the base's `ACTIONS`. Worktree: `vitest run tests/server/git/deposit/deposit-index.test.ts tests/checks/tree/duplication.test.ts --reporter verbose` exit 0, `Tests 28 passed (28)`. prettier, eslint and the non-ASCII count clean. `CONFIRMED` is at `deposit-routes.ts:94-102`.
+
+## Repair round 1
+
+All nine numbered items of `.scratch/migration/agents/briefs/O207-round-1.md` are built in the worktree, and every check named below is green. The changed views (B2, B4, B5) were checked by reading the code and by `npm run check`; the look at those views is owed at landing and was not done here.
+
+### Changes, one per item
+
+**B1.** `src/lib/server/git/deposit/index/take.ts:54` reads only `ask.paths` (`const chosen = ask.paths;`, line 74). A path the confirm named that the group no longer lists is refused at line 77 with `server.deposit.take_unlisted`, and nothing is taken; the catalog line in `config/text/server.yml`: `'{0} is no longer in Code Folder, so nothing was taken; look at the list again'`. `deposit-routes.ts:218`: `take: (id, fields, text, with_) => take(id, { paths: fields.paths }, text, with_)`; the body-shape doc says Take reads the paths alone. `DepositRepo.svelte:166`: Take All builds `const paths = named.map((one) => one.path)` from the `takeable()` list its confirm names and sends `run('take', { paths }, true)`.
+
+**B2.** `graph-menu.ts:146`: Cherry Pick is `refused === '' ? cherry : { ...cherry, title: refused, disabled: true }`. `Worktrees.svelte:215`: Merge is disabled with `commitRefused` as its title. `DepositRepo.svelte:296` and `:349` pass `commitRefused={t('deposits.mirror_commit')}` to Graph and Worktrees; the words are in `config/text/views/boards/deposits.yml` (`mirror_commit`). The server's refusal is unchanged. The same prop disables the Graph head's Push and Publish Branch (`GraphActions.svelte:92` and `:102`), which the server refuses on a mirror too.
+
+**B3.** `mirror-root.ts:37`: `MIRROR_REFUSED` includes `'pushTags'`, its head comment says why. `stash-tag.ts:22`: `stashTagGroups(sends = true)` leaves Push Tags out when `sends` is false; `Deposits.svelte:175` calls `stashTagGroups(false)`.
+
+**B4.** `DepositChange.svelte:49`: `const opens = $derived(group === 'code' && row.letter !== 'D');`, gating the inline button (line 120) and the menu item (line 66).
+
+**B5.** `graph-rows.ts` has `markFurther(mark, commits, more, failure)`: true only when the mark is `held`, pages are left, the last read did not fail and no loaded commit matches. `GraphHead.svelte` draws a `kind="further"` row, muted, with `repositories.mark_further` ("Reproduced abc1234 is further back in the history") and a Load Until Shown button that loads pages until the row is among them, the pages run out or a load adds nothing, then focuses `commit:<hash>`. The row `graph:further` is first in the keyboard rows. `DepositRepo.svelte:105`: `reproducedHeld` is true only when the check's commit is `reproduced.commit` and its state is `current` or `older`. A mirror that lacks the commit gets `held: false` and shows nothing new. New words in `config/text/views/sources/repositories.yml` (`mark_further`, `mark_seek`, `mark_seek_title`). `Graph.svelte` is 540 lines, at the component limit.
+
+**P1.** `tests/routes/git/git.test.ts`: the G30 table gained `push`, `publish` and `pushTags`, the `revert` row removed; each row asserts the refusal's words `server.git.mirror_commit`.
+
+**P2.** In `tests/server/git/deposit/deposit-index.test.ts`: `held.env` and `server.key` committed at HEAD, `held.env` changed unstaged, `clean.py` staged: the commit goes through holding `clean.py` alone. `held.env` staged and flagged: refused naming it, HEAD unmoved.
+
+**T1.** `CommitRow.svelte` names graph-menu.ts and the disabled Cherry Pick; `Worktrees.svelte` names repo-menu.ts and the disabled merge back; `writes.svelte.ts:66`: "The endpoint of the Deposits view's writes: one action on one project's deposit, or Check Deposits over every project, behind the same token."
+
+**T2.** `docs/templates.md:360` and `:937` say "Deposits view"; `docs/data-map.md:179` had the same wrong name and is fixed the same way (outside the ruling's line list).
+
+Other files: `pills.ts` (`CommitMark` gains `held?: boolean`); `docs/diagrams/*` regenerated with `npm run diagrams`; new `tests/views/shared/changes/graph/graph-rows.test.ts`, eight rows for `markFurther`.
+
+### Test runs
+
+On the worktree: `vitest run deposit-index.test.ts git.test.ts routes/git/deposit.test.ts`: Tests 39 passed (39). `vitest run tests/server/git/deposit tests/routes/git tests/views tests/state/workbench`: Test Files 44 passed (44), Tests 474 passed (474). `vitest run tests/checks/source tests/checks/config tests/checks/tree tests/checks/diagrams held-unsaved created-ids`: 18 files, 1 failed (comment-width on line 2 of the new test, rewrapped); the rerun of comment-width, history, size and graph-rows: Test Files 4 passed (4), Tests 26 passed (26). `tests/checks/diagrams` (palette included), history, size, duplication, boundaries and `credentials.test.ts`: Test Files 7 passed (7), Tests 101 passed (101).
+
+On the base copy `migration-O207-base` with its `config/options/local.yml`: `git.test.ts` Tests 9 failed | 6 passed (15), every G30 row `/mirrors/alpha-code: expected 200 to be 400`, `push`, `publish` and `pushTags` included; `deposit-index.test.ts` `Cannot find module '.../deposit/index/stage.ts'`; `graph-rows.test.ts` `Cannot find module '.../changes/graph/graph-rows.ts'`.
+
+On a copy of the worktree before this round: `git.test.ts` Tests 1 failed | 14 passed (15), `refuses pushTags ... expected 200 to be 400`; `deposit-index.test.ts` Tests 2 failed | 12 passed (14): Take All `AssertionError: expected [ <horizontal ellipsis>(3) ] to not include '/private/tmp/oculus-deposit-index-<horizontal ellipsis>'` (the file added after the list was read went to the Trash), unlisted path `Error: text key not in config: server.deposit.take_unlisted`; the two P2 cases pass there (behaviour that held before the round; at the base the module is missing). `graph-rows.test.ts`: Tests 8 failed (8), `TypeError: markFurther is not a function`.
+
+### Checks
+
+`npm run check`: `COMPLETED 4742 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS`. Prettier `--check` over every changed file but the svgs (137 files): "All matched files use Prettier code style!". eslint over every changed `.ts`, `.svelte`, `.js`, `.mjs`: exit 0. Non-ASCII grep over every changed file but the svgs: no match. `sh utils/unused-exports.sh`: 332 lines against 336 at the base, the added lines only the moved paths of `graph-menu.ts` and `repo-menu.ts`, each paired with its removed line. `ls ~/.oculus/deposit-checks.json`: "No such file or directory". `.agents/scratch/` removed.
+
+### Open items
+
+None.

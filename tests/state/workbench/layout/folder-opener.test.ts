@@ -1,7 +1,7 @@
-// Layer 4, test. The Deposit tab of a workbench page, made from the shipped `workbench:` key of
-// config/defaults/layout.yml: present, after Repositories and set to its project, for a project
-// with a deposit; absent for a project with none and for a folder opened for no project; present
-// again when Reset layout remakes the page of a project that has one.
+// Layer 4, test. The Deposits tab of a workbench page, made from the shipped `workbench:` key of
+// config/defaults/layout.yml: present, after Repositories and limited to its project's deposit,
+// for a project with a deposit; absent for a project with none and for a folder opened for no
+// project; present again when Reset layout remakes the page of a project that has one.
 
 import { describe, expect, it } from 'vitest';
 import type { Project } from '../../../../src/lib/data/model/index.ts';
@@ -82,33 +82,33 @@ const WITHOUT_DEPOSIT: [string, Partial<Project>][] = [
     ['a code_availability naming neither repo nor url', { codeAvailability: { status: 'pending' } }]
 ];
 
-describe('the Deposit tab of a workbench page', () => {
+describe('the Deposits tab of a workbench page', () => {
     it.each(WITH_DEPOSIT)('follows Repositories for a project with %s', (_name, fields) => {
         const { folders, made } = harness({ 'hub:alpha': projectWith(fields) });
         folders.open(FOLDER, { item: projectItem() });
         const views = viewsOf(made);
-        expect(views.indexOf('deposit')).toBe(views.indexOf('repositories') + 1);
-        const tab = tabsOf(made[0].workbench.root).find((one) => one.view === 'deposit');
-        expect(tab?.state).toEqual({ hub: 'hub', key: 'alpha' });
+        expect(views.indexOf('deposits')).toBe(views.indexOf('repositories') + 1);
+        const tab = tabsOf(made[0].workbench.root).find((one) => one.view === 'deposits');
+        expect(made[0].states[tab?.id ?? '']).toEqual({ project: 'hub:alpha' });
     });
 
     it.each(WITHOUT_DEPOSIT)('is absent for a project with %s', (_name, fields) => {
         const { folders, made } = harness({ 'hub:alpha': projectWith(fields) });
         folders.open(FOLDER, { item: projectItem() });
-        expect(viewsOf(made)).not.toContain('deposit');
+        expect(viewsOf(made)).not.toContain('deposits');
         expect(viewsOf(made)).toContain('repositories');
     });
 
     it('is absent for a folder opened for no project', () => {
         const { folders, made } = harness({ 'hub:alpha': projectWith({ codeFolder: true }) });
         folders.open(FOLDER);
-        expect(viewsOf(made)).not.toContain('deposit');
+        expect(viewsOf(made)).not.toContain('deposits');
     });
 
     it('is absent for a project the portfolio does not hold', () => {
         const { folders, made } = harness({});
         folders.open(FOLDER, { item: projectItem() });
-        expect(viewsOf(made)).not.toContain('deposit');
+        expect(viewsOf(made)).not.toContain('deposits');
     });
 
     it('comes back when Reset layout remakes the page of a project that has a deposit', () => {
@@ -116,6 +116,6 @@ describe('the Deposit tab of a workbench page', () => {
         folders.open(FOLDER, { item: projectItem() });
         expect(folders.reset('page')).toBe(true);
         expect(made).toHaveLength(2);
-        expect(viewsOf(made)).toContain('deposit');
+        expect(viewsOf(made)).toContain('deposits');
     });
 });

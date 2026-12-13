@@ -271,36 +271,56 @@ text:
             folders_unreadable: The workspace file does not read, so its folders were not written
             folders_invalid: The folders of the workspace file are written in a form this cannot edit in place, so the file is left as it is
         deposit:
-            branch_needs_name: A branch needs a name
             checked: Checked every deposit
             cloned: Cloned {0}
-            code_switched: The project's code folder now holds the files of {0}
+            code_unserved: The project's code folder is in no folder of the open workspace, so nothing can be written into it
             commit_needs_message: A commit needs a message
+            deposit_change: '{0} has a change in the deposit; stage or discard it first'
             diff_not_listed: 'The mirror has no change to {0} to show'
             diff_too_large: '{0} is too large to show'
             diff_unknown_side: 'The comparison {0} is not one the mirror offers'
+            discarded:
+                one: Discarded {0} change in the deposit
+                other: Discarded {0} changes in the deposit
             fetched: Fetched {0}
+            folder_not_mirror: '{0} holds files but no .git, so no mirror is made there; move the files out of it first'
             ignore_header: '# Generated, cached and dead-end files, which are not part of this deposit.'
+            ignored_path: "{0} is left out by the deposit's ignore patterns"
             manifest_refused: The push was made, but the manifest refused {0}
-            mirror_dirty: The mirror is dirty, so switching would carry the changes across
             mirror_made: Made an empty mirror on {0}
             mirror_present: The mirror is already there
             no_action_named: No deposit action is named {0}
             no_checks: This server runs no deposit checks, so nothing was checked
             no_code: The project has no code folder to deposit
-            no_mirror: There is no mirror yet; adopt it first
+            no_mirror: There is no mirror yet; create the deposit first
             no_project: The hub holds no project with the id {0}
             no_remote: The mirror has no remote yet; push creates the repository
             no_remote_main: 'The mirror holds no {0}, so there is nothing to compare with'
+            not_a_change: '{0} is not a change of the deposit'
             not_a_mirror: That directory is not a deposit mirror
             not_an_action: The body is not a deposit action
-            not_branch_name: The name {0} is not a branch name git accepts
+            nothing_staged: Nothing is staged; stage the files to commit first
             one_commit: The remote now holds one commit
             one_commit_other_default: The remote now holds one commit, and its default branch is not {0}
+            outside_folder: '{0} lies outside the code folder or the deposit'
             portfolio_no_project: The portfolio holds no project with that id
-            scan_found_commit: The scan found something; nothing was committed
+            pull_conflict: The pull would end in conflicts, so it was taken back and the deposit is as it was
+            scan_found_commit: 'The scan found something in {0}; nothing was committed'
             scan_found_push: The scan found something; nothing was pushed
             snapshot_needs_message: A snapshot needs a message
+            staged:
+                one: Staged {0} file
+                other: Staged {0} files
+            take_ignore: The deposit writes its own .gitignore, so it is never taken into the code folder
+            take_link: '{0} is a link in the deposit, so it is not taken into the code folder'
+            take_refused: '{0} was not taken: {1}'
+            take_unlisted: '{0} is no longer in Code Folder, so nothing was taken; look at the list again'
+            taken:
+                one: Took {0} file into the code folder
+                other: Took {0} files into the code folder
+            unstaged:
+                one: Unstaged {0} file
+                other: Unstaged {0} files
         edit:
             block_list: the field is a block list; this writes one line
             block_own: the field is a block of its own
@@ -437,6 +457,7 @@ text:
             main_worktree_unknown: The main worktree is not a workspace oculus knows
             merge_no_branch: This repository has no branch checked out, so there is nothing to merge into
             merge_not_text: The merge result is not text
+            mirror_commit: "This is a deposit's mirror: commit and push it in the Deposits view, whose scan reads what a commit holds"
             names_no_commit: The name {0} names no commit
             no_action_named: No git action is named {0}
             no_directory: There is no such directory

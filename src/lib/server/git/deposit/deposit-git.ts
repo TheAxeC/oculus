@@ -6,16 +6,17 @@
 // Every command here therefore works on the repository of the mirror its `Where` names and no
 // other, which is the first refusal of `run` and is checked again by every operation's caller: a
 // directory under the mirrors folder, or, for the Zenodo copy, under the temporary folder
-// `stagedFiles` (zenodo-copy.ts) makes and passes as that `Where`'s mirrors folder. The three
-// commands that read the files of another folder run in that folder with the mirror as their
+// `stagedFiles` (zenodo/zenodo-copy.ts) makes and passes as that `Where`'s mirrors folder. The
+// three commands that read the files of another folder run in that folder with the mirror as their
 // repository and that folder as their work tree (`overWorkTree`): the code folder, whose files
 // `hashCodeFiles` reads into the mirror's objects, and the folder of names, which `ignoredNames`
 // and `stagedNames` read git's ignore rules over, so a path they are handed is relative to that
 // folder; the mirror is gated there as `run` gates it. Every other command runs with `-C <mirror>`.
 //
 //     git -C <mirror> clone|init|symbolic-ref|remote|add|ls-files|status|commit|push|branch|switch
-//     git -C <mirror> rev-parse|log|check-ref-format|diff|show|fetch|rm
+//     git -C <mirror> rev-parse|log|diff|show|fetch|rm|restore
 //     git -C <mirror> hash-object|merge-base|rev-list|cat-file|config|update-index|write-tree
+//     git -C <mirror> ls-tree|checkout-index
 //     git -C <folder> --git-dir <mirror>/.git --work-tree <folder> check-ignore|ls-files
 //     git -C <folder> --git-dir <mirror>/.git --work-tree <folder> update-index
 //     gh repo view <name> --json url,defaultBranchRef
@@ -34,13 +35,15 @@
 // and every command takes the signal `Where` carries, which ends it when Cancel aborts the run.
 //
 // Every operation answers `{ ok, output, error }` and never throws. Its operations are called by
-// deposit.ts, reached only from POST /api/deposit with the write token and the page's confirm, by
-// deposit-tree.ts, which stages a tree for deposit.ts and for the Zenodo copy (`addAll`,
-// `lsFiles`), by zenodo-copy.ts, which runs `initMirror` in the temporary folder, by
+// deposit.ts and the index actions of index/ (Stage, Unstage, Discard, Commit and Take, which
+// write the mirror's own index and checkout through `indexInfo`, `checkoutIndex`, `restoreCmd` and
+// `rmCmd`), reached only from POST /api/deposit with the write token, by deposit-tree.ts, which
+// stages a tree for deposit.ts and for the Zenodo copy (`addAll`, `lsFiles`), by
+// zenodo/zenodo-copy.ts, which runs `initMirror` in the temporary folder, by
 // compare/deposit-compare.ts, which runs `diffCmd`, `fetchCmd`, `logCmd`, `revParse` and `showCmd`
-// for the files a sync would change, Fetch and the comparison with `origin/main`, reached from
+// for the two texts of a file, Fetch and the comparison with `origin/main`, reached from
 // /api/deposit too, and by the deposit checks of compare/, which the server's start, a timer (the
-// automatic fetch) and Check deposits run: they fetch a mirror (`fetchCmd`, `remoteCmd`,
+// automatic fetch) and Check Deposits run: they fetch a mirror (`fetchCmd`, `remoteCmd`,
 // `configValue`), which writes its remote-tracking refs and `FETCH_HEAD` as any fetch does, and
 // read it. Besides the fetch, their writes are of objects into the mirror's store (`hashText`,
 // `hashCodeFiles`, `writeTree`) and of a temporary index outside the mirror that `GIT_INDEX_FILE`
@@ -66,14 +69,7 @@ import { readRecords, visitText, type RecordVisit } from '../../core/git/records
 import { GIT } from '../../core/git/run.ts';
 import { inside } from '../../core/paths.ts';
 import { words } from '../../core/words.ts';
-import {
-    NO_TIME_LIMIT,
-    classifyFailure,
-    parseBranches,
-    type CommandFailure
-} from '../../core/git/parse.ts';
-
-export { parseBranches };
+import { NO_TIME_LIMIT, classifyFailure, type CommandFailure } from '../../core/git/parse.ts';
 
 /** Milliseconds one command that stays on this machine is given. */
 export const TIMEOUT_MS = 10000;
@@ -109,9 +105,6 @@ export type Outcome = {
  * `check-ignore` that ignored nothing, of `merge-base --is-ancestor` for a commit not reached).
  */
 type Run = { env?: Record<string, string>; input?: string; okExit?: readonly number[] };
-
-/** One row of `git branch --format`, as the branch menu draws it. */
-export type Branch = { name: string; upstream: string; current: boolean };
 
 /**
  * Where a command runs: the directory git is pointed at, the mirrors root it must stay under, the
@@ -161,7 +154,7 @@ export const SUBCOMMANDS = [
     'branch',
     'cat-file',
     'check-ignore',
-    'check-ref-format',
+    'checkout-index',
     'clone',
     'commit',
     'config',
@@ -171,9 +164,11 @@ export const SUBCOMMANDS = [
     'init',
     'log',
     'ls-files',
+    'ls-tree',
     'merge-base',
     'push',
     'remote',
+    'restore',
     'rev-list',
     'rev-parse',
     'rm',
@@ -381,13 +376,14 @@ export function lsFiles(at: Where): Promise<Outcome> {
 
 /**
  * What changed against the mirror's last commit, in git's own letters, every untracked file on its
- * own line as the other status readers list them, each record handed to `visit` as git writes it
+ * own line as the other status readers list them and a rename as a removal and an addition, so
+ * each path an index action names is one record, each record handed to `visit` as git writes it
  * (core/git/records.ts), with no limit on the output; `visit` answers false to end git once it has
  * its answer. The outcome carries no output, since what the read found is what `visit` kept. A
  * runner `Where` carries in place of git answers the whole output, which is read the same way.
  */
 export async function statusIn(at: Where, visit: RecordVisit): Promise<Outcome> {
-    const args = ['status', '--porcelain=v1', '-z', '--untracked-files=all'];
+    const args = ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames'];
     if (!underMirrors(at.dir, at.mirrors)) {
         return failed(words(at.text, 'server.deposit.not_a_mirror'));
     }
@@ -483,11 +479,6 @@ export function showCmd(at: Where, args: string[]): Promise<Outcome> {
     return run(at, ['show', ...args]);
 }
 
-/** git's own answer on whether a name is a branch name. */
-export function checkRefFormat(at: Where, name: string): Promise<Outcome> {
-    return run(at, ['check-ref-format', '--branch', name]);
-}
-
 /**
  * The one `push` call site, for both the ordinary push and the snapshot below it. The mirror's
  * pre-push hook runs, so it has no time limit.
@@ -508,6 +499,58 @@ export function push(at: Where): Promise<Outcome> {
  */
 export function forcePushSnapshot(at: Where): Promise<Outcome> {
     return pushCmd(at, ['--force', 'origin', 'HEAD:main']);
+}
+
+// ---------------------------------------------------------------- the index actions
+
+/** Every path an index action names is a literal path, never a pattern. */
+const LITERAL = { GIT_LITERAL_PATHSPECS: '1' };
+
+/** Every entry of the tree `tree`, `<mode> <type> <object> <size>\t<path>`, each ended by a NUL. */
+export function lsTree(at: Where, tree: string): Promise<Outcome> {
+    return run(at, ['ls-tree', '-r', '-l', '-z', '--full-tree', tree]);
+}
+
+/** Every entry of the mirror's index, `<mode> <object> <stage>\t<path>`, each ended by a NUL. */
+export function lsStaged(at: Where): Promise<Outcome> {
+    return run(at, ['ls-files', '-s', '-z']);
+}
+
+/**
+ * Entries put into the mirror's index as `update-index --index-info` reads them, each ended by a
+ * NUL: `<mode> <object>\t<path>`, a mode of 0 taking the path out.
+ */
+export function indexInfo(at: Where, entries: string): Promise<Outcome> {
+    return run(at, ['update-index', '-z', '--index-info'], TIMEOUT_MS, { input: entries });
+}
+
+/**
+ * The index's version of `paths` written into the mirror's checkout, or under the folder `prefix`
+ * (ending in a separator) when one is given, folders made as they are needed.
+ */
+export function checkoutIndex(
+    at: Where,
+    paths: readonly string[],
+    prefix?: string
+): Promise<Outcome> {
+    const args = ['checkout-index', '-f', '-z', '--stdin'];
+    if (prefix !== undefined) args.push(`--prefix=${prefix}`);
+    return run(at, args, TIMEOUT_MS, { input: nulInput(paths), env: LITERAL });
+}
+
+/** The one `restore` call site: Unstage and Discard, `args` ending before the paths. */
+export function restoreCmd(at: Where, args: string[], paths: readonly string[]): Promise<Outcome> {
+    return run(at, ['restore', ...args, '--', ...paths], TIMEOUT_MS, { env: LITERAL });
+}
+
+/** The one `rm` call site: Unstage on a mirror with no commit, which takes paths from the index. */
+export function rmCmd(at: Where, paths: readonly string[]): Promise<Outcome> {
+    return run(at, ['rm', '-q', '--cached', '--', ...paths], TIMEOUT_MS, { env: LITERAL });
+}
+
+/** The checkout's version of `paths` staged, a removal included: Stage of a Deposit only row. */
+export function addPaths(at: Where, paths: readonly string[]): Promise<Outcome> {
+    return run(at, ['add', '-A', '--', ...paths], TIMEOUT_MS, { env: LITERAL });
 }
 
 // ---------------------------------------------------------------- the freshness reads

@@ -1,6 +1,6 @@
 <script module lang="ts">
     // Layer 3, view registration. Problems follows Terminal in the Explorer page's group, so it is
-    // reached by the chord `s7`, and its count is the number of problems the page holds, drawn
+    // reached by the chord `s8`, and its count is the number of problems the page holds, drawn
     // where its row of `counts` says.
     import type { ViewRegistration } from '$lib/state/workbench/navigation/registry';
     export const registration: ViewRegistration = {
@@ -8,7 +8,7 @@
         label: 'views.problems',
         glyph: 'views.problems_glyph',
         group: 'explorer',
-        order: 6,
+        order: 7,
         badge: (client) => client.railBadges.problemsBadge(),
         badgeTitle: (client) => client.railBadges.problemsBadgeTitle(),
         countPart: (client) => ({ count: client.railBadges.problemsCount() })

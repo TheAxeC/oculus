@@ -1,9 +1,8 @@
-// Layer 4, server test. What the Deposit view shows of a mirror beside the plan: the two texts of a
-// changed file of the sync plan, Fetch, how far the mirror's branch is ahead of and behind
-// `origin/main` with the files that differ and the two texts of each, the projects that have a
-// deposit (a hub project of either placement, a workspace folder project of either placement), the
-// Zenodo review copy made from the code folder of the project folder, and the changes the plan
-// lists, read from the mirror's status record by record.
+// Layer 4, server test. What the Deposits view shows of a mirror: the two texts of a changed file
+// of the Code folder group, Fetch, how far the mirror's branch is ahead of and behind `origin/main`
+// with the files that differ and the two texts of each, the projects that have a deposit (a hub
+// project of either placement, a workspace folder project of either placement), the code folder a
+// Stage and the Zenodo review copy read, and the Code folder group's files with git's letters.
 //
 // The Zenodo case sends its calls to the fake of tests/fixtures/hubs/zenodo-answers.ts through the
 // deposit's `fetch` option, so no request leaves the process.
@@ -24,24 +23,22 @@ import { join } from 'node:path';
 import { describe, expect } from 'vitest';
 import {
     adopt,
-    commit,
     fetchMirror,
-    fileTexts,
     mirrorOf,
     projectIds,
-    state,
-    switchBranch,
-    sync
+    state
 } from '../../../../src/lib/server/git/deposit/deposit.ts';
-import type { DepositOptions, Plan } from '../../../../src/lib/server/git/deposit/deposit.ts';
-import type { GhRun } from '../../../../src/lib/server/git/deposit/deposit-git.ts';
+import type { DepositOptions } from '../../../../src/lib/server/git/deposit/deposit.ts';
+import { codeChanges, stage } from '../../../../src/lib/server/git/deposit/index/stage.ts';
+import { commitIndex } from '../../../../src/lib/server/git/deposit/index/commit.ts';
+import { fileTexts } from '../../../../src/lib/server/git/deposit/index/texts.ts';
 import type { WriteTarget } from '../../../../src/lib/server/edit/writes.ts';
-import { noCredentials } from '../../../fixtures/doubles.ts';
 import { it, scratchDir, test } from '../../../fixtures/scratch.ts';
 import {
     depositTarget,
     gitIn,
     isolateDepositGit,
+    offlineOptions,
     writeInside
 } from '../../../fixtures/hubs/deposit-world.ts';
 import { ZENODO_ADDRESS, fakeZenodo } from '../../../fixtures/hubs/zenodo-answers.ts';
@@ -57,7 +54,6 @@ let other = '';
 let folderTop = '';
 let folderNested = '';
 let into: WriteTarget;
-const plans = new Map<string, Plan>();
 
 /** A file under a directory inside the throwaway tree, and nowhere else. */
 function write(root: string, name: string, body: string): void {
@@ -78,11 +74,15 @@ function manifest(id: string, url = ''): string {
     ].join('\n');
 }
 
-const gh: GhRun = () =>
-    Promise.resolve({ ok: false, output: '', error: 'could not resolve to a Repository' });
-
 function options(): DepositOptions {
-    return { mirrors, into, gh, plans, credentials: noCredentials() };
+    return offlineOptions(mirrors, into);
+}
+
+/** Stage every file of the Code folder group of `id`, then commit the index with `message`. */
+async function stageAndCommit(id: string, message: string): Promise<boolean> {
+    const staged = await stage(id, { paths: [], all: true, group: 'code' }, TEXT, options());
+    if (!staged.ok) return false;
+    return (await commitIndex(id, message, TEXT, options())).ok;
 }
 
 const codeOf = (): string => join(hub, 'projects', 'alpha', 'code');
@@ -132,27 +132,28 @@ test.afterAll(() => {
     if (dir !== '') rmSync(dir, { recursive: true, force: true });
 });
 
-describe('the diff of a changed file of the sync plan', () => {
-    it('carries the mirror HEAD text and the synced text, and refuses a path the plan does not list', async () => {
+describe('the diff of a changed file of the Code folder group', () => {
+    it("carries the index text and the code folder's text, and refuses a path the group does not list", async () => {
         expect((await adopt('hub:alpha', TEXT, options())).ok).toBe(true);
         write(codeOf(), 'a.py', 'print(2)\n');
-        const planned = await sync('hub:alpha', TEXT, options());
-        // The first sync also writes the mirror's own .gitignore.
-        expect(planned.plan?.changes.map((one) => one.path).sort()).toEqual(['.gitignore', 'a.py']);
-        const texts = await fileTexts('hub:alpha', 'plan', 'a.py', TEXT, options());
+        const listed = await codeChanges('hub:alpha', TEXT, options());
+        // The deposit's own .gitignore is the tree's, which the clone's index does not hold yet.
+        expect(listed.changes?.code.map((one) => one.path).sort()).toEqual(['.gitignore', 'a.py']);
+        const texts = await fileTexts('hub:alpha', 'code', 'a.py', TEXT, options());
         expect(texts.texts).toEqual({ original: 'print(1)\n', modified: 'print(2)\n' });
-        const unlisted = await fileTexts('hub:alpha', 'plan', 'README.md', TEXT, options());
+        const unlisted = await fileTexts('hub:alpha', 'code', 'README.md', TEXT, options());
         expect(unlisted.ok).toBe(false);
         const outside = await fileTexts(
             'hub:alpha',
-            'plan',
+            'code',
             '../../../hub/projects/alpha/project.yml',
             TEXT,
             options()
         );
         expect(outside.ok).toBe(false);
-        const unknown = await fileTexts('hub:alpha', 'elsewhere', 'a.py', TEXT, options());
-        expect(unknown.ok).toBe(false);
+        for (const side of ['elsewhere', 'plan']) {
+            expect((await fileTexts('hub:alpha', side, 'a.py', TEXT, options())).ok).toBe(false);
+        }
     });
 });
 
@@ -186,8 +187,7 @@ describe('the comparison with origin/main', () => {
     });
 
     it('counts a local commit as ahead beside the remote one, lists each differing file and gives both texts of each', async () => {
-        const committed = await commit('hub:alpha', 'Change a.py', TEXT, options());
-        expect(committed.ok).toBe(true);
+        expect(await stageAndCommit('hub:alpha', 'Change a.py')).toBe(true);
         expect((await state('hub:alpha', options()))?.ahead).toBe(1);
         expect((await state('hub:alpha', options()))?.upstream).toBe('origin/main');
         expect((await state('hub:alpha', options()))?.main).toEqual({
@@ -236,17 +236,18 @@ describe('the projects that have a deposit', () => {
         ]);
     });
 
-    it('syncs the code folder of the project folder, never the one under .oculus', async () => {
+    it('stages the code folder of the project folder, never the one under .oculus', async () => {
         for (const [id, file] of [
             ['hub:top', 'top.py'],
             ['hub:nested', 'nested.py'],
             ['hub:beta', 'README.md']
         ] as const) {
             expect((await adopt(id, TEXT, options())).ok).toBe(true);
-            const planned = await sync(id, TEXT, options());
-            expect(planned.plan?.files).toContain(file);
-            expect(planned.plan?.files).not.toContain('wrong.py');
-            expect(planned.ok).toBe(true);
+            const ask = { paths: [], all: true, group: 'code' as const };
+            expect((await stage(id, ask, TEXT, options())).ok).toBe(true);
+            const indexed = gitIn(mirrorOf(id, options()), 'ls-files').split('\n');
+            expect(indexed).toContain(file);
+            expect(indexed).not.toContain('wrong.py');
         }
         expect(readFileSync(join(mirrorOf('hub:nested', options()), 'nested.py'), 'utf8')).toBe(
             'print("nested")\n'
@@ -254,7 +255,8 @@ describe('the projects that have a deposit', () => {
     });
 
     it('makes the Zenodo review copy from the code folder of the project folder, never the one under .oculus', async () => {
-        const { zenodoReview } = await import('../../../../src/lib/server/git/deposit/zenodo.ts');
+        const { zenodoReview } =
+            await import('../../../../src/lib/server/git/deposit/zenodo/zenodo.ts');
         // The fake Zenodo's address laid over oculus's row, as a hub's settings file lays it.
         const shipped = into.config.merged.deposit as { zenodo: Record<string, unknown> };
         const row = { ...shipped.zenodo, address: ZENODO_ADDRESS };
@@ -280,18 +282,16 @@ describe('the projects that have a deposit', () => {
     });
 });
 
-describe('the changes of the sync plan', () => {
-    it("lists each change of the mirror with git's letters, and refuses a switch while there is one", async () => {
-        expect((await commit('hub:top', 'Add top', TEXT, options())).ok).toBe(true);
+describe('the files of the Code folder group', () => {
+    it("lists each file the code folder changed with git's letter, and leaves the mirror's branch", async () => {
+        expect(await stageAndCommit('hub:top', 'Add top')).toBe(true);
         write(join(folderTop, 'code'), 'top.py', 'print("changed")\n');
         write(join(folderTop, 'code'), 'new.py', 'print("new")\n');
-        const planned = await sync('hub:top', TEXT, options());
-        expect(planned.plan?.changes).toEqual([
-            { letters: 'A ', path: 'new.py' },
-            { letters: 'M ', path: 'top.py' }
+        const listed = await codeChanges('hub:top', TEXT, options());
+        expect(listed.changes?.code).toEqual([
+            { path: 'new.py', letter: 'A' },
+            { path: 'top.py', letter: 'M' }
         ]);
-        const refused = await switchBranch('hub:top', 'other', TEXT, options());
-        expect(refused.error).toBe(TEXT['server.deposit.mirror_dirty']);
         expect(
             gitIn(mirrorOf('hub:top', options()), 'rev-parse', '--abbrev-ref', 'HEAD').trim()
         ).toBe('main');

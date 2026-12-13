@@ -255,7 +255,7 @@ describe('the gits the clone route starts', () => {
 
 describe('the gits the deposit route starts', () => {
     it.each(STATES)(
-        'carry the pairs for an adopt and a plan with $state (G135)',
+        'carry the pairs for an adopt and a fetch with $state (G135)',
         async ({ signedIn }) => {
             const { context } = world(signedIn);
             const send = (action: string) => () =>
@@ -263,7 +263,7 @@ describe('the gits the deposit route starts', () => {
                     depositPost(event(context, '/api/deposit', { action, id: 'hub:alpha' }))
                 );
             expectCarried(await started(send('adopt')), 'clone', signedIn);
-            expectCarried(await started(send('plan')), 'status', signedIn);
+            expectCarried(await started(send('fetch')), 'fetch', signedIn);
         }
     );
 });

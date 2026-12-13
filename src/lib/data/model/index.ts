@@ -482,18 +482,13 @@ export type {
     Rooted,
     ScanRule,
     Subtask,
-    Venue,
-    DepositChange,
-    DepositFinding,
-    DepositPlan,
-    MainComparison,
-    MirrorState
+    Venue
 } from './model-entities.ts';
 
 export type * from './machine/model-recover.ts';
 export { MAC_TARGET } from './machine/model-recover.ts';
-export type * from './machine/model-deposit-checks.ts';
-export { UNCHECKED_REASONS } from './machine/model-deposit-checks.ts';
+export type * from './machine/model-deposits.ts';
+export { UNCHECKED_REASONS } from './machine/model-deposits.ts';
 
 export type {
     Deck,

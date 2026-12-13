@@ -52,6 +52,7 @@ export function inertDependencies(): Partial<ContextDependencies> {
             exclusive: (_id, work) => work(),
             close: () => undefined
         }),
+        watchMirrors: () => ({ refresh: () => Promise.resolve(), close: () => undefined }),
         watchBookmarks: () => inert(),
         watchSchedules: () => inert(),
         watchHpc: () => inert(),

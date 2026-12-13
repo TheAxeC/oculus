@@ -4,22 +4,24 @@
     // style of its own, its name in its own case at the large text size, so the list above reads as
     // the picker and everything under the line as this one repository: the repositories glyph, the
     // name the list's row draws for it and, whenever a branch is known, the branch as the row's
-    // Branch control draws it (repo/branch-words.ts), with the path as the header's hover words.
-    // Under the header: its commit box, a line saying the last fetch failed while it has (the kind
-    // and the fix the hub's `connections.failures` tell it apart by, else the line ssh or git
-    // wrote, which is the line's hover words), a line saying a merge, a rebase or a cherry pick is
-    // in progress with Abort and, for a rebase, Continue (a cherry pick is finished by committing,
-    // so it has none), then Changes, Graph, Stashes, Tags, Branches and Worktrees as collapsible
-    // sections of explorer rows, each with its count as a badge at the right edge of its head. How
-    // far the branch is from its upstream is on the repository's row in the list above. The
-    // sections are one tree and one stop of the focus order through ui/tree/TreeView.svelte, moved
-    // along with the arrow keys over the rows state/sources/repositories/change-tree.ts's
-    // repositoryKeyRows() lists, Right and Left opening and closing a head or a group. In the
-    // view's tree mode the change groups and the files of the open commit draw folders, and the key
-    // rows list them. A write in flight (with its Cancel) and what the last write answered are said
-    // on one message line laid over the foot of the pane (repo/RepoMessage.svelte). The moving line
-    // of an action that says words of its own is drawn under the repository's name in the
-    // Repositories section (../RepoList.svelte), so the header draws none.
+    // Branch control draws it (views/shared/changes/branch-words.ts), with the path as the header's
+    // hover words. Under the header: its commit box, a line saying the last fetch failed while it
+    // has (the kind and the fix the hub's `connections.failures` tell it apart by, else the line
+    // ssh or git wrote, which is the line's hover words), a line saying a merge, a rebase or a
+    // cherry pick is in progress with Abort and, for a rebase, Continue (a cherry pick is finished
+    // by committing, so it has none), then Changes, Graph, Stashes, Tags, Branches and Worktrees as
+    // collapsible sections of explorer rows, each with its count as a badge at the right edge of
+    // its head. Graph, Stashes, Tags, Branches and Worktrees are the parts of views/shared/changes/
+    // the Deposits view draws too. How far the branch is from its upstream is on the repository's
+    // row in the list above. The sections are one tree and one stop of the focus order through
+    // ui/tree/TreeView.svelte, moved along with the arrow keys over the rows
+    // state/sources/repositories/change-tree.ts's repositoryKeyRows() lists, Right and Left opening
+    // and closing a head or a group. In the view's tree mode the change groups and the files of the
+    // open commit draw folders, and the key rows list them. A write in flight (with its Cancel) and
+    // what the last write answered are said on one message line laid over the foot of the pane
+    // (views/shared/changes/RepoMessage.svelte). The moving line of an action that says words of
+    // its own is drawn under the repository's name in the Repositories section
+    // (../RepoList.svelte), so the header draws none.
     //
     // A state with no repository to draw says so as one row in the explorer's row style in place of
     // the sections, which such a state has nothing true to fill: git's reason in the error hue for
@@ -35,9 +37,9 @@
     // handed in, so both survive a tab switch. The repository's project commands are a row of
     // buttons above the commit box (views/shared/sessions/CommandBar.svelte), drawn only for a
     // repository with a command or a commands file that could not be read; a command is added
-    // through Add Command... of the repository row's menu (../menus/repo-menu.ts). The Branch
-    // control of a repository's row asks for the Branches section to open with the focus on its
-    // head, through `reveal`.
+    // through Add Command... of the repository row's menu (views/shared/changes/refs/repo-menu.ts).
+    // The Branch control of a repository's row asks for the Branches section to open with the focus
+    // on its head, through `reveal`.
     //
     // In a tab limited to a folder, `git` holds the changes under the folder alone and `folder`
     // names it to the commit box and the Changes section, whose writes act on those paths. Group by
@@ -50,15 +52,16 @@
     import TreeView from '$lib/ui/tree/TreeView.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import type { KeyRow, TreeNav } from '$lib/ui/tree/tree-keys';
-    import Branches from '../refs/Branches.svelte';
+    import Branches from '$lib/views/shared/changes/refs/Branches.svelte';
     import Changes from '../changes/Changes.svelte';
-    import Graph from '../graph/Graph.svelte';
-    import Stashes from '../refs/Stashes.svelte';
-    import Tags from '../refs/Tags.svelte';
-    import Worktrees from '../refs/Worktrees.svelte';
+    import Graph from '$lib/views/shared/changes/graph/Graph.svelte';
+    import Stashes from '$lib/views/shared/changes/refs/Stashes.svelte';
+    import Tags from '$lib/views/shared/changes/refs/Tags.svelte';
+    import Worktrees from '$lib/views/shared/changes/refs/Worktrees.svelte';
+    import { sectionOf } from '$lib/views/shared/changes/refs/section';
     import CommandBar from '$lib/views/shared/sessions/CommandBar.svelte';
     import CommitBox from '$lib/views/shared/changes/CommitBox.svelte';
-    import RepoMessage from './RepoMessage.svelte';
+    import RepoMessage from '$lib/views/shared/changes/RepoMessage.svelte';
     import { createChangePicks } from '$lib/views/shared/changes/groups/change-picks.svelte';
     import { repoShape, type RepoShape } from '$lib/state/sources/repositories/repositories';
     import type { AgentId } from '$lib/state/sessions/agents.svelte';
@@ -69,9 +72,9 @@
     import type { GitState } from '$lib/state/client/selectors.svelte';
     import { plural, t } from '$lib/state/shared/words/text';
     import { fetchFailureWords } from '$lib/state/workbench/navigation/status';
-    import { branchOf } from './branch-words';
+    import { branchOf } from '$lib/views/shared/changes/branch-words';
     import { useState } from '$lib/state/client/use';
-    import { askBranchDelete, askTagDelete } from '../menus/graph-menu';
+    import { askBranchDelete, askTagDelete } from '$lib/views/shared/changes/graph/graph-menu';
 
     type Props = {
         root: string;
@@ -336,8 +339,7 @@
                     {root}
                     {git}
                     {nav}
-                    open={!collapsed.includes('graph')}
-                    ontoggle={() => ontoggle('graph')}
+                    {...sectionOf(collapsed, ontoggle, 'graph')}
                     {commit}
                     onpick={oncommit}
                     onrows={(rows: KeyRow[]) => (graphRows = rows)}
@@ -350,30 +352,15 @@
                     onfolder={ontoggle}
                 />
 
-                <Stashes
-                    {root}
-                    {git}
-                    {nav}
-                    open={!collapsed.includes('stashes')}
-                    ontoggle={() => ontoggle('stashes')}
-                    {ask}
-                />
+                <Stashes {root} {git} {nav} {...sectionOf(collapsed, ontoggle, 'stashes')} {ask} />
 
-                <Tags
-                    {root}
-                    {git}
-                    {nav}
-                    open={!collapsed.includes('tags')}
-                    ontoggle={() => ontoggle('tags')}
-                    {ask}
-                />
+                <Tags {root} {git} {nav} {...sectionOf(collapsed, ontoggle, 'tags')} {ask} />
 
                 <Branches
                     {git}
                     {nav}
                     {busy}
-                    open={!collapsed.includes('branches')}
-                    ontoggle={() => ontoggle('branches')}
+                    {...sectionOf(collapsed, ontoggle, 'branches')}
                     {onswitch}
                     ondelete={deleteBranch}
                     {onbranch}
@@ -386,8 +373,7 @@
                     {git}
                     {nav}
                     {busy}
-                    open={!collapsed.includes('worktrees')}
-                    ontoggle={() => ontoggle('worktrees')}
+                    {...sectionOf(collapsed, ontoggle, 'worktrees')}
                     ondiff={repositories.openDiff}
                     {onremove}
                     {onmerge}

@@ -107,6 +107,7 @@ text:
         file_delete_configuration: Delete Configuration
         file_set_primary_key: Set Primary Key
         file_write_file: Write File
+        file_take_from_deposit: Take into Code Folder
         file_trash: Delete
         file_delete: Delete Permanently
         file_replace:

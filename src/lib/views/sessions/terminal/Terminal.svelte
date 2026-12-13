@@ -7,7 +7,7 @@
         label: 'sessions.view_terminal',
         glyph: 'sessions.terminal_glyph',
         group: 'explorer',
-        order: 5
+        order: 6
     };
 </script>
 

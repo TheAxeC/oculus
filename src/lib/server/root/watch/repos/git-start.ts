@@ -9,7 +9,8 @@
 // changed. The watcher and the fetch are handed the one store of failed fetches the server keeps,
 // so a watcher built again reads what was kept, and all three the server context's git
 // credentials, which every git they start runs with. The deposit checks are built once for the
-// server's life, so the automatic fetch built again runs the same checks.
+// server's life, so the automatic fetch built again runs the same checks, and so is the watcher of
+// the deposit mirrors (repos/mirrors.ts).
 
 import { repositoryScanDepth, textCatalog, worktreesDir } from '../../../../data/sources/config.ts';
 import type { Hub } from '../../../core/channels.ts';
@@ -25,12 +26,15 @@ import type { DepositChecks, DepositChecksOptions } from '../../../git/deposit/c
 import type { WriteTarget } from '../../../edit/writes.ts';
 import type { GitWatcher, GitWatchOptions } from '../git.ts';
 import type { NestedFound } from './nested.ts';
+import type { MirrorsWatchOptions, MirrorsWatcher } from './mirrors.ts';
+import { defaultMirrorsDir } from '../../../git/deposit/deposit-git.ts';
 
 /** What the git watcher's start takes from the process: the watchers it builds. */
 export type GitStart = {
     watchGit: (hub: Hub, options: GitWatchOptions) => GitWatcher;
     watchAutofetch: (hub: Hub, options: AutofetchOptions) => AutofetchWatcher;
     watchDepositChecks: (options: DepositChecksOptions) => DepositChecks;
+    watchMirrors: (hub: Hub, options: MirrorsWatchOptions) => MirrorsWatcher;
 };
 
 /**
@@ -141,5 +145,23 @@ export function startDepositChecks(
         hub,
         deposit: () => ({ into: into(), credentials }),
         reaudit
+    });
+}
+
+/**
+ * The watcher of the `mirrors` channel, over the machine's mirrors folder, with the catalog and the
+ * worktrees folder of the configuration at each read and the server's git credentials.
+ */
+export function startMirrors(
+    make: GitStart,
+    hub: Hub,
+    config: () => Record<string, unknown>,
+    credentials: GitCredentials
+): MirrorsWatcher {
+    return make.watchMirrors(hub, {
+        dir: defaultMirrorsDir,
+        text: () => textCatalog(config()),
+        worktreesDir: () => worktreesDir(config()),
+        credentials
     });
 }

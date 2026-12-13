@@ -27,7 +27,7 @@ import {
     sentence
 } from './rules.ts';
 
-/** How many of the paths that differ a finding lists; the Deposit view lists all of them. */
+/** How many of the paths that differ a finding lists; the Deposits view lists all of them. */
 const LISTED_PATHS = 5;
 
 /** The place a finding of the checks is filed under. */

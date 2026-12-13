@@ -18,6 +18,7 @@ import type {
     CalendarPayload,
     ConfigPayload,
     DebugConsoleAppend,
+    DepositFinding,
     DebugPayload,
     DepositChecksPayload,
     FeedsPayload,
@@ -45,6 +46,7 @@ export type Payloads = {
     sessions: SessionsPayload;
     feeds: FeedsPayload;
     git: GitPayload;
+    mirrors: GitPayload;
     hpc: HpcMessage;
     recover: RecoverLive;
     processes: ProcessesPayload;
@@ -100,6 +102,8 @@ export type EntitiesStore = {
     sessions: () => SessionsPayload | null;
     feeds: () => FeedsPayload | null;
     git: () => GitPayload | null;
+    /** The git state of every deposit mirror by its folder, or null before the first push. */
+    mirrors: () => GitPayload | null;
     /** Every cluster as its watcher last read it, or null before the first push. */
     hpc: () => HpcMessage | null;
     /** The Recover runs and each cluster's login node sessions, or null before the first push. */
@@ -179,8 +183,11 @@ export type WriteAnswer = {
     status?: number;
     /** What the endpoint had to say: git's own output, or the suggested commit message. */
     output?: string;
-    /** The branch rows of a deposit `branches` action. Absent on every other write. */
-    branches?: { name: string; upstream: string; current: boolean }[];
+    /**
+     * What the secret scan found in the files a deposit Stage staged or a deposit Commit would
+     * hold, on a refusal as on a success. Absent on every other write.
+     */
+    findings?: DepositFinding[];
     /**
      * The id the file gives the entry an entry write made or edited. Absent on every other write.
      */

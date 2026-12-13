@@ -277,6 +277,8 @@ export type SelectorsStore = FileSettings & {
     knownAreas: (workspace: string) => Area[];
     pinnableAreas: (workspace: string) => PinChoice[];
     gitFor: (workspace: string) => GitState | null;
+    /** The git state of one deposit mirror, from the `mirrors` channel, or null when none. */
+    mirrorFor: (dir: string) => GitState | null;
     gitRoots: () => string[];
     /**
      * The repositories the Repositories list holds, one entry each, see `repositoryGroups`; with
@@ -718,6 +720,12 @@ export function createSelectors(
         return states === null ? null : (byKey(states, workspace) ?? null);
     }
 
+    function mirrorFor(dir: string): GitState | null {
+        if (dir === '') return null;
+        const states = entities.mirrors();
+        return states === null ? null : (byKey(states, dir) ?? null);
+    }
+
     /**
      * Every root the `git` channel carries, in the order the server watched them, which is the
      * order the file browser lists its roots in and therefore the order the Repositories view
@@ -850,6 +858,7 @@ export function createSelectors(
         knownAreas,
         pinnableAreas,
         gitFor,
+        mirrorFor,
         gitRoots,
         repositories,
         repositoryRootOf,

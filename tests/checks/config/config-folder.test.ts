@@ -270,7 +270,7 @@ describe("oculus's own config directory", () => {
         'views/academic/present.yml',
         'views/apps/apps.yml',
         'views/boards/collection.yml',
-        'views/boards/deposit.yml',
+        'views/boards/deposits.yml',
         'views/boards/editor.yml',
         'views/boards/entry.yml',
         'views/boards/focus.yml',

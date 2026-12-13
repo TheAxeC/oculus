@@ -255,6 +255,10 @@ function keysDeclared(rel: string, name: string): string[] {
     return [...body.matchAll(/'([a-z_]+(?:\.[a-z_]+)+)'/g)].map((one) => one[1]);
 }
 
+/** The git status letters a change row is named by: one letter, then the unmerged pairs. */
+const SINGLE_LETTERS = ['M', 'A', 'D', 'R', 'C', 'T', '?', 'U'];
+const GIT_LETTERS = [...SINGLE_LETTERS, 'UU', 'AA', 'DD', 'AU', 'UA', 'DU', 'UD'];
+
 /** The computed prefixes, with the file that computes each and the catalog keys it covers. */
 const COMPUTED_PREFIXES = [
     {
@@ -426,10 +430,15 @@ const COMPUTED_PREFIXES = [
         // pair by the conflict it is; a letter git adds later reads as `changed`.
         file: 'lib/views/shared/changes/groups/ChangeRow.svelte',
         start: 't(statusWordKey(',
-        keys: () =>
-            ['M', 'A', 'D', 'R', 'C', 'T', '?', 'U', 'UU', 'AA', 'DD', 'AU', 'UA', 'DU', 'UD'].map(
-                (status) => statusWordKey(status)
-            )
+        keys: () => GIT_LETTERS.map((status) => statusWordKey(status))
+    },
+    {
+        // A file of the Deposits view's Changes is named as a change row is, by its path and the
+        // word of git's letter: the mirror's own status letters in Staged and Deposit Only, and A,
+        // M or D in Code Folder.
+        file: 'lib/views/boards/deposits/DepositChange.svelte',
+        start: 't(statusWordKey(',
+        keys: () => GIT_LETTERS.map((status) => statusWordKey(status))
     },
     {
         // A language server's labels are the catalog keys its entry in data/prose/lsp-servers.ts

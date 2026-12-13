@@ -8,7 +8,7 @@
         label: 'sessions.detail_title',
         glyph: 'sessions.detail_glyph',
         group: 'explorer',
-        order: 11,
+        order: 12,
         opened: true
     };
 </script>

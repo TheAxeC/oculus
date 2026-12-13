@@ -1,0 +1,135 @@
+# Oculus text owned by the Deposits view.
+text:
+    deposits:
+        ahead: '{0} ahead of its upstream'
+        busy: Working
+        cancel: Cancel
+        cancel_title: Stop the git command running for this deposit
+        changes: Changes
+        changes_loading: Reading what the code folder would ship...
+        check: Check Deposits
+        check_title: Fetch every deposit mirror with a remote, then compare each project's deposit with its code folder and with the commit its reproduction ran
+        checks: Deposit check
+        checks_at: 'compared {0}, the mirror last fetched {1}'
+        checks_at_unfetched: 'compared {0}, the mirror never fetched'
+        clear_scope: List All Deposits
+        clear_scope_title: Show every deposit of the workspace again
+        code_group: Code Folder
+        code_none: The code folder would ship what the deposit's index holds.
+        commit_detail: The secret scan reads the staged files first, and a finding refuses the commit. Nothing is sent to GitHub.
+        commit_nothing_staged: Nothing is staged. Stage the files the commit should hold first.
+        compared: 'Against origin/main: {0} ahead, {1} behind'
+        compared_unknown: origin/main is not known to the mirror yet; press Fetch to compare.
+        create: Create Deposit
+        create_title: Clone the deposit repository when GitHub knows it, else make an empty mirror on main
+        deposit_behind:
+            one: 'The deposit differs from what the code folder would ship in {0} file:'
+            other: 'The deposit differs from what the code folder would ship in {0} files:'
+        deposit_current: The deposit holds what the code folder would ship.
+        deposit_group: Deposit Only
+        diff_close: Hide the diff of {0}
+        diff_loading: Reading the two texts...
+        diff_open: Show the diff of {0}
+        diff_title: 'Diff of {0}'
+        differ: 'Different from origin/main ({0})'
+        differ_none: No file differs from origin/main.
+        discard: Discard
+        discard_confirm:
+            one: Discard the change of {0} file in the deposit?
+            other: Discard the changes of {0} files in the deposit?
+        discard_detail: 'The index version comes back for each file; a file the index does not hold goes to the Trash: {0}'
+        discard_title: Put the deposit's index version back over its change
+        done: Done.
+        empty: No project has a deposit. A deposit is a project's code folder, or a code_availability naming a repo or a url.
+        empty_glyph: published
+        fetch: Fetch
+        fetch_title: Fetch origin into the mirror; the branch and the files stay as they are
+        finding_large: 'large file ({0} MB): {1}'
+        finding_readme: 'no {0} in the deposit; it is required and self-contained'
+        finding_secret: 'possible secret: {0}'
+        findings: Findings
+        in_project: Deposit of {0}
+        list: Deposits
+        loading: Reading the deposits...
+        menu: More Deposit Actions
+        mirror_commit: A deposit commits from Changes and pushes with Push in the view's menu, so the secret scan reads every commit it sends
+        no_code: "The project's code folder is not on disk: nothing is staged from it or taken into it."
+        no_mirror: The deposit of {0} has no mirror yet. Create Deposit clones its repository when GitHub knows it, and makes an empty mirror on main when it does not.
+        open_file: Open File
+        project_bar: The deposit shown
+        project_gone: The project {0} has no deposit.
+        push: Push
+        push_confirm: Push {0} to {1}?
+        push_create_confirm: Create the repository {0} and push the mirror to it?
+        push_detail: The manifest's code_availability gets the status deposit_statuses names for the repository's visibility, the URL and today's date.
+        publish: Publish to GitHub
+        repro: Reproduction
+        repro_ambiguous: 'reproduced.commit {0} names more than one commit of the deposit; write more of its hash.'
+        repro_current: 'The reproduction ran {0}, which holds the deposit as it stands.'
+        repro_no_commit: reproduced.commit is empty; add the commit of the deposit the run was made from.
+        repro_not_a_hash: 'reproduced.commit {0} is not a commit hash; write the commit as 7 to 40 hex characters, in quotes.'
+        repro_not_held: 'The reproduction ran {0}, which the deposit does not hold.'
+        repro_older:
+            one: 'The reproduction ran {1}, one commit older than the deposit, with other files:'
+            other: 'The reproduction ran {1}, {0} commits older than the deposit, with other files:'
+        reproduced: reproduced
+        reproduced_title: The commit the project's reproduced.commit names
+        retry: Try Again
+        row_behind:
+            one: behind by {0} file
+            other: behind by {0} files
+        row_no_mirror: no mirror
+        row_repro: reproduction to check
+        row_unchecked: not checked
+        snapshot: Snapshot
+        snapshot_confirm: Replace the history of {0} with one commit?
+        snapshot_detail: The remote keeps one commit of the code folder's tree, with the message in the commit box, and the history it had is gone. There is no undo.
+        snapshot_message: Type the snapshot's message in the commit box first.
+        snapshot_title: Replace the remote with one commit of what the code folder would ship
+        stage: Stage
+        stage_all: Stage All
+        stage_title: Put the code folder's version into the deposit's index
+        stage_deposit_title: Stage the deposit's own version of the file
+        staged_group: Staged
+        take: Take into Code Folder
+        take_all: Take All into Code Folder
+        take_confirm:
+            one: Take {0} file into the code folder?
+            other: Take {0} files into the code folder?
+        take_copy: "{0}: the deposit's staged version replaces the code folder's"
+        take_detail: Each write lands in the change log and can be undone from the History view.
+        take_title: Write the deposit's staged version into the code folder
+        take_trash: '{0}: the deposit does not hold it, so it moves to the Trash'
+        unchecked_compare_failed: 'Not checked: a git command or a read of the code folder failed during the comparison.'
+        unchecked_fetch_failed: 'Not checked: the last fetch of the mirror failed. Fetch or Check Deposits fetches it again.'
+        unchecked_mirror_busy: "Not checked: another git held the mirror's lock. Fetch or Check Deposits tries again."
+        unchecked_never_fetched: Not checked, since the mirror has never been fetched. Fetch or Check Deposits fetches it.
+        unchecked_no_code: "Not checked: the project's code folder is not on disk."
+        unstage: Unstage
+        unstage_all: Unstage All
+        unstage_title: Put the deposit's committed version back into the index
+        zenodo: Zenodo
+        zenodo_copied: Copied.
+        zenodo_copy: Copy
+        zenodo_copy_blocked: This page cannot reach the clipboard.
+        zenodo_copy_doi: Copy the DOI
+        zenodo_copy_failed: The clipboard refused the text.
+        zenodo_copy_link: Copy the share link
+        zenodo_doi: DOI
+        zenodo_doi_none: no DOI yet
+        zenodo_link: Share link
+        zenodo_link_none: no share link yet
+        zenodo_off: "Off until the downloads row deposit.zenodo.auth names is set in the primary hub's .oculus/local.yml."
+        zenodo_publish: Publish
+        zenodo_publish_confirm: Publish {0} on Zenodo with its real files and authors?
+        zenodo_publish_detail: "The record and its files are public, its creators the project's lead, collaborators and supervisors, and its funding the project's funding. The manifest gets the DOI, the Zenodo status and today's date."
+        zenodo_publish_title: Sends the real files of the project's code folder and the real authors to Zenodo, public.
+        zenodo_review: For review
+        zenodo_review_confirm: Send an anonymised copy of {0} to Zenodo for review?
+        zenodo_review_detail: "Every term of code_availability.anonymize is replaced in the paths, the text files, the title and the description, and the author is Anonymous. The record is public and its files open only through the share link. The manifest gets the DOI, the share link, the Zenodo status and today's date."
+        zenodo_review_title: Sends an anonymised copy of the project's code folder to Zenodo, author Anonymous, its files open only through a share link.
+        zenodo_status: Status
+        zenodo_status_none: not deposited
+    views:
+        deposits: Deposits
+        deposits_glyph: published

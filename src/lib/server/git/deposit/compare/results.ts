@@ -1,6 +1,6 @@
 // Layer 2, server. The results file of the deposit check and the reproduction check, one file for
 // every hub on this machine (`defaultChecksFile`, ~/.oculus/deposit-checks.json), keyed by project
-// id as the Deposit view keys a project (`<hub>:<key>`). It is written whole, as the owner's file,
+// id as the Deposits view keys a project (`<hub>:<key>`). It is written whole, as the owner's file,
 // and read back (`writePrivateJson`); it is read once, when the checks start. A file that is not
 // there or does not read as JSON holds no results, so every project reads not checked until the
 // first run of the checks ends, and an entry that does not read as one project's checks is left
