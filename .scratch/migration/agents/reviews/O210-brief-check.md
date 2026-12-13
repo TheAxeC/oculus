@@ -243,3 +243,36 @@ Brief ASCII: `LC_ALL=C grep -n '[^ -~]' .scratch/migration/agents/briefs/O210.md
 - The exact line counts after the change against spec.md:48. Today `Repositories.svelte` is 492 lines, close to the 520 limit for a component (`wc -l`). The final count depends on the build.
 
 Usage: a086f987af90e3c99, claude-opus-5-5, 234120 tokens, 68 tool uses, 7m 57s
+
+## Closed
+
+The brief was rewritten after the check, under open item 834's rulings (all five (a)); each finding is closed by the change named.
+
+- Names, the missed readers (`RepoList.svelte:217`, `ChangesRepository.svelte:62`, `changes-folds.ts:98`, `Repo.svelte:166,189`, `Repositories.svelte:243-260,423`, `ChangesSection.svelte:84`, `diff-read.ts:170`, `groupPaths`): listed under "What is on the tree", added to "Paths this step writes", and B says every listed reader reads the shown state.
+- Names, the Deposits view's keyboard rows (`deposit-rows.ts:90`): B says the function is never applied inside `changeGroups`, `changeGroupRows` or `repositoryKeyRows`; a Deposits case checks the keyboard rows unchanged.
+- Names, `changes.yml:82` (`git.discard_all_detail`): D rewords it by value; `config/text/` is on the path list.
+- Names, G104: part I rewords G104 in the words open item 834 (1)(a) rules, and its test gains the row of a new file's row in Changes.
+- Premises, HELP.md has no Git section and `:219` becomes false: part H carries the three lines open item 834 (5)(a) rules, word for word, at `:218-220`.
+- Premises, `docs/templates.md` shows no `git.*` key: the brief no longer names it.
+- Premises, the O209 overlap: corrected, the overlapping files named, and O211's added.
+- Premises, the folder limits: B's function goes in `changes/` (3 items) and A's reader in `files.ts`; the size and folder rules are stated under the path list.
+- Premises, the base copy: named at the top, with its `unused-exports.txt`; Verify 7 compares with it.
+- Cases 1, tests against spec.md:60: part I keeps only the tests of G162 (new, ruled 834 (1)(a)), G104 (reworded, ruled) and G13; every other part is checked by reading and at the look.
+- Cases 2, HELP.md against spec.md:74: the lines are now ruled (834 (5)(a)).
+- Cases 3, the ASCII gate: Verify 4 is the perl form of spec.md.
+- Cases 4, "committed in the tree": Verify 6 says the regenerated files stay in the worktree.
+- Cases 5, the filter and the list-item rules: removed.
+- Cases 6, the page-only cases: each is marked "look", and the Cases section says how a look case is reported.
+- Cases 7, "hidden, only new files": rewritten to the Changes head with count 0 and a disabled Commit, or Sync or Publish.
+- Cases 8, the VS Code parity list: the section "Things oculus does beyond VS Code, kept under every value".
+- The question, B: the readers listed; B applies the function after `limitedGit`.
+- The question, C: a multi-selection case and C's routing of a selection holding both kinds, each kind by its own write.
+- The question, D: Stage All sends the two `stageAll` one after the other, each only when the server's split holds that kind; Discard All reads the uncut lists first, so it trashes every new file the question counted, under `separate` too (decision 5).
+- The question, E: the commit box's plan and the head's writes read the server's split (decision 3), so `mixed` stages new files.
+- Implied inputs: cases added for a nested repository `dir/`, a multi-selection, a conflicted file, a rename, a limited tab whose list was cut, the session's badge and Cmd+Enter, the repository row's count, Stage All with one kind, Discard All above 200, the setting changed while open, and Suggest under `hidden`.
+- Implied inputs, Open Changes on the Changes head: ruled 834 (3)(a); D says new files show as whole files added, through `fileDiff` answering an untracked path.
+- Implied inputs, Suggest under `hidden`: ruled 834 (4)(a); E says the request carries it and `commitDiff` reads no untracked path.
+- Implied inputs, the session's "files it touched" group under `hidden`: decision 6, unchanged, since it lists what the session wrote and no change group.
+- Dictated text, the U colour (`STATUS_TONES['?']`): ruled 834 (2)(a); C says the added hue, `scm-added`.
+- Dictated text, Decision 1's contrast construction: reworded.
+- Dictated text added after the check, held line by line: the G162 sentence and the G104 sentence of part I are open item 834 (1)(a)'s words (`grep -n 'G162, new\|G104, reworded' .scratch/migration/agents/briefs/O210.md`); the three HELP.md lines of part H are open item 834 (5)(a)'s words (`grep -n 'untracked_changes. lists new files\|unless .git.untracked_changes. is hidden\|sorts the change groups' .scratch/migration/agents/briefs/O210.md`); each is a ruled wording, ASCII, one line, and holds against spec.md's prose rules.

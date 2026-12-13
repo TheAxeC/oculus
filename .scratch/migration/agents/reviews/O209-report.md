@@ -1,6 +1,6 @@
 # O209 builder report
 
-Everything in the brief is done. The (look) cases are the orchestrator's at landing and were not run here; the new lines of `docs/HELP.md`, `docs/data-map.md` and `docs/decks.md` are in "Doc text" below for the orchestrator to write.
+Everything in the brief and in the round-1 brief is built; the "Round 1" section at the end lists each round item with its change and its run. One red line stays open: in the run of every test file the step reaches (354 files at once, `--maxWorkers 4`), the case 'fetches every made mirror with a remote, the checks keeping their coverage' of `tests/server/git/deposit/deposit-rows.test.ts` timed out at 20005 ms; run alone it passes in 5519 ms, and in the later run of the 13 test files the late changes reach it passed. It is not changed; the run is quoted in "Round 1". The (look) cases are the orchestrator's at landing and were not run here; the new lines of `docs/HELP.md`, `docs/data-map.md` and `docs/decks.md` are in "Doc text" below for the orchestrator to write.
 
 ## 1. Open items of the state file, verbatim
 
@@ -57,23 +57,23 @@ Tests changed after the first run, checked by reading against the unchanged tree
 
 | Check | Command | Output | Done |
 | --- | --- | --- | --- |
-| Every related test file | `env -u TMPDIR nice -n 10 npx vitest run $(cat testfiles2.txt) --maxWorkers 4 --testTimeout 180000 --hookTimeout 180000` (185 files) | `Test Files 185 passed (185)`, `Tests 2989 passed \| 9 skipped (2998)`, `exit 0` | DONE |
+| Every related test file | The first build's run covered 185 files and missed five suites the fixtures broke; the real totals are the round-1 runs in "Round 1": 354 files outside `tests/checks` and 20 under it, then the 13 files and 20 checks the late changes reach | see "Round 1" | DONE, one case red under load (top of this report) |
 | After the last comment and help edits | `... vitest run` templates, catalog-file-keys, config-folder, options-schema, options, settings, comment-width, history, deposit-index, shown-statuses | `Test Files 10 passed (10)`, `Tests 189 passed \| 2 skipped (191)` | DONE |
 | After the keys, deposit-index and CommitBox comment edits | `... vitest run` keys, comment-width, history, deposit-index `--testTimeout 20000` | `Test Files 4 passed (4)`, `Tests 31 passed (31)` | DONE |
 | The new G156 case | `... vitest run tests/server/git/deposit/deposit-rows.test.ts --testTimeout 20000` | `Test Files 1 passed (1)`, `Tests 10 passed (10)` | DONE |
 | Comment width, history, size | `... vitest run` comment-width, history, size | comment-width and size pass; history timed out at the 5000 ms default once (6.9 s under load); rerun with `--testTimeout 20000`: `Tests 6 passed (6)` | DONE |
-| Type and Svelte check | `npm run check` | `COMPLETED 4759 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS`, exit 0 | DONE |
+| Type and Svelte check | `npm run check`, after round 1 | `COMPLETED 4761 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS` | DONE |
 | eslint | `npx eslint <the .ts and .svelte files changed>` | no output, exit 0 | DONE |
 | Prettier | `npx prettier --check <the changed .ts, .svelte, .md, .yml files>` | `All matched files use Prettier code style!`, exit 0 | DONE |
 | ASCII gate | `printf '%s\0' <132 changed files> \| xargs -0 env LC_ALL=C perl -ne '...'` | no output, `ascii exit 0` | DONE |
 | unused-exports | `sh utils/unused-exports.sh \| wc -l`, diff with the base's | 331 against 331; the one changed line: `deposit-routes.ts: DepositAnswer, DepositRun` became `deposit-routes.ts: DepositRun`; no line added | DONE |
 | Diagrams | `npm run diagrams` | exit 0; `docs/diagrams/` 12 files changed, the same after a second run | DONE |
 | Palette | `npm run docs:palette` | exit 0; `docs/palette.md` unchanged | DONE |
-| Quoted: rows, Create Deposit, removed actions | `cases.ts` | `rows: [{"id":"hub:empty","made":false,"status":"pending"},{"id":"hub:known","made":false,"status":"pending"},{"id":"hub:legacy","made":false,"status":"legacy"}]`; `orphan row: false`; `rows with no mirror: ["hub:empty","hub:known","hub:legacy"]`; `adopt known: {"ok":true,"output":"Cloned .../remote/known-code.git","error":""}`; `known mirror log: "First"`; `adopt empty: {"ok":true,"output":"Made an empty deposit on main","error":""}`; `empty mirror HEAD: "refs/heads/main"`; `empty mirror remotes: ""`; `snapshot status: 400`, `snapshot body: {"error":"The body is not a deposit action"}`; `stage body keys: ["ok","output"]`; `changes keys: ["folder","code"]`; `gh calls: [["repo","view","known-code","--json","url"],["repo","view","empty","--json","url"]]` | DONE |
-| Quoted: LaTeX folder and deck folder | `places-runs.ts` | `latex thesis: 200 {..."manuscript":"manuscript","mains":[{"main":"thesis.tex",...}]}`; `latex paper: 200 {"root":"hub","folder":"projects/paper","manuscript":"paper","mains":[{"main":"thesis.tex",...,"pdfPath":"paper/thesis.pdf",...}]}`; `deck of slides: "projects/slides/slides"`; `deck of plain: "projects/plain/present"`; `deck of paper: null`; `deck of thesis: null` | DONE |
+| Quoted: rows, Create Deposit, removed actions | `.agents/scratch/O209/cases.ts`; its round-1 run, with `discard`, `check` and the field `group` added, is in "Round 1" | `rows: [{"id":"hub:empty","made":false,"status":"pending"},{"id":"hub:known","made":false,"status":"pending"},{"id":"hub:legacy","made":false,"status":"legacy"}]`; `orphan row: false`; `rows with no mirror: ["hub:empty","hub:known","hub:legacy"]`; `adopt known: {"ok":true,"output":"Cloned .../remote/known-code.git","error":""}`; `known mirror log: "First"`; `adopt empty: {"ok":true,"output":"Made an empty deposit on main","error":""}`; `empty mirror HEAD: "refs/heads/main"`; `empty mirror remotes: ""`; `snapshot status: 400`, `snapshot body: {"error":"The body is not a deposit action"}`; `stage body keys: ["ok","output"]`; `changes keys: ["folder","code"]`; `gh calls: [["repo","view","known-code","--json","url"],["repo","view","empty","--json","url"]]` | DONE |
+| Quoted: LaTeX folder and deck folder | `.agents/scratch/O209/places-runs.ts`, run again in "Round 1" | `latex thesis: 200 {..."manuscript":"manuscript","mains":[{"main":"thesis.tex",...}]}`; `latex paper: 200 {"root":"hub","folder":"projects/paper","manuscript":"paper","mains":[{"main":"thesis.tex",...,"pdfPath":"paper/thesis.pdf",...}]}`; `deck of slides: "projects/slides/slides"`; `deck of plain: "projects/plain/present"`; `deck of paper: null`; `deck of thesis: null` | DONE |
 | Grep of removed parts | `grep -rn "scan\|snapshot\|Snapshot\|DepositFinding\|findings" src/lib/server/git/deposit src/lib/views/boards/deposits src/lib/state/system/deposit.svelte.ts src/lib/state/system/deposit-words.ts src/lib/state/shared/stores/shapes.ts` | 16 hits, each the portfolio snapshot and none a removed part: `compare/reproduction.ts:60` (data/snapshot/normalise.ts), `compare/checks.ts:50,191,193,452,454,486` (the `Snapshot` type of the portfolio payload), `zenodo/zenodo-meta.ts:2`, `DepositZenodo.svelte:11,31`, `deposit.svelte.ts:8`, `shapes.ts:35,43,99` | DONE |
 | Grep of removed names | `rg -n "deposit-scan\|DepositFinding\|DepositCompare\|DepositChecks\.svelte\|forcePushSnapshot\|treeFindings\|stagedFindings" src/lib config/text tests` | no output, exit 1 | DONE |
-| Readers of the places | `rg -n "layout\.codeDir\|layout\.deckDir\|projectDocList\(" src` | `places.ts:50` (the resolver's hub defaults), `decks.ts:93` (`deck: hub.config.layout.deckDir`, the deck folder name of a deck of no project), `hub-rows.ts:206` (the definition); every other reader takes `project.places` (`deposit.ts:331`, `compare/checks.ts:206`, `submit.ts:295`, `chat.ts:61,146`, `latex.ts:201`, `endpoint.ts:232`, `docs.ts:154-165`, `audit/projects.ts:135-140`, `decks.ts:78`, `schema/static.ts:93`) | DONE |
+| Readers of the places | `rg -n "layout\.codeDir\|layout\.deckDir\|projectDocList\(" src` | `places.ts:50` (the resolver's hub defaults), `decks.ts:93` (`deck: hub.config.layout.deckDir`, the deck folder name of a deck of no project), `hub-rows.ts:206` (the definition); every other reader takes `project.places` (`deposit.ts:331`, `compare/checks.ts:206`, `submit.ts:295`, `chat.ts:61,146`, `latex.ts:201`, `endpoint.ts:232`, `docs.ts:154-165`, `audit/projects.ts:135-140`, `decks.ts:78`, `schema/static.ts:98-99`, from places its caller passes: `schema/run.ts` `runSchemas(..., places)` and `data/index.ts` `hubPlaces(config.layout, config.merged)`) | DONE |
 | History words | `git diff -U0` of src, tests, config and templates.md plus the new files, grepped for the spec's words | 22 hits, every one "before" in the sense of an order inside one operation (`refused before git runs`, `ending before the paths`, `waits for the one before it`), none a comparison with an earlier state of the code. The one "still" (`index/stage.ts:21`) is reworded | DONE |
 | ~/.oculus untouched | `ls -l ~/.oculus/deposit-checks.json`; `ls -l ~/.oculus/deposits/*/.git/index` | identical to before, below | DONE |
 
@@ -104,7 +104,7 @@ Tests changed after the first run, checked by reading against the unchanged tree
 -rw-r--r--@ 1 axelfaes  staff  2322 Dec 12 18:07 /Users/axelfaes/.oculus/deposits/sandpile-operator/.git/index
 ```
 
-The case programs under `.agents/scratch/` are removed (`rm -rf .agents/scratch`; `ls .agents` prints `plan.yaml` alone).
+The case programs are written again under `.agents/scratch/O209/` and kept there for the landing (round-1 item 8).
 
 Items 1 to 16 of the brief, each DONE: rows (1), list and tags (2), Show (3), toolbar (4), under the selected row (5), remote actions (6), Zenodo from the pushed commit (7), Publish's confirm (8), per-project places (9), the scan and Snapshot removed (10), the project card (11), the count (12), the guarded entries below (13), docs and comments (14, the HELP, data-map and decks lines in "Doc text"), the count on its tab only (15, `config/defaults/layout.yml:329` reads `deposits:     { tab: true, rail: false }`), and `VirtualRows` `initialOffset` (16, `src/lib/ui/tree/list/VirtualRows.svelte`). Item 4 asks whether the action keeps its name: the route's `check` is renamed `fetchAll` (`deposit-routes.ts:73-88`).
 
@@ -160,11 +160,11 @@ Items 1 to 16 of the brief, each DONE: rows (1), list and tags (2), Show (3), to
 
 | Part of the screen list | Where |
 | --- | --- |
-| (1) Toolbar: New Deposit... (every project with a code folder and no deposit, whatever its status) | `src/lib/views/boards/deposits/Deposits.svelte:268-281` (`deposits.new_deposit`, `deposits.new_none` when none) |
-| Fetch All, labelled, turning while it runs | `Deposits.svelte:283-291` (`deposits.fetch_all`) |
-| Show, a tick per deposit status and no status, ticked first from `deposit.shown_statuses` | `Deposits.svelte:293-302`, ticks from `depositTicks` (`deposit-words.ts:46`), no status id `-` (`Deposits.svelte:170-182`) |
-| View as List, View as Tree | `Deposits.svelte:305-319` (`repositories.view_list`, `repositories.view_tree`) |
-| `...` with the stashes and the tags | `Deposits.svelte:322-333`, items from `stashTagGroups(false)` (`:200`) |
+| (1) Toolbar: New Deposit... (every project with a code folder and no deposit, whatever its status) | `src/lib/views/boards/deposits/Deposits.svelte:274-289` (`deposits.new_deposit`, `deposits.new_none` when none) |
+| Fetch All, labelled, turning while it runs | `Deposits.svelte:290-298`: a `small` ToolButton, not `bare`, so it draws the fetch glyph and the words "Fetch All" side by side (`deposits.fetch_all`), the glyph turning while the press is in flight or a run of the checks is |
+| Show, a tick per deposit status and no status, ticked first from `deposit.shown_statuses` | `Deposits.svelte:299-310`, ticks from `depositTicks` (`deposit-words.ts:46`), no status id `-` (`Deposits.svelte:177-194`) |
+| View as List, View as Tree | `Deposits.svelte:311`, `ListTreeToggle` (`src/lib/views/shared/changes/groups/ListTreeToggle.svelte`, `repositories.view_list`, `repositories.view_tree`) |
+| `...` with the stashes and the tags | `Deposits.svelte:312-325`, items from `stashTagGroups(false)` (`:207`) |
 | (2) One row per project with a code folder that Show ticks, by title | `DepositList.svelte:88-162`, one section per hub (`:92`), the row and its title from `:110` |
 | One tag when something needs work | `DepositList.svelte:137-141` (`tagWords`; the order in `markOf`, `compare/checks.ts:387-404`) |
 | The change count as in Repositories | `DepositList.svelte:118-120` |
@@ -176,7 +176,7 @@ Items 1 to 16 of the brief, each DONE: rows (1), list and tags (2), Show (3), to
 | Stashes, Tags, Branches, Worktrees | `DepositRepo.svelte:299-343` |
 | Zenodo: For review, Publish, the state, DOI and review link in plain words | `DepositZenodo.svelte:100-177` (state `:66-68`, For review `:103`, Publish `:111`, DOI `:125-143`, link `:148-160`, off `:171`) |
 | (4) The card's Deposit item, only with a code folder, a new limited tab | `src/lib/views/shared/card/project/ProjectCard.svelte:233-238`, `showDeposit` `:351-366` |
-| Push, Update GitHub Details, Publish to GitHub, Add Remote... | `src/lib/server/git/deposit/deposit-remote.ts`; the confirms and the address prompt in `remote` (`Deposits.svelte:209-245`) |
+| Push, Update GitHub Details, Publish to GitHub, Add Remote... | `src/lib/server/git/deposit/deposit-remote.ts`; the confirms and the address prompt in `remote` (`Deposits.svelte:216-252`) |
 | Nothing else: Against origin/main, Different from origin/main, Deposit check, Reproduction, the scan, Snapshot removed | `DepositCompare.svelte`, `DepositChecks.svelte`, `DepositFile.svelte`, `deposit-scan.ts` deleted (`git status`: `D`) |
 | The count on the Deposits tab only | `config/defaults/layout.yml:329`; `depositsCount` (`deposit-words.ts:95`) |
 | The scroll kept | `src/lib/ui/tree/list/VirtualRows.svelte` (`initialOffset`) |
@@ -356,7 +356,7 @@ Files outside the brief's path list, each with why:
 ## 8. Judgment calls
 
 - Fetch All is the route's `check` renamed `fetchAll`; it fetches every made mirror with a remote and runs the checks and the marks of every row (`run`, `compare/checks.ts:419-450`).
-- `githubCreate` and `githubDetails` are in `CONFIRMED`; `githubCreate` and `addRemote` are in `RECHECKED` (`deposit-routes.ts:96-107`).
+- `githubCreate` and `githubDetails` are in `CONFIRMED`; `githubCreate`, `addRemote`, `stage` and `unstage` are in `RECHECKED` (`deposit-routes.ts:97-117`).
 - Discard is removed with the Deposit Only group, the only group it acted on.
 - A row with no mirror has no `...` menu: Fetch, Pull and Push have no mirror to act on, and Create Deposit is its action.
 - The list keeps one section per hub, as the Repositories list draws one per folder; with one hub the section is named Deposits.
@@ -493,3 +493,110 @@ becomes
 ```
 - A project's deck is the deck folder of the project's folder: the hub's `deck_dir` (`present/` by default), or the project's own `paths.deck_dir`. A deck of no project is any other deck.
 ```
+
+## Round 1
+
+Every test run below is `env -u TMPDIR nice -n 10 npx vitest run <files> --maxWorkers 4`, with `--testTimeout 20000` outside `tests/checks` and `--testTimeout 0 --hookTimeout 0` under it.
+
+### The nine items
+
+| Item | Change | Run |
+| --- | --- | --- |
+| 1. Fetch All with its words | `Deposits.svelte:290-298`: the ToolButton is `small` (was `bare`), so it draws the fetch glyph and the words "Fetch All" side by side, the glyph turning while the press is in flight or a run of the checks is (`turning={pressed \|\| checking()}`), disabled while pressed. Section 5's line says what is drawn | read; `npm run check` 0/0 |
+| 2. `static.ts` takes the hub's places from its caller | `schema/static.ts` imports nothing from `data/sources`: `projectFileSchemas(config, lists, raw, hub: ProjectPlaces)` reads `hub.deckDir` (`:98-99`); `schema/run.ts` `runSchemas(..., places: ProjectPlaces, ...)` hands it on; `data/index.ts` passes `hubPlaces(config.layout, config.merged)`. `order.ts` and its test unchanged | `tests/checks/imports/order.test.ts`: `Test Files 1 passed (1)`, `Tests 13 passed (13)` |
+| 3. Fixtures carry places | `tests/routes/edit/write-fixture.ts`: `deckProject(id, tier, places)` and `deckTarget` give each project `hubPlaces(real.layout, real.merged)` and make its deck folder at `places.deckDir`; `tests/routes/sessions/terminal-fixture.ts`: `projectFor` answers `places: LATEX_PLACES`, the hub's places from the engine config. No product fallback | the five suites (deck-slides, changes, undo, hub-deck-writes, latex-approvals): `Test Files 5 passed (5)`, `Tests 86 passed (86)`; the totals of every reached file are below |
+| 4. Help of `audit.deposit_freshness` | `config/options/behavior.yml:95`: "While it is on, the count on the Deposits tab is the rows with a tag among the projects whose deposit status is one of the statuses the Deposits view's Show ticks when a tab opens; while it is false the count is none." The list of actions after which the checks run adds Stage and Unstage (item 6) | the options and config checks in the `tests/checks` run below |
+| 5. Cancel cancels the run it shows | `Deposits.svelte:111-117`: `running`, the id of the deposit the write in flight acts on (the empty text for none), set and cleared in `run`; `busy` is derived from it; Cancel sends `writeDeposit('cancel', running)` (`:372`); the head comment says so | `npm run check` 0/0; no test drives the view |
+| 6. Stage and Unstage in `RECHECKED` | `deposit-routes.ts:90-106` (comment `:90-96`, list `:97-106`): `RECHECKED` adds `stage` and `unstage`; the comment says they change the index against `HEAD`, which the changes-not-committed tag reads, and the change count, since a path in both groups counts once in each. `compare/checks.ts:21-29` lists Stage and Unstage among the actions that run the checks. New describe 'the deposit checks after an action that went through (G156)' in `tests/routes/git/deposit.test.ts`, one row per action that goes through | on the unchanged tree (the route imported from a copy of the base copy's `src` and `config` in the scratchpad, the step's unchanged `package.json` beside them; the program is `.agents/scratch/O209/deposit-base-run.test.ts`): `Tests 6 failed \| 4 passed (10)`; `adopt`, `stage`, `unstage`: `AssertionError: expected { checked: [], fetched: [] } to deeply equal { checked: [ [ 'alpha' ] ], ...(1) }`; `githubCreate`, `githubDetails`, `addRemote`: `expected 400 to be 200` (no such action there); `fetch`, `commit`, `push`, `take` pass. After: `tests/routes/git/deposit.test.ts` `Test Files 1 passed (1)`, `Tests 20 passed (20)` |
+| 7. An ssh address with a port | `deposit-git.ts:662-666`, `webAddress` `:679-684`: `SCP = /^git@([^:/]+):(.+)$/` and `SSH = /^ssh:\/\/git@([^:/]+)(?::\d+)?\/(.+)$/`; `webAddress` tries the scp form first; its comment names the port. New row `ssh://git@host:2222/owner/repo.git` gives `https://host/owner/repo`, not on github.com | unchanged code: the row `'ssh://git@host:2222/owner/repo.git'` fails, `AssertionError: expected 'https://host/2222/owner/repo' to be 'https://host/owner/repo'`, `Tests 1 failed \| 21 skipped (22)`. After: `tests/server/git/deposit/deposit-remote.test.ts` `Test Files 1 passed (1)`, `Tests 22 passed (22)` |
+| 8. The quoted runs | `.agents/scratch/O209/`: `register.mjs` and `json-hooks.mjs` (the JSON import hook), `cases.ts`, `places-runs.ts`, kept for the landing (`.agents/*` is ignored, `git check-ignore -v`: `.gitignore:12:.agents/*`) | below |
+| 9. This report | the top paragraph, section 3's rows for the related run, the check, the quoted programs, section 5's Toolbar lines, section 8's `RECHECKED` line and this section | - |
+
+### The quoted runs
+
+`TMPDIR=$PWD GIT_CEILING_DIRECTORIES=$PWD nice -n 10 node --import ./register.mjs places-runs.ts` in `.agents/scratch/O209`, exit 0:
+
+```
+latex thesis: 200 {"root":"hub","folder":"projects/thesis","manuscript":"manuscript","mains":[{"main":"thesis.tex","program":"pdflatex","pdfPath":"manuscript/thesis.pdf","pdf":null,"synctex":null,"log":null,"errors":[],"warnings":[],"build":"none"}]}
+latex paper: 200 {"root":"hub","folder":"projects/paper","manuscript":"paper","mains":[{"main":"thesis.tex","program":"pdflatex","pdfPath":"paper/thesis.pdf","pdf":null,"synctex":null,"log":null,"errors":[],"warnings":[],"build":"none"}]}
+deck of paper: null
+deck of plain: "projects/plain/present"
+deck of slides: "projects/slides/slides"
+deck of thesis: null
+```
+
+`... node --import ./register.mjs cases.ts`, exit 0, the folder written `<O209>`:
+
+```
+rows: [{"id":"hub:empty","made":false,"status":"pending"},{"id":"hub:known","made":false,"status":"pending"},{"id":"hub:legacy","made":false,"status":"legacy"}]
+orphan row: false
+rows with no mirror: ["hub:empty","hub:known","hub:legacy"]
+adopt known: {"ok":true,"output":"Cloned <O209>/world-qFV5oM/remote/known-code.git","error":""}
+known mirror log: "First"
+known mirror origin: "<O209>/world-qFV5oM/remote/known-code.git"
+adopt empty: {"ok":true,"output":"Made an empty deposit on main","error":""}
+empty mirror HEAD: "refs/heads/main"
+empty mirror remotes: ""
+snapshot answer: [400,{"error":"The body is not a deposit action"}]
+discard answer: [400,{"error":"The body is not a deposit action"}]
+check answer: [400,{"error":"The body is not a deposit action"}]
+stage with group: deposit answer: [200,{"ok":true,"output":"Staged 1 file"}]
+empty mirror index after it: "run.py"
+changes status: 200
+changes keys: ["folder","code"]
+gh calls: [["repo","view","known-code","--json","url"],["repo","view","empty","--json","url"]]
+```
+
+The removed actions `snapshot`, `discard` and `check` are refused as no deposit action; a Stage sent with the removed field `group: deposit` stages the code folder's file into the index, the field unread; no answer carries `findings`.
+
+### Every test file the step reaches
+
+The files: every test under `src` or `tests` that names or imports a changed or removed file, at most two imports away (the depth `tests/tiers/quick.mjs` uses), with every check under `tests/checks/source`, `tests/checks/tree` and `tests/checks/imports`.
+
+| Run | Output |
+| --- | --- |
+| 354 files outside `tests/checks` | `Test Files 1 failed \| 353 passed (354)`, `Tests 1 failed \| 4874 passed (4875)`: `deposit-rows.test.ts > what Fetch All fetches (G156) > fetches every made mirror with a remote, the checks keeping their coverage`, `20005ms` (timed out) |
+| 20 files under `tests/checks` | `Test Files 2 failed \| 18 passed (20)`, `Tests 4 failed \| 278 passed \| 9 skipped (291)`: `tests/checks/diagrams/diagrams.test.ts` (the diagrams not yet regenerated) and `tests/checks/tree/duplication.test.ts`, four copies the step had written |
+
+The four copies, each ended by one shared definition:
+
+- `DepositChanges.svelte` and `apps/AppSourceGroup.svelte` drew a change group's folder row with the same nine lines; both now draw `src/lib/views/shared/changes/groups/GroupFolder.svelte` (new, 45 lines): the row at a level below the group's header and one more per folder above, open unless the closed list names it, its controls handed in.
+- `Deposits.svelte` and `Repositories.svelte` drew View as List / View as Tree with the same 18 lines, and a session's `ChangesSection.svelte` drew the same pair; all three now draw `src/lib/views/shared/changes/groups/ListTreeToggle.svelte` (new, 42 lines).
+- `collidingCommits` was in `compare/checks.test.ts` and `deposit-rows.test.ts`; it is now exported from `tests/fixtures/hubs/deposit-world.ts` and imported by both.
+- The deposit options with Take's write chain and the Trash were in `deposit-index.test.ts` and `deposit.test.ts`; `writingOptions` in `deposit-world.ts` makes them, handed what to do with a trashed path.
+
+After these and `npm run diagrams`:
+
+| Run | Output |
+| --- | --- |
+| The 13 test files the late changes reach (credentials, routes deposit, zenodo, compare/checks, code-tree, deposit-compare, deposit-index, deposit-remote, deposit-rows, deposit, zenodo-copy, eslint-switch, vite-restart) | `Test Files 13 passed (13)`, `Tests 153 passed (153)`, exit 0 |
+| The 20 files under `tests/checks`, the diagrams and duplication checks among them | `Test Files 20 passed (20)`, `Tests 282 passed \| 9 skipped (291)`, exit 0 |
+| `tests/checks/tree/duplication.test.ts` alone | `Test Files 1 passed (1)`, `Tests 18 passed (18)` |
+| `deposit-rows.test.ts` alone, `--reporter verbose` | `Tests 10 passed (10)`; the Fetch All case 5519 ms, the tag case 5092 ms |
+
+The Fetch All case is the one red line of the round: it passes alone and in the 13-file run and timed out at 20 s in the 354-file run; it is not changed.
+
+### The gates
+
+| Check | Output |
+| --- | --- |
+| `npx prettier --check` over the 23 files this round changes | `All matched files use Prettier code style!` |
+| `npx eslint` over the 22 of them that are `.ts` or `.svelte` | no output, exit 0 |
+| The ASCII gate over the 23 | no output, `ascii exit 0` |
+| `npm run check` | `COMPLETED 4761 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS` |
+| `sh utils/unused-exports.sh` | 331 lines; `diff` with the base's: the one line `deposit-routes.ts: DepositAnswer, DepositRun` became `deposit-routes.ts: DepositRun`; no line added |
+| `npm run diagrams` | exit 0; `git diff --stat -- docs/diagrams`: 12 files; a second run leaves every file's `shasum` the same |
+| `npm run docs:palette` | `docs/palette.md` unchanged (`git status --short docs` does not list it) |
+| `rg -n "layout\.codeDir\|layout\.deckDir\|projectDocList\(" src` | `places.ts:50`, `decks.ts:93`, `hub-rows.ts:206`, as in section 3 |
+| `rg -n "deposit-scan\|DepositFinding\|DepositCompare\|DepositChecks\.svelte\|forcePushSnapshot\|treeFindings\|stagedFindings" src/lib config/text tests` | no output, exit 1 |
+| History words in the round's added lines (`git diff -U0` of the 23 files, plus the two new components) | 12 hits, each "before" as an order inside one operation (`waits for the one before it`, `ending before the paths`, `refused before git runs`) or the variable `before`; none a comparison with earlier code |
+| Comment width | no comment line over 100 columns in the round's files (`awk 'length > 100'` over the changed source files after the rewrap of `checks.ts:21-29`) |
+| `~/.oculus` | `ls -l ~/.oculus/deposit-checks.json ~/.oculus/deposits/*/.git/index` before the round's first run and after its last: `diff` prints nothing, 22 lines, `deposit-checks.json` 24686 bytes, Dec 13 12:59 |
+
+Line counts of the files this round adds or changes beyond section 7: `GroupFolder.svelte` 45, `ListTreeToggle.svelte` 42, `Repositories.svelte` 477, `AppSourceGroup.svelte` 173, `ChangesSection.svelte` 143, `DepositChanges.svelte` 223, `Deposits.svelte` 435, `deposit-routes.ts` 397, `deposit-git.ts` 716, `compare/checks.ts` 508, `schema/static.ts` 112, `schema/run.ts` 621, `data/index.ts` 870, `deposit-world.ts` 150, `routes/git/deposit.test.ts` 211, `deposit.test.ts` 219, `deposit-index.test.ts` 368, `deposit-rows.test.ts` 393, `compare/checks.test.ts` 657, `deposit-remote.test.ts` 372, `write-fixture.ts` 624, `terminal-fixture.ts` 409. `views/shared/changes/groups` holds 8 items.
+
+### Git and file edits
+
+No git command of mine changed the worktree's index, in the first build or this round: a `jq` read of every Bash command in my transcript, grepped for `git rm`, `add`, `mv`, `restore`, `checkout`, `stash`, `reset`, `commit`, `update-index`, `apply`, `cherry-pick`, `merge` and `rebase` outside the test programs' own repositories, finds none. The files were removed with `rm` and moved with `mv`; the staged deletions `D ` were not made by me. The intent-to-add entries ` A` are left as they are.
+
+Two edits of this round did not go through the Edit and Write tools: `npx prettier --write` on `tests/routes/edit/write-fixture.ts` and `tests/routes/sessions/terminal-fixture.ts`, which reformatted my own Edit-made lines there, and one `cat >>` that appended the new describe to `tests/routes/git/deposit.test.ts`; that block was then removed with the Edit tool and written again with it, so its text in the file is the Edit tool's.
