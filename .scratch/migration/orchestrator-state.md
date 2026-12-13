@@ -49,7 +49,7 @@ dispatch:           # steps in flight, up to six (Z632)
   session_id: a59ee5fb68ece2611 (claude-opus-5-5)
   launched: 2026-12-12
   report: .scratch/migration/agents/reviews/O207-report.md
-  builder_usage: 361898 tokens, 1366 tool uses, 127m 55s
+  builder_usage: 361898 tokens, 1366 tool uses, 127m 55s; send-back 153591 tokens, 54 tool uses, 22m 19s (to the pause) and 167436 tokens, 7 tool uses, 1m 38s (after it)
   send_back: .scratch/migration/agents/briefs/O207-send-back.md
   round: 0
   brief_check: ".scratch/migration/agents/reviews/O207-brief-check.md (a8673dffc4741838b, claude-opus-5-5, 215192 tokens, 83 tool uses, 16m 8s)"

@@ -242,3 +242,23 @@ Written outside the path list: `views/shared/changes/**` (the move: `boundaries.
 - `docs/HELP.md:212`. Append: ` On a deposit mirror a Pull that would conflict is taken back and refused.`
 - `docs/HELP.md:213`: still true.
 - `docs/data-map.md:179`. Replace with: `deposit.zenodo.address:   # the address every call of the Deposits view is built from`
+
+## Send-back
+
+Saved by the orchestrator from the builder's final message (the Write tool refused the report file).
+
+Both items of `.scratch/migration/agents/briefs/O207-send-back.md` are built. Not done: `tests/routes/git/credentials.test.ts` (8 tests) and two kept tests of `tests/checks/config/config-folder.test.ts` could not run on the scratch base, which lacked `config/options/local.yml`: the builder copied `config` without any `local.yml`, and the permission classifier refused a symlink to the base copy's file. `git diff --stat 779436b86 -- config/options/local.yml` prints nothing.
+
+Base runs: a scratch tree `.agents/scratch/base` with the base copy's `src`, `utils` and `config` (without `local.yml`), the worktree's current `tests`, the docs reverse-applied, the unchanged root files, `node_modules` linked; per file `env -u TMPDIR nice -n 10 node_modules/.bin/vitest run <file> --root . --config ../../../vite.config.ts --maxWorkers 4 --testTimeout 20000`. Scratch removed; nothing written to `migration-O207-base`; `~/.oculus/deposit-checks.json` absent.
+
+Item 1, each file on the unchanged tree:
+1. `tests/server/git/deposit/deposit-compare.test.ts`: cannot run, `Cannot find module '../../../../src/lib/server/git/deposit/index/stage.ts'` (line 32). Proofs: 'carries the index text and the code folder's text, and refuses a path the group does not list', 'stages the code folder of the project folder, never the one under .oculus', 'lists each file the code folder changed with git's letter, and leaves the mirror's branch'. Audits blocked by the same import: 'counts a local commit as ahead...', 'makes the Zenodo review copy...', 'counts a commit of the remote as behind...', 'says nothing is known...', 'refuses to fetch a mirror with no remote', 'names a project of a scan folder...'.
+2. `tests/server/git/deposit/deposit.test.ts`: cannot run, the same missing module (line 25). Proof: "writes the mirror's .gitignore under the catalog's header line, then the patterns (G79)". Audit: 'writes code_availability into the manifest of the second hub and no byte of the first'.
+3. `tests/server/git/deposit/compare/checks.test.ts`: audit, `Tests 6 passed (6)`.
+4. `tests/routes/git/deposit.test.ts`: audit, `Tests 10 passed (10)`.
+5. `tests/routes/git/credentials.test.ts`: audit; on the scratch base `Tests 8 failed (8)`, each `ENOENT ... config/options/local.yml` at `shippedDefaults src/lib/data/sources/config/local.ts:236`. The changed test swaps `plan` for `fetch`, already in the base's `ACTIONS`.
+6. `tests/state/workbench/layout/folder-opener.test.ts`: `Tests 4 failed | 4 passed (8)`. Proofs fail: the three cases of 'follows Repositories for a project with ...' (`expected -1 to be 2`, line 90), 'comes back when Reset layout remakes the page...' (`to include 'deposits'`, line 119). The four 'is absent ...' tests pass on the base and are audits.
+7. `tests/checks/config/config-folder.test.ts`: `Tests 3 failed | 19 passed | 2 skipped (24)`. Proof: 'reads one catalog file per owner and no legacy catalog file' fails (`- "views/boards/deposits.yml"` / `+ "views/boards/deposit.yml"`). 'writes one description for every config file...' and 'reads each file on its own...' fail only for the missing `local.yml`.
+8. `tests/checks/source/keys.test.ts`: `Tests 1 failed | 10 passed (11)`. Proof: 'finds the place each documented prefix names in its file' fails with `ENOENT ... src/lib/views/boards/deposits/DepositChange.svelte`.
+
+Item 2: `tests/server/git/deposit/deposit-index.test.ts`, describe 'Take into code folder and the paths every index action refuses (G158)', 'refuses Discard without the confirm the page sets, and runs nothing (G6)', through a shared helper `unconfirmedPost(action, paths)`. Base run: `Cannot find module '../../../../src/lib/server/git/deposit/index/stage.ts'` (line 36); `discard` is not in the base's `ACTIONS`. Worktree: `vitest run tests/server/git/deposit/deposit-index.test.ts tests/checks/tree/duplication.test.ts --reporter verbose` exit 0, `Tests 28 passed (28)`. prettier, eslint and the non-ASCII count clean. `CONFIRMED` is at `deposit-routes.ts:94-102`.
