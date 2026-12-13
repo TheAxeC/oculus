@@ -2,7 +2,8 @@ In flight (0 of 6 slots in use): none.
 
 Queued, in order (1 step):
 - O209 (the Deposits view rebuilt as the Repositories view over each project's code folder, with the screen list Axel approved), prepared at ea100a778; builder running.
-- O210 (ruling 832, ruling O210 screen list): new files in Changes, mixed by default; key and screen list approved; /spec after O209 lands, since both steps write config/defaults/behavior.yml and a step touching a configuration file runs alone.
+- O210 (ruling 832, ruling O210 screen list): new files in Changes, mixed by default; key and screen list approved; /spec now, beside O209; both write config/defaults/behavior.yml, a shared path judged at /spec (the run-alone rule covers the plan's own configuration and rule files, not the product's config files: Axel, 2026-12-13).
+- O211 (ruling 833, ruling O211 screen list): folder arrows in the Files view and a fixed Sessions order; screen list approved; /spec beside O210.
 
 Owed looks: none.
 

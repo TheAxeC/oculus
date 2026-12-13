@@ -38,6 +38,9 @@ dispatch:           # steps in flight, up to six (Z632)
   reviewer_report: ".scratch/migration/agents/reviews/O209-refuter.md (a30b27b5d2520de81, claude-opus-5-5, 150664 tokens, 100 tool uses, 16m 15s)"
   brief_check: ".scratch/migration/agents/reviews/O209-brief-check.md (ac4a6721dfddf68fb, claude-opus-5-5, 239598 tokens, 86 tool uses, 11m 13s)"
   landing: not-started
+- step: O211
+  brief_check: "running: added57d516d46fe9"
+  landing: preparing
 ```
 
 ## The standing demands (from Axel, in force)
@@ -186,6 +189,7 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
+- 834 (2026-12-13, step O210, /spec, the brief check `agents/reviews/O210-brief-check.md`): four things the step needs that no ruling gives. (1) Tests. `agents/spec.md` lets a step write a test only as the test of an entry of `agents/guarded.md`, and a new entry needs Axel's word. G13 covers the reader of `git.untracked_changes`; nothing covers what a Stage or Discard does to each path under `mixed`, and G104's sentence becomes false for a new file's row in Changes. Options: (a) a new entry G162 under "Your work is not lost or misplaced": "Under every value of git.untracked_changes, a Stage, Discard, Stage All or Discard All of the change groups acts on each path by what git holds it as: a changed path is staged or reverted, a new path staged or moved to the Trash, the question names how many of each it changes, and the commit box's commit with nothing staged stages and counts what the setting lists", its tests one table per unit (the function that gives the listed state, the routing of a row, a folder row, a project row, a selection and the Changes head, the commit box's plan); and G104 reworded to "A Staged or Changes row of a changed file offers Open File (HEAD) and Open File (Index); a new file's row, in Untracked or in Changes, offers neither"; (b) no new entry: the step writes no test of the routing and the look alone checks it. Recommended: (a), since a wrong routing reverts or trashes the wrong file and the look cannot try every mix of kinds; (b) is the lazy option. (2) The colour of the letter U on a new file's row in Changes. Today the Untracked group draws its `?` in grey (slate), while the Files view draws a new file in the added hue (green), as VS Code draws U in both. Options: (a) U in the added hue, as the Files view and VS Code; (b) U in today's grey. Recommended: (a), one colour for a new file everywhere. (3) Open Changes on the Changes head under `mixed` (today it opens the diffs of the changed files; the Untracked head has none). Options: (a) the new files appear in that pane as whole files added, as VS Code's; (b) the pane shows the changed files only. Recommended: (a), so the head's pane shows what the head lists; (b) is the lazy option. (4) Suggest (the suggested commit message) under `hidden`: the server's suggestion reads new files too, which a commit under `hidden` with nothing staged does not take. Options: (a) under `hidden` the suggestion reads what the commit would take, the changed files; (b) as today. Recommended: (a), so the message describes the commit.
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
@@ -200,6 +204,7 @@ An entry leaves this list for the closed log the moment Axel rules on it. What a
 
 
 ## Closed items
+- 833 (2026-12-13): closed, ruled: `files.folder_arrows` (theme, shown, hidden), (b) the `folder_open` glyph, and the Sessions view's fixed order in the same step; screen list approved; step O211 added after O210, beside it.
 - 825 (2026-12-13), closed by Axel the same day: (a), O207's lines written as given in `docs/HELP.md` (line 64, the Deposits section, the Pull line) and `docs/data-map.md:179`; neither option was the lazy one.
 - 832 (2026-12-13): closed, ruled (a), mixed the default; step O210 added after O209.
 - 830 (2026-12-13): closed, ruled (a): the Deposits count on its tab only, `counts.deposits.rail: false`; booked on O209.
