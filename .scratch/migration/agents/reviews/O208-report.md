@@ -925,3 +925,138 @@ Two lines to add after line 218:
 ```
 
 `docs/data-map.md`: no line made false or incomplete (`grep -n -i "repositories\b\|owner\|in_folder" docs/data-map.md`, lines 33, 78, 204, 254, 390, 522, 524).
+
+# Repair round 1
+
+The 17 items of `.scratch/migration/agents/briefs/O208-round-1.md` are all fixed; nothing of the round is left undone, and every check below is green. The rulings' widened path list was used for `repo-asks.ts` and `paths.ts`, and two more files outside the round-1 list are changed because a ruling needs them: `RepoList.svelte` (item 4: RepoList draws no count for a pending limited read) and `ProjectCards.svelte` (item 6: the cards and the owner rows read one label function).
+
+## Open items
+
+None. No item of the round needs a ruling of Axel's.
+
+## The items
+
+1. B1. A session's Changes section is as on the base. `groupSubject(root, group, folder, session)` (`change-menu.ts`) adds `folder` to the diff subject only when no session is given, and `diff-read.ts` `groupList` returns the listed paths when `folder === undefined`, or when the folder is `''` and the state cut no group. A session's pane therefore names no folder and reads the paths its session lists; the Repositories view's pane names its folder (`''` for the whole repository) and reads uncut where the channel cut. `subject.ts` keys the pane `group@<group>` with no folder and `group@<group>@<folder>` with one, so the Repositories pane of the whole repository (`group@changed@`) and a session's pane (`group@changed`) are two panes. Test: `tests/views/sources/repositories/diff/diff-read.test.ts` "reads the paths a session lists, never the group uncut" (fetch is stubbed; it reads `a.txt`, `b.txt` and no `status=` URL) and "reads the Repositories view's group uncut where the channel cut it" (`status=` first, then a, b and c).
+2. B2. `commitStage(listed, folder)` (`limited.ts`) is read once, when the confirm is asked (`CommitBox.svelte` `const plan = commitStage(git, folder)`), from the tab's uncut lists: the counts the confirm says and the changed and untracked paths `stageAndCommit` stages through `stageListed` (`stageAll` with `folder` and `paths`) before the commit with `folder`. A tab limited to none keeps the held counts and stages each whole group (`paths: null`). Tests: `limited.test.ts` "stages every changed and untracked path of the folder the read gave, past 200" and "stages each whole group in a tab limited to none, counting what the channel held"; `folder.test.ts` "commits every changed and untracked path of the folder past 200 a commit with nothing staged takes". That test reads the uncut lists through the route, builds a channel state cut at 199 untracked, and sends the three bodies the commit box sends. `[stage.changed, stage.untracked]` is `[1, 230]`, 231 paths are committed, all under the folder, and the porcelain after is `[' M outside.txt', '?? loose.txt']`.
+3. B3. `statusIn(at, visit, how)` (`git-write.ts`) takes `{ untracked?: 'normal'; renames?: true }`; `folder-commit.ts` reads with `{ untracked: 'normal', renames: true }`, so the status read passes `--renames`. Stage All's untracked read (`git-index.ts`) passes `{ untracked: 'normal' }`. Test: `folder.test.ts` "commits a rename from inside the folder to outside it whole with renames off in the configuration" sets `status.renames false` and `diff.renames false` in the synthetic repository.
+4. B5. A limited tab keeps the last uncut lists of the same repository and folder while a read runs (`uncutStarted`), takes the new lists when a read lands and keeps the last ones with the failure when it fails (`uncutLanded`); `uncut-reads.svelte.ts` holds them per root. `listedCount(listed, folder)` is `null` for a limited tab whose list is still cut (before the first read lands, or after the first read failed), and then `Changes.svelte` and the group head draw no count and `RepoList.svelte` draws no badge for that repository. The failure row stays (`failure={uncut.failure(shown)}`). On the last lists the group heads and the commit box are enabled, since `limitedGit` over held lists cuts no group. Tests: `limited.test.ts`, eight cases (pending first read, landed and kept while the next runs, a later failure keeping the lists, a first failure with no count, another folder, a tab limited to none, and the two `commitStage` cases above).
+5. B6. Kind and record row ids are `owner:<root>:<group>:<kind>[:<record>]` (`owner-rows.ts` `ownerKindId`, `ownerRecordId`). `ownerFoldIds(root, git, owners)` gives every kind, record and `:dir:` id the repository draws; `prunedCollapsed(collapsed, root, git, commit, owned)` (`change-tree.ts`) drops an `owner:<root>:` id not in `owned`, and leaves another root's ids. `Repositories.svelte` prunes with `ownerFoldIds(shown, held, records.index)`. The `owner:` prefix of decision 3 is kept. Test: `owner-rows.test.ts`, two cases (the ids of two repositories differ; the prune keeps the live ids, drops the dead record, its folder id and the kind of another group, keeps another root's id, drops all of the root's with no owners, and leaves the list as it is with no `owned`).
+6. S5. A project's row is titled and ordered by `labelOf` of `state/boards/focus` (`short` when set, else `title`). `owner-input.ts` hands it to `owners.ts` as `OwnerInput.labelOf`, and `ProjectCards.svelte` calls the same function in place of its local copy, which is removed. Test: `owner-records.test.ts` "titles and orders a project's row by its card's label, the short handle where it has one" (`['Alpha', 'Beta']` for a project titled Zeta with short Alpha, and one titled Beta).
+7. T6. A collection kind is keyed `collection:<key>` (`owners.ts` `collectionKind`), and the Projects kind stays `projects`. Test: `owner-records.test.ts` "keeps a collection keyed projects a kind apart from Projects" gives `[['projects', 'Projects'], ['collection:projects', 'Project list']]`.
+8. T5. `deepestTop` is removed; `owners.ts` uses `deepestHolding` of `data/helpers/files/paths.ts` for the hub top and for the hub (`deepestHolding(tops, (one) => one, place)?.item`, `deepestHolding(hubs, (hub) => hub.dir, top)?.item`). `grep -rn "shortOf\|deepestTop" src tests config docs README.md --exclude=local.yml`: no output, exit 1.
+9. P2. Test `tests/views/shared/changes/discard-untracked.test.ts`: in a tab limited to `projects/alpha`, the paths GroupList hands to `askTrash` (`entryPaths(listed.untracked)`) are `projects/alpha/new.txt` and `projects/alpha/deep/more.txt`, not `projects/alphabet/near.txt` or `loose.txt`, and the confirm asked is `git.trash_confirm_many(2)`. GroupList's `discardUntracked` takes `entryPaths(git.untracked)` of the limited state.
+10. P3. The hook test (`folder.test.ts` "holds with a post-commit hook that amends the commit") writes a post-commit hook that appends `${AMENDED:-first}` to `.git/hook-runs`, exits when `$AMENDED` is set, and otherwise runs `AMENDED=1 git commit --amend --no-verify -C HEAD -q`. The hook tests `$AMENDED`: the first run amends, and the amend's own run ends there. The test asserts the marker reads `first\n1\n`, the reflog's last two entries are `commit (amend): Hooked` and `commit: Hooked`, the commit holds the folder's path alone, and `outside.txt` stays staged.
+11. P4. Test `tests/server/git/git-write.test.ts` "stages, unstages and discards a path whose name holds brackets, and not the path they match": with `x[1].txt` and `x1.txt` both changed, Stage of `x[1].txt` leaves `' M x1.txt'`, Unstage leaves `'M  x1.txt'` staged, and Discard restores `x[1].txt` and leaves `x1.txt` with its change. Its base run is quoted below.
+12. T1. `src/lib/data/helpers/worktrees.ts:4` and `:51` name `server/git/git-refs.ts` for the worktree write and `worktreeRefusal`.
+13. T2. The head comment of `src/lib/server/core/git/parse.ts` names every status reader: `core/git/state.ts`, and under `server/git` `git-write.ts`, `git-refs.ts`, `git-index.ts`, `git-diffs.ts`, `deposit/deposit.ts` through `deposit/deposit-git.ts`, `commit/folder-commit.ts` and `commit/folder-changes.ts`. It names both users of `statusCollector`: `core/git/state.ts` and `commit/folder-changes.ts`.
+14. T3. The head paragraph of `diff-read.ts` is rewrapped as a whole, as is every comment the round edited.
+15. T4. `GroupRow`, `GroupLayout` (`owner-rows.ts`), `OwnedKind` (`owners.ts`), `UncutWant`, `UncutDeps` (`uncut-reads.svelte.ts`) and `OwnerSources` (`owner-input.ts`) are local types. `grep -n "^type"` in those files prints each without `export`.
+16. S4. Under "Host- and user-visible changes" below.
+17. B4. Under "Before and after" below.
+
+## Host- and user-visible changes
+
+- The diff pane's saved state (`subject.ts` `heldDiffShape`) has a key `folder: z.string().optional()`. A pane the Repositories view opens from a group head carries it (`''` for the whole repository, else the folder the tab is limited to) and reads the group under that folder, uncut where the channel cut it. A saved pane without it, such as a pane saved before the step or one a session opens, reads the group as the git state lists it: the paths a session lists, and for a cut group the first 200 paths of the channel. The pane's id gains the folder (`group@changed@<folder>`), so a saved Repositories pane and a session's pane of the same group are two panes.
+
+## Before and after
+
+- Every caller of `add` and `restore` takes its paths as literal names (`GIT_LITERAL_PATHSPECS=1` in `addTo` and `restore`, `git-write.ts`). Before, a row's Stage, Unstage or Discard of `x[1].txt` (the `stage`, `unstage` and `discard` actions, and the folder rows and menus that send them) also acted on `x1.txt`, which the glob `x[1].txt` matches; after, it acts on that path alone. The same holds for Complete Merge (`resolveMerge`) and Mark Resolved (`markResolved`), which stage one named path, and for the limited group actions. Stage All's untracked add was literal on the base already (`git-index.ts:179` on the base). Stage All's `add -u -- .` and Unstage All's and Discard All's `restore .` name the root, which a literal `.` names too.
+
+## Corrections to round-1 judgment calls
+
+- Call 5 is reversed by item 1: a session's Open Changes reads the paths its session lists, as on the base; only the Repositories view's pane reads a cut group uncut.
+- Call 6 is changed by item 7: a collection kind is keyed `collection:<key>`, so a collection keyed `projects` is its own kind. Collections of two hubs with the same key still share one kind.
+- Call 9 is changed by item 5: row ids carry the repository root, `owner:<root>:<group>:<kind>[:<record>]`; the leftover kind's row id is `owner:<root>:<group>:`.
+
+## The new tests on the unchanged tree
+
+Command: the new and changed test files copied over a copy of `migration-O208-base`'s src, config and tests under `.agents/scratch/base/`, run with a vitest configuration that extends the worktree's and resolves every `$lib/` import to the copy: `env -u TMPDIR nice -n 10 npx vitest run --config .agents/scratch/base.config.ts --maxWorkers 4 --testTimeout 60000 --hookTimeout 120000 --reporter verbose ...`. Result: `Test Files  9 failed (9)` / `Tests  15 failed | 23 passed (38)`, exit 1. Two scratch variants ran beside the real files, since the real files import functions the base lacks: `folder-base.test.ts` (folder.test.ts without the past-200 commit test and its imports) and `diff-read-base.test.ts` (diff-read.test.ts with the subject written out in place of `groupSubject`).
+
+| Test | Kind | Unchanged tree |
+| --- | --- | --- |
+| `limited.test.ts`, all | proof (item 4, item 2) | `Error: Cannot find module '../../../../../src/lib/state/sources/repositories/changes/limited.ts'`: the base keeps no uncut lists and draws the cut count |
+| `owner-rows.test.ts`, both | proof (item 5) | `Cannot find module '.../changes/owner-rows.ts'` |
+| `owner-records.test.ts`, both | proof (items 6, 7) | `Cannot find module '.../changes/owners.ts'` |
+| `discard-untracked.test.ts` | proof (item 9) | `Cannot find module '.../changes/limited.ts'` |
+| `folder.test.ts` past-200 commit | proof (item 2) | the file fails at import: `Cannot find module '../../../src/lib/state/sources/repositories/changes/limited.ts'` |
+| `folder.test.ts` hook test | proof (item 10) | `expected [ 'outside.txt', <horizontal ellipsis>(1) ] to deeply equal [ 'projects/alpha/kept.txt' ]` |
+| `folder.test.ts` renames off | proof (item 3) | `expected [ 'moved.txt', 'outside.txt', <horizontal ellipsis>(1) ] to deeply equal [ 'moved.txt', <horizontal ellipsis>(1) ]` |
+| `git-write.test.ts` brackets | proof (item 11) | `expected [ 'M  x1.txt', 'M  x[1].txt' ] to deeply equal [ ' M x1.txt', 'M  x[1].txt' ]` |
+| `diff-read.test.ts` Repositories pane | proof (item 1) | `expected '/api/git?diff=%2Fw%2Fhub&path=a.txt&s<horizontal ellipsis>' to contain 'status='` |
+| `diff-read.test.ts` session pane | audit (item 1, preserved behaviour) | passes: `<check mark> ... reads the paths a session lists, never the group uncut 18ms` |
+
+The other `folder.test.ts` tests fail on the base as quoted in the first round. `git-write.test.ts`'s two worktree tests fail there with `createWorktree is not a function` and `removeWorktree is not a function`: the test imports them from `git-refs.ts`, where the step moved them, and no assertion of theirs changed.
+
+After the change all of them pass (the runs below).
+
+## DONE / NOT DONE
+
+The last round ran three times. The first was red on `tests/checks/source/comment-width.test.ts` (three comment lines of 101 columns: `owner-rows.ts:75` and line 1 of `limited.test.ts` and `owner-records.test.ts`), which are now rewrapped as whole paragraphs. The past-200 commit test now sends `folder` with its two stages and its commit, as the commit box does. The third run, after `npm run diagrams`, is the one quoted.
+
+| Item | State | Command and output |
+| --- | --- | --- |
+| Git tests of the changed files | DONE | `env -u TMPDIR nice -n 10 npx vitest run --maxWorkers 4 --testTimeout 60000 --hookTimeout 120000 --reporter verbose tests/server/git/folder.test.ts tests/routes/git/git.test.ts tests/routes/git/untracked.test.ts tests/server/git/git-write.test.ts tests/server/git/git-ops.test.ts tests/server/git/refs tests/server/git/untracked tests/server/accounts/connect/git/routes.test.ts tests/server/core/git-failure.test.ts`: `Test Files  12 passed (12)` / `Tests  97 passed (97)`, exit 0 |
+| Other tests of the changed files | DONE | `env -u TMPDIR nice -n 10 npx vitest run --maxWorkers 4 --reporter verbose tests/views/sources/repositories tests/state/sources/repositories tests/views/shared/changes tests/data/helpers/hub-names.test.ts tests/data/helpers/worktrees.test.ts tests/routes/docs/wallpaper.test.ts tests/state/client/held-unsaved.test.ts tests/state/system/refactor-preview.test.ts tests/views/boards/focus/rows.test.ts tests/state/boards/board/board-rules.test.ts tests/state/boards/board/board-new-project.test.ts`: `Test Files  18 passed (18)` / `Tests  254 passed (254)`, exit 0 |
+| Tree checks | DONE | `env -u TMPDIR nice -n 10 npx vitest run --maxWorkers 4 --testTimeout 0 --hookTimeout 0` over `tests/checks/source/{keys,catalog-file-keys,comment-width,history}.test.ts`, `tests/checks/tree/{boundaries,size,duplication}.test.ts`, `tests/checks/diagrams/diagrams.test.ts`, `tests/checks/imports/{order,cycles}.test.ts`: `Test Files  10 passed (10)` / `Tests  126 passed (126)`, exit 0 |
+| Prettier | DONE | `tr '\n' '\0' < changed.txt \| xargs -0 npx prettier --check` over the 48 changed files (`diff -rq` of src, tests and config against the base, `--exclude=local.yml`): `All matched files use Prettier code style!`, exit 0 |
+| ESLint | DONE | `grep -v "\.yml$" changed.txt \| tr '\n' '\0' \| xargs -0 npx eslint`: no output, exit 0 |
+| ASCII gate | DONE | the printf/perl form of the first round over the 48 files: no output, exit 0; over `find src tests config -type f ! -name local.yml`: 0 lines |
+| npm run check | DONE | `nice -n 10 npm run check`: `COMPLETED 4740 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS` |
+| npm run diagrams | DONE | `nice -n 10 npm run diagrams`, exit 0; `git status --short docs` lists the same 10 files as the first round (`channels`, `layer-server`, `layer-state`, `layer-views`, `layers`, `.dot` and `.svg`) |
+| Unused exports | DONE | `sh utils/unused-exports.sh`: 335 lines, header `Unused exports (225)`, against the base's 336 and 226. `diff` prints the move of `git-message.ts` (`TIMEOUT_MS`, `Ask`, each under the new path in place of the old) and one removed line, `< src/lib/state/sources/repositories/change-tree.ts: TREE_GROUPS, folderPathsOf`, which `owner-rows.ts` now imports. No line is added |
+| New tests on the unchanged tree | DONE | the table above |
+| History-word grep | DONE | below |
+| Name grep | DONE | `grep -rn "shortOf\|deepestTop" src tests config docs README.md --exclude=local.yml`: no output; the six types of item 15 occur only in their own files, unexported |
+| Sizes | DONE | `wc -l`: `git-write.ts` 872 (limit 880), `Repositories.svelte` 506, `Repo.svelte` 458, `RepoList.svelte` 412, `GroupList.svelte` 388, `CommitBox.svelte` 398 (limit 520) |
+| Folder counts | DONE | `ls -A <folder> \| wc -l`: `server/git` 10, `server/git/commit` 3, `state/sources/repositories` 10, `.../changes` 3, `.../diff` 8, `views/sources/repositories` 10, `.../changes` 4, `.../repo` 4, `views/shared/changes` 6, `.../groups` 6, `tests/server/git` 10, `tests/state/sources/repositories` 2, `.../changes` 2, `tests/views/sources/repositories` 5, `tests/views/shared/changes` 2 |
+| `.agents/scratch/` removed | DONE | `rm -rf .agents/scratch; ls -A .agents`: `plan.yaml`; `ls .agents/scratch`: `No such file or directory` |
+| The looks | not mine | the orchestrator's |
+
+### History words
+
+The grep of the first round, over the comment lines and test titles the step adds (each changed file diffed against the base, new files whole), prints 14 lines. Each "before" says the order of two operations, not history: `folder-changes.ts` ("refused before git runs"), `folder-commit.ts` (twice, "refused before anything runs", "refused before the temporary index is made"), `git-index.ts` ("refused before git runs"), `git-refs.ts` ("refused before anything runs"), `limited.ts` ("landed before it", "the state the tab lists before its first write", "null before one landed"), `GroupList.svelte` (twice, "Ask before"), `owner-input.ts` ("before the config payload"), `repo-asks.ts` and `Repositories.svelte` ("asks before a write"), and `folder.test.ts` ("read before the first write").
+
+## Files of the round
+
+| File | Lines (base, now) |
+| --- | --- |
+| src/lib/data/helpers/worktrees.ts | 74, 73 |
+| src/lib/server/core/git/parse.ts | 839, 841 |
+| src/lib/server/git/commit/folder-commit.ts | new, 162 |
+| src/lib/server/git/git-index.ts | 592, 632 |
+| src/lib/server/git/git-write.ts | 879, 872 |
+| src/lib/state/sources/repositories/change-tree.ts | 378, 388 |
+| src/lib/state/sources/repositories/changes/limited.ts | new, 195 |
+| src/lib/state/sources/repositories/changes/owner-rows.ts | new, 238 |
+| src/lib/state/sources/repositories/changes/owners.ts | new, 296 |
+| src/lib/state/sources/repositories/diff/subject.ts | 212, 226 |
+| src/lib/views/shared/card/record/sets/ProjectCards.svelte | 77, 73 |
+| src/lib/views/shared/changes/CommitBox.svelte | 361, 398 |
+| src/lib/views/shared/changes/groups/GroupList.svelte | 365, 388 |
+| src/lib/views/shared/changes/groups/change-menu.ts | 300, 330 |
+| src/lib/views/sources/repositories/RepoList.svelte | 400, 412 |
+| src/lib/views/sources/repositories/Repositories.svelte | 520, 506 |
+| src/lib/views/sources/repositories/changes/Changes.svelte | 76, 126 |
+| src/lib/views/sources/repositories/changes/owner-input.ts | new, 84 |
+| src/lib/views/sources/repositories/changes/uncut-reads.svelte.ts | new, 117 |
+| src/lib/views/sources/repositories/diff/diff-read.ts | 207, 246 |
+| src/lib/views/sources/repositories/repo/Repo.svelte | 407, 458 |
+| tests/server/git/folder.test.ts | new, 307 |
+| tests/server/git/git-write.test.ts | 447, 472 |
+| tests/state/sources/repositories/changes/limited.test.ts | new, 128 |
+| tests/state/sources/repositories/changes/owner-rows.test.ts | new, 110 |
+| tests/views/shared/changes/discard-untracked.test.ts | new, 54 |
+| tests/views/sources/repositories/diff/diff-read.test.ts | 55, 126 |
+| tests/views/sources/repositories/owner-records.test.ts | new, 102 |
+
+Command: `wc -l` on each file of the worktree and of `migration-O208-base`.
+
+## Doc text of the round
+
+The Group by Owner line proposed for `docs/HELP.md` under "Doc text" above gains the name of a project's row:
+
+```
+- Group by Owner, in the head of Changes, sorts Staged, Changes and Untracked under Projects, the collections in the order of the view catalogue, and Hub (the repository's folder name in a repository that is no hub), then under the project, entry or data file that holds each path; a project is named as its card names it. A record of another hub carries that hub's name. It is not offered on a workbench, nor for a repository that holds no record.
+```
+
+`docs/HELP.md` and `docs/data-map.md` are not edited.

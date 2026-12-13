@@ -32,9 +32,10 @@ dispatch:           # steps in flight, up to six (Z632)
   session_id: aca176e594c119ef4 (claude-opus-5-5)
   launched: 2026-12-12
   report: .scratch/migration/agents/reviews/O208-report.md
-  builder_usage: 323025 tokens, 675 tool uses, 95m 1s
+  builder_usage: 323025 tokens, 675 tool uses, 95m 1s; round 1 to the pause not recorded by a completion notice, after it 166980 tokens, 68 tool uses, 22m 42s
   reviewer_report: ".scratch/migration/agents/reviews/O208-refuter.md (ac69fa72e12656de6, claude-opus-5-5, 286087 tokens, 82 tool uses, 14m 21s)"
   round: 1
+  reviewer_report_round_1: running (a9e62a027e6971fe7, claude-opus-5-5)
   round_brief: .scratch/migration/agents/briefs/O208-round-1.md
   brief_check: ".scratch/migration/agents/reviews/O208-brief-check.md (ab6667ebbcb7fefe4, claude-opus-5-5, 208342 tokens, 74 tool uses, 7m 34s)"
   shared_paths: "with O207 of this plan: src/lib/views/shared/changes/CommitBox.svelte (O207 a commit-action prop, O208 the limited stageAndCommit), src/lib/views/shared/changes/groups/ (O207 props for reuse, O208 the owner rows), src/lib/server/git/git-routes.ts (O207 refusals on mirror roots, O208 the commit's folder field and the uncut read), config/text/server.yml and config/text/views/sources/repositories.yml (new keys each), tests/routes/git/git.test.ts (new cases each), docs/diagrams/ (regenerated); simple: different named functions and entries, a hand merge at the later landing"
@@ -51,7 +52,9 @@ dispatch:           # steps in flight, up to six (Z632)
   report: .scratch/migration/agents/reviews/O207-report.md
   builder_usage: 361898 tokens, 1366 tool uses, 127m 55s; send-back 153591 tokens, 54 tool uses, 22m 19s (to the pause) and 167436 tokens, 7 tool uses, 1m 38s (after it)
   send_back: .scratch/migration/agents/briefs/O207-send-back.md
-  round: 0
+  reviewer_report: ".scratch/migration/agents/reviews/O207-refuter.md (ae70ab766d95ea1ce, claude-opus-5-5, 160963 tokens, 126 tool uses, 32m 19s)"
+  round: 1
+  round_brief: .scratch/migration/agents/briefs/O207-round-1.md
   brief_check: ".scratch/migration/agents/reviews/O207-brief-check.md (a8673dffc4741838b, claude-opus-5-5, 215192 tokens, 83 tool uses, 16m 8s)"
   shared_paths: "with O208 of this plan: src/lib/views/shared/changes/CommitBox.svelte (O207 adds the commit-action prop, O208 limits stageAndCommit to a folder), src/lib/views/shared/changes/groups/ (O207 only props for reuse, O208 the owner grouping), src/lib/server/git/git-routes.ts (O207 refuses commit actions on a mirror root, O208 adds a limited commit entry), config/text/server.yml and config/text/views/sources/repositories.yml (new keys each), docs/diagrams/ (regenerated); simple: different named functions and entries, a hand merge at the later landing"
   paused: 2026-12-13, by Axel, mid send-back; resumed 2026-12-13 at Axel's word
