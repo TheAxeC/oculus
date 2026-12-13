@@ -1,12 +1,12 @@
 In flight (0 of 6 slots in use): none.
 
-Queued, in order (2 steps):
-- O207, a Deposits view laid out like the Repositories view: next.
-- O208, the workbench's Repositories view limited to its folder, and the hub's changes grouped by owner: after O207, since both change the Repositories view's sections.
+Queued, in order (0 steps): none.
 
 Owed looks: none.
 
 Landed, newest first:
+- O207 (the Deposits view in place of the per-project Deposit view: rows grouped by hub, the Repositories sections over each mirror, per-file staging in the mirror's index, Take into Code Folder, every commit on a mirror behind the secret scan), 2026-12-13, f4cc49030; its help text (open item 825) in this commit; hub 5897ba1c9.
+- O208 (a workbench's Repositories tab limited to its folder; Group by Owner for the hub's changes), 2026-12-13, f0c669099; its help text (open item 824) in this commit.
 - O206 (`reproduced.commit`; the deposit check against the tree the code folder would ship and the reproduction check against `origin/main`, with their findings, the Deposit view's groups, Check deposits and the card tags), 2026-12-12.
 - `~/Applications/oculus.app` replaced by the build of O205 (3df55247f), 2026-12-07, no release.
 - O205 (one `...` per pane strip holding the view's menu and folded actions, then the pane's items; the strip's buttons on the tab line at every width), 2026-12-07, 3df55247f.

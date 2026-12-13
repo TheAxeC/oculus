@@ -3898,6 +3898,8 @@ Independent of each other; two may run side by side under R9's rule when their b
 - Open item 823 (2026-12-12): O207's tests, branch switch and place, ruled 1 (a) G30 widened and new entries G157 and G158 with their tests, 2 (a) a branch switch changes the deposit only, 3 (b) the Deposits view right after Repositories in the Explorer group with the chords shifting; the lazy option was 1 (b). (the user).
 - O207 Deposits view (2026-12-12): Axel asked for a view like Repositories for the deposits, not working inside the clones by hand; he ruled per-file staging ("(a) seems ... NOT what a repositories view should be"), every Repositories section kept since a deposit is a proper repository, Snapshot and Check deposits out of the `...` menu, "Take into code folder" with a confirm, and the step itself: "Yes". (the user).
 - O208 changes by owner (2026-12-12): Axel agreed the workbench Repositories view lists only the project folder's changes ("This is clear though"), proposed grouping the hub's changes from the projects and the collections' links, split per hub and repository, and the step itself: "Yes". (the user).
+- Open item 824 (2026-12-13): O208's lines for `docs/HELP.md`, ruled (a), written as given (the line on git time limits, and the workbench and Group by Owner lines); (b) was the same lines reworded; neither was the lazy option. (the user).
+- Open item 825 (2026-12-13): O207's lines for `docs/HELP.md` (line 64, the Deposits section, the Pull line) and `docs/data-map.md:179`, ruled (a), written as given; (b) was the same lines reworded; neither was the lazy option. (the user).
 
 ## Agents
 

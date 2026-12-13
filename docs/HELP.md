@@ -61,7 +61,7 @@ A page is a working surface: a tree of splits and panes, each pane a strip of ta
 
 ### Workbenches
 
-A workbench is a page for one folder, laid out as the rail's Explorer page, with Files, Repositories, Deposit (for a project), Sessions, Search and the TeX view limited to that folder.
+A workbench is a page for one folder, laid out as the rail's Explorer page, with Files, Repositories, Deposits (for a project with a deposit, limited to its row), Sessions, Search and the TeX view limited to that folder.
 
 - Open Workbench is on a project card, a collection card whose `link` is a folder, an entry page and a person's folder block.
 - Open in New Files, on a folder in Files, opens a workbench for that folder.
@@ -145,12 +145,12 @@ The form of one record: a project, an entry, a person, a lead, a Lit Watch paper
 - Save writes only the changed fields and keeps the file's other lines and comments. A refused field keeps what you typed, and unsaved edits survive a tab switch and a reload.
 - A field that picks people offers Add person with the typed name when no person matches, and writes the person to the people file of the record's hub.
 
-### Deposit
+### Deposits
 
-The code deposit of one project: a mirror clone of its `code/` folder, its Zenodo record, and whether the deposit holds what the code folder would ship and the commit its reproduction ran.
+The projects' code deposits, read as repositories: one row per project with a deposit (a mirror made, a code folder, or a code_availability naming a repo or a url), grouped by hub. A chosen row shows its commit box, Changes, Graph, Stashes, Tags, Branches and Worktrees over the mirror, then the comparison with origin/main, the checks and the Zenodo record.
 
-- The mirror is kept under `~/.oculus/deposits`, synced from the project's `code/`, with its own commits, pushes and branches. Snapshot replaces the mirror's remote with one commit of what would ship, after asking.
-- Check deposits fetches every mirror with a remote, then compares what each code folder would ship with `origin/main` and the project's `reproduced.commit` with the deposit; the checks also run at start and after each automatic fetch, and a hub turns them off with `audit: { deposit_freshness: false }`.
+- The mirror is kept under ~/.oculus/deposits. Changes lists Staged (the mirror's index against HEAD), Code Folder (the code folder's tree against the index) and Deposit Only (the mirror's own changes). Stage copies a Code Folder file into the index, Commit commits the index as staged after the secret scan, Take into Code Folder copies the index version back after asking, and Discard returns a Deposit Only change to the index after asking. Snapshot replaces the mirror's remote with one commit of what would ship, after asking.
+- Pull, stashes, tags, branches and worktrees act on the mirror only; a commit on a mirror goes through Commit alone. Check Deposits fetches every mirror with a remote, then compares what each code folder would ship with `origin/main` and the project's `reproduced.commit` with the deposit; the checks also run at start and after each automatic fetch, and a hub turns them off with `audit: { deposit_freshness: false }`.
 - For review stops the upload at a file whose bytes still hold a term of `code_availability.anonymize`.
 - Publish sends a new version of the record the `doi` names, or a new record when there is none.
 - Both write `doi`, `zenodo_status`, `zenodo_date` and, for review, `review_link` into the manifest's `code_availability`. The `deposit.zenodo` keys are in [the hub's settings](data-map.md#the-hubs-settings), and the `downloads` rows in [this machine's values](data-map.md#this-machines-values).
@@ -209,13 +209,15 @@ The folders of the workspace as a tree, with Open Editors, Outline, Backlinks, T
 VS Code's Source Control over every repository of the workspace: its folders, the repositories below them, and the folders projects are cloned into.
 
 - The repositories below a folder are searched down to `repository_scan_depth` levels: the global option takes 0 to 3, 1 when unset, and a workspace folder's own `repository_scan_depth` takes any whole number from -1, which means no limit ([the workspace file](data-map.md#the-workspace-file)).
-- Pull is `git pull`, Sync pulls then pushes, and Fetch runs `git fetch --prune`. Only a deposit's snapshot is force-pushed.
+- Pull is `git pull`, Sync pulls then pushes, and Fetch runs `git fetch --prune`. Only a deposit's snapshot is force-pushed. On a deposit mirror a Pull that would conflict is taken back and refused.
 - `git.autofetch_minutes` above 0 fetches every repository with a remote and every deposit mirror with a remote once each period, then runs the deposit checks. The default is 0.
 - A failed fetch is named with the kind and the fix of the first row of `connections.failures` whose `match` git's or ssh's error output holds.
-- A write that runs the repository's hooks, and Stage All's add of new files, has no time limit and Cancel stops it. Other git commands time out after 10 seconds (60 for Fetch).
+- A write that runs the repository's hooks, Stage All's add of new files, and each group action of a workbench's Repositories has no time limit and Cancel stops it. Other git commands time out after 10 seconds (60 for Fetch).
 - A git host you signed in to in Account setup answers git's requests for credentials at its `credential_address`, through oculus's credential helper.
 - Removing a worktree refuses while it holds uncommitted work.
 - Oculus keeps the repositories below a hub out of the hub's git, as the [Data map](data-map.md#repositories-below-a-hub) says.
+- On a workbench, Changes lists the paths under the folder alone, and its counts, Stage All, Unstage All, Discard All, Open Changes, Suggest and Commit act on those paths. Commit commits what is staged under the folder and leaves a path staged outside it staged; with nothing staged there it first stages the folder's changed and new files. It is refused during a merge or a cherry pick.
+- Group by Owner, in the head of Changes, sorts Staged, Changes and Untracked under Projects, the collections in the order of the view catalogue, and Hub (the repository's folder name in a repository that is no hub), then under the project, entry or data file that holds each path; a project is named as its card names it. A record of another hub carries that hub's name. It is not offered on a workbench, nor for a repository that holds no record.
 
 ### Sessions
 

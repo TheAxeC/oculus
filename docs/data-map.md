@@ -176,7 +176,7 @@ recover.sources:          # the reader rows Recover lists a dataset's files with
 venues.browser:           # the reader row of the hub's journal browser
 links:                    # the addresses page links are built from (by key)
 deposit.default_ignore:   # the patterns the deposit's generated .gitignore adds when the code folder holds no .depositignore
-deposit.zenodo.address:   # the address every call of the Deposit view is built from
+deposit.zenodo.address:   # the address every call of the Deposits view is built from
 deposit.zenodo.timeout_s: # the seconds one upload of a project's zip is given
 deposit.zenodo.auth:      # the header, prefix and downloads row of the token every Zenodo call carries
 ```
