@@ -208,3 +208,257 @@ Cases of the brief's "Cases":
 - The G162 sentence and the G104 rewording are written into guarded.md by the orchestrator at landing, as the brief says.
 
 Reviewer usage: aa4d58ab29d2dc07a, claude-opus-5-5, 314290 tokens, 91 tool uses, 13m 59s.
+
+# Repair round 1, refuted
+
+Step O210, worktree /Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O210, base 3148ec42e, round snapshot /Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O210-round-1 (files.txt, 42 paths). The round's delta was read by `diff -u <snapshot> <worktree>` for each path of files.txt (18 paths changed, 24 unchanged), and by `git diff 3148ec42e` for the 7 paths changed now that files.txt does not list: src/lib/server/git/git-index.ts, git-reads.ts, git-write.ts, src/lib/views/sources/repositories/changes/uncut-reads.svelte.ts, tests/server/git/git-ops.test.ts, git-write.test.ts, tests/views/shared/changes/discard-untracked.test.ts. Then the whole diff since the base.
+
+## Verification (rerun by the reviewer, from the worktree root, foreground)
+
+```
+$ env -u TMPDIR nice -n 10 npx vitest run --maxWorkers=4 --reporter=dot tests/server/git/folder.test.ts tests/server/git/git-ops.test.ts tests/server/git/git-write.test.ts tests/server/git/untracked tests/server/git/refs tests/state/sources/repositories tests/state/system/refactor-preview.test.ts tests/views/shared/changes tests/views/sources/repositories tests/data/sources/config/settings tests/server/accounts/connect/git/routes.test.ts tests/routes/git/untracked.test.ts
+Could not apply caff5e1... Main          (a fixture's git output; the dot line left out)
+ Test Files  26 passed (26)
+      Tests  322 passed (322)            (matches the report)
+
+$ env -u TMPDIR nice -n 10 npx vitest run --maxWorkers=4 --reporter=verbose tests/server/git/git-ops.test.ts
+ <check mark> ... a Discard of an intent-to-add path keeps its text (G162) > 'a row\'s Discard of a rename, both of<ellipsis>'
+ <check mark> ... > 'Discard All Changes of the whole repo<ellipsis>'
+ <check mark> ... > 'Discard All Changes of a tab limited <ellipsis>'
+ <check mark> ... > 'a row\'s Discard of a file added with<ellipsis>'
+ Test Files  1 passed (1)
+      Tests  21 passed (21)              (item 9, matches the report)
+
+$ ... vitest run tests/server/git/git-ops.test.ts tests/server/git/git-write.test.ts tests/routes/git/untracked.test.ts tests/server/git/folder.test.ts
+      Tests  49 passed (49)              (matches the report)
+$ ... vitest run tests/routes/git
+ Test Files  6 passed (6)
+      Tests  111 passed (111)
+$ ... vitest run --reporter=verbose tests/views/shared/changes/discard-untracked.test.ts tests/views/shared/changes/untracked-writes.test.ts
+ Test Files  2 passed (2)
+      Tests  34 passed (34)
+
+$ xargs nice -n 10 npx prettier --check < <the 43 changed files, .scratch, .dot and .svg left out>
+All matched files use Prettier code style!
+$ grep -E '\.(ts|svelte)$' <that list> | xargs nice -n 10 npx eslint; echo "eslint exit: $?"
+eslint exit: 0
+
+$ LC_ALL=C perl -ne '...the spec's gate...' $(find src tests config -type f ! -name local.yml); echo "gate exit: $?"
+gate exit: 0          (no output; `bin` does not exist in the worktree: "ls: bin: No such file or directory")
+$ the same perl over docs/HELP.md and .scratch/migration/agents/reviews/O210-report.md
+(no output)
+
+$ nice -n 10 npm run check
+1797206029685 COMPLETED 4759 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
+
+$ nice -n 10 sh utils/unused-exports.sh > <scratch>/unused.txt; diff ../migration-O210-base/unused-exports.txt <scratch>/unused.txt
+270c270
+< src/lib/server/root/context.ts: OculusRequest, ContextDependencies
+---
+> src/lib/server/root/context.ts: ContextDependencies
+(not this step's file; the round's `askTrash` line is gone)
+
+$ env -u TMPDIR nice -n 10 npx vitest run --maxWorkers=4 --reporter=dot tests/checks/source/comment-width.test.ts tests/checks/source/history.test.ts tests/checks/source/keys.test.ts tests/checks/source/strip-types.test.ts tests/checks/tree/size.test.ts tests/checks/tree/boundaries.test.ts tests/checks/tree/duplication.test.ts tests/checks/config/setting-findings.test.ts
+ Test Files  1 failed | 7 passed (8)
+      Tests  1 failed | 62 passed (63)
+ FAIL  |unit| tests/checks/source/history.test.ts > no history in code > names no package id, date or session in any comment
+Error: Test timed out in 5000ms.
+$ the history file alone, --maxWorkers=1 (load averages: 6.81 7.42 8.51): the same row "Test timed out in 5000ms", the other 5 rows pass.
+$ sh utils/tree/folder-check.sh; echo $?
+folder-check exit 0
+$ wc -l: git-write.ts 852, git-index.ts 692, git-diffs.ts 346, git-reads.ts 347, change-menu.ts 529, repositories.svelte.ts 768, repositories.ts 703, GroupList.svelte 425, diff-read.ts 251, limited.ts 223, untracked-writes.test.ts 547 (all under 880, the component under 520); ls src/lib/server/git | wc -l: 10.
+```
+
+Commands the round report quotes, rerun. Each program's source was taken byte for byte from the report (awk over its fenced blocks) into my scratch folder /private/tmp/claude-502/s/472495111899/scratchpad/o210-r1-review/, and run there with `TMPDIR` and `GIT_CEILING_DIRECTORIES` set to its `run/` folder (git 2.49.0, node v24.21.0):
+
+- `cases.ts` on the base copy and on the worktree: `diff` of each output with the report's quoted block (report lines 945-995 and 1003-1053) prints nothing for both ("BASE-SAME", "WT-SAME").
+- `server.ts` on both trees: every line identical to the report's, e.g. worktree `D Open Changes b.ts (named new: true): {"files":1,"head":["diff --git a/b.ts b/b.ts","new file mode 100644","--- /dev/null","+++ b/b.ts"],"original":"","modified":"new\n"}` and `E Suggest, untracked sent false (hidden): ["diff --git a/a.ts b/a.ts"]`; base `D Open Changes b.ts (named new: true): {"files":0,...}`.
+- `diff-commands.ts`: worktree `flag`: `new, 200 paths, flag: git commands [["check-attr",200],["config",200]]` and `changed, 200 paths, flag: git commands [["diff",200],["show",200],["check-attr",200],["config",200]]`; worktree `plain` and base `flag` give `new ... [["diff",200],["check-attr",200],["config",200]]`. Identical to the report.
+- `keys.ts` on the worktree: all 19 lines identical to the report's.
+- `rename-ita.sh`: identical to the report, including `-- after: new holds 0 bytes:` in cases 1 and 2 and `-- after: plain holds 0 bytes:` in case 3.
+- `rm-ita.sh`: identical, `-- after: new holds 73 bytes:` and `?? new|`.
+- The grep claims of items 5 to 8: `grep -rn "readUncut(" src tests` prints limited.ts:212 (definition), GroupList.svelte:230, diff-read.ts:171, uncut-reads.svelte.ts:103, folder.test.ts:269, untracked-writes.test.ts:538; `changesUrl(` is defined at repositories.ts:95 and called only at limited.ts:218. `grep -rn askTrash src tests` outside change-menu.ts prints nothing (exit 1), change-menu.ts:410 `function askTrash(`. `grep -c "the stage of a commit with nothing staged in a tab limited to a folder" limited.test.ts` prints 0. `grep -n setTimeout` over untracked-writes.test.ts and discard-untracked.test.ts prints nothing (exit 1).
+- The cited lines git-index.ts:252/278/305, git-diffs.ts:281, git-reads.ts:169/245, repositories.ts:118, behavior.yml:553/558 and options/behavior.yml:1299 match the tree.
+
+My own scratch program, `ita-edges.ts` in the scratch folder above (it calls the tree's git-index.ts `discard`/`discardAll` over fresh repositories). Its source:
+
+```ts
+// Reviewer's scratch program: the server's `discard` and `discardAll` (git-index.ts) over
+// intent-to-add edge cases, loaded from the checkout <tree> names, each in a fresh repository
+// under <scratch dir>. Run as: node --experimental-strip-types ita-edges.ts <tree> <scratch dir>
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+const [tree, scratch] = process.argv.slice(2);
+const index = await import(join(tree, 'src/lib/server/git/git-index.ts'));
+const { engineDir, loadConfig, textCatalog } = await import(join(tree, 'src/lib/data/sources/config.ts'));
+const { noCredentials } = await import(join(tree, 'tests/fixtures/doubles.ts'));
+const text = textCatalog(loadConfig(engineDir()).config);
+function fresh(commit: boolean): string { /* git init, user config; with commit, kept.txt "one\n" committed */ }
+const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' });
+const held = (root: string, name: string) => existsSync(join(root, name)) ? JSON.stringify(readFileSync(join(root, name), 'utf8')) : 'gone';
+const at = (root: string) => ({ root, credentials: noCredentials() });
+// 1. no commit, a.txt added with add -N, discardAll of the whole repository
+// 2. kept.txt changed and b.txt add -N, discard(['kept.txt', 'b.txt'])
+// 3. c.txt add -N then deleted from the disk, discard(['c.txt'])
+// 4. kept.txt changed, d.txt add -N elsewhere, discard(['kept.txt'])
+```
+
+(The full file is at /private/tmp/claude-502/s/472495111899/scratchpad/o210-r1-review/ita-edges.ts; the comment lines above stand for its four blocks, each printing the answer, the files' text and `git status --porcelain`.) Output on the worktree:
+
+```
+1 no commit, add -N only, discardAll: ok false error "error: pathspec '.' did not match any file(s) known to git"; a.txt "a\n"; status "?? a.txt\n"
+2 changed + add -N, discard: ok true; kept.txt "one\n" b.txt "b\n"; status "?? b.txt\n"
+3 add -N then deleted, status before " D c.txt\n", discard: ok true error ""; c.txt ""; status " A c.txt\n"
+4 discard of kept.txt with d.txt add -N elsewhere: ok true; kept.txt "one\n" d.txt "d\n"; status " A d.txt\n"
+```
+
+On the base copy, case 1: `1 no commit, add -N only, discardAll: ok true error ""; a.txt ""; status " A a.txt\n"` (the base has no `discard` in git-index.ts, so cases 2 to 4 do not run there).
+
+## Verdicts, whole diff since the base
+
+What to build:
+
+- A (the setting, its row, its reader): holds. keys.ts rerun: missing, wrong and wrong-typed values read `mixed` with their findings.
+- B (the shown-state function, applied after `limitedGit`, never inside `changeGroups`, `changeGroupRows`, `repositoryKeyRows`): holds. cases.ts rerun (groups, counts, limited tab after the read).
+- C (rows, folder rows, project rows, selections act by what git holds each path as): holds. cases.ts rerun. The Discard of a rename sends both paths, and the server now keeps both files' text. Spec 1 covers the reach of that fix.
+- D (the Changes head's Stage All, Discard All, Open Changes): holds. Open Changes now names each `?` entry to the read (`untracked=1`), and the server answers it from the disk with no git run (server.ts and diff-commands.ts rerun). Discard All's uncut read goes through `holding` and `readUncut`.
+- E (the commit box's plan, the button, Suggest under hidden): holds. server.ts rerun: `E Suggest, untracked sent false (hidden): ["diff --git a/a.ts b/a.ts"]`.
+- F (hidden): holds. cases.ts rerun: the hidden rows give counts 1 and 0 and `action, pending: ["none",0]`.
+- G (catalog words): holds. keys.test.ts passes in the 8-file checks run.
+- H (docs/HELP.md lines): holds. Unchanged since round 0 (`diff -u` of the snapshot gives 0 lines), and as the first review found.
+- I (tests of G162, G104, G13): holds, with Standards 2. The G162 tables, the G104 row and the G13 rows pass. The new git-ops rows are labelled G162 for a behaviour G162's sentence does not state.
+
+Cases:
+
+- `git.untracked_changes` absent: met.
+- `purple`: met.
+- `separate` (look): met by reading. The groups, `?` and its slate tone are as on the base (cases.ts rerun: `changed:a.ts=M | untracked:b.ts=?`, `--tone-txt: var(--c-slate-txt)`). The orchestrator closed Spec 2 of the first review as a fix. The look is owed at landing.
+- `hidden`, one changed and two new: met.
+- `hidden`, only new files: met.
+- `hidden`, Suggest: met (server.ts rerun).
+- `mixed`, `a.ts` and `b.ts`: met.
+- `mixed` (look), U in green, hover, press, Cmd+Enter: met by reading. Look owed.
+- `mixed`, Stage on `b.ts`: met.
+- `mixed`, Discard on `b.ts` and `a.ts`: met.
+- `mixed`, a selection of both: met.
+- `mixed`, folder `src/` holding both: met.
+- `mixed`, a folder of new files only: met.
+- `mixed`, a Group by Owner project row: met.
+- `mixed`, a nested `dir/`: met. server.ts rerun: the pane draws it as one file with the "not read" line.
+- `mixed`, Stage All with 250 new and 3 changed: met.
+- `mixed`, Stage All with one kind: met.
+- `mixed`, Discard All with both kinds, only new files, and 250: met.
+- `separate`, Discard All Untracked Changes with 250: met.
+- `mixed`, Open Changes (look): met. The reads are `/api/git?diff=/r&path=a.ts&staged=0` and `...path=b.ts&staged=0&untracked=1`, and the server answers b.ts as a whole file added. Look owed.
+- `mixed`, a limited tab whose lists were cut: met.
+- `mixed`, a closed folder of new files stays closed: met.
+- The setting changed while the view is open (look): met by reading. Look owed.
+- `mixed`, a conflicted file: met.
+- `mixed`, a renamed file: met. Point (g) is now settled by run: rename-ita.sh rerun and my ita-edges case 2.
+- `mixed`, the Deposits view (look): met by reading. Look owed.
+- `mixed` and `hidden`, the Files view (look): met by reading. Look owed.
+- `mixed`, a session's Changes section (look): met by reading. Look owed.
+- The Settings view's Git row (look): met by reading. Look owed.
+- `mixed`, the right-click menu of a new file's row: met.
+
+Items of the round brief:
+
+1. Spec 1 and Proof 1 (programs written with Write, sources quoted, outputs on both trees): holds. All six programs rerun from their quoted sources give the quoted outputs. Whether the Write tool wrote them is not verifiable (Declined).
+2. Behaviour 1 (no extra `git status`; a new-file read only for `?` entries): holds. diff-commands.ts rerun: 200 new files named new run `check-attr` 200 and `config` 200; 200 changed files run the base's `diff` 200, `show` 200, `check-attr` 200, `config` 200.
+3. Behaviour 2 (a failed uncut read is said, nothing left rejected): holds. `readUncut` (limited.ts:212-223) catches a rejecting GET and answers the view's sentence; `discardHead` calls `fail`; the untracked-writes row for a rejected fetch passes.
+4. Standards 5 (second press, close, later state; key and route field checks): holds. Detail is under "Item 4" below. Standards 1 covers the doc comment of `busy` the change made incomplete.
+5. Standards 4 (the uncut read once): holds.
+6. Standards 1 (`askTrash` local; G33 through `discardHead`): holds.
+7. Standards 2 (the two limited.test.ts tests removed, their input a table row): holds. The `outside: 0` column carries the removed test's folder check.
+8. Standards 3 (no timer turn): holds. `settled` waits on the mock writes' promises. `revertThenTrash`'s continuation is registered on the write's promise before `Promise.all` is, so the Trash write is pushed before the loop checks again. A refused revert's "no Trash" is therefore established, not raced.
+9. Proof 2 (git-ops.test.ts run): holds, 21 passed.
+10. Point (g) (the run of `git restore -- new old` over an intent-to-add rename, and the fix): holds for what it asked. The quoted run is reproduced: the new path is left at 0 bytes. The fix keeps both files' content (rm-ita.sh rerun; ita-edges case 2; the 4 git-ops rows). Findings Spec 1, Standards 1, Standards 2 and Behaviour 1 concern its reach, its comments, its entry and one edge.
+
+Item 4 judged against every asynchronous path, by reading:
+
+- In flight. `holding` (repositories.svelte.ts) refuses on a busy root and otherwise marks it `acting[root] = 'read'`. GroupList's `stuck` disables the head buttons and empties the head menu (`groupMenu(..., stuck(group.id), t)` at :284 returns [] when busy), and the rows' controls and menus take `busy` (ChangeRow.svelte:170,243-274; FolderRow.svelte:140,164-185). A second `holding` answers null, and `discardHead` returns at `if (read === null) return;`. The question is a modal Confirm. `send` marks the root busy before its first await, and the second write of each pair runs in the first write's continuation (microtasks, no press between).
+- After close. GroupList's `$effect(() => () => { closed = true; })` runs on destroy; `uncutFor` answers null and nothing is asked or said; `holding`'s `finally` clears the mark. The fetch is not aborted on close.
+- Superseded. `discardHead` acts on the read's lists and the `git` captured at the press. The revert reverts what git holds at the yes, and `trashUntracked` refuses the whole Trash before moving anything when a read path is no longer untracked (the builder's statement; the refusal path of trashUntracked is unchanged by this step).
+- Cancelled. `cancel` aborts a held read's controller instead of posting a git cancel. `readUncut` catches the abort and answers a failure; `holding` answers null because the signal is aborted; nothing is asked or said. RepoMessage.svelte:28-38 shows "Working" (`busyWords`, which falls back to `git.busy`) with Cancel for the Repositories view and the Deposits view. A session's section offers Cancel through ChangesRepository.svelte:188.
+
+## Spec
+
+1. src/lib/server/git/git-index.ts:252-321 (`discardAll`, `discard`, `keptIntended`):
+
+```
+    if (paths === undefined) {
+        const kept = await keptIntended(at, null);
+        return 'ok' in kept ? kept : restore(at, ['.'], false);
+    }
+```
+
+and `keptIntended`'s `const listed = await diff(at, ['--name-only', '-z', '--no-renames', '--diff-filter=A']);` followed by `removeIn(at, ['--cached', '--quiet', ...LISTED], extra)`.
+
+- What is wrong: round brief item 10 asked that "the Discard of such a rename is made to keep both files' content". The fix reaches beyond the rename. Every row Discard and every Discard All now un-adds every intent-to-add path it names (Discard All of the whole repository: every one in the repository) and leaves it on disk as an untracked file. That covers a plain `git add -N` file with no rename.
+- The cause is the same, and on the base the same writes emptied those files (my ita-edges case 1 on the base: `a.txt ""`; rename-ita.sh case 3: `plain holds 0 bytes`). So the reach ends real data loss.
+- What it makes visible has no ruling. The row's question reads "Throw away the change to plain.txt?" with the detail `git.discard_detail`, and after the yes the file is still there with its text: under mixed its row changes from A to U, under separate it moves to Untracked, under hidden it leaves every list.
+- The builder raised this as its open item 1 (report, "Open items for the orchestrator", 1), with the other option (the Trash, which `trashUntracked` refuses for an index path today).
+- Failure scenario: a reader runs `git add -N notes.md`, opens the Repositories view under mixed, presses Discard on notes.md's A row and answers yes. The row turns into notes.md with U and the file keeps its text, where the question promised to throw the change away. The orchestrator books this as an open item or rules it. Without that, the shape lands silently.
+
+## Proof
+
+none. Every command and program output the round report quotes was rerun, and all reproduced. The base-copy failures of the new test rows were not rerun (Declined), and my base runs reproduce the behaviour those rows assert against.
+
+## Standards
+
+1. src/lib/server/git/git-write.ts:6-35 and :44-46, the head comment the round leaves as it was:
+
+```
+//     git -C <root> rm --quiet -- <path>
+...
+//     git -C <root> diff [--cached | --ours] [-U0] [--name-only --diff-filter=U | <range>]
+//         [-- <path>]
+...
+// paths a page names to `add`, `restore` and `ls-files` are read as literal names, never as globs,
+```
+
+- What is wrong: the rules file says a head comment the change makes false is a defect of the change, and after a change to what code does, every touched function's doc and head comment is re-read and listed as still true or rewritten. The comment enumerates the git commands this module runs ("The read-only module runs only its enumerated read-only commands. Every write therefore lives here."). The round adds two forms the list lacks:
+  - `rm --cached --quiet --pathspec-from-file=- --pathspec-file-nul`, through `removeIn` with `LITERAL`;
+  - `diff --name-only -z --no-renames --diff-filter=A`, `keptIntended`.
+- `rm` now also takes literal names, which the sentence at :44-46 leaves out. The `removeIn` doc comment itself was updated (git-write.ts:558-561).
+- Also src/lib/state/sources/repositories/repositories.svelte.ts:82, "/** Whether a write is in flight on this root. */" on `busy`, is now also true while `holding` runs a read on the root.
+- The round's section of the report has no still-true or rewritten list for these.
+- Failure scenario: a reader auditing which git commands oculus can run, from the list this comment exists to give, misses the `rm --cached` that un-adds paths.
+
+2. tests/server/git/git-ops.test.ts, describe 'a Discard of an intent-to-add path keeps its text (G162)', its four rows asserting `status: ['?? moved.txt']` and `'?? plain.txt'` with the files' text kept.
+
+- What is wrong: the rules file says a test exists only as the test of one entry of guarded.md, written to that entry's text. G162's sentence, ruled under open item 834 and written at landing as the brief gives it, says "a changed path is staged or reverted, a new path staged or moved to the Trash". An intent-to-add path is listed as changed (` A`, or ` R` for a rename), and these rows assert that it is neither reverted nor trashed: it is un-added and kept.
+- The orchestrator must reword G162 or place the rows under G33 ("discard reverts only the files named"), whose test list already holds git-ops.test.ts. Either rewording needs the same decision as Spec 1.
+- Failure scenario: at landing G162 is written as ruled, and its test asserts a behaviour its sentence does not name. A later step that reads G162 alone would take the un-add for a defect and "fix" the test back to a revert that empties the file.
+
+## Behaviour
+
+1. src/lib/server/git/git-index.ts:259-262, `discardAll` with no paths: `const kept = await keptIntended(at, null); return 'ok' in kept ? kept : restore(at, ['.'], false);`.
+
+- What a reader sees change: in a repository whose index holds only intent-to-add entries (no commit yet, every file `git add -N`), Discard All Changes un-adds them and then `git restore .` fails. The write answers failure with git's line, though it did change the index and kept every file.
+- My ita-edges case 1 on the worktree: `ok false error "error: pathspec '.' did not match any file(s) known to git"; a.txt "a\n"; status "?? a.txt\n"`. On the base the same press answered ok and emptied a.txt.
+- No file is lost. The answer contradicts what was done.
+- Failure scenario: `git init`, write a.txt, `git add -N a.txt`, open the Repositories view, press Discard All Changes and answer yes. The message line shows "error: pathspec '.' did not match any file(s) known to git", and the row has turned from A to U.
+- The fix is in reach: skip the restore of `.` when the un-add left no index entry to restore (or answer the un-add's success). It is a one-line repair at landing or in a round.
+
+## Declined to judge
+
+- `npm run diagrams` and `npm run docs:palette`: not run, since both write files. `git status --short` lists the six diagram files as changed and `docs/palette.md` as unchanged. Whether the committed diagrams match the source needs the run.
+- tests/checks/source/history.test.ts, row 'names no package id, date or session in any comment': timed out at 5000 ms twice (with 4 workers, and alone with 1 worker at load 6.81), so its verdict on the step's comments is unknown. My grep of the added lines of `git diff 3148ec42e -- src tests config` and of the three new files, for the rules file's history words, package ids and dates, finds only "before" in time-order sentences and the entry ids G13 and G162. A run of the file on an idle machine would settle it.
+- The base-copy runs of the round's new and changed test rows: not rerun, since that needs the base tree with the new tests placed in it. My base runs show what those rows assert against: rename-ita.sh rerun shows the 0-byte new path, and ita-edges case 1 on the base copy empties a.txt. The `TypeError: discard is not a function` failures the report quotes for two rows follow from `discard` being exported from git-write.ts at the base, not git-index.ts.
+- Whether the builder's scratch programs were written with the Write tool (round brief "Every file is changed with the Edit and Write tools only"): the transcript is not mine to read. The sources quoted in the report run as quoted.
+- The `trashUntracked` refusal of a path no longer untracked between the read and the yes (item 4's "later state"): taken from the builder's statement and the unchanged code. `git diff 3148ec42e -- src/lib/server/git/git-index.ts` shows no hunk in `trashUntracked`, and I did not run it.
+- `git restore` and `git rm --cached` behaviour on other git versions: my runs are git 2.49.0 only.
+- Every look case (U in green with its hover words, Cmd+Enter, the Settings row, the pane of new files, the setting switched while the view is open, the Deposits and Files views, the session section, the "Working" line and its Cancel during Discard All's read) is the landing's look.
+- The ASCII gate ran without `bin`, which the worktree does not hold.
+
+Usage: ad6bb9207b3323224, claude-opus-5-5, 273575 tokens, 85 tool uses, 15m 59s
+
+## Closed (repair round 1)
+
+- Spec 1 (the Discard of every intent-to-add path un-adds it and keeps the file): raised to Axel as open item 840, since what a Discard does to such a path is a visible shape no ruling names; the base's behaviour emptied the file, so leaving it is not an option.
+- Standards 1 (git-write.ts head comment's command list, the `rm` literal-names sentence, `busy`'s doc comment): fixed at landing.
+- Standards 2 (the git-ops rows labelled G162): the entry's wording is written at landing after open item 840's ruling, so the rows and the entry say the same thing.
+- Behaviour 1 (Discard All in a repository whose index holds only intent-to-add entries answers git's failure after doing the work): fixed at landing, the restore of `.` run only when a tracked change is left, in the shape open item 840 rules.
+- The history.test.ts timeout and the diagrams run: the landing's verify list runs both on main.
