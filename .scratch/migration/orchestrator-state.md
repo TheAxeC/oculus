@@ -32,9 +32,10 @@ dispatch:           # steps in flight, up to six (Z632)
     session_id: a561a9f368ec5cb97 (claude-opus-5-5; resumed at round 0 with agents/briefs/O218-cases.md, claude-opus-5-5)
     launched: 2026-12-14
     report: .scratch/migration/agents/reviews/O218-report.md
-    round: 0
+    round: 1
     brief_check: .scratch/migration/agents/reviews/O218-brief-check.md (aa53eb393febbce27, claude-opus-5-5, 182828 tokens, 45 tool uses, 368.5 s)
     builder_usage: round 0 first run of the cases, 165294 tokens, 27 tool uses, 320.3 s; resumed with the cases ruling, 241269 tokens, 53 tool uses, 596.2 s
+    reviewer_report: .scratch/migration/agents/reviews/O218-refuter.md (a09b5f8e71fa15b60, claude-opus-5-5, 201541 tokens, 66 tool uses, 8m 37s)
     landing: not-started
   - step: O217
     base: 81ca03e7c
