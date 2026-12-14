@@ -1,5 +1,7 @@
+PAUSED by Axel 2026-12-14, until he says otherwise: O216's builder and O219's review over its round 1 are stopped.
+
 In flight (2 of 6 slots in use):
-- O219 (a Toggle Filters button for the Deposits filter bar), repair round 1 built; its review over the round next.
+- O219 (a Toggle Filters button for the Deposits filter bar), repair round 1 built; its review over the round stopped by the pause.
 - O216 (a task terminal never under Terminals in the Sessions view, ended by the server that started it), prepared under rulings 869 to 871 (a); its builder running.
 
 Queued, in order: none; every step of the plan's list is in flight or landed.
