@@ -24,6 +24,17 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
+  - step: O218
+    landing: preparing
+    brief_check: "running: aa53eb393febbce27"
+  - step: O217
+    landing: preparing
+    brief_check: "running: a1f9c76e9a4dca4a8"
+  - step: O219
+    landing: preparing
+    brief_check: "running: ab1e952b69075adbe"
+  - step: O216
+    landing: preparing
 ```
 
 ## The standing demands (from Axel, in force)
@@ -172,14 +183,15 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
-- Open item 861 (2026-12-14, raised by Axel): terminals of LaTeX builds, project commands and the website are listed under Terminals and kept. A LaTeX build and a project command run as task terminals: a tmux session marked `@oculus_task` with `remain-on-exit` (`src/lib/server/machine/pty/sessions.ts:615-642`), listed under Terminals in the Sessions view and in the Terminal tab, staying after its line ends until it is closed, and surviving an app restart because tmux keeps it (decided by the orchestrator in automode, Z194, never by Axel). Axel: they should not show under Terminals and should not be kept. Options: (a) a task terminal is never listed under Terminals; it shows as a tab of the Terminal panel while it runs and after it ends until that tab is closed, as VS Code shows a task; when its line ends the server reads its output once (the LaTeX log and the problems) and ends its tmux session, so nothing of it is restored after a restart; a plain shell opened in the website's folder is no task and stays as it is; pros: matches what Axel said and VS Code; cons: the output of an ended task is gone after a restart. (b) as (a), but plain shells started from a repository row (Open in Integrated Terminal) are also ended at app start; pros: no stray shell kept; cons: a shell Axel works in is lost on restart. Recommended (a), a judgment: it covers the build and command terminals he named without ending shells he types in. Lazy option: hiding them from the list while tmux keeps them.
-- Open item 862 (2026-12-14, raised by Axel): the Cathedra session sits under (unknown) and its folder cannot be changed. Cause, read: its transcript is 477 MB (`ls -la`), over `MAX_FIRST_READ_BYTES` of 256 MiB (`src/lib/server/sessions/cache.ts:76`); the app built from main at 19:18 has a new reader digest, which drops the cache entry, and a transcript over the limit with no cache entry gets an empty record (`stores/transcripts.ts:324-328`), so it has no folder and is grouped under `(unknown)` (`sessions/group.ts:211`). Options: (a) a transcript over the limit is folded in pieces in the background after the scan, as a growing transcript is, so its record gets its folder, title and the rest; until that pass ends its folder is read from its last lines; pros: every session listed where it sits, whatever its size; cons: a long first fold of a big file after each new build. (b) the limit raised; lazy option: a bigger file hits the same wall. Recommended (a).
-- Open item 863 (2026-12-14, raised by Axel): the folder `projects/manuscripts/linfoot-estimator/admin` in the Files view cannot be closed. Reproduced on 8790: `circle` opens and closes, `admin` stays open after every click and opens again with its parent. Cause, read from `~/.oculus/views.json`: the Files view's saved state holds a rename box (`naming: { mode: rename, path: projects/manuscripts/linfoot-estimator/admin/tmp }`) for a folder that no longer exists (`ls` finds no `admin/tmp`), and the tree keeps the folder holding a rename box open. Options: (a) a rename box whose path is gone is dropped when the state is read, and closing a folder ends a rename box inside it, as VS Code does; pros: the folder closes and no stale box comes back; cons: none known. Recommended (a), a fix of a defect.
-- Open item 864 (2026-12-14, raised by Axel): the Deposits view's filters made collapsible. Proposed screen list, top to bottom: the Deposits toolbar as now with one more button, Toggle Filters (the filter glyph of the boards), left of Show; the button drawn pressed while the filters show and marked with a dot while any filter is set; the filter bar's two lines (search, stale, deadline, waiting, mine only, Form, Situation, Role, Year, Domain, Venue, More; then the slice chips and the count) shown only while the button is pressed, hidden by default, the choice kept across reloads; the list and the pane below as now. Model: VS Code's Search view, whose Toggle Search Details button shows and hides its include and exclude fields. Options: (a) this screen list; (b) the bar collapsed to its first line by default with a chevron that opens the second; pros of (a): the list starts right under the toolbar; pros of (b): search stays in view; cons of (a): one click to search; cons of (b): one line still taken. Recommended (a), a judgment. No step is prepared before Axel's yes on the screen list.
+None.
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
 ## Closed items
+- 861 (2026-12-14): closed, ruled (a); step O216.
+- 862 (2026-12-14): closed, ruled (a); step O217.
+- 863 (2026-12-14): closed, ruled (a); step O218.
+- 864 (2026-12-14): closed, ruled (a); step O219.
 - 860 (2026-12-14): closed, ruled (a): the orchestrator wrote the true text of the Deposits section of `docs/HELP.md` (lines 150, 152 and 153 as O214 built the view; line 152's secret scan and Snapshot sentence and line 155's snapshot force-push removed, every other sentence kept); (b), Axel writing them himself, was the other option, and leaving the lines false was the lazy one.
 - Open item 859 (2026-12-14, O215's review over round 2, B1: the grid holding a terminal's size lost it after its socket reconnected or after a resize through the terminal route) was withdrawn the same day: it is a defect of the delivered step, inside its brief and small (three changes and five tests), so it was fixed at O215's landing and needed no ruling; option (b) broke ruling 857 and was never a choice. Axel asked why it needed a step.
 - Open item 858 (2026-12-14, step O215, the wire fields of round 2), closed by Axel the same day: (a), the optional `turn` on the page's resize and `held` and `turn` on each screen stay as built, as `plan.md` Rulings says. Neither option was the lazy one; dropping the hold across windows would have been.
@@ -950,6 +962,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-14 (861 to 864 ruled (a); steps O216 to O219 added, none prepared yet). Open items: none.
 - 2026-12-14 (open items 861 to 864 raised from Axel's reports; no step in flight). Every step of the plan's list has landed.
 - 2026-12-14 (860 ruled (a); no step in flight). The Deposits section of `docs/HELP.md` says what the view does as O214 built it (ruling 860 (a)). Every step of the plan's list has landed. Open items: none.
 - 2026-12-14 (O214 landed; no step in flight). O214, the Deposits view drawn as the Repositories view (the boards' filter bar, Show smaller, the Repositories commit box, Done. after a commit, a deposit row as a Repositories row, and every other difference made as in Repositories), landed on main from base b97856ead after repair round 1, with seven fixes at landing (booking in `plan.md` under the O214 line, landing report `agents/reviews/O214-landing.md`); `agents/guarded.md` holds G6, G30, G155, G157, G158 and G161 rewritten. Open item 860 raised: the `docs/HELP.md` sentences of the Deposits section that are false on main. Every step of the plan's list is ticked.
