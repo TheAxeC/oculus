@@ -34,10 +34,19 @@ dispatch:           # steps in flight, up to six (Z632)
     report: .scratch/migration/agents/reviews/O218-report.md
     round: 0
     brief_check: .scratch/migration/agents/reviews/O218-brief-check.md (aa53eb393febbce27, claude-opus-5-5, 182828 tokens, 45 tool uses, 368.5 s)
+    builder_usage: round 0 first run of the cases, 165294 tokens, 27 tool uses, 320.3 s
     landing: not-started
   - step: O217
-    landing: preparing
-    brief_check: "running: a1f9c76e9a4dca4a8"
+    base: 81ca03e7c
+    worktree: .agents/worktrees/migration-O217
+    executor: agent
+    worker: claude:opus
+    session_id: ad5ec374208b43263 (claude-opus-5-5)
+    launched: 2026-12-14
+    report: .scratch/migration/agents/reviews/O217-report.md
+    round: 0
+    brief_check: .scratch/migration/agents/reviews/O217-brief-check.md (a1f9c76e9a4dca4a8, claude-opus-5-5, 184716 tokens, 47 tool uses, 421.6 s)
+    landing: not-started
   - step: O219
     landing: preparing
     brief_check: "running: ab1e952b69075adbe"
