@@ -184,6 +184,8 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
+- Open item 879 (2026-12-14, step O218, its owed look): a rename box in Notes is accepted whenever its input loses focus (`NameInput.svelte` `finish` via `NameField.svelte:83` `onblur`), so two of ruling 863's cases still rename. On 8790, with every rename request held in the page: clicking the folder that holds an open rename box sent `rename .oculus/notes/look-o218/scratch-note.md -> renamed-x.md` before the folder closed; deleting the note from disk while its box was open removed the box but first sent `rename ... -> renamed-y.md` for the missing file. The same leave-accepts rule would rename a file with a half-typed name when the window loses focus, a likely cause of the unexplained rename to `d, .pdf` (not verified). (a) A rename box is accepted only by Enter; any other way it ends (a press elsewhere, the window losing focus, its folder closing, its row going) cancels it. Pros: nothing is renamed that was not confirmed. Cons: unlike VS Code, where a click elsewhere accepts the name (not verified here). (b) A press elsewhere in the page still accepts, as in VS Code, but the box is cancelled when its folder is closed, its row goes, or the window loses focus. Pros: keeps the click-elsewhere habit and ends all three accidental renames. Cons: one more rule to keep right. Recommended (b), a judgment; (a) is the lazy option, cheaper to build and dropping the click-elsewhere accept. Either is a new step under your ruling, or folded into O220 at your word.
+
 
 
 
@@ -976,6 +978,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-14 (O218's Notes look taken; open item 879 raised; O220's screen list approved). In flight (1 of 6): O216 (builder). Next: /spec O220, then O216's review when its builder reports.
 - 2026-12-14 (875 (a) made; 874 (a) confirmed; O220 and O221 merged into one step O220). In flight (1 of 6): O216 (builder). Next: O216's review when its builder reports; O220 after Axel's yes on its screen list.
 - 2026-12-14 (O219 landed; O216 building; O220 and O221 wait for their screen lists and 874's confirmation). O219 landed with two fixes at landing (`agents/reviews/O219-landing.md`); open item 875 raised (`docs/HELP.md:150`). In flight (1 of 6): O216 (builder). Next: O216's review when its builder reports; O220 and O221 after Axel's yes on their screen lists.
 - 2026-12-14 (pause lifted by Axel; 873 and 874 ruled (a), steps O220 and O221 added, their screen lists owed). Before that: PAUSED by Axel. O216's builder and O219's review over round 1 stopped at his word; O217 landed (dea599807). Open items 873 and 874 raised. Next: PAUSED, until Axel says otherwise.

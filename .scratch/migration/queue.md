@@ -4,8 +4,7 @@ In flight (1 of 6 slots in use):
 Queued, in order:
 - O220 (the Kind row of a session's details says where the session runs; Inline View in a diff drawn at any width, the last layout kept for new diffs, a whitespace toggle), its screen list owed to Axel.
 
-Owed looks:
-- O218: the Notes case (a rename box on a note, then its folder closed; a saved rename of a deleted note leaving the Notes record), not looked at while the cause of the rename to `d, .pdf` in the first case-2 run is not found.
+Owed looks: none. O218's Notes look was taken 2026-12-14 and raised open item 879.
 
 Landed, newest first:
 - O219 (a Toggle Filters button for the Deposits filter bar), 2026-12-14; `agents/reviews/O219-landing.md`.

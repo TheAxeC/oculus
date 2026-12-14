@@ -62,3 +62,7 @@ The app was rebuilt from main and swapped in; `codesign --verify --deep --strict
 - Reviewer over round 1 aaa0bdcc26467f195 (claude-opus-5-5): 164183 tokens, 35 tool uses, 5m 24s.
 
 The builder's first report did not pass its bar: the review found Spec 1, Proof 1, Standards 1 and Spec 2, closed in repair round 1. There was one fix at landing, and no A/B (`bench:` names none).
+
+## The Notes look, taken 2026-12-14
+
+On 8790 with a scratch note `.oculus/notes/look-o218/scratch-note.md` (created and removed by the session; the notes folder holds only `notes.md` after) and every rename, move and delete request held in the page: a rename box opened and a name typed, then the folder row pressed: the folder closed and the box ended, but a rename request to `renamed-x.md` was sent first, by the box's accept on leaving. A rename box opened and the note deleted from disk: the box was removed, but a rename request to `renamed-y.md` was sent for the missing file. Raised as open item 879.
