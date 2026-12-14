@@ -38,6 +38,8 @@ dispatch:           # steps in flight, up to six (Z632)
     builder_usage: first run stopped by the pause (no completion usage); resumed after the pause, 151707 tokens, 329 tool uses, 2815.5 s
     reviewer_report: .scratch/migration/agents/reviews/O216-refuter.md (a75e6e12b8c08999a, claude-opus-5-5, 314326 tokens, 76 tool uses, 16m 25s)
     landing: not-started
+  - step: O220
+    landing: preparing
 ```
 
 ## The standing demands (from Axel, in force)
@@ -186,7 +188,6 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
-- Open item 882 (2026-12-14, step O220, from its brief check `agents/reviews/O220-brief-check.md`): six questions the brief cannot settle. (1) What the session's "runs in" row shows. The approved screen list says "as its tab shows it (for example `0e56d5-shell`)", but a Terminal tab is labelled with the reader's title, else the session's title for an agent terminal, else the folder's name for a shell (`Terminal.svelte:60-63`), and `0e56d5-shell` is the name the Sessions view's Terminals list shows (`terminalLabel`). (a) The Terminals list's name: the reader's title, else the terminal's name, its id when unnamed. Pro: tells two terminals apart; matches the example. Con: not what the tab shows. (b) The tab's label. Pro: matches the tab. Con: for an agent terminal it repeats the session title already in the title row. Recommended (a). (2) Open diff tabs when the layout or whitespace choice changes. (a) Every open diff tab follows the two settings at once, as VS Code's one setting does (not verified by running VS Code); a tab keeps no layout of its own, and a change made by hand in Settings shows at once. Pro: one rule, the model you named. Con: toggling in one tab redraws the others. (b) Each tab keeps the choice it was set to; the settings decide only a new tab. Pro: a tab never changes under you. Con: a tab opened but never toggled still follows the setting until toggled, and two rules to learn. Recommended (a). (3) The guaranteed entry G33 says a block of the diff is git's hunk, so Stage, Unstage and Revert Block change exactly that hunk. With whitespace differences hidden, the drawn diff is Monaco's, not git's. (a) G33 reworded: a block is the hunk drawn, git's while whitespace is shown and the drawn one while it is hidden, and Stage, Unstage and Revert Block change exactly the block drawn, with test rows for the hidden state; as VS Code stages the ranges drawn. Pro: what you see is what is staged. Con: a whitespace-only change next to a block stays unstaged while hidden. (b) G33 kept: the block buttons act on git's whole hunk even while hidden. Con: the staged lines differ from the drawn ones. Recommended (a). (4) New tests. The rules file allows a test only under an entry of `agents/guarded.md`. (a) A new entry: a rename box in the Files view, Notes and a project card's documents sends a rename or a create only on Enter or a press elsewhere, never when its row goes or the window loses focus; its test a `*.client.test.ts` of the teardown and leave timing; the two settings' reading as a row of G13; the provider's choice as rows of G33 under (3)(a). Pro: a rename you did not confirm changes your files, so it is guarded. (b) No new entry; proved only at the look. Con: nothing catches a later regression. Recommended (a); (b) is the lazy option. (5) Leaving the rename box by the Tab key, the window keeping focus. (a) Accepts, as a press elsewhere does and as today. (b) Cancels. Recommended (a). (6) A project card's documents tree draws the same rename box (`CardDocs.svelte`). (a) The new rule there too. Pro: one rule for one box. (b) The old rule kept there. Con: two rules in one component. Recommended (a). Every other finding of the check is closed in the next brief without a ruling (the report's Closed heading).
 
 
 
@@ -198,6 +199,7 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
 ## Closed items
+- 882 (2026-12-14): closed, ruled (1) (a), (2) (a), (3) (a), (4) (a), (5) (a), (6) (a); in step O220.
 - 881 (2026-12-14): closed, ruled (a); O216's case runs accepted on its reviewer's rebuild and rerun.
 - 879 (2026-12-14): closed, ruled (b); in step O220.
 - 880 (2026-12-14): closed, ruled (a); in step O220.

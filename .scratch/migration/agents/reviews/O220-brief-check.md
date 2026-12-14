@@ -204,5 +204,28 @@ Agent usage: ad542068b4bfa3229, claude-opus-5-5, 257379 tokens, 97 tool uses, 11
 
 ## Closed
 
-- S1, S3, N2, C2 (and C3's test home), I4 and N4 are choices Axel sees or entries he owns: raised together as open item 882, and the brief is restored to main's copy (none) as a stop requires. The next /spec of O220 rewrites the brief under his ruling and closes every other finding there.
-- Closed in the next brief, each by a change to it, none needing a ruling: N1 (the five comments added to the paths and to verify grep 8), N3 (Breakpoints and Watch named), P1 (the test homes as vite.config.ts defines them), P2 (the limits 900 and 520, and the three diff components at the 520 line split first), P3 (the line numbers), P4 (the screen list quoted alone, the rulings quoted from plan.md), P5 and S2 (compactMode kept off side by side, hideOriginalLineNumbers for inline), P6 (the rulings committed by the stop's commit), C1 (no scratch server; those cases proved at the look), C4 (case 24 dropped), C5 (the read list widened), C6 (helpers placed in a new subfolder), Q1 (case 9 on a pure-insertion file), Q2 and Q3 (the wiring proved at the look; only the teardown timing in a client test), Q4, Q5, I1 to I3 and I5 to I10 and I12 (added as cases with their expected results).
+Raised as open item 882 and ruled 2026-12-14, every recommendation; the brief rewritten under the ruling:
+- S1: "What to build" 1 and "What is on the tree" give the value as the Terminals list's name (`terminalLabel`), by ruling 882 (1) (a).
+- S3 and I10, I11: item 6 makes every open diff tab follow the two settings at once and removes `DiffView.mode`; cases 11, 12 and 16, by ruling 882 (2) (a).
+- N2 and I8: item 4 and item 8's G33 rows make Stage, Unstage and Revert Block act on the block drawn; case 14, by ruling 882 (3) (a); the orchestrator rewords G33 at landing.
+- C2 and C3: item 8 names the tests under G166 (new, the leave and teardown timing as a client test of a helper with no DOM), G13 and G33, by ruling 882 (4) (a); every DOM behaviour stays with the look.
+- I4: Tab accepts (item 7, case 26), by ruling 882 (5) (a).
+- N4: the project card's documents tree is named in item 7 and the rename cases, by ruling 882 (6) (a).
+
+Closed by a change to the brief:
+- N1 and Q5: the five comments are in the paths and in item 4, and verify 8 greps their words.
+- N3: `Breakpoints.svelte` and `Watch.svelte` named with the other `NameField` users.
+- P1: the test projects given as `vite.config.ts` defines them; no jsdom test.
+- P2: the limits 880 and 520 as the rules file gives them, and a split before a component passes 520.
+- P3: the `detail-facts.ts` line numbers corrected (123, 124-125, 133).
+- P4: only the approved screen list is quoted word for word; the rulings are quoted from `plan.md` under their own heading.
+- P5 and S2: item 3 keeps `compactMode` off in the side by side layout; case 10 checks a pure-insertion file.
+- P6: rulings 879, 880 and 882 are committed in `plan.md` (commit 1f17256f0 and the preparation commit).
+- C1: no scratch server; the page cases are checked by reading and unit-level runs, their proof the look.
+- C4: the case on boxes the step does not change is dropped.
+- C5: the read list widened (guarded.md, vite.config.ts, mini-dom.ts, diff-hunks.ts, diff-patch.ts, hunk-acts.svelte.ts, HunkBar.svelte, kit/load.ts, VirtualRows.svelte, the Monaco options file, ProjectTree.svelte, CardDocs.svelte).
+- C6: the rename helper goes in a new folder `tree/naming/` with `NameInput.svelte`; a diff split makes room by a subfolder.
+- Q1: case 10 uses a file whose diff is only an insertion.
+- Q2 and Q3: the DOM wiring is proved at the look; the tests are the helper's timing and the provider's choice as rows of their entries.
+- Q4: no longer applies, since no tab keeps its own state (ruling 882 (2) (a)); case 11 checks a second open tab follows.
+- I1, I2, I3, I5, I6, I7, I9, I12: item 7's rule and cases 6, 13, 21, 27 to 31.
