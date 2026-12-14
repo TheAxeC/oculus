@@ -32,11 +32,11 @@ dispatch:           # steps in flight, up to six (Z632)
     session_id: afb935a7faf8ba636 (claude-opus-5-5; resumed after the pause, claude-opus-5-5)
     launched: 2026-12-14
     report: .scratch/migration/agents/reviews/O216-report.md
-    round: 0
+    round: 1
     brief_check: .scratch/migration/agents/reviews/O216-brief-check.md (aa788fa8906d8611c, claude-opus-5-5, 212540 tokens, 69 tool uses, 8m 1s)
     shared_paths: docs/diagrams/layer-server.dot and docs/diagrams/layer-server.svg with step O217 of this plan, which changed them; both are written by `npm run diagrams`, so the later landing regenerates them on main, a mechanical rerun
     builder_usage: first run stopped by the pause (no completion usage); resumed after the pause, 151707 tokens, 329 tool uses, 2815.5 s
-    reviewer_report: "running: a75e6e12b8c08999a (claude-opus-5-5)"
+    reviewer_report: .scratch/migration/agents/reviews/O216-refuter.md (a75e6e12b8c08999a, claude-opus-5-5, 314326 tokens, 76 tool uses, 16m 25s)
     landing: not-started
 ```
 
@@ -986,7 +986,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
-- 2026-12-14 (O220 stopped at its brief check on open item 882; O216 reviewed). In flight (1 of 6): O216 (repair round next). Next: O216 round 1; O220 again after Axel rules on 882.
+- 2026-12-14 (O220 stopped at its brief check on open item 882; O216 reviewed, repair round 1 sent). In flight (1 of 6): O216 (repair round 1). Next: O216 round 1; O220 again after Axel rules on 882.
 - 2026-12-14 (879 (b) and 880 (a) ruled, both in O220; O216's builder reported). In flight (1 of 6): O216 (review next). Next: /refute O216, then /spec O220.
 - 2026-12-14 (O220 stopped at /spec on open item 880). In flight (1 of 6): O216 (builder). Next: O220 again after Axel rules on 880 and 879; O216's review when its builder reports.
 - 2026-12-14 (O218's Notes look taken; open item 879 raised; O220's screen list approved). In flight (1 of 6): O216 (builder). Next: /spec O220, then O216's review when its builder reports.
