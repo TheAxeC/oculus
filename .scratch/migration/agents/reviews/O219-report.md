@@ -1,6 +1,14 @@
-# O219 builder hand-back: stopped before any change, one case the brief's rule gets wrong
+# O219 builder hand-back, round 2: item 10's ruling clashes with the layer rule
 
-NOT done: nothing of items 1 to 12 is built. The first run found one case whose stated result disagrees with item 3's rule, so the step stopped before changing any code, as the brief says. `git status --short` in the worktree prints nothing: the tree is unchanged. The case-run program stays in `.agents/scratch/o219-caserun/` (git ignores it) for the resumed run and is removed before the final report.
+NOT done: item 10 (the `/` key) is not built, and the final checks have not run. Ruling 2 of `agents/briefs/O219-cases.md` puts the event's and the attribute's names "as a constant beside `focusSearch` and read by the view", but `focusSearch` is in `src/lib/shell/keys/key-dom.ts` and the views row of `tests/checks/tree/layer-rows.ts:297-307` allows `ui/**`, `state/**`, `views/shared/**` and five data modules, no `shell/` module, so a view that imports key-dom fails `tests/checks/tree/boundaries.test.ts` (spec: "`views/` imports no shell"). Items 1 to 9, 11 and 12 are built under ruling 1; `npm run check` on them prints `COMPLETED 4788 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS`.
+
+Options for the ruling: (a) the two constants in a new ui module beside the search box that owns `data-search` (`src/lib/ui/controls/text/search-reveal.ts`, a folder of 4 items), imported by key-dom and by the view; recommended, a judgment: both layers may import `ui/**`, and the search box's DOM contract stays in one folder. (b) The constants in key-dom.ts and `shell/keys/key-dom` added to the views row of `layer-rows.ts`: the lazy option, it widens the layer table the spec forbids breaking. (c) The constants in a module under `state/workbench/navigation/`, which both rows allow: a DOM contract placed in client state.
+
+The section below is the first hand-back, kept for the record.
+
+# O219 builder hand-back, round 1: stopped before any change, one case the brief's rule gets wrong
+
+The first run found one case whose stated result disagrees with item 3's rule; ruled in `agents/briefs/O219-cases.md` (option a).
 
 ## Open items of the state file, verbatim
 

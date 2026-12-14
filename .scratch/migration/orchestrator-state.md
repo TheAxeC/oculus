@@ -34,7 +34,7 @@ dispatch:           # steps in flight, up to six (Z632)
     report: .scratch/migration/agents/reviews/O218-report.md
     round: 1
     brief_check: .scratch/migration/agents/reviews/O218-brief-check.md (aa53eb393febbce27, claude-opus-5-5, 182828 tokens, 45 tool uses, 368.5 s)
-    builder_usage: round 0 first run of the cases, 165294 tokens, 27 tool uses, 320.3 s; resumed with the cases ruling, 241269 tokens, 53 tool uses, 596.2 s
+    builder_usage: round 0 first run of the cases, 165294 tokens, 27 tool uses, 320.3 s; resumed with the cases ruling, 241269 tokens, 53 tool uses, 596.2 s; round 1, 314514 tokens, 31 tool uses, 425.9 s
     reviewer_report: .scratch/migration/agents/reviews/O218-refuter.md (a09b5f8e71fa15b60, claude-opus-5-5, 201541 tokens, 66 tool uses, 8m 37s)
     landing: not-started
   - step: O217
@@ -47,7 +47,7 @@ dispatch:           # steps in flight, up to six (Z632)
     report: .scratch/migration/agents/reviews/O217-report.md
     round: 0
     brief_check: .scratch/migration/agents/reviews/O217-brief-check.md (a1f9c76e9a4dca4a8, claude-opus-5-5, 184716 tokens, 47 tool uses, 421.6 s)
-    builder_usage: round 0 first run of the cases, 179438 tokens, 38 tool uses, 644.7 s
+    builder_usage: round 0 first run of the cases, 179438 tokens, 38 tool uses, 644.7 s; resumed with the cases ruling, 305745 tokens, 130 tool uses, 1560.6 s
     landing: not-started
   - step: O219
     base: be9d0960a
@@ -59,7 +59,7 @@ dispatch:           # steps in flight, up to six (Z632)
     report: .scratch/migration/agents/reviews/O219-report.md
     round: 0
     brief_check: .scratch/migration/agents/reviews/O219-brief-check.md (ab1e952b69075adbe, claude-opus-5-5, 186136 tokens, 76 tool uses, 7m 6s)
-    builder_usage: round 0 first run of the cases, 218455 tokens, 44 tool uses, 349.8 s
+    builder_usage: round 0 first run of the cases, 218455 tokens, 44 tool uses, 349.8 s; resumed with the cases ruling, 270362 tokens, 110 tool uses, 682.7 s
     landing: not-started
 ```
 
