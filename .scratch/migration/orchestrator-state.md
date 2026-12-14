@@ -47,9 +47,6 @@ dispatch:           # steps in flight, up to six (Z632)
     round: 0
     brief_check: .scratch/migration/agents/reviews/O217-brief-check.md (a1f9c76e9a4dca4a8, claude-opus-5-5, 184716 tokens, 47 tool uses, 421.6 s)
     landing: not-started
-  - step: O219
-    landing: preparing
-    brief_check: "running: ab1e952b69075adbe"
   - step: O216
     landing: preparing
 ```
@@ -200,7 +197,10 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
-None.
+- Open item 865 (2026-12-14, step O219, its brief check): what the `/` key does in a Deposits tab whose filter bar is hidden. Today `/` focuses the board's search (`docs/HELP.md:595`); with the bar hidden there is no search box to focus, so it would do nothing. (a) `/` shows the bar, as pressing Toggle Filters does, and puts the cursor in its search; pros: the key works the same on every board and the help line stays true; cons: a key press changes the kept choice, so the bar stays shown after a reload. (b) `/` does nothing while the bar is hidden, and the help line says so; pros: a key never changes the kept choice; cons: searching from the keyboard needs a click first. Recommended (a), a judgment; (b) is the lazy option.
+- Open item 866 (2026-12-14, step O219, its brief check): the dot when the toolbar is too narrow and Toggle Filters moves into the toolbar's "..." menu. There the item reads "Toggle Filters" with a tick while the bar shows, and nothing says a filter is set. (a) the menu item carries the same dot while a filter is set; pros: the warning that the list is narrowed does not vanish in a narrow pane; cons: one more mark in that menu, and the menu's code joins the step. (b) the menu item shows only the tick; pros: no change to the menu; cons: in a narrow pane a hidden filter narrows the list with no sign. Recommended (a), a judgment; (b) is the lazy option.
+- Open item 867 (2026-12-14, step O219, its brief check): how the dot is drawn and what a screen reader hears. The screen list says "a dot". (a) a small round dot at the top right of the button's glyph, in the accent colour, the tooltip staying "Toggle Filters", and a screen reader hearing "Toggle Filters, filters set" while it is marked; pros: it reads like VS Code's badge on a view's icon, and the tooltip stays the approved words; cons: the spoken words differ from the tooltip. (b) the same dot, and the tooltip itself reading "Toggle Filters (filters set)" while marked, which a screen reader hears too; pros: what is seen and heard agree; cons: the tooltip's words change with the state. Recommended (a), a judgment; a dot with nothing spoken is the lazy option and is not offered.
+- Open item 868 (2026-12-14, step O219, its brief check): the sentence shown when no deposit is left, "No deposit is left by what Show ticks and the filter bar keeps. Tick more statuses in Show, untick Needs attention, or clear the filter bar." While the bar is hidden it points at a control the reader cannot see. (a) while the bar is hidden the sentence's end reads "or press Toggle Filters and clear the filters", and while it shows it stays as now; pros: the sentence always names something on screen; cons: two wordings of one sentence. (b) one wording for both states, "or clear the filters (Toggle Filters)"; pros: one sentence; cons: it reads less plainly while the bar shows. Recommended (a), a judgment; keeping the sentence as it is was the lazy option.
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
