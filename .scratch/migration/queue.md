@@ -1,5 +1,5 @@
 In flight (1 of 6 slots in use):
-- O213 (the Deposits view's short names, the boards' filter in Show, Set as Reproduced Commit): building.
+- O213 (the Deposits view's short names, the boards' filter in Show, Set as Reproduced Commit): repair round 1 running.
 
 Queued, in order (0 steps): none.
 

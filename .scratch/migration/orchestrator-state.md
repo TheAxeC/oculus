@@ -32,7 +32,9 @@ dispatch:           # steps in flight, up to six (Z632)
   base: a5b67a0f6
   worktree: .agents/worktrees/migration-O213
   report: .scratch/migration/agents/reviews/O213-report.md
-  round: 0
+  builder_usage: 123136 tokens, 394 tool uses, 43m 44s
+  round: 1
+  reviewer_report: .scratch/migration/agents/reviews/O213-refuter.md (a077e71ad27337bae, claude-opus-5-5, 271259 tokens, 87 tool uses, 12m 24s)
   brief_check: .scratch/migration/agents/reviews/O213-brief-check.md (a02ff0e933a9e47ea, claude-opus-5-5, 235025 tokens, 95 tool uses, 8m 31s)
   landing: not-started
 ```
@@ -186,6 +188,7 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
+- Open item 847 (2026-12-14, step O213, finding Spec 2 of `agents/reviews/O213-refuter.md`): three visible parts of the built Deposits view that your screen list does not name, each taken from the project boards or the row menu's shape. (1) Show's "Slices" submenu is left out when no project of the rows has a slice, as the boards leave out a group with nothing in it; your list says "a submenu Slices" with no condition. (a) Keep it left out when empty. (b) Always draw it, drawn disabled when empty. Recommended (a): an empty submenu offers nothing to tick. (2) In the Role submenu, Mine is drawn disabled, with the boards' hover "every project here is yours", when every project of the rows is yours, as on the boards. (a) Keep it as the boards draw it. (b) Leave it enabled always. Recommended (a): the same control behaves the same on both views. (3) Set HEAD as Reproduced Commit in a row's menu carries a glyph, as every item of that menu does (Fetch, Pull, Push each have one); the builder chose the tick glyph used for done. (a) Keep the tick. (b) The glyph the graph's reproduced mark uses, so the item and the mark it moves look alike. Recommended (b): it ties the item to what it changes. None of these is the lazy option: each costs the same to build.
 
 ## Closed items
 - 839 (2026-12-14): closed, ruled (a) on all four: O212's screen list (i) to (iv), the rename field where the name starts with `TreeItem.svelte` split, the file icon centred on tabs, Cmd-K rows and diff headers too, both icons in the three-character box under a terminal theme; booked in `plan.md` Rulings and on O212's line. The lazy options were (2) (b), (3) (b) and (4) leaving the two boxes different.
