@@ -1,25 +1,108 @@
-// Layer 3, shared view part. The stash and tags groups of a repository's `...` menu, in VS Code's
-// order, and what a pick of one does on the repository `root`: a stash asks for its message in a
-// form, Create Tag asks for the tag's name and message, and Push Tags asks first. The Repositories
-// view's menu (views/sources/repositories/menus/view-menu.ts) and the Deposits view's
-// (views/boards/deposits/Deposits.svelte) both hold these groups, the Deposits view's without Push
-// Tags, which sends commits past the deposit's Push and which the git route refuses on a mirror
-// (server/git/deposit/mirror-root.ts); the writes go through the Source Control store, which posts
-// them to the git route.
+// Layer 3, shared view part. The groups of a repository view's `...` menu, in VS Code's order, and
+// what a pick of one does on the repository `root`: the remote group's Fetch at once and Pull,
+// Push, Sync and Publish Branch behind their questions; a stash asks for its message in a form,
+// Create Tag asks for the tag's name and message, and Push Tags asks first. The Repositories view's
+// menu (views/sources/repositories/menus/view-menu.ts, which adds Clone) and the Deposits view's
+// (views/boards/deposits/Deposits.svelte) hold these groups; the writes go through the Source
+// Control store, which posts them to the git route, and on a deposit's mirror sends Push, Sync,
+// Publish Branch and Push Tags through the deposit route (state/system/deposit.svelte.ts
+// `depositRoute`).
 
-import type { MenuGroup } from '$lib/ui/menu/menu-items';
+import type { MenuGroup, MenuItem } from '$lib/ui/menu/menu-items';
 import type { PromptRequest } from '$lib/ui/forms/prompt';
+import type { GitState } from '$lib/state/client/selectors.svelte';
 import type {
     RepositoriesStore,
     StashMode
 } from '$lib/state/sources/repositories/repositories.svelte';
+import {
+    canPublish,
+    publishWords,
+    pullWords,
+    pushWords,
+    syncWords,
+    upstreamOf
+} from '$lib/state/sources/repositories/repositories';
 import { t } from '$lib/state/shared/words/text';
 
 /**
- * The stash group and the tags group of the menu, the tags group without Push Tags when `sends` is
- * false: on a repository that sends no commit from here, a deposit's mirror.
+ * The groups of a repository view's `...` menu but Clone, in VS Code's order: the remote group
+ * (Pull, Push, Fetch and Sync where the repository has an upstream, and Publish Branch once per
+ * remote when the branch has none), the three stashes and the tags, then the group that reopens
+ * the repositories the tab closed (`closed` of them). A repository the view cannot read (`held`
+ * null) offers the reopen group alone.
  */
-export function stashTagGroups(sends = true): MenuGroup[] {
+export function repoMenuGroups(closed: number, held: GitState | null): MenuGroup[] {
+    const reopen: MenuGroup[] =
+        closed === 0
+            ? []
+            : [
+                  {
+                      id: 'closed',
+                      heading: t('repositories.menu_closed'),
+                      items: [
+                          {
+                              id: 'reopen',
+                              label: t('repositories.reopen_closed'),
+                              glyph: 'repositories'
+                          }
+                      ]
+                  }
+              ];
+    if (held === null) return reopen;
+    const upstream = upstreamOf(held);
+    const remotes: MenuItem[] = [
+        { id: 'pull', label: t('repositories.pull'), glyph: 'pull' },
+        { id: 'push', label: t('git.push'), glyph: 'push' },
+        { id: 'fetch', label: t('repositories.fetch'), glyph: 'fetch' },
+        { id: 'sync', label: t('repositories.sync'), glyph: 'sync' }
+    ].filter((item) => item.id === 'fetch' || upstream !== '');
+    // Publish Branch names its remote, one choice per remote the repository has.
+    if (canPublish(held)) {
+        for (const name of held.remotes) {
+            remotes.push({
+                id: `publish:${name}`,
+                label: t('repositories.publish_to', name),
+                glyph: 'publish'
+            });
+        }
+    }
+    return [
+        { id: 'remote', heading: t('repositories.menu_remote'), items: remotes },
+        ...stashTagGroups(),
+        ...reopen
+    ];
+}
+
+/**
+ * Run a pick of the remote group on the repository `root`, whose state is `git`: Fetch at once,
+ * Pull, Push, Sync and Publish Branch behind the question each asks. False for another pick.
+ */
+export function pickedRemote(
+    root: string,
+    id: string,
+    git: GitState,
+    host: Pick<StashTagHost, 'ask'> & {
+        repositories: Pick<RepositoriesStore, 'fetch' | 'pull' | 'push' | 'sync' | 'publish'>;
+    }
+): boolean {
+    const question = (words: { message: string; detail: string }, act: () => void): void => {
+        host.ask(words.message, words.detail, act);
+    };
+    const { repositories } = host;
+    if (id === 'fetch') void repositories.fetch(root);
+    else if (id === 'pull') question(pullWords(git), () => void repositories.pull(root));
+    else if (id === 'push') question(pushWords(git), () => void repositories.push(root));
+    else if (id === 'sync') question(syncWords(git), () => void repositories.sync(root));
+    else if (id.startsWith('publish:')) {
+        const remote = id.slice('publish:'.length);
+        question(publishWords(git, remote), () => void repositories.publish(root, remote));
+    } else return false;
+    return true;
+}
+
+/** The stash group and the tags group of the menu. */
+function stashTagGroups(): MenuGroup[] {
     const push = { id: 'push', label: t('repositories.tags_push'), glyph: 'push' };
     return [
         {
@@ -34,10 +117,7 @@ export function stashTagGroups(sends = true): MenuGroup[] {
         {
             id: 'tags',
             heading: t('repositories.menu_tags'),
-            items: [
-                { id: 'create', label: t('repositories.tag_create'), glyph: 'tag' },
-                ...(sends ? [push] : [])
-            ]
+            items: [{ id: 'create', label: t('repositories.tag_create'), glyph: 'tag' }, push]
         }
     ];
 }

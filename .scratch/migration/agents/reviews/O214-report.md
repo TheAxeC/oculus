@@ -12,8 +12,8 @@ The last first run, on the copy, of the three test files as they stand now (`npx
 
 ### Cases kept as tests
 
-- A deposit with three files in Changes and nothing staged, Commit stages the three and commits them (G157). Tests: `tests/server/git/deposit/deposit-commit.test.ts` 'commits the three files of Changes, an added, a changed and a removed one, once each is staged' and 'commits every file Changes lists once each is staged, holding exactly those files'; `tests/state/system/deposit-route.test.ts` 'stages a group head as the deposit Stage of the files of Changes the group draws (G157)'. First run: the first failed with `AssertionError: expected 3 to be 2` (the base has no amend, so the earlier amend case made a second commit); the second passed on both trees (a behaviour kept: a commit of the index as staged); the third failed with `TypeError: depositRoute is not a function`. Confirm wording: the confirm is the Repositories one (`CommitBox.svelte:184-185`, `stageQuestion`), which names the count; the "Done." line is the third test's `expect(repositories.outcome(MIRROR)).toBe(t('git.done'))`.
-- The same deposit, a stage that fails: nothing is committed and the line gives the refusal. Test: `deposit-route.test.ts` 'answers a refused Stage All of a commit with nothing staged as failed, says the refusal and sends no commit', which runs the commit box's order (`CommitBox.svelte:225-235`, `stageAndCommit`: the commit only once every stage took). First run on the copy: `TypeError: depositRoute is not a function`.
+- A deposit with three files in Changes and nothing staged, Commit stages the three and commits them (G157). Tests: `tests/server/git/deposit/deposit-commit.test.ts` 'commits the three files of Changes, an added, a changed and a removed one, once each is staged' and 'commits every file Changes lists once each is staged, holding exactly those files'; `tests/state/system/deposit-route.test.ts` 'stages each group of a commit with nothing staged as the deposit Stage of the files the group draws, then commits (G157)'. First run: the first failed with `AssertionError: expected 3 to be 2` (the base has no amend, so the earlier amend case made a second commit); the second passed on both trees (a behaviour kept: a commit of the index as staged); the third failed with `TypeError: depositRoute is not a function`. Confirm wording: the confirm is the Repositories one (`CommitBox.svelte:184-185`, `stageQuestion`), which names the count; the "Done." line is the third test's `expect(repositories.outcome(MIRROR)).toBe(t('git.done'))`.
+- The same deposit, a stage that fails: nothing is committed and the line gives the refusal. Test: `deposit-route.test.ts` 'commits nothing and says the refusal when the stage of a commit with nothing staged is refused', which runs the commit box's order (`CommitBox.svelte:225-235`, `stageAndCommit`: the commit only once every stage took). First run on the copy: `TypeError: depositRoute is not a function`.
 - Suggest with nothing staged sends the diff of the Changes files and nothing of the mirror's working tree. Test: `deposit-commit.test.ts` 'describes the files of Changes while nothing is staged, never the mirror working tree'. First run: `AssertionError: expected { Object (error) } to deeply equal { ok: true, output: 'Suggested' }`, the answer being `"error": "The body is not a deposit action"`. With 'describes the staged files alone while anything is staged': `AssertionError: expected undefined to be true`.
 - Commit (Amend) on a mirror with one commit and with none. Tests: `deposit-commit.test.ts` 'replaces the one commit with Commit (Amend), holding the files staged, and keeps its message for an empty field' (first run `AssertionError: expected 2 to be 1`), 'refuses Commit (Amend) on a mirror with no commit in the Repositories words, and runs nothing' (first run `expected 'Nothing is staged; stage the files to...' to be 'This repository has no commit to amen...'`), 'refuses Commit (Amend) of a commit the remote already holds, and runs nothing' (first run `expected 'Nothing is staged; stage the files to...' to be 'The upstream already holds this commi...'`); `deposit-route.test.ts` 'sends Commit, Commit (Amend) and Commit and Sync through the deposit route, the pull through the git route' (first run `TypeError: depositRoute is not a function`).
 - Push Tags with no remote and with one (G6). Tests: `deposit-commit.test.ts` 'refuses Push Tags on a deposit with no remote in plain words' (first run `expected 'The body is not a deposit action' to be 'The deposit has no remote yet; Publis...'`), 'refuses Push Tags the page did not confirm before any git runs' (passed on the base too, for another reason: the base answers 400 "The body is not a deposit action" to every `pushTags`), 'sends every tag to the remote with a confirm, and writes nothing into the project' (first run `AssertionError: expected undefined to be true` at `expect(answer.body.ok).toBe(true)`); `tests/routes/git/deposit.test.ts` 'runs a confirmed Push Tags with what the page sent, and no other action' (first run `AssertionError: expected 400 to be 200`) and 'refuses pushTags that the page did not confirm' (first run: expected "This action needs the page to confirm it", received "The body is not a deposit action").
@@ -44,7 +44,7 @@ Left is the Repositories view, right the Deposits view, both as they stand now.
 
 | Part | Repositories | Deposits | Result |
 | --- | --- | --- | --- |
-| Toolbar | `Repositories.svelte:321-347` | `Deposits.svelte:338-401` | Same parts; New Deposit, Fetch All, Show are agreed 1. Reopen sits before the list or tree switch, as the approved screen list (1) orders it (judgment call 1). |
+| Toolbar | `Repositories.svelte:321-347` | `Deposits.svelte:338-401` | Same parts in the same order: the deposit's own New Deposit, Fetch All and Show (agreed 1), then the list or tree switch, then Reopen Closed Repositories, as `Repositories.svelte:322-330` draws them (round 1 item 9). |
 | View `...` menu | `menus/view-menu.ts` `viewMenu`, `Repositories.svelte:276` | `Deposits.svelte:269` `repoMenuGroups` | Built: one function `repoMenuGroups` (`refs/stash-tag.ts`) for both; Clone is agreed 14. Push, Sync, Publish Branch, Push Tags go through the deposit route. |
 | Menu picks | `Repositories.svelte:278-289`, `pickedRemote` | `Deposits.svelte:271-278`, `pickedRemote` | Built, one function. |
 | Pane bar | `Repositories.svelte:354` (folder line) | `Deposits.svelte:405`, filter or scope | Agreed 3 and 12. |
@@ -62,7 +62,7 @@ Left is the Repositories view, right the Deposits view, both as they stand now.
 | Failed fetch line | `Repo.svelte:294-299` | `DepositRepo.svelte:304-309` | Built. |
 | Merge, rebase, cherry pick line | `Repo.svelte:301-321` | `DepositRepo.svelte:310-330` | Built. Continue goes through the deposit route (item D7). |
 | Tree keys | `Repo.svelte:326-327` | `DepositRepo.svelte:336-337` | Built, `createChangePicks`. |
-| Changes | `changes/Changes.svelte:115`, `GroupList` | `DepositChanges.svelte:86`, `GroupList` | Built: the shared groups. Group by Owner agreed 14; Take where Discard stands agreed 7. |
+| Changes | `changes/Changes.svelte:115`, `GroupList` | `DepositRepo.svelte` through the shared `pane/RepoBody.svelte` and `pane/Changes.svelte`, `GroupList` | Built: the shared groups. Group by Owner agreed 14; Take where Discard stands agreed 7. |
 | Graph | `Repo.svelte:350-364` | `DepositRepo.svelte:356-381` | Built: tree mode, `collapsed`, `onfolder`; Push and Publish Branch pressable. Reproduced mark agreed 8; Cherry Pick disabled agreed 13. |
 | Stashes, Tags | `Repo.svelte:367, 369` | `DepositRepo.svelte:385, 387` | Same. |
 | Branches | `Repo.svelte:371-381` | `DepositRepo.svelte:389-399` | Same; `reveal` from the row's Branch control. |
@@ -108,7 +108,7 @@ The three timed-out tests run code this step does not change (`git diff --stat` 
   Test: `tests/routes/git/git.test.ts`, describe 'a deposit mirror as the root (G30)', as now; `tests/server/git/deposit/deposit-commit.test.ts`, describe 'a commit of the files of Changes and Commit (Amend) through the deposit route (G157, G30)' and describe 'Continue of a rebase the mirror is in the middle of (G30)', every `it`; `tests/state/system/deposit-route.test.ts`, describe 'the writes of a routed deposit mirror', every `it`.
 - G157. A deposit commit holds exactly the files staged in the mirror's index, whatever their names; the Changes group lists the files where the code folder's tree and the index differ. A commit with nothing staged stages every file of Changes first, each group by the paths it draws, and commits only once every stage went through.
   Code: `src/lib/server/git/deposit/index/stage.ts`, `src/lib/server/git/deposit/index/commit.ts`, `src/lib/state/system/deposit.svelte.ts` (`depositRoute`, `groupPaths`), `src/lib/views/shared/changes/CommitBox.svelte` (`stageAndCommit`).
-  Test: the existing lines, and `tests/server/git/deposit/deposit-commit.test.ts` 'commits every file Changes lists once each is staged, holding exactly those files' and 'commits the three files of Changes, an added, a changed and a removed one, once each is staged'; `tests/state/system/deposit-route.test.ts` 'stages a group head as the deposit Stage of the files of Changes the group draws (G157)' and 'answers a refused Stage All of a commit with nothing staged as failed, says the refusal and sends no commit'.
+  Test: the existing lines, and `tests/server/git/deposit/deposit-commit.test.ts` 'commits every file Changes lists once each is staged, holding exactly those files' and 'commits the three files of Changes, an added, a changed and a removed one, once each is staged'; `tests/state/system/deposit-route.test.ts` 'stages each group of a commit with nothing staged as the deposit Stage of the files the group draws, then commits (G157)' and 'commits nothing and says the refusal when the stage of a commit with nothing staged is refused'.
 - G161. As now, with: Push Tags of a deposit is `git push --tags` to its remote, refused in plain words with no remote before git runs, and writes nothing into the project's file.
   Code: as now, with `pushTags` in `src/lib/server/git/deposit/deposit-remote.ts` and `pushTagsCmd` in `src/lib/server/git/deposit/deposit-git.ts`.
   Test: as now, with `tests/server/git/deposit/deposit-commit.test.ts`, describe 'Push Tags of a deposit (G6, G161)', every `it`.
@@ -128,53 +128,64 @@ The three timed-out tests run code this step does not change (`git diff --stat` 
 | `config/text/views/boards/deposits.yml` | 92 |
 | `src/lib/server/git/deposit/deposit-git.ts` | 733 |
 | `src/lib/server/git/deposit/deposit-remote.ts` | 182 |
-| `src/lib/server/git/deposit/deposit-routes.ts` | 460 |
+| `src/lib/server/git/deposit/deposit-routes.ts` | 467 |
 | `src/lib/server/git/deposit/index/commit.ts` | 67 |
-| `src/lib/server/git/deposit/index/message.ts` (new) | 65 |
+| `src/lib/server/git/deposit/index/message.ts` (new) | 84 |
 | `src/lib/server/git/deposit/mirror-root.ts` | 117 |
 | `src/routes/api/(git)/deposit/+server.ts` | 54 |
 | `src/lib/state/boards/board/filter-menu.ts` | 493 |
 | `src/lib/state/boards/board/index.ts` (outside the path list) | 91 |
 | `src/lib/state/sources/repositories/diff/subject.ts` | 268 |
-| `src/lib/state/sources/repositories/repositories.svelte.ts` | 872 |
-| `src/lib/state/system/deposit.svelte.ts` | 522 |
-| `src/lib/views/boards/deposits/Deposits.svelte` | 494 |
-| `src/lib/views/boards/deposits/DepositList.svelte` | 195 |
-| `src/lib/views/boards/deposits/DepositRepo.svelte` | 490 |
-| `src/lib/views/boards/deposits/DepositChanges.svelte` | 100 |
+| `src/lib/state/sources/repositories/repositories.svelte.ts` | 843 |
+| `src/lib/state/system/deposit.svelte.ts` | 532 |
+| `src/lib/views/boards/deposits/Deposits.svelte` | 482 |
+| `src/lib/views/boards/deposits/DepositList.svelte` | 209 |
+| `src/lib/views/boards/deposits/DepositRepo.svelte` | 279 |
 | `src/lib/views/boards/deposits/DepositZenodo.svelte` | 167 |
 | `src/lib/views/boards/deposits/deposit-acts.ts` (new) | 121 |
 | `src/lib/views/boards/deposits/deposit-rows.ts` | 38 |
 | `src/lib/views/boards/deposits/deposit-show.svelte.ts` | 162 |
-| `src/lib/views/shared/changes/CommitBox.svelte` | 423 |
-| `src/lib/views/shared/changes/graph/Graph.svelte` | 510 |
+| `src/lib/views/shared/changes/CommitBox.svelte` | 412 |
+| `src/lib/views/shared/changes/graph/Graph.svelte` | 511 |
 | `src/lib/views/shared/changes/graph/GraphActions.svelte` | 102 |
 | `src/lib/views/shared/changes/groups/ChangeRow.svelte` | 393 |
 | `src/lib/views/shared/changes/groups/FolderRow.svelte` | 214 |
-| `src/lib/views/shared/changes/groups/GroupList.svelte` | 452 |
+| `src/lib/views/shared/changes/groups/GroupList.svelte` | 455 |
 | `src/lib/views/shared/changes/groups/change-menu.ts` | 644 |
-| `src/lib/views/shared/changes/refs/RepoRow.svelte` (new) | 271 |
-| `src/lib/views/shared/changes/refs/RunningName.svelte` (new) | 48 |
+| `src/lib/views/shared/changes/refs/RepoRow.svelte` (new) | 275 |
+| `src/lib/views/shared/changes/refs/RunningName.svelte` (new) | 50 |
 | `src/lib/views/shared/changes/refs/stash-tag.ts` | 194 |
 | `src/lib/views/shared/forms/bar/BoardBar.svelte` | 114 |
-| `src/lib/views/sources/repositories/Repositories.svelte` | 474 |
+| `src/lib/views/sources/repositories/Repositories.svelte` | 451 |
 | `src/lib/views/sources/repositories/RepoList.svelte` | 195 |
 | `src/lib/views/sources/repositories/menus/view-menu.ts` | 24 |
 | `src/lib/views/sources/repositories/diff/diff-read.ts` (outside the path list) | 289 |
 | `tests/checks/source/keys.test.ts` (outside the path list) | 868 |
 | `tests/routes/git/deposit.test.ts` | 174 |
-| `tests/server/git/deposit/deposit-commit.test.ts` (new) | 330 |
-| `tests/state/system/deposit-route.test.ts` (new, outside the path list) | 259 |
+| `tests/server/git/deposit/deposit-commit.test.ts` (new) | 254 |
+| `tests/state/system/deposit-route.test.ts` (new, outside the path list) | 251 |
+| `src/lib/state/client/use.ts` | 104 |
+| `src/lib/views/shared/changes/groups/GroupFolder.svelte` | 44 |
+| `src/lib/views/shared/changes/pane/Changes.svelte` (moved from `views/sources/repositories/changes/Changes.svelte`) | 142 |
+| `src/lib/views/shared/changes/pane/RepoBody.svelte` (new) | 178 |
+| `src/lib/views/shared/changes/pane/RepoMessage.svelte` (moved from `views/shared/changes/RepoMessage.svelte`) | 103 |
+| `src/lib/views/shared/changes/pane/RepoSections.svelte` (new) | 172 |
+| `src/lib/views/shared/changes/pane/RepoTop.svelte` (new) | 133 |
+| `src/lib/views/shared/changes/pane/ViewDialogs.svelte` (new) | 56 |
+| `src/lib/views/shared/changes/pane/ViewTools.svelte` (new) | 58 |
+| `src/lib/views/shared/changes/refs/repo-menu.ts` | 122 |
+| `src/lib/views/sources/repositories/repo/Repo.svelte` | 238 |
+| `tests/server/git/deposit/deposit-index.test.ts` | 337 |
 
-Deleted: `src/lib/views/boards/deposits/DepositChange.svelte` (the shared `ChangeRow` draws a deposit file). Moves: the repository row of `RepoList.svelte` moved to `refs/RepoRow.svelte`, and its folded-head name with the moving line to `refs/RunningName.svelte`, so the Deposits list draws the same row; the row-menu picks and Set as Reproduced Commit of `Deposits.svelte` moved to `deposit-acts.ts`, which kept `Deposits.svelte` under 520 lines. Every folder the step writes holds at most ten items (`ls <folder> | wc -l`: deposits 10, shared/changes 10, refs 10, server/git/deposit 10, index 6, state/system 10, state/sources/repositories 10). Generated: the six diagrams under `docs/diagrams`.
+Deleted: `src/lib/views/boards/deposits/DepositChanges.svelte` (the shared `pane/Changes.svelte` draws a deposit's Changes) and `src/lib/views/boards/deposits/DepositChange.svelte` (the shared `ChangeRow` draws a deposit file). Moves: the repository row of `RepoList.svelte` moved to `refs/RepoRow.svelte`, and its folded-head name with the moving line to `refs/RunningName.svelte`, so the Deposits list draws the same row; the row-menu picks and Set as Reproduced Commit of `Deposits.svelte` moved to `deposit-acts.ts`, which kept `Deposits.svelte` under 520 lines. Every folder the step writes holds at most ten items (`ls <folder> | wc -l`: deposits 10, shared/changes 10, refs 10, server/git/deposit 10, index 6, state/system 10, state/sources/repositories 10). Generated: the six diagrams under `docs/diagrams`.
 
 The files outside the path list, and why: `diff-read.ts` reads a group's Open Changes as one deposit read per file (D4); `board/index.ts` drops the re-export of `FACETS`, which only the old Show used, so it stays out of the unused-exports list; `keys.test.ts` loses the entry of the deleted `DepositChange.svelte`; `deposit-route.test.ts` is the test of `depositRoute` in `src/lib/state/system/deposit.svelte.ts`, beside that file's other tests in `tests/state/system`.
 
 ## Judgment calls
 
-1. Toolbar order: Reopen Closed Repositories before the list or tree switch, as the approved screen list (1) orders it; Repositories draws the switch first (`Repositories.svelte:322-330`).
+1. Toolbar order: the list or tree switch, then Reopen Closed Repositories, as `Repositories.svelte:322-330` draws them, the deposit's own controls of agreed difference 1 before them (ruled in round 1, item 9).
 2. A row's change count is the checks' count of the deposit's Changes (`mark(row.id).changes`), where Repositories counts git's changes; it is the number a deposit's Changes lists.
-3. A made deposit's row menu always holds the terminal, Reveal and Add Command..., since they act on the code folder and the project folder, which exist whatever the mirror's read gave; Repositories leaves them off a missing or unplaced repository (`RepoList.svelte:172-176`).
+3. A deposit row's menus leave out the terminal, Reveal and Add Command... where a Repositories row leaves them out (`RepoList.svelte`, a missing folder), here when the deposit's code folder is missing; Add Command... is left out while the project folder is unknown (ruled in round 1, item 7).
 4. A row with no mirror made has no badge and no `...` button, as RepoRow treats a row with no readable repository; its right-click menu holds Close Repository, Close Other Repositories and Create Deposit, and Create Deposit is also its button.
 5. A group head's Stage All sends the paths of Changes that group draws at the press (`groupPaths`), not `all: true`, so the commit holds exactly what the confirm counted (G157).
 6. Continue of a rebase through the deposit route, confirmed and rechecked (item D7).
@@ -191,7 +202,7 @@ Each in the Deposits view, the tab showing every deposit unless named.
 - The list: before, one section per hub, rows with the published glyph and a menu of Fetch, Pull, Push and the deposit items; after, one section "Deposits", each row a Repositories row: repositories glyph, the moving line while a write runs, Branch, Sync or Publish Branch, the change count, the tag or Create Deposit, and `...`. Right-click a made row: Open in Integrated Terminal, Reveal in Finder, Add Command..., Close Repository, Close Other Repositories, then Set HEAD as Reproduced Commit, Update GitHub Details or Publish to GitHub and Add Remote....
 - Close Repository on the chosen row: the row leaves this tab's list and the first row left is shown; every row closed shows "Every repository is closed in this tab." with the repositories glyph.
 - The chosen deposit's pane: the header shows the repositories glyph and the branch, or HEAD's first 8 characters on a detached HEAD; the commands bar of the project folder shows when it has commands; Commit with nothing staged and files in Changes is pressable, its confirm names the count; Commit's list holds Commit (Amend), Commit and Push, Commit and Sync; with nothing to commit the button is Sync Changes with its counts, or Publish Branch for a remote not pushed to; Suggest works with nothing staged.
-- While Changes has not answered, failed or has no code folder: Commit is disabled with that reason as its hover words, and the Changes section shows the reason as a row.
+- While Changes has not answered, failed or has no code folder: every button of the commit box (Commit, its list, Suggest, Sync Changes, Publish Branch) is disabled with that reason as its hover words. Changes draws no loading row, as Repositories draws none; it draws one row for a failed read and for a code folder that is not on disk.
 - Changes: groups Staged, Changed and Untracked with Repositories' group words and controls, Take into Code Folder where Discard stands, multiple selection, the Repositories right-click menu of a file, the tree keys; an empty group keeps its row with nothing under it.
 - Graph: Push and Publish Branch at its head are pressable; Cherry Pick stays disabled with the hover "A deposit makes its commits with the commit box above and sends them with Push, Sync Changes or Publish Branch, after which its checks run again".
 - The line after a write: "Done." for every write Repositories also has, in RepoMessage at the pane's foot with Cancel while a write runs; the view's own line ("Working" with Cancel) is gone.
@@ -201,7 +212,7 @@ Each in the Deposits view, the tab showing every deposit unless named.
 
 1. The ASCII check of the brief, `grep -nP`, does not run on this machine's grep (macOS grep has no `-P`); the check ran as `perl -ne 'print "$ARGV:$.: $_" if /[^\x00-\x7F]/'` over the same files.
 2. One edit of `Deposits.svelte`, its import line of `REOPEN_ALL`, was made with `sed -i`, which the spec says needs approval; the result is the one an Edit gives, and prettier has since rewritten the line.
-3. Two cases' tests were written after the code change: the failed stage ('answers a refused Stage All ...') and Continue of a rebase. Their first run on the unchanged tree ran on the scratch copy described above, not in the base copy, which cannot run vitest; the results are quoted in the first-run section.
+3. Two cases' tests were written after the code change: the failed stage ('commits nothing and says the refusal when the stage ...') and Continue of a rebase. Their first run on the unchanged tree ran on the scratch copy described above, not in the base copy, which cannot run vitest; the results are quoted in the first-run section.
 4. The base copy holds no `package.json` or `node_modules`, so no first run could run in it; each first run ran in the worktree with `src` byte-identical to the base, or in the scratch copy.
 5. Three tests outside this step's code time out at 5000 ms when the files run together under load (`deposit-rows.test.ts` G156 and G160 cases, `compare/checks.test.ts` G156 row); they pass with one worker and a 60 s timeout, as quoted above.
 

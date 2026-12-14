@@ -31,7 +31,7 @@ import { adopt, type DepositOptions } from '../../../../src/lib/server/git/depos
 import { createGithub, push } from '../../../../src/lib/server/git/deposit/deposit-remote.ts';
 import type { GhRun, Outcome } from '../../../../src/lib/server/git/deposit/deposit-git.ts';
 import { depositFreshness } from '../../../../src/lib/server/git/deposit/compare/code-tree.ts';
-import { codeChanges, stage, unstage } from '../../../../src/lib/server/git/deposit/index/stage.ts';
+import { stage, unstage } from '../../../../src/lib/server/git/deposit/index/stage.ts';
 import { commitIndex } from '../../../../src/lib/server/git/deposit/index/commit.ts';
 import { take } from '../../../../src/lib/server/git/deposit/index/take.ts';
 import { handleDeposit } from '../../../../src/lib/server/git/deposit/deposit-routes.ts';
@@ -43,9 +43,12 @@ import type { WriteTarget } from '../../../../src/lib/server/edit/writes.ts';
 import { noCredentials } from '../../../fixtures/doubles.ts';
 import { it, scratchDir, test } from '../../../fixtures/scratch.ts';
 import {
+    depositPost,
     depositTarget,
     gitIn,
     isolateDepositGit,
+    listedChanges,
+    writeAlpha,
     writeInside,
     writingOptions
 } from '../../../fixtures/hubs/deposit-world.ts';
@@ -107,11 +110,8 @@ function options(): DepositOptions {
     );
 }
 
-/** The paths of the Changes group, each with its letter. */
-async function listed(): Promise<string[]> {
-    const changes = await codeChanges(ID, TEXT, options());
-    expect(changes.ok).toBe(true);
-    return (changes.changes?.code ?? []).map((one) => `${one.letter} ${one.path}`);
+function listed(): Promise<string[]> {
+    return listedChanges(ID, options());
 }
 
 /** Every file under `root` outside `.git`, each with what it holds. */
@@ -150,21 +150,10 @@ function posted(
     paths: string[],
     extra: Record<string, unknown> = {}
 ): Promise<Response> {
-    return handleDeposit(
-        new Request('http://127.0.0.1:8791/api/deposit', {
-            method: 'POST',
-            headers: {
-                host: '127.0.0.1:8791',
-                origin: 'http://127.0.0.1:8791',
-                'sec-fetch-site': 'same-origin',
-                'content-type': 'application/json',
-                'x-oculus-token': TOKEN
-            },
-            body: JSON.stringify({ action, id: ID, paths, ...extra })
-        }),
-        TOKEN,
-        { idsFor: () => [ID], deposit: options() }
-    );
+    return handleDeposit(depositPost(TOKEN, { action, id: ID, paths, ...extra }), TOKEN, {
+        idsFor: () => [ID],
+        deposit: options()
+    });
 }
 
 test.beforeAll(async () => {
@@ -173,27 +162,7 @@ test.beforeAll(async () => {
     mirrors = join(dir, 'mirrors');
     mirror = join(mirrors, 'alpha-code');
     mkdirSync(mirrors, { recursive: true });
-    write(
-        hub,
-        join('projects', 'manuscripts', 'alpha', 'project.yml'),
-        [
-            'id: alpha',
-            'tier: research',
-            'stage: exploring',
-            'title: "Alpha"',
-            'status:',
-            '  line: "the line"',
-            'code_availability:',
-            '  status: pending',
-            '  url: ""',
-            '  date: ""',
-            '  repo: alpha-code',
-            ''
-        ].join('\n')
-    );
-    write(code(), 'README.md', '# alpha\n');
-    write(code(), 'm.py', 'print("head")\n');
-    write(code(), 'd.py', 'print("gone")\n');
+    writeAlpha(dir, hub);
     write(code(), 'f.py', 'print("head")\n');
     into = depositTarget(dir, hub, { scan: [{ dir: 'projects/manuscripts' }] });
     expect((await adopt(ID, TEXT, options())).ok).toBe(true);

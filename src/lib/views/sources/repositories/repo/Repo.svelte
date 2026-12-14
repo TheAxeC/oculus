@@ -11,17 +11,18 @@
     // cherry pick is in progress with Abort and, for a rebase, Continue (a cherry pick is finished
     // by committing, so it has none), then Changes, Graph, Stashes, Tags, Branches and Worktrees as
     // collapsible sections of explorer rows, each with its count as a badge at the right edge of
-    // its head. Graph, Stashes, Tags, Branches and Worktrees are the parts of views/shared/changes/
-    // the Deposits view draws too. How far the branch is from its upstream is on the repository's
-    // row in the list above. The sections are one tree and one stop of the focus order through
-    // ui/tree/TreeView.svelte, moved along with the arrow keys over the rows
-    // state/sources/repositories/change-tree.ts's repositoryKeyRows() lists, Right and Left opening
-    // and closing a head or a group. In the view's tree mode the change groups and the files of the
-    // open commit draw folders, and the key rows list them. A write in flight (with its Cancel) and
-    // what the last write answered are said on one message line laid over the foot of the pane
-    // (views/shared/changes/RepoMessage.svelte). The moving line of an action that says words of
-    // its own is drawn under the repository's name in the Repositories section
-    // (../RepoList.svelte), so the header draws none.
+    // its head. Everything under the header and the message line are the parts of
+    // views/shared/changes/pane/ the Deposits view draws too (RepoBody.svelte, which draws
+    // RepoTop.svelte, Changes.svelte and RepoSections.svelte, and RepoMessage.svelte). How far the
+    // branch is from its upstream is on the repository's row in the list above. The sections are
+    // one tree and one stop of the focus order through ui/tree/TreeView.svelte, moved along with
+    // the arrow keys over the rows state/sources/repositories/change-tree.ts's repositoryKeyRows()
+    // lists, Right and Left opening and closing a head or a group. In the view's tree mode the
+    // change groups and the files of the open commit draw folders, and the key rows list them. A
+    // write in flight (with its Cancel) and what the last write answered are said on one message
+    // line laid over the foot of the pane. The moving line of an action that says words of its own
+    // is drawn under the repository's name in the Repositories section (../RepoList.svelte), so the
+    // header draws none.
     //
     // A state with no repository to draw says so as one row in the explorer's row style in place of
     // the sections, which such a state has nothing true to fill: git's reason in the error hue for
@@ -51,37 +52,22 @@
     // file's row in Changes opens the file beside the pane.
 
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
-    import TreeView from '$lib/ui/tree/TreeView.svelte';
-    import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
-    import type { KeyRow, TreeNav } from '$lib/ui/tree/tree-keys';
-    import Branches from '$lib/views/shared/changes/refs/Branches.svelte';
-    import Changes from '../changes/Changes.svelte';
-    import Graph from '$lib/views/shared/changes/graph/Graph.svelte';
-    import Stashes from '$lib/views/shared/changes/refs/Stashes.svelte';
-    import Tags from '$lib/views/shared/changes/refs/Tags.svelte';
-    import Worktrees from '$lib/views/shared/changes/refs/Worktrees.svelte';
-    import { sectionOf } from '$lib/views/shared/changes/refs/section';
-    import CommandBar from '$lib/views/shared/sessions/CommandBar.svelte';
-    import CommitBox from '$lib/views/shared/changes/CommitBox.svelte';
-    import RepoMessage from '$lib/views/shared/changes/RepoMessage.svelte';
-    import { createChangePicks } from '$lib/views/shared/changes/groups/change-picks.svelte';
-    import { repoShape, type RepoShape } from '$lib/state/sources/repositories/repositories';
+    import type { KeyRow } from '$lib/ui/tree/tree-keys';
+    import RepoBody from '$lib/views/shared/changes/pane/RepoBody.svelte';
+    import RepoMessage from '$lib/views/shared/changes/pane/RepoMessage.svelte';
     import type { AgentId } from '$lib/state/sessions/agents.svelte';
     import { collapsedFolds, repositoryKeyRows } from '$lib/state/sources/repositories/change-tree';
     import { ownerChangeRows } from '$lib/state/sources/repositories/changes/owner-rows';
     import {
-        pathGroup,
         shownChanges,
         untrackedChanges
     } from '$lib/state/sources/repositories/changes/untracked';
     import type { OwnerIndex } from '$lib/state/sources/repositories/changes/owners';
     import type { WorktreeStart } from '$lib/state/sources/repositories/repositories.svelte';
     import type { GitState } from '$lib/state/client/selectors.svelte';
-    import { plural, t } from '$lib/state/shared/words/text';
-    import { fetchFailureWords } from '$lib/state/workbench/navigation/status';
+    import { t } from '$lib/state/shared/words/text';
     import { branchOf } from '$lib/views/shared/changes/branch-words';
     import { useState } from '$lib/state/client/use';
-    import { askBranchDelete, askTagDelete } from '$lib/views/shared/changes/graph/graph-menu';
 
     type Props = {
         root: string;
@@ -154,7 +140,7 @@
         failure
     }: Props = $props();
 
-    const { commands, repositories, selectors } = useState();
+    const { selectors } = useState();
 
     /** The changes as the groups show them, the new files placed by `git.untracked_changes`. */
     const shownGit = $derived(shownChanges(git, untrackedChanges(selectors.configMap())));
@@ -163,20 +149,12 @@
     const ownable = $derived(!limited && records !== null);
     const owners = $derived(ownable && owner ? records : null);
 
-    // The repository's commands are held while it is drawn, so the bar is drawn only for a
-    // repository that has some.
-    $effect(() => commands.watch(root));
-
-    /** The repository's commands, null before the first answer. */
-    const listed = $derived(commands.commands(root));
-
-    let graphRows: KeyRow[] = $state([]);
-
-    const keyRows = $derived(
-        repositoryKeyRows(
+    /** The key rows of the tree, over the rows the graph draws. */
+    function keyRows(graph: KeyRow[]): KeyRow[] {
+        return repositoryKeyRows(
             shownGit,
             collapsed,
-            graphRows,
+            graph,
             { root, mode },
             owners === null
                 ? undefined
@@ -186,79 +164,7 @@
                       folds: collapsedFolds(collapsed, root),
                       owners
                   })
-        )
-    );
-    const shape = $derived(repoShape(root, git));
-    const busy = $derived(repositories.busy(root));
-
-    /** The selection of the change rows, kept in the view's instance state. */
-    const picks = createChangePicks({
-        rows: () => keyRows,
-        picked: () => picked,
-        onpicked: (ids: string[]) => onpicked(ids),
-        openSide: (group: string, path: string) =>
-            repositories.openChangeBeside(root, pathGroup(shownGit, group, path), path)
-    });
-
-    /** A key's toggle names a group by its row id; the view keeps it by the group's own id. */
-    function toggled(id: string): void {
-        ontoggle(id.startsWith('group:') ? id.slice('group:'.length) : id);
-    }
-
-    /** The one row a state with no repository to draw says in place of the sections. */
-    function rowLabel(drawn: RepoShape, held: GitState): string {
-        if (drawn === 'missing') return t('sessions.ch_nofolder');
-        if (drawn === 'none') return t('sessions.ch_norepo');
-        return t('sessions.ch_failed', held.error ?? '');
-    }
-
-    function abort(): void {
-        const picking = git.sequence === 'cherry-picking';
-        ask(
-            picking ? t('repositories.abort_cherry_confirm') : t('repositories.abort_confirm'),
-            picking ? t('repositories.abort_cherry_detail') : t('repositories.abort_detail'),
-            () => {
-                void repositories.abortMerge(root);
-            }
         );
-    }
-
-    /** The line that says which operation is in progress, with how many files are in conflict. */
-    function sequenceWords(held: GitState): string {
-        const count = held.conflicted.length;
-        if (held.sequence === 'merging') return plural('repositories.merging', count, count);
-        if (held.sequence === 'cherry-picking') {
-            return plural('repositories.cherry_picking', count, count);
-        }
-        return plural('repositories.rebasing', count, count);
-    }
-
-    /** Delete a tag named on a graph commit, through the Tags section's question. */
-    function deleteTag(name: string): void {
-        askTagDelete(
-            name,
-            { ask, deleteTag: (tag: string) => void repositories.deleteTag(root, tag) },
-            t
-        );
-    }
-
-    /** Delete a local branch, through the question the graph's Delete Branch asks. */
-    function deleteBranch(name: string): void {
-        askBranchDelete(
-            name,
-            {
-                ask,
-                deleteBranch: (branch: string) => repositories.deleteBranch(root, branch),
-                deleteAnyway: (branch: string) => void repositories.deleteBranchAnyway(root, branch)
-            },
-            t
-        );
-    }
-
-    function carryOn(): void {
-        ask(t('repositories.continue_confirm'), t('repositories.continue_detail'), () => {
-            void repositories.continueRebase(root);
-        });
     }
 </script>
 
@@ -275,127 +181,35 @@
             detail={git.detached || git.branch !== '' ? branchWords : undefined}
         />
     </div>
-    {#if shape !== 'readable'}
-        <!-- git's reason as the row's hover words, the attribute the Changes panel carries it on:
-             ui/tree/TreeItem.svelte draws its own tooltip for a row that is pressed, and this row
-             is text. -->
-        <div data-repo={shape} title={git.error ?? undefined}>
-            <TreeItem label={rowLabel(shape, git)} tone={shape === 'failed' ? 'error' : 'muted'} />
-        </div>
-    {:else}
-        {#if listed !== null && (listed.commands.length > 0 || listed.findings.length > 0)}
-            <div class="commands">
-                <CommandBar repo={root} />
-            </div>
-        {/if}
-        <div class="commit">
-            <CommitBox {root} {git} {folder} />
-        </div>
-        {#if git.fetchFailure !== undefined}
-            <!-- The line ssh or git wrote as the hover words, the attribute the failed read's row
-                 carries git's reason on. -->
-            <p class="fetch-failed" data-fetch-failure title={git.fetchFailure.line}>
-                {fetchFailureWords(git.fetchFailure)}
-            </p>
-        {/if}
-        {#if git.sequence !== ''}
-            <div class="sequence" data-sequence={git.sequence}>
-                <span class="said">
-                    {sequenceWords(git)}
-                </span>
-                {#if git.sequence === 'rebasing' && git.conflicted.length === 0}
-                    <ToolButton
-                        label={t('repositories.continue')}
-                        glyph="goto"
-                        disabled={busy}
-                        onclick={carryOn}
-                    />
-                {/if}
-                <ToolButton
-                    label={t('repositories.abort')}
-                    glyph="cross"
-                    disabled={busy}
-                    onclick={abort}
-                />
-            </div>
-        {/if}
-        <TreeView
-            label={t('views.repositories')}
-            rows={keyRows}
-            ontoggle={toggled}
-            keymap={picks.keymap}
-            onkey={picks.keyed}
-        >
-            {#snippet children(tree: TreeNav)}
-                {@const nav = picks.keep(tree)}
-                <Changes
-                    {root}
-                    {git}
-                    shown={shownGit}
-                    {nav}
-                    {collapsed}
-                    {ontoggle}
-                    {ask}
-                    {mode}
-                    picked={picks.live}
-                    onpress={picks.pressed}
-                    {folder}
-                    {ownable}
-                    owner={owners !== null}
-                    {onowner}
-                    {owners}
-                    {failure}
-                />
-
-                <Graph
-                    {root}
-                    {git}
-                    {nav}
-                    {...sectionOf(collapsed, ontoggle, 'graph')}
-                    {commit}
-                    onpick={oncommit}
-                    onrows={(rows: KeyRow[]) => (graphRows = rows)}
-                    {busy}
-                    {onswitch}
-                    ondeletetag={deleteTag}
-                    {ask}
-                    {mode}
-                    {collapsed}
-                    onfolder={ontoggle}
-                />
-
-                <Stashes {root} {git} {nav} {...sectionOf(collapsed, ontoggle, 'stashes')} {ask} />
-
-                <Tags {root} {git} {nav} {...sectionOf(collapsed, ontoggle, 'tags')} {ask} />
-
-                <Branches
-                    {git}
-                    {nav}
-                    {busy}
-                    {...sectionOf(collapsed, ontoggle, 'branches')}
-                    {onswitch}
-                    ondelete={deleteBranch}
-                    {onbranch}
-                    reveal={reveal === 'branches'}
-                    {onrevealed}
-                />
-
-                <Worktrees
-                    {root}
-                    {git}
-                    {nav}
-                    {busy}
-                    {...sectionOf(collapsed, ontoggle, 'worktrees')}
-                    ondiff={repositories.openDiff}
-                    {onremove}
-                    {onmerge}
-                    {onterminal}
-                    {onagent}
-                    oncreate={onworktree}
-                />
-            {/snippet}
-        </TreeView>
-    {/if}
+    <RepoBody
+        {root}
+        {git}
+        shown={shownGit}
+        label={t('views.repositories')}
+        rows={keyRows}
+        {collapsed}
+        {ontoggle}
+        {mode}
+        {ask}
+        {picked}
+        {onpicked}
+        commands={root}
+        top={{ folder }}
+        changes={{ folder, ownable, owner: owners !== null, onowner, owners, failure }}
+        sections={{
+            commit,
+            oncommit,
+            onswitch,
+            onbranch,
+            reveal,
+            onrevealed,
+            onremove,
+            onmerge,
+            onterminal,
+            onagent,
+            oncreate: onworktree
+        }}
+    />
     <RepoMessage {root} />
 </section>
 
@@ -420,37 +234,5 @@
         --tree-heading-size: var(--fs-lg);
         --tree-heading-weight: 600;
         --tree-heading-case: none;
-    }
-
-    /* The message box and its button, 11px in from the left of the row and 12px from its right. */
-    .commit {
-        padding: 0 12px 0 11px;
-    }
-
-    /* The row of project commands, in line with the message box beneath it. */
-    .commands {
-        padding: 0 12px 0 11px;
-        margin-bottom: 4px;
-    }
-
-    .sequence {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        color: var(--c-scm-conflict-txt);
-        font-size: var(--fs-md);
-    }
-
-    .sequence .said {
-        margin-right: auto;
-    }
-
-    /* The last failed fetch, in line with the message box above it, in the warning hue. */
-    .fetch-failed {
-        margin: 0;
-        padding: 0 12px 0 11px;
-        color: var(--c-amber-txt, var(--muted));
-        font-size: var(--fs-md);
-        overflow-wrap: anywhere;
     }
 </style>

@@ -84,7 +84,15 @@ describe('the deposit endpoint', () => {
         expect(ran).toEqual([]);
     });
 
-    it.each(['zenodoReview', 'zenodoPublish'])(
+    it('runs a confirmed Push Tags with what the page sent, and no other action', async () => {
+        const into = options();
+        const body = { action: 'pushTags', id: ID, confirm: true };
+        const response = await handleDeposit(request(body), TOKEN, into);
+        expect(response.status).toBe(200);
+        expect(ran).toEqual([{ action: 'pushTags', id: ID, fields: body }]);
+    });
+
+    it.each(['pushTags', 'continueRebase', 'zenodoReview', 'zenodoPublish'])(
         'refuses %s that the page did not confirm',
         async (action) => {
             const into = options();

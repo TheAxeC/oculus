@@ -8,7 +8,6 @@ export {
     boardIds,
     boardViews,
     boardsSource,
-    FACETS,
     NONE,
     SESSIONS_LIVE,
     SESSIONS_NONE,

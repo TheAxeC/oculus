@@ -395,3 +395,15 @@ On cases 7 to 20, the code supports each one. For "Changes not yet answered or f
 - **A Repositories tab showing a mirror while a Deposits tab is writing on it.** The busy state is shared, so that tab shows Cancel; its Cancel posts the git route's cancel, which does not end the deposit write. This needs the mirror added as a workspace folder, the case the first refuter called low frequency. I did not run it.
 
 Usage: a0afc84dccf97ee9a, claude-opus-5-5, 346159 tokens, 113 tool uses, 1189.9 s
+
+## Closed
+
+- First run, Spec 1 to 3, Proof 1 and 2, Standards 1 to 3 and 5, and Behaviour 1 to 4: sent to the builder in repair round 1 (`agents/briefs/O214-round-1.md`, items 1 to 12 and 14), each closure read by the review over round 1.
+- First run, Standards 4 (the `sed -i` on `Deposits.svelte`): closed under the standing ruling "Unapproved builder scripts" (round 1 item 13); the line is the one an Edit gives, and prettier has since rewritten it.
+- First run, Proof 3 (two first runs on a scratch copy after the code changed): disclosed in the report, and the reviewer's rebuilt base copy gives the same results; recorded in the booking.
+- First run, Proof 4 and the HELP.md sentences of the report: `docs/HELP.md` is not edited by a step (spec.md), so the sentences the step makes false, and the ones already false before it (line 152's secret scan and Snapshot sentence, line 214), go to Axel as an open item at landing.
+- Review over round 1, Spec 1 (the Commit list opener not held): fixed at landing, the opener drawn disabled with the reason as its hover words while the box is held (`CommitBox.svelte`, `waiting` and `title` of the Commit list `Menu`), which makes the three comments true.
+- Review over round 1, Spec 2 (tests outside the text of their entry): fixed at landing in `agents/guarded.md`: G30 names its tests by title and states the routing of a mirror's writes, the Cancel and the refusals of Commit (Amend); the Take test is under G158, the Add to .gitignore test under G155 with a sentence for it, and G161 and G6 name the Push Tags tests by title.
+- Review over round 1, Proof 1 and Proof 2 (stale titles and sections of the report): fixed at landing in `agents/reviews/O214-report.md` (the two G157 titles, the Toolbar row and judgment 1, judgment 3, the Visible changes line on a held box, the Changes comparison row, and the file table recounted with the round's files added and `DepositChanges.svelte` under Deleted).
+- Review over round 1, Standards 1 (head comments naming `Repo.svelte`): fixed at landing in `refs/section.ts`, `graph/Graph.svelte`, `refs/Branches.svelte`, `refs/Tags.svelte`, `refs/Stashes.svelte`, `refs/Worktrees.svelte` and `Repositories.svelte`.
+- Review over round 1, Behaviour 1 (the row menu read the snapshot while the pane read the Changes read): fixed at landing, the chosen row's menu reading the Changes read's answer once it has one, as a Repositories row and its pane read one state (`DepositList.svelte`, `rowMenu`).

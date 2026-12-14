@@ -433,14 +433,6 @@ const COMPUTED_PREFIXES = [
         keys: () => GIT_LETTERS.map((status) => statusWordKey(status))
     },
     {
-        // A file of the Deposits view's Changes is named as a change row is, by its path and the
-        // word of git's letter: the mirror's own status letters in Staged, and A, M or D in
-        // Changes.
-        file: 'lib/views/boards/deposits/DepositChange.svelte',
-        start: 't(statusWordKey(',
-        keys: () => GIT_LETTERS.map((status) => statusWordKey(status))
-    },
-    {
         // A language server's labels are the catalog keys its entry in data/prose/lsp-servers.ts
         // holds, so an entry added there without its words fails here: its name in the status bar
         // and in the title of its output tab, its Restart and Show Output actions, and the action

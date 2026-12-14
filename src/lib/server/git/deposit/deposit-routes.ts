@@ -10,13 +10,16 @@
 // row is held (`zenodo: { ready }`, never the token).
 //
 // A POST writes, and carries two things: the write token and, for the actions that write outside
-// this machine or over the code folder (commit, push, githubCreate, githubDetails, take, and the
-// Zenodo actions zenodoReview and zenodoPublish of zenodo/zenodo.ts), a `confirm: true` the page
-// sets only from the confirm dialog. The decision on git writes and the deposit is that shape:
-// every write behind the token, and a confirm on every write that leaves the machine or can lose
-// work. Add Remote... (`addRemote`) sets the remote and sends nothing, so it needs no confirm, and
-// Set as Reproduced Commit (`setReproduced`, deposit-reproduced.ts) writes only the project's
-// manifest from a dialog the reader filled, so it needs none either.
+// this machine or over the code folder or that the git route confirms (commit, its amend among
+// them, push, pushTags, continueRebase, githubCreate, githubDetails, take, and the Zenodo actions
+// zenodoReview and zenodoPublish of zenodo/zenodo.ts), a `confirm: true` the page sets only from
+// the confirm dialog. The decision on git writes and the deposit is that shape: every write behind
+// the token, and a confirm on every write that leaves the machine or can lose work. Add Remote...
+// (`addRemote`) sets the remote and sends nothing, so it needs no confirm, and Set as Reproduced
+// Commit (`setReproduced`, deposit-reproduced.ts) writes only the project's manifest from a dialog
+// the reader filled, so it needs none either. The action `suggest` (behind the token, with no
+// confirm) answers a commit message for what a commit made now would take (index/message.ts), and
+// writes nothing.
 //
 // The action `cancel` (behind the token, with no confirm) aborts the write in flight on the
 // project it names, through the registry of server/core/git/running.ts, and the write answers in
@@ -40,7 +43,7 @@ import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { createRunningGit, type RunningGit } from '../../core/git/running.ts';
 import { failureLine } from '../../core/git/failure.ts';
-import { shapedBody, unconfirmed } from '../git-routes.ts';
+import { shapedBody, suggestAnswer, unconfirmed } from '../git-routes.ts';
 import { byKey } from '../../../data/helpers/guards.ts';
 import { textCatalog } from '../../../data/sources/config.ts';
 import type {
@@ -59,14 +62,17 @@ import {
     type MirrorState,
     type DepositOptions as ServerDepositOptions
 } from './deposit.ts';
-import { addRemote, createGithub, push, updateGithub } from './deposit-remote.ts';
+import { addRemote, createGithub, push, pushTags, updateGithub } from './deposit-remote.ts';
 import { setReproduced } from './deposit-reproduced.ts';
 import type { Outcome } from './deposit-git.ts';
 import type { TextsOutcome } from './compare/deposit-compare.ts';
 import type { DepositChecks } from './compare/checks.ts';
 import type { Carried } from '../../edit/writes.ts';
 import { codeChanges, stage, unstage } from './index/stage.ts';
-import { commitIndex } from './index/commit.ts';
+import { commitIndex, continueMirrorRebase } from './index/commit.ts';
+import { suggestDeposit } from './index/message.ts';
+import { messageModel, type MessageOptions } from '../commit/git-message.ts';
+import type { AgentAccount } from '../../../data/model/index.ts';
 import { take } from './index/take.ts';
 import { fileTexts } from './index/texts.ts';
 import { zenodoReady } from './zenodo/zenodo-api.ts';
@@ -80,6 +86,9 @@ export const ACTIONS = [
     'unstage',
     'commit',
     'push',
+    'pushTags',
+    'continueRebase',
+    'suggest',
     'githubCreate',
     'githubDetails',
     'addRemote',
@@ -96,8 +105,10 @@ export const ACTIONS = [
  * a row's tag or count reads. Stage and Unstage are among them: they change the index against
  * `HEAD`, which the changes not committed tag reads, and a path in both groups counts once in each,
  * so moving it changes the count. Set as Reproduced Commit is among them: it changes the commit the
- * reproduction check reads. A Fetch that went through runs them again too, after dropping the
- * failed fetch kept for the mirror (`fetched`).
+ * reproduction check reads. Push Tags is among them as Push is, so every send to the remote is
+ * followed by the checks, and so is Continue of a rebase, which makes commits as Commit does. A
+ * Fetch that went through runs them again too, after dropping the failed fetch kept for the mirror
+ * (`fetched`).
  */
 const RECHECKED = [
     'adopt',
@@ -105,16 +116,23 @@ const RECHECKED = [
     'unstage',
     'commit',
     'push',
+    'pushTags',
+    'continueRebase',
     'githubCreate',
     'addRemote',
     'take',
     'setReproduced'
 ];
 
-/** The actions that write outside this machine or over the code folder, so need the confirm. */
+/**
+ * The actions that write outside this machine or over the code folder, so need the confirm, and
+ * Continue of a rebase, which the git route confirms too.
+ */
 export const CONFIRMED = [
     'commit',
     'push',
+    'pushTags',
+    'continueRebase',
     'githubCreate',
     'githubDetails',
     'take',
@@ -163,6 +181,12 @@ export type DepositOptions = {
      * again for their project. None when absent, and Fetch All is then refused.
      */
     checks?: Pick<DepositChecks, 'checkAll' | 'checkProjects' | 'exclusive' | 'fetched'>;
+    /** The Claude CLI Suggest runs, local.yml's `claude_bin`; with none, Suggest fails. */
+    claudeBin?: string;
+    /** The Claude account Suggest runs under (git-message.ts `messageAccount`). */
+    account?: AgentAccount | null;
+    /** The subprocess of Suggest, which a test replaces; the real one when absent. */
+    message?: MessageOptions;
 };
 
 /** What every answer of this route carries besides its type: nothing of it is cached. */
@@ -173,9 +197,10 @@ const textFieldShape = z.string().catch('');
 
 /**
  * The body of POST /api/deposit: the action among ACTIONS and the fields an action reads: the
- * message of a commit, the paths of an index action, whether a Stage or an Unstage covers every
- * path of its group, the address Add Remote... sets, and the commit, the date and the note Set as
- * Reproduced Commit writes. Take reads the paths alone.
+ * message of a commit and whether it amends HEAD, the paths of an index action, whether a Stage or
+ * an Unstage covers every path of its group, whether Suggest reads the new files (`untracked`,
+ * false only when sent false, as the git route reads it), the address Add Remote... sets, and the
+ * commit, the date and the note Set as Reproduced Commit writes. Take reads the paths alone.
  */
 const depositBodyShape = z.looseObject({
     action: z.enum(ACTIONS),
@@ -192,7 +217,15 @@ const depositBodyShape = z.looseObject({
     all: z
         .unknown()
         .optional()
-        .transform((held) => held === true)
+        .transform((held) => held === true),
+    amend: z
+        .unknown()
+        .optional()
+        .transform((held) => held === true),
+    untracked: z
+        .unknown()
+        .optional()
+        .transform((held) => held !== false)
 });
 
 type DepositBody = z.output<typeof depositBodyShape>;
@@ -234,8 +267,10 @@ const OPERATIONS: Record<
     fetch: (id, _fields, text, with_) => fetchMirror(id, text, with_),
     stage: (id, fields, text, with_) => stage(id, fields, text, with_),
     unstage: (id, fields, text, with_) => unstage(id, fields, text, with_),
-    commit: (id, fields, text, with_) => commitIndex(id, fields.message, text, with_),
+    commit: (id, fields, text, with_) => commitIndex(id, fields.message, text, with_, fields.amend),
     push: (id, _fields, text, with_) => push(id, text, with_),
+    pushTags: (id, _fields, text, with_) => pushTags(id, text, with_),
+    continueRebase: (id, _fields, text, with_) => continueMirrorRebase(id, text, with_),
     githubCreate: (id, _fields, text, with_) => createGithub(id, text, with_),
     githubDetails: (id, _fields, text, with_) => updateGithub(id, text, with_),
     addRemote: (id, fields, text, with_) => addRemote(id, fields.address, text, with_),
@@ -350,6 +385,29 @@ async function fetchAll(options: DepositOptions, text: Record<string, string>): 
 }
 
 /**
+ * Suggest: a commit message for what a commit of the deposit made now would take, written as the
+ * git route's Suggest writes one, with the catalog's instruction and the merged config's model,
+ * and answered as it answers (git-routes.ts `suggestAnswer`). With `untracked` false it leaves the
+ * files only the code folder holds out. It reads and writes nothing of the mirror, so it holds
+ * neither the mirror nor a Cancel.
+ */
+async function suggested(
+    id: string,
+    options: DepositOptions,
+    text: Record<string, string>,
+    untracked: boolean
+): Promise<Response> {
+    const using = {
+        prompt: byKey(text, 'git.message_prompt') ?? '',
+        claudeBin: options.claudeBin ?? '',
+        model: messageModel(options.deposit.config ?? {}),
+        account: options.account ?? null,
+        message: options.message
+    };
+    return suggestAnswer(await suggestDeposit(id, text, options.deposit, using, untracked));
+}
+
+/**
  * POST /api/deposit: one action on one project, or Fetch All over every deposit. The order is the
  * order of the refusals: the token, the body, the action, the project, the confirm, and only then
  * git. Fetch All names no project and needs no confirm: it reads and fetches.
@@ -370,6 +428,7 @@ export async function handleDeposit(
     if (!(options.idsFor ?? knownIds)().includes(id)) return noProject(text);
     const refused = unconfirmed(CONFIRMED, action, body, text);
     if (refused !== null) return refused;
+    if (action === 'suggest') return suggested(id, options, text, shaped.read.untracked);
 
     // A deposit is keyed apart from a root, so one registry holds both.
     const key = `deposit:${id}`;

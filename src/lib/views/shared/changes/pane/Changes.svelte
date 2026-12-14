@@ -1,23 +1,27 @@
 <script lang="ts">
-    // Layer 3, partial of views/sources/repositories/Repositories.svelte. What is changed in one
-    // repository, as the Changes section: a head that opens and closes with the count of every
-    // changed path as a badge, and under it the change groups (Merge Changes, Staged, Changed and
-    // Untracked) one step in, drawn by views/shared/changes/groups/GroupList.svelte, the part a
-    // session's Changes section draws too. The section, its groups and the folders of the tree
-    // mode close by their ids in the instance's list of closed rows: the section by `changes`, a
-    // group by its own id and a folder by its folder id (state/sources/repositories/change-tree.ts
+    // Layer 3, shared view part of views/sources/repositories/repo/Repo.svelte and
+    // views/boards/deposits/DepositRepo.svelte, drawn by RepoBody.svelte beside it. What is changed
+    // in one repository, as the Changes section: a head that opens and closes with the count of
+    // every changed path as a badge, and under it the change groups (Merge Changes, Staged, Changed
+    // and Untracked) one step in, drawn by views/shared/changes/groups/GroupList.svelte, the part a
+    // session's Changes section draws too. The section, its groups and the folders of the tree mode
+    // close by their ids in the instance's list of closed rows: the section by `changes`, a group
+    // by its own id and a folder by its folder id (state/sources/repositories/change-tree.ts
     // `collapsedFolds`).
     //
     // In a tab limited to a folder `git` holds the folder's changes alone and `folder` names the
     // folder, which the groups' writes take. The head carries Group by Owner, a toggle the view
     // keeps in its instance state, drawn while the repository holds a record and the tab is limited
     // to no folder (`ownable`); while it is on, the groups draw their rows under the kinds and
-    // records of `owners`. A failed read of the uncut change lists (uncut-reads.svelte.ts beside
-    // this file) is said on one row under the head, and the groups keep the last lists read, else
-    // the channel's. While a list of the folder is cut and not yet read uncut, the head and that
-    // group draw no count (state/sources/repositories/changes/limited.ts `listedCount`). The head's
-    // count is that of the changes as `git.untracked_changes` shows them (`shown`); the groups get
-    // git's split (`git`), which their writes read.
+    // records of `owners`. A failed read of the change lists (`failure`: the Repositories view's
+    // uncut read, views/sources/repositories/changes/uncut-reads.svelte.ts, or the read of a
+    // deposit's Changes) is said on one row under the head in the error hue, and the groups keep
+    // the last lists read, else the channel's. A folder whose files the groups list that is not on
+    // disk (`missing`, a deposit's code folder) is said on one such row in the muted hue. While a
+    // list of the folder is cut and not yet read uncut, the head and that group draw no count
+    // (state/sources/repositories/changes/limited.ts `listedCount`). The head's count is that of
+    // the changes as `git.untracked_changes` shows them (`shown`); the groups get git's split
+    // (`git`), which their writes read.
 
     import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
@@ -57,8 +61,10 @@
         onowner?: () => void;
         /** The repository's records while Group by Owner is on, else null. */
         owners?: OwnerIndex | null;
-        /** Why the uncut change lists could not be read, or the empty string. */
+        /** Why the change lists could not be read, or the empty string. */
         failure?: string;
+        /** That the folder whose files the groups list is not on disk, or the empty string. */
+        missing?: string;
     };
 
     let {
@@ -77,7 +83,8 @@
         owner = false,
         onowner,
         owners = null,
-        failure = ''
+        failure = '',
+        missing = ''
     }: Props = $props();
 
     /** The count of the head: none while a list of the folder is cut and not yet read uncut. */
@@ -110,6 +117,10 @@
         {#if failure !== ''}
             <li role="none" data-changes-failed>
                 <TreeItem label={failure} tone="error" depth={1} />
+            </li>
+        {:else if missing !== ''}
+            <li role="none" data-changes-missing>
+                <TreeItem label={missing} tone="muted" depth={1} />
             </li>
         {/if}
         <GroupList

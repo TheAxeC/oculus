@@ -1,9 +1,10 @@
 <script lang="ts">
-    // Layer 3, shared view part of Repo.svelte and DepositRepo.svelte. The Stashes section: one row
-    // per stash, newest first, its message and when it was made, with View, Apply, Pop and Drop, as
-    // VS Code's Stashes view offers them. Pressing a row views it: the stash's whole diff in a diff
-    // pane. Drop asks first, since a dropped stash is not listed anywhere afterwards; an apply or a
-    // pop that conflicts leaves its conflicts under Merge Changes, which the server says.
+    // Layer 3, a section drawn by pane/RepoSections.svelte for the Repositories view and the
+    // Deposits view. The Stashes section: one row per stash, newest first, its message and when it
+    // was made, with View, Apply, Pop and Drop, as VS Code's Stashes view offers them. Pressing a
+    // row views it: the stash's whole diff in a diff pane. Drop asks first, since a dropped stash
+    // is not listed anywhere afterwards; an apply or a pop that conflicts leaves its conflicts
+    // under Merge Changes, which the server says.
 
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import TreeSection from '$lib/ui/tree/TreeSection.svelte';

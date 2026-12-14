@@ -38,6 +38,8 @@ import type {
     DepositCheck,
     DepositMark,
     DepositRow,
+    GitEntry,
+    GitState,
     MirrorState,
     ReproductionFreshness
 } from '../../data/model/index.ts';
@@ -45,11 +47,12 @@ import { isMap } from '../../data/helpers/guards.ts';
 import { fieldItemsShape, readAs, readJson } from '../../data/shapes/shapes.ts';
 import { failedAnswer } from '../shared/answers/answers.ts';
 import { foldersNamedUnder } from '../shared/answers/files-named.ts';
-import type { EntitiesStore, Queries } from '../shared/stores/shapes.ts';
+import type { EntitiesStore, Queries, WritesStore } from '../shared/stores/shapes.ts';
+import type { RootRoute } from '../sources/repositories/changes/root-routes.svelte.ts';
 import { inBrowser } from '../shared/stores/in-browser.ts';
 
 /** The answers' shapes (data/model), under the names the Deposits view reads them by. */
-export type { CheckedPath, CodeAvailability, DepositChanges, DepositRow };
+export type { CheckedPath, CodeAvailability, DepositRow };
 
 /**
  * Whether a project has a deposit, its folder holding its code folder: the one definition of
@@ -65,9 +68,12 @@ export type DepositMode = 'list' | 'tree';
  * workbench page or a project card limits the tab to (the empty text for none), the sections and
  * folders closed, the commit of the graph whose files are open, how Changes is drawn, the words
  * of Show the tab ticks (null until the reader changes a tick, when the primary hub's
- * `deposit.shown_statuses` is read), whether Show's Needs attention is ticked, and the slices,
- * the facet values and Mine only Show ticks, saved as a project board saves its bar's controls
- * (state/boards/board/state.ts `parseBoardState` reads it; an empty map ticks none of them).
+ * `deposit.shown_statuses` is read), whether Show's Needs attention is ticked, the controls of the
+ * filter bar, saved as a project board saves its bar's (state/boards/board/state.ts
+ * `parseBoardState` reads it; an empty map ticks none of them), the ids of the projects whose row
+ * the tab closed (the key the Repositories view's record keeps its closed rows under), the change
+ * rows selected, and a request to open the Branches section, which the deposit answers and clears,
+ * as the Repositories view's record keeps them.
  */
 export type DepositsView = {
     chosen: string;
@@ -78,6 +84,9 @@ export type DepositsView = {
     shown: string[] | null;
     attention: boolean;
     filter: Record<string, unknown>;
+    closed: string[];
+    picked: string[];
+    reveal: '' | 'branches';
 };
 
 const depositsViewShape = z.object({
@@ -88,7 +97,10 @@ const depositsViewShape = z.object({
     mode: z.enum(['list', 'tree']).catch('list'),
     shown: z.array(z.string()).nullable().catch(null),
     attention: z.boolean().catch(false),
-    filter: z.record(z.string(), z.unknown()).catch({})
+    filter: z.record(z.string(), z.unknown()).catch({}),
+    closed: fieldItemsShape,
+    picked: fieldItemsShape,
+    reveal: z.enum(['', 'branches']).catch('')
 }) satisfies z.ZodType<DepositsView>;
 
 /** A tab's state as the Deposits view reads it, every field defaulted. */
@@ -102,7 +114,10 @@ export function depositsViewOf(state: unknown): DepositsView {
             mode: 'list',
             shown: null,
             attention: false,
-            filter: {}
+            filter: {},
+            closed: [],
+            picked: [],
+            reveal: ''
         }
     );
 }
@@ -345,5 +360,173 @@ export function createDeposit(queries: Queries, entities: EntitiesStore): Deposi
         mark: (id) => (id === '' ? undefined : entities.deposits()?.marks[id]),
         checked: (id) => (id === '' ? undefined : entities.deposits()?.checks[id]),
         checking: () => entities.deposits()?.running ?? false
+    };
+}
+
+/**
+ * The mirror's state as the shared Source Control parts draw a deposit: the files of its Changes
+ * (`changes`, the code folder's tree against the mirror's index) in place of the mirror's own
+ * working tree, a file the deposit lacks (git's `A` there) as an untracked one (`?`) and every
+ * other as a changed one with its letter, so Stage All, the counts and the commit box read the
+ * files Changes lists. Changes not yet answered lists none.
+ */
+export function depositGit(git: GitState, changes: readonly CheckedPath[] | null): GitState {
+    const entry = (one: CheckedPath, status: string): GitEntry => ({
+        path: one.path,
+        status,
+        added: 0,
+        deleted: 0
+    });
+    const listed = changes ?? [];
+    const unstaged = listed
+        .filter((one) => one.letter !== 'A')
+        .map((one) => entry(one, one.letter));
+    const untracked = listed.filter((one) => one.letter === 'A').map((one) => entry(one, '?'));
+    return {
+        ...git,
+        unstaged,
+        untracked,
+        untrackedByFolder: [],
+        held: { ...git.held, changes: unstaged.length, untracked: untracked.length }
+    };
+}
+
+/** What a deposit's route sends with: the writes, its Changes as last answered, the reads after. */
+export type DepositRouteWith = {
+    writes: Pick<WritesStore, 'writeGit' | 'writeDeposit'>;
+    /** The files of the deposit's Changes, the empty list before the first answer. */
+    changes: () => readonly CheckedPath[];
+    /** Asks the view's reads of the deposit again; run after every write. */
+    after: () => void;
+};
+
+/**
+ * The deposit actions the Repositories view has none of, whose answer the line says in place of
+ * Done. (agreed difference 15), with the writes Take stands for.
+ */
+const OWN_WORDS: readonly string[] = Object.freeze([
+    'adopt',
+    'setReproduced',
+    'githubDetails',
+    'githubCreate',
+    'addRemote',
+    'zenodoReview',
+    'zenodoPublish',
+    'discard',
+    'discardAll',
+    'trashUntracked'
+]);
+
+/** The deposit route's actions a Source Control write is sent as, under the same name. */
+const SAME: readonly string[] = Object.freeze([
+    'fetch',
+    'stage',
+    'unstage',
+    'pushTags',
+    'suggest',
+    ...OWN_WORDS
+]);
+
+/** A deposit's root `.gitignore`, the generated text Take never writes into the code folder. */
+const GENERATED_IGNORE = '.gitignore';
+
+/** The `paths` a write names, as written. */
+function pathsOf(fields: Record<string, unknown>): string[] {
+    const held = fields.paths;
+    return Array.isArray(held) ? held.filter((one): one is string => typeof one === 'string') : [];
+}
+
+/**
+ * The route of a deposit's mirror (state/sources/repositories/changes/root-routes.svelte.ts
+ * `RootRoute`), in the store the Deposits view hands its subtree: every write the shared commit
+ * box, change groups, Graph and menus send on the mirror's root there goes as the deposit it is.
+ * The writes that make, send or amend a commit go through the deposit route (Commit, Commit
+ * (Amend), Continue of a rebase, Push, Publish Branch, Push Tags, and Sync, which is the git
+ * route's Pull and then the deposit Push), and so do Fetch, Stage, Unstage and Suggest, which act
+ * on the files of Changes. A head's Stage All stages the files of Changes its group draws, Unstage
+ * All every staged file, and Discard, Discard All and a move to the Trash are Take into Code
+ * Folder. Add to .gitignore writes the code folder's `.gitignore` through the git route, the file
+ * whose rules decide what the deposit holds; the rest (Pull, the stashes, the tags, the branches,
+ * the worktrees, Abort of a merge, rebase or cherry pick) is the git route's over the mirror. The
+ * reads of the view run again after each write, whatever it answered. A file of Changes is a file
+ * of the code folder, and its diff and a group's are the deposit route's.
+ */
+export function depositRoute(row: DepositRow, using: DepositRouteWith): RootRoute {
+    const { writes } = using;
+    const git = (action: string, at: string, fields: Record<string, unknown>) =>
+        writes.writeGit(action, at, fields);
+    const deposit = (action: string, fields: Record<string, unknown>) =>
+        writes.writeDeposit(action, row.id, fields);
+    const confirm = { confirm: true };
+
+    /** The files of Changes a group head of the shared groups draws. */
+    function groupPaths(group: unknown): string[] {
+        const listed = using.changes();
+        const untracked = group === 'untracked';
+        return listed.filter((one) => (one.letter === 'A') === untracked).map((one) => one.path);
+    }
+
+    async function sent(action: string, fields: Record<string, unknown>) {
+        switch (action) {
+            case 'commit': {
+                const amend = fields.amend === true ? { amend: true } : {};
+                return deposit('commit', { message: fields.message, ...amend, ...confirm });
+            }
+            case 'push':
+            case 'publish':
+                return deposit('push', confirm);
+            case 'continueRebase':
+                return deposit('continueRebase', confirm);
+            case 'sync': {
+                const pulled = await git('pull', row.mirror, confirm);
+                return pulled.ok ? deposit('push', confirm) : pulled;
+            }
+            case 'stageAll':
+                return deposit('stage', { paths: groupPaths(fields.group) });
+            case 'unstageAll':
+                return deposit('unstage', { all: true });
+            case 'discard':
+            case 'trashUntracked':
+                return deposit('take', { paths: pathsOf(fields), ...confirm });
+            case 'discardAll': {
+                const paths = groupPaths('changed').filter((one) => one !== GENERATED_IGNORE);
+                return deposit('take', { paths, ...confirm });
+            }
+            case 'ignore':
+                return git('ignore', row.code, { paths: pathsOf(fields) });
+            default:
+                return SAME.includes(action)
+                    ? deposit(action, fields)
+                    : git(action, row.mirror, fields);
+        }
+    }
+
+    return {
+        async write(action, fields) {
+            try {
+                return await sent(action, fields);
+            } finally {
+                using.after();
+            }
+        },
+        own: (action) => OWN_WORDS.includes(action),
+        takes: true,
+        async cancel() {
+            await deposit('cancel', {});
+            await git('cancel', row.mirror, {});
+        },
+        files: row.code,
+        subject(group, path, paths) {
+            const against = group === 'staged' ? 'staged' : 'code';
+            const pressed = Date.now();
+            const named = path === '' ? { paths: [...(paths ?? [])] } : {};
+            return {
+                root: row.code,
+                path,
+                staged: group === 'staged',
+                worktree: false,
+                deposit: { id: row.id, against, pressed, ...named }
+            };
+        }
     };
 }

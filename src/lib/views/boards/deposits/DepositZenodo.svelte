@@ -10,7 +10,8 @@
     // holds of the project, its DOI as a link to the address the DOI resolves at, and the review
     // link as a link, each read from the snapshot's `code_availability` of the project; then why
     // both presses are off while this machine's settings hold no Zenodo token (the deposit GET's
-    // `zenodo.ready`), and the sentence the last press answered.
+    // `zenodo.ready`). What a press answered is said on the pane's message line
+    // (views/shared/changes/pane/RepoMessage.svelte), as every write of the deposit is.
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
@@ -20,9 +21,6 @@
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
     import { ZENODO_ID, ZENODO_ROWS } from './deposit-rows';
-
-    /** What a press answered: whether it went through, and its sentence. */
-    type Pressed = { ok: boolean; output: string; error: string };
 
     type Props = {
         id: string;
@@ -35,14 +33,14 @@
         code: CodeAvailability | undefined;
         /** Whether this machine's settings hold the Zenodo token. */
         ready: boolean;
-        /** Whether a deposit request of the view is in flight, which disables both presses. */
+        /** Whether a write is in flight on the deposit, which disables both presses. */
         busy: boolean;
         nav: TreeNav;
         open: boolean;
         ontoggle: () => void;
         ask: (message: string, detail: string, act: () => void, confirm?: string) => void;
         /** Run one confirmed Zenodo action. */
-        onpress: (action: 'zenodoReview' | 'zenodoPublish') => Promise<Pressed>;
+        onpress: (action: 'zenodoReview' | 'zenodoPublish') => void;
     };
 
     let { id, name, code, ready, busy, nav, open, ontoggle, ask, onpress }: Props = $props();
@@ -52,8 +50,6 @@
         selectors: { configMap }
     } = useState();
 
-    /** The sentence of the last press, shown under the section's rows. */
-    let said = $state('');
     /** Set while Publish's reproduction check is asked, so a second press waits. */
     let checking = $state(false);
 
@@ -73,7 +69,7 @@
 
     function review(): void {
         ask(t('deposits.zenodo_review_confirm', name), t('deposits.zenodo_review_detail'), () => {
-            void run('zenodoReview');
+            onpress('zenodoReview');
         });
     }
 
@@ -85,14 +81,8 @@
         const line = verdict.value === null ? verdict.error : publishLine(verdict.value);
         const detail = [t('deposits.zenodo_publish_detail'), line].filter((one) => one !== '');
         ask(t('deposits.zenodo_publish_confirm', name), detail.join('\n'), () => {
-            void run('zenodoPublish');
+            onpress('zenodoPublish');
         });
-    }
-
-    async function run(action: 'zenodoReview' | 'zenodoPublish'): Promise<void> {
-        said = '';
-        const answer = await onpress(action);
-        said = answer.ok ? answer.output : answer.error;
     }
 
     function visit(address: string): void {
@@ -172,11 +162,6 @@
     {#if !ready}
         <li role="none">
             <TreeItem label={t('deposits.zenodo_off')} level={2} depth={1} tone="muted" />
-        </li>
-    {/if}
-    {#if said !== ''}
-        <li role="none" data-zenodo-outcome>
-            <TreeItem label={said} level={2} depth={1} title={said} />
         </li>
     {/if}
 </TreeSection>

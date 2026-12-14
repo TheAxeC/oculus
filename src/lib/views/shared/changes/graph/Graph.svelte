@@ -1,15 +1,16 @@
 <script lang="ts">
-    // Layer 3, shared view part of Repo.svelte and DepositRepo.svelte. VS Code's Source Control
-    // Graph: one row per commit of the history of the checked-out branch and its upstream together,
-    // each commit once, with its lanes drawn from its parents, the names on it as pills (the first
-    // whole, the rest as glyphs grouped by kind, a head pill on HEAD's commit, and a pill of the
-    // caller's words on the commit it marks, `marked`) and the head's subject in bold, fifty at a
-    // time with a Load More row after them. A marked commit the caller knows the history holds
-    // (`held`) and the loaded pages do not reach is named by its short hash on a line at the top of
-    // the section, with Load Until Shown, which reads the next pages until its row and pill show
-    // (GraphHead.svelte). A repository with no more pages, or a mark the caller does not know to be
-    // held, draws no line. On a repository that takes no commit made here (`commitRefused`), Cherry
-    // Pick and the head's Push and Publish Branch are drawn disabled with that reason.
+    // Layer 3, a section drawn by pane/RepoSections.svelte for the Repositories view and the
+    // Deposits view. VS Code's Source Control Graph: one row per commit of the history of the
+    // checked-out branch and its upstream together, each commit once, with its lanes drawn from its
+    // parents, the names on it as pills (the first whole, the rest as glyphs grouped by kind, a
+    // head pill on HEAD's commit, and a pill of the caller's words on the commit it marks,
+    // `marked`) and the head's subject in bold, fifty at a time with a Load More row after them. A
+    // marked commit the caller knows the history holds (`held`) and the loaded pages do not reach
+    // is named by its short hash on a line at the top of the section, with Load Until Shown, which
+    // reads the next pages until its row and pill show (GraphHead.svelte). A repository with no
+    // more pages, or a mark the caller does not know to be held, draws no line. On a repository
+    // that takes no commit Cherry Pick makes (`commitRefused`, a deposit's mirror), Cherry Pick is
+    // drawn disabled with that reason.
     //
     // While the section is open its head carries, on hover, Go to Current (HEAD's row scrolled into
     // view with the focus on it; not drawn for a repository with no commit), Fetch, Pull and Push
@@ -126,7 +127,7 @@
         };
         /** A commit marked with a pill of the caller's words (pills.ts `CommitMark`). */
         marked?: CommitMark;
-        /** Why the repository takes no commit made or sent from here, the empty string for none. */
+        /** Why the repository takes no commit Cherry Pick makes, the empty string for none. */
         commitRefused?: string;
         /** Set as Reproduced Commit on a commit (CommitRow.svelte), the Deposits view's alone. */
         onreproduce?: (commit: GitGraphCommit) => void;
@@ -382,7 +383,7 @@
 
 {#snippet headActions(reach: number)}
     {#if open}
-        <GraphActions {root} {git} {busy} {reach} {ask} ongoto={gotoCurrent} {commitRefused} />
+        <GraphActions {root} {git} {busy} {reach} {ask} ongoto={gotoCurrent} />
     {/if}
 {/snippet}
 

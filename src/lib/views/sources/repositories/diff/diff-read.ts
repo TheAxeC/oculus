@@ -13,7 +13,8 @@
 // which the pane puts in as the tab changes. The comparison of an app's quick diff is the file as
 // the disk holds it against the original the app's source control gives, asked of the host with a
 // `scm` request of `/api/app-host`. A file of a deposit's Changes is the two texts the deposit
-// route answers for it. `readKeyOf` is the key a pane's read is made under, which tells it when to
+// route answers for it, and a group of them one such read per file the group listed when its Open
+// Changes was pressed. `readKeyOf` is the key a pane's read is made under, which tells it when to
 // read again.
 
 import { mapShape, readJson, readOr } from '$lib/data/shapes/shapes';
@@ -215,6 +216,11 @@ export async function readPaneDiff(
 ): Promise<DiffAnswer> {
     const { group, compare } = state;
     if (state.refactor !== undefined) return refactorSide(state, sides);
+    const files = state.deposit?.paths;
+    if (state.deposit !== undefined && files !== undefined && state.path === '') {
+        const each = (path: string) => depositSide({ ...state, path });
+        return joinAnswers(await readAll(files, GROUP_READS, each));
+    }
     if (state.deposit !== undefined) return depositSide(state);
     if ((state.unsaved ?? '') !== '') return diskSide(state);
     if (state.original !== undefined) return sourceSide(state, token);

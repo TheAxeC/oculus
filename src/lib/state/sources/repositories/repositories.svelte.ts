@@ -15,11 +15,20 @@
 // The confirm is the view's, since it is a dialog: every write the server takes only confirmed is
 // sent confirmed from here, and a view calls it only from its own dialog's yes.
 //
+// A view that sends a root's writes another way (the Deposits view, a deposit's mirror) hands its
+// subtree a scope of this store (`routed`) and routes the root there
+// (changes/root-routes.svelte.ts): through that scope the root sends its writes, its Cancel, its
+// file opens and its diffs the way the route says, so the shared parts press a deposit as they
+// press a repository, and a write the route names its own says its answer, not Done. The client's
+// own store routes nothing, so every other view presses the same root through the git route. Every
+// scope shares one state: a root busy in one is busy in all, with one answer and one message.
+//
 // The stores it works through are handed in, so a test drives the whole thing with its own writes,
 // terminals, panes and roots, and no component is mounted.
 
 import { BRANCH_NOT_MERGED, type AgentId } from '../../../data/model/index.ts';
 import { diffState, type DiffSubject } from './diff/subject.ts';
+import { createRootRoutes, type RootRoutes } from './changes/root-routes.svelte.ts';
 import { repositoriesViewOf } from './repositories.ts';
 import { plannedPath } from './worktrees.ts';
 import { isFolderPath, withoutClosedCommits } from './change-tree.ts';
@@ -78,7 +87,35 @@ const RUNNING_WORDS: Record<string, () => string> = {
     suggest: () => t('git.running_suggest')
 };
 
+/** What a write answered, as the store hands it back. */
+type Written = { ok: boolean; output: string; error: string; code?: string };
+
 export type RepositoriesStore = {
+    /**
+     * A scope of this store with routes of its own (`route` of RoutedRepositories), for a view to
+     * hand its subtree: its writes, its state and its messages are this store's, and a root it
+     * routes goes the route's way only through the scope, never through this store or another
+     * scope.
+     */
+    routed: () => RoutedRepositories;
+    /** Whether `root` is routed and its change groups offer Take where they offer Discard. */
+    takes: (root: string) => boolean;
+    /** The diff a group head of `root` opens over `paths` when the root is routed, else null. */
+    routedSubject: (
+        root: string,
+        group: 'staged' | 'changed',
+        paths: readonly string[]
+    ) => DiffSubject | null;
+    /**
+     * One write on `root` the view names itself, through the root's route: the deposit actions the
+     * Repositories view has no control for. Busy and the message line as every other write.
+     */
+    write: (
+        root: string,
+        action: string,
+        fields?: Record<string, unknown>,
+        confirmed?: boolean
+    ) => Promise<Written>;
     /** Whether a write, or a read a write waits on (`holding`), is in flight on this root. */
     busy: (root: string) => boolean;
     /**
@@ -292,6 +329,9 @@ export type RepositoriesStore = {
     openCommit: (root: string, hash: string) => void;
 };
 
+/** A scope of the store whose roots a view routes (changes/root-routes.svelte.ts). */
+type RoutedRepositories = RepositoriesStore & Pick<RootRoutes, 'route'>;
+
 /**
  * What the store needs of the layout store: a view opened, one opened beside the one being read,
  * and a path shown in the Files view. The layout store in state/workbench satisfies it.
@@ -363,43 +403,6 @@ export function createRepositories(
         state.messages = { ...state.messages, [root]: text };
     }
 
-    /**
-     * One write on one root, answered with what git said. A second write on the same root while one
-     * is in flight is refused; a write on another root is not, since the two touch different
-     * repositories.
-     */
-    async function send(
-        root: string,
-        action: string,
-        fields: Record<string, unknown> = {},
-        confirmed = false,
-        options: SendOptions = {}
-    ): Promise<{ ok: boolean; output: string; error: string; code?: string }> {
-        if (root === '' || busy(root)) return { ok: false, output: '', error: '' };
-        state.acting = { ...state.acting, [root]: action };
-        say(root, '');
-        try {
-            const answer = await writes.writeGit(
-                action,
-                root,
-                confirmed ? { ...fields, confirm: true } : fields,
-                options
-            );
-            // A refusal the caller answers with a question is not said: the question is the answer.
-            const asked =
-                answer.code !== undefined && options.asked?.includes(answer.code) === true;
-            say(root, answer.ok ? t('git.done') : asked ? '' : (answer.error ?? ''));
-            return {
-                ok: answer.ok,
-                output: answer.output ?? '',
-                error: answer.ok ? '' : (answer.error ?? ''),
-                code: answer.code
-            };
-        } finally {
-            release(root);
-        }
-    }
-
     /** End the action in flight on a root, so its controls take a press again. */
     function release(root: string): void {
         state.acting = Object.fromEntries(
@@ -407,7 +410,7 @@ export function createRepositories(
         );
     }
 
-    /** The reads `holding` runs, by root, which a Cancel on the root ends. */
+    /** The reads `holding` runs, by root, which a Cancel on the root ends from any scope. */
     const reads = new Map<string, AbortController>();
 
     /**
@@ -430,23 +433,6 @@ export function createRepositories(
             reads.delete(root);
             release(root);
         }
-    }
-
-    async function makeWorktree(
-        root: string,
-        name: string
-    ): Promise<{ ok: boolean; error: string }> {
-        const answer = await send(root, 'createWorktree', { name }, true);
-        return { ok: answer.ok, error: answer.error };
-    }
-
-    async function act(
-        root: string,
-        action: string,
-        fields: Record<string, unknown> = {},
-        confirmed = false
-    ): Promise<boolean> {
-        return (await send(root, action, fields, confirmed)).ok;
     }
 
     /**
@@ -491,278 +477,367 @@ export function createRepositories(
         return tabOfFile(served, { root, path });
     }
 
-    function openFile(root: string, path: string, line?: number, beside = false): boolean {
-        // A folder (a nested repository, which git lists as its folder) has no source tab; the
-        // Files view shows it.
-        if (isFolderPath(path)) return revealFile(root, path);
-        const tab = tabOf(root, path);
-        if (tab === null) {
-            say(root, t('repositories.open_unserved', path));
-            return false;
-        }
-        const file = { root: tab.root, path: tab.path, label: nameOf(path) };
-        void access
-            .tabFor(line === undefined || line <= 0 ? file : { ...file, line })
-            .then((next) => {
-                if (beside) layout.openBeside(next.view, next.state);
-                else layout.openView(next.view, next.state);
-            });
-        return true;
-    }
-
-    function openChange(root: string, group: string, path: string, session?: string): void {
-        if (group === 'merge') openMerge(root, path);
-        else if (group === 'untracked') openFile(root, path);
-        else {
-            const subject = { root, path, staged: group === 'staged', worktree: false };
-            openDiff(session === undefined ? subject : { ...subject, session }, path);
-        }
-    }
-
-    function revealFile(root: string, path: string): boolean {
-        const tab = tabOf(root, path);
-        if (tab === null) {
-            say(root, t('repositories.reveal_unserved', path));
-            return false;
-        }
-        layout.showInFiles(tab.path, tab.root);
-        return true;
-    }
-
-    /** A commit of the whole index, or with `folder` of the staged paths under it alone. */
-    async function commit(
-        root: string,
-        how: CommitHow,
-        message: string,
-        folder = ''
-    ): Promise<boolean> {
-        const fields = {
-            message,
-            ...(how === 'amend' ? { amend: true } : {}),
-            ...(folder === '' ? {} : { folder })
-        };
-        if (!(await act(root, 'commit', fields, true))) return false;
-        setMessage(root, '');
-        if (how === 'push') return act(root, 'push', {}, true);
-        if (how === 'sync') return act(root, 'sync', {}, true);
-        return true;
-    }
-
     /**
-     * Cancel is not a write on the root, so the busy check of `send` does not apply to it: it is
-     * posted exactly while a git write is in flight, and the write it ends answers for itself. A
-     * read `holding` runs is ended here, its fetch aborted, since no git write runs to end. A
-     * message being suggested runs `claude`, not git, and has nothing here to end.
+     * The store over the routes of one scope: none for the client's own store, a view's own for
+     * the scope `routed` makes. Every scope shares the state above, so a root is busy, says its
+     * answer and holds its message in every scope alike.
      */
-    async function cancel(root: string): Promise<void> {
-        if (root === '' || !busy(root) || state.suggesting.includes(root)) return;
-        const read = reads.get(root);
-        if (read !== undefined) {
-            read.abort();
-            return;
+    function scope(routes: RootRoutes | null): RepositoriesStore {
+        /** The folder a change row's path of `root` is a file of: the route's, else the root. */
+        function filesOf(root: string): string {
+            return routes?.of(root)?.files ?? root;
         }
-        await writes.writeGit('cancel', root);
-    }
 
-    /**
-     * Suggest a message for the whole repository, or with `folder` for what is under it, from a
-     * diff that leaves the untracked paths out when `untracked` is false.
-     */
-    async function suggest(root: string, folder = '', untracked = true): Promise<void> {
-        if (busy(root) || state.suggesting.includes(root)) return;
-        state.suggesting = [...state.suggesting, root];
-        try {
+        /**
+         * One write on one root, answered with what git said. A second write on the same root while
+         * one is in flight is refused; a write on another root is not, since the two touch
+         * different repositories.
+         */
+        async function send(
+            root: string,
+            action: string,
+            fields: Record<string, unknown> = {},
+            confirmed = false,
+            options: SendOptions = {}
+        ): Promise<Written> {
+            if (root === '' || busy(root)) return { ok: false, output: '', error: '' };
+            state.acting = { ...state.acting, [root]: action };
+            say(root, '');
+            try {
+                const sent = confirmed ? { ...fields, confirm: true } : fields;
+                const route = routes?.of(root);
+                const answer = await (route === undefined
+                    ? writes.writeGit(action, root, sent, options)
+                    : route.write(action, sent, options));
+                // A refusal the caller answers with a question is not said: the question is the
+                // answer.
+                const asked =
+                    answer.code !== undefined && options.asked?.includes(answer.code) === true;
+                const done = route?.own(action) === true ? (answer.output ?? '') : t('git.done');
+                say(root, answer.ok ? done : asked ? '' : (answer.error ?? ''));
+                return {
+                    ok: answer.ok,
+                    output: answer.output ?? '',
+                    error: answer.ok ? '' : (answer.error ?? ''),
+                    code: answer.code
+                };
+            } finally {
+                release(root);
+            }
+        }
+
+        async function makeWorktree(
+            root: string,
+            name: string
+        ): Promise<{ ok: boolean; error: string }> {
+            const answer = await send(root, 'createWorktree', { name }, true);
+            return { ok: answer.ok, error: answer.error };
+        }
+
+        async function act(
+            root: string,
+            action: string,
+            fields: Record<string, unknown> = {},
+            confirmed = false
+        ): Promise<boolean> {
+            return (await send(root, action, fields, confirmed)).ok;
+        }
+
+        function openFile(root: string, path: string, line?: number, beside = false): boolean {
+            // A folder (a nested repository, which git lists as its folder) has no source tab; the
+            // Files view shows it.
+            if (isFolderPath(path)) return revealFile(root, path);
+            const tab = tabOf(filesOf(root), path);
+            if (tab === null) {
+                say(root, t('repositories.open_unserved', path));
+                return false;
+            }
+            const file = { root: tab.root, path: tab.path, label: nameOf(path) };
+            void access
+                .tabFor(line === undefined || line <= 0 ? file : { ...file, line })
+                .then((next) => {
+                    if (beside) layout.openBeside(next.view, next.state);
+                    else layout.openView(next.view, next.state);
+                });
+            return true;
+        }
+
+        function openChange(root: string, group: string, path: string, session?: string): void {
+            const routed = routes?.of(root);
+            if (group === 'merge') openMerge(root, path);
+            else if (group === 'untracked') openFile(root, path);
+            else if (routed !== undefined) {
+                openDiff(routed.subject(group === 'staged' ? 'staged' : 'changed', path), path);
+            } else {
+                const subject = { root, path, staged: group === 'staged', worktree: false };
+                openDiff(session === undefined ? subject : { ...subject, session }, path);
+            }
+        }
+
+        function revealFile(root: string, path: string): boolean {
+            const tab = tabOf(filesOf(root), path);
+            if (tab === null) {
+                say(root, t('repositories.reveal_unserved', path));
+                return false;
+            }
+            layout.showInFiles(tab.path, tab.root);
+            return true;
+        }
+
+        /** A commit of the whole index, or with `folder` of the staged paths under it alone. */
+        async function commit(
+            root: string,
+            how: CommitHow,
+            message: string,
+            folder = ''
+        ): Promise<boolean> {
             const fields = {
-                ...(folder === '' ? {} : { folder }),
-                ...(untracked ? {} : { untracked: false })
+                message,
+                ...(how === 'amend' ? { amend: true } : {}),
+                ...(folder === '' ? {} : { folder })
             };
-            const answer = await send(root, 'suggest', fields);
-            if (answer.ok && answer.output !== '') setMessage(root, answer.output);
-        } finally {
-            state.suggesting = state.suggesting.filter((one) => one !== root);
+            if (!(await act(root, 'commit', fields, true))) return false;
+            setMessage(root, '');
+            if (how === 'push') return act(root, 'push', {}, true);
+            if (how === 'sync') return act(root, 'sync', {}, true);
+            return true;
         }
-    }
 
-    async function stagePaths(root: string, paths: readonly string[]): Promise<void> {
-        await act(root, 'stage', { paths: [...paths] });
-    }
+        /**
+         * Cancel is not a write on the root, so the busy check of `send` does not apply to it: it
+         * is posted exactly while a git write is in flight, and the write it ends answers for
+         * itself. A read `holding` runs is ended here, its fetch aborted, since no git write runs
+         * to end. A message being suggested runs `claude`, not git, and has nothing here to end.
+         */
+        async function cancel(root: string): Promise<void> {
+            if (root === '' || !busy(root) || state.suggesting.includes(root)) return;
+            const read = reads.get(root);
+            if (read !== undefined) {
+                read.abort();
+                return;
+            }
+            const routed = routes?.of(root);
+            if (routed === undefined) await writes.writeGit('cancel', root);
+            else await routed.cancel();
+        }
 
-    async function unstagePaths(root: string, paths: readonly string[]): Promise<void> {
-        await act(root, 'unstage', { paths: [...paths] });
-    }
+        /**
+         * Suggest a message for the whole repository, or with `folder` for what is under it, from a
+         * diff that leaves the untracked paths out when `untracked` is false.
+         */
+        async function suggest(root: string, folder = '', untracked = true): Promise<void> {
+            if (busy(root) || state.suggesting.includes(root)) return;
+            state.suggesting = [...state.suggesting, root];
+            try {
+                const fields = {
+                    ...(folder === '' ? {} : { folder }),
+                    ...(untracked ? {} : { untracked: false })
+                };
+                const answer = await send(root, 'suggest', fields);
+                if (answer.ok && answer.output !== '') setMessage(root, answer.output);
+            } finally {
+                state.suggesting = state.suggesting.filter((one) => one !== root);
+            }
+        }
 
-    function discardPaths(root: string, paths: readonly string[]): Promise<boolean> {
-        return act(root, 'discard', { paths: [...paths] }, true);
-    }
+        async function stagePaths(root: string, paths: readonly string[]): Promise<void> {
+            await act(root, 'stage', { paths: [...paths] });
+        }
 
-    return {
-        busy,
-        running,
-        busyWords: (root) => running([root])?.words ?? t('git.busy'),
-        outcome,
-        clearOutcome: (root) => say(root, ''),
-        say,
-        holding,
-        cancel,
-        message: (root) => state.messages[root] ?? '',
-        setMessage,
-        suggesting: (root) => state.suggesting.includes(root),
-        suggest: (root, untracked) => suggest(root, '', untracked),
-        commit: (root, how, message) => commit(root, how, message),
-        stageListed: (root, group, folder, paths) =>
-            act(root, 'stageAll', { group, folder, paths: [...paths] }),
-        async unstageListed(root, folder, paths) {
-            await act(root, 'unstageAll', { folder, paths: [...paths] });
-        },
-        discardListed: (root, folder, paths) =>
-            act(root, 'discardAll', { folder, paths: [...paths] }, true),
-        commitFolder: (root, folder, how, message) => commit(root, how, message, folder),
-        suggestFolder: (root, folder, untracked) => suggest(root, folder, untracked),
-        stage: (root, path) => stagePaths(root, [path]),
-        unstage: (root, path) => unstagePaths(root, [path]),
-        async discard(root, path) {
-            await discardPaths(root, [path]);
-        },
-        stagePaths,
-        unstagePaths,
-        discardPaths,
-        stageAll(root, group) {
-            return act(root, 'stageAll', { group });
-        },
-        async unstageAll(root) {
-            await act(root, 'unstageAll');
-        },
-        discardAll: (root) => act(root, 'discardAll', {}, true),
-        applyPatch(root, patch, mode) {
-            if (mode === 'stage') return act(root, 'stagePatch', { patch });
-            if (mode === 'unstage') return act(root, 'unstagePatch', { patch });
-            return act(root, 'revertPatch', { patch }, true);
-        },
-        trashUntracked: (root, paths) => act(root, 'trashUntracked', { paths: [...paths] }, true),
-        async ignore(root, paths) {
-            if (await act(root, 'ignore', { paths: [...paths] })) openFile(root, '.gitignore');
-        },
-        checkoutDetached: (root, ref) => act(root, 'checkoutDetached', { ref }, true),
-        async cherryPick(root, hash) {
-            await act(root, 'cherryPick', { ref: hash }, true);
-        },
-        async deleteBranch(root, name) {
-            const done = await send(root, 'deleteBranch', { name }, true, {
-                asked: [BRANCH_NOT_MERGED]
-            });
-            if (done.ok) return 'deleted';
-            return done.code === BRANCH_NOT_MERGED ? 'not-merged' : 'refused';
-        },
-        async deleteBranchAnyway(root, name) {
-            await act(root, 'deleteBranchAnyway', { name }, true);
-        },
-        async createBranch(root, name, start) {
-            await act(root, 'createBranch', start === undefined ? { name } : { name, start }, true);
-        },
-        switchBranch: (root, name) => act(root, 'switchBranch', { name }, true),
-        push: (root) => act(root, 'push', {}, true),
-        pull: (root) => act(root, 'pull', {}, true),
-        fetch: (root) => act(root, 'fetch'),
-        sync: (root) => act(root, 'sync', {}, true),
-        publish: (root, remote) => act(root, 'publish', { remote }, true),
-        async abortMerge(root) {
-            await act(root, 'abortMerge', {}, true);
-        },
-        async continueRebase(root) {
-            await act(root, 'continueRebase', {}, true);
-        },
-        resolve: (root, path, content) => act(root, 'resolve', { path, content }),
-        async markResolved(root, path) {
-            await act(root, 'markResolved', { path });
-        },
-        acceptDeletion: (root, path) => act(root, 'acceptDeletion', { path }, true),
-        async stash(root, mode, message) {
-            await act(root, 'stash', { mode, message });
-        },
-        async stashAct(root, verb, ref) {
-            if (verb === 'apply') await act(root, 'stashApply', { ref });
-            else if (verb === 'pop') await act(root, 'stashPop', { ref });
-            else await act(root, 'stashDrop', { ref }, true);
-        },
-        async createTag(root, name, message, start) {
-            await act(
-                root,
-                'createTag',
-                start === undefined ? { name, message } : { name, message, start }
-            );
-        },
-        async deleteTag(root, name) {
-            await act(root, 'deleteTag', { name }, true);
-        },
-        async pushTags(root) {
-            await act(root, 'pushTags', {}, true);
-        },
-        async createWorktree(root, name, dir, start) {
-            const path = plannedPath(root, name, dir);
-            if (!(await makeWorktree(root, name)).ok) return;
-            if (start === 'shell') await shellIn(root, path, name);
-            else await agentIn(root, path, start);
-        },
-        makeWorktree,
-        async removeWorktree(root, path) {
-            await act(root, 'removeWorktree', { path }, true);
-        },
-        async merge(root, branch) {
-            await act(root, 'merge', { branch }, true);
-        },
-        shellIn,
-        agentIn,
-        openDiff,
-        openChangeBeside(root, group, path) {
-            if (group === 'untracked') openFile(root, path, undefined, true);
-            else openChange(root, group, path);
-        },
-        openChange,
-        openHead(root, group, path) {
-            if (group !== 'staged' && group !== 'changed') return;
-            layout.openView('source', headTabState(root, path, 'head'));
-        },
-        openIndex(root, group, path) {
-            if (group !== 'staged' && group !== 'changed') return;
-            layout.openView('source', headTabState(root, path, 'index'));
-        },
-        openCompare(root, from, to) {
-            const subject = {
-                root,
-                path: '',
-                staged: false,
-                worktree: false,
-                compare: { from, to }
-            };
-            openDiff(subject, t('repositories.compare_label', from, to.slice(0, 7)));
-        },
-        compareWorkspace(root, path) {
-            const subject = {
-                root,
-                path,
-                staged: false,
-                worktree: false,
-                workspace: true as const
-            };
-            openDiff(subject, t('repositories.workspace_label', nameOf(path)));
-        },
-        openFile,
-        placeOf: tabOf,
-        revealFile,
-        openMerge,
-        openCommit(root, hash) {
-            const id = layout.openView('repositories');
-            const held = repositoriesViewOf(access.instanceState(id));
-            access.setInstanceState(id, {
-                ...held,
-                root,
-                commit: hash,
-                collapsed: withoutClosedCommits(
-                    held.collapsed.filter((one) => one !== 'graph'),
+        async function unstagePaths(root: string, paths: readonly string[]): Promise<void> {
+            await act(root, 'unstage', { paths: [...paths] });
+        }
+
+        function discardPaths(root: string, paths: readonly string[]): Promise<boolean> {
+            return act(root, 'discard', { paths: [...paths] }, true);
+        }
+
+        return {
+            routed() {
+                const own = createRootRoutes();
+                return { ...scope(own), route: own.route };
+            },
+            takes: (root) => routes?.takes(root) === true,
+            routedSubject: (root, group, paths) =>
+                routes?.of(root)?.subject(group, '', paths) ?? null,
+            write: (root, action, fields = {}, confirmed = false) =>
+                send(root, action, fields, confirmed),
+            busy,
+            running,
+            busyWords: (root) => running([root])?.words ?? t('git.busy'),
+            outcome,
+            clearOutcome: (root) => say(root, ''),
+            say,
+            holding,
+            cancel,
+            message: (root) => state.messages[root] ?? '',
+            setMessage,
+            suggesting: (root) => state.suggesting.includes(root),
+            suggest: (root, untracked) => suggest(root, '', untracked),
+            commit: (root, how, message) => commit(root, how, message),
+            stageListed: (root, group, folder, paths) =>
+                act(root, 'stageAll', { group, folder, paths: [...paths] }),
+            async unstageListed(root, folder, paths) {
+                await act(root, 'unstageAll', { folder, paths: [...paths] });
+            },
+            discardListed: (root, folder, paths) =>
+                act(root, 'discardAll', { folder, paths: [...paths] }, true),
+            commitFolder: (root, folder, how, message) => commit(root, how, message, folder),
+            suggestFolder: (root, folder, untracked) => suggest(root, folder, untracked),
+            stage: (root, path) => stagePaths(root, [path]),
+            unstage: (root, path) => unstagePaths(root, [path]),
+            async discard(root, path) {
+                await discardPaths(root, [path]);
+            },
+            stagePaths,
+            unstagePaths,
+            discardPaths,
+            stageAll(root, group) {
+                return act(root, 'stageAll', { group });
+            },
+            async unstageAll(root) {
+                await act(root, 'unstageAll');
+            },
+            discardAll: (root) => act(root, 'discardAll', {}, true),
+            applyPatch(root, patch, mode) {
+                if (mode === 'stage') return act(root, 'stagePatch', { patch });
+                if (mode === 'unstage') return act(root, 'unstagePatch', { patch });
+                return act(root, 'revertPatch', { patch }, true);
+            },
+            trashUntracked: (root, paths) =>
+                act(root, 'trashUntracked', { paths: [...paths] }, true),
+            async ignore(root, paths) {
+                if (await act(root, 'ignore', { paths: [...paths] })) openFile(root, '.gitignore');
+            },
+            checkoutDetached: (root, ref) => act(root, 'checkoutDetached', { ref }, true),
+            async cherryPick(root, hash) {
+                await act(root, 'cherryPick', { ref: hash }, true);
+            },
+            async deleteBranch(root, name) {
+                const done = await send(root, 'deleteBranch', { name }, true, {
+                    asked: [BRANCH_NOT_MERGED]
+                });
+                if (done.ok) return 'deleted';
+                return done.code === BRANCH_NOT_MERGED ? 'not-merged' : 'refused';
+            },
+            async deleteBranchAnyway(root, name) {
+                await act(root, 'deleteBranchAnyway', { name }, true);
+            },
+            async createBranch(root, name, start) {
+                await act(
                     root,
-                    hash
-                )
-            });
-        }
-    };
+                    'createBranch',
+                    start === undefined ? { name } : { name, start },
+                    true
+                );
+            },
+            switchBranch: (root, name) => act(root, 'switchBranch', { name }, true),
+            push: (root) => act(root, 'push', {}, true),
+            pull: (root) => act(root, 'pull', {}, true),
+            fetch: (root) => act(root, 'fetch'),
+            sync: (root) => act(root, 'sync', {}, true),
+            publish: (root, remote) => act(root, 'publish', { remote }, true),
+            async abortMerge(root) {
+                await act(root, 'abortMerge', {}, true);
+            },
+            async continueRebase(root) {
+                await act(root, 'continueRebase', {}, true);
+            },
+            resolve: (root, path, content) => act(root, 'resolve', { path, content }),
+            async markResolved(root, path) {
+                await act(root, 'markResolved', { path });
+            },
+            acceptDeletion: (root, path) => act(root, 'acceptDeletion', { path }, true),
+            async stash(root, mode, message) {
+                await act(root, 'stash', { mode, message });
+            },
+            async stashAct(root, verb, ref) {
+                if (verb === 'apply') await act(root, 'stashApply', { ref });
+                else if (verb === 'pop') await act(root, 'stashPop', { ref });
+                else await act(root, 'stashDrop', { ref }, true);
+            },
+            async createTag(root, name, message, start) {
+                await act(
+                    root,
+                    'createTag',
+                    start === undefined ? { name, message } : { name, message, start }
+                );
+            },
+            async deleteTag(root, name) {
+                await act(root, 'deleteTag', { name }, true);
+            },
+            async pushTags(root) {
+                await act(root, 'pushTags', {}, true);
+            },
+            async createWorktree(root, name, dir, start) {
+                const path = plannedPath(root, name, dir);
+                if (!(await makeWorktree(root, name)).ok) return;
+                if (start === 'shell') await shellIn(root, path, name);
+                else await agentIn(root, path, start);
+            },
+            makeWorktree,
+            async removeWorktree(root, path) {
+                await act(root, 'removeWorktree', { path }, true);
+            },
+            async merge(root, branch) {
+                await act(root, 'merge', { branch }, true);
+            },
+            shellIn,
+            agentIn,
+            openDiff,
+            openChangeBeside(root, group, path) {
+                if (group === 'untracked') openFile(root, path, undefined, true);
+                else openChange(root, group, path);
+            },
+            openChange,
+            openHead(root, group, path) {
+                if (group !== 'staged' && group !== 'changed') return;
+                layout.openView('source', headTabState(root, path, 'head'));
+            },
+            openIndex(root, group, path) {
+                if (group !== 'staged' && group !== 'changed') return;
+                layout.openView('source', headTabState(root, path, 'index'));
+            },
+            openCompare(root, from, to) {
+                const subject = {
+                    root,
+                    path: '',
+                    staged: false,
+                    worktree: false,
+                    compare: { from, to }
+                };
+                openDiff(subject, t('repositories.compare_label', from, to.slice(0, 7)));
+            },
+            compareWorkspace(root, path) {
+                const subject = {
+                    root,
+                    path,
+                    staged: false,
+                    worktree: false,
+                    workspace: true as const
+                };
+                openDiff(subject, t('repositories.workspace_label', nameOf(path)));
+            },
+            openFile,
+            placeOf: tabOf,
+            revealFile,
+            openMerge,
+            openCommit(root, hash) {
+                const id = layout.openView('repositories');
+                const held = repositoriesViewOf(access.instanceState(id));
+                access.setInstanceState(id, {
+                    ...held,
+                    root,
+                    commit: hash,
+                    collapsed: withoutClosedCommits(
+                        held.collapsed.filter((one) => one !== 'graph'),
+                        root,
+                        hash
+                    )
+                });
+            }
+        };
+    }
+
+    return scope(null);
 }

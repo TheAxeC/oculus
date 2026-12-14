@@ -72,15 +72,24 @@ export type DiffSubject = {
      * A file of a deposit's Changes, for the pane the Deposits view opens: the project, the
      * comparison (`code`, the deposit's index against the code folder's file; `staged`, its HEAD
      * against its index) and when its row was pressed, so a press reads the file again. The root
-     * is the code folder and the path the file's under it.
+     * is the code folder and the path the file's under it. A group head's Open Changes names no
+     * path and the group's files as `paths`, one read per file.
      */
     deposit?: DepositDiff;
     line?: number;
     session?: string;
 };
 
-/** A file of a deposit's Changes: the project, the comparison and when its row was pressed. */
-type DepositDiff = { id: string; against: 'code' | 'staged'; pressed: number };
+/**
+ * A file of a deposit's Changes, or with `paths` the files of a group: the project, the
+ * comparison and when its row was pressed.
+ */
+type DepositDiff = {
+    id: string;
+    against: 'code' | 'staged';
+    pressed: number;
+    paths?: string[];
+};
 
 /**
  * One diff pane's state, as the instance carries it. `id` is what makes two panes two instances.
@@ -90,7 +99,8 @@ export type DiffState = DiffSubject & { id: string; label: string };
 /** Which diff a subject is, the part of its id that is not the root and the path. */
 function sideOf(subject: DiffSubject): string {
     if (subject.deposit !== undefined) {
-        return `deposit@${subject.deposit.id}@${subject.deposit.against}`;
+        const whole = subject.deposit.paths === undefined ? '' : '@group';
+        return `deposit@${subject.deposit.id}@${subject.deposit.against}${whole}`;
     }
     if (subject.compare !== undefined) return `ref@${subject.compare.from}...${subject.compare.to}`;
     if (subject.workspace === true) return 'workspace';
@@ -140,11 +150,15 @@ const originalShape = z.object({ app: z.string().min(1), id: z.string().min(1) }
 /** The two sides of a ref compare: a ref and a commit hash, both filled. */
 const compareShape = z.object({ from: z.string().min(1), to: z.string().min(1) });
 
-/** A file of a deposit's Changes: a project named, one of the two comparisons, a press time. */
+/**
+ * A file of a deposit's Changes: a project named, one of the two comparisons, a press time, and
+ * for a group the files it lists.
+ */
 const depositShape = z.object({
     id: z.string().min(1),
     against: z.enum(['code', 'staged']),
-    pressed: anyNumberShape.catch(0)
+    pressed: anyNumberShape.catch(0),
+    paths: z.array(z.string()).optional().catch(undefined)
 });
 
 /** The fields of a diff pane's state, each read as itself and otherwise as its empty value. */

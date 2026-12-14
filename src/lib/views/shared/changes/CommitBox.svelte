@@ -31,9 +31,10 @@
     // With nothing staged, Commit, Commit and Push and Commit and Sync stay pressable while
     // anything is changed or untracked, and stage every change first: the confirm names how many
     // paths it stages, the untracked ones among them, and the branch, and a yes stages the changed
-    // paths, then the untracked ones, through the store's Stage All, and commits once both took. A
-    // stage that fails commits nothing, and what an earlier stage took stays staged. Suggest is
-    // pressable on the same rule, and with nothing staged describes what such a commit would stage
+    // paths, then the untracked ones, through the store's Stage All, and commits once both took
+    // (state/sources/repositories/changes/limited.ts `stageAndCommit`). A stage that fails commits
+    // nothing, and what an earlier stage took stays staged. Suggest is pressable on the same rule,
+    // and with nothing staged describes what such a commit would stage
     // (server/git/commit/git-message.ts).
     //
     // In a Repositories tab limited to a folder (`folder`, a folder of the repository; `git` then
@@ -52,13 +53,13 @@
     // takes the changed paths alone, its confirm names no untracked one, Suggest describes the
     // changed paths alone, and new files alone leave nothing to commit.
     //
-    // A caller whose commits go another way hands that way in (`way`), as the Deposits view does
-    // for a deposit's mirror, whose commit is the deposit route's Commit. The box then draws Commit
-    // alone, with no list of other commits and no Sync Changes or Publish Branch; a commit with
-    // nothing staged is refused in the caller's sentence (`way.nothingStaged`) and stages nothing,
-    // and Suggest waits for something staged; the confirm's question is the box's and its detail
-    // the caller's, and a yes runs the caller's commit, which empties the field once it went
-    // through. Such a box reads the state as sent, whatever `git.untracked_changes` says.
+    // The Deposits view draws this box over a deposit's mirror, whose root the view routes through
+    // the deposit route in the store it hands its subtree
+    // (state/sources/repositories/repositories.svelte.ts `routed`), with `git` holding the files of
+    // the deposit's Changes, so every press here is the same press there. A caller that cannot yet
+    // say what a commit would take hands the reason in (`held`): every button of the box, Commit,
+    // its list, Suggest, Sync Changes and Publish Branch, is then disabled with that reason as its
+    // hover words.
 
     import { untrack } from 'svelte';
     import AskConfirm from '$lib/views/shared/writes/AskConfirm.svelte';
@@ -79,7 +80,7 @@
         syncWords,
         upstreamOf
     } from '$lib/state/sources/repositories/repositories';
-    import { commitStage } from '$lib/state/sources/repositories/changes/limited';
+    import { commitStage, stageAndCommit } from '$lib/state/sources/repositories/changes/limited';
     import {
         shownChanges,
         untrackedChanges
@@ -89,30 +90,21 @@
     import { followPrepared } from './prepared-message';
     import { useState } from '$lib/state/client/use';
 
-    /** A commit made another way than the git route's: its action and its own words. */
-    type CommitWay = {
-        /** Commit what is staged with `message`; true once it went through. */
-        commit: (message: string) => Promise<boolean>;
-        /** Why a commit with nothing staged is refused. */
-        nothingStaged: string;
-        /** The words under the confirm's question. */
-        detail: string;
-    };
-
     type Props = {
         root: string;
         git: GitState;
         /** The folder of the repository a limited tab lists; empty for the whole repository. */
         folder?: string;
-        way?: CommitWay;
+        /** Why nothing can be pressed now, which disables every button of the box; else empty. */
+        held?: string;
     };
 
-    let { root, git, folder = '', way }: Props = $props();
+    let { root, git, folder = '', held = '' }: Props = $props();
 
     const { repositories, selectors } = useState();
 
-    /** `git.untracked_changes`, which a box committing another way does not read. */
-    const listing = $derived(way === undefined ? untrackedChanges(selectors.configMap()) : null);
+    /** `git.untracked_changes`, where the change groups list the files git does not track. */
+    const listing = $derived(untrackedChanges(selectors.configMap()));
     /** The state as the change groups show it, which the button and its counts read. */
     const shown = $derived(shownChanges(git, listing));
 
@@ -126,7 +118,7 @@
     const unmerged = $derived(git.conflicted.length);
     const upstream = $derived(upstreamOf(git));
     const tracked = $derived(git.upstream === true && upstream !== '');
-    const action = $derived(way === undefined ? actionButton(shown) : 'commit');
+    const action = $derived(actionButton(shown));
     const branch = $derived(checkedOutBranch(git));
     const placeholder = $derived(
         branch === '' ? t('git.commit_placeholder_bare') : t('git.commit_placeholder', branch)
@@ -150,6 +142,7 @@
     /** Why a commit made this way cannot be made now, or the empty string when it can. */
     function blocked(how: CommitHow): string {
         if (busy) return repositories.busyWords(root);
+        if (held !== '') return held;
         if (unmerged > 0) return plural('git.commit_unmerged', unmerged, unmerged);
         if (folder !== '' && (git.sequence === 'merging' || git.sequence === 'cherry-picking')) {
             return t('git.commit_folder_sequence');
@@ -157,7 +150,6 @@
         if (folder !== '' && cutGroups(shown).length > 0) return t('git.commit_folder_cut');
         if ((how === 'push' || how === 'sync') && !tracked) return t('git.push_none');
         if (how === 'amend') return git.log.length === 0 ? t('git.amend_none') : '';
-        if (unstaged && way !== undefined) return way.nothingStaged;
         if (unstaged && pending === 0) return t('git.commit_none');
         if (message.trim() === '') return t('git.commit_empty');
         return '';
@@ -183,14 +175,6 @@
     function commit(how: CommitHow): void {
         if (blocked(how) !== '') return;
         const count = git.staged.length;
-        if (way !== undefined) {
-            asking = {
-                message: plural('git.commit_confirm', count, count, git.branch),
-                detail: way.detail,
-                act: () => void committedWay(way)
-            };
-            return;
-        }
         const staging = unstaged && how !== 'amend';
         const plan = commitStage(git, folder, listing);
         const changed = staging ? plan.changed : 0;
@@ -207,10 +191,11 @@
         } else if (how === 'sync') {
             question = plural('git.commit_sync_confirm', count, count, git.branch, upstream);
         }
+        const stage = { changed, untracked, paths: plan.paths };
         asking = {
             message: question,
             detail: folder === '' ? detail : `${detail} ${t('git.commit_folder_detail', folder)}`,
-            act: () => void stageAndCommit(how, changed, untracked, plan.paths)
+            act: () => void stageAndCommit(repositories, { root, folder }, how, stage)
         };
     }
 
@@ -235,30 +220,6 @@
         return plural('git.commit_stage_untracked_confirm', all, ...args);
     }
 
-    /**
-     * Stage what a commit with nothing staged takes, the changed paths and then the untracked ones,
-     * each through the store's Stage All, or in a limited tab the `paths` read when the confirm was
-     * asked, and commit once every stage took. A stage that fails commits nothing: the store says
-     * its failure, and what an earlier stage took stays staged.
-     */
-    async function stageAndCommit(
-        how: CommitHow,
-        changed: number,
-        untracked: number,
-        paths: { changed: string[]; untracked: string[] } | null
-    ): Promise<void> {
-        if (changed > 0 && !(await stageGroup('changed', paths?.changed))) return;
-        if (untracked > 0 && !(await stageGroup('untracked', paths?.untracked))) return;
-        if (folder === '') await repositories.commit(root, how, message);
-        else await repositories.commitFolder(root, folder, how, message);
-    }
-
-    /** Stage a group whole, or the paths `listed` of it, answering whether it took. */
-    function stageGroup(group: 'changed' | 'untracked', listed?: string[]): Promise<boolean> {
-        if (listed === undefined) return repositories.stageAll(root, group);
-        return repositories.stageListed(root, group, folder, listed);
-    }
-
     /** Suggest a message for what a commit made now would take, new files left out under hidden. */
     function suggest(): void {
         const untracked = listing !== 'hidden';
@@ -266,18 +227,20 @@
         else void repositories.suggestFolder(root, folder, untracked);
     }
 
-    /** Commit the caller's way, and empty the field once the commit went through. */
-    async function committedWay(held: CommitWay): Promise<void> {
-        if (await held.commit(message)) repositories.setMessage(root, '');
-    }
-
     /** Ask the question of a sync or a publish, then run the write on a yes. */
     function ask(words: { message: string; detail: string }, act: () => void): void {
         asking = { message: words.message, detail: words.detail, act };
     }
 
+    /**
+     * Why Sync Changes or Publish Branch cannot be pressed now, its hover words: the running
+     * action's words while a write runs, the caller's reason while it is held, else none.
+     */
+    const lone = $derived(busy ? repositories.busyWords(root) : held !== '' ? held : undefined);
+
     /** Press the one button: the commit, the sync or the publish it stands for. */
     function pressed(): void {
+        if (action !== 'commit' && lone !== undefined) return;
         if (action === 'sync') ask(syncWords(git), () => void repositories.sync(root));
         else if (action === 'publish') {
             const remote = git.remotes[0];
@@ -311,12 +274,12 @@
         <div class="tools">
             <ToolButton
                 label={suggesting ? t('git.running_suggest') : t('git.suggest')}
-                title={t('git.suggest')}
+                title={held === '' ? t('git.suggest') : held}
                 glyph="spark"
                 turning={suggesting}
                 compact
                 bare
-                disabled={busy || suggesting || (unstaged && (way !== undefined || pending === 0))}
+                disabled={busy || suggesting || held !== '' || (unstaged && pending === 0)}
                 onclick={suggest}
             />
         </div>
@@ -325,10 +288,10 @@
         {#if action === 'sync'}
             <ToolButton
                 label={t('repositories.sync_changes')}
-                title={busy ? repositories.busyWords(root) : undefined}
+                title={lone}
                 glyph="sync"
                 primary
-                disabled={busy}
+                disabled={lone !== undefined}
                 onclick={pressed}
             >
                 {t('repositories.sync_changes')}
@@ -342,10 +305,10 @@
         {:else if action === 'publish'}
             <ToolButton
                 label={t('repositories.publish')}
-                title={busy ? repositories.busyWords(root) : undefined}
+                title={lone}
                 glyph="publish"
                 primary
-                disabled={busy}
+                disabled={lone !== undefined}
                 onclick={pressed}
             />
         {:else}
@@ -354,22 +317,22 @@
                 title={blocked('commit') === '' ? t('git.commit_title') : blocked('commit')}
                 glyph="check"
                 primary
-                joined={way === undefined}
+                joined
                 disabled={blocked('commit') !== ''}
                 onclick={pressed}
             />
-            {#if way === undefined}
-                <Menu
-                    label={t('git.commit_more')}
-                    glyph="disclosure"
-                    compact
-                    primary
-                    placement="down"
-                    align="right"
-                    items={choices}
-                    onpick={(id: string) => commit(id as CommitHow)}
-                />
-            {/if}
+            <Menu
+                label={t('git.commit_more')}
+                glyph="disclosure"
+                compact
+                primary
+                placement="down"
+                align="right"
+                items={choices}
+                title={held === '' ? undefined : held}
+                waiting={held !== ''}
+                onpick={(id: string) => commit(id as CommitHow)}
+            />
         {/if}
     </div>
 </div>

@@ -1,9 +1,9 @@
 <script lang="ts">
-    // Layer 3, shared view part of Repo.svelte and DepositRepo.svelte. The branches of one
-    // repository as a section: one explorer row per branch with its upstream after its name, the
-    // checked-out one drawn as the one in force (a bold name with a check), the switch control on
-    // every other one, and the row a new branch is named on, whose visible label is the name of its
-    // field.
+    // Layer 3, a section drawn by pane/RepoSections.svelte for the Repositories view and the
+    // Deposits view. The branches of one repository as a section: one explorer row per branch with
+    // its upstream after its name, the checked-out one drawn as the one in force (a bold name with
+    // a check), the switch control on every other one, and the row a new branch is named on, whose
+    // visible label is the name of its field.
     //
     // A repository with no commit yet has a branch checked out that git does not list, so the empty
     // line says so. A new branch can still be made there: `git switch -c` moves the unborn HEAD to

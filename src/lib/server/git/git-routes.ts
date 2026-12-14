@@ -371,6 +371,15 @@ export async function shapedBody<Read>(
     return { body: tokened.body, read: parsed.data };
 }
 
+/**
+ * The answer to a Suggest, of this route and of the deposit route alike: the message written, or
+ * the refusal said with status 400.
+ */
+export function suggestAnswer(answer: { ok: boolean; output: string; error?: string }): Response {
+    if (!answer.ok) return json({ error: answer.error }, { status: 400, headers: NO_STORE });
+    return json({ ok: true, output: answer.output }, { headers: NO_STORE });
+}
+
 /** The required catalog instruction used to suggest a commit message. */
 export function messagePrompt(config: Record<string, unknown>): string {
     const prompt = byKey(textCatalog(config), 'git.message_prompt');
@@ -561,8 +570,7 @@ export async function handleGit(
                 });
             })
         )(root, roots, shaped.read.folder, shaped.read.untracked);
-        if (!answer.ok) return json({ error: answer.error }, { status: 400, headers: NO_STORE });
-        return json({ ok: true, output: answer.output }, { headers: NO_STORE });
+        return suggestAnswer(answer);
     }
 
     if (action === 'cancel') {

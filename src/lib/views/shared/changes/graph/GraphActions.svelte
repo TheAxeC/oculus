@@ -2,9 +2,9 @@
     // Layer 3, view partial of graph/Graph.svelte. The Graph section head's actions: Go to Current
     // History Item while the repository has a commit, Fetch, and Pull and Push for a branch with an
     // upstream or Publish Branch for one that can be published, each write behind the question the
-    // `...` menu's item asks and none offered while a write runs. On a repository that sends no
-    // commit from here, a deposit's mirror, Push and Publish Branch are drawn disabled with the
-    // reason (`commitRefused`) as their hover words, as the server refuses them there.
+    // `...` menu's item asks and none offered while a write runs. On a deposit's mirror the Source
+    // Control store sends Push and Publish Branch through the deposit route, as the view's `...`
+    // menu's are sent there (state/system/deposit.svelte.ts `depositRoute`).
 
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import {
@@ -30,21 +30,14 @@
         ask: (message: string, detail: string, act: () => void, confirm?: string) => void;
         /** Scroll HEAD's row into view and put the focus on it. */
         ongoto: () => void;
-        /**
-         * Why the repository sends no commit from here, which draws Push and Publish Branch
-         * disabled with it as their hover words; the empty string offers them.
-         */
-        commitRefused?: string;
     };
 
-    let { root, git, busy, reach, ask, ongoto, commitRefused = '' }: Props = $props();
+    let { root, git, busy, reach, ask, ongoto }: Props = $props();
 
     const { repositories } = useState();
 
-    /** The hover words of Push and Publish Branch: why they are not offered, when they are not. */
-    const sendTitle = $derived(
-        commitRefused !== '' ? commitRefused : busy ? repositories.busyWords(root) : undefined
-    );
+    /** The hover words of a write while one runs. */
+    const sendTitle = $derived(busy ? repositories.busyWords(root) : undefined);
 
     /** Whether the branch has an upstream to pull from and push to. */
     const tracked = $derived(git.upstream === true && upstreamOf(git) !== '');
@@ -89,7 +82,7 @@
         glyph="push"
         compact
         tabindex={reach}
-        disabled={busy || commitRefused !== ''}
+        disabled={busy}
         onclick={() => question(pushWords(git), () => void repositories.push(root))}
     />
 {:else if canPublish(git)}
@@ -99,7 +92,7 @@
         glyph="publish"
         compact
         tabindex={reach}
-        disabled={busy || commitRefused !== ''}
+        disabled={busy}
         onclick={() =>
             question(
                 publishWords(git, git.remotes[0]),

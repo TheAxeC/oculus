@@ -31,8 +31,8 @@
     // repository whose read failed keeps its row, and each row carries the few words and tone its
     // state comes to (views/shared/changes/repo-shape.ts). A repository that went quiet is a fact
     // about that repository, so the view neither drops it from the list nor hands itself to another
-    // one, and repositories/repo/Repo.svelte draws the one sentence that state comes to in place of
-    // the sections.
+    // one, and views/shared/changes/pane/RepoBody.svelte draws the one sentence that state comes to
+    // in place of the sections.
     //
     // Which repository is shown, which sections and folders are closed, which commit of the graph
     // is open, the mode and the request the Branch control of a row makes for the Branches section
@@ -42,10 +42,12 @@
     // The header holds, whatever the state, a toggle between the list and the tree mode of the
     // changes (View as Tree, View as List; the list is the start) before its `...` menu (in the
     // pane strip, groups of the strip's one `...`), which holds what VS Code's does: Pull, Push,
-    // Fetch, Sync and Publish Branch; the three stashes; Create Tag and Push Tags. What asks first
-    // is asked here, in the one confirm dialog or, for what needs words typed, in the prompt, and a
-    // yes presses through state/sources/repositories/repositories.svelte.ts, which holds which
-    // roots have a write in flight and what the last write on each answered.
+    // Fetch, Sync and Publish Branch; the three stashes; Create Tag and Push Tags.
+    // views/shared/changes/pane/ViewTools.svelte draws them, as it draws the end of the Deposits
+    // view's toolbar. What asks first is asked here, in the one confirm dialog or, for what needs
+    // words typed, in the prompt, and a yes presses through
+    // state/sources/repositories/repositories.svelte.ts, which holds which roots have a write in
+    // flight and what the last write on each answered.
     //
     // The state is the channel's, pushed, so nothing here polls: a commit made in a terminal moves
     // the sections within the watcher's two seconds. A diff, a page of the graph and a commit's
@@ -77,27 +79,24 @@
     // A repository closed in this tab leaves its list and is never the one shown; it is a filter on
     // what this tab draws, kept in the instance's state, and the channel still carries it. Reopen
     // Closed Repositories, in the title bar and in the `...` menu while any is closed, asks which
-    // in a quick pick (ui/forms/choice/QuickPick.svelte), with All Repositories after the rule
-    // when more than one is closed. With every repository closed the view says so and offers the
-    // same control.
+    // in a quick pick (ui/forms/choice/QuickPick.svelte, drawn with the view's confirm and prompt
+    // by views/shared/changes/pane/ViewDialogs.svelte), with All Repositories after the rule when
+    // more than one is closed. With every repository closed the view says so and offers the same
+    // control.
 
-    import WriteDialogs from '$lib/views/shared/writes/WriteDialogs.svelte';
     import { askWith, type Ask } from '$lib/views/shared/writes/ask';
     import type { PromptRequest } from '$lib/ui/forms/prompt';
-    import { pickedStashTag } from '$lib/views/shared/changes/refs/stash-tag';
+    import { pickedRemote, pickedStashTag } from '$lib/views/shared/changes/refs/stash-tag';
     import { askNewBranch, askSwitch } from '$lib/views/shared/changes/refs/branch-asks';
     import Empty from '$lib/ui/frame/Empty.svelte';
-    import Menu from '$lib/ui/menu/Menu.svelte';
     import Pane from '$lib/ui/frame/Pane.svelte';
     import Toolbar from '$lib/ui/frame/toolbar/Toolbar.svelte';
-    import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
-    import ListTreeToggle from '$lib/views/shared/changes/groups/ListTreeToggle.svelte';
+    import ViewDialogs from '$lib/views/shared/changes/pane/ViewDialogs.svelte';
+    import ViewTools from '$lib/views/shared/changes/pane/ViewTools.svelte';
     import FolderLine from '$lib/views/shared/links/FolderLine.svelte';
     import Repo from './repo/Repo.svelte';
     import RepoList from './RepoList.svelte';
     import AppSource from './apps/AppSource.svelte';
-    import QuickPick from '$lib/ui/forms/choice/QuickPick.svelte';
-    import { closedChoices } from '$lib/views/shared/changes/refs/repo-menu';
     import { viewMenu } from './menus/view-menu';
     import { toggleExpanded } from '$lib/state/sources/fs';
     import {
@@ -123,15 +122,11 @@
         closeOthers,
         closeRepository,
         listedView,
-        publishWords,
-        pullWords,
-        pushWords,
         repoShape,
         repositoriesViewOf,
         reopenRepositories,
         repositoryLabels,
         shownRoot,
-        syncWords,
         visibleRoots,
         type RepositoriesView
     } from '$lib/state/sources/repositories/repositories';
@@ -241,11 +236,6 @@
         patch({ closed: reopenRepositories(view, root).closed });
     }
 
-    /** Ask a question given as the words it is worded in. */
-    function question(words: { message: string; detail: string }, act: () => void): void {
-        ask(words.message, words.detail, act);
-    }
-
     /**
      * Open or close one section, group, folder, kind or record, dropping the closed folders, kinds
      * and records that hold no change.
@@ -294,21 +284,8 @@
             return;
         }
         if (held === null) return;
-        const root = shown;
-        const git = held;
-        if (pickedStashTag(root, id, group, { prompt, ask, repositories })) return;
-        if (id === 'fetch') {
-            void repositories.fetch(root);
-        } else if (id === 'pull') {
-            question(pullWords(git), () => void repositories.pull(root));
-        } else if (id === 'push') {
-            question(pushWords(git), () => void repositories.push(root));
-        } else if (id === 'sync') {
-            question(syncWords(git), () => void repositories.sync(root));
-        } else if (id.startsWith('publish:')) {
-            const remote = id.slice('publish:'.length);
-            question(publishWords(git, remote), () => void repositories.publish(root, remote));
-        }
+        if (pickedStashTag(shown, id, group, { prompt, ask, repositories })) return;
+        pickedRemote(shown, id, held, { ask, repositories });
     }
 
     function prompt(request: PromptRequest | null): void {
@@ -341,32 +318,15 @@
 
 {#snippet tools()}
     <Toolbar label={t('views.repositories')} overflow>
-        <ListTreeToggle mode={view.mode} bare onmode={(mode: 'list' | 'tree') => patch({ mode })} />
-        {#if view.closed.length > 0}
-            <ToolButton
-                label={t('repositories.reopen_closed')}
-                glyph="repositories"
-                compact
-                bare
-                onclick={() => (reopening = true)}
-            />
-        {/if}
-        {#if menu.length > 0}
-            <span data-repo-menu>
-                <Menu
-                    label={t('repositories.menu')}
-                    glyph="more"
-                    compact
-                    bare
-                    placement="down"
-                    align="right"
-                    items={[]}
-                    groups={menu}
-                    onpick={picked}
-                    own
-                />
-            </span>
-        {/if}
+        <ViewTools
+            mode={view.mode}
+            onmode={(mode: 'list' | 'tree') => patch({ mode })}
+            closed={view.closed.length}
+            onreopen={() => (reopening = true)}
+            label={t('repositories.menu')}
+            groups={menu}
+            onpick={picked}
+        />
     </Toolbar>
 {/snippet}
 
@@ -461,17 +421,12 @@
     </div>
 </Pane>
 
-{#if reopening}
-    <QuickPick
-        title={t('repositories.reopen_title')}
-        placeholder={t('repositories.reopen_placeholder')}
-        choices={closedChoices(view.closed, labels, t)}
-        onpick={reopen}
-        onclose={() => (reopening = false)}
-    />
-{/if}
-
-<WriteDialogs
+<ViewDialogs
+    {reopening}
+    closed={view.closed}
+    names={labels}
+    onreopen={reopen}
+    oncancel={() => (reopening = false)}
     {asking}
     {prompting}
     onask={() => (asking = null)}
@@ -482,8 +437,8 @@
     /* The icon controls of the rows draw 1px of padding round the 16px icon, and are a 20px box
        because the compact control's min-width and height are `--header-action`, with no border;
        the last part of a row (its count or status letter) sits 12px from the row's edge. The view
-       fills the pane, so the repository's message line (views/shared/changes/RepoMessage.svelte)
-       sits at the pane's foot. */
+       fills the pane, so the repository's message line
+       (views/shared/changes/pane/RepoMessage.svelte) sits at the pane's foot. */
     .repos {
         --tree-end-inset: 12px;
         --action-pad: 1px;

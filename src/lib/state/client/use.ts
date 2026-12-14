@@ -7,6 +7,9 @@
 // key is exported so a test can render a component with its own client through render()'s
 // `context` option.
 //
+// A view that routes a root's writes another way (the Deposits view) provides its own copy too,
+// whose Source Control store is that view's scope of the client's (`provideRepositories`).
+//
 // A tab view also provides whether its tab is shown, under a key of its own. The stores read it
 // through the copy, and the few views that re-read on a push from the server without going through
 // a store read it through `useShown` and `shownGate`.
@@ -34,6 +37,17 @@ export function provideTabState(shown: () => boolean): void {
     const state = getContext<ClientState | undefined>(STATE_KEY);
     if (state !== undefined) setContext(STATE_KEY, state.tabScope.wrap(state, shown));
     setContext(SHOWN_KEY, shown);
+}
+
+/**
+ * Provide the stores above to the component's subtree with `repositories` in place of their Source
+ * Control store: the Deposits view's scope of it, in which it routes its deposits' mirrors
+ * (state/sources/repositories/repositories.svelte.ts `routed`), so the shared parts it draws press
+ * that scope and every other view keeps the client's own. Called by such a view alone, before it
+ * draws its parts.
+ */
+export function provideRepositories(repositories: ClientState['repositories']): void {
+    setContext(STATE_KEY, { ...useState(), repositories });
 }
 
 /** The client's stores, read during a component's initialisation. */

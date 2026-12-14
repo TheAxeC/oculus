@@ -1,32 +1,30 @@
-// Layer 3, view partial of Deposits.svelte. Show, the toolbar menu that says which rows of the
-// list are drawn, and the rows it leaves. Top to bottom: one tick per word of `deposit_statuses`
-// and one for no status (state/system/deposit-words.ts `depositTicks`); Needs attention, which
-// keeps only the rows with a tag; a submenu Slices; then one submenu per facet of the project
-// boards in their order, from Form to Sessions, each headed and worded as the boards head and word
-// it, each value with its count. The Role submenu holds Mine only above the roles and is drawn
-// only while this machine's settings name a person as the user; a facet the boards draw no group
-// for draws no submenu.
+// Layer 3, view partial of Deposits.svelte. Show, the toolbar menu that says which deposits the
+// list keeps by their status, the filter bar under the toolbar, and the rows the two leave.
 //
-// The slices and facets are the Projects board's filter (state/boards/board/filter-menu.ts
-// `boardFilter`), given what the board is given: the board items of the Map's preset, which takes
-// every project, of the projects of the rows the status ticks keep; whether a person is marked as
-// the user; the hubs of the Hub group; and the tab's saved filter (`filter` of the tab's state,
-// state/system/deposit.svelte.ts `DepositsView`), Mine only off where it saves none. A tick only
-// includes, as a press on a board's value does (`withPick`); a saved value no row holds is listed
-// at 0, so it can be taken out. While no slice, facet value or Mine only narrows, every row the
-// status ticks keep is drawn, a row with no board item among them; while one does, a row is drawn
-// when the filter keeps its board item. The row chosen is drawn whatever Show ticks.
+// Show holds one tick per word of `deposit_statuses` and one for no status
+// (state/system/deposit-words.ts `depositTicks`), then Needs attention, which keeps only the rows
+// with a tag.
+//
+// The bar is the project boards' two-line bar (views/shared/forms/bar/BoardBar.svelte), drawn from
+// the Projects board's filter (state/boards/board/filter-menu.ts `boardFilter`) given what the
+// board is given: the board items of the Map's preset, which takes every project, of the projects
+// of the rows the status ticks keep, so the counts on both lines count those deposits; whether a
+// person is marked as the user; the hubs of the Hub group; and the tab's saved filter (`filter` of
+// the tab's state, state/system/deposit.svelte.ts `DepositsView`), Mine only off where it saves
+// none. A press of the bar saves its controls there.
+//
+// While the bar drops none of the board items of the rows the status ticks keep, every such row is
+// drawn, a row with no board item among them; while it drops one, a row is drawn when the bar keeps
+// its board item. The row chosen is drawn whatever Show and the bar keep; the view leaves out the
+// rows the tab closed.
 
 import {
-    appliedFilters,
     boardFilter,
-    FACETS,
     mapPreset,
-    sliceChoices,
-    withPick,
+    searchWords,
     type BoardFilter,
-    type FilterChoice,
-    type FilterGroup
+    type BoardState,
+    type BoardStats
 } from '$lib/state/boards/board';
 import { useState } from '$lib/state/client/use';
 import { hubList } from '$lib/state/shared/page/hubs';
@@ -43,6 +41,15 @@ type Reads = {
     patch: (part: Partial<DepositsView>) => void;
 };
 
+/** What the filter bar draws, as the boards' bar takes it. */
+type DepositBar = {
+    filter: BoardFilter;
+    /** The counts on the controls, over the deposits the status ticks keep. */
+    stats: BoardStats;
+    placeholder: string;
+    write: (next: Partial<BoardState>) => void;
+};
+
 type DepositShow = {
     /** The rows the list draws, in the list's order. */
     rows: () => DepositRow[];
@@ -50,47 +57,24 @@ type DepositShow = {
     items: () => MenuItem[];
     /** A pick of Show's menu, by its id. */
     picked: (id: string) => void;
+    /** The filter bar. */
+    bar: () => DepositBar;
 };
 
 /** The pick id of the tick for no status, which no word of the vocabulary is. */
 const NO_STATUS = '-';
 
-/** The id prefixes of Show's picks: a status tick, a slice, a facet value. */
+/** The id prefix of a status tick. */
 const STATUS = 'status:';
-const SLICE = 'slice:';
-const FACET = 'facet:';
 
-/** The pick ids of Needs attention and of Mine only. */
+/** The pick id of Needs attention. */
 const ATTENTION = 'attention';
-const MINE = 'mine';
-
-/** The role facet, whose submenu holds Mine only. */
-const ROLE = 'role';
-
-/** A value of a facet or a slice as a tick of Show, with its count at its end. */
-function choiceItem(id: string, choice: FilterChoice): MenuItem {
-    return {
-        id,
-        label: choice.label,
-        title: choice.title,
-        tone: choice.tone,
-        hint: String(choice.count),
-        checked: choice.active
-    };
-}
-
-/** The slices as one run of ticks, the categories in the boards' order. */
-function sliceItems(groups: readonly FilterGroup[]): MenuItem[] {
-    return groups.flatMap((group) =>
-        group.items.map((choice) => choiceItem(`${SLICE}${choice.id}`, choice))
-    );
-}
 
 export function createShow(reads: Reads): DepositShow {
     const {
         deposit: { mark },
         fs: { primary, roots },
-        selectors: { board, configMap, selfNamed, staleLag }
+        selectors: { board, boardStats, configMap, selfNamed, staleLag }
     } = useState();
 
     /** The Map's preset, made once per config and hub words, so its board is joined once each. */
@@ -103,26 +87,23 @@ export function createShow(reads: Reads): DepositShow {
         reads.every().filter((row) => ticked.includes(shownWord(configMap(), row.status)))
     );
 
-    /** The ids of the projects that have a board item. */
-    const boarded = $derived(new Set(board(mapped).map((item) => item.id)));
+    /** The board items of the projects of the rows the status ticks keep. */
+    const items = $derived.by(() => {
+        const ids = new Set(kept.map((row) => row.id));
+        return board(mapped).filter((item) => ids.has(item.id));
+    });
 
     const filter = $derived.by((): BoardFilter => {
-        const ids = new Set(kept.map((row) => row.id));
-        const items = board(mapped).filter((item) => ids.has(item.id));
         const saved = { mine: false, ...reads.view().filter };
         return boardFilter(items, mapped, selfNamed(), hubs, saved, staleLag());
     });
 
-    /** Whether a slice, a facet value or Mine only narrows the rows the status ticks keep. */
-    const narrows = $derived(
-        (filter.mine && filter.held.mine) ||
-            Object.values(appliedFilters(filter.held.filters, filter.named, hubs)).some(
-                (values) => values.length > 0
-            )
-    );
+    /** Whether the bar drops a board item of the rows the status ticks keep. */
+    const narrows = $derived(filter.shown.length < items.length);
 
     const rows = $derived.by((): DepositRow[] => {
         const view = reads.view();
+        const boarded = new Set(items.map((item) => item.id));
         const shown = new Set(filter.shown.map((item) => item.id));
         const keptIds = new Set(kept.map((row) => row.id));
         return reads.every().filter((row) => {
@@ -133,83 +114,49 @@ export function createShow(reads: Reads): DepositShow {
         });
     });
 
-    /** Mine only, as the boards draw it: disabled where every project here is the user's. */
-    const mineItem = $derived<MenuItem>({
-        id: MINE,
-        label: t('roles.mine'),
-        title: filter.mine ? t('roles.mine_tip') : t('board.mine_all'),
-        checked: filter.mine && filter.held.mine,
-        disabled: !filter.mine
-    });
-
-    /** One submenu per facet the boards draw a group for, the Role submenu holding Mine only. */
-    const facetItems = $derived(
-        FACETS.flatMap((facet): MenuItem[] => {
-            const group = filter.groups.find((one) => one.id === facet);
-            const values = (group?.items ?? []).map((choice) =>
-                choiceItem(`${FACET}${facet}:${choice.id}`, choice)
-            );
-            if (facet === ROLE && filter.named) {
-                const label = group?.heading ?? t('roles.facet');
-                return [{ id: `${FACET}${facet}`, label, items: [mineItem, ...values] }];
-            }
-            if (group === undefined) return [];
-            return [{ id: `${FACET}${facet}`, label: group.heading, items: values }];
-        })
-    );
-
-    const items = $derived.by((): MenuItem[] => {
+    const menu = $derived.by((): MenuItem[] => {
         const view = reads.view();
         const statuses = depositTicks(configMap(), view.shown).map((tick): MenuItem => ({
             id: `${STATUS}${tick.word === '' ? NO_STATUS : tick.word}`,
             label: tick.label,
             checked: tick.ticked
         }));
-        const values = new Set(
-            filter.slices.flatMap((group) => group.slices.map((one) => one.value))
-        );
-        const slices = sliceItems(
-            sliceChoices(filter.slices, 'slice', filter.counted, filter.held, values)
-        );
         const attention: MenuItem = {
             id: ATTENTION,
             label: t('deposits.show_attention'),
             checked: view.attention
         };
-        const sliced: MenuItem[] =
-            slices.length === 0
-                ? []
-                : [{ id: SLICE, label: t('deposits.show_slices'), items: slices }];
-        return [...statuses, attention, ...sliced, ...facetItems];
+        return [...statuses, attention];
     });
-
-    /** Save the slices, facet values and Mine only the filter now holds, with one value pressed. */
-    function pressed(facet: string, value: string): void {
-        const picks = withPick(filter.held, facet, value);
-        reads.patch({ filter: { mine: filter.held.mine, ...picks } });
-    }
 
     function picked(id: string): void {
         const view = reads.view();
         if (id === ATTENTION) {
             reads.patch({ attention: !view.attention });
-        } else if (id === MINE) {
-            const { filters, excluded } = filter.held;
-            reads.patch({ filter: { mine: !filter.held.mine, filters, excluded } });
         } else if (id.startsWith(STATUS)) {
             const word = id.slice(STATUS.length) === NO_STATUS ? '' : id.slice(STATUS.length);
             const next = ticked.includes(word)
                 ? ticked.filter((one) => one !== word)
                 : [...ticked, word];
             reads.patch({ shown: next });
-        } else if (id.startsWith(SLICE)) {
-            pressed('slice', id.slice(SLICE.length));
-        } else if (id.startsWith(FACET)) {
-            const rest = id.slice(FACET.length);
-            const at = rest.indexOf(':');
-            if (at > 0) pressed(rest.slice(0, at), rest.slice(at + 1));
         }
     }
 
-    return { rows: () => rows, items: () => items, picked };
+    /** Save the bar's controls with the fields a press changes. */
+    function write(next: Partial<BoardState>): void {
+        const { search, stale, dated, waiting, mine, filters, excluded } = {
+            ...filter.held,
+            ...next
+        };
+        reads.patch({ filter: { search, stale, dated, waiting, mine, filters, excluded } });
+    }
+
+    const bar = $derived<DepositBar>({
+        filter,
+        stats: boardStats(items),
+        placeholder: searchWords(mapped),
+        write
+    });
+
+    return { rows: () => rows, items: () => menu, picked, bar: () => bar };
 }

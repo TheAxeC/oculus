@@ -20,6 +20,9 @@
     // write, and its Discard asks the restore question for changed files alone, the Trash question
     // for new files alone, and for both one question naming how many of each (change-menu.ts
     // `askDiscardFolder`).
+    //
+    // On a deposit's mirror (the store's `takes`) Discard is Take Folder into Code Folder, in
+    // Changes and in Untracked, behind the question naming what happens to each file.
 
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
@@ -87,6 +90,8 @@
     const { repositories } = useState();
 
     const id = $derived(given ?? folderId(root, group, row.path));
+    /** Whether Discard is Take into Code Folder here, on a deposit's mirror (store's `takes`). */
+    const takes = $derived(repositories.takes(root));
 
     /** The calls a pick from the folder's menu runs, and its Discard control's question. */
     const deps = {
@@ -109,12 +114,14 @@
         paths: row.paths,
         group,
         owned: owner !== undefined,
-        entries
+        entries,
+        takes
     });
 
     /** The words of a control: a folder row's, or a kind or a record row's. */
     function titleOf(write: 'discard' | 'stage' | 'unstage'): string {
         const owned = owner !== undefined;
+        if (write === 'discard' && takes) return t('deposits.folder_take');
         if (write === 'discard') {
             return owned
                 ? t('repositories.owner_discard_title')
@@ -141,7 +148,7 @@
 >
     <ContextMenu
         label={row.path}
-        items={folderMenu(group, busy, t, owner === undefined)}
+        items={folderMenu(group, busy, t, owner === undefined, takes)}
         onpick={(pick: string) => folderPicked(pick, target, deps, t)}
     >
         <TreeItem
@@ -159,11 +166,11 @@
             onclick={() => ontoggle(id)}
         >
             {#snippet actions(reach: number)}
-                {#if group === 'changed'}
+                {#if group === 'changed' || (takes && group === 'untracked')}
                     <ToolButton
                         label={titleOf('discard')}
                         title={busy ? repositories.busyWords(root) : titleOf('discard')}
-                        glyph="note_back"
+                        glyph={takes ? 'reply' : 'note_back'}
                         compact
                         tabindex={reach}
                         disabled={busy}

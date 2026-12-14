@@ -1,16 +1,20 @@
 // Layer 2, server. A deposit's mirror as a root of the git route (server/git/git-routes.ts): the
 // Deposits view draws the mirror's Graph, Stashes, Tags, Branches and Worktrees with the views of
-// the Repositories view, whose actions post to /api/git with the mirror's folder as the root.
+// the Repositories view, whose actions post to /api/git with the mirror's folder as the root, all
+// but the ones the next paragraph names (state/system/deposit.svelte.ts `depositRoute`).
 //
-// Every deposit commit is made by the Deposits view's Commit and sent by its Push, after which the
-// deposit checks run again and Push writes the project's address, date and status: on a root under
-// the mirrors folder, a mirror's own worktrees included, the git route refuses every action that
-// makes a commit (Commit, Amend, Cherry Pick, Merge, Continue Rebase, Sync) and every action that
-// sends one (Push, Publish, and Push Tags, which sends the commits its tags point to) (G30). Every
-// other action on a mirror runs inside the deposit checks' hold on its project, so no check reads
-// the mirror halfway through it, and the checks run again for the project after it; a Fetch that
-// went through drops the failed fetch kept for the mirror first, as the deposit route's Fetch does
-// (G156).
+// Every deposit commit is made and sent through the deposit route (deposit-routes.ts), after which
+// the deposit checks run again and every push of a branch writes the project's address, date and
+// status: the commit box's Commit, Commit (Amend), Commit and Push and Commit and Sync, its Sync
+// Changes and Publish Branch, the Graph head's Push and Publish Branch, the pane's Continue of a
+// rebase, and the view's `...` menu's Push, Sync, Publish Branch and Push Tags, whose Sync is the
+// git route's Pull and then the deposit route's Push. On a root under the mirrors folder, a
+// mirror's own worktrees included, the git route refuses every action that makes a commit (Commit,
+// Amend, Cherry Pick, Merge, Continue Rebase, Sync) and every action that sends one (Push,
+// Publish, and Push Tags, which sends the commits its tags point to) (G30). Every other action on a
+// mirror runs inside the deposit checks' hold on its project, so no check reads the mirror halfway
+// through it, and the checks run again for the project after it; a Fetch that went through drops
+// the failed fetch kept for the mirror first, as the deposit route's Fetch does (G156).
 //
 // Pull on a mirror merges whatever the user's `pull.rebase` says (`--no-rebase --no-edit`); a
 // merge that stops on conflicts is aborted at once and refused in the catalog's words, so a mirror

@@ -3,8 +3,10 @@
 // cut, the tab reads the repository's change lists uncut (GET /api/git?status=, the server's
 // server/git/commit/folder-changes.ts) and lists those, so its Changes, its counts and the paths
 // its group actions send cover every change. That read is `readUncut`, the one the tab, a group's
-// diff pane and a group head's Discard All each make, through the GET their caller hands it; every
-// other function here is pure.
+// diff pane and a group head's Discard All each make, through the GET their caller hands it. The
+// commit a commit box makes with nothing staged runs here too (`stageAndCommit`), through the
+// Source Control store its caller hands it, so a test runs the order of its writes with no box
+// drawn. Every other function here is pure.
 //
 // A tab a workbench limits to a folder (explorer/view/limit.ts) lists, for each repository, only
 // the changes under that folder, written relative to the repository's top as git writes its
@@ -26,6 +28,7 @@ import { changeUnder, pathUnder } from '../../../../data/helpers/files/paths.ts'
 import { anyNumberShape, readAs, readJson } from '../../../../data/shapes/shapes.ts';
 import type { UntrackedChanges } from '../../../../data/sources/config/settings/files.ts';
 import { changesUrl, cutGroups } from '../repositories.ts';
+import type { ChangeGroup, CommitHow, RepositoriesStore } from '../repositories.svelte.ts';
 import { t } from '../../../shared/words/text.ts';
 
 /** The four change lists of a repository, with how many each holds. */
@@ -106,6 +109,16 @@ export function entryPaths(entries: readonly GitEntry[]): string[] {
 }
 
 /**
+ * What a commit with nothing staged stages: how many changed and untracked entries, and in a tab
+ * limited to a folder the paths of each, null in a tab limited to none.
+ */
+export type CommitStage = {
+    changed: number;
+    untracked: number;
+    paths: { changed: string[]; untracked: string[] } | null;
+};
+
+/**
  * What a commit with nothing staged stages, read once from the state the tab lists before its
  * first write: how many changed and untracked entries the confirm counts, and in a tab limited to
  * a folder the paths of those same entries, which the stage sends. A tab limited to none stages
@@ -116,11 +129,7 @@ export function commitStage(
     listed: GitState,
     folder: string,
     how: UntrackedChanges | null
-): {
-    changed: number;
-    untracked: number;
-    paths: { changed: string[]; untracked: string[] } | null;
-} {
+): CommitStage {
     const untracked = how === 'hidden' ? [] : listed.untracked;
     if (folder === '') {
         const held = how === 'hidden' ? 0 : listed.held.untracked;
@@ -131,6 +140,34 @@ export function commitStage(
         untracked: untracked.length,
         paths: { changed: entryPaths(listed.unstaged), untracked: entryPaths(untracked) }
     };
+}
+
+/**
+ * The commit a commit box makes with nothing staged, of the stage `stage` its confirm counted: the
+ * changed entries and then the untracked ones staged, each group whole through the store's Stage
+ * All or, in a tab limited to `folder`, its listed paths, and once every stage took the commit
+ * with the root's message as it is then, of the folder in a limited tab. A stage that fails
+ * commits nothing, and what an earlier stage took stays staged. Answers whether the commit went.
+ */
+export async function stageAndCommit(
+    repositories: Pick<
+        RepositoriesStore,
+        'stageAll' | 'stageListed' | 'commit' | 'commitFolder' | 'message'
+    >,
+    at: { root: string; folder: string },
+    how: CommitHow,
+    stage: CommitStage
+): Promise<boolean> {
+    const { root, folder } = at;
+    const group = (name: ChangeGroup, listed: string[] | undefined): Promise<boolean> =>
+        listed === undefined
+            ? repositories.stageAll(root, name)
+            : repositories.stageListed(root, name, folder, listed);
+    if (stage.changed > 0 && !(await group('changed', stage.paths?.changed))) return false;
+    if (stage.untracked > 0 && !(await group('untracked', stage.paths?.untracked))) return false;
+    const message = repositories.message(root);
+    if (folder === '') return repositories.commit(root, how, message);
+    return repositories.commitFolder(root, folder, how, message);
 }
 
 /**

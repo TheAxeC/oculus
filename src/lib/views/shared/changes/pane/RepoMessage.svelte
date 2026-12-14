@@ -1,10 +1,11 @@
 <script lang="ts">
-    // Layer 3, shared view part of Repo.svelte and DepositRepo.svelte. The message line of one
-    // repository, laid over the foot of the pane: while a write is in flight on the root it says
-    // what runs, the words of the action (Committing..., Pushing...) or Working for an action that
-    // says none, with Cancel; after the write it says what the write answered, with a close
-    // control that clears the answer, and the next write replaces it. It takes no room of its own,
-    // so no row moves under the pointer when it shows or clears.
+    // Layer 3, shared view part of views/sources/repositories/repo/Repo.svelte and
+    // views/boards/deposits/DepositRepo.svelte. The message line of one repository, laid over the
+    // foot of the pane: while a write is in flight on the root it says what runs, the words of the
+    // action (Committing..., Pushing...) or Working for an action that says none, with Cancel;
+    // after the write it says what the write answered, with a close control that clears the
+    // answer, and the next write replaces it. It takes no room of its own, so no row moves under
+    // the pointer when it shows or clears.
 
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import { t } from '$lib/state/shared/words/text';

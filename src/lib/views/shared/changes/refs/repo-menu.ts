@@ -36,8 +36,17 @@ export type RepoPick = 'terminal' | 'reveal' | 'add-command' | 'close' | 'close-
 /** What a pick from a worktree row's menu asks for. */
 export type WorktreePick = 'terminal' | 'claude' | 'codex' | 'open' | 'open-window' | 'delete';
 
-/** A repository row's items; `listed` is how many repositories the view lists. */
-export function repoRowMenu(present: boolean, listed: number, t: Words): MenuItem[] {
+/**
+ * A repository row's items; `listed` is how many repositories the view lists. A folder that is not
+ * `present` on disk offers no shell, Reveal or Add Command..., and Add Command... is offered only
+ * while `commands`, which is `present` unless the caller knows less of the folder commands go in.
+ */
+export function repoRowMenu(
+    present: boolean,
+    listed: number,
+    t: Words,
+    commands = present
+): MenuItem[] {
     return grouped([
         present
             ? [
@@ -45,7 +54,7 @@ export function repoRowMenu(present: boolean, listed: number, t: Words): MenuIte
                   { id: REPO_REVEAL, label: t('repositories.menu_reveal_finder') }
               ]
             : [],
-        present ? [{ id: REPO_ADD_COMMAND, label: t('commands.add') }] : [],
+        present && commands ? [{ id: REPO_ADD_COMMAND, label: t('commands.add') }] : [],
         [
             { id: REPO_CLOSE, label: t('repositories.menu_close_repository') },
             ...(listed > 1

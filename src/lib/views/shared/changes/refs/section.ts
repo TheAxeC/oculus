@@ -1,9 +1,9 @@
-// Layer 3, view support. What the Stashes and the Tags sections are handed by the repository part
-// of the view that draws them (views/sources/repositories/repo/Repo.svelte, or
-// views/boards/deposits/DepositRepo.svelte for a deposit's mirror): the repository, its state, the
-// tree's keyboard, whether the section is open, and the view's own confirm for a write that loses
-// work. Whether a section is open and its toggle are read from the ids the view holds closed, the
-// same way for every section under Changes.
+// Layer 3, view support. What the Stashes and the Tags sections are handed by the part that draws
+// them (views/shared/changes/pane/RepoSections.svelte, for the Repositories view and for a
+// deposit's mirror in the Deposits view): the repository, its state, the tree's keyboard, whether
+// the section is open, and the view's own confirm for a write that loses work. Whether a section is
+// open and its toggle are read from the ids the view holds closed, the same way for every section
+// under Changes.
 
 import type { TreeNav } from '$lib/ui/tree/tree-keys';
 import type { GitState } from '$lib/state/client/selectors.svelte';

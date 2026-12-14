@@ -1,21 +1,24 @@
-// Layer 2, server. The remote actions of a deposit's row on the Deposits view: Push, Publish to
-// GitHub, Update GitHub Details and Add Remote..., each reached only from deposit-routes.ts.
+// Layer 2, server. The remote actions of a deposit on the Deposits view: Push, which its commit
+// box's Commit and Push, Sync Changes and Publish Branch, the Graph's head and the view's `...`
+// menu send; Push Tags of that menu; and Publish to GitHub, Update GitHub Details and Add
+// Remote... of its row's menu; each reached only from deposit-routes.ts.
 //
 // Push is plain git to the mirror's `origin` on any host, as the Repositories view pushes: the
 // current branch, with `-u origin <branch>` while it has no upstream (a remote just added), refused
-// on a detached HEAD. No `gh` command runs. Publish to GitHub is the one action that makes the
+// on a detached HEAD. No `gh` command runs. Push Tags is `git push --tags origin`, refused with no
+// remote, and writes nothing into the manifest. Publish to GitHub is the one action that makes the
 // remote: `gh repo create` with the manifest's visibility and `--push`, then the About. Update
 // GitHub Details sends the manifest's description, homepage and topics with `gh repo edit`, for a
 // remote whose web address has the host github.com alone. Add Remote... sets `origin` on a mirror
 // that has none and pushes nothing; an address that is empty or starts with `-` is refused before
 // git runs, so no address is read as an option.
 //
-// Every push, by Push or by Publish to GitHub, writes the GitHub keys of `code_availability`
-// (`status`, `url`, `date`) field by field through the one manifest writer and no other, so the
-// Zenodo keys stand as the Zenodo actions wrote them: `url` is the remote's address as a web
-// address (`webAddress`), `date` today's, and `status` the one word of the hub's `deposit_statuses`
-// whose `push` names the repository's visibility, written over any other word; with no such word,
-// or two, `url` and `date` alone are written.
+// Every push of a branch, by Push or by Publish to GitHub, writes the GitHub keys of
+// `code_availability` (`status`, `url`, `date`) field by field through the one manifest writer
+// and no other, so the Zenodo keys stand as the Zenodo actions wrote them: `url` is the remote's
+// address as a web address (`webAddress`), `date` today's, and `status` the one word of the hub's
+// `deposit_statuses` whose `push` names the repository's visibility, written over any other word;
+// with no such word, or two, `url` and `date` alone are written.
 
 import { writeManifest } from '../../edit/writes.ts';
 import { words } from '../../core/words.ts';
@@ -27,6 +30,7 @@ import {
     editArgs,
     onGithub,
     push as pushBranch,
+    pushTagsCmd,
     remoteCmd,
     slugOf,
     webAddress,
@@ -88,6 +92,23 @@ export async function push(
     const sent = await pushBranch(deposit.at, upstream === '' ? branch : null);
     if (!sent.ok) return sent;
     return recordPush(deposit, webAddress(remote), text);
+}
+
+/**
+ * Push every tag of the mirror to its remote (`git push --tags origin`), refused with no remote.
+ * It writes nothing into the project's manifest: the address, the date and the status are a
+ * branch push's to write.
+ */
+export async function pushTags(
+    id: string,
+    text: Record<string, string>,
+    options: DepositOptions
+): Promise<Outcome> {
+    const deposit = madeDeposit(id, text, options);
+    if (!isDeposit(deposit)) return deposit;
+    if ((await remoteUrl(deposit.at)) === '')
+        return failed(words(text, 'server.deposit.no_remote'));
+    return pushTagsCmd(deposit.at);
 }
 
 /**

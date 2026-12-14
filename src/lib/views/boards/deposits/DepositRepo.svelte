@@ -1,74 +1,77 @@
 <script lang="ts">
     // Layer 3, partial of Deposits.svelte. The one deposit the view shows, laid out as the
-    // Repositories view lays out its chosen repository (repositories/repo/Repo.svelte): a header
-    // row with the project's name, its full title on hover where the name is its short name, and
-    // the deposit's branch, the commit box, then Changes (DepositChanges.svelte), Graph, Stashes,
-    // Tags, Branches, Worktrees and Zenodo (DepositZenodo.svelte) as one tree. The Graph's commit
-    // menu offers Set as Reproduced Commit (`onreproduce`) while no write of the deposit route is
-    // in flight.
+    // Repositories view lays out its chosen repository
+    // (views/sources/repositories/repo/Repo.svelte), over the deposit's state
+    // (state/system/deposit.svelte.ts `depositGit`): the mirror's state on the `mirrors` channel
+    // with the files of its Changes, where the code folder's tree differs from the mirror's index.
+    // Under a header row with a 1 px line above it, the repositories glyph, the project's name, its
+    // short name else its title, the full title as the header's hover words where the name is
+    // another, and, whenever a branch is known, the branch as the row's Branch control draws it, or
+    // HEAD's first 8 characters on a detached HEAD (views/shared/changes/branch-words.ts), the
+    // parts the Repositories pane draws (views/shared/changes/pane/RepoBody.svelte): the rows over
+    // the sections (RepoTop.svelte there), the row of the project's commands
+    // (views/shared/sessions/CommandBar.svelte) over the project folder, the folder that holds the
+    // manifest, so its commands file is never one of the files a deposit ships, drawn for a folder
+    // with a command or a commands file that could not be read, the commit box, the line saying the
+    // last fetch failed and the line of a merge, a rebase or a cherry pick in progress with Abort
+    // and, for a rebase, Continue; then Changes (Changes.svelte), Graph, Stashes, Tags, Branches
+    // and Worktrees (RepoSections.svelte) and Zenodo (DepositZenodo.svelte, the part this pane
+    // adds) as one tree, moved over with the keys of the Repositories tree, the change rows
+    // selected with Cmd and Shift as there. A write in flight with its Cancel and what the last
+    // write answered are said on the message line over the foot of the pane (RepoMessage.svelte).
     //
-    // The commit box commits through the deposit route (`way`), after which the deposit checks run
-    // again; its Commit is disabled while nothing is staged. A press on a file of Changes opens its
-    // diff in the diff pane, as a press in the Repositories view does, read from the deposit route
-    // (state/sources/repositories/diff/subject.ts `deposit`). The Graph marks the commit the
-    // project's `reproduced.commit` names, and when the mirror's `HEAD` reaches that commit beyond
-    // the loaded pages, names it on a line with the control that reads on to it. The sections under
-    // Changes are the ones the Repositories view draws (views/shared/changes/graph/ and refs/),
-    // over the mirror's state on the `mirrors` channel: their actions post to the git route with
-    // the mirror's folder as the root, which refuses a commit there and holds the deposit checks
-    // off the mirror while the rest runs (server/git/deposit/mirror-root.ts). What the route
-    // refuses is not offered: Cherry Pick, the merge back of a worktree, and the Graph head's Push
-    // and Publish Branch are drawn disabled with the reason (`deposits.mirror_commit`) as their
-    // hover words, and the view's menu holds no Push Tags.
+    // Changes lists the deposit's groups: Staged is the mirror's index against its HEAD, Changed
+    // and Untracked the files where the code folder's tree differs from the index, a file only the
+    // code folder holds being untracked. A failed read of those files is said on one row under its
+    // head in the error hue, and a code folder that is not on disk on one row in the muted hue;
+    // while the read runs the head draws no such row, as the Repositories Changes draws none.
     //
-    // A deposit with no mirror says so under its header; its row of the list carries Create
-    // Deposit.
+    // Every write of these parts goes through the Source Control store the view hands its subtree,
+    // in which it routes the mirror's root as the deposit (`depositRoute`): the commit box's
+    // Commit, its list, Sync Changes and Publish Branch, the Graph head's Push and Publish Branch,
+    // and the change groups' writes go through the deposit route, Take into Code Folder standing
+    // where Discard stands. Every button of the commit box is held with the reason as its hover
+    // words while the files of Changes are not read yet, their read failed or the code folder is
+    // not on disk (`held`). Cherry Pick and the merge back of a worktree stay drawn disabled with
+    // `deposits.mirror_commit` as their hover words, since the git route makes those commits on no
+    // mirror (server/git/deposit/mirror-root.ts). The Graph marks the commit the project's
+    // `reproduced.commit` names, and its commit menu offers Set as Reproduced Commit
+    // (`onreproduce`) while no write runs on the deposit.
+    //
+    // A state with no repository to draw says so as one row in place of the sections, in the words
+    // the Repositories pane says it in (RepoBody.svelte). A deposit with no mirror says so under
+    // its header; its row of the list carries Create Deposit.
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
-    import TreeView from '$lib/ui/tree/TreeView.svelte';
     import Empty from '$lib/ui/frame/Empty.svelte';
     import type { KeyRow, TreeNav } from '$lib/ui/tree/tree-keys';
-    import Branches from '$lib/views/shared/changes/refs/Branches.svelte';
-    import Graph from '$lib/views/shared/changes/graph/Graph.svelte';
-    import Stashes from '$lib/views/shared/changes/refs/Stashes.svelte';
-    import Tags from '$lib/views/shared/changes/refs/Tags.svelte';
-    import Worktrees from '$lib/views/shared/changes/refs/Worktrees.svelte';
-    import { sectionOf } from '$lib/views/shared/changes/refs/section';
     import { askNewBranch, askSwitch } from '$lib/views/shared/changes/refs/branch-asks';
-    import RepoMessage from '$lib/views/shared/changes/RepoMessage.svelte';
-    import CommitBox from '$lib/views/shared/changes/CommitBox.svelte';
-    import DepositChanges from './DepositChanges.svelte';
-    import DepositZenodo from './DepositZenodo.svelte';
+    import RepoBody from '$lib/views/shared/changes/pane/RepoBody.svelte';
+    import RepoMessage from '$lib/views/shared/changes/pane/RepoMessage.svelte';
     import { branchOf } from '$lib/views/shared/changes/branch-words';
-    import { askBranchDelete, askTagDelete } from '$lib/views/shared/changes/graph/graph-menu';
+    import DepositZenodo from './DepositZenodo.svelte';
+    import { depositHover, depositName } from './deposit-names';
+    import { ZENODO_ID, depositKeyRows } from './deposit-rows';
     import { plannedPath } from '$lib/state/sources/repositories/worktrees';
+    import type { GitGraphCommit } from '$lib/state/sources/repositories/repositories';
+    import {
+        shownChanges,
+        untrackedChanges
+    } from '$lib/state/sources/repositories/changes/untracked';
     import type { WorktreeStart } from '$lib/state/sources/repositories/repositories.svelte';
     import type { AgentId } from '$lib/state/sessions/agents.svelte';
-    import type { CheckedPath, DepositMode, DepositRow } from '$lib/state/system/deposit.svelte';
-    import { takeWords } from '$lib/state/system/deposit-words';
-    import { depositHover, depositName } from './deposit-names';
-    import Tooltip from '$lib/ui/menu/Tooltip.svelte';
-    import type { GitGraphCommit } from '$lib/state/sources/repositories/repositories';
+    import type { GitState } from '$lib/state/client/selectors.svelte';
+    import {
+        depositGit,
+        type DepositMode,
+        type DepositRow
+    } from '$lib/state/system/deposit.svelte';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
-    import {
-        ROOT_IGNORE,
-        ZENODO_ID,
-        depositGroups,
-        depositKeyRows,
-        type AllAct,
-        type ChangeAct,
-        type DepositGroup
-    } from './deposit-rows';
-
-    /** What a write of the deposit route answered. */
-    type Ran = { ok: boolean; output: string; error: string };
-    /** The fields of a write of the deposit route beside its action. */
-    type Fields = Record<string, unknown>;
-    /** One write of the deposit route; `confirmed` only from the yes of a dialog. */
-    type Run = (action: string, fields?: Fields, confirmed?: boolean) => Promise<Ran>;
 
     type Props = {
         row: DepositRow;
+        /** The project folder, holding the manifest and the commands file; empty when unknown. */
+        folder: string;
         /** The section and folder ids the reader closed. */
         collapsed: string[];
         /** The commit of the graph whose files are open. */
@@ -77,282 +80,163 @@
         mode: DepositMode;
         ontoggle: (id: string) => void;
         oncommit: (hash: string) => void;
+        /** `branches` while the Branch control of the row asked for that section to open. */
+        reveal: '' | 'branches';
+        /** The request in `reveal` was answered. */
+        onrevealed: () => void;
         ask: (message: string, detail: string, act: () => void, confirm?: string) => void;
-        run: Run;
-        /** Whether a write of the deposit route is in flight. */
-        busy: boolean;
-        /** Set as Reproduced Commit on a commit of the Graph, not offered while `busy`. */
+        /** The ids of the change rows the reader selected, kept in the view's instance state. */
+        picked: string[];
+        /** The selection changed to these rows. */
+        onpicked: (ids: string[]) => void;
+        /** Set as Reproduced Commit on a commit of the Graph. */
         onreproduce: (commit: GitGraphCommit) => void;
     };
 
-    let { row, collapsed, commit, mode, ontoggle, oncommit, ask, run, busy, onreproduce }: Props =
-        $props();
+    let {
+        row,
+        folder,
+        collapsed,
+        commit,
+        mode,
+        ontoggle,
+        oncommit,
+        reveal,
+        onrevealed,
+        ask,
+        picked,
+        onpicked,
+        onreproduce
+    }: Props = $props();
 
     const {
         deposit: { mirror, changes },
         repositories,
-        selectors: { mirrorFor, projectOf }
+        selectors: { configMap, mirrorFor, projectOf }
     } = useState();
 
-    const git = $derived(row.made ? mirrorFor(row.mirror) : null);
+    const root = $derived(row.mirror);
     const held = $derived(mirror(row.id));
     const asked = $derived(changes(row.id));
-    const groups = $derived(git === null ? [] : depositGroups(git, asked.value));
+    const read = $derived(row.made ? mirrorFor(root) : null);
+    /** The deposit's state: the mirror's, its Changes the files of the code folder's. */
+    const git = $derived(read === null ? null : depositGit(read, asked.value?.code ?? null));
+    const shownGit = $derived(
+        git === null ? null : shownChanges(git, untrackedChanges(configMap()))
+    );
     const project = $derived(projectOf(row.id));
     const name = $derived(depositName(row));
     const reproduced = $derived(project?.reproduced?.commit ?? '');
     /** Whether the mirror's `HEAD`, the history the Graph reads, reaches the reproduced commit. */
     const reproducedHeld = $derived(held.value?.reproduced === true);
-    const gitBusy = $derived(repositories.busy(row.mirror));
+    const busy = $derived(repositories.busy(root));
 
-    let graphRows: KeyRow[] = $state([]);
+    /** That the code folder is not on disk, once its read said so; else the empty string. */
+    const missing = $derived(asked.value?.folder === false ? t('deposits.no_code') : '');
+    /** Why the files of Changes are not listed now, which holds the commit box; else empty. */
+    const waiting = $derived.by((): string => {
+        if (asked.error !== '') return asked.error;
+        if (asked.value === null) return t('deposits.changes_loading');
+        return missing;
+    });
+
     /** The row the tree is asked to scroll to and focus once it is among the rows (TreeView). */
     let revealing: { id: string; seq: number } | null = $state(null);
-    /** The row of Changes last pressed, whose diff the diff pane shows. */
-    let opened: { side: DepositGroup; path: string } | null = $state(null);
 
-    const keyRows = $derived(
-        git === null ? [] : depositKeyRows(git, groups, collapsed, graphRows, mode)
+    /** The commit of the graph the deposit marks, while the project names one. */
+    const marked = $derived(
+        reproduced === ''
+            ? undefined
+            : {
+                  commit: reproduced,
+                  word: t('deposits.reproduced'),
+                  title: t('deposits.reproduced_title'),
+                  glyph: 'reproduced',
+                  held: reproducedHeld
+              }
     );
 
-    const way = {
-        commit: async (message: string) => (await run('commit', { message }, true)).ok,
-        nothingStaged: t('deposits.commit_nothing_staged'),
-        detail: t('deposits.commit_detail')
-    };
-
-    /** The files of the Changes group Take All writes, the root `.gitignore` left out. */
-    function takeable(): CheckedPath[] {
-        const code = groups.find((group) => group.id === 'code')?.rows ?? [];
-        return code.filter((one) => one.path !== ROOT_IGNORE);
-    }
-
-    /** The files of the Changes group at `paths`, as Changes lists them. */
-    function filesAt(paths: readonly string[]): CheckedPath[] {
-        const code = groups.find((group) => group.id === 'code')?.rows ?? [];
-        return code.filter((one) => paths.includes(one.path));
-    }
-
-    /** Open the diff of one file of a group in the diff pane, read again at each press. */
-    function openDiff(group: DepositGroup, path: string): void {
-        opened = { side: group, path };
-        const against = group === 'staged' ? 'staged' : 'code';
-        repositories.openDiff(
-            {
-                root: row.code,
-                path,
-                staged: group === 'staged',
-                worktree: false,
-                deposit: { id: row.id, against, pressed: Date.now() }
-            },
-            path
-        );
-    }
-
-    /** Take into Code Folder over `files`, after the question naming each of them. */
-    function take(files: CheckedPath[]): void {
-        if (files.length === 0) return;
-        const words = takeWords(files);
-        const paths = files.map((one) => one.path);
-        ask(words.message, words.detail, () => void run('take', { paths }, true));
-    }
-
-    function acted(group: DepositGroup, act: ChangeAct, path: string, all?: AllAct): void {
-        if (act === 'open') {
-            openDiff(group, path);
-        } else if (act === 'file') {
-            repositories.openFile(row.code, path);
-        } else if (act === 'stage') {
-            void run('stage', { paths: [path] });
-        } else if (act === 'unstage') {
-            void run('unstage', { paths: [path] });
-        } else if (act === 'take') {
-            take(filesAt([path]));
-        } else if (group === 'staged') {
-            void run('unstage', { all: true });
-        } else if (all === 'stage') {
-            void run('stage', { all: true });
-        } else if (all === 'take') {
-            // The request names the files the question named, so a file listed later is not taken.
-            take(takeable());
-        }
-    }
-
-    /** Unstage, Stage or Take into Code Folder over every file under a folder of the tree mode. */
-    function folderActed(_group: DepositGroup, act: 'stage' | 'unstage' | 'take', paths: string[]) {
-        if (act === 'take') take(filesAt(paths));
-        else void run(act, { paths });
-    }
-
-    function switchTo(name: string): void {
-        askSwitch(row.mirror, name, { ask, repositories });
-    }
-
-    function newBranch(name: string): void {
-        askNewBranch(row.mirror, name, { ask, repositories });
-    }
-
-    function createWorktree(name: string, start: WorktreeStart): void {
-        if (git === null) return;
+    function createWorktree(state: GitState, branch: string, start: WorktreeStart): void {
         const agent = start === 'claude' ? t('sessions.kind_claude') : t('sessions.kind_codex');
-        const path = plannedPath(row.mirror, name, git.worktreesDir);
+        const path = plannedPath(root, branch, state.worktreesDir);
         ask(
-            t('repositories.worktree_new_confirm', name),
+            t('repositories.worktree_new_confirm', branch),
             start === 'shell'
                 ? t('repositories.worktree_new_detail', path)
                 : t('repositories.worktree_new_agent_detail', path, agent),
             () => {
-                void repositories.createWorktree(row.mirror, name, git.worktreesDir, start);
+                void repositories.createWorktree(root, branch, state.worktreesDir, start);
             }
         );
     }
 
     function removeWorktree(path: string, label: string): void {
         ask(t('repositories.remove_confirm', label), t('repositories.remove_detail'), () => {
-            void repositories.removeWorktree(row.mirror, path);
+            void repositories.removeWorktree(root, path);
         });
-    }
-
-    function deleteTag(name: string): void {
-        askTagDelete(
-            name,
-            { ask, deleteTag: (tag: string) => void repositories.deleteTag(row.mirror, tag) },
-            t
-        );
-    }
-
-    function deleteBranch(name: string): void {
-        askBranchDelete(
-            name,
-            {
-                ask,
-                deleteBranch: (branch: string) => repositories.deleteBranch(row.mirror, branch),
-                deleteAnyway: (branch: string) =>
-                    void repositories.deleteBranchAnyway(row.mirror, branch)
-            },
-            t
-        );
-    }
-
-    /** Zenodo's two actions, each from the yes of the view's dialog. */
-    function zenodo(action: 'zenodoReview' | 'zenodoPublish'): Promise<Ran> {
-        return run(action, {}, true);
     }
 </script>
 
 {#snippet branchWords()}
     {#if git !== null}
-        <span class="branch">{branchOf(git)}</span>
+        <span class="branch" data-repo-branch>{branchOf(git)}</span>
     {/if}
 {/snippet}
 
-<section class="repo" data-deposit={row.id}>
-    <div class="head">
-        <Tooltip text={depositHover(row)} block>
-            <TreeItem
-                label={name}
-                glyph="published"
-                heading
-                detail={git !== null && git.branch !== '' ? branchWords : undefined}
-            />
-        </Tooltip>
+<section class="repo" data-deposit={row.id} data-root={root}>
+    <div class="head" title={depositHover(row) || undefined}>
+        <TreeItem
+            label={name}
+            glyph="repositories"
+            heading
+            detail={git !== null && (git.detached || git.branch !== '') ? branchWords : undefined}
+        />
     </div>
     {#if !row.made}
         <Empty message={t('deposits.no_mirror', name)} />
-    {:else if git === null}
+    {:else if git === null || shownGit === null}
         <Empty message={t('deposits.loading')} />
     {:else}
-        <div class="commit">
-            <CommitBox root={row.mirror} {git} {way} />
-        </div>
-        <TreeView label={t('views.deposits')} rows={keyRows} {ontoggle} reveal={revealing}>
-            {#snippet children(nav: TreeNav)}
-                <DepositChanges
-                    {groups}
-                    {nav}
-                    {collapsed}
-                    {ontoggle}
-                    folder={asked.value?.folder ?? true}
-                    codeError={asked.error}
-                    codeLoading={asked.loading}
-                    {busy}
-                    {mode}
-                    {opened}
-                    onact={acted}
-                    onfolder={folderActed}
-                />
-
-                <Graph
-                    root={row.mirror}
-                    {git}
-                    {nav}
-                    {...sectionOf(collapsed, ontoggle, 'graph')}
-                    {commit}
-                    onpick={oncommit}
-                    onrows={(rows: KeyRow[]) => (graphRows = rows)}
-                    busy={gitBusy}
-                    onswitch={switchTo}
-                    ondeletetag={deleteTag}
-                    {ask}
-                    commitRefused={t('deposits.mirror_commit')}
-                    onreproduce={busy ? undefined : onreproduce}
-                    onreveal={(id: string) => (revealing = { id, seq: (revealing?.seq ?? 0) + 1 })}
-                    marked={reproduced === ''
-                        ? undefined
-                        : {
-                              commit: reproduced,
-                              word: t('deposits.reproduced'),
-                              title: t('deposits.reproduced_title'),
-                              glyph: 'reproduced',
-                              held: reproducedHeld
-                          }}
-                />
-
-                <Stashes
-                    root={row.mirror}
-                    {git}
-                    {nav}
-                    {...sectionOf(collapsed, ontoggle, 'stashes')}
-                    {ask}
-                />
-
-                <Tags
-                    root={row.mirror}
-                    {git}
-                    {nav}
-                    {...sectionOf(collapsed, ontoggle, 'tags')}
-                    {ask}
-                />
-
-                <Branches
-                    {git}
-                    {nav}
-                    busy={gitBusy}
-                    {...sectionOf(collapsed, ontoggle, 'branches')}
-                    onswitch={switchTo}
-                    ondelete={deleteBranch}
-                    onbranch={newBranch}
-                    reveal={false}
-                    onrevealed={() => undefined}
-                />
-
-                <Worktrees
-                    root={row.mirror}
-                    {git}
-                    {nav}
-                    busy={gitBusy}
-                    {...sectionOf(collapsed, ontoggle, 'worktrees')}
-                    ondiff={repositories.openDiff}
-                    onremove={removeWorktree}
-                    onmerge={() => undefined}
-                    onterminal={(path: string, label: string) =>
-                        void repositories.shellIn(row.mirror, path, label)}
-                    onagent={(path: string, agent: AgentId) =>
-                        void repositories.agentIn(row.mirror, path, agent)}
-                    oncreate={createWorktree}
-                    commitRefused={t('deposits.mirror_commit')}
-                />
-
+        {@const drawn = git}
+        {@const shown = shownGit}
+        <RepoBody
+            {root}
+            git={drawn}
+            {shown}
+            label={t('views.deposits')}
+            rows={(graph: KeyRow[]) => depositKeyRows(shown, collapsed, graph, { root, mode })}
+            {collapsed}
+            {ontoggle}
+            {mode}
+            {ask}
+            {picked}
+            {onpicked}
+            commands={folder}
+            top={{ held: waiting }}
+            changes={{ failure: asked.error, missing }}
+            sections={{
+                commit,
+                oncommit,
+                onswitch: (branch: string) => askSwitch(root, branch, { ask, repositories }),
+                onbranch: (branch: string) => askNewBranch(root, branch, { ask, repositories }),
+                reveal,
+                onrevealed,
+                onremove: removeWorktree,
+                onmerge: () => undefined,
+                onterminal: (path: string, label: string) =>
+                    void repositories.shellIn(root, path, label),
+                onagent: (path: string, agent: AgentId) =>
+                    void repositories.agentIn(root, path, agent),
+                oncreate: (branch: string, start: WorktreeStart) =>
+                    createWorktree(drawn, branch, start),
+                refused: t('deposits.mirror_commit'),
+                marked,
+                onreproduce,
+                onreveal: (id: string) => (revealing = { id, seq: (revealing?.seq ?? 0) + 1 })
+            }}
+            focus={revealing}
+        >
+            {#snippet tail(nav: TreeNav)}
                 <DepositZenodo
                     id={row.id}
                     {name}
@@ -363,15 +247,17 @@
                     open={!collapsed.includes(ZENODO_ID)}
                     ontoggle={() => ontoggle(ZENODO_ID)}
                     {ask}
-                    onpress={zenodo}
+                    onpress={(action: 'zenodoReview' | 'zenodoPublish') =>
+                        void repositories.write(root, action, {}, true)}
                 />
             {/snippet}
-        </TreeView>
-        <RepoMessage root={row.mirror} />
+        </RepoBody>
     {/if}
+    <RepoMessage {root} />
 </section>
 
 <style>
+    /* The section fills the pane, so the message line at its end sits at the pane's foot. */
     .repo {
         display: flex;
         flex: 1 0 auto;
@@ -381,16 +267,13 @@
     }
 
     /* The header of the one deposit, drawn as the Repositories view draws its chosen
-       repository's: a 1 px line above it and its name at the large text size in its own case. */
+       repository's: a 1 px line above it and its name at the large text size in its own case at
+       weight 600. */
     .head {
         padding-top: 6px;
         border-top: 1px solid var(--line);
         --tree-heading-size: var(--fs-lg);
         --tree-heading-weight: 600;
         --tree-heading-case: none;
-    }
-
-    .commit {
-        padding: 0 12px 0 11px;
     }
 </style>

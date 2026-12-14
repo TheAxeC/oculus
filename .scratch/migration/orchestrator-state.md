@@ -24,20 +24,6 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
-  - step: O214
-    base: b97856ead
-    worktree: .agents/worktrees/migration-O214
-    executor: agent
-    worker: claude:opus
-    session_id: ac9fd4211ad8c819c (claude-opus-5-5)
-    builder_usage: first run 261036 tokens, 591 tool uses, 3985.7 s; round 1 333752 tokens, 422 tool uses, 2721.7 s
-    launched: 2026-12-14
-    report: .scratch/migration/agents/reviews/O214-report.md
-    round: 1
-    round_brief: .scratch/migration/agents/briefs/O214-round-1.md
-    reviewer_report: .scratch/migration/agents/reviews/O214-refuter.md (a2458a20b4a16fcf1, claude-opus-5-5, 338685 tokens, 86 tool uses, 993.3 s); over round 1: a0afc84dccf97ee9a, claude-opus-5-5, 346159 tokens, 113 tool uses, 1189.9 s
-    brief_check: .scratch/migration/agents/reviews/O214-brief-check.md (a8b40bdd1913468bf, claude-opus-5-5, 290223 tokens, 67 tool uses, 617.6 s)
-    landing: not-started
 ```
 
 ## The standing demands (from Axel, in force)
@@ -186,7 +172,7 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
-None.
+- Open item 860 (2026-12-14, step O214, at its landing): sentences of `docs/HELP.md` under Deposits that are false on main, which no step edits (spec.md). Made false by O214: line 150 says the list is "grouped by hub" (it is one list) and that Show narrows by "Needs attention, the slices and the facets of the project boards" (Show keeps the status ticks and Needs attention; while the tab shows every deposit the boards' filter bar under the toolbar narrows the rows); line 152 names the groups Staged, Code Folder and Deposit Only and a Discard of a Deposit Only change (the groups are Staged, Changed and Untracked as in Repositories, and Take into Code Folder stands where Repositories has Discard); line 153 says a commit on a mirror "goes through Commit alone" (it is made and sent through the deposit's own route: Commit and its list, Sync Changes, Publish Branch, the Graph's Push and Publish Branch, Continue of a rebase, and the `...` menu's Push, Sync, Publish Branch and Push Tags). Already false before O214: line 152's "after the secret scan" and its Snapshot sentence, and line 155's "Only a deposit's snapshot is force-pushed" (no snapshot or secret scan exists in the deposit route). Options: (a) the orchestrator writes these lines with the true text above, the already-false clauses removed, every other sentence of the section kept; pros: Help says what the view does; cons: none known. (b) Axel writes them himself; pros: his own wording; cons: Help stays false until then. Recommended (a), a judgment: the true text is the view as built and checked at this landing. The lazy option would be leaving the lines as they are, which is not offered.
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
@@ -960,6 +946,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-14 (O214 landed; no step in flight). O214, the Deposits view drawn as the Repositories view (the boards' filter bar, Show smaller, the Repositories commit box, Done. after a commit, a deposit row as a Repositories row, and every other difference made as in Repositories), landed on main from base b97856ead after repair round 1, with seven fixes at landing (booking in `plan.md` under the O214 line, landing report `agents/reviews/O214-landing.md`); `agents/guarded.md` holds G6, G30, G155, G157, G158 and G161 rewritten. Open item 860 raised: the `docs/HELP.md` sentences of the Deposits section that are false on main. Every step of the plan's list is ticked.
 - 2026-12-14 (O215 landed; O214 refuted over round 1, its landing next). O215, a terminal's grid drawn at its tmux pane's size so Claude Code's bottom bar shows once (rulings 855, 857 (a) and 858 (a)), landed on main from base f20e74c00 after repair rounds 1 and 2, with nine fixes at landing, B1 of the review over round 2 among them, for which open item 859 was raised and withdrawn (booking in `plan.md` under the O215 line, landing report `agents/reviews/O215-landing.md`); `agents/guarded.md` holds G90 rewritten and G165. The review over O214's round 1 is saved in `agents/reviews/O214-refuter.md` and recorded under reviewer_report; its findings (Spec 1 and 2, Proof 1 and 2, Standards 1) are small and inside the brief, fixed at O214's landing. In flight: O214 (round 1 refuted). Open items: none.
 - 2026-12-14 (O213 landed; no step in flight). O213, the Deposits view's short names, the boards' filter in its Show menu and Set as Reproduced Commit, landed on main from base a5b67a0f6 after repair round 1, with five fixes at landing (the review over round 1's Spec 1 and Behaviour 1 to 3, and ruling 847 (3) (b), the reproduction icon), 47 paths (booking in `plan.md` under O213, landing report `agents/reviews/O213-landing.md`); `agents/guarded.md` holds G164. `~/Applications/oculus.app` is the build of main with O213, looked at on 8790. In flight (0 of 6): none. Step O214 (the boards' filter bar on the Deposits view, ruling 849), its screen list approved, is next for /spec. Open items: none.
 - 2026-12-14 (O212 landed; no step in flight). O212, one icon box for files and folders, landed on main from base 925b42e8f after repair round 1, with two fixes at landing from the review over round 1 (the tool-button rule taken out of `ToolFace.svelte`, the Cmd-K file icon drawn inset), 13 paths (booking in `plan.md` under O212, landing report `agents/reviews/O212-landing.md`). `~/Applications/oculus.app` is the build of main with O212 (`npm run app:release -- --platform darwin --arch arm64`). Axel ruled 843 (a) and 844 (a) and approved O213's screen list (items 1 to 9, word for word in O213's line in `plan.md`). Next: O213, the Deposits view's short names, the boards' filter in its Show menu and "Set as Reproduced Commit", its /spec.

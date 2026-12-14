@@ -1,13 +1,13 @@
 <script lang="ts">
     // Layer 3, shared view partial. A repository's change groups as rows of an explorer tree, the
-    // part the Repositories view's Changes section
-    // (views/sources/repositories/changes/Changes.svelte) and a session's Changes section both
-    // draw: Merge Changes while anything is unmerged, then the staged, changed and untracked
-    // groups, each a row that opens and closes with its count as a badge at the right edge, and
-    // under each one explorer row per path. The caller gives the level and the indent of the group
-    // rows, and their rows stand one step further in, in list and tree mode, as VS Code draws a
-    // repository's groups under it. An empty merge, staged or untracked group is not drawn, and an
-    // empty changed group keeps its row with no rows under it.
+    // part the Changes section of the Repositories and Deposits views
+    // (views/shared/changes/pane/Changes.svelte) and a session's Changes section both draw: Merge
+    // Changes while anything is unmerged, then the staged, changed and untracked groups, each a row
+    // that opens and closes with its count as a badge at the right edge, and under each one
+    // explorer row per path. The caller gives the level and the indent of the group rows, and their
+    // rows stand one step further in, in list and tree mode, as VS Code draws a repository's groups
+    // under it. An empty merge, staged or untracked group is not drawn, and an empty changed group
+    // keeps its row with no rows under it.
     //
     // A group's row carries what acts on the whole group, as VS Code's do: Open Changes (the diff
     // pane over every path of the group; the untracked group has none), Unstage All on the staged
@@ -63,6 +63,12 @@
     // kind of record and a row per record (state/sources/repositories/changes/owner-rows.ts), each
     // drawn by FolderRow.svelte with its count and its controls over its paths. A kind, a record or
     // a folder that closes with the focus on a row it hides takes the focus.
+    //
+    // The Deposits view draws the groups of a deposit's mirror, whose root it routes
+    // (state/sources/repositories/repositories.svelte.ts `route`): there Take All into Code Folder
+    // stands where Discard All and Discard All Untracked Changes stand, behind the question naming
+    // what happens to each file (change-menu.ts `askTake`), and Open Changes opens the deposit's
+    // diff over the files the group draws.
 
     import type { Snippet } from 'svelte';
     import type { Attachment } from 'svelte/attachments';
@@ -95,6 +101,7 @@
         GROUP_STAGE_ALL,
         GROUP_STAGE_UNTRACKED,
         GROUP_UNSTAGE_ALL,
+        askTake,
         discardHead,
         groupMenu,
         groupSubject,
@@ -160,6 +167,16 @@
     const shownGit = $derived(shownChanges(git, how));
     const groups = $derived(changeGroups(shownGit));
     const busy = $derived(repositories.busy(root));
+    /**
+     * Whether Discard is Take into Code Folder here, on a deposit's mirror the Deposits view routes
+     * (the store's `takes`).
+     */
+    const takes = $derived(repositories.takes(root));
+    /** The words of a head's Discard All of `group`, or its Take All on a deposit's mirror. */
+    function discardAllWords(group: 'changed' | 'untracked'): string {
+        if (takes) return t('deposits.take_all');
+        return group === 'changed' ? t('git.discard_all') : t('git.discard_all_untracked');
+    }
     /** The groups whose list git cut at 200 entries. */
     const cut = $derived(cutGroups(shownGit));
     /**
@@ -233,8 +250,17 @@
         return read.lists ?? read.failure;
     }
 
-    /** Ask before throwing away what a group lists: Changes' changes, or its new files' Trash. */
+    /**
+     * Ask before throwing away what a group lists: Changes' changes, or its new files' Trash; on a
+     * deposit's mirror, Take into Code Folder over the files the group draws.
+     */
     function discardGroup(group: 'changed' | 'untracked'): void {
+        if (takes) {
+            const entries = groups.find((one) => one.id === group)?.entries ?? [];
+            const paths = entries.map((entry) => entry.path);
+            askTake(root, paths, entries, { ask, take: repositories.discardPaths });
+            return;
+        }
         void discardHead(
             headOf(group),
             {
@@ -264,10 +290,14 @@
         else if (pick === GROUP_DISCARD_UNTRACKED) discardGroup('untracked');
     }
 
-    /** Open the diff pane over every path of the staged or the changed group the view lists. */
+    /**
+     * Open the diff pane over every path of the staged or the changed group the view lists; on a
+     * deposit's mirror, the deposit's diff of the files the group draws.
+     */
     function openGroup(id: 'staged' | 'changed'): void {
+        const paths = (groups.find((one) => one.id === id)?.entries ?? []).map((one) => one.path);
         repositories.openDiff(
-            groupSubject(root, id, folder, session),
+            repositories.routedSubject(root, id, paths) ?? groupSubject(root, id, folder, session),
             id === 'staged'
                 ? t('repositories.group_diff_staged')
                 : t('repositories.group_diff_changed')
@@ -281,7 +311,7 @@
         {#if hasMenu(group.id)}
             <ContextMenu
                 label={labelOf(group.id)}
-                items={groupMenu(group.id, group.entries.length, stuck(group.id), t)}
+                items={groupMenu(group.id, group.entries.length, stuck(group.id), t, takes)}
                 onpick={groupPicked}
             >
                 <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
@@ -387,8 +417,8 @@
                 />
             {:else if group.id === 'changed' && group.entries.length > 0}
                 <ToolButton
-                    label={t('git.discard_all')}
-                    glyph="note_back"
+                    label={discardAllWords('changed')}
+                    glyph={takes ? 'reply' : 'note_back'}
                     compact
                     tabindex={reach}
                     disabled={stuck(group.id)}
@@ -404,8 +434,8 @@
                 />
             {:else if group.id === 'untracked' && group.entries.length > 0}
                 <ToolButton
-                    label={t('git.discard_all_untracked')}
-                    glyph="note_back"
+                    label={discardAllWords('untracked')}
+                    glyph={takes ? 'reply' : 'note_back'}
                     compact
                     tabindex={reach}
                     disabled={stuck(group.id)}

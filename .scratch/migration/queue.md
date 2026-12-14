@@ -1,11 +1,12 @@
 In flight (0 of 6 slots in use): none.
 
-Queued, in order (1 step):
-- O214 (the project boards' filter bar on the Deposits view, Show keeping the status ticks and Needs attention; and the deposit commit box as in Repositories, Commit and Suggest with nothing staged; a plain sentence after a deposit commit in place of git's output): /spec next.
+Queued, in order: none; every step of the plan's list has landed.
 
 Owed looks: none.
 
 Landed, newest first:
+- O214 (the Deposits view drawn as the Repositories view: the project boards' filter bar, Show with the status ticks and Needs attention, the Repositories commit box with Commit and Suggest working on every file of Changes when nothing is staged, Done. after a deposit commit, each deposit row a Repositories row), 2026-12-14, the landing commit of O214.
+- O215 (a terminal's size set by the grid last typed in, clicked, focused or mounted, every other grid drawn at the pane's size, so Claude Code's bottom bar shows once), 2026-12-14, d37b866d2.
 - O213 (the Deposits view's short names, the boards' filter in Show, Set as Reproduced Commit), 2026-12-14, the landing commit of O213.
 - O212 (one icon box for files and folders in every tree row), 2026-12-14, 78a3bfe4b.
 - O210 (new files in Changes, mixed by default, with the setting `git.untracked_changes`), 2026-12-14, d12393181.

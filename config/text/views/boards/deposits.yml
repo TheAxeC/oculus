@@ -4,28 +4,19 @@ text:
         add_remote: Add Remote...
         add_remote_address: The address of the repository
         add_remote_title: Add a remote to the deposit of {0}
-        busy: Working
-        cancel: Cancel
-        cancel_title: Stop the git command running for this deposit
-        changes: Changes
         changes_loading: Reading where the code folder differs from the deposit...
         clear_scope: List All Deposits
         clear_scope_title: Show every deposit of the workspace again
-        code_group: Changes
-        code_none: The code folder holds what the deposit's index holds.
-        commit_detail: The commit stays on this machine until Push sends it.
-        commit_nothing_staged: Nothing is staged. Stage the files the commit should hold first.
+        count:
+            one: '{0} deposit'
+            other: '{0} deposits'
         create: Create Deposit
         create_title: Clone the project's repository when it has one, else make an empty deposit whose Changes list the whole code folder
-        done: Done.
         empty: No project's folder holds its code folder, so there is no deposit to show.
         empty_glyph: published
-        fetch: Fetch
         fetch_all: Fetch All
         fetch_all_title: Fetch every deposit with a remote, then read the tag of every row again
-        folder_stage: Stage Folder
         folder_take: Take Folder into Code Folder
-        folder_unstage: Unstage Folder
         github_details: Update GitHub Details
         github_details_confirm: Send the description, homepage and topics of {0} to GitHub?
         github_details_detail: The repository's About on GitHub takes the project's description, homepage and topics. Nothing is pushed.
@@ -33,23 +24,19 @@ text:
         list: Deposits
         loading: Reading the deposits...
         menu: More Deposit Actions
-        mirror_commit: A deposit commits with the commit box above and pushes with Push in its row's menu, after which its checks run again
+        mirror_commit: A deposit makes its commits with the commit box above and sends them with Push, Sync Changes or Publish Branch, after which its checks run again
         new_deposit: New Deposit...
         new_none: Every project with a code folder has its deposit.
         no_code: "The project's code folder is not on disk: nothing is staged from it or taken into it."
         no_mirror: The deposit of {0} is not made yet. Create Deposit on its row makes it.
         no_status: no status
-        none_shown: No deposit is left by what Show ticks. Tick more statuses in Show, or fewer of its other ticks.
-        open_file: Open File
+        none_shown: No deposit is left by what Show ticks and the filter bar keeps. Tick more statuses in Show, untick Needs attention, or clear the filter bar.
         project_bar: The deposit shown
         project_gone: The folder of {0} does not hold its code folder, so it has no deposit.
         publish_not_found: The commit the reproduction ran on is not found in the code being published.
         publish_older:
             one: 'The reproduction ran on {0}, {1} commit older than the code being published.'
             other: 'The reproduction ran on {0}, {1} commits older than the code being published.'
-        push: Push
-        push_confirm: Push the deposit of {0} to its remote?
-        push_detail: The project gets the repository's address, today's date and the deposit status for the repository's visibility.
         push_github: Publish to GitHub
         push_github_confirm: Create a GitHub repository for {0} and push the deposit to it?
         push_github_detail: The repository takes the project's visibility, description, homepage and topics, and the project gets its address, today's date and the deposit status for that visibility.
@@ -69,12 +56,7 @@ text:
         set_reproduced_yes: Set
         show: Show
         show_attention: Needs attention
-        show_slices: Slices
-        show_title: The rows the list shows, by their deposit status, whether they need attention, and the slices and facets of the project boards
-        stage: Stage
-        stage_all: Stage All
-        stage_title: Put the code folder's version into the deposit's index
-        staged_group: Staged
+        show_title: The rows the list shows, by their deposit status and whether they need attention
         tag_never_fetched: never fetched
         tag_reproduction: reproduction behind
         tag_uncommitted: changes not committed
@@ -88,9 +70,6 @@ text:
         take_detail: Each write lands in the change log and can be undone from the History view.
         take_title: Write the deposit's staged version into the code folder
         take_trash: '{0}: the deposit does not hold it, so it moves to the Trash'
-        unstage: Unstage
-        unstage_all: Unstage All
-        unstage_title: Put the deposit's committed version back into the index
         zenodo: Zenodo
         zenodo_doi: 'DOI {0}'
         zenodo_doi_none: no DOI yet

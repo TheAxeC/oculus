@@ -30,10 +30,11 @@
 // command takes the signal `Where` carries, which ends it when Cancel aborts the run.
 //
 // Every operation answers `{ ok, output, error }` and never throws. Its operations are called by
-// deposit.ts and deposit-remote.ts (Create Deposit, Fetch, Push, Publish to GitHub, Update GitHub
-// Details and Add Remote...), by the index actions of index/ (Stage, Unstage, Commit and Take,
-// which write the mirror's own index and checkout through `indexInfo`, `checkoutIndex`,
-// `restoreCmd` and `rmCmd`), all reached only from POST /api/deposit with the write token, by
+// deposit.ts and deposit-remote.ts (Create Deposit, Fetch, Push, Push Tags, Publish to GitHub,
+// Update GitHub Details and Add Remote...), by the index actions of index/ (Stage, Unstage, Commit
+// and its amend, and Take, which write the mirror's own index and checkout through `indexInfo`,
+// `checkoutIndex`, `restoreCmd` and `rmCmd`, and Suggest, which reads the diff a commit would
+// take through `diffCmd`), all reached only from POST /api/deposit with the write token, by
 // compare/deposit-compare.ts, which runs `fetchCmd` and `showCmd` for Fetch and the two texts of a
 // file, by zenodo/zenodo-copy.ts, which writes the tree of `origin/main` out through an index file
 // of its own (`treeOut`), and by the deposit checks of compare/, which the server's start, a timer
@@ -410,14 +411,20 @@ export async function statusIn(at: Where, visit: RecordVisit): Promise<Outcome> 
 
 /**
  * Commit what is staged with `message`, which goes through a file rather than an argument, as
- * git-write.ts's commit does. The mirror's commit hooks run, so it has no time limit.
+ * git-write.ts's commit does. With `amend` the commit replaces the one at HEAD, keeping its
+ * message when `message` is empty (`--amend --no-edit`). The mirror's commit hooks run, so it has
+ * no time limit.
  */
-export async function commitMessage(at: Where, message: string): Promise<Outcome> {
+export async function commitMessage(at: Where, message: string, amend = false): Promise<Outcome> {
+    if (amend && message.trim() === '') {
+        return run(at, ['commit', '--amend', '--no-edit'], NO_TIME_LIMIT);
+    }
     const dir = mkdtempSync(join(tmpdir(), 'oculus-deposit-'));
     const file = join(dir, 'message.txt');
     try {
         writeFileSync(file, message.endsWith('\n') ? message : `${message}\n`, 'utf8');
-        return await run(at, ['commit', '-F', file], NO_TIME_LIMIT);
+        const again = amend ? ['--amend'] : [];
+        return await run(at, ['commit', ...again, '-F', file], NO_TIME_LIMIT);
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }
@@ -445,7 +452,10 @@ export function fetchCmd(
     return run(at, ['fetch', ...args], NETWORK_TIMEOUT_MS, env === undefined ? {} : { env });
 }
 
-/** The one `diff` call site: the paths two commits or two trees differ in. */
+/**
+ * The one `diff` call site: the paths two commits or two trees differ in, and the text of what the
+ * index holds against HEAD or against a tree, which Suggest describes.
+ */
 export function diffCmd(at: Where, args: string[]): Promise<Outcome> {
     return run(at, ['diff', ...args]);
 }
@@ -463,6 +473,11 @@ export function showCmd(at: Where, args: string[]): Promise<Outcome> {
 export function push(at: Where, branch: string | null): Promise<Outcome> {
     const args = branch === null ? [] : ['-u', 'origin', branch];
     return run(at, ['push', ...args], NO_TIME_LIMIT);
+}
+
+/** Every tag of the mirror to `origin`, git's own `push --tags`. Nothing is forced. */
+export function pushTagsCmd(at: Where): Promise<Outcome> {
+    return run(at, ['push', '--tags', 'origin'], NO_TIME_LIMIT);
 }
 
 // ---------------------------------------------------------------- the index actions

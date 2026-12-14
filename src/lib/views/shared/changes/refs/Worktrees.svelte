@@ -1,10 +1,10 @@
 <script lang="ts">
-    // Layer 3, shared view part of Repo.svelte and DepositRepo.svelte. The worktrees of one
-    // repository as a section: one explorer row per worktree, pressing it opening what the worktree
-    // holds that the repository does not, with its diff, its shell, its merge back and its removal
-    // as the row's controls, and the row another worktree is named on, whose visible label is the
-    // name of its field. An empty section, the warning and the planned path are each one muted row
-    // in the row geometry.
+    // Layer 3, a section drawn by pane/RepoSections.svelte for the Repositories view and the
+    // Deposits view. The worktrees of one repository as a section: one explorer row per worktree,
+    // pressing it opening what the worktree holds that the repository does not, with its diff, its
+    // shell, its merge back and its removal as the row's controls, and the row another worktree is
+    // named on, whose visible label is the name of its field. An empty section, the warning and the
+    // planned path are each one muted row in the row geometry.
     //
     // A worktree goes under the repository's own worktrees folder, and the path is said before the
     // control is pressed, so nothing is made somewhere the reader did not see. A repository whose

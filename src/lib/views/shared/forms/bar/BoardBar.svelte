@@ -7,9 +7,10 @@
     // `LINE_FACETS` on the line and the rest in More, the Hub group while the workspace has more
     // than one hub, and the Situation button's blocked badge and the Venue button's amber mark.
     // Line 2 (SliceLine.svelte): the slices by category, how many projects are shown, and Clear
-    // all.
+    // all. The Deposits view (views/boards/deposits/Deposits.svelte) draws it too, over the
+    // projects of its deposits, its line 2 counting deposits in its own word (`count`).
     //
-    // Both callers draw the same component from the same answer, state/boards/board/filter-menu.ts
+    // Every caller draws the same component from the same answer, state/boards/board/filter-menu.ts
     // `boardFilter`, so the Present view's filter is the board's in every control, count and text.
     // It holds no state: each press hands the fields it changes to `write`, which saves them in the
     // caller's instance state.
@@ -41,9 +42,11 @@
         placeholder: string;
         /** Saves the fields a press changes in the caller's instance state. */
         write: (next: Partial<BoardState>) => void;
+        /** How line 2 counts what the bar runs over while it hides none; projects by default. */
+        count?: (total: number) => string;
     };
 
-    let { filter, stats, placeholder, write }: Props = $props();
+    let { filter, stats, placeholder, write, count }: Props = $props();
 
     const held = $derived(filter.held);
 
@@ -105,7 +108,7 @@
     excluded={held.excluded}
     shown={filter.shown.length}
     total={stats.projects}
-    words={shownWords}
+    words={(shown: number, total: number) => shownWords(shown, total, count)}
     onfilters={write}
     onexclude={exclude}
 />

@@ -33,6 +33,11 @@
     // asks the Trash question; a selection holding new and changed files stages them in one write
     // and asks one question naming how many of each it reverts and trashes (change-menu.ts
     // `askDiscardParted`).
+    //
+    // On a deposit's mirror (the store's `takes`) the row's Discard is Take into Code Folder, its
+    // control, its menu item and its question (change-menu.ts `askTake`); the deposit's root
+    // `.gitignore` has neither. Open File, Reveal and Add to .gitignore act in the code folder
+    // there, and a press opens the deposit's diff of the file (the store's route).
 
     import type { Snippet } from 'svelte';
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
@@ -53,8 +58,10 @@
     import { useState } from '$lib/state/client/use';
     import {
         askDiscardParted,
+        askTake,
         changeMenu,
         changePicked,
+        discarding,
         hasMenu,
         partedPaths,
         stageParted
@@ -124,6 +131,14 @@
     const letter = $derived(acts === group ? entry.status : NEW_LETTER);
     /** The paths of the row's group the controls act on: the selected ones, or the row's own. */
     const acted = $derived(actedPaths(picked, id));
+    /** Discard, or on a deposit's file Take into Code Folder, or neither (change-menu.ts). */
+    const discard = $derived(discarding(repositories.takes(root), entry.path));
+
+    /** The row's Discard control, or Take into Code Folder where the root takes. */
+    function discarded(): void {
+        if (discard === 'take') askTake(root, acted, entries, { ask, take: deps.discardPaths });
+        else askDiscardParted(root, partedPaths(acted, entries), deps, t);
+    }
 
     /** The folder a path sits in, which a row says after the file's own name. */
     const folder = $derived(dirOf(entry.path));
@@ -167,11 +182,18 @@
     {#if hasMenu(group)}
         <ContextMenu
             label={entry.path}
-            items={changeMenu(group, busy, t, linked, entry.status)}
+            items={changeMenu(group, busy, t, linked, entry.status, discard)}
             onpick={(pick: string) =>
                 changePicked(
                     pick,
-                    { root, group: acts, path: entry.path, acted, entries },
+                    {
+                        root,
+                        group: acts,
+                        path: entry.path,
+                        acted,
+                        entries,
+                        takes: discard === 'take'
+                    },
                     deps,
                     t
                 )}
@@ -233,7 +255,17 @@
                 tabindex={reach}
                 onclick={() => repositories.openFile(root, entry.path)}
             />
-            {#if group === 'changed' || group === 'untracked'}
+            {#if (group === 'changed' || group === 'untracked') && discard === 'take'}
+                <ToolButton
+                    label={t('deposits.take')}
+                    title={t('deposits.take_title')}
+                    glyph="reply"
+                    compact
+                    tabindex={reach}
+                    disabled={busy}
+                    onclick={discarded}
+                />
+            {:else if (group === 'changed' || group === 'untracked') && discard === 'discard'}
                 <ToolButton
                     label={t('git.discard')}
                     title={acts === 'untracked' ? t('git.trash_title') : t('git.discard_title')}
@@ -241,7 +273,7 @@
                     compact
                     tabindex={reach}
                     disabled={busy}
-                    onclick={() => askDiscardParted(root, partedPaths(acted, entries), deps, t)}
+                    onclick={discarded}
                 />
             {/if}
             {#if group === 'staged'}

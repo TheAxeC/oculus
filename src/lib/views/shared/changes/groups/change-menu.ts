@@ -36,6 +36,11 @@
 // lists uncut first when the channel cut a list it acts on, so its question and its Trash cover
 // every new file.
 //
+// On a deposit's mirror (the Deposits view routes its root, and the store's `takes` says so) Take
+// into Code Folder stands where Discard stands, on a row, a selection, a folder row and a group
+// head alike, behind the question naming what happens to each file (`askTake`); the deposit's root
+// `.gitignore`, which the deposit generates, has neither (`discarding`).
+//
 // The items are pure functions of the group, so which items a row offers is asserted without a DOM,
 // and the words come in as `t` so every label is a catalog key. A question that counts paths is
 // worded by the catalog's `plural`, which picks the form of the count. The subject of the pane a
@@ -48,6 +53,7 @@ import type { DiffSubject } from '$lib/state/sources/repositories/diff/subject';
 import { cutGroups } from '$lib/state/sources/repositories/repositories';
 import { entryPaths, type ChangeLists } from '$lib/state/sources/repositories/changes/limited';
 import { rowGroup, type UntrackedChanges } from '$lib/state/sources/repositories/changes/untracked';
+import { takeWords } from '$lib/state/system/deposit-words';
 
 type Words = (key: string, ...args: (string | number)[]) => string;
 
@@ -77,6 +83,56 @@ export function hasMenu(group: string): group is MenuGroupId {
 }
 
 /**
+ * What stands where Discard stands: Discard, Take into Code Folder on a deposit's files
+ * (state/sources/repositories/repositories.svelte.ts `takes`), or nothing on a deposit's root
+ * `.gitignore`, which the deposit generates and Take never writes into the code folder.
+ */
+export type Discarding = 'discard' | 'take' | 'none';
+
+/** The root `.gitignore` of a deposit, which no Take writes. */
+const GENERATED_IGNORE = '.gitignore';
+
+/** What stands where Discard stands for the path `path` of a root that takes or not. */
+export function discarding(takes: boolean, path: string): Discarding {
+    if (!takes) return 'discard';
+    return path === GENERATED_IGNORE ? 'none' : 'take';
+}
+
+/** The words of Discard or Take: a menu item's, a group head's for all, or a folder's. */
+function discardLabel(discard: Discarding, t: Words, place: 'menu' | 'all' | 'folder'): string {
+    if (discard === 'take') {
+        if (place === 'all') return t('deposits.take_all');
+        return place === 'folder' ? t('deposits.folder_take') : t('deposits.take');
+    }
+    if (place === 'all') return t('git.discard_all');
+    return t('repositories.menu_discard');
+}
+
+/**
+ * Ask before Take into Code Folder over `paths` of a deposit's group (`entries` the group as the
+ * view draws it), the root `.gitignore` left out: the question names how many files it takes and
+ * says per file whether the deposit's staged version replaces the code folder's or, for a file the
+ * deposit does not hold (untracked, git's `?`), that it moves to the Trash
+ * (state/system/deposit-words.ts `takeWords`). A yes takes them in one write.
+ */
+export function askTake(
+    root: string,
+    paths: readonly string[],
+    entries: readonly GitEntry[],
+    deps: { ask: Ask; take: PathsWrite }
+): void {
+    const byPath = new Map(entries.map((entry) => [entry.path, entry]));
+    const taken = paths.filter((path) => path !== GENERATED_IGNORE);
+    if (taken.length === 0) return;
+    const rows = taken.map((path) => ({
+        path,
+        letter: byPath.get(path)?.status === '?' ? 'A' : (byPath.get(path)?.status ?? 'M')
+    }));
+    const words = takeWords(rows);
+    deps.ask(words.message, words.detail, () => void deps.take(root, taken));
+}
+
+/**
  * A changed file's items: Open Changes (a diff, which an untracked file has none of), Open File
  * (HEAD) and Open File (Index) (the committed and the staged version, which an untracked file has
  * none of) and Open File, then Stage Changes or Unstage Changes and, outside Staged, Discard
@@ -89,16 +145,19 @@ export function changeMenu(
     busy: boolean,
     t: Words,
     linked = false,
-    status = ''
+    status = '',
+    discard: Discarding = 'discard'
 ): MenuItem[] {
     const item = (id: string, label: string): MenuItem => ({ id, label });
+    const discards =
+        discard === 'none' ? [] : [item(CHANGE_DISCARD, discardLabel(discard, t, 'menu'))];
     const writes: MenuItem[] = busy
         ? []
         : group === 'staged'
           ? [item(CHANGE_UNSTAGE, t('repositories.menu_unstage'))]
           : [
                 item(CHANGE_STAGE, t('repositories.menu_stage')),
-                item(CHANGE_DISCARD, t('repositories.menu_discard')),
+                ...discards,
                 item(CHANGE_IGNORE, t('repositories.menu_ignore'))
             ];
     const untracked = rowGroup(group, status) === 'untracked';
@@ -125,18 +184,25 @@ export function changeMenu(
  * Changes, Unstage All Changes on Staged, Stage All Untracked and Discard All Untracked Changes on
  * Untracked. A group with no path offers none, as its head draws no control then.
  */
-export function groupMenu(group: MenuGroupId, count: number, busy: boolean, t: Words): MenuItem[] {
+export function groupMenu(
+    group: MenuGroupId,
+    count: number,
+    busy: boolean,
+    t: Words,
+    takes = false
+): MenuItem[] {
     if (busy || count === 0) return [];
     if (group === 'staged') return [{ id: GROUP_UNSTAGE_ALL, label: t('git.unstage_all') }];
     if (group === 'untracked') {
+        const all = takes ? t('deposits.take_all') : t('git.discard_all_untracked');
         return [
             { id: GROUP_STAGE_UNTRACKED, label: t('git.stage_all_untracked') },
-            { id: GROUP_DISCARD_UNTRACKED, label: t('git.discard_all_untracked') }
+            { id: GROUP_DISCARD_UNTRACKED, label: all }
         ];
     }
     return [
         { id: GROUP_STAGE_ALL, label: t('git.stage_all') },
-        { id: GROUP_DISCARD_ALL, label: t('git.discard_all') }
+        { id: GROUP_DISCARD_ALL, label: discardLabel(takes ? 'take' : 'discard', t, 'all') }
     ];
 }
 
@@ -146,14 +212,21 @@ export function groupMenu(group: MenuGroupId, count: number, busy: boolean, t: W
  * Untracked. A kind or a record row of Group by Owner offers the same less Add to .gitignore
  * (`ignore` false).
  */
-export function folderMenu(group: MenuGroupId, busy: boolean, t: Words, ignore = true): MenuItem[] {
+export function folderMenu(
+    group: MenuGroupId,
+    busy: boolean,
+    t: Words,
+    ignore = true,
+    takes = false
+): MenuItem[] {
     if (busy) return [];
     const item = (id: string, label: string): MenuItem => ({ id, label });
     if (group === 'staged') return [item(CHANGE_UNSTAGE, t('repositories.menu_unstage'))];
+    const discard = takes ? 'take' : 'discard';
     return grouped([
         [item(CHANGE_STAGE, t('repositories.menu_stage'))],
         [
-            item(CHANGE_DISCARD, t('repositories.menu_discard')),
+            item(CHANGE_DISCARD, discardLabel(discard, t, takes ? 'folder' : 'menu')),
             ...(ignore ? [item(CHANGE_IGNORE, t('repositories.menu_ignore'))] : [])
         ]
     ]);
@@ -483,6 +556,8 @@ export type FolderTarget = {
     group: string;
     owned?: boolean;
     entries: readonly GitEntry[];
+    /** Whether Discard is Take into Code Folder here (`discarding`). */
+    takes?: boolean;
 };
 
 /**
@@ -491,6 +566,11 @@ export type FolderTarget = {
  * of a kind or a record row of Group by Owner (`owned`) names its one file or counts its files.
  */
 export function askDiscardFolder(target: FolderTarget, deps: FolderDeps, t: Words): void {
+    if (target.takes === true) {
+        const take = { ask: deps.ask, take: deps.discardPaths };
+        askTake(target.root, target.paths, target.entries, take);
+        return;
+    }
     askDiscardParted(
         target.root,
         partedPaths(target.paths, target.entries),
@@ -541,6 +621,8 @@ export function changePicked(
         path: string;
         acted: readonly string[];
         entries: readonly GitEntry[];
+        /** Whether Discard is Take into Code Folder here (`discarding`). */
+        takes?: boolean;
     },
     deps: ChangeDeps,
     t: Words
@@ -554,7 +636,9 @@ export function changePicked(
     else if (pick === CHANGE_UNSTAGE) deps.unstagePaths(root, acted);
     else if (pick === CHANGE_IGNORE) deps.ignore(root, acted);
     else if (pick === CHANGE_COMPARE_WORKSPACE) deps.compareWorkspace(root, group, path);
-    else if (pick === CHANGE_DISCARD) {
+    else if (pick === CHANGE_DISCARD && row.takes === true) {
+        askTake(root, acted, row.entries, { ask: deps.ask, take: deps.discardPaths });
+    } else if (pick === CHANGE_DISCARD) {
         askDiscardParted(root, partedPaths(acted, row.entries), deps, t);
     } else if (pick === CHANGE_REVEAL) deps.reveal(root, path);
 }

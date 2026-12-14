@@ -419,12 +419,17 @@ export function venueWarning(stats: BoardStats): string {
 }
 
 /**
- * The words line 2 ends with: how many projects the board holds ("16 projects", "1 project"), or,
- * while a filter, a toggle or the search hides cards, how many of them are shown ("5 of 16 shown").
+ * The words line 2 ends with: how many projects the board holds ("16 projects", "1 project"), or
+ * what the caller counts in its own words (`count`, the Deposits view's "16 deposits"), or, while
+ * a filter, a toggle or the search hides cards, how many of them are shown ("5 of 16 shown").
  */
-export function shownWords(shown: number, total: number): string {
+export function shownWords(
+    shown: number,
+    total: number,
+    count: (total: number) => string = (n) => plural('board.count', n, n)
+): string {
     if (shown < total) return t('board.count_shown', shown, total);
-    return plural('board.count', total, total);
+    return count(total);
 }
 
 /**

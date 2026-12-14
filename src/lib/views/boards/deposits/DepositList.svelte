@@ -1,25 +1,38 @@
 <script lang="ts">
-    // Layer 3, partial of Deposits.svelte. The list of the deposits, in the place and the row style
-    // of the Repositories view's list (repositories/RepoList.svelte): one section per hub, the
-    // primary hub's first as the deposit route orders them, each row a project whose folder holds
-    // its code folder, named by the project's short name, else its title, the full title on hover
-    // where the name is another (deposit-names.ts beside it). A row whose mirror is made draws at
-    // its end the one tag the last run of the deposit checks read for it, when one applies
-    // (state/system/deposit-words.ts `tagWords`), then the number of files its Changes lists as a
-    // badge, as a repository row draws its changes, then its `...` menu of the remote actions:
-    // Fetch, Pull and, with a remote, Push; Set HEAD as Reproduced Commit, disabled while the
-    // mirror is on no commit; then, for a remote on github.com, Update GitHub Details, and with no
-    // remote, Publish to GitHub and Add Remote.... Every item of the menu is disabled while a write
-    // of the deposit route is in flight. A row with no mirror draws Create Deposit in place of the
-    // tag. A press shows the deposit under the list.
-    import TreeItem from '$lib/ui/tree/TreeItem.svelte';
+    // Layer 3, partial of Deposits.svelte. The list of the deposits, the Repositories view's list
+    // (views/sources/repositories/RepoList.svelte) in one section whatever the number of hubs, each
+    // row a project whose folder holds its code folder, drawn by the row the Repositories list
+    // draws (views/shared/changes/refs/RepoRow.svelte) over the deposit's mirror: the repositories
+    // glyph, the project's name, its short name else its title, the full title on hover where the
+    // name is another (deposit-names.ts beside it), the moving line of an action running on it,
+    // the Branch control, the Sync control or Publish Branch, the number of files its Changes lists
+    // as a badge, then the one tag the last run of the deposit checks read for it, when one applies
+    // (state/system/deposit-words.ts `tagWords`), and its `...` menu. While the section is folded
+    // the moving line lies under the section's name, as in the Repositories list.
+    //
+    // A row's right-click menu and its `...` menu hold the Repositories row's items
+    // (views/shared/changes/refs/repo-menu.ts `repoRowMenu`): a shell in the project's code folder
+    // and Reveal in Finder (Open Containing Folder off macOS) of the code folder, both left out, as
+    // a Repositories row leaves them out for a missing folder, while the code folder is not on disk
+    // (for the chosen row by the Changes read the pane draws from, else by the snapshot); Add
+    // Command... over the project folder, left out with them and while the project folder is
+    // unknown; Close Repository and, while more than one row is listed, Close Other Repositories;
+    // then Set HEAD as Reproduced Commit, disabled while the mirror is on no commit, Update GitHub
+    // Details for a remote on github.com, and, with no remote, Publish to GitHub and Add Remote....
+    // A row with no mirror draws Create Deposit in place of the tag, and its right-click menu holds
+    // Close Repository, Close Other Repositories and Create Deposit. A press shows the deposit
+    // under the list.
+
     import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import TreeView from '$lib/ui/tree/TreeView.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
-    import Menu from '$lib/ui/menu/Menu.svelte';
-    import ContextMenu from '$lib/ui/menu/ContextMenu.svelte';
-    import type { MenuItem } from '$lib/ui/menu/menu-items';
+    import { grouped, type MenuItem } from '$lib/ui/menu/menu-items';
     import type { KeyRow, TreeNav } from '$lib/ui/tree/tree-keys';
+    import RepoRow from '$lib/views/shared/changes/refs/RepoRow.svelte';
+    import RunningName from '$lib/views/shared/changes/refs/RunningName.svelte';
+    import { repoRowMenu } from '$lib/views/shared/changes/refs/repo-menu';
+    import { repoShape } from '$lib/state/sources/repositories/repositories';
+    import type { RunningAction } from '$lib/state/sources/repositories/repositories.svelte';
     import type { DepositRow } from '$lib/state/system/deposit.svelte';
     import { tagWords } from '$lib/state/system/deposit-words';
     import { depositHover, depositName } from './deposit-names';
@@ -35,145 +48,159 @@
         onpick: (id: string) => void;
         /** Create Deposit on a row with no mirror. */
         oncreate: (id: string) => void;
-        /** A pick of a row's `...` menu. */
-        onremote: (row: DepositRow, pick: string) => void;
-        busy: boolean;
+        /** A pick of a row's right-click or `...` menu, by the pick's id. */
+        onmenu: (row: DepositRow, pick: string) => void;
+        /** The Branch control of a row: show that deposit and open its Branches section. */
+        onbranch: (id: string) => void;
+        /** Ask a question, then run what it is about on a yes. */
+        ask: (message: string, detail: string, act: () => void) => void;
     };
 
-    let { rows, chosen, collapsed, ontoggle, onpick, oncreate, onremote, busy }: Props = $props();
+    let { rows, chosen, collapsed, ontoggle, onpick, oncreate, onmenu, onbranch, ask }: Props =
+        $props();
 
     const {
-        deposit: { mark },
-        selectors: { mirrorFor }
+        deposit: { changes, mark },
+        repositories,
+        selectors: { mirrorFor, projectOf }
     } = useState();
 
-    /** The rows by hub, in the order the route lists them. */
-    const hubs = $derived(
-        [...new Set(rows.map((row) => row.hub))].map((hub) => ({
-            hub,
-            rows: rows.filter((row) => row.hub === hub)
-        }))
-    );
+    /** The id of the one section, the Repositories list's. */
+    const SECTION = 'repos';
 
     const keyRows = $derived.by((): KeyRow[] => {
-        const made: KeyRow[] = [];
-        for (const one of hubs) {
-            const id = `hub:${one.hub}`;
-            const open = !collapsed.includes(id);
-            made.push({ id, parent: null, open });
-            if (!open) continue;
-            for (const row of one.rows) made.push({ id: `deposit:${row.id}`, parent: id });
-        }
+        const open = !collapsed.includes(SECTION);
+        const made: KeyRow[] = [{ id: SECTION, parent: null, open }];
+        if (open) for (const row of rows) made.push({ id: `deposit:${row.id}`, parent: SECTION });
         return made;
     });
 
-    /** The remote actions of a row's `...` menu and its right-click menu. */
-    function remoteMenu(row: DepositRow): MenuItem[] {
+    /** The action with words of its own running on a deposit's mirror, or null. */
+    function runningOn(row: DepositRow): RunningAction | null {
+        return row.made ? repositories.running([row.mirror]) : null;
+    }
+
+    /** The action the folded section's head shows: the first listed deposit's that runs one. */
+    const folded = $derived(
+        collapsed.includes(SECTION)
+            ? (rows.map(runningOn).find((one) => one !== null) ?? null)
+            : null
+    );
+
+    /**
+     * The Repositories row's items of a deposit's row: its shell, Reveal and Add Command... only
+     * while the deposit's code folder is on disk, and Add Command... only while the project folder,
+     * which commands are added over, is known. For the chosen row that is what the Changes read
+     * said once it answered, the fact the pane's sentence draws from, as a Repositories row and its
+     * pane read one state; for every other row, and before that read answers, the snapshot the list
+     * itself is read from (data/shapes/project-facts.ts `hasDeposit`).
+     */
+    function rowMenu(row: DepositRow): MenuItem[] {
+        const project = projectOf(row.id);
+        const said = row.id === chosen ? changes(row.id).value?.folder : undefined;
+        const present = said ?? project?.codeFolder === true;
+        return repoRowMenu(present, rows.length, t, (project?.file ?? '') !== '');
+    }
+
+    /** The items of a made row's menus: the Repositories row's, then the deposit's own. */
+    function madeMenu(row: DepositRow): MenuItem[] {
+        const busy = repositories.busy(row.mirror);
         const item = (id: string, label: string, glyph: string): MenuItem => ({
             id,
             label,
             glyph,
             disabled: busy
         });
-        const items = [
-            item('fetch', t('deposits.fetch'), 'fetch'),
-            item('pull', t('repositories.pull'), 'pull')
-        ];
-        if (row.remote) items.push(item('push', t('deposits.push'), 'push'));
-        // Set HEAD as Reproduced Commit needs a commit the mirror is on.
         const head = mirrorFor(row.mirror)?.log.at(0);
-        items.push({
-            ...item('setReproducedHead', t('deposits.set_head_reproduced'), 'reproduced'),
-            disabled: busy || head === undefined
-        });
+        const own: MenuItem[] = [
+            {
+                ...item('setReproducedHead', t('deposits.set_head_reproduced'), 'reproduced'),
+                disabled: busy || head === undefined
+            }
+        ];
         if (row.remote) {
-            if (row.github) items.push(item('githubDetails', t('deposits.github_details'), 'sync'));
+            if (row.github) own.push(item('githubDetails', t('deposits.github_details'), 'sync'));
         } else {
-            items.push(item('githubCreate', t('deposits.push_github'), 'publish'));
-            items.push(item('addRemote', t('deposits.add_remote'), 'add'));
+            own.push(item('githubCreate', t('deposits.push_github'), 'publish'));
+            own.push(item('addRemote', t('deposits.add_remote'), 'add'));
         }
-        return items;
+        return grouped([rowMenu(row), own]);
+    }
+
+    /** The items of an unmade row's menu: Close Repository, Close Other Repositories, Create. */
+    function unmadeMenu(): MenuItem[] {
+        const create: MenuItem = { id: 'create', label: t('deposits.create'), glyph: 'add' };
+        return grouped([repoRowMenu(false, rows.length, t), [create]]);
+    }
+
+    function picked(row: DepositRow, pick: string): void {
+        if (pick === 'create') oncreate(row.id);
+        else onmenu(row, pick);
     }
 </script>
 
 <TreeView label={t('deposits.list')} rows={keyRows} {ontoggle}>
     {#snippet children(nav: TreeNav)}
-        {#each hubs as one (one.hub)}
-            <div data-group={`hub:${one.hub}`}>
-                <TreeSection
-                    label={hubs.length > 1 ? one.hub : t('deposits.list')}
-                    id={`hub:${one.hub}`}
-                    {nav}
-                    count={one.rows.length}
-                    open={!collapsed.includes(`hub:${one.hub}`)}
-                    ontoggle={() => ontoggle(`hub:${one.hub}`)}
-                >
-                    {#each one.rows as row (row.id)}
-                        {@const held = row.made ? mark(row.id) : undefined}
-                        {@const count = held?.changes ?? 0}
-                        {@const items = row.made ? remoteMenu(row) : []}
-                        <li role="none" data-deposit-row={row.id}>
-                            <ContextMenu
-                                label={depositName(row)}
-                                {items}
-                                onpick={(pick: string) => onremote(row, pick)}
-                            >
-                                <TreeItem
-                                    label={depositName(row)}
-                                    title={depositHover(row)}
-                                    id={`deposit:${row.id}`}
-                                    {nav}
-                                    level={2}
-                                    depth={1}
-                                    glyph="published"
-                                    current={row.id === chosen}
-                                    count={count > 0 ? count : undefined}
-                                    badge
-                                    countTitle={plural('deposits.row_changes', count, count)}
-                                    nameStyle="font-weight: 400"
-                                    showActions
-                                    yielding
-                                    onclick={() => onpick(row.id)}
-                                >
-                                    {#snippet actions(reach: number)}
-                                        {#if !row.made}
-                                            <ToolButton
-                                                label={t('deposits.create')}
-                                                title={t('deposits.create_title')}
-                                                glyph="add"
-                                                compact
-                                                tabindex={reach}
-                                                disabled={busy}
-                                                onclick={() => oncreate(row.id)}
-                                            />
-                                        {:else if held !== undefined && held.tag !== null}
-                                            <span class="tag" data-deposit-tag={held.tag}>
-                                                {tagWords(held.tag)}
-                                            </span>
-                                        {/if}
-                                    {/snippet}
-                                    {#snippet after(reach: number)}
-                                        {#if row.made}
-                                            <Menu
-                                                label={t('ui.row_menu')}
-                                                glyph="more"
-                                                compact
-                                                bare
-                                                placement="down"
-                                                align="right"
-                                                {items}
-                                                tabindex={reach}
-                                                onpick={(pick: string) => onremote(row, pick)}
-                                            />
-                                        {/if}
-                                    {/snippet}
-                                </TreeItem>
-                            </ContextMenu>
-                        </li>
-                    {/each}
-                </TreeSection>
-            </div>
-        {/each}
+        <div data-group={SECTION}>
+            <TreeSection
+                label={t('deposits.list')}
+                name={folded === null
+                    ? undefined
+                    : t('repositories.row_running', t('deposits.list'), folded.words)}
+                id={SECTION}
+                {nav}
+                count={rows.length}
+                open={!collapsed.includes(SECTION)}
+                ontoggle={() => ontoggle(SECTION)}
+            >
+                {#snippet words()}
+                    <RunningName text={t('deposits.list')} running={folded} />
+                {/snippet}
+                {#each rows as row (row.id)}
+                    {@const git = row.made ? mirrorFor(row.mirror) : null}
+                    {@const held = row.made ? mark(row.id) : undefined}
+                    {@const count = held?.changes ?? 0}
+                    {@const menu = row.made ? madeMenu(row) : unmadeMenu()}
+                    <RepoRow
+                        root={row.mirror}
+                        id={`deposit:${row.id}`}
+                        label={depositName(row)}
+                        title={depositHover(row)}
+                        {nav}
+                        {git}
+                        shape={row.made ? repoShape(row.mirror, git) : null}
+                        {count}
+                        countTitle={plural('deposits.row_changes', count, count)}
+                        current={row.id === chosen}
+                        running={runningOn(row)}
+                        {menu}
+                        more={row.made ? menu : null}
+                        onpick={() => onpick(row.id)}
+                        onmenu={(pick: string) => picked(row, pick)}
+                        onbranch={() => onbranch(row.id)}
+                        {ask}
+                    >
+                        {#snippet tail(reach: number)}
+                            {#if !row.made}
+                                <ToolButton
+                                    label={t('deposits.create')}
+                                    title={t('deposits.create_title')}
+                                    glyph="add"
+                                    compact
+                                    tabindex={reach}
+                                    disabled={repositories.busy(row.mirror)}
+                                    onclick={() => oncreate(row.id)}
+                                />
+                            {:else if held !== undefined && held.tag !== null}
+                                <span class="tag" data-deposit-tag={held.tag}>
+                                    {tagWords(held.tag)}
+                                </span>
+                            {/if}
+                        {/snippet}
+                    </RepoRow>
+                {/each}
+            </TreeSection>
+        </div>
     {/snippet}
 </TreeView>
 
