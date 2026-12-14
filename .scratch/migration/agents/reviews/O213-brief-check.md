@@ -141,3 +141,4 @@ The brief is restored at the stop (open item 846), so the closures below are mad
 - 39: a G164 row for a manifest with no `reproduced:` block.
 - 40: the route action `setReproduced` (fields `commit`, `date`, `note`) and the tab-state key `filter`, both internal (no reader sees them), listed as decisions.
 - Declined 2: facets with one value are hidden as on the boards. Declined 3: the item directly after Checkout (Detached), before Create Branch....
+- After ruling 846, the brief written at the next `/spec` carries every closure above, and the dictated lines added after the check, each held line by line against `agents/spec.md`'s prose and screen-list rules: the screen list of ruling 846 (1) (no file or component name, no bracket around a visible part: holds), the paragraph of ruling 846 (2) (holds), G164's sentence with ruling 846 (4)'s note clause (holds), and the two Help lines of ruling 846 (3) (hold). Each is found with `grep -cF` in `plan.md` and the brief.

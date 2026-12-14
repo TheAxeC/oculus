@@ -1,7 +1,7 @@
-In flight (0 of 6 slots in use): none.
+In flight (1 of 6 slots in use):
+- O213 (the Deposits view's short names, the boards' filter in Show, Set as Reproduced Commit): prepared, builder launching.
 
-Queued, in order (1 step):
-- O213 (the Deposits view's short names, the boards' filter in Show, Set as Reproduced Commit): stopped at its brief check, waits for open item 846.
+Queued, in order (0 steps): none.
 
 Owed looks: none.
 
