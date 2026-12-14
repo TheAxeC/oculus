@@ -316,6 +316,32 @@ export function boardFilter(
     };
 }
 
+/**
+ * Whether any control of a project board's bar is set, by what the bar reads and applies
+ * (`boardFilter`): a search with text other than spaces, a quick toggle on, Mine only on where it
+ * is applied, a slice the bar keeps, or a value included or excluded in a group the bar draws. A
+ * saved value the bar drops (a compute value no project offers, a slice no project holds) is not in
+ * `held`, and a role or hub value is in no group while its group is not drawn, so neither sets
+ * it; a value of another facet that no project holds is drawn in its group at 0 and narrows the
+ * board, so it does. Mine only drawn on where it is not applied, and a search box holding only
+ * spaces, narrow nothing and leave this false.
+ */
+export function filterSet(filter: BoardFilter): boolean {
+    const { held } = filter;
+    const sliced =
+        (byKey(held.filters, 'slice') ?? []).length > 0 ||
+        (byKey(held.excluded, 'slice') ?? []).length > 0;
+    return (
+        held.search.trim() !== '' ||
+        held.stale ||
+        held.dated ||
+        held.waiting ||
+        (filter.mine && held.mine) ||
+        sliced ||
+        filter.groups.some((group) => group.items.some((one) => one.active || one.excluded))
+    );
+}
+
 /** The search box's placeholder: the preset's search words, or the board's own with none. */
 export function searchWords(preset: BoardPreset): string {
     return preset.search === '' ? t('board.search_default') : preset.search;

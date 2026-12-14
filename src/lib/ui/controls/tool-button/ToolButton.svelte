@@ -7,12 +7,19 @@
     // Segment.svelte needs and a lone button does not.
     //
     // What the button shows inside its box, the glyph or the picture and then the words, is
-    // ToolFace.svelte beside it; this file holds the button, its tooltip and the rules each variant
-    // draws its box by.
+    // ToolFace.svelte beside it, and the classes its props give its box are tool-classes.ts; this
+    // file holds the button, its tooltip and the rules each variant draws its box by.
+    //
+    // A button given `mark` draws the mark's dot on its glyph (ToolFace.svelte, with the dot of
+    // ui/frame/toolbar/MarkDot.svelte) and says the mark's words after its label as its accessible
+    // name (ui/frame/toolbar/marked-name.ts), so a screen reader hears what the dot shows; the
+    // tooltip stays the label's.
 
     import Tooltip from '../../menu/Tooltip.svelte';
+    import { markedName } from '../../frame/toolbar/marked-name';
     import ToolFace from './ToolFace.svelte';
     import { foldButton, type ToolButtonProps as Props } from './tool-button';
+    import { toolClasses } from './tool-classes';
 
     const props: Props = $props();
     const {
@@ -20,7 +27,6 @@
         glyph,
         picture,
         turning = false,
-        active = false,
         expanded,
         pressed,
         current = false,
@@ -32,18 +38,13 @@
         waiting = false,
         inert = false,
         compact = false,
-        small = false,
         rail = false,
         bare = false,
         status = false,
-        warning = false,
-        fill,
         cell = false,
-        plain = false,
         primary = false,
         wide = false,
-        joined = false,
-        cut = false,
+        mark = '',
         dataView,
         dataDoc,
         dataCardToggle = false,
@@ -60,7 +61,8 @@
 
     const iconOnly = $derived((compact || bare) && (glyph !== undefined || picture !== undefined));
     const tip = $derived(title ?? (iconOnly ? label : ''));
-    const named = $derived(iconOnly || cell || children !== undefined);
+    const named = $derived(iconOnly || cell || children !== undefined || mark !== '');
+    const spoken = $derived(mark === '' ? label : markedName(label, mark));
     const attributes = $derived(
         Object.fromEntries(Object.entries(data).map(([name, value]) => [`data-${name}`, value]))
     );
@@ -77,30 +79,13 @@
     <button
         bind:this={button}
         type="button"
-        class="tool"
-        class:active
-        class:compact={iconOnly}
-        class:small
-        class:rail-control={rail}
-        class:bare
-        class:status
-        class:warning
-        class:fill-warning={fill === 'warning'}
-        class:fill-error={fill === 'error'}
-        class:cell
-        class:plain
-        class:primary
-        class:wide
-        class:joined
-        class:cut
-        class:inert
-        class:waiting
+        class={toolClasses(props, iconOnly)}
         role={checked === undefined ? undefined : 'radio'}
         aria-checked={checked}
         aria-expanded={expanded}
         aria-pressed={pressed}
         aria-current={current ? 'page' : undefined}
-        aria-label={named ? label : undefined}
+        aria-label={named ? spoken : undefined}
         data-view={dataView}
         data-doc={dataDoc}
         data-card-toggle={dataCardToggle || undefined}
@@ -115,7 +100,16 @@
         {onkeydown}
         {...attributes}
     >
-        <ToolFace {label} {glyph} {picture} {turning} words={!iconOnly} {cell} {children} />
+        <ToolFace
+            {label}
+            {glyph}
+            {picture}
+            {turning}
+            words={!iconOnly}
+            {cell}
+            marked={mark !== ''}
+            {children}
+        />
     </button>
 </Tooltip>
 

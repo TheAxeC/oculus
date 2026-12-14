@@ -16,6 +16,7 @@ text:
         empty_glyph: published
         fetch_all: Fetch All
         fetch_all_title: Fetch every deposit with a remote, then read the tag of every row again
+        filters_set: filters set
         folder_take: Take Folder into Code Folder
         github_details: Update GitHub Details
         github_details_confirm: Send the description, homepage and topics of {0} to GitHub?
@@ -31,6 +32,7 @@ text:
         no_mirror: The deposit of {0} is not made yet. Create Deposit on its row makes it.
         no_status: no status
         none_shown: No deposit is left by what Show ticks and the filter bar keeps. Tick more statuses in Show, untick Needs attention, or clear the filter bar.
+        none_shown_hidden: No deposit is left by what Show ticks and the filter bar keeps. Tick more statuses in Show, untick Needs attention, or press Toggle Filters and clear the filters.
         project_bar: The deposit shown
         project_gone: The folder of {0} does not hold its code folder, so it has no deposit.
         publish_not_found: The commit the reproduction ran on is not found in the code being published.
@@ -70,6 +72,7 @@ text:
         take_detail: Each write lands in the change log and can be undone from the History view.
         take_title: Write the deposit's staged version into the code folder
         take_trash: '{0}: the deposit does not hold it, so it moves to the Trash'
+        toggle_filters: Toggle Filters
         zenodo: Zenodo
         zenodo_doi: 'DOI {0}'
         zenodo_doi_none: no DOI yet

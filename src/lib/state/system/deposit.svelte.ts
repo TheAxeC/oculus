@@ -70,10 +70,11 @@ export type DepositMode = 'list' | 'tree';
  * of Show the tab ticks (null until the reader changes a tick, when the primary hub's
  * `deposit.shown_statuses` is read), whether Show's Needs attention is ticked, the controls of the
  * filter bar, saved as a project board saves its bar's (state/boards/board/state.ts
- * `parseBoardState` reads it; an empty map ticks none of them), the ids of the projects whose row
- * the tab closed (the key the Repositories view's record keeps its closed rows under), the change
- * rows selected, and a request to open the Branches section, which the deposit answers and clears,
- * as the Repositories view's record keeps them.
+ * `parseBoardState` reads it; an empty map ticks none of them), whether the filter bar is shown
+ * (Toggle Filters writes it; false, the bar hidden, while the state holds no such field), the ids
+ * of the projects whose row the tab closed (the key the Repositories view's record keeps its
+ * closed rows under), the change rows selected, and a request to open the Branches section, which
+ * the deposit answers and clears, as the Repositories view's record keeps them.
  */
 export type DepositsView = {
     chosen: string;
@@ -84,6 +85,7 @@ export type DepositsView = {
     shown: string[] | null;
     attention: boolean;
     filter: Record<string, unknown>;
+    filtersShown: boolean;
     closed: string[];
     picked: string[];
     reveal: '' | 'branches';
@@ -98,6 +100,7 @@ const depositsViewShape = z.object({
     shown: z.array(z.string()).nullable().catch(null),
     attention: z.boolean().catch(false),
     filter: z.record(z.string(), z.unknown()).catch({}),
+    filtersShown: z.boolean().catch(false),
     closed: fieldItemsShape,
     picked: fieldItemsShape,
     reveal: z.enum(['', 'branches']).catch('')
@@ -115,6 +118,7 @@ export function depositsViewOf(state: unknown): DepositsView {
             shown: null,
             attention: false,
             filter: {},
+            filtersShown: false,
             closed: [],
             picked: [],
             reveal: ''

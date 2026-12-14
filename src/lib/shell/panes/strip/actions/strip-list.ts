@@ -32,7 +32,7 @@ type Route = (id: string, event: MouseEvent) => void;
 /** The id of the group of the pane's items. */
 const PANE = 'pane';
 
-/** A button with no room as an item: its words, its icon and its state, by its place. */
+/** A button with no room as an item: its words, its icon, its state and its mark, by its place. */
 function pressItem(form: FoldPress, at: number): MenuItem {
     return {
         id: String(at),
@@ -41,6 +41,7 @@ function pressItem(form: FoldPress, at: number): MenuItem {
         glyph: form.glyph,
         picture: form.picture,
         checked: form.checked,
+        mark: form.mark,
         active: form.active,
         disabled: form.disabled,
         turning: form.turning

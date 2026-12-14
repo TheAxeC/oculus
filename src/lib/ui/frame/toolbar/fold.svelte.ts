@@ -33,6 +33,8 @@ export type FoldPress = {
     picture?: string;
     /** A toggle's or a radio's state: a check while true, the empty box while false. */
     checked?: boolean;
+    /** The words a screen reader hears for the button's mark, drawn as a dot; none while empty. */
+    mark?: string;
     active?: boolean;
     disabled?: boolean;
     turning?: boolean;

@@ -1,5 +1,6 @@
 // Layer 3, view partial of Deposits.svelte. Show, the toolbar menu that says which deposits the
-// list keeps by their status, the filter bar under the toolbar, and the rows the two leave.
+// list keeps by their status, the filter bar Toggle Filters shows under the toolbar, whether any of
+// its controls is set, and the rows the two leave.
 //
 // Show holds one tick per word of `deposit_statuses` and one for no status
 // (state/system/deposit-words.ts `depositTicks`), then Needs attention, which keeps only the rows
@@ -11,7 +12,11 @@
 // of the rows the status ticks keep, so the counts on both lines count those deposits; whether a
 // person is marked as the user; the hubs of the Hub group; and the tab's saved filter (`filter` of
 // the tab's state, state/system/deposit.svelte.ts `DepositsView`), Mine only off where it saves
-// none. A press of the bar saves its controls there.
+// none. A press of the bar saves its controls there. The bar narrows the rows whether it is shown
+// or hidden, and whether any of its controls is set (filter-menu.ts `filterSet`) is the dot
+// Toggle Filters carries. While the bar is hidden the list's box carries the mark the `/` key
+// looks for (ui/controls/text/search-reveal.ts); the key's event on it shows the bar, as Toggle
+// Filters does, and puts the cursor in the bar's search box once it is drawn.
 //
 // While the bar drops none of the board items of the rows the status ticks keep, every such row is
 // drawn, a row with no board item among them; while it drops one, a row is drawn when the bar keeps
@@ -20,18 +25,21 @@
 
 import {
     boardFilter,
+    filterSet,
     mapPreset,
     searchWords,
     type BoardFilter,
     type BoardState,
     type BoardStats
 } from '$lib/state/boards/board';
+import { tick } from 'svelte';
 import { useState } from '$lib/state/client/use';
 import { hubList } from '$lib/state/shared/page/hubs';
 import { t } from '$lib/state/shared/words/text';
 import { vocabOf } from '$lib/state/shared/words/tones';
 import type { DepositRow, DepositsView } from '$lib/state/system/deposit.svelte';
 import { depositTicks, shownWord, shownWords } from '$lib/state/system/deposit-words';
+import { SEARCH_REVEAL_ATTRIBUTE, SEARCH_REVEAL_EVENT } from '$lib/ui/controls/text/search-reveal';
 import type { MenuItem } from '$lib/ui/menu/menu-items';
 
 /** What Show reads from the view: the tab's state, every row of the list, and how to save. */
@@ -59,6 +67,12 @@ type DepositShow = {
     picked: (id: string) => void;
     /** The filter bar. */
     bar: () => DepositBar;
+    /** Whether any control of the filter bar is set, shown or hidden. */
+    set: () => boolean;
+    /** The attribute that tells the `/` key the bar's search box is hidden, or none. */
+    revealMark: () => Record<string, string>;
+    /** The attachment of the list's box that answers the `/` key while the bar is hidden. */
+    revealsSearch: (node: HTMLElement) => () => void;
 };
 
 /** The pick id of the tick for no status, which no word of the vocabulary is. */
@@ -158,5 +172,45 @@ export function createShow(reads: Reads): DepositShow {
         write
     });
 
-    return { rows: () => rows, items: () => menu, picked, bar: () => bar };
+    const set = $derived(filterSet(filter));
+
+    /** The mark, while the tab lists every deposit and its bar is hidden. */
+    const revealMark = $derived.by((): Record<string, string> => {
+        const view = reads.view();
+        return view.project === '' && !view.filtersShown ? { [SEARCH_REVEAL_ATTRIBUTE]: '' } : {};
+    });
+
+    /**
+     * Answer the `/` key on the list's box while the bar is hidden: show the bar, as Toggle Filters
+     * does, and once it is drawn put the cursor in its search box. The box is found in the bar's
+     * box the view draws, marked `data-deposit-bar` with the tab's id, which the list's box carries
+     * as `data-instance`, so the search box of no other tab is taken.
+     */
+    function revealsSearch(node: HTMLElement): () => void {
+        const heard = (): void => {
+            reads.patch({ filtersShown: true });
+            void tick().then(() => {
+                const tab = CSS.escape(node.dataset.instance ?? '');
+                const search = document.querySelector<HTMLInputElement>(
+                    `[data-deposit-bar="${tab}"] input[data-search]`
+                );
+                search?.focus();
+                search?.select();
+            });
+        };
+        node.addEventListener(SEARCH_REVEAL_EVENT, heard);
+        return () => {
+            node.removeEventListener(SEARCH_REVEAL_EVENT, heard);
+        };
+    }
+
+    return {
+        rows: () => rows,
+        items: () => menu,
+        picked,
+        bar: () => bar,
+        set: () => set,
+        revealMark: () => revealMark,
+        revealsSearch
+    };
 }

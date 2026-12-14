@@ -8,8 +8,8 @@
 // Beside them, the button as an item of a menu (`foldButton`): drawn in an overflow toolbar, the
 // button says that toolbar its words, its icon and its state, so a host that lists the controls
 // its line has no room for (the pane strip's `...`) draws it as an item that does what a press
-// does, handed the pick's event as the press is. A pressed toggle or a radio is checked, and a
-// waiting or inert button is disabled, as it takes no press.
+// does, handed the pick's event as the press is. A pressed toggle or a radio is checked, a marked
+// button's item carries its mark, and a waiting or inert button is disabled, as it takes no press.
 
 import type { Snippet } from 'svelte';
 import { foldControl, type FoldPress } from '../../frame/toolbar/fold.svelte';
@@ -34,6 +34,14 @@ export type ToolButtonProps = {
     expanded?: boolean;
     /** A toggle button's current state. Omitted for ordinary action buttons. */
     pressed?: boolean;
+    /**
+     * The words a screen reader hears for a mark on the button, such as a filter in force whether
+     * its bar is shown or hidden: while they are not empty the button draws a dot at the top right
+     * of its glyph (ui/frame/toolbar/MarkDot.svelte) and its accessible name is its label followed
+     * by these words (ui/frame/toolbar/marked-name.ts). The tooltip stays the label. Empty or
+     * omitted, the button has no mark.
+     */
+    mark?: string;
     /** The button is the one of its set that names the place the reader is at, such as a page. */
     current?: boolean;
     onclick: (event: MouseEvent) => void;
@@ -175,6 +183,7 @@ function pressForm(props: ToolButtonProps): FoldPress {
         glyph: props.glyph,
         picture: props.picture,
         checked: props.checked ?? props.pressed,
+        mark: props.mark,
         active: props.active,
         disabled: props.disabled === true || props.waiting === true || props.inert === true,
         turning: props.turning,

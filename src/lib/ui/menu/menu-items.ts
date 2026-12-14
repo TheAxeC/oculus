@@ -32,6 +32,12 @@ export type MenuItem = {
      * the words when true and with the empty box when false, so the words of the set line up.
      */
     checked?: boolean;
+    /**
+     * The words a screen reader hears for a mark on the choice, a toolbar button's mark carried
+     * into the menu: while they are not empty the choice draws a dot at the top right of its glyph
+     * and its accessible name is its label followed by these words, as the button's is.
+     */
+    mark?: string;
     /** Draw the choice dimmed and let a press do nothing, as a disabled button does (`clickOf`). */
     disabled?: boolean;
     glyph?: string;

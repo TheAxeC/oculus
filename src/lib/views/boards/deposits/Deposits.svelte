@@ -35,24 +35,31 @@
     // over the same folder presses the client's own store, which routes nothing.
     //
     // Which deposit is shown, which sections are closed, which commit of the graph is open, how
-    // Changes draws its files, the change rows selected, the rows closed, what Show ticks and the
-    // filter bar's controls are the instance's own state (`depositsViewOf`), so the view comes back
-    // as it was left. A tab a workbench page or a project card made for a project is limited to
-    // that project's row (`project`), with a line naming the project and the control that lists
-    // every deposit again, and no Show and no filter bar.
+    // Changes draws its files, the change rows selected, the rows closed, what Show ticks, the
+    // filter bar's controls and whether the bar is shown (`filtersShown`, hidden while the state
+    // holds none) are the instance's own state (`depositsViewOf`), so the view comes back as it was
+    // left. A tab a workbench page or a project card made for a project is limited to that
+    // project's row (`project`), with a line naming the project and the control that lists every
+    // deposit again, and no Toggle Filters, no Show and no filter bar.
     //
     // The toolbar holds New Deposit..., a menu of every project whose deposit is not made, a pick
     // choosing its row, shown whatever Show ticks, with Create Deposit; Fetch All, which fetches
-    // every deposit with a remote and reads every row's tag again, turning while it runs; Show
-    // (deposit-show.svelte.ts beside it), a tick per word of `deposit_statuses` and one for no
-    // status, started from the primary hub's `deposit.shown_statuses`, then Needs attention; then
-    // the end the Repositories toolbar draws (views/shared/changes/pane/ViewTools.svelte), in its
-    // order: View as List or View as Tree, Reopen Closed Repositories while a row is closed, and
-    // the `...` menu of the deposit shown, the Repositories view's but Clone
-    // (views/shared/changes/refs/stash-tag.ts `repoMenuGroups`): Pull, Push, Fetch, Sync and
-    // Publish Branch, the stashes, Create Tag and Push Tags, and Reopen Closed Repositories while
-    // a row is closed. Under the toolbar the project boards' filter bar
-    // (views/shared/forms/bar/BoardBar.svelte) narrows the list, its line 2 counting deposits.
+    // every deposit with a remote and reads every row's tag again, turning while it runs; Toggle
+    // Filters, which shows and hides the filter bar, drawn pressed while the bar shows and marked
+    // with a dot while any of the bar's controls is set (deposit-show.svelte.ts `set`), shown or
+    // hidden; Show (deposit-show.svelte.ts beside it), a tick per word of `deposit_statuses` and
+    // one for no status, started from the primary hub's `deposit.shown_statuses`, then Needs
+    // attention; then the end the Repositories toolbar draws
+    // (views/shared/changes/pane/ViewTools.svelte), in its order: View as List or View as Tree,
+    // Reopen Closed Repositories while a row is closed, and the `...` menu of the deposit shown,
+    // the Repositories view's but Clone (views/shared/changes/refs/stash-tag.ts `repoMenuGroups`):
+    // Pull, Push, Fetch, Sync and Publish Branch, the stashes, Create Tag and Push Tags, and Reopen
+    // Closed Repositories while a row is closed. While Toggle Filters is pressed the project
+    // boards' filter bar (views/shared/forms/bar/BoardBar.svelte) is drawn under the toolbar, its
+    // line 2 counting deposits; while it is hidden its controls narrow the list, and the sentence
+    // shown when they leave no deposit says to press Toggle Filters. Showing the bar moves no
+    // focus; `/` in a tab whose bar is hidden shows it as Toggle Filters does and puts the cursor
+    // in its search box (deposit-show.svelte.ts `revealsSearch`).
     //
     // A row's menus (DepositList.svelte, their picks deposit-acts.ts beside it) open a shell in the
     // code folder, reveal the code folder, add a command over the project folder, close the row or
@@ -335,13 +342,15 @@
 
 {#snippet filter()}
     {@const bar = show.bar()}
-    <BoardBar
-        filter={bar.filter}
-        stats={bar.stats}
-        placeholder={bar.placeholder}
-        write={bar.write}
-        count={(total: number) => plural('deposits.count', total, total)}
-    />
+    <div class="bar" data-deposit-bar={instance.id}>
+        <BoardBar
+            filter={bar.filter}
+            stats={bar.stats}
+            placeholder={bar.placeholder}
+            write={bar.write}
+            count={(total: number) => plural('deposits.count', total, total)}
+        />
+    </div>
 {/snippet}
 
 {#snippet tools()}
@@ -372,6 +381,14 @@
             onclick={() => void fetchAll()}
         />
         {#if view.project === ''}
+            <ToolButton
+                label={t('deposits.toggle_filters')}
+                glyph="sliders"
+                bare
+                pressed={view.filtersShown}
+                mark={show.set() ? t('deposits.filters_set') : ''}
+                onclick={() => patch({ filtersShown: !view.filtersShown })}
+            />
             <Menu
                 label={t('deposits.show')}
                 title={t('deposits.show_title')}
@@ -395,8 +412,19 @@
     </Toolbar>
 {/snippet}
 
-<Pane title={t('views.deposits')} toolbar={tools} bar={view.project === '' ? filter : scope} tinted>
-    <div class="deposits" data-instance={instance.id} data-view="deposits">
+<Pane
+    title={t('views.deposits')}
+    toolbar={tools}
+    bar={view.project !== '' ? scope : view.filtersShown ? filter : undefined}
+    tinted
+>
+    <div
+        class="deposits"
+        data-instance={instance.id}
+        data-view="deposits"
+        {...show.revealMark()}
+        {@attach show.revealsSearch}
+    >
         {#if listed.error !== ''}
             <Empty error message={listed.error}>
                 {#snippet action()}
@@ -411,7 +439,9 @@
                     ? t('deposits.project_gone', projectName(view.project))
                     : every.length === 0
                       ? t('deposits.empty')
-                      : t('deposits.none_shown')}
+                      : view.filtersShown
+                        ? t('deposits.none_shown')
+                        : t('deposits.none_shown_hidden')}
                 glyph={t('deposits.empty_glyph')}
             />
         {:else if rows.length === 0}
@@ -478,5 +508,11 @@
         gap: 6px;
         min-width: 0;
         min-height: 100%;
+    }
+
+    /* The bar's box, marked with the tab's id for the `/` key (deposit-show.svelte.ts), draws no
+       box of its own, so the bar lies in the pane's bar row as it would unwrapped. */
+    .bar {
+        display: contents;
     }
 </style>

@@ -30,6 +30,7 @@ text:
         float_dock_right: Dock Right
         float_label: Floating pane
         float_return: Return to Page
+        marked_name: '{0}, {1}'
         move_to_page: 'Move tab to {0}'
         move_to_page_list: Move tab to page...
         page_badge_separator: ', '

@@ -7,6 +7,8 @@
 // and never at a hidden one: a search box or a card of a tab the reader is not looking at is not
 // one a key acts on.
 
+import { SEARCH_REVEAL_ATTRIBUTE, SEARCH_REVEAL_EVENT } from '$lib/ui/controls/text/search-reveal';
+
 /**
  * The event a key sends the focused pane when the pane's own close question or opener is what the
  * key means (Cmd+W closes its active tab, Cmd+N opens a text file in it): the pane component holds
@@ -36,12 +38,23 @@ export function shownView(pane: ParentNode | null): HTMLElement | null {
     return pane?.querySelector<HTMLElement>(SHOWN_VIEW) ?? null;
 }
 
-/** Focus and select the shown view's search text only when a search input exists. */
+/**
+ * Focus and select the shown view's search text when a search input exists. A view that keeps its
+ * search box hidden marks an element it draws (ui/controls/text/search-reveal.ts); with no search
+ * input, the key sends that element the reveal event, and the view draws the box and puts the
+ * cursor in it. With neither, the key is left to the browser.
+ */
 export function focusSearch(pane: ParentNode | null): boolean {
-    const search = shownView(pane)?.querySelector<HTMLInputElement>('input[data-search]');
-    if (!search) return false;
-    search.focus();
-    search.select();
+    const view = shownView(pane);
+    const search = view?.querySelector<HTMLInputElement>('input[data-search]');
+    if (search) {
+        search.focus();
+        search.select();
+        return true;
+    }
+    const hidden = view?.querySelector(`[${SEARCH_REVEAL_ATTRIBUTE}]`);
+    if (!hidden) return false;
+    hidden.dispatchEvent(new CustomEvent(SEARCH_REVEAL_EVENT));
     return true;
 }
 

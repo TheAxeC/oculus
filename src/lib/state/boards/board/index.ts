@@ -56,6 +56,7 @@ export {
     deadlineWords,
     facetHeading,
     filterGroups,
+    filterSet,
     groupWords,
     listCells,
     moreWords,

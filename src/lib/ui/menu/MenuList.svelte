@@ -17,6 +17,11 @@
     // by the flex order, so the text of an entry begins with its label, which is what bits-ui's
     // type-ahead reads.
     //
+    // A choice carrying `mark`, a toolbar button's mark carried into the menu, draws the button's
+    // dot at the top right of its glyph or picture, and its accessible name is its label followed
+    // by the mark's words, as the button's is, both from the files the button takes them from
+    // (ui/frame/toolbar/MarkDot.svelte, marked-name.ts); the type-ahead reads its label alone.
+    //
     // A choice carrying `action` draws a button of its own at the end of its row, a menu item for
     // the keys that follows the row's own, which runs the action's callback and picks nothing. The
     // opener hands `onact` the callback to answer once its list is gone, as it does for a pick.
@@ -32,6 +37,8 @@
 
     import { DropdownMenu } from 'bits-ui';
     import { clickOf, ruleAbove, type MenuGroup, type MenuItem } from '$lib/ui/menu/menu-items';
+    import MarkDot from '../frame/toolbar/MarkDot.svelte';
+    import { markedName } from '../frame/toolbar/marked-name';
     import Glyph from '../display/Glyph.svelte';
     import FloatingList from '../frame/FloatingList.svelte';
     import MenuList from './MenuList.svelte';
@@ -63,6 +70,19 @@
         return `--tone: var(--c-${tone})`;
     }
 
+    /** Whether one item carries a mark, drawn as a dot on its glyph or picture. */
+    function marked(item: MenuItem): boolean {
+        return (item.mark ?? '') !== '';
+    }
+
+    /**
+     * A marked item's accessible name, its label followed by the mark's words; undefined for any
+     * other item, which its label names.
+     */
+    function spoken(item: MenuItem): string | undefined {
+        return marked(item) ? markedName(item.label, item.mark ?? '') : undefined;
+    }
+
     /** The status pair for one item's badge. */
     function badgeStyle(tone: string | undefined): string | undefined {
         return tone === undefined
@@ -86,16 +106,22 @@
     {#if item.glyph !== undefined}
         <span class="lead">
             <Glyph name={item.glyph} turning={item.turning === true} />
+            {#if marked(item)}
+                <MarkDot />
+            {/if}
         </span>
     {:else if item.picture !== undefined}
         <span class="lead">
             <img class="picture" src={item.picture} alt="" />
+            {#if marked(item)}
+                <MarkDot />
+            {/if}
         </span>
     {/if}
-    <!-- Hidden from the accessible name: the item keeps its label as its name, which is what a
-         menuitem lookup by name relies on. The two forms are written out because a block inside
-         the span would put the renderer's markers between the span and its count, which every
-         reader of a count badge takes as one text node. -->
+    <!-- Hidden from the accessible name: the item keeps its label, and a mark's words, as its
+         name, which is what a menuitem lookup by name relies on. The two forms are written out
+         because a block inside the span would put the renderer's markers between the span and its
+         count, which every reader of a count badge takes as one text node. -->
     {#if (item.badgeGlyph ?? '') !== ''}
         <span
             class="item-badge"
@@ -141,6 +167,7 @@
                 class="item"
                 class:current={item.active === true}
                 aria-current={item.active === true}
+                aria-label={spoken(item)}
                 title={item.title}
             >
                 <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
@@ -196,6 +223,7 @@
                         class="item"
                         class:current={item.active === true}
                         aria-current={item.active === true}
+                        aria-label={spoken(item)}
                         title={item.title}
                     >
                         <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
@@ -344,6 +372,11 @@
         border-radius: 50%;
         background: var(--tone);
         flex: none;
+    }
+
+    /* A choice's glyph or picture is the box its mark's dot (MarkDot.svelte) is placed in. */
+    .lead {
+        position: relative;
     }
 
     /* A choice's picture takes the glyph's box, as a ToolButton's does (ToolFace.svelte). */
