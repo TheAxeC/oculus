@@ -223,3 +223,195 @@ B5. `src/lib/state/sessions/terminal/pty/grid-size.ts:126-127` and `:134-136`
 - Browser focus-event behaviour in a background OS window: whether `focusin` fires on window refocus or on a programmatic focus there. It needs a DOM.
 
 Usage: a4dbc59e99f692807, claude-opus-5-5, 252131 tokens, 75 tool uses, 783.2 s
+
+## Repair round 1, refuted
+
+Worktree: /Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O215, base f20e74c00. I changed nothing in the worktree, the base copy or the round snapshot. No skill or agent was started. The only git commands run were `git diff f20e74c00` and `git status --short`. `git status --short` prints 29 lines, the same 21 modified and 8 untracked paths as at the start.
+
+First runs were made on two copies in my scratchpad, both removed afterwards:
+- a pre-round tree: `../migration-O215-base`, overlaid with every file of `../migration-O215-round-1`, plus the current `channel-fixture.ts`, `channel-resize.test.ts` and `grid-size.test.ts`;
+- a plain base copy.
+
+Each copy left out `/config/local.yml` (`ls <copy>/config | grep -c '^local.yml$'` printed `0`), and nothing read it.
+
+Overall: every item of the round holds, and every check reruns green. What remains is in the report, not the code: its sections from before the round are stale, including the G165 text the orchestrator copies at landing (P1). One round test proves only half of what its title says (P2). One head-comment phrase is ambiguous (St1). There are no Behaviour findings.
+
+## Verification lines (rerun by me, after the builder's last change)
+
+1. Tests, `env -u TMPDIR nice -n 10 npx vitest run --maxWorkers=4 --reporter=dot` over the twelve files of the round report plus `tests/server/machine/pty/sessions.test.ts` and `tests/server/machine/runs/commands/run.test.ts`:
+   ` Test Files  14 passed (14)` / `      Tests  112 passed (112)`. This is the report's 105 plus its 7.
+2. Slow tests, `npx vitest run --tagsFilter slow tests/server/machine/pty/pane-screen.test.ts tests/server/machine/apps/tools/terminals/terminals-tmux.test.ts`:
+   ` Test Files  2 passed (2)` / `      Tests  6 passed (6)`
+3. Verbose run of `channel-resize.test.ts` and `grid-size.test.ts`: all 27 rows print `<check mark>`, ending ` Test Files  2 passed (2)` / `      Tests  27 passed (27)`.
+4. `npm run check`: `COMPLETED 4776 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS`, exit 0.
+5. Prettier over the 21 changed `src`/`tests` files and the report: `All matched files use Prettier code style!`
+6. `npx eslint` over the 21 files: no output, `eslint exit 0`.
+7. ASCII check, `LC_ALL=C perl -ne 'print "$ARGV:$.:$_" if /[^\x20-\x7E\n]/; close ARGV if eof'` over the 21 files and the report: no output, exit 0.
+8. `npx vitest run tests/checks/tree/size.test.ts`: ` Test Files  1 passed (1)` / `      Tests  10 passed (10)`.
+   - `wc -l`: `channel.ts` 877, `terminals.svelte.ts` 876, `TerminalGrid.svelte` 520 (at the limit), `grid-size.ts` 184.
+9. `sh utils/tree/folder-check.sh`: no output, `folder exit 0`.
+10. `sh utils/unused-exports.sh` diffed against `../migration-O215-base/unused-exports.txt`: no output, `diff exit 0`. The heading lines are `Unused exports (223)` and `Unused exported types (106)`.
+11. `grep -c '"ch \*x\*"' docs/diagrams/channels.dot`: `0`.
+    - `git diff f20e74c00 --stat` does not list `channels.dot` or `channels.svg`, so both equal the base.
+    - The round snapshot's `layers.svg` and `layer-views.svg` are byte-identical to the worktree's (`cmp`).
+12. Lines over 100 columns that are new against the base copy (`awk 'length > 100'` over the changed `src`/`tests` files, each hit looked up in the base copy): exactly 13. None is a comment, and none is in `src`.
+    - `pane-screen.test.ts:105`, an `it` title.
+    - `channel-fixture.ts:11` and `channel-resize.test.ts:15`, import lines.
+    - `channel-resize.test.ts:150` and `:187`, `row:` titles; `:318` and `:380`, `it` titles.
+    - `grid-size.test.ts:87`, `:117`, `:167`, `:183` and `:226`, `row:` titles; `:342`, an `it` title.
+13. History words in the round's added comment lines and titles, `grep -inwE "now|no longer|used to|previously|...|ruling"` over the `+` lines of the round delta and of the `sessions.ts`, `pty-subscribe.ts` and `terminals.svelte.ts` diffs: 25 hits. Each describes the order of events at run time ("an older read sends none", "null before the first", "it still holds the size"). None names an earlier version, step or review.
+14. First runs on the pre-round copy (verbose):
+    - `sends B a stream terminal's replay once ...`: `<arrow> expected 'one two two ' to be 'one two ' // Object.is equality`
+    - `keeps A's input and A's own screen moving ...`: `<arrow> expected [ [ [ 90, 20, false ] ], false ] to deeply equal [ [ [ 90, 20, false ] ], true ]`
+    - `sends a sink whose two reads overlap ...`: `<arrow> expected [ [ true, false ], +0 ] to deeply equal [ [ true ], 1 ]`
+    - every row of 'the size a grid takes': `<arrow> one.sizer.size is not a function`
+    - 'a grid mounted where its box cannot be measured': `<arrow> holding.sizer.size is not a function`
+    - the nine rows of 'a resize of a terminal that two sinks read', the 'two resizes with output between' row included, pass on the pre-round copy.
+    - Totals: `Test Files  2 failed (2)` / `Tests  17 failed | 10 passed (27)`.
+
+    These agree with every first run the round report quotes. The report itself says the B3 and B5 rows fail before reaching their assertion.
+15. Case 9 on the plain base copy (`tmux.test.ts`, `moved-pane-screen.test.ts`, `show-focus.client.test.ts`): ` Test Files  3 passed (3)` / `      Tests  12 passed (12)`. The report says `11 passed | 1 skipped (12)`; the difference does not change a verdict.
+
+## Verdicts over the whole diff since the base
+
+### What to build
+1. The pane's size travels with the screen: **holds**.
+   - `capture.ts` reads `#{pane_width}` beside `#{pane_height}`.
+   - `#sendScreen` puts `...size` into the payload, `PtyPayload`.
+   - The replay carries `sized(id)`.
+   - The page reads the size through `ptyPayloadOf`.
+2. A resize re-sends every other grid: **holds**.
+   - `#resize` calls `#sendAgain` after a resize that ran; `resized` covers the route.
+   - The three defects the first review found are fixed: the stream double send (B1), the chain waiting on another page's socket (B2), and overlapping reads (B4). See the round items below.
+3. A grid not holding the size is drawn at the pane's size: **holds by reading**.
+   - `gridSize`'s screen branch and its box branch with `asked` empty take the pane's size and send nothing.
+   - `apply` calls `term.resize` when the size taken is not the box.
+   - The `pane` class follows `atPane`.
+   - The drawing is for the look.
+4. The grid last typed in, clicked, focused or mounted sets the size: **holds by reading**.
+   - `touch` now measures the box itself.
+   - A grid mounted where its box cannot be measured no longer sizes the pane (B3).
+   - One consequence of the cases ruling's definition is under "Declined to judge".
+5. Head and doc comments: **holds**. `pty-wire.ts`'s head comment now says both destinations of the screen. One phrase is ambiguous (St1).
+
+### Cases
+1. Two sinks, A resizes, B is sent the screen; one sink resizes, only it gets a screen: **met**.
+2. A real pane at 90x20 read through the control client: **met** (slow run, 6 passed).
+3. The table of the size decision: **met**. Its rows now run through `gridSizer`:
+   - 102x29 taken and nothing sent;
+   - typed into, 106x32 taken and sent;
+   - box equals the pane, kept and nothing sent;
+   - by-hand, nothing.
+4. The wire hands the size to the listener: **met**.
+5. Alternate screen: **met**.
+6. B leaves while it is read: **met**.
+7. Two resizes in a row: **met**. The row now writes pane output between the resizes and asserts that A and B each show it once, with B's one screen at 100x25. It also passes on the pre-round copy, so it adds coverage, not a fix.
+8. A socket not admitted to write: **met**.
+9. G90's tests before and after: **met**. Before: my base-copy run, 12 passed. After: my 14-file run.
+
+Rows added by the cases ruling:
+- Stream terminal at 106x32 and 102x29: **met**.
+- A resize through the route re-sends: **met**.
+- A stream terminal resized through the route: **met**.
+
+### Round brief items
+1. B1, stream replay sent twice: **holds**.
+   - `channel.ts:671-679`: the replay is read, then `unsubscribe` and `subscribe`, then `#sendScreen`.
+   - Everything after the queue wait runs synchronously. `sink.send` is called before `#sendScreen`'s first await. So no chunk can fall between the replay read and the send, and a chunk the hub holds pending is dropped, since the replay holds its bytes.
+   - Its test fails on the pre-round copy and passes now.
+2. B2, chain waiting on another page's socket: **holds**.
+   - `channel.ts:676-677` and `705-706`: the read stays in the chain, and the send is awaited only when `inChain` is false.
+   - Order to one sink is kept: `#sendScreen` calls `sink.send` synchronously, `ws.send` in `socket.ts:186-191` writes in call order, and the hub drains its chunks to the same `sink.send` afterwards.
+   - Test reproduced.
+3. B3, a grid whose box cannot be measured: **holds** (test partial, P2).
+   - `GridSizer.size()` (`grid-size.ts:178`) answers null when `asked` is empty.
+   - `pty-wire.ts:138-141`: `ahead` answers true for null with no resize. `pty-subscribe.ts` `settle` posts nothing for a null size.
+   - The server's answer, read at `channel.ts:644-650`: no `#asked` entry, so no `#resize` is chained and no `#sendAgain` runs. `#screen(sink, id, false)` reads the pane at its current size, and `paneScreen` returns that size, so the grid is drawn at the pane's size and every other grid is left alone.
+4. B4, overlapping reads: **holds**.
+   - `channel.ts:680-684` numbers each read; `:700-701` drops a superseded read.
+   - By reading, in both orders of completion, the later read sends its screen and the output after its reply. Output that went only into the earlier read's buffer arrived before the later capture was issued, so the later screen holds it.
+   - `remove` and `close` clear `#reading`.
+   - Test reproduced.
+5. B5, a fit on every keystroke: **holds**.
+   - `grid-size.ts:146-149` measures the box at the touch.
+   - `:76-79` takes and sends nothing when the pane equals the box.
+   - `drawn` is now told after every event from `given` against `box` (`:142`). By reading this is correct for mount, touch, box and screen events. It is not called while the box cannot be measured, which only happens in a hidden tab.
+6. Case 7 strengthened: **holds**.
+7. S1, the `pty-wire.ts` head comment: **holds** (St1).
+8. S2, `gridSize` and `GridSizing` made local: **holds**. The unused-exports diff is empty.
+9. St3, one geometry check: **holds**.
+   - `isGeometry` in `sessions.ts:70-78` is used by `geometry` (`:384`), `terminalSize` (`channel.ts:130-131`) and `stream-actions.ts:94`.
+   - `terminalSize` is no longer exported.
+10. St4, the false channel node in the diagram: **holds**.
+11. St1 of the first review, comment wrapping: **holds**. No new line over 100 columns is a comment.
+12. St2, the `sed -i` edits: **holds**. The three commands are quoted verbatim in the report.
+13. The report parts asked for: **holds**. The history-word grep, the before and after of each changed assertion, the helper greps and the corrected judgment 4 are all present. P1 is about the report's older sections.
+
+## Spec
+None.
+
+## Proof
+
+**P1. The report's sections from before the round are stale, G165 included.** File: `.scratch/migration/agents/reviews/O215-report.md`.
+- Line 3 still says "Two lines on `sh utils/unused-exports.sh` remain against the base ... `gridSize` and `GridSizing`". My run shows an empty diff.
+- Line 209 still says "The two rules cannot both hold", which round item 8 disproves.
+- Line 124 quotes `grid-size.test.ts > one grid told what happened to it > (4 rows)`. That describe no longer exists: `grep -n "describe(" tests/state/sessions/terminal/grid-size.test.ts` prints only `:75 the size a grid takes`, `:316 a grid mounted where its box cannot be measured` and `:341 a screen's size on the page's wire`.
+- G165's Test line (line 150) has the same two faults:
+  - it names describe 'one grid told what happened to it', which no longer exists;
+  - it omits `grid-size.test.ts` describe 'a grid mounted where its box cannot be measured' and `channel-resize.test.ts:305` describe 'a screen sent again beside the output, and a page that does not read'.
+- G165's text does not say that a grid whose box cannot be measured asks for the terminal with no size.
+- The user-visible section does not list the hidden-tab change: a terminal in a background tab no longer resizes the pane at page load.
+- The file table (lines 155-176) holds counts from before the round:
+
+  | File | Table | `wc -l` now |
+  | --- | --- | --- |
+  | `grid-size.ts` | 170 | 184 |
+  | `channel.ts` | 864 | 877 |
+  | `TerminalGrid.svelte` | 519 | 520 |
+  | `grid-size.test.ts` | 287 | 372 |
+  | `channel-resize.test.ts` | 292 | 418 |
+  | `channel-fixture.ts` | 190 | 246 |
+
+  `sessions.ts`, `pty-subscribe.ts` and `terminals.svelte.ts` are not in the table.
+- What is wrong: spec.md says every count in the report is taken after the last change or removed, and every test is named by its guarded entry.
+- Failure: the orchestrator writes G165 at landing from line 150. It then names a describe that does not exist and leaves two describes with no entry naming them.
+- Verdict: report gap. Fix at landing: rewrite G165's Test and text lines and the file table.
+
+**P2. Half of the new B3 test can never fail.** File: `tests/state/sessions/terminal/grid-size.test.ts:316-338`.
+```
+        expect([shown.sent, behind.sent, behind.subscribed, holding.sizer.size()]).toEqual([
+```
+- What is wrong: `holding` and `hidden` are separate sizers on separate stand-in sockets that share nothing. Nothing `hidden` does can change `holding.sizer.size()`, so the "the grid that holds the size keeps it" half of the title cannot fail.
+- The property it stands for is server-side: an attach with no resize sends no other attached sink a screen. That is shown only by reading `channel.ts:644-650`. No row of `channel-resize.test.ts` asserts that B's plain subscribe sends A nothing.
+- Failure: a later change that makes `#attach` re-send other sinks on a plain subscribe would pass this test.
+- Verdict: round item 3, test partial. The behaviour holds by reading.
+
+**P3. Two first runs used a scratch program that the report does not quote.**
+- The first runs of the changed `pane-screen.test.ts` and `terminals-tmux.test.ts` went through a scratch vitest config and edited test copies (`.agents/scratch/base-run/`). The `terminals-tmux` copy had a 20000 ms limit and a cast. That folder is now removed, and the report does not quote the config's source.
+- spec.md asks a case-run program's source and output to be quoted so the reviewer can rerun it. I could not rerun those two first runs as made. The failures it quotes agree with the base source by reading.
+- Verdict: minor proof gap. No decision rests on it.
+
+## Standards
+
+**St1. One phrase of the `pty-wire.ts` head comment can be misread.** File: `src/lib/state/sessions/terminal/pty/pty-wire.ts:6-7`.
+```
+// other socket attached to the terminal (`#sendAgain`). The listener is told which of the two it
+// was handed, so a screen repaints the grid rather than appending a second copy of the scrollback.
+```
+- What is wrong: after the rewrite, "the two" directly follows a sentence naming two sockets, so it reads as "which socket". It means "a screen or a chunk".
+- Fix: "The listener is told whether it was handed a screen or a chunk, ...".
+- Verdict: wording, minor. Fix at landing.
+
+## Behaviour
+None in the round's delta. In the whole diff I found nothing beyond what is under "Declined to judge".
+
+## Declined to judge
+- **Two grids whose boxes fit the same size both hold it.** `gridSize`'s screen branch (`grid-size.ts:65-71`) keeps `asked` for any screen whose size this grid asked. So when two grids' boxes fit the same cells, both hold the size. If the user then types in B, a box resize of A in a background window still sends A's new box and takes the terminal from B. This follows the cases ruling's reading, item 3 of `O215-cases.md` ("holds the size while the last screen it was sent carries a size it asked"), so it is not a finding against the step. Closing it would need the screen to say which page set the size, a wire change the orchestrator would have to rule on.
+- **A page whose socket is slow now gets every re-sent screen buffered.** Because a re-sent screen is no longer awaited in the chain (round item 2, as ruled), a page whose socket takes data slowly gets each re-sent screen queued in its ws buffer, one whole screen per resize by another page. The hub's latest-only rule does not cover screens. I did not measure how much memory this costs.
+- **Anything only a page shows is for the look:**
+  - the grid drawn at the pane's size with empty space or scrolling;
+  - a hidden tab shown later taking the size on its first measured box;
+  - whether `focusin` fires on a window refocus.
+- **The committed diagrams against a fresh `npm run diagrams`:** running it writes files. My judgment rests on the `--stat` showing `channels.dot` and `channels.svg` equal to the base, the snapshot's `layers.svg` and `layer-views.svg` being byte-identical to the worktree's, and the `"ch *x*"` grep printing 0.
+
+Usage: a06496ea22f37c0d1, claude-opus-5-5, 259231 tokens, 56 tool uses, 623.4 s

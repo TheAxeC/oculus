@@ -207,3 +207,117 @@ None. `grep -n -i "terminal" docs/HELP.md | grep -i -E "size|fit|column|row|wind
 - The stream terminal case, ruled in `agents/briefs/O215-cases.md`.
 - `channel.test.ts` could not hold case 1's table under the 880-line rule (917 lines with it), so the table has its own file, as judgment call 1 says.
 - Case 3 asks for a table over a pure function of the new module, which only its test imports, so `sh utils/unused-exports.sh` lists `gridSize` and `GridSizing` against the base, where the spec asks an export with no importer outside its tests to be made local. The two rules cannot both hold; the table was kept as the brief asks.
+
+## Repair round 1
+
+All fourteen rulings of `agents/briefs/O215-round-1.md` are built; nothing is handed back. Two first runs did not reach the assertion their item is about, stated under items 3 and 5 below. Every new or changed test was written before this round's `src` change and run on the worktree as it stood; the first runs below are those runs (`env -u TMPDIR nice -n 10 npx vitest run --maxWorkers=4 --reporter=verbose tests/server/machine/pty/channel-resize.test.ts tests/state/sessions/terminal/grid-size.test.ts`, then the stream row alone after the fixture's `write` was corrected to the hub's `notices()`). The passing runs are the same command after the change: `Test Files  2 passed (2)`, `Tests  27 passed (27)`.
+
+### Per item
+
+**Item 1 (B1), a stream terminal's output sent twice.** `src/lib/server/machine/pty/channel.ts:671-679`: the stream branch of `#screen` reads the replay after the queue wait, returns when the sink left, then `this.#hub.unsubscribe(sink, [channel])` and `this.#hub.subscribe(sink, [channel], false)` (lines 674-675) right before the screen is sent, so a chunk the hub holds pending for the sink is dropped. `#sendReplay` is folded into this branch. Test: `channel-resize.test.ts:318`, with `slowRecorder`, `drawnText` and `timesIn` added to `tests/server/machine/pty/channel-fixture.ts:42-85` and `write` added to `streamTerminal()` (`channel-fixture.ts:241-244`).
+
+```
+ x ... > sends B a stream terminal's replay once over a chunk held for B, so B shows every byte once 218ms
+   -> expected 'one two two ' to be 'one two ' // Object.is equality
+```
+
+Pass: `<check mark> ... > sends B a stream terminal's replay once over a chunk held for B, so B shows every byte once 209ms`.
+
+**Item 2 (B2), another page's socket in the command chain.** `channel.ts:676-677` and `705-706`: `#screen` calls `#sendScreen` and awaits it only when `inChain` is false. The pane read stays inside the chain (`#sendAgain` still runs `#screen(sink, id, true)` in `#chain`), and `sink.send` is called synchronously in order, so the chain does not wait for a socket that does not take the screen. Test: `channel-resize.test.ts:349`, B's sends held unsettled from before A's resize to the end.
+
+```
+ x ... > keeps A's input and A's own screen moving while B's socket takes no screen 1110ms
+   -> expected [ [ [ 90, 20, false ] ], false ] to deeply equal [ [ [ 90, 20, false ] ], true ]
+```
+
+Pass: `<check mark> ... > keeps A's input and A's own screen moving while B's socket takes no screen 159ms`.
+
+**Item 3 (B3), a grid mounted where its box cannot be measured.**
+- `src/lib/state/sessions/terminal/pty/pty-subscribe.ts:53,56`: `attach` takes `size: () => PtySize | null` and `ahead: (size: PtySize | null) => boolean`; `settle` (lines 94-113) posts nothing for an absent size and counts a size gone absent as holding still. Head comment, lines 18-21.
+- `src/lib/state/sessions/terminal/pty/pty-wire.ts:118-122,138-141`: `subscribePty` takes the size that may be absent, and its `ahead` answers true with no resize sent when it is null.
+- `src/lib/state/sessions/terminals.svelte.ts:176-190`: the store's `subscribePty` type and doc.
+- `src/lib/state/sessions/terminal/pty/grid-size.ts:99-103,178`: `GridSizer.size()` answers the box while the grid sets the size and null otherwise, null while the box cannot be measured.
+- `src/lib/views/sessions/terminal/grid/TerminalGrid.svelte:365-369`: the subscribe passes `() => sizes.size()`.
+- The first measured box still counts as a touch only through `gridSizer`'s `box()` (`grid-size.ts:167-174`, unchanged rule).
+
+How the server answers a subscribe that carries no size: `channel.ts:644-650`, `#attach` takes the size the socket asked before it attached from `#asked` (set at `channel.ts:512-513` by a resize from a sink not yet attached); with none there, no resize is chained, and `#screen(sink, id, false)` at line 650 reads the pane at the size it has. `paneScreen` returns that size with the screen (`capture.ts`, `#{pane_width}` and `#{pane_height}` in the cursor read), so the grid is drawn at the pane's size from the screen it receives, and the pane keeps its size.
+
+Test: `grid-size.test.ts:316-338`, two grids on two stand-in sockets: the one mounted at 106x32 sends `{ type: 'resize', channel: 'pty:a1b2c3-shell', cols: 106, rows: 32 }`, the one mounted with no measurable box sends nothing and subscribes to the channel, and the first still answers 106x32. Its first run failed before the assertion, since `size()` did not exist on the worktree as it stood:
+
+```
+ x ... > a grid mounted where its box cannot be measured > asks for its terminal with no resize, and the grid that holds the size keeps it 0ms
+   -> holding.sizer.size is not a function
+```
+
+Pass: `<check mark> ... > a grid mounted where its box cannot be measured > asks for its terminal with no resize, and the grid that holds the size keeps it 0ms`.
+
+**Item 4 (B4), two overlapping reads for one sink.** `channel.ts:229-232`: `#reads`, a counter that numbers each pane read, and `#reading`, per sink and terminal the number of the last read begun. `channel.ts:680-684` takes a number before the read; `channel.ts:700-701` returns with nothing sent when a later read for the same sink and terminal began, else clears the entry. The output held for the later read is its `after` buffer in `#opening`, which the later read sends behind its screen; the earlier read's buffer stops collecting once the later read replaces it. `remove` deletes the sink's entries (line 540) and `close` clears them (line 576). Test: `channel-resize.test.ts:380`, the capture of the first read held until after the second read's screen was sent and output emitted.
+
+```
+ x ... > sends a sink whose two reads overlap, the earlier ending last, the later screen once and the output after its reply once 157ms
+   -> expected [ [ true, false ], +0 ] to deeply equal [ [ true ], 1 ]
+```
+
+(Before the change the sink got two screens, the later one first and the earlier one last, and the earlier screen wiped the output that came after the later read.) Pass: `<check mark> ... > sends a sink whose two reads overlap, the earlier ending last, the later screen once and the output after ...`.
+
+**Item 5 (B5), a fit on every keystroke.** `grid-size.ts:76-79`: a touch whose box equals the pane's size takes nothing and sends nothing; otherwise it takes and sends the box. `grid-size.ts:146-149`: `touch()` measures the box at the touch (`box = measured()`). `grid-size.ts:129-142`: the grid keeps the size it was last given and tells `drawn` whether that differs from the box after every event, so the mark of a grid drawn at the pane's size clears when the box comes to equal the pane. Rows: 'keys pressed while the pane equals the box: no fit, nothing sent' and 'a key pressed after the box changed, before its resize settled: fits and sends the box just measured', plus 'a grid typed into whose box equals the pane'. Their first run failed at `one.sizer.size is not a function` (the row's last read, `size()`, added by item 3) before reaching the item 5 assertion, for every row of the table. On the code as it stood, `gridSize`'s touch branch returned `take: box` whatever the pane's size (the line replaced at `grid-size.ts:77`), so a key while the pane equals the box called `fit.fit()`. Passes: `<check mark> ... 'keys pressed while the pane equals th...' 0ms`, `<check mark> ... 'a key pressed after the box changed, ...' 0ms`, `<check mark> ... 'a grid typed into whose box equals th...' 0ms`.
+
+**Item 6 (case 7).** `channel-resize.test.ts:100,150-160,272-275,295-301`: the two-resizes row emits `output between the resizes` from the pane between the two resizes, its screen read holds it from then on, and the row asserts that A and B each show it once, with B's one screen at 100x25. This row passed on its first run: `<check mark> ... 'two sinks, A resizes twice in a row w...' 103ms`, and passes after: `106ms`.
+
+**Item 7 (S1).** `pty-wire.ts:4-7`: the head comment says the server sends the screen at version 0 to a socket that attaches (`#attach`) and, after a resize, to every other socket attached to the terminal (`#sendAgain`). Lines 13-24 no longer name `#sendAgain` a second time, so the file says one thing.
+
+**Item 8 (S2).** `grid-size.ts:21,56`: `GridSizing` and `gridSize` are local. The case 3 table is `grid-size.test.ts:75-314`, 13 rows driven through `gridSizer` with a stand-in box, `byHand: true` for the by-hand row, recording each size taken as `[size, 'fit' | 'resize']`, the sizes sent or posted, the final mark of being drawn at the pane's size, and `size()`. `sh utils/unused-exports.sh` prints the base's two lines, and its output is identical to `../migration-O215-base/unused-exports.txt` (verification below). `MAX_GEOMETRY` is back in the list, as in the base: after item 9 nothing outside `sessions.ts` imports it.
+
+**Item 9 (St3).** `src/lib/server/machine/pty/sessions.ts:70-78`: `isGeometry(value): value is number`, beside `MAX_GEOMETRY`, the one check that a value is a whole number from 1 to `MAX_GEOMETRY`; `geometry` uses it (line 384). `channel.ts:126-132`: `terminalSize` uses it and is no longer exported; `channel.ts` no longer imports `MAX_GEOMETRY`. `src/lib/server/machine/apps/tools/run/stream-actions.ts:13,93-96` imports `isGeometry` from `pty/sessions.ts` and refuses `bad-terminal` when either value fails it; it no longer imports the channel module.
+
+**Item 10 (St4).** `pty-wire.ts:47-50`: `sizeKey` returns `[size.cols, size.rows].join('x')`. After `npm run diagrams`, `grep -c '"ch \*x\*"' docs/diagrams/channels.dot` prints `0`, and `git status --short docs/` no longer lists `channels.dot` or `channels.svg` (they equal the base); it lists `layer-views.dot`, `layer-views.svg`, `layers.dot` and `layers.svg`.
+
+**Item 11 (St1).** `grid-size.ts:108-117` (the `gridSizer` doc, which had the 169-column line), `TerminalGrid.svelte:516` (now 99 columns), `pty-wire.ts:13-24` (no path split across lines). No comment line of the step's files is over 100 columns; the check's output is quoted below.
+
+**Item 12 (St2).** The first build ran three `sed -i` commands, recorded under the ruling "Unapproved builder scripts":
+- `sed -i '' 's/s\.streams\.size(echo\.id, {}, 100, 20);/s.streams.size(echo.id, 100, 20);/' tests/server/machine/apps/tools/terminals/terminals-tmux.test.ts`, which changed line 96;
+- `sed -i '' 's/^export type PaneSize = /type PaneSize = /' src/lib/server/machine/pty/panes/capture.ts`, which changed line 185;
+- `sed -i '' 's/^export type GridEvent =/type GridEvent =/; s/^export type GridSize = /type GridSize = /' src/lib/state/sessions/terminal/pty/grid-size.ts`, which changed lines 31 and 38.
+
+This round made every edit with the Edit and Write tools; `npx prettier --write` formatted `sessions.ts`, `pty-subscribe.ts` and `channel-resize.test.ts`.
+
+### Verification, the last round
+
+`npm run diagrams` ran once, right before the last round, and the last round ran once.
+
+| Check | Output |
+| --- | --- |
+| Changed and covering tests: `npx vitest run --reporter=dot` over `channel.test.ts`, `channel-resize.test.ts`, `pane-screen.test.ts`, `grid-size.test.ts`, `terminals.test.ts`, `terminals-tmux.test.ts`, `moved-pane-screen.test.ts`, `show-focus.client.test.ts`, `tests/routes/sessions/terminal-actions.test.ts`, `tests/routes/sessions/terminal.test.ts`, `terminals-page.test.ts`, `tests/server/machine/pty/tmux.test.ts` | `Test Files  12 passed (12)`, `Tests  105 passed (105)` |
+| Tests of `isGeometry`'s callers: `tests/server/machine/pty/sessions.test.ts tests/server/machine/runs/commands/run.test.ts` | `Test Files  2 passed (2)`, `Tests  7 passed (7)` |
+| Slow: `npx vitest run --tagsFilter slow tests/server/machine/pty/pane-screen.test.ts tests/server/machine/apps/tools/terminals/terminals-tmux.test.ts` | `Test Files  2 passed (2)`, `Tests  6 passed (6)` |
+| `npm run check` | `COMPLETED 4776 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS` |
+| `npx prettier --check` over the step's 21 files | `All matched files use Prettier code style!` |
+| `npx eslint` over the 21 files | no output, exit 0 |
+| `perl -ne 'print "$ARGV:$.:$_" if /[^\x00-\x7F]/; close ARGV if eof'` over the 21 files | no output, exit 0 |
+| `npx vitest run tests/checks/tree/size.test.ts` | `Test Files  1 passed (1)`, `Tests  10 passed (10)`; `channel.ts` 877 lines, `terminals.svelte.ts` 876, `TerminalGrid.svelte` 520 (the limit) |
+| `sh utils/tree/folder-check.sh` | no output, exit 0 |
+| `sh utils/unused-exports.sh` | `Unused exports (223)`, `Unused exported types (106)`; `diff ../migration-O215-base/unused-exports.txt` against it prints nothing, exit 0 |
+| `grep -c '"ch \*x\*"' docs/diagrams/channels.dot` | `0` |
+| `awk 'length > 100'` per file, lines not in the base's copy | 13 lines, none a comment: 11 test titles (`pane-screen.test.ts` the third test's title; `channel-resize.test.ts` two `row:` titles and two `it` titles; `grid-size.test.ts` five `row:` titles and one `it` title) and two import lines (`channel-fixture.ts:11`, `channel-resize.test.ts:15`), whose path prettier keeps on one line. The base's own `tests/server/machine/pty` and `tests/state/sessions/terminal` files hold 18 lines over 100 columns. |
+
+### Item 13
+
+**History words.** The added comment lines and test titles (385 lines: every `+` line of `git diff -U0` and every line of the four new files that is a comment, an `it`, a `describe`, an `it.each` or a `row:`) were grepped with `grep -iwE "now|no longer|used to|previously|formerly|old|older|new|was|were|anymore|changed|fix|fixed|refuter|round|instead|before|again|still|until|legacy|replaces|replaced|step|O215|ruling"`: 66 hits. Every hit describes the order of events when the code runs ("read after the resize has run", "sent the screen again at the new size", "the size the stream was last sent", "no longer sets the size" of a grid after another grid took it, "each `#{name}` of it replaced by its value" of tmux's format). None names an earlier version of the code, a session, a step, a review or a reverted attempt; `grep -iwE "previously|formerly|used to|anymore|legacy|refuter|round|O215|ruling|fix|fixed|replaces|replaced"` matches only the tmux format line.
+
+**Edits to existing assertions and predicates.** Each changed test was run on the unchanged tree: `terminals.test.ts` in the first build (its first run, quoted above under "The cases' first run"), and `pane-screen.test.ts` and `terminals-tmux.test.ts` in this round, as copies in the worktree's `.agents/scratch/base-run/` with their imports pointed at `../migration-O215-base`, run by a scratch config (`npx vitest run --config .agents/scratch/base-run/vitest.base.config.ts`). The `terminals-tmux` copy holds the first case only, with a 20000 ms limit in place of 60000 and a cast on the changed call, since the unchanged `size` takes a page argument. The scratch folder is removed.
+
+- `terminals.test.ts:99-120`. Before: 'is told the smallest size of the pages that show it, and the next smallest when that page leaves', two pages sizing 120x30 and 80x40, one released, expecting the host told 120x30, 80x30, 120x30. After: 'is told the size a page last asked, once for each size it takes', four sizes asked (120x30, 80x40, 80x40, 90x20), expecting `size` to answer `[true, true, false, true]`, `sized` 90x20 and the host told 120x30, 80x40, 90x20. The rule changed under ruling 857, option (a), from the smallest size to the size last asked. On the unchanged tree: `-> double.streams.sized is not a function`.
+- `pane-screen.test.ts:67,93` (`toContain` on `(await paneScreen(...)).screen`) and `:98` (`toBe(screen)` to `toEqual(screen)`), since `paneScreen` answers `{ screen, size }` in place of a string. On the unchanged tree: `sends a line the pane wrapped as one line` and `gives the same screen through the control client as through tmux` each fail with `the given combination of arguments (undefined and string) is invalid for this assertion`, and the added third test with `expected [ undefined, '90 20' ] to deeply equal [ { cols: 90, rows: 20 }, '90 20' ]`. Before the edit, the first build's first run showed the two existing tests passing on the unchanged tree.
+- `terminals-tmux.test.ts:96`: `s.streams.size(echo.id, {}, 100, 20)` to `s.streams.size(echo.id, 100, 20)`, the call without the page argument; the assertion is unchanged. On the unchanged tree: `-> Test timed out in 20000ms.` (the host is never sized: the unchanged `size` reads `100` as the page, `20` as the columns and no rows).
+
+**Existing helpers looked for, on the unchanged tree (`../migration-O215-base/src`).**
+- Before `terminalSize`: `grep -rn "Number.isInteger" src` and `grep -rn "MAX_GEOMETRY" src`. The one check of a terminal's columns and rows was `geometry` in `sessions.ts:373-382`, which throws, plus an inline `Number.isInteger(cols)` check at `channel.ts:755` (the check `#resize` used). Item 9 makes `isGeometry` the one predicate, used by `geometry`, `terminalSize` and `stream-actions.ts`.
+- Before `sizeKey`: `grep -rnE "join\('x'\)|cols\}x|'x'" src`. The only size key was the inline template at `pty-wire.ts:76`, which `sizeKey` replaces and which the screen's size now also needs.
+- Before `ptyPayloadOf`: `grep -rn "payload" src/lib/state/sessions/terminal`. `terminal-payloads.ts:101-107` held `ptyPayloadShape` and `ptyBytesOf`; `ptyPayloadOf` is that reader extended with the size, and `ptyBytesOf` is gone.
+- Before `cellsShape`: `grep -rnE "cols: z\.|rows: z\.|z\.number\(\)\.int\(\)" src` and `grep -rn "int()\.positive()\|int()\.min(1)" src/lib/state src/lib/data`. The same rule exists as `displayShape` in `src/lib/data/snapshot/schema/field.ts:56`, the reader of a manifest's `display:` key, used by `manifest.ts` and `run.ts`. Reusing it would tie the terminal payload to the manifest schema under a name that says `display:`, so `cellsShape` stays local to `terminal-payloads.ts` (my judgment).
+
+**Judgment 4, corrected.** The wire sends every resize it is given (`pty-wire.ts` `resizeOnSocket`, lines 83-93). A keystroke in the grid that holds the size sends nothing because `gridSizer` sends only when the pane's size differs from the box (`grid-size.ts:76-79`, measured at the touch, item 5), not because the wire drops a repeated size.
+
+### Handed back
+
+Nothing.
