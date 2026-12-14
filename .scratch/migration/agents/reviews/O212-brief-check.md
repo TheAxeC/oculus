@@ -165,3 +165,17 @@ Usage: a51041fbde87e0d8c, claude-opus-5-5, 197811 tokens, 67 tool uses, 8m 37s
 ## Closed
 
 The step stopped at this check (open item 839, 2026-12-14): the brief carries no screen list, which spec.md requires before a step that changes a view is prepared, and the check names visible parts no ruling covers (the icons centred on tabs, Cmd-K rows and diff headers; the terminal theme's box; the rename row's name field, which only `TreeItem.svelte` places). Those are raised in the open item, and the brief was removed (main has none). The other findings are closed in the brief `/spec` writes after the ruling: the centring mechanism for a character wider than its box, the box set on an element in the row's font under a terminal theme, the "when done" paragraph qualified, case 6 named as the new-folder row, the look measuring each name's x, the other trees that draw `FileIcon` and the `theme` value and an app theme in the cases, `tokens.css:283-284` and the rice `--tree-font` named, the corrected line numbers, and verify item 5 naming the check files instead of the whole folder.
+
+Closed in the brief written after ruling 839 (a) on all four, 2026-12-14:
+- The screen list: carried word for word under "The screen list Axel approved", with ruling 839 (2), (3) and (4).
+- Case 7 (rename row): item 5 builds the field where the name starts in every tree that gives `TreeItem` a field, with `TreeItem.svelte` split first (item 4); case 12 covers the four trees.
+- The "when done" paragraph: qualified to rows that both draw an icon and both keep or both drop the arrow slot.
+- Centring: item 1 names why `text-align: center` does not centre a character wider than its box, and asks for a mechanism that centres the drawn character's own box; cases 8 and 16 ask for equal overflow on both sides.
+- Rice: item 2 sets the box on an element in the row's font; item 6 has `--row-least` count it; case 10 and decision 2 give the arrow column under a terminal theme; case 9 covers `rice.monospace` on and off; `themes.css:86` is named.
+- Case 6 (change groups): case 11 names the new-folder row with the glyph `folder`; decision 3 leaves the folder rows with no icon as they are.
+- The look measures each name's x with `getBoundingClientRect` (the "Cases" paragraph).
+- The step line's look: case 4 covers `folder_arrows: theme`, case 11 every other tree that draws `FileIcon`.
+- Implied inputs: cases 6 (app theme with no open-folder icon), 7 (empty icon), 8 (larger font character), 13 (new-name rows), 17 (narrow pane) and 18 (row states).
+- `tokens.css:283-284` named in item 7 and the write list; the empty fourth way of `FileIcon` named; the line numbers of `Tree.svelte`, `TreeItem.svelte` and `NameInput.svelte` checked on d12393181.
+- Verify item 3 written as the verify list runs it, with `2> /dev/null` for the missing `bin`; verify item 5 names the check files.
+- The report asks for the one line on tests, the grep of item 7 and the grep of each name the step adds.
