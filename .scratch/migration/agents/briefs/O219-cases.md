@@ -1,0 +1,9 @@
+# Step O219, the cases ruling (round 0)
+
+The brief `agents/briefs/O219.md` governs, with these two rulings.
+
+1. The case "a saved value no deposit offers: no dot" covers only a value the bar drops: a compute value no deposit offers, and a slice no deposit holds (`readPicks`, `src/lib/state/boards/board/state.ts:256-261`). A saved value of any other facet that no deposit holds is kept and drawn picked at count 0 (`filterGroups`, `src/lib/state/boards/board/filter-menu.ts:229-232`), narrows the list, and sets the dot, as item 3 and decision 2 say. The premise sentence of the brief that `parseBoardState` "drops values no project offers" holds for those two facets only. Add the case "a saved tier value no deposit holds, bar hidden: the dot shows, the list is empty, the empty-list sentence names Toggle Filters", and run it.
+
+2. Item 10 does not press a control. A press reaches nothing when Toggle Filters is folded into the strip's "...", whose slot is inert. While the bar is hidden, the Deposits view marks its own root element (a data attribute on an element it draws). When the shown view has no search box and holds that mark, `focusSearch` in `src/lib/shell/keys/key-dom.ts` dispatches a DOM event on the marked element; the Deposits view listens for it, writes `filtersShown: true` through its `patch`, and after the bar is drawn (`tick()`) focuses and selects the bar's search box. The event's name and the attribute's name are yours, each named once as a constant beside `focusSearch` and read by the view. The way works the same whether Toggle Filters stands on the toolbar or in the "...". `workbench-keys.svelte.ts` stays unchanged. The look at landing presses `/` with the bar hidden in a wide pane and in a narrow one.
+
+Everything else of your first run matched the brief; build items 1 to 12 now.

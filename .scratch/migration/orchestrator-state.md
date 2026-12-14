@@ -54,11 +54,12 @@ dispatch:           # steps in flight, up to six (Z632)
     worktree: .agents/worktrees/migration-O219
     executor: agent
     worker: claude:opus
-    session_id: a11b91ebdec23ec64 (claude-opus-5-5)
+    session_id: a11b91ebdec23ec64 (claude-opus-5-5; resumed at round 0 with agents/briefs/O219-cases.md)
     launched: 2026-12-14
     report: .scratch/migration/agents/reviews/O219-report.md
     round: 0
     brief_check: .scratch/migration/agents/reviews/O219-brief-check.md (ab1e952b69075adbe, claude-opus-5-5, 186136 tokens, 76 tool uses, 7m 6s)
+    builder_usage: round 0 first run of the cases, 218455 tokens, 44 tool uses, 349.8 s
     landing: not-started
 ```
 
