@@ -184,7 +184,6 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
-- Open item 875 (2026-12-14, step O219, raised at its landing): `docs/HELP.md:150` says that while a Deposits tab shows every deposit "the project boards' filter bar under the toolbar narrows them further"; since O219 the bar is hidden until Toggle Filters is pressed, so the sentence is now false for a new tab. (a) Rewrite the sentence: the filter bar is hidden until Toggle Filters (left of Show) is pressed, the button carries a dot while a filter is in force whether the bar is shown or not, and `/` shows the bar and puts the cursor in its search box. Pros: the help page says everything a reader sees. Cons: one sentence longer. (b) Rewrite it to say only that the bar is hidden until Toggle Filters is pressed. Pros: shortest true sentence. Cons: the dot and the `/` key are left unexplained. Recommended (a), a judgment; (b) is the lazy option. The rewrite is made at once on your ruling, as a fix of O219 on main.
 
 
 
@@ -192,6 +191,7 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
 ## Closed items
+- 875 (2026-12-14): closed, ruled (a); `docs/HELP.md:150` rewritten on main.
 - 873 (2026-12-14): closed, ruled (a); step O220.
 - 874 (2026-12-14): closed, ruled (a); step O221.
 - 872 (2026-12-14): closed, ruled (a); step O217.
@@ -976,6 +976,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-14 (875 (a) made; 874 (a) confirmed; O220 and O221 merged into one step O220). In flight (1 of 6): O216 (builder). Next: O216's review when its builder reports; O220 after Axel's yes on its screen list.
 - 2026-12-14 (O219 landed; O216 building; O220 and O221 wait for their screen lists and 874's confirmation). O219 landed with two fixes at landing (`agents/reviews/O219-landing.md`); open item 875 raised (`docs/HELP.md:150`). In flight (1 of 6): O216 (builder). Next: O216's review when its builder reports; O220 and O221 after Axel's yes on their screen lists.
 - 2026-12-14 (pause lifted by Axel; 873 and 874 ruled (a), steps O220 and O221 added, their screen lists owed). Before that: PAUSED by Axel. O216's builder and O219's review over round 1 stopped at his word; O217 landed (dea599807). Open items 873 and 874 raised. Next: PAUSED, until Axel says otherwise.
 - 2026-12-14 (O217 landed; O219 round 1 built, its review over the round next; O216 building). O217, a transcript over the first-read limit folded in pieces in the background after the scan (ruling 862 (a)), landed on main from base 81ca03e7c after repair round 1, with four fixes at landing (BH-A, BH-B and ST-A of the review over round 1, and the stale diagrams `layers.*` and `layer-views.*` regenerated), 12 paths (booking in `plan.md` under O217, landing report `agents/reviews/O217-landing.md`). Open items: none.

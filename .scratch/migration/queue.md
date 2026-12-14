@@ -2,8 +2,7 @@ In flight (1 of 6 slots in use):
 - O216 (a task terminal never under Terminals in the Sessions view, ended by the server that started it), prepared under rulings 869 to 871 (a); its builder running.
 
 Queued, in order:
-- O220 (the Kind row of a session's details says where the session runs), its screen list owed to Axel.
-- O221 (Inline View in a diff drawn at any width), its screen list owed to Axel.
+- O220 (the Kind row of a session's details says where the session runs; Inline View in a diff drawn at any width), its screen list owed to Axel.
 
 Owed looks:
 - O218: the Notes case (a rename box on a note, then its folder closed; a saved rename of a deleted note leaving the Notes record), not looked at while the cause of the rename to `d, .pdf` in the first case-2 run is not found.
