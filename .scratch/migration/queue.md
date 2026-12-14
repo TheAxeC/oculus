@@ -1,6 +1,7 @@
 In flight (0 of 6 slots in use): none.
 
-Queued, in order (0 steps): none.
+Queued, in order (1 step):
+- O214 (the Show submenu Slices named Stage, and the rest of Show as open item 849 rules): waits on open item 849.
 
 Owed looks: none.
 
