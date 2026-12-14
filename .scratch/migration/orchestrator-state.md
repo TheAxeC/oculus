@@ -32,9 +32,10 @@ dispatch:           # steps in flight, up to six (Z632)
     session_id: ad5ec374208b43263 (claude-opus-5-5; resumed at round 0 with agents/briefs/O217-cases.md)
     launched: 2026-12-14
     report: .scratch/migration/agents/reviews/O217-report.md
-    round: 0
+    round: 1
     brief_check: .scratch/migration/agents/reviews/O217-brief-check.md (a1f9c76e9a4dca4a8, claude-opus-5-5, 184716 tokens, 47 tool uses, 421.6 s)
     builder_usage: round 0 first run of the cases, 179438 tokens, 38 tool uses, 644.7 s; resumed with the cases ruling, 305745 tokens, 130 tool uses, 1560.6 s
+    reviewer_report: .scratch/migration/agents/reviews/O217-refuter.md (ac8e30cda17ceda61, claude-opus-5-5, 211105 tokens, 46 tool uses, 12m 7s)
     landing: not-started
   - step: O219
     base: be9d0960a
@@ -46,7 +47,7 @@ dispatch:           # steps in flight, up to six (Z632)
     report: .scratch/migration/agents/reviews/O219-report.md
     round: 0
     brief_check: .scratch/migration/agents/reviews/O219-brief-check.md (ab1e952b69075adbe, claude-opus-5-5, 186136 tokens, 76 tool uses, 7m 6s)
-    builder_usage: round 0 first run of the cases, 218455 tokens, 44 tool uses, 349.8 s; resumed with the cases ruling, 270362 tokens, 110 tool uses, 682.7 s
+    builder_usage: round 0 first run of the cases, 218455 tokens, 44 tool uses, 349.8 s; resumed with the cases ruling, 270362 tokens, 110 tool uses, 682.7 s; resumed with ruling 3 of agents/briefs/O219-cases.md, 351457 tokens, 188 tool uses, 1290.3 s
     landing: not-started
 ```
 
@@ -195,6 +196,8 @@ Lifted 2026-09-30 by Axel's green light: the two round-1 refutations are saved, 
 Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with the three slots kept filled, open items booked and reported without ending the turn, and the order below. Before that, in force from 2026-09-29, Axel: the loop paused once D13b's reviewer and Q86c's builder were done; he then asked for Q83's landing and the slow-test work (Z64) done inline, with a report of how long each part of the verify list takes a builder. Nothing else is dispatched, no D13b landing, no Q86c review and no `/spec` Q102, until he says go. On his go the order is (Axel, 2026-09-30): `/refute` Q86c; `/spec` Q102 and its Sonnet 5.5 builder, the model check right after the launch; D13b's landing while those two run; Q88b into the slot D13b frees; Q103's look while the cluster answers.
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
+
+- Open item 872 (2026-12-14, step O217, its review, finding Spec S1 in `agents/reviews/O217-refuter.md`): O217's builder ran one inline `python3` program that changed a file, the case-run program `.agents/scratch/o217-cases.ts`. The rules file counts such a program as a script that needs approval, and neither the brief nor a ruling approved it. Nothing in the step's diff comes from it: the program is a scratch file outside the diff. The reviewer rebuilt it from the source the report quotes and reran every case, and the output matched the report line for line. (a) Accept the case runs as they stand, on the reviewer's rerun. Pro: the evidence the cases rest on was produced again by the reviewer, so nothing rests on the script alone. Con: the rule was broken, and that is only recorded, not undone. (b) Have the builder write the case-run program again by hand in the repair round, without any script, and run every case again. Pro: nothing the step's evidence rests on ever passed through the unapproved script. Con: a second rebuild and rerun of the same cases, which the reviewer's rerun has already given. Recommendation: (a). The reviewer's own rebuild and rerun is the independent check that (b) would add, and it is already in the review. Neither option is the lazy one, since (a) loses no check.
 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
