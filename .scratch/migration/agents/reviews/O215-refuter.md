@@ -415,3 +415,275 @@ None in the round's delta. In the whole diff I found nothing beyond what is unde
 - **The committed diagrams against a fresh `npm run diagrams`:** running it writes files. My judgment rests on the `--stat` showing `channels.dot` and `channels.svg` equal to the base, the snapshot's `layers.svg` and `layer-views.svg` being byte-identical to the worktree's, and the `"ch *x*"` grep printing 0.
 
 Usage: a06496ea22f37c0d1, claude-opus-5-5, 259231 tokens, 56 tool uses, 623.4 s
+
+## Repair round 2, refuted
+
+O215 review over repair round 2 (the extra round). Worktree /Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O215, base f20e74c00. I changed nothing in the worktree, the base copy or the round snapshot. No skill or agent was started. The only git commands run were `git diff f20e74c00` and `git status --short`; `git status --short` prints 31 lines. My case runs were made on two copies in my scratchpad, both removed afterwards. Each copy left out config/local.yml (`ls <copy>/config | grep -c '^local.yml$'` printed `0`), and nothing read it.
+
+Overall: every check reruns green, and the 8 first-run failures the round report quotes reproduce. Round 2 builds the one-holder rule for the orders that run over an open, admitted socket. It does not hold in two orders, and both were handled by round 1's code:
+- After the holding page's socket reconnects, the grid that holds the size loses it with no user action.
+- When the holding grid's own resize goes through the terminal route (a closed socket, or a socket not yet admitted, which includes a mount that comes before the socket opens), that grid loses the size.
+
+This is B1 below. It violates round 2 items 1 and 4, brief item 4 and ruling 857. Round 2 item 4 names "including after a reconnect" in so many words.
+
+The builder's item 6 claim holds: order alone cannot tell the two screens apart, and both new fields are needed. The other findings are minor standards and report gaps.
+
+## Verification lines (rerun by me, after the builder's last change)
+
+1. Tests. `env -u TMPDIR nice -n 10 npx vitest run --maxWorkers=4 --reporter=dot` over the report's 54-file list (`tests/state/sessions/ tests/server/machine/pty/ tests/routes/sessions/ tests/server/machine/apps/tools/terminals/ tests/server/root/`) plus `tests/server/machine/runs/commands/run.test.ts`. That list holds every test file the brief's Verify 1 names: channel, channel-resize, pane-screen, tmux, grid-size, terminals, terminals-tmux, moved-pane-screen and show-focus.client.
+   ` Test Files  55 passed (55)`
+   `      Tests  562 passed (562)`
+2. Slow tests. `npx vitest run --tagsFilter slow --testTimeout 20000 tests/server/machine/pty/pane-screen.test.ts tests/server/machine/apps/tools/terminals/terminals-tmux.test.ts`:
+   ` Test Files  2 passed (2)` / `      Tests  6 passed (6)`
+3. The round's two files, verbose (`channel-resize.test.ts`, `grid-size.test.ts`): all 34 rows print `<check mark>`, ending ` Test Files  2 passed (2)` / `      Tests  34 passed (34)`.
+4. `npm run check`: `COMPLETED 4777 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS`, exit 0.
+5. `npx prettier --check` over the 22 changed src/tests files (17 from `git diff f20e74c00 --name-only -- src tests`, plus the 5 untracked) and the report: `All matched files use Prettier code style!`, exit 0.
+6. `npx eslint` over the 22 files: no output, `eslint exit 0`.
+7. ASCII check, `LC_ALL=C perl -ne 'print "$ARGV:$.:$_" if /[^\x20-\x7E\n]/; close ARGV if eof'`, over the 22 files and the report: no output, exit 0.
+8. `npx vitest run tests/checks/tree/size.test.ts`: ` Test Files  1 passed (1)` / `      Tests  10 passed (10)`.
+   - `wc -l`: channel.ts 871, terminals.svelte.ts 878, TerminalGrid.svelte 520 (at the limit), panes/sizes.ts 83, grid-size.ts 211, pty-wire.ts 223, model-machine.ts 863, channel-resize.test.ts 528, grid-size.test.ts 476.
+9. `sh utils/tree/folder-check.sh`: no output, `folder exit 0`. `ls src/lib/server/machine/pty/panes | wc -l` prints `8`.
+10. `sh utils/unused-exports.sh` diffed against `../migration-O215-base/unused-exports.txt`: no output, `diff exit 0`. Headings: `Unused exports (223)` and `Unused exported types (106)`.
+11. Comment lines over 100 columns (awk over the 22 files): `terminals.svelte.ts:684`, `TerminalGrid.svelte:297`, `:305` and `:415`. All four are `eslint-disable-next-line` lines that `git diff f20e74c00` shows unchanged.
+12. History words, `grep -inwE "before|used to|no longer|still|always has been|always had|as before|previously|the step adds|anymore|now"` over the `+` lines of the round delta and over all of `panes/sizes.ts`: 23 hits. Each one describes order at run time, for example "a screen sent before its own last resize", "the grid that held it before" or "A grid that no longer holds the size draws". None names an earlier version.
+13. First runs on a pre-round copy: the worktree with every file of `../migration-O215-round-2` laid over it, `panes/sizes.ts` removed, and the round's two test files added. The verbose run prints:
+    - `<x> ... 'a grid that does not hold the size ty...'` `<arrow> expected [ [ [ ...(2) ], [ ...(2) ] ], [], ...(2) ] to deeply equal [ [ [ ...(2) ], [ ...(2) ], ...(1) ], ...(3) ]`
+    - `<x> ... 'two windows whose boxes fit the same ...'` `<arrow> expected [ [ [ ...(2) ], [ ...(2) ], ...(1) ], ...(3) ] to deeply equal [ [ [ ...(2) ], [ ...(2) ], ...(1) ], ...(3) ]`
+    - `<x> ... 'a screen sent before the grid\'s own ...'` `<arrow> expected [ [ [ ...(2) ], [ ...(2) ] ], [], ...(2) ] to deeply equal [ [ [ ...(2) ], [ ...(2) ] ], [], ...(2) ]`
+    - `<x> ... two grids of one terminal in one window > the grid touched last holds the size, ...` `<arrow> expected [ { cols: 106, rows: 32 }, [], ...(4) ] to deeply equal [ { cols: 106, rows: 32 }, ...(5) ]`
+    - `<x> ... asks for its terminal with no resize, while a grid with a measured box sends its size` `<arrow> expected [ [ { type: 'resize', ...(3) } ], ...(2) ] to deeply equal [ [ { type: 'resize', ...(4) } ], ...(2) ]`
+    - `<x> ... hands the listener whether the page holds the size, ...` `<arrow> expected [ undefined, undefined, ...(3) ] to deeply equal [ false, null, false, true, null ]`
+    - `<x> ... tells the socket that resized last that it holds the size, ...` `<arrow> expected [ [ undefined, undefined ], ...(1) ] to deeply equal [ [ false, 1 ], [ true, 3 ] ]`
+    - `<x> ... sends the other pages a stream terminal touched at its own size ...` `<arrow> expected [] to have a length of 1 but got +0`
+    - Totals: ` Test Files  2 failed (2)` / `      Tests  8 failed | 26 passed (34)`. This matches the round report.
+    - 'keys pressed in the grid that holds the size ...' and 'sends no other attached socket a screen for a subscribe that carries no size' pass on the pre-round copy, as the report says.
+14. Case-run programs for B1, run on a copy of the current tree. Each was a vitest file in the copy and nothing else.
+    - Server half: sink A resizes to 90x20 with turn 1 and subscribes, B is attached, then `remove(A)` and a new sink A2 subscribes. It printed `A first screen [[90,true,1]]` and then `A after reconnect [[90,false,null]]` (no turn).
+    - Route then subscribe: `resized(ID)`, then A subscribes. It printed `A after a route resize [[80,false,null]]`.
+    - Page half, a real `createPtyWire` and `gridSizer`. The grid mounts at 106x32 and gets a screen `{held:true, turn:1}`; the socket's link listeners fire, then a screen `{held:false}` arrives; then the box changes to 120x40. It printed:
+      - `holding before the reconnect: {"cols":106,"rows":32}`
+      - `holding after the reconnect screen: null`
+      - `sent on a box change after it: [] took: ["resize",106,32]`
+
+## Verdicts over the whole diff since the base
+
+### What to build (brief)
+
+1. The pane's size travels with the screen: **holds**. `capture.ts` reads `#{pane_width}` beside `#{pane_height}`. `#sendScreen` spreads the size into `PtyPayload`. The replay carries `sized(id)`. `ptyPayloadOf` reads the size and is total.
+2. A resize re-sends every other grid: **holds**.
+   - `#resize` calls `#sendAgain(id, sink)` after a tmux resize that ran, and for a stream terminal when its size changed or `took` is true.
+   - `resized` covers the route.
+   - The round 1 fixes stand (all rows of `channel-resize.test.ts` pass).
+3. A grid that does not hold the size is drawn at the pane's size: **holds by reading**.
+   - `gridSize` handles a screen (`take: size`, `send: null`), a box change of a grid that does not hold (`take: sizing.pane ?? box`, nothing sent) and a release (`take: event.size`).
+   - The `pane` class follows `atPane`. The drawing is for the look.
+4. The grid last typed in, clicked, focused or mounted sets the size: **violated** in two orders (B1). It holds for every order that runs over an open, admitted socket.
+5. Head and doc comments: **holds**, except the sentences B1 makes false: `panes/sizes.ts:6-7` "the grid typed in last is the only one that holds the size", `pty-wire.ts:29` and G165's "exactly one of them holds". Wording points are in St4.
+
+Guarded entries: G90's new text and G165 are in the report (lines 146-157). G165's Test line names every describe the step added or changed. Its text claims exactly one holder in every order, which B1 contradicts.
+
+### Cases (brief)
+
+1. Two sinks, A resizes, B is sent the screen; and the row where one sink resizes and only it is sent one: **met**.
+2. A real pane at 90x20 read through the control client: **met** (slow run, 6 passed).
+3. The size-decision table: **met**. Its rows run through `gridSizer`. The row "box equals the pane" now has the non-holder take and send the size under round 2 item 3, and the holder row (`'keys pressed in the grid that holds the size ...'`) sends nothing.
+4. The wire hands the size to the listener: **met**.
+5. The alternate screen: **met**.
+6. B leaves while it is read: **met**.
+7. Two resizes in a row: **met**.
+8. A socket not admitted to write: **met**.
+9. G90's tests before and after:
+   - After: **met** (my 55-file run includes tmux.test.ts, moved-pane-screen and show-focus.client).
+   - Before: not rerun by me this round. The round 1 review quotes ` Test Files  3 passed (3)` / `Tests  12 passed (12)` on the base copy.
+
+Rows the cases ruling added:
+- Stream terminal at 106x32 and 102x29: **met**.
+- A resize through the route re-sends: **met**.
+- A stream terminal resized through the route: **met**.
+- Cases ruling item 3, the reading of item 4: **not applicable**. Round 2 item 2 replaces it, and the code follows round 2.
+
+### Round 1 brief items
+
+1 to 13: **hold**. Their rows pass in my runs (items 1-4 in `channel-resize.test.ts` and `grid-size.test.ts`). The unused-exports diff is empty (item 8). `isGeometry` is shared (item 9; `terminalSize` now lives in `panes/sizes.ts`). No comment line over 100 columns is new (item 11). Item 3's server half now has a real row (round 2).
+
+### Round 2 brief items
+
+1. Exactly one grid holds the size at a time: **violated** in the reconnect order and the route order (B1). It holds in these orders:
+   - Two windows whose boxes fit one size, B touched after A, then A's box changes: holds. B's touch sends its box. `took` makes B the holder. A is re-sent a screen saying `held:false` with A's last turn, so A stops holding, and A's box change sends nothing.
+   - A's box change racing B's touch: holds. The server's chain order decides, and the loser gets `held:false` with a turn that is not stale.
+   - Two grids in one window: holds (`claimSize` releases the other at once).
+   - A hidden tab: holds. It never claims, and a screen never grants a hold.
+   - A stream terminal: holds.
+   - A socket closing while it holds the size: no grid holds afterwards. That is consistent, since the grid touched last is gone.
+2. The cases-ruling reading is replaced: **holds**. `O215-cases.md` is unchanged (`cmp` against main's copy).
+3. A touch of a non-holder tells the server even at the pane's size, and a stream terminal re-sends: **holds**.
+   - `grid-size.ts:83-84` sends the box on such a touch.
+   - `channel.ts:842`: `if (this.#streams.size(id, size.cols, size.rows) || took) this.#sendAgain(id, sink);`
+   - The `took` path makes a stream terminal re-send to the others, as the brief asks (row `channel-resize.test.ts:488`).
+4. A grid learns another took the size from a screen it did not ask for, and a screen it asked for, including after a reconnect, is its own: **violated** for the reconnect (B1). The same-window direct tell holds (`claimSize`, row at `grid-size.test.ts:370`).
+5. A touch of the holder sends nothing and fits nothing: **holds** (`grid-size.ts:87`; that row passes).
+6. No new field unless order cannot tell the screens apart: **holds**. The builder's claim stands, read against `channel.ts` and `pty-wire.ts`:
+   - The two directions of the socket are independent. A re-send that `#sendAgain` read and sent before the page's resize reached the server can arrive after the page sent that resize, and nothing in the order of the page's incoming messages says where the server ran the resize.
+   - An "ignore until the answer to my subscribe" rule fails for two reasons:
+     - The answer can be replaced. `#screen` (`channel.ts:659-688`) drops a read that a later read for the same sink superseded, and that later read can be a re-send.
+     - Re-sends are merged (`#again`), so the page cannot match screens to its subscribes.
+   - A touch at the pane's own size sends no subscribe at all (`pty-wire.ts:154`, the `sized` check), so it has no answer to wait for.
+   - Read this way, the page needs an acknowledgement of its resize (`turn`) and the server's word on who holds the size (`held`). A rule based on the screen's size cannot do it either, because two boxes of the same size give equal screens.
+   - The report names both fields, with their shape, as a reversible decision.
+
+Tests the round brief lists:
+- Two grids in two windows of one size: **met**. This is row `grid-size.test.ts:197` plus the server row `channel-resize.test.ts:476`, which asserts `[false, 1]` and `[true, 3]` at one size.
+- Two grids in one window: **met** (`grid-size.test.ts:370`, through the real `claimSize`).
+- The holder's touch at its own size: **met**.
+- A stream terminal touched at its size re-sends: **met**.
+- A plain subscribe sends no other socket a screen: **met** (it also asserts no `resize-window` ran).
+- The first runs are reproduced (line 13).
+
+Report updates the round asked for: **partial**.
+- Line 3, the old "cannot both hold" sentence, the file table and G165's Test line are updated.
+- Judgment 8 still says "Whether a Terminal grid is ever mounted hidden in the app was not verified" (P2).
+
+## Spec
+
+**S1. A path outside every write list is not marked in the report.** `src/lib/state/sessions/terminals.svelte.ts` is not in the brief's list, the cases ruling or round 1's widening, and round 2 writes only those paths. It changes since round 1 (the `subscribePty` size became `PtySize | null`) and in round 2 (`claimSize`, `...wire`).
+- The report's file table (line 177) lists it, but neither judgment 1 of the main section nor judgment 1 of round 2 marks it as outside the write list or gives the reason, which spec.md asks for.
+- The change itself is needed: the store carries the wire to the grid.
+- Failure: the orchestrator's check of the diff against the write list finds an unexplained path.
+- Verdict: report gap, minor. It can be recorded at landing.
+
+## Proof
+
+**P1. Round 2's edits to existing assertions are not listed line by line.** spec.md asks for a before and after of every edited assertion, one row per changed line. Round 2 changed these existing lines in `grid-size.test.ts`:
+- the title and `held` steps of row 1;
+- the `took` and `sent` expectation of the "box equals the pane" row (`sent: []` became `sent: [PANE]`);
+- the steps of the "screens at the sizes the grid asked" row;
+- the B3 test's assertion, which loses `holding.sizer.size()` and gains `turn: 1`.
+
+The rows table (report lines 370-381) covers two of these and says the rest "passed on both runs".
+- Failure: the orchestrator cannot check the changed expectations from the report.
+- Verdict: report gap, minor.
+
+**P2. Stale or incomplete statements in the report.**
+- Judgment 8 (report line 197) still says hidden mounting "was not verified". The round 1 review verified it from `TabView.svelte:51,72-73`, and the round brief asked for the user-visible section to say a background tab no longer resizes the pane, which it now does.
+- Round 2 judgment 3 says "a failed tmux resize still leaves its socket holding the size, with no screen re-sent". `channel.ts:839` (`took` before `#driver.run`) and the early `return` in the catch bear this out. It leaves out the consequence: the page that held before is sent nothing, so it keeps holding, and two grids hold until either one resizes.
+- The user-visible section names the route case ("with the socket closed") but not the socket that is not admitted, and not the reconnect (B1).
+- Verdict: report gaps, minor. The missing reconnect line belongs to B1.
+
+## Standards
+
+**St1. TerminalGrid.svelte stays at 520 by cutting comment content.** `src/lib/views/sessions/terminal/grid/TerminalGrid.svelte:311` and `:366`.
+```
+-            // The size the grid takes and sends, over the socket or by the endpoint when it is
+-            // closed; a box that cannot be measured (a hidden tab) proposes nothing.
++            // The size the grid takes and sends (grid-size.ts); a hidden tab's box fits nothing.
+...
+-            // The window takes the grid's size before the channel is asked for (`subscribePty`),
+-            // and keeps its size for a grid with none to give (`GridSizer.size`).
++            // The window takes the grid's size, if it gives one, before the channel is asked for.
+```
+- What is wrong: the round adds two code lines (`claimSize,` and `claim: ...`) and removes two comment lines. The endpoint fallback and the `GridSizer.size` pointer are gone from the component, and the file sits at exactly 520 (`wc -l`). spec.md says comments are not shortened to stay under the limit; a file that needs the room is split by concern.
+- Failure: a reader of the component no longer learns where the closed-socket path or the no-size subscribe lives.
+- Verdict: standards breach, minor. Fix: restore both comments and move code out of the component, for example by building the `gridSizer` options in a helper.
+
+**St2. The store spreads the wire to stay under 880.** `src/lib/state/sessions/terminals.svelte.ts:844`.
+```
+-        sendInput,
+-        sendResize,
++        ...wire,
+         subscribePty,
+-        subscribed,
+```
+- What is wrong: the round report says this "keeps the file at 878 lines". That is code compacted to stay under the limit, which spec.md forbids.
+- It is also fragile. `wire` carries its own `subscribePty`, and the store's `subscribePty`, which adds the heading count, wins only because it comes after the spread.
+- Failure: a later reorder of these lines silently drops the heading's count of shown terminals. The type still checks, since both functions have the same signature apart from `shown`.
+- Verdict: standards breach, minor. Fix: name the wire calls one by one (`claimSize` among them), and split the store by concern if it then passes 880.
+
+**St3. A flag exists to suit a test's fake socket.** `src/lib/state/sessions/terminal/pty/pty-wire.ts:88-89` and `:174-175`.
+```
+        if (!linked) socket.onLink(() => turns.clear());
+        linked = true;
+```
+- What is wrong: round 2 judgment 2 says the link is heard from the first reader because `show-focus.client.test.ts` builds the store over `{}`. spec.md: code written only so a check passes is a finding. The call that `onLink` returns, which stops the hearing, is dropped.
+- Failure: no runtime failure, since the store lives as long as the page. It is a mutable flag and a lazy registration with no reason of its own.
+- Verdict: minor. Fix: register when the wire is built, and give the test's stand-in socket an `onLink`. The test file is outside the write list and would need widening.
+
+**St4. Wording.**
+- `pty-wire.ts:34-35` says "The turns start again after the socket reconnects". The clear runs on every status or admission change (`socket.svelte.ts:116-119` `link`), which includes the change to 'connecting', the close and the late admission.
+- `channel.ts` `#resize` doc says a stream terminal re-sends "only when the sink took the size from another". `sizes.ts:49` `took` is also true when no socket held the size before.
+- Verdict: minor, fix at landing.
+
+## Behaviour
+
+**B1. The grid that holds the size loses it with no touch elsewhere: after its socket reconnects, and after its own resize goes through the terminal route.**
+
+`src/lib/server/machine/pty/panes/sizes.ts:64-75`:
+```
+    of(sink: Sink, id: string): { held: boolean; turn?: number } {
+        const turn = this.#turns.get(sink)?.get(id);
+        const held = this.#holder.get(id) === sink;
+...
+    drop(sink: Sink): void {
+...
+        for (const [id, one] of this.#holder) if (one === sink) this.#holder.delete(id);
+```
+`src/lib/server/machine/pty/channel.ts:743`:
+```
+        this.#sizes.took(id, null, undefined, true);
+```
+`src/lib/state/sessions/terminal/pty/pty-wire.ts:174`:
+```
+        if (!linked) socket.onLink(() => turns.clear());
+```
+`src/lib/state/sessions/terminal/pty/grid-size.ts:72`:
+```
+        const holding = event.held !== false && sizing.holding;
+```
+
+What is wrong, the reconnect order:
+1. The old socket's close runs `remove`, which runs `drop`, so no socket holds the terminal.
+2. The page's link listener clears `turns`.
+3. The re-subscription sent on open (`socket.svelte.ts` `open`) attaches the terminals again. Each screen says `held:false` with no `turn`.
+4. `heldBy` has no last turn, so it hands `false` on, and the holding grid ends its hold.
+
+Case runs (line 14): the server printed `A after reconnect [[90,false,null]]`, and the page printed `holding after the reconnect screen: null` and `sent on a box change after it: [] took: ["resize",106,32]`. A server restart gives the same result.
+
+What is wrong, the route order:
+1. A grid whose socket is closed when it sends posts the size (`gridSizer` `post`).
+2. A grid that mounts while the socket is not admitted goes the same way: `pty-wire.ts:194-197` `ahead` is false when `!socket.admitted()`, so `pty-subscribe.ts` `settle` posts the size.
+3. That post runs `resized`, which sets no holder.
+4. The screen answering the grid's own subscribe then says `held:false`. The case run printed `A after a route resize [[80,false,null]]`.
+5. So a grid mounted before its page's socket opens, or while a reconnected socket waits for its token, does not hold the size it just set.
+
+Round 1's `asked` list kept the hold in both orders: the screen carried a size the grid had asked.
+
+Failure scenarios:
+- The oculus server restarts, or the laptop wakes, and the app's socket reconnects. Axel then resizes the app window. The terminal he was typing in stays at the old pane size, with empty space or cut off and scrolled, and sends nothing until he types, clicks or focuses the grid again.
+- The same happens for a terminal opened on a page load whose grid mounts before the socket opens. Whether that ordering happens on a load is not verified; it needs a page.
+
+This breaks ruling 857 ("the grid last typed in, clicked or given focus sets the pane's size"), brief item 4 ("A grid that mounts sets the size"), and round 2 items 1 and 4. Item 4 reads: "A screen it asked for is the one answering its own subscribe, including after a reconnect."
+
+No test row covers a reconnect or a route resize followed by the grid's own subscribe. The clearing of `turns` on the link has no row.
+
+Repairing this means a design choice, since simply not clearing `turns` leaves the page unable to hear a later loss on the new socket. One candidate: a grid that holds the size sends it again on the socket once the socket is open and admitted, after a reconnect or after its size went by the route. The server then records the new socket as the holder and re-sends the others `held:false`. The cost: a window touched elsewhere during the gap loses the size to the reconnecting one.
+
+Verdict: round 2 items 1 and 4 violated; brief item 4 violated in these orders; G165's text and the head comments of `panes/sizes.ts` and `pty-wire.ts` false in them.
+
+Observations checked with no finding:
+- `claimSize` and the release path:
+  - A grid's `stop()` drops its mark before `term.dispose()` (`TerminalGrid.svelte:409`), so no release reaches an unmounted grid.
+  - A release runs another grid's `apply`, never the calling grid's (`pty-wire.ts:131` guard), and sets no claim, so nothing cascades.
+  - `drawn` is told from `given` against `box`, and is skipped while the box cannot be measured.
+- Turns are compared per terminal on both sides (`turns` by id on the page; `#turns` by sink and id on the server). The counter is page-wide and only grows.
+- The server's `#holder` and `#turns` entries live until the socket closes, bounded by the terminals one socket touched.
+
+## Declined to judge
+
+- What only a page shows, for the look:
+  - the grid drawn at the pane's size with empty space or scrolling;
+  - whether switching windows fires `focusin` and so re-sends the other window's screen on every switch, which the ruling allows and which resets that grid's scrollback;
+  - whether a grid mounts before its socket opens on a page load (B1's second scenario).
+- The memory a slow page's socket takes from re-sent screens. The round 1 review raised it, and this round adds more re-sends: every touch of a non-holder re-sends at any size. It was not measured.
+- The diagrams against a fresh `npm run diagrams`: running it writes files. `git diff f20e74c00 --stat` lists only the four layer diagrams, as in round 1.
+- Case 9 "before" was not rerun this round. I rely on the round 1 review's quoted base-copy run, and say so in its verdict.
+
+Usage: a43cd782f4ac82df6, claude-opus-5-5, 285348 tokens, 56 tool uses, 773.5 s
