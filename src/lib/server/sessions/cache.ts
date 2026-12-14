@@ -72,7 +72,11 @@ export function readerDigest(root: string = engineDir()): string {
 export type Found = TranscriptFile;
 
 export const MAX_CACHE_ENTRIES = 200;
-/** A first read of a file above this is not folded; the record says so and nothing is cached. */
+/**
+ * The most a scan folds of one file. A file whose part not yet folded is larger is answered by a
+ * stand-in record and folded by the background pass, which writes its entry
+ * (stores/transcripts.ts).
+ */
 export const MAX_FIRST_READ_BYTES = 256 * 1024 * 1024;
 
 /** What a stored entry holds: the file's identity, how far the fold read, and its accumulator. */

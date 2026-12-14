@@ -170,7 +170,10 @@ export type SessionRecord = {
     files: SessionFile[];
     agents: SessionAgent[];
     timeline: SessionEvent[];
-    /** True when the file was too large for a first read and nothing was folded. */
+    /**
+     * True while the record stands in for a file still being folded: one too large for the scan,
+     * read from its first and last piece until the background pass has folded it whole.
+     */
     truncated: boolean;
     /**
      * The latest Notification or Stop hook the session posted, or null before one arrives or after

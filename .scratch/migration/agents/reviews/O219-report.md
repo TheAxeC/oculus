@@ -169,7 +169,7 @@ The `ui.yml` numstat line is before the final prettier pass; prettier printed no
 ## Judgment calls the brief left open
 
 - Item 10's way (Rulings 2 and 3): the mark is on the list's box (`.deposits`, a box the view draws inside its Pane body), so it is inside the shown tab view whether Toggle Filters stands on the line, is folded into the strip's `...`, or is drawn in the view's own header. The listener and the mark are in `deposit-show.svelte.ts` (`revealMark`, `revealsSearch`), the view's partial that holds the bar, because in `Deposits.svelte` they took the component to 542 lines (`wc -l`), over the 520 limit; the constants are imported there, in the Deposits view's folder, and `Deposits.svelte` reads them through `show`. The search box is found after `tick()` with `node.closest('section')`, the box `Pane.svelte` draws as its root (`<section class="pane">`, `Pane.svelte:96`), whose bar comes before its body.
-- The split of `ToolButton.svelte`: the props-to-class mapping moved into `tool-classes.ts` (`toolClasses(props, iconOnly)`), replacing the 18 `class:` directives with `class={toolClasses(props, iconOnly)}` and dropping six destructured props used only by them. The rendered class is the same set (`class="tool compact bare svelte-1p9dlh"` for the bare icon button). The dot is drawn by `ToolFace.svelte`, the file that draws the glyph.
+- The split of `ToolButton.svelte`: the props-to-class mapping moved into `tool-classes.ts` (`toolClasses(props, iconOnly)`), replacing the 18 `class:` directives with `class={toolClasses(props, iconOnly)}` and dropping seven destructured props used only by them (`active`, `small`, `warning`, `fill`, `plain`, `joined`, `cut`). The rendered class is the same set (`class="tool compact bare svelte-1p9dlh"` for the bare icon button). The dot is drawn by `ToolFace.svelte`, the file that draws the glyph.
 - The spoken name's separator is a catalog line, `ui.marked_name: '{0}, {1}'`, read by `ToolButton.svelte:64` and `MenuList.svelte:81`, so no literal ", " is in code.
 - A marked button with no glyph and no picture draws no dot and says the mark (ToolFace head comment); no caller does this.
 - The dot is 6 px scaled by `--text-scale`, at top -1 px and right -1 px of the glyph's box, `var(--accent)` ringed by 1 px of `var(--panel)`; in the menu the same rule is written again in `MenuList.svelte` (`.mark`), since the two are scoped styles of two components.
@@ -371,3 +371,72 @@ it('prints the saved field of each tab state', () => {
 ```
 
 The rows of `ROWS` are written one per line here; in the file prettier's layout split the longer ones over several lines, with the same values.
+
+## Repair round 1
+
+All five rulings of `agents/briefs/O219-round-1.md` are done; nothing of the round is left undone. Three sentences of the sections above describe the code before this round and are replaced by rulings 1 and 4 below: in "Judgment calls", the last sentence of the item 10 bullet (the search box found with `node.closest('section')`), the bullet saying the separator is read by `ToolButton.svelte:64` and `MenuList.svelte:81` (both now call `markedName`), and the bullet saying the dot's rule is written again in `MenuList.svelte` (`.mark`, now removed). The line counts of the "Files" section are superseded by the table at the end of this section.
+
+### Ruling 1: the dot and the spoken name written once
+
+- `src/lib/ui/controls/tool-button/MarkDot.svelte` (new, 28 lines) draws `<span class="dot" aria-hidden="true"></span>` and holds the one `.dot` rule (`MarkDot.svelte:16-27`): 6 px scaled by `--text-scale`, top -1 px, right -1 px, `var(--accent)`, ring `0 0 0 1px var(--panel)`, no pointer; the values are the ones `ToolFace.svelte` and `MenuList.svelte` each held.
+- `src/lib/ui/controls/tool-button/marked-name.ts` (new, 11 lines) holds `markedName(label, mark)`, which returns `t('ui.marked_name', label, mark)` (`marked-name.ts:9-11`). The function is in a file of its own because the type-aware lint cannot resolve a function exported from a component's `<script module>`: with `markedName` exported from `MarkDot.svelte`, `npx eslint` printed `ToolButton.svelte 64:11 error Unsafe assignment of an error typed value` and `MenuList.svelte 82:31 error Unsafe call of a type that could not be resolved` (4 errors); the round brief allows two files for this case.
+- `ToolFace.svelte:17` imports `MarkDot` and draws it at `ToolFace.svelte:53` inside the `.marked` box; its own `.dot` rule is gone. `.marked` (position relative, the dot's box) and the small button's `margin-block: -1px` stay.
+- `MenuList.svelte:41-42` imports `MarkDot` and `markedName`; it draws `<MarkDot />` at `MenuList.svelte:111` (glyph) and `:118` (picture) inside `.lead`, whose `position: relative` stays (`MenuList.svelte:376-379`); its `.mark` rule and its import of `t` are gone. `spoken(item)` calls `markedName` (`MenuList.svelte:84`).
+- `ToolButton.svelte:18` imports `markedName` and `ToolButton.svelte:64` reads `const spoken = $derived(mark === '' ? label : markedName(label, mark));`; its import of `t` is gone.
+- Runs: `grep -rn "box-shadow: 0 0 0 1px var(--panel)" src/lib/ui` prints one line, `src/lib/ui/controls/tool-button/MarkDot.svelte:25`. `grep -rn "ui.marked_name" src` prints one line, `src/lib/ui/controls/tool-button/marked-name.ts:10`. The case-run program's button rows (below) print the same three lines as before the round: `aria-label="Toggle Filters, filters set" dot=true` for the marked button, `aria-label="Toggle Filters" dot=false` for `mark=""` and for no `mark`, the class `"tool compact bare svelte-1p9dlh"` on all three.
+- What a reader sees or hears is not changed: the rule's values are the same, the dot sits in the same positioned box, and the name is the same catalog line. The menu row's dot was not rendered in a run (it needs bits-ui's menu context); that it is unchanged rests on reading `MenuList.svelte` and `MarkDot.svelte`.
+
+### Ruling 2: `filterSet`'s doc comment
+
+`src/lib/state/boards/board/filter-menu.ts:326-327` now ends: "Mine only drawn on where it is not applied, and a search box holding only spaces, narrow nothing and leave this false." The false sentence "A bar shown with this false draws every control unset." is gone. The case-run rows show both cases the sentence names: `CASE Mine only on, not offered (all mine): ... mine=true mineApplied=false ... filterSet=false`, `CASE Mine only on, not offered (no user): ... mine=true mineApplied=false ... filterSet=false`, `CASE search of spaces: search="   " ... filterSet=false`.
+
+### Ruling 3: the `mark` prop's example
+
+`src/lib/ui/controls/tool-button/tool-button.ts:38-41` now reads: "The words a screen reader hears for a mark on the button, such as a filter in force whether its bar is shown or hidden: while they are not empty the button draws a dot at the top right of its glyph (MarkDot.svelte) and its accessible name is its label followed by these words (marked-name.ts). The tooltip stays the label. Empty or omitted, the button has no mark." The case-run row `CASE a saved tier value no deposit holds, bar hidden: filtersShown=false filterSet=true` and `Deposits.svelte:389` (`mark={show.set() ? t('deposits.filters_set') : ''}`, no condition on `filtersShown`) show the mark is set whether the bar is shown or hidden.
+
+### Ruling 4: the search box found through the view's own bar box
+
+- `Deposits.svelte:345-353`: the `filter` snippet draws `<div class="bar" data-deposit-bar={instance.id}>` around `BoardBar`. The mark `data-deposit-bar` is the view's, and its value is the tab's id, the same `instance.id` the list's box carries as `data-instance` (`Deposits.svelte:423`). The box draws no box of its own, `.bar { display: contents; }` (`Deposits.svelte:512-516`), so `BoardBar` lies in Pane's bar row as it did unwrapped.
+- `deposit-show.svelte.ts:192-198`: after `tick()`, the listener reads the tab's id from its own node, `CSS.escape(node.dataset.instance ?? '')`, and takes `document.querySelector<HTMLInputElement>(`[data-deposit-bar="${tab}"] input[data-search]`)`, then focuses and selects it. No element of `Pane.svelte` is used. The doc comment (`deposit-show.svelte.ts:183-188`) says this. The lookup by `data-instance`-style id over the document is the form `src/lib/views/shared/explorer/tree/ShowPath.svelte:103` already uses.
+- Runs: `grep -rn "closest('section')" src/lib/views/boards/deposits/` prints nothing (exit 1). `grep -rn "data-deposit-bar" src` prints `Deposits.svelte:345`, `deposit-show.svelte.ts:186` (comment) and `deposit-show.svelte.ts:195`. `npm run check` passes (below).
+- Not verified in a running page: the launch rules start no page, browser or scratch server, so `/` with the bar hidden was not pressed in a live tab. That the search box of the shown tab alone is taken rests on reading the two files: the id is the tab's own, and a second Deposits tab carries a different id. If one tab instance were drawn in two places at once, the first in document order would be taken; the codebase's `ShowPath.svelte:103` relies on the same uniqueness of a tab's id.
+
+### Ruling 5: the count in the report
+
+The judgment-call bullet now reads "dropping seven destructured props used only by them (`active`, `small`, `warning`, `fill`, `plain`, `joined`, `cut`)". Run: `git diff be9d0960a -- src/lib/ui/controls/tool-button/ToolButton.svelte | grep "^[-+] "` shows the seven removed lines `-        active = false,`, `-        small = false,`, `-        warning = false,`, `-        fill,`, `-        plain = false,`, `-        joined = false,`, `-        cut = false,`.
+
+### Checks after the last edit, as printed
+
+1. Over the 19 changed source and config files of the step (`git status --short -uall`, paths under `src/` and `config/`): `npx prettier --check`: `All matched files use Prettier code style!`, exit 0. `npx eslint` over the `src/` ones: no output, `eslint exit 0`.
+2. The ASCII gate (`LC_ALL=C perl -ne ...` of the rules file over the same 19 files): no output, exit 0.
+3. `npm run check`: `COMPLETED 4791 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS`.
+4. The six tree-check files, first run at the default timeout: `Test Files  2 failed | 4 passed (6)`, `Tests  2 failed | 39 passed (41)`, the failures 5000 ms timeouts (`history.test.ts` at "names no package id, date or session in any comment" among them). A second run at the default timeout timed out in five tests (`Error: Test timed out in 5000ms.` for boundaries, size, catalog-file-keys, comment-width and history). Rerun of all six with `--testTimeout=60000`: `Test Files  6 passed (6)`, `Tests  41 passed (41)`. `sh utils/tree/folder-check.sh`: no output, `folder exit 0`.
+5. `npx vitest run tests/state/boards/board/exclude.test.ts tests/state/boards/board/board-new-project.test.ts tests/state/boards/board/board-rules.test.ts tests/state/boards/board/board-views.test.ts tests/state/boards/board/hub-facets.test.ts tests/state/boards/board/items.test.ts tests/state/system/deposit-route.test.ts`: `Test Files  7 passed (7)`, `Tests  191 passed (191)`. No test file under `tests/` names `MarkDot`, `marked-name`, `ToolFace`, `MenuList`, `deposit-show` or `deposits/Deposits` (`grep -rlnF` on each); `ToolButton` is named only by `tests/checks/tree/boundaries.test.ts` and `allow-styling.ts`, run in 4. G108 not run: `workbench-keys.svelte.ts` is unchanged.
+6. `sh utils/unused-exports.sh`: 330 lines, `diff` with `.agents/scratch/unused-exports-base.txt` prints nothing, exit 0.
+7. The case-run program, recreated from the source above under `.agents/scratch/o219-caserun/` and run with `npx vitest run --config .agents/scratch/o219-caserun/case.config.mts --reporter=verbose`: `Tests  4 passed (4)`. Its button rows:
+
+```
+CASE button mark="filters set": aria-label="Toggle Filters, filters set" dot=true pressed=false class="tool compact bare svelte-1p9dlh"
+CASE button mark="": aria-label="Toggle Filters" dot=false pressed=false class="tool compact bare svelte-1p9dlh"
+CASE button mark=undefined: aria-label="Toggle Filters" dot=false pressed=false class="tool compact bare svelte-1p9dlh"
+```
+
+Its other rows print the same values as the "Cases" section (each `filterSet` the same, the tier case `filtersShown=false filterSet=true shown=0/3`, the five saved-field rows `false`, `true`, `false`, `false`, `false`). The folder is removed; `.agents/scratch/` holds only `unused-exports-base.txt`.
+
+8. Verify 8 grep: 29 hits, each read; the hits in this round's files are the Deposits head comment, toolbar, Pane and empty-sentence lines and the `deposit-show.svelte.ts` comments and code, none made false by the round. History words on the added lines (`git diff be9d0960a -U0 -- src`, added lines, and the two new files): none. Comment width: the only added lines over 100 columns are the two `eslint-disable-next-line` directives of `ToolFace.svelte` from the build, which `comment-width.test.ts` passes.
+
+### Files of the round, with line counts (`wc -l`)
+
+| File | Lines |
+| --- | --- |
+| `src/lib/ui/controls/tool-button/MarkDot.svelte` (new) | 28 |
+| `src/lib/ui/controls/tool-button/marked-name.ts` (new) | 11 |
+| `src/lib/ui/controls/tool-button/ToolFace.svelte` | 91 |
+| `src/lib/ui/controls/tool-button/ToolButton.svelte` | 512 |
+| `src/lib/ui/controls/tool-button/tool-button.ts` | 205 |
+| `src/lib/ui/menu/MenuList.svelte` | 448 |
+| `src/lib/state/boards/board/filter-menu.ts` | 519 |
+| `src/lib/views/boards/deposits/Deposits.svelte` | 518 |
+| `src/lib/views/boards/deposits/deposit-show.svelte.ts` | 216 |
+
+`src/lib/ui/controls/tool-button/` holds 6 items (`ls | wc -l`).

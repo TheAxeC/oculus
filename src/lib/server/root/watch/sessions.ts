@@ -18,10 +18,15 @@
 // from busy to idle, and vanishes when it ends; a rollout appends under YYYY/MM/DD, and a new day
 // makes a new folder, which the recursive watch on the store's root sees. One more is a file no
 // session writes: the overrides file, which is api/write's, and without it a dismissal or a pin
-// made on one page would not reach another until a transcript happened to change. The byte-offset
-// cache in sessions/cache.ts is what makes the rescan cost the appended bytes rather than the
-// whole store, and the worker keeps the latest record stamp of each subagent's transcript
-// (sessions/stores/stamps.ts), so such a file is read again only when its size or time moved.
+// made on one page would not reach another until a transcript happened to change. A rescan reads
+// each file from the offset its entry in the byte-offset cache of sessions/cache.ts remembers, so
+// it costs the appended bytes rather than the whole store, and the worker keeps the latest record
+// stamp of each subagent's transcript (sessions/stores/stamps.ts), so such a file is read again
+// only when its size or time moved. A file whose part not yet folded is over the scan's limit is
+// read from its first and its last piece, and the worker's background pass folds it whole after
+// the scan's answer (sessions/stores/transcripts.ts, `createFolds`). While the last answer says the
+// pass has a file to fold, a write of the cache file brings a rescan, so the entry the pass writes
+// at its end is read at once and the whole record published.
 //
 // The 15 s liveness re-check covers the changes to the payload no file event announces. A process
 // can die without its registry file changing, and a Codex rollout is live only while a codex
@@ -54,6 +59,7 @@ import {
     type ScanAsk
 } from '../../sessions/stores/changes.ts';
 import { HookStore } from '../../sessions/stores/hooks.ts';
+import { defaultCachePath } from '../../sessions/stores/transcripts.ts';
 import type { Watcher } from './portfolio/portfolio.ts';
 
 /** Milliseconds of quiet after the last file event before one rescan runs. */
@@ -177,6 +183,8 @@ export function watchSessions(hub: Hub, options: SessionsWatchOptions = {}): Ses
     let clock: ReturnType<typeof setInterval> | null = null;
     const hooks = options.hooks ?? new HookStore();
     let signature: string | null = null;
+    /** Whether the last answer said the worker's background pass has a file still to fold. */
+    let folding = false;
     let closed = false;
 
     const standing = (): SessionsPayload | undefined =>
@@ -198,7 +206,9 @@ export function watchSessions(hub: Hub, options: SessionsWatchOptions = {}): Ses
     /**
      * Publish what a scan found. A rescan, whatever asked for it, publishes what is not what stands
      * on the channel and tells the listeners; a re-check publishes when a session started, ended or
-     * changed state and tells nobody. So a quiet machine sees no traffic.
+     * changed state and tells nobody. So a quiet machine sees no traffic. A re-check that is the
+     * first answer after the background pass ended publishes as a rescan does, so a whole record
+     * whose cache write no event announced reaches the page at the next re-check.
      */
     const answered = (answer: ScanAnswer, kind: ScanKind): void => {
         scanned.take(answer);
@@ -206,7 +216,9 @@ export function watchSessions(hub: Hub, options: SessionsWatchOptions = {}): Ses
         const terminals = options.terminals === undefined ? null : options.terminals.list();
         const payload = scanned.payload(before, hooks, Date.now(), terminals);
         const live = liveSignature(payload.records);
-        if (kind === 'recheck') {
+        const passEnded = folding && !answer.folding;
+        folding = answer.folding;
+        if (kind === 'recheck' && !passEnded) {
             if (live === signature) return;
             signature = live;
             hub.publish('sessions', payload);
@@ -253,25 +265,26 @@ export function watchSessions(hub: Hub, options: SessionsWatchOptions = {}): Ses
     };
 
     /**
-     * The overrides file, watched through its own directory: fs.watch on a file that is replaced
-     * by a rename, which is how server/core/json.ts writes it, stops seeing the new inode. One
-     * watch per directory, not recursive, firing only for the names asked for, because the
-     * transcript cache sits beside it in ~/.oculus and a scan that read something writes it, so
-     * watching the directory as a whole would make each such scan cause the next one.
+     * Single files, each watched through its own directory with what its change does: fs.watch on
+     * a file that is replaced by a rename, which is how server/core/json.ts writes the overrides
+     * file and the transcript cache, stops seeing the new inode. One watch per directory, not
+     * recursive, firing only for the names asked for. The cache brings a rescan only while the
+     * background pass has a file to fold: a scan that read something writes it too, so a rescan on
+     * every write of it would make each such scan cause the next one.
      */
-    const openFiles = (files: string[]): void => {
-        const names = new Map<string, Set<string>>();
-        for (const file of files) {
+    const openFiles = (files: [string, () => void][]): void => {
+        const names = new Map<string, Map<string, () => void>>();
+        for (const [file, changed] of files) {
             const folder = dirname(file);
-            const held = names.get(folder) ?? new Set<string>();
-            held.add(basename(file));
+            const held = names.get(folder) ?? new Map<string, () => void>();
+            held.set(basename(file), changed);
             names.set(folder, held);
         }
         for (const [folder, wanted] of names) {
             try {
                 handles.push(
                     watch(folder, { recursive: false }, (_event, changed) => {
-                        if (changed !== null && wanted.has(changed)) queue();
+                        if (changed !== null) wanted.get(changed)?.();
                     })
                 );
             } catch (error) {
@@ -294,9 +307,18 @@ export function watchSessions(hub: Hub, options: SessionsWatchOptions = {}): Ses
         open(folder);
     }
     // A dismissal or a pin is written by something other than a session, so nothing under the
-    // stores changes and only this handle carries the write to every open page. The default path is
-    // resolved at the call, so a process whose home directory differs sees its own.
-    openFiles([options.overrides ?? defaultOverridesPath()]);
+    // stores changes and only this handle carries the write to every open page. The cache's write
+    // at the end of the background pass is announced the same way. The default paths are resolved
+    // at the call, so a process whose home directory differs sees its own.
+    openFiles([
+        [options.overrides ?? defaultOverridesPath(), queue],
+        [
+            options.cache ?? defaultCachePath(),
+            () => {
+                if (folding) queue();
+            }
+        ]
+    ]);
     if (liveness > 0) {
         ticker = setInterval(() => {
             void scans.ask('recheck');

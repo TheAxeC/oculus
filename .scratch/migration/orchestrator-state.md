@@ -24,30 +24,17 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
-  - step: O217
-    base: 81ca03e7c
-    worktree: .agents/worktrees/migration-O217
-    executor: agent
-    worker: claude:opus
-    session_id: ad5ec374208b43263 (claude-opus-5-5; resumed at round 0 with agents/briefs/O217-cases.md; resumed at round 1, claude-opus-5-5)
-    launched: 2026-12-14
-    report: .scratch/migration/agents/reviews/O217-report.md
-    round: 1
-    brief_check: .scratch/migration/agents/reviews/O217-brief-check.md (a1f9c76e9a4dca4a8, claude-opus-5-5, 184716 tokens, 47 tool uses, 421.6 s)
-    builder_usage: round 0 first run of the cases, 179438 tokens, 38 tool uses, 644.7 s; resumed with the cases ruling, 305745 tokens, 130 tool uses, 1560.6 s
-    reviewer_report: .scratch/migration/agents/reviews/O217-refuter.md (ac8e30cda17ceda61, claude-opus-5-5, 211105 tokens, 46 tool uses, 12m 7s)
-    landing: not-started
   - step: O219
     base: be9d0960a
     worktree: .agents/worktrees/migration-O219
     executor: agent
     worker: claude:opus
-    session_id: a11b91ebdec23ec64 (claude-opus-5-5; resumed at round 0 with agents/briefs/O219-cases.md)
+    session_id: a11b91ebdec23ec64 (claude-opus-5-5; resumed at round 0 with agents/briefs/O219-cases.md; resumed at round 1, claude-opus-5-5)
     launched: 2026-12-14
     report: .scratch/migration/agents/reviews/O219-report.md
     round: 1
     brief_check: .scratch/migration/agents/reviews/O219-brief-check.md (ab1e952b69075adbe, claude-opus-5-5, 186136 tokens, 76 tool uses, 7m 6s)
-    builder_usage: round 0 first run of the cases, 218455 tokens, 44 tool uses, 349.8 s; resumed with the cases ruling, 270362 tokens, 110 tool uses, 682.7 s; resumed with ruling 3 of agents/briefs/O219-cases.md, 351457 tokens, 188 tool uses, 1290.3 s
+    builder_usage: round 0 first run of the cases, 218455 tokens, 44 tool uses, 349.8 s; resumed with the cases ruling, 270362 tokens, 110 tool uses, 682.7 s; resumed with ruling 3 of agents/briefs/O219-cases.md, 351457 tokens, 188 tool uses, 1290.3 s; round 1, 153566 tokens, 80 tool uses, 663.2 s
     reviewer_report: .scratch/migration/agents/reviews/O219-refuter.md (a88cfa9d787fdaecd, claude-opus-5-5, 214847 tokens, 68 tool uses, 9m 22s)
     landing: not-started
   - step: O216
@@ -997,6 +984,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-14 (O217 landed; O219 round 1 built, its review over the round next; O216 building). O217, a transcript over the first-read limit folded in pieces in the background after the scan (ruling 862 (a)), landed on main from base 81ca03e7c after repair round 1, with four fixes at landing (BH-A, BH-B and ST-A of the review over round 1, and the stale diagrams `layers.*` and `layer-views.*` regenerated), 12 paths (booking in `plan.md` under O217, landing report `agents/reviews/O217-landing.md`). Open items: none.
 - 2026-12-14 (O218 landed; O217 reviewed, its findings to rule; O219 built, its review next; O216 to prepare again under rulings 869 to 871 (a)). O218, a stale rename box dropped and closing a folder ending a rename inside it (ruling 863 (a)), landed on main from base c77023455 after repair round 1, with one fix at landing (Behaviour 1 of the review over round 1), 5 paths (booking in `plan.md` under O218, landing report `agents/reviews/O218-landing.md`). Open items: none.
 - 2026-12-14 (861 to 864 ruled (a); steps O216 to O219 added, none prepared yet). Open items: none.
 - 2026-12-14 (open items 861 to 864 raised from Axel's reports; no step in flight). Every step of the plan's list has landed.

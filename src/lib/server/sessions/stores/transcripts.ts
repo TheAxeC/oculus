@@ -9,6 +9,13 @@
 // line, because a trailing line without a newline is a record still being written and waits for the
 // next pass.
 //
+// A scan folds at most `maxFirstReadBytes` of a file it answers whole: that much of the part the
+// cache has not folded yet. A file whose part not yet folded is over that limit is answered by a
+// stand-in record, which reads the last piece of that part, and the first piece of the file when
+// the cache holds no usable entry, whatever the limit. The file is handed to the background pass
+// (`createFolds`), which folds it in pieces after the scan's answer and writes the cache entry a
+// scan would have written; the next scan reads that entry and answers the whole record.
+//
 // Nothing here throws. A file that cannot be read is left out and the rest come back.
 
 import { constants } from 'node:buffer';
@@ -71,8 +78,18 @@ export type ScanOptions = {
     probe?: Probe;
     /** What the Codex liveness check asks of the system; stubbed by every test. */
     codexProbe?: CodexProbe;
-    /** A first read above this is not folded and the record says so. */
+    /**
+     * The most a scan folds of a file it answers whole, counted over the part not yet folded. A
+     * file whose part not yet folded is larger is answered by a stand-in record, marked
+     * `truncated`, which reads the last piece of that part, and the first piece of the file when
+     * the cache holds no usable entry, whatever this limit, and is handed to `folds`.
+     */
     maxFirstReadBytes?: number;
+    /**
+     * The background pass that folds a file too large for the scan; a scan without one answers the
+     * stand-in record and folds nothing more.
+     */
+    folds?: BackgroundFolds;
     /** The moment to measure ages against, in milliseconds. */
     now?: number;
     /**
@@ -176,10 +193,18 @@ function* foldPieces(
     }
 }
 
+/** Run a read of `foldPieces` to its end without a pause, and answer the bytes it consumed. */
+function drain(steps: Generator<void, number>): number {
+    let step = steps.next();
+    while (step.done !== true) step = steps.next();
+    return step.value;
+}
+
 /**
  * Fold every complete line from `offset` in one go and return the bytes consumed, as `foldPieces`
- * says. It holds the thread for the whole read, so it is for the scan, whose files the cache and
- * `maxFirstReadBytes` keep small.
+ * says. It holds the thread for the whole read, so it is for the scan, which folds a file whole
+ * only when its part not yet folded is within `maxFirstReadBytes` and leaves a larger part to the
+ * background pass.
  */
 export function foldFrom(
     path: string,
@@ -188,10 +213,7 @@ export function foldFrom(
     piece: number = PIECE_BYTES,
     limit: number = constants.MAX_STRING_LENGTH
 ): number {
-    const steps = foldPieces(path, offset, apply, piece, limit, false, Number.POSITIVE_INFINITY);
-    let step = steps.next();
-    while (step.done !== true) step = steps.next();
-    return step.value;
+    return drain(foldPieces(path, offset, apply, piece, limit, false, Number.POSITIVE_INFINITY));
 }
 
 /** How a yielding read goes: from inside a line, and until what. */
@@ -262,9 +284,23 @@ function accFor(path: string, store: string | null, tool: SessionTool): Acc {
     return newAcc(id, path, basename(join(path, '..')), 'claude');
 }
 
-function foldInto(acc: Acc, path: string, offset: number): number {
+/** What folds one record into `acc`, by the store's own fold. */
+function foldOf(acc: Acc): (record: Record<string, unknown>) => void {
     const fold = acc.tool === 'codex' ? foldCodex : foldClaude;
-    return foldFrom(path, offset, (record) => fold(acc, record));
+    return (record) => fold(acc, record);
+}
+
+function foldInto(acc: Acc, path: string, offset: number): number {
+    return foldFrom(path, offset, foldOf(acc));
+}
+
+/**
+ * Fold the complete lines of one byte range, `from` to `until`, in one go. With `insideLine` the
+ * first line is dropped, since a read that starts inside a line holds only its end.
+ */
+function foldRange(acc: Acc, path: string, from: number, until: number, insideLine: boolean): void {
+    const limit = constants.MAX_STRING_LENGTH;
+    drain(foldPieces(path, from, foldOf(acc), PIECE_BYTES, limit, insideLine, until));
 }
 
 function stateOf(acc: Acc, mtimeMs: number | null, now: number): string {
@@ -294,8 +330,11 @@ export function readSession(path: string, store: string | null = null): SessionR
     return record;
 }
 
-/** One file folded: its record, its cache entry, and whether a usage refresh started it. */
-type Folded = { record: SessionRecord; entry: CacheEntry | null; usage: boolean };
+/**
+ * One file folded: its record, its cache entry, whether a usage refresh started it, and whether the
+ * record stands in for a file left to the background pass.
+ */
+type Folded = { record: SessionRecord; entry: CacheEntry | null; usage: boolean; left: boolean };
 
 /**
  * Whether a session was started by the usage refresher, which names its sessions with
@@ -305,7 +344,93 @@ function startedByUsage(acc: Acc): boolean {
     return acc.agentName?.startsWith(USAGE_PREFIX) === true;
 }
 
-/** Fold one file, reusing the cache entry when it still describes the same file. */
+/** Where a fold starts: its accumulator, its first byte, and whether a cache entry gave them. */
+type Resumed = { acc: Acc; offset: number; cached: boolean };
+
+/**
+ * The accumulator a fold of `found` resumes and its offset: the cache entry's when the entry still
+ * describes the file, else a new accumulator from zero.
+ */
+function resumed(found: Found, store: string | null, cached: CacheEntry | undefined): Resumed {
+    const tool = toolOf(found.path);
+    const empty = accFor(found.path, store, tool);
+    if (cached === undefined || !usable(cached, found)) {
+        return { acc: empty, offset: 0, cached: false };
+    }
+    const acc = rehydrate(cached, empty.id, found.path, empty.slug, tool);
+    return { acc, offset: Math.trunc(cached.offset), cached: true };
+}
+
+/**
+ * Give `head` what `tail` says of where the session stands now, each field only when the tail holds
+ * it: the folder, the last activity, the model, the effort, the branch, the permission mode, the
+ * last prompt and the context window; the context use of the last turn read, with the cache read
+ * it was measured against; and, when the tail understood a record at all, the state of the turn
+ * (the tool calls open, the kind of the last record, its tool calls and whether a Codex turn is
+ * open), which go together since they describe one turn. A head that understood no record, as when
+ * the first piece holds no whole line, takes the tail's count of records understood, so the state
+ * is judged by the tail and not called unknown.
+ */
+function takeNow(head: Acc, tail: Acc): void {
+    head.cwd = tail.cwd ?? head.cwd;
+    head.lastActivity = tail.lastActivity ?? head.lastActivity;
+    head.model = tail.model ?? head.model;
+    head.effort = tail.effort ?? head.effort;
+    head.branch = tail.branch ?? head.branch;
+    head.permissionMode = tail.permissionMode ?? head.permissionMode;
+    if (tail.lastPrompt !== '') head.lastPrompt = tail.lastPrompt;
+    head.contextWindow = tail.contextWindow ?? head.contextWindow;
+    if (tail.context !== 0) {
+        head.context = tail.context;
+        head.prevCacheRead = tail.prevCacheRead;
+    }
+    if (tail.seen === 0) return;
+    if (head.seen === 0) head.seen = tail.seen;
+    head.pending = tail.pending;
+    head.lastKind = tail.lastKind;
+    head.lastToolIds = tail.lastToolIds;
+    head.turnOpen = tail.turnOpen;
+}
+
+/**
+ * The record of a file whose part not yet folded is over the scan's limit, read whatever the limit
+ * from the last piece of that part, and from the first piece of the file when the cache holds no
+ * usable entry. The head is the cache entry's accumulator, or with no usable entry the first piece
+ * of the file. The tail is the last piece, folded into a scratch accumulator. From the tail come
+ * the fields that say where the session stands now (`takeNow`): the folder, the last activity, the
+ * model, the effort, the branch, the permission mode, the last prompt, the context use and window,
+ * and the state of the turn, so the state is judged by the tail. From the head come the first
+ * folder, the start, the first prompt, the title and the agent name, and the counts over the file
+ * (prompts, messages, tokens, cache, tools, files, agents and the timeline) stay the head's until
+ * the pass has folded the whole file. So the list files the session by the head's first folder and
+ * the tree places it by the tail's folder. Nothing is cached: the background pass writes the entry
+ * once it has folded the whole file.
+ */
+function standIn(
+    found: Found,
+    store: string | null,
+    { acc: head, offset, cached }: Resumed,
+    now: number,
+    stamps: Stamps
+): Folded {
+    if (!cached) foldRange(head, found.path, 0, PIECE_BYTES, false);
+    const tail = accFor(found.path, store, head.tool);
+    const start = Math.max(offset, found.size - PIECE_BYTES);
+    foldRange(tail, found.path, start, found.size, start > offset);
+    takeNow(head, tail);
+    prune(head);
+    const record = finish(head, stateOf(head, found.mtimeMs, now));
+    record.truncated = true;
+    settleBackground(head, record, now, stamps);
+    settleAgentFiles(head, record);
+    return { record, entry: null, usage: startedByUsage(head), left: true };
+}
+
+/**
+ * Fold one file, reusing the cache entry when it still describes the same file. A file whose part
+ * not yet folded is over `limit` is answered by its stand-in record and left to the background
+ * pass.
+ */
 function session(
     found: Found,
     store: string | null,
@@ -314,21 +439,9 @@ function session(
     now: number,
     stamps: Stamps
 ): Folded {
-    const tool = toolOf(found.path);
-    const empty = accFor(found.path, store, tool);
-    let acc: Acc;
-    let offset = 0;
-    if (cached !== undefined && usable(cached, found)) {
-        acc = rehydrate(cached, empty.id, found.path, empty.slug, tool);
-        offset = Math.trunc(cached.offset);
-    } else if (found.size > limit) {
-        // Too big to fold inside a scan, and there is no partial state to build on.
-        const record = finish(empty, stateOf(empty, found.mtimeMs, now));
-        record.truncated = true;
-        return { record, entry: null, usage: false };
-    } else {
-        acc = empty;
-    }
+    const resume = resumed(found, store, cached);
+    if (found.size - resume.offset > limit) return standIn(found, store, resume, now, stamps);
+    const { acc, offset } = resume;
     const consumed = foldInto(acc, found.path, offset);
     prune(acc);
     const entry: CacheEntry = {
@@ -342,7 +455,7 @@ function session(
     const record = finish(acc, stateOf(acc, found.mtimeMs, now));
     settleBackground(acc, record, now, stamps);
     settleAgentFiles(acc, record);
-    return { record, entry, usage: startedByUsage(acc) };
+    return { record, entry, usage: startedByUsage(acc), left: false };
 }
 
 /** One transcript found in a store, with the store it was found in (a Codex slug needs it). */
@@ -360,7 +473,8 @@ function gather(folders: string[], list: (store: string) => Found[]): Located[] 
  * Every store of every account, folded into one list of records, newest activity first. The
  * registries are read once per scan rather than once per record, and so is the Codex process probe;
  * the cache is read once at the start and, when an entry changed, written once at the end, holding
- * both kinds keyed by path. With no folders given nothing is read: the folders come from the
+ * both kinds keyed by path. A file too large to fold here is answered by its stand-in record and
+ * handed to `options.folds`. With no folders given nothing is read: the folders come from the
  * accounts, never from a home path held here.
  */
 export function scan(options: ScanOptions = {}): SessionRecord[] {
@@ -399,6 +513,16 @@ export function scan(options: ScanOptions = {}): SessionRecord[] {
         );
         if (folded === null) return false;
         if (folded.entry !== null) fresh[file.path] = folded.entry;
+        // A session a usage refresh started is folded too, so its entry spares the next scans the
+        // two reads of a stand-in.
+        if (folded.left) {
+            options.folds?.add({
+                path: file.path,
+                store: tool === 'codex' ? store : null,
+                cachePath,
+                version
+            });
+        }
         if (folded.usage) return false;
         let entry: LiveEntry | undefined;
         if (tool === 'codex') {
@@ -451,5 +575,103 @@ function fold(
         return session(file, store, cached, limit, now, stamps);
     } catch {
         return null;
+    }
+}
+
+/** A file the scan left to the background pass, and the cache its entry goes into. */
+type LeftFile = {
+    path: string;
+    /** The Codex store the file was found in, which its slug needs; null for a Claude file. */
+    store: string | null;
+    cachePath: string;
+    /** The reader's digest the cache is written under. */
+    version: string;
+};
+
+/** The background pass of one scanning thread. */
+type BackgroundFolds = {
+    /** Hand a file to the pass; a file handed already, or being folded, is not handed again. */
+    add(file: LeftFile): void;
+    /**
+     * Fold the files handed, one after another, from the next macrotask on, so the answer of the
+     * scan that handed them is sent first; a pass that runs takes the new files in turn. The pass
+     * stops at `ended`, and the files not folded are let go.
+     */
+    start(ended: AbortSignal): void;
+    /** Whether a file waits for the pass or is being folded. */
+    busy(): boolean;
+};
+
+/**
+ * The background pass: it folds each file left to it in pieces with `foldYielding`, which gives the
+ * thread back between pieces so a scan asked meanwhile is answered between them, and then writes
+ * the ordinary cache entry for the whole fold, merged into the cache file as it then stands. The
+ * next scan reads that entry and answers the whole record. A pass cut off writes nothing, so the
+ * next scan answers the stand-in record again and hands the file over again.
+ */
+export function createFolds(): BackgroundFolds {
+    const waiting = new Map<string, LeftFile>();
+    let running = false;
+
+    const run = async (ended: AbortSignal): Promise<void> => {
+        running = true;
+        try {
+            await nextMacrotask();
+            for (const [path, file] of waiting) {
+                if (ended.aborted) break;
+                await foldLeft(file, ended);
+                waiting.delete(path);
+            }
+        } finally {
+            running = false;
+            if (ended.aborted) waiting.clear();
+        }
+    };
+
+    return {
+        add(file) {
+            if (!waiting.has(file.path)) waiting.set(file.path, file);
+        },
+        start(ended) {
+            if (!running && waiting.size > 0 && !ended.aborted) void run(ended);
+        },
+        busy: () => waiting.size > 0
+    };
+}
+
+/**
+ * Fold one file left to the pass from its cache entry's offset, or from zero when the cache holds
+ * no usable entry, up to its size when the pass starts, and write its entry. A file that cannot be
+ * read, or a pass `ended` before the fold is done, writes nothing.
+ */
+async function foldLeft(file: LeftFile, ended: AbortSignal): Promise<void> {
+    try {
+        const stat = statSync(file.path);
+        const found: Found = {
+            path: file.path,
+            size: stat.size,
+            mtimeMs: stat.mtimeMs,
+            ino: stat.ino
+        };
+        const cached = loadCache(file.cachePath, file.version)[file.path];
+        const { acc, offset } = resumed(found, file.store, cached);
+        const consumed = await foldYielding(file.path, offset, foldOf(acc), {
+            until: found.size,
+            signal: ended
+        });
+        if (ended.aborted) return;
+        prune(acc);
+        const entry: CacheEntry = {
+            path: file.path,
+            size: found.size,
+            mtime: found.mtimeMs,
+            inode: found.ino,
+            offset: offset + consumed,
+            acc
+        };
+        const standing = loadCache(file.cachePath, file.version);
+        saveCache(file.cachePath, file.version, standing, { [file.path]: entry });
+    } catch {
+        // A file that went away while it was folded is left to the next scan.
     }
 }

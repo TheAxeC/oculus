@@ -3,11 +3,13 @@
 //
 // The scan runs in a worker thread, whose answer is copied to the server's. `createScanner` is the
 // worker's half: it remembers the text of each record it answered and of the tree's placements, and
-// answers only what differs. `Scanned` is the server's half: it keeps the records as scanned, apart
-// from the records as published, since a hook changes a published record and a scan's state
-// replaces what the hook put there. A record that did not change keeps its object from one payload
-// to the next, so what a message of the channel must hold is found by identity
-// (`sessionsDifference`), with no comparison by text.
+// answers only what differs. It also holds the thread's background pass (transcripts.ts,
+// `createFolds`), started after each scan's answer, and each answer says whether the pass has a
+// file still to fold, so the watcher rescans once the pass has written its entry. `Scanned` is the
+// server's half: it keeps the records as scanned, apart from the records as published, since a hook
+// changes a published record and a scan's state replaces what the hook put there. A record that
+// did not change keeps its object from one payload to the next, so what a message of the channel
+// must hold is found by identity (`sessionsDifference`), with no comparison by text.
 
 import {
     joinSessions,
@@ -24,7 +26,7 @@ import type { ProjectFolder } from '../group.ts';
 import { sessions } from '../index.ts';
 import { hookFields, type HookStore } from './hooks.ts';
 import { createStamps } from './stamps.ts';
-import type { ScanOptions } from './transcripts.ts';
+import { createFolds, type ScanOptions } from './transcripts.ts';
 
 /** One scan as the worker is asked for it. */
 export type ScanAsk = Pick<
@@ -45,19 +47,24 @@ export type ScanAnswer = {
     order: string[];
     records: SessionRecord[];
     placed?: PlacedWorkspace[];
+    /** Whether the background pass has a file still to fold, whose record stands in for it. */
+    folding: boolean;
 };
 
 /**
  * The scan of one thread, over the functions every scan is made of. The reader's digest is read
- * once, and the latest record stamps of the subagents' transcripts are kept from scan to scan.
+ * once, the latest record stamps of the subagents' transcripts are kept from scan to scan, and the
+ * background pass is started after each scan, ending with the thread at `ended`.
  */
-export function createScanner(): (ask: ScanAsk) => ScanAnswer {
+export function createScanner(): (ask: ScanAsk, ended: AbortSignal) => ScanAnswer {
     const stamps = createStamps();
     const version = readerDigest();
+    const folds = createFolds();
     let texts: Map<string, string> | null = null;
     let tree = '';
-    return (ask) => {
-        const { records, workspaces } = sessions({ ...ask, stamps, version });
+    return (ask, ended) => {
+        const { records, workspaces } = sessions({ ...ask, stamps, version, folds });
+        folds.start(ended);
         const held = texts;
         const found = new Map(records.map((record) => [record.path, JSON.stringify(record)]));
         const placed = placedOf(workspaces);
@@ -69,7 +76,8 @@ export function createScanner(): (ask: ScanAsk) => ScanAnswer {
             whole: held === null,
             order: records.map((record) => record.path),
             records: records.filter((record) => held?.get(record.path) !== found.get(record.path)),
-            ...(moved ? { placed } : {})
+            ...(moved ? { placed } : {}),
+            folding: folds.busy()
         };
     };
 }
