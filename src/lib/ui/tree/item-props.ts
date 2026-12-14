@@ -38,6 +38,11 @@ export type TreeItemProps = {
      * while `expanded`; the row draws its glyph when no theme gives the folder an icon.
      */
     folder?: string;
+    /**
+     * Draw an empty icon box when nothing names an icon, for the row of a new file whose name is
+     * not typed yet, so the icon column stays.
+     */
+    emptyIcon?: boolean;
     /** How many indent guides the row draws. */
     depth?: number;
     /**
@@ -98,7 +103,10 @@ export type TreeItemProps = {
     detail?: Snippet;
     /** The name drawn by the caller, in the place of the label's text. */
     words?: Snippet;
-    /** A field drawn after the name, for a row a reader types into. */
+    /**
+     * A field for a row a reader types into, drawn in a row given no `onclick`: in the name's place
+     * when the label is empty, so it starts where the name starts, and after the label otherwise.
+     */
     field?: Snippet;
     /** The row's own controls, handed the tabindex they take. */
     actions?: Snippet<[number]>;

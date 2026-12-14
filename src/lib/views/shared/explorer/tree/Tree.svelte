@@ -427,9 +427,11 @@
     }
 
     /* A file's row drops its empty arrow slot, so its icon sits where its sibling folders' arrows
-       sit. */
+       sit, and says so to the row (`--tree-leaf-icon-at-arrow`), which centres an icon box wider
+       than the arrow slot, a terminal palette's, on the slot's middle. */
     .arrowless {
         --tree-leaf-twisty: none;
+        --tree-leaf-icon-at-arrow: 1;
     }
 
     /* With the folder arrows hidden no row draws the arrow slot, a folder's or a leaf's, so every

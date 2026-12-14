@@ -114,3 +114,67 @@ none.
 - Base copy side effect: running the history test with the base copy as the working directory created `.svelte-kit/` and `node_modules/.vite/` there (95 files). Its `src`, `tests`, `utils`, `config` and `unused-exports.txt` are unchanged.
 
 Reviewer usage: a416a929e080a26b3, claude-opus-5-5, 244883 tokens, 78 tool uses, 11m 59s.
+
+## Repair round 1, refuted
+
+Three things to know before the detail:
+- All four round items close when the code is read; rows the look on landing measures are marked so.
+- Round item 4's fix for the Cmd-K row reaches beyond the finding (Spec 1): the `.reach` class of `ToolFace.svelte` applies to every ToolButton that renders children, whose labels now reach 4 px times the text scale left of their button.
+- Check 5 is red in the seven-file run on 5000 ms timeouts in `history.test.ts` and, under load, `cycles.test.ts`; each passes alone with `--testTimeout 0`. The step does not cause either.
+
+```
+Every command ran from /Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O212 (13 files changed since the base).
+1. nice -n 10 npx prettier --check <the 13 files>: All matched files use Prettier code style! (exit 0)
+2. nice -n 10 npx eslint <the 12 .ts and .svelte files>: no output, exit 0
+3. the ASCII gate: no output, exit 0
+4. nice -n 10 npm run check: COMPLETED 4767 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
+5. env -u TMPDIR nice -n 10 npx vitest run --maxWorkers=4 --reporter=dot <the seven files>
+   FAIL tests/checks/imports/cycles.test.ts > the runtime import graph of src > holds no cycle: Error: Test timed out in 5000ms.
+   FAIL tests/checks/source/history.test.ts > no history in code > names no package id, date or session in any comment: Error: Test timed out in 5000ms.
+   Test Files  2 failed | 5 passed (7); Tests  2 failed | 54 passed (56) (load averages: 8.92 5.34 4.51)
+5a. history.test.ts alone, --testTimeout 0: Tests  6 passed (6) (7300ms)
+5b. cycles.test.ts alone, --testTimeout 0: Tests  7 passed (7) (6349ms)
+6. npm run diagrams / docs:palette: not run; git status --short docs prints nothing
+7. sh utils/unused-exports.sh | diff ../migration-O212-base/unused-exports.txt -: no output, exit 0
+Compiled selectors: .tool.status > .label (0,4,0) and .tool.cut > .label in ToolButton.svelte; .reach (0,2,0) in ToolFace.svelte.
+seti-ink.py, seti-header.py, seti-adv.py: not on disk, not rerun.
+```
+
+### Verdicts
+
+Items 1 to 7: hold (item 5 now that the first review's Spec 1 is closed by round item 1). Cases 1 to 18: met by reading; case 12 by `NameInput.svelte:60-62` passing the value `FileRow.svelte:208` passes, case 13 by a new folder's row being a closed folder (`tree-rows.ts:139-143`), case 14 against the cases ruling's section "Round 1: the one-file diff header".
+
+Round items: 1 closed (no chevron toggle: the twisty is `aria-hidden` with no handler; the `..` row excluded by `rowOpens`); 2 closed (`.field.placed` reaches only the input and the message); 3 closed; 4 closed for the Cmd-K row and the one-file diff header, with Spec 1 below.
+
+### 1. Spec
+
+- 1. `src/lib/ui/controls/tool-button/ToolFace.svelte:43`, `:54-57`: `<span class="label reach">` and `.reach { margin-left: calc(-1 * var(--icon-overhang) * var(--text-scale, 1)); padding-left: calc(var(--icon-overhang) * var(--text-scale, 1)); }`. Round item 4 asked for the Cmd-K file row; the class goes on the label of every ToolButton that renders children (QuickPick choices, the PressBox presses of the cards, MultiSelect chips, FindBar toggles, CommitBox's primary button, the armed Stop of `TerminalRows.svelte` and others, 33 in all). Where the button has less left padding than the reach, the label's border box extends outside the button and that strip hovers, opens the tooltip, takes the click and lights `PressBox`'s `.press:hover` fill. Failure scenario: on a project card's cross-link strip with a marked tag (`CardLinks.svelte`), the press covers the last 3 px of the glyph Tag's gap at scale 1, and above scale 1.25 the glyph's right edge, so pointing there shows the link's tooltip and a click opens the link. `FileIcon`'s `inset`, which the round built, would serve the Cmd-K row with no change to ToolButton.
+
+### 2. Proof
+
+none.
+
+### 3. Standards
+
+none.
+
+### 4. Behaviour
+
+- 1. The report says a rename row "now carries `aria-expanded` as its own row does"; in the Files view the row's `aria-expanded` is the TreeView machine's (`TreeView.svelte:209`), which was already `state.expanded` for a renamed and a new folder on the base (`tree-rows.ts:219`). The stated change does not happen.
+
+### Declined to judge
+
+- The builder's font measurements (`seti-ink.py` and the others): not on disk, not rerun; their source is quoted in `O212-report.md`, and `--icon-overhang: 4px` rests on them. A run of `seti-ink.py` on `node_modules/seti-ui/styles/_fonts/seti/seti.ttf` settles it.
+- Whether an app icon theme's font character can overflow its box by more than `--icon-overhang`: no approved theme's glyph widths were read.
+- Every visible result of the cases and round items: no page was run; the look on 8790 settles each.
+- Check 6: not run, since it writes into the worktree.
+- A press region reached through `.reach` in a button not listed under Spec 1: a component passing children through a variable snippet cannot be enumerated by grep.
+
+Reviewer usage: a97d6ec79d9a66032, claude-opus-5-5, 237247 tokens, 71 tool uses, 11m 53s.
+
+### Closed
+
+- Spec 1: fixed at landing. The `.reach` class is removed from `ToolFace.svelte`, and the Cmd-K file row draws its icon `inset` (`PaletteRow.svelte` passes `inset` to `FileIcon`), the mechanism the one-file diff header uses, so no ToolButton changes.
+- Behaviour 1: the booking states that no `aria-expanded` changes.
+- Declined, the Seti measurement: rerun at landing from the program the report quotes.
+- Declined, app icon themes: stated in the booking as not measured.

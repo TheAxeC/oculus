@@ -11,3 +11,7 @@ The builder's first run (`agents/reviews/O212-report.md`) found that item 5 and 
 5. Item 3: `src/lib/ui/tree/item-props.ts` joins the write list for one optional prop that `NameInput` passes to ask for the new file's empty icon box, passed on to `RowIcon`.
 
 Everything else in the brief stands. Go on with the build from item 4.
+
+## Round 1: the one-file diff header
+
+In a diff of one file the header draws no chevron, so its icon's box starts at the left edge of the diff's box, which clips it (`Diff.svelte` `.files`, `overflow: hidden`). Case 14 says the name sits "2 px plus the surface's own spacing after the box"; that clause describes the base, and the case's requirement is the one ruling 839 (3) sets: the drawing centred in its box and the name where it is on the base. There the icon is drawn `inset`: its box starts `--icon-overhang` further right and the gap after it is that much less, so the whole drawing shows and the name keeps its x. Case 14 is judged against that.

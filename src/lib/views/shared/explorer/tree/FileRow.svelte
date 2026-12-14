@@ -33,6 +33,7 @@
     import {
         namePartsOf,
         rowKey,
+        rowOpens,
         type Decoration,
         problemWords,
         type ProblemMark,
@@ -92,7 +93,7 @@
         more
     }: Props = $props();
 
-    const opens = $derived((row.kind === 'dir' && row.up !== true) || row.nests === true);
+    const opens = $derived(rowOpens(row));
     /**
      * Whether a folder draws the icon theme's folders: always while the arrows show, and with them
      * hidden only when the theme has an open folder of its own, so open and closed differ.

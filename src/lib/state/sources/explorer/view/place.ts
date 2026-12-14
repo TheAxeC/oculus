@@ -1,7 +1,7 @@
 // Layer 2, client state, pure. The vocabulary the Files view's tree is addressed in: one entry of a
-// listing, one line of the tree, and the functions that turn a root and a path into the key a row
-// is known by, its parent, its ancestors and its absolute path. Every other module of the file
-// browser reads rows through these.
+// listing, one line of the tree, the functions that turn a root and a path into the key a row is
+// known by, its parent, its ancestors and its absolute path, and whether a row opens. Every other
+// module of the file browser reads rows through these.
 //
 // A row is addressed by its root's key and its path under that root; the empty path is the root's
 // own line. A folder is open when its key is in the instance's set of open folders (`expanded`), so
@@ -213,6 +213,14 @@ export type RowRef = { root: string; path: string };
 /** The key one row is addressed by among the rows, which is its key in the set of open folders. */
 export function rowKey(row: RowRef): string {
     return treeKey(row.root, row.path);
+}
+
+/**
+ * Whether a row opens and so draws an arrow: a folder other than the `..` row, or a file that holds
+ * nested files.
+ */
+export function rowOpens(row: TreeRow): boolean {
+    return (row.kind === 'dir' && row.up !== true) || row.nests === true;
 }
 
 /** The folder one path sits in, and null for a root's own line, which sits in nothing. */

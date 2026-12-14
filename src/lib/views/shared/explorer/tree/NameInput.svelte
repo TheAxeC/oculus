@@ -1,10 +1,11 @@
 <script lang="ts">
     // Layer 3, partial of tree/Tree.svelte. The row where a name is typed, a new file's or folder's
-    // or a row's new name, drawn with the row's icon and an input in place of its name. The input
-    // opens with the row's name selected, a file's stem alone on a rename, and says what is wrong
-    // with the text as it is typed (nameMessage in row-ops.ts), after the first key. A title is any
-    // line of text, so the input of a new presentation's title checks no file name and accepts the
-    // text it was opened with unchanged.
+    // or a row's new name, drawn with the row's icon and an input in place of its name, which
+    // starts where the row's name starts. A new file, whose name is not typed yet, draws its icon's
+    // box empty, so the icon column stays. The input opens with the row's name selected, a file's
+    // stem alone on a rename, and says what is wrong with the text as it is typed (nameMessage in
+    // row-ops.ts), after the first key. A title is any line of text, so the input of a new
+    // presentation's title checks no file name and accepts the text it was opened with unchanged.
     //
     // Enter and leaving the input accept a valid name, and Escape cancels it. An empty name and an
     // unchanged name cancel. A name that is refused is kept by Enter, with its message under it,
@@ -15,7 +16,7 @@
     import NameField from '$lib/ui/tree/row/NameField.svelte';
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
     import { ownOpenFolder } from '$lib/ui/display/icon-theme/held.svelte';
-    import { rowKey, type TreeRow } from '$lib/state/sources/fs';
+    import { rowKey, rowOpens, type TreeRow } from '$lib/state/sources/fs';
     import { stemLength } from '$lib/state/sources/explorer/ops.svelte';
     import { t } from '$lib/state/shared/words/text';
     import { nameMessage } from './menu/row-ops';
@@ -49,6 +50,15 @@
      */
     const openFolder = $derived(
         arrowsHidden && row.kind === 'dir' && row.editing === 'rename' && row.open
+    );
+    /**
+     * The row's open state. While the arrows show it is the state the row it stands for draws
+     * (`rowOpens`, as tree/FileRow.svelte passes it), so the row keeps that row's arrow slot and
+     * icon box and its field starts where that row's name starts; a new folder is a closed one.
+     * With no arrows only a renamed open folder is open.
+     */
+    const expanded = $derived(
+        arrowsHidden ? (openFolder ? true : undefined) : rowOpens(row) ? row.open : undefined
     );
 
     /** The name the row has, and the empty string for a new item. */
@@ -105,8 +115,9 @@
           ? t('files.folder_open_glyph')
           : t('files.folder_glyph')}
     file={row.kind === 'file' && row.name !== '' ? row.name : undefined}
+    emptyIcon={row.kind === 'file'}
     folder={themed ? row.name : undefined}
-    expanded={openFolder ? true : undefined}
+    {expanded}
     depth={row.depth}
     selected
 >

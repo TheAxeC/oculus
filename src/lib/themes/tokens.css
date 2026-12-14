@@ -280,9 +280,17 @@
        wallpaper sets them (ui/theme/theme.ts). */
     --wall-editor: 100%;
     --wall-terminal: 100%;
-    /* The box of an icon in a tree row: a file's Seti icon, the status letter's decoration box and
-       the glyph of a row's icon control, at the text's own size. */
+    /* The box of an icon at the text's own size: a file's icon, the status letter's decoration box
+       and the glyph of a row's icon control. A tree row draws every icon in this box times the text
+       scale, and under a terminal palette in three characters of its font instead
+       (ui/tree/TreeItem.svelte's `--row-icon`). */
     --icon-box: 16px;
+    /* How far a file's icon, centred in its box, draws past the box on one side at the text's own
+       size: the Seti font's widest ink over a 16 px box at 150% of 13 px text is 3.71 px on the
+       left (seti.ttf, U+E02B). A box whose left edge would be the edge of a clipping box keeps
+       this much room before it (`inset` of ui/display/FileIcon.svelte: a one-file diff's header and
+       a Cmd-K file row). */
+    --icon-overhang: 4px;
     /* How far a tree row's last part (its count or status letter) sits from the row's right edge.
        A section head keeps 6px; a view whose rows VS Code pads by 12px sets this on its root. */
     --tree-end-inset: 6px;

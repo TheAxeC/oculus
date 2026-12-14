@@ -1,222 +1,295 @@
 # O212 report
 
-NOT done: check 5 is red in the final round. `tests/checks/source/history.test.ts` > "names no package id, date or session in any comment" fails with "Error: Test timed out in 5000ms." (7134ms), and the other 55 tests of the seven files pass. Run alone with `--testTimeout=60000` and its assertion unchanged, the same file passes 6 of 6, and that test takes 7209ms. Whether it also times out on the base was not run (the rules allow a test on the unchanged tree only when it is new or changed), so that is not verified. `vite.config.ts` sets no `testTimeout` (`grep -n testTimeout vite.config.ts` prints nothing). Every item of "What to build" (1 to 7) is built, and checks 1 to 4, 6 and 7 pass.
+NOT done: check 5 is red in the final round, on one test of a file this step does not change. The seven files as the brief gives them print `Tests  1 failed | 55 passed (56)`: `tests/checks/source/history.test.ts` > "names no package id, date or session in any comment" stops with `Error: Test timed out in 5000ms.` (7265ms). Run alone with `--testTimeout 0`, as `npm run test:checks` runs it (`package.json:16`: `vitest run tests/checks --testTimeout 0 --hookTimeout 0`), the same file prints `Tests  6 passed (6)`, that test taking 6596ms. The review found the same 5000 ms timeout on the base; I did not run it there. Everything else in the brief, the cases ruling and repair round 1 is built, and checks 1 to 4, 6 and 7 pass.
+
+## Repair round 1 (O212-round1.md)
+
+### 1. A folder's rename row and the new folder's row
+
+**The change:**
+- `src/lib/state/sources/explorer/view/place.ts:222`: the new function `rowOpens(row)` returns whether a row opens, that is a folder other than the `..` row, or a file that holds nested files.
+- `src/lib/views/shared/explorer/tree/FileRow.svelte:96` now uses `rowOpens` in place of the same expression written inline.
+- `src/lib/views/shared/explorer/tree/NameInput.svelte:60-62` computes `expanded = arrowsHidden ? (openFolder ? true : undefined) : rowOpens(row) ? row.open : undefined`, and line 120 passes `{expanded}`.
+
+**The reading that shows it holds:**
+- **Arrows shown, renamed folder.** A renamed folder, and a renamed file that holds nested files, pass `row.open`, the value their own `FileRow` passes (`FileRow.svelte:208`, `opens ? row.open : undefined`). The row is then no leaf:
+  - `RowLine` draws the arrow slot with the chevron (`class:leaf={expanded === undefined}` is false), so `.arrowless`'s `--tree-leaf-twisty: none` does not drop it;
+  - under `body.rice`, `.parts.leaf`'s `--row-icon-inset` is not set;
+  - the icon sits in the same `span.icon` after the 16 px slot, and the field, drawn in the name's place, starts at that row's name x.
+- **New folder.** A new folder's row has `kind: 'dir'` and `open: false` (`src/lib/state/sources/explorer/rows/tree-rows.ts:139-143`), so it passes `false`, a closed folder's state.
+- **Arrows hidden.** The value is `openFolder ? true : undefined`, as before the round.
+- **Look, case 12:** F2 on a folder, an open folder and a file with nested files, with arrows shown and `file_icon_at_arrow` both true and false, and under a rice palette. The arrow slot and chevron are drawn as in the folder's own row, and the field's left equals that row's name's left.
+- **Look, case 13:** New Folder with arrows shown. The row draws a closed chevron and the folder glyph in the same box, with the field at the siblings' folders' name x.
+
+### 2. The name message wraps
+
+**The change:** `src/lib/ui/tree/TreeItem.svelte:161` gives the field's span `class:placed={inPlace}`, and `:468-471` (`.field.placed`) sets `white-space: normal`.
+
+**The reading that shows it holds:**
+- An in-place field sits in `span.main.text`, whose `white-space: nowrap` (`TreeItem.svelte:365`) would reach `NameField`'s `.message`, and `.message` sets no `white-space` of its own (`src/lib/ui/tree/row/NameField.svelte:122-137`).
+- `.field.placed` stops that inheritance at the field, so the message wraps inside its box.
+- On the base the field sat under `.item`. No ancestor of these rows sets `nowrap`: `grep -rn "white-space: nowrap"` over `src/lib/ui/tree`, `src/lib/views/shared/explorer`, `src/lib/ui/frame/Pane.svelte`, the session list, the debug sections, the files view and the session sections finds the rule only on:
+  - `Disclosure`'s control;
+  - `TreeItem`'s `.main`;
+  - `Pane`'s `.title`;
+  - `TimelineTurns`;
+  - `DetailsBody`'s `.value`.
+
+  None of these is an ancestor of an in-place row.
+- The labelled rows (New branch, New worktree, the details' title fact) are unchanged.
+- **Look:** type `a/` or a taken name into the Files view's rename field in a narrow pane; the message under it wraps onto several lines.
+
+### 3. The field's right edge
+
+**The change:** `.field.placed` sets `padding-right: 0` (`TreeItem.svelte:468-471`).
+
+**The reading that shows it holds:**
+- On the base the field followed `span.main.labelled`, and its own `padding-right: 4px` ended the input 4 px from the row's end.
+- An in-place field sits inside `span.main`, whose `padding: 0 4px 0 2px` (`TreeItem.svelte:359`) already gives those 4 px. With the field's own padding at 0, the input ends 4 px from the row's end, as on the base.
+- These rows draw no count, controls or end after the field.
+- **Look:** the input's right edge is 4 px from the row's right edge, in the Files view's rename row, the Sessions rename row and the Debug rows.
+
+### 4. A centred file icon inside a clipping box
+
+**How far the drawing reaches.** A case-run program read the Seti font: the widest ink past a 16 px box, centred, at 150% of 13 px text, is 3.71 px on the left and 3.63 px on the right (U+E02B). The token `--icon-overhang: 4px` (`src/lib/themes/tokens.css:288-293`) holds that reach, times the text scale where it is used.
+
+**Every surface that draws `FileIcon` outside a tree row** (`grep -rn "FileIcon" src --include=*.svelte --include=*.ts`, the import and `<FileIcon` lines; `RowIcon.svelte` is the tree row):
+
+- **An editor tab, `src/lib/ui/tabs/TabFace.svelte:126`: not clipped, no change.**
+  - The icon is the first item of `button.face`, whose `overflow: hidden` (`TabFace.svelte:272`) clips at its padding box.
+  - Its `padding: 0 0 0 var(--tab-pad)` (`:278`, `--tab-pad` 10px times the scale at `tokens.css:209`) leaves 10 px before the box.
+  - The drawing reaches at most 3.71 px times the scale at `--fs-md` (`:277`).
+- **A Cmd-K file row, `src/lib/shell/keys/PaletteRow.svelte:67`: clipped before the round; now fixed.**
+  - What clipped it: the icon is the first content of the plain cut `ToolButton`'s label, whose `overflow: hidden` (`ToolButton.svelte:417-422`) clips at the label's padding box, and a plain button has `padding: 0` (`ToolButton.svelte:333`). The left 3.71 px of the widest drawing was cut.
+  - The change: `src/lib/ui/controls/tool-button/ToolFace.svelte:43` gives the label of a caller's content the class `reach`, and `:50-57` (`.reach`) sets `padding-left: calc(var(--icon-overhang) * var(--text-scale, 1))` with the same negative `margin-left`.
+  - Result: the clip edge moves 4 px times the scale left of the icon's box while the content stays where it is, so the whole centred drawing shows and the name keeps its x. The room lies over the row's 6 px grid gap (`PaletteRow.svelte:111`), where nothing clips.
+  - A text label is unchanged, and a status label's own `margin` and `padding` (`ToolButton.svelte:265-268`) override the rule.
+- **A diff's file header, `src/lib/views/sources/repositories/diff/FileHeader.svelte:79`.**
+  - **With the chevron (several files): not clipped, no change.** The chevron precedes the icon at the header's 4 px gap, the header itself does not clip, and `.files.several` has 6 px of padding (`Diff.svelte:505-508`).
+  - **Without the chevron (one file, drawn when the file has no actions, `Diff.svelte:435-436`): clipped before the round; now fixed.**
+    - What clipped it: the icon is the header's first part, at the left edge of `.files`, whose `overflow: hidden` (`Diff.svelte:502`) clips at a padding of 0. The left 3.71 px was cut.
+    - Why the clip edge cannot move: it is the inner edge of `.files`' border, and padding there would move the name and the editor.
+    - The change: `FileIcon` gains `inset` (`src/lib/ui/display/FileIcon.svelte:35`, `:64-77`, `:103-109`). The box starts `--icon-overhang` (times the scale) further right, and the gap after it is that much less (`margin-right: calc(var(--file-icon-gap, 2px * scale) - overhang)`). `FileHeader.svelte:79` passes `inset={!foldable}`.
+    - Result: the box runs from 4 px to 20 px, its drawing is centred in it, and the name stays at 22 px. The least left ink is 0.29 px, so the whole drawing shows. One character's right ink reaches 23.63 px, 1.63 px into the name; on the base one character reached 23.32 px.
+- **Tree rows (asked of "any other surface").**
+  - A file row's icon box starts at least `.main`'s 2 px padding in from the row's left edge.
+  - Every tree that draws file rows at depth 0 (the Files view with the arrows hidden or the file icon in the arrow column) sits in a `Pane` body with 12 px of padding (`src/lib/ui/frame/Pane.svelte:274`; `Files.svelte:389` draws a `Pane` without `flush`), so the 1.71 px past the row's edge lands in that padding.
+  - The project card's tree (`ProjectTree.svelte`) holds files at depth 1 or deeper, and the other file trees draw their files at depth 1 or deeper, or after a 16 px arrow slot (Open Editors). Neither clips.
+
+**The case-run programs** (run from `.agents/scratch/`, removed before this report):
+
+`seti-ink.py`:
+```
+import sys
+from fontTools.ttLib import TTFont
+from fontTools.pens.boundsPen import BoundsPen
+font = TTFont(sys.argv[1])
+upm = font['head'].unitsPerEm
+gs = font.getGlyphSet()
+cmap = font.getBestCmap()
+rows = []
+for code, name in cmap.items():
+    pen = BoundsPen(gs)
+    gs[name].draw(pen)
+    if pen.bounds is None:
+        continue
+    xmin, _, xmax, _ = pen.bounds
+    rows.append((code, gs[name].width, xmin, xmax))
+print("characters with ink:", len(rows), "units per em:", upm)
+for size in map(float, sys.argv[2:]):
+    k = size / upm
+    worst_left = max(((adv * k - 16) / 2 - xmin * k, chr(code), adv * k) for code, adv, xmin, xmax in rows)
+    worst_right = max(((xmax * k) - (adv * k + 16) / 2, chr(code), adv * k) for code, adv, xmin, xmax in rows)
+    adv_max = max(adv * k for _, adv, _, _ in rows)
+    print(f"font {size} px: widest advance {adv_max:.2f} px; ink past the box's left edge at most {worst_left[0]:.2f} px (U+{ord(worst_left[1]):04X}); ink past the box's right edge at most {worst_right[0]:.2f} px (U+{ord(worst_right[1]):04X})")
+```
+`python3 -I .agents/scratch/seti-ink.py node_modules/seti-ui/styles/_fonts/seti/seti.ttf 19.5 18 16.5` printed:
+```
+characters with ink: 169 units per em: 1000
+font 19.5 px: widest advance 23.40 px; ink past the box's left edge at most 3.71 px (U+E02B); ink past the box's right edge at most 3.63 px (U+E02B)
+font 18.0 px: widest advance 21.60 px; ink past the box's left edge at most 2.81 px (U+E02B); ink past the box's right edge at most 2.74 px (U+E02B)
+font 16.5 px: widest advance 19.80 px; ink past the box's left edge at most 1.91 px (U+E02B); ink past the box's right edge at most 1.84 px (U+E02B)
+```
+`seti-header.py`, which compares the base, the centred box and the inset box against a name at 22 px:
+```
+import sys
+from fontTools.ttLib import TTFont
+from fontTools.pens.boundsPen import BoundsPen
+font = TTFont(sys.argv[1])
+gs = font.getGlyphSet()
+k = 19.5 / font['head'].unitsPerEm
+rows = []
+for code, name in font.getBestCmap().items():
+    pen = BoundsPen(gs)
+    gs[name].draw(pen)
+    if pen.bounds is None:
+        continue
+    adv = gs[name].width * k
+    lo, hi = pen.bounds[0] * k, pen.bounds[2] * k
+    rows.append((code, lo, hi, (16 - adv) / 2 + lo, (16 - adv) / 2 + hi))
+for label, at in (("base", (1, 2)), ("centred", (3, 4))):
+    print(label, "least left ink %.2f" % min(r[at[0]] for r in rows), "most right ink %.2f" % max(r[at[1]] for r in rows), "characters reaching past 22 px:", sum(1 for r in rows if r[at[1]] > 22))
+print("inset", "least left ink %.2f" % min(r[3] + 4 for r in rows), "most right ink %.2f" % max(r[4] + 4 for r in rows), "characters reaching past 22 px:", sum(1 for r in rows if r[4] + 4 > 22))
+```
+It printed:
+```
+base least left ink -0.02 most right ink 23.32 characters reaching past 22 px: 1
+centred least left ink -3.71 most right ink 19.63 characters reaching past 22 px: 0
+inset least left ink 0.29 most right ink 23.63 characters reaching past 22 px: 1
+```
+A third program, `seti-adv.py`, printed the widest advance: `units per em 1000 widest advance 1200 at U+E0A9 ink x 339 to 861`. Its ink is narrow, so the token is taken from the widest ink (U+E02B) and not from the widest advance.
 
 ## Ruling carried (O212-cases.md, option A)
 
-- Item 5 and case 12 cover the rows whose field takes the name's place, the rows given an empty `label`:
-  - the Files view's rename and new-name rows;
-  - the Sessions view's workspace rename row;
-  - the Run and Debug view's Watch rows (editing an expression and adding one), Variables rows (setting a value) and Breakpoints rows (a condition and a new function breakpoint).
-- `TreeItem` tells these rows apart by the empty label alone (`TreeItem.svelte:121`); no prop is added for it.
-- New branch, New worktree and the Sessions details' title fact keep their label and field where they are on the base. Only their icon box changes.
-- `Tree.svelte`'s `.arrowless` sets `--tree-leaf-icon-at-arrow: 1`, which `row/RowLine.svelte` reads under `body.rice`. No container style query is used.
-- `item-props.ts` gains one optional prop, `emptyIcon`, which `NameInput` passes and which reaches `RowIcon` as `empty`.
+- **Field rows:** a row given a `field`, an empty `label` and no `onclick` draws the field in the name's place (`TreeItem.svelte:121`).
+  - These are the Files view's rename and new-name rows, the Sessions workspace rename row, and the Run and Debug view's Watch, Variables and Breakpoints rows.
+  - New branch, New worktree and the details' title fact keep their label and field.
+- **Case 10:** `Tree.svelte`'s `.arrowless` sets `--tree-leaf-icon-at-arrow: 1`, and `RowLine` reads it under `body.rice`. No container style query is used.
+- **Item 3:** `item-props.ts` has `emptyIcon`, which `NameInput` passes and which reaches `RowIcon` as `empty`.
 
 ## The cases
 
-The first run was taken on the unchanged tree, by reading. After it, each line says what the built code does, read from the changed code. Every case's proof is the look on landing, in the view and state named, with "the names start at the same x" measured by `getBoundingClientRect` on each name span, and "centred" on the icon box and on the drawn character (a range over its text node) or the picture.
+**First run, on the unchanged tree, by reading:**
+- Fail: cases 1 to 4, 6 to 13 and 16; case 5 for a font theme's centring; case 14 for centring; case 15 as cases 1, 12 and 14; case 17 under rice.
+- Hold: case 5's names, case 14's name position, case 17 under Seti, and case 18 by definition.
+- The first run also found that case 12 named Branches and Worktrees as rename rows, which the ruling settled.
 
-**Measures of the built code:**
-- `row/RowIcon.svelte` wraps every icon in `span.icon`: an inline flex box with `justify-content: center`, width `var(--row-icon)`, `--file-icon-gap: 0px` and `margin-left: var(--row-icon-inset, 0px)`.
-- `--row-icon` is `calc(var(--icon-box) * var(--text-scale, 1))` on `.item`, and `3ch` under `body.rice` (`TreeItem.svelte`).
-- `span.file-icon` is an inline flex box with `justify-content: center` and `margin-right: var(--file-icon-gap, calc(2px * var(--text-scale, 1)))` (`FileIcon.svelte`).
-- The line gap is 4px.
+**Each case on the built code, read from the changed code.** The proof of each is the look on landing, measured with `getBoundingClientRect` on the name spans, the icon box and the character's text range.
 
-**1. Files view, Seti, `files.folder_arrows: hidden`, `.agents/worktrees` and `.agents/plan.yaml`.**
-- First run: fails. The names are 2 px apart and the Seti character is drawn from the box's left.
-- Built: both icons sit in a 16 px `span.icon` followed by the 4 px gap, so the names start at one x. The character is centred by `span.file-icon`'s flex box inside a 16 px box that is itself centred in `span.icon`, so its middle is the box's middle, as the folder glyph's is.
-- Look: the names' left edges are equal, and the middle of the character's text range is within 0.5 px of the middle of the glyph's box.
-
-**2. Arrows shown, `files.file_icon_at_arrow: false`.**
-- First run: fails, as case 1.
-- Built: both rows keep the 16 px arrow slot, then the same `span.icon`. The names are equal.
-- Look: as case 1.
-
-**3. Arrows shown, `files.file_icon_at_arrow: true`.**
-- First run: fails. The character's middle is about 1.75 px right of the arrow's, and the name sits 6 px after the box.
-- Built: the file's `span.icon` (16 px) sits where the arrow slot would be, its character centred, so its middle is the chevron's middle. The name starts 4 px after the box.
-- Look: the file character's middle is on the chevron's middle at that depth, and the name's left is 4 px past the icon box's right.
-
-**4. `files.folder_arrows: theme`.**
-- First run: fails, as cases 1 and 2.
-- Built: under Seti it behaves as case 2, and under a theme with `hidesExplorerArrows` as case 1.
-- Look: cases 1 and 2 under both.
-
-**5. App icon theme with folder icons, arrows shown.**
-- First run: the names hold; a font character is not centred.
-- Built: both rows draw `FileIcon` in `span.icon`. A font character is centred by the flex box, and a picture by `object-fit` in its 16 px `img`. The names are equal.
-- Look: each drawing is centred in its box, and the names are equal.
-
-**6. Arrows hidden, app theme with folder icons and no open-folder icon.**
-- First run: fails, 2 px apart.
-- Built: the folder's glyph and the file's theme icon each sit in a 16 px `span.icon`, and the names are equal.
-- Look: the boxes have one width and the names are equal.
-
-**7. A file the theme names no icon for.**
-- First run: fails against folders.
-- Built: the empty `span.file-icon` sits in `span.icon` with no 2 px, so the name is level with its siblings'.
-- Look: the name is level with its siblings'.
-
-**8. A theme font character larger than the box.**
-- First run: fails; it overflowed on the right only.
-- Built: the flex box with `justify-content: center` overflows by the same amount on both sides.
-- Look: equal overflow on both sides.
-
-**9. A rice palette, arrows hidden, `rice.monospace` on and off.**
-- First run: fails.
-- Built: `--row-icon` is `3ch`, resolved in `span.icon`, which inherits the row's font, the same font `Glyph`'s `3ch` resolves in. `[f]` and the file's 16 px `span.file-icon` are each centred in a `3ch` box, and the names are equal.
-- Look: both boxes are `3ch` of the row's font, and the names are equal.
-
-**10. A rice palette, arrows shown, `file_icon_at_arrow: true`.**
-- First run: fails.
-- Built: the file row is a leaf. Under `body.rice`, `RowLine`'s `.parts.leaf` sets `--row-icon-inset: calc(var(--tree-leaf-icon-at-arrow, 0) * (var(--icon-box) * var(--text-scale, 1) - var(--row-icon)) / 2)`, and `Tree.svelte`'s `.arrowless` sets `--tree-leaf-icon-at-arrow: 1`. The `3ch` box therefore moves left by half of `3ch - 16px`, so its middle is the arrow slot's middle; the name follows it after 4 px (decision 2).
-- Look: the file icon's middle is on the folder arrow's middle.
-
-**11. The other trees that draw `FileIcon`.**
-- First run: fails for glyph rows.
-- Built: these trees go through `TreeItem`, so a file's icon loses its 2 px. File names move 2 px left, level with the change groups' new-folder glyph row and with an app source group's folder row.
-- Look: in a commit's files, Open Editors, Problems, References, Refactor Preview, an app's source groups and the change groups, file names are 2 px left of the base and level with the glyph or folder row at the same depth.
-
-**12. Rename rows (ruling: the empty-label rows).**
-- First run: fails; the field started at least `4ch` past the name.
-- Built: for a row with a `field`, an empty `label` and no `onclick`, `TreeItem` hands `RowLine` the field (wrapped in `span.field`), and `RowLine` draws it in the name's place after the icon box. The field therefore starts at the name's x.
-- New branch, New worktree and the details' title fact still draw `span.main.text.labelled` and then `span.field`, as on the base.
-- Look:
-  - F2 on a folder and on a file at one depth in the Files view: the field's left equals the name's left when not renamed, and the icon is in the same box.
-  - The same for the Sessions workspace rename row (double press on a session) and for the Run and Debug view's Watch edit and add rows, the Variables set-value row and the Breakpoints condition and new-function rows.
-  - New branch and New worktree look as on the base.
-
-**13. New File and New Folder.**
-- First run: fails for the file; there was no box.
-- Built: `NameInput` passes `emptyIcon={row.kind === 'file'}`, and `RowIcon` draws an empty `span.icon` when nothing else names an icon. The field starts at the siblings' names' x. The new folder draws its glyph in the same box.
-- Look: an empty box where the icon will be, the field at the siblings' names' x, and the folder glyph in a box of one width.
-
-**14. An editor tab, a Cmd-K file row, a diff's file header.**
-- First run: centring fails; the name's place holds.
-- Built: `span.file-icon` centres its character. Outside a tree row `--file-icon-gap` is unset, so the 2 px stays and the name keeps its place.
-- Look: the character is centred in its box, and the name is where it is on the base.
-
-**15. Text scale above 1.**
-- Built: `--row-icon`, the arrow slot and the `--file-icon-gap` default all multiply by `--text-scale`, so cases 1, 12 and 14 hold at any scale.
-- Look: those cases after Cmd-plus.
-
-**16. A Seti character 23.4 px wide.**
-- First run: fails; it reached 1.4 px into the name.
-- Built: centred, it overflows 3.7 px on each side, 0.3 px short of the name, which starts 4 px after the box.
-- Look: equal overflow, clear of the name.
-
-**17. A narrow pane.**
-- First run: holds under Seti; under rice the `3ch` box was not counted.
-- Built: `--row-least` counts `(var(--icon-box) * var(--text-scale, 1) + 4px) + (var(--row-icon) + 4px)`, so it counts `3ch` under rice. A rename row of the ruling's kind keeps `min-width: var(--row-least)` on `span.main.text`, with its field inside it.
-- Look: in a narrow pane each such row, the Files, Sessions and Debug rename rows included, stops at its guides, arrow, icon and first characters, and the pane scrolls sideways.
-
-**18. Row states.**
-- First run: holds by definition.
-- Built:
-  - The state colours of the line's parts are in `RowLine` on `span.parts`, which carries the same state classes that `.item` carries.
-  - Every rule moved with the same declarations:
-    - `.current .name`, `.strong .name` and `.strong .detail`, `.struck .name`;
-    - the tone colours of `.name`, and `.link .twisty`;
-    - `.selected` on `.twisty`, `.mark` and `.detail`.
-  - `.item`'s hover, selected tint, outline, drop lines, `.link .line`, count, badge, end and heading rules stay in `TreeItem`.
-- Look: selected, hovered, cut, muted, drag target, nested-files parent and heading rows are drawn as on the base, apart from the icon box and the name's x.
+1. **Files view, Seti, arrows hidden (`.agents/worktrees` and `.agents/plan.yaml`).** Both icons sit in a 16 px `span.icon`, then the 4 px gap. Names at one x; the character's middle is on the box's middle, as the glyph's is.
+2. **Arrows shown, `file_icon_at_arrow: false`.** Both rows keep the 16 px slot, then the same box; names equal.
+3. **Arrows shown, `file_icon_at_arrow: true`.** The file's box sits where the slot would be, its character centred on the chevron's middle; the name starts 4 px after the box.
+4. **`folder_arrows: theme`.** As case 2 under Seti, and as case 1 under a theme with `hidesExplorerArrows`.
+5. **App theme with folder icons, arrows shown.** Both icons are drawn by `FileIcon` in `span.icon`; a font character is centred by its flex box and a picture by `object-fit`; names equal.
+6. **Arrows hidden, a theme with folder icons and no open-folder icon.** The glyph and the theme's file icon sit in 16 px boxes; names equal.
+7. **A file the theme names no icon for.** The empty `span.file-icon` sits in `span.icon` with no 2 px; its name is level with its siblings'.
+8. **A theme font character larger than the box.** It overflows both sides equally.
+9. **Rice palette, arrows hidden, `rice.monospace` on and off.** `--row-icon: 3ch` resolves in the row's font, as the glyph's does; names equal.
+10. **Rice palette, arrows shown, `file_icon_at_arrow: true`.** A leaf's `--row-icon-inset` moves the `3ch` box left by half of `3ch - 16px`, centring it on the arrow slot. After repair item 1, a folder's rename row and a new folder's row are no leaves and keep the slot.
+11. **The other file trees.** File names are 2 px left of the base, level with the change groups' new-folder glyph row and with an app source group's folder row.
+12. **Rename rows of the ruling's kind.** The field is drawn in the name's place, so it starts at the name's x. Since repair item 1, a folder's rename row keeps its arrow slot and its open state while the arrows show.
+13. **New File and New Folder.** The new file draws an empty `span.icon`. The new folder draws its glyph in the same box and, since repair item 1, a closed chevron while the arrows show.
+14. **An editor tab, a Cmd-K file row, a diff's file header.**
+    - The character is centred in its box, and the name is where it is on the base.
+    - The whole drawing shows on each, as repair item 4 sets out.
+    - In the header without a chevron, the box starts 4 px right and the space after it is 2 px less; see the clash below.
+15. **Text scale above 1.** `--row-icon`, the arrow slot, `--file-icon-gap` and `--icon-overhang` all multiply by `--text-scale`.
+16. **A Seti character wider than the box, in a tree row.** The widest ink reaches 3.71 px left and 3.63 px right of the box; the right edge stays 0.37 px short of the name 4 px after the box.
+17. **A narrow pane.** `--row-least` counts `(arrow slot + 4px) + (var(--row-icon) + 4px)`. An in-place row keeps `min-width: var(--row-least)` on `span.main` with the field inside.
+18. **Row states.** The state rules moved to `RowLine`'s `span.parts` with the same declarations.
 
 ## DONE / NOT DONE
 
 | Item | State | Last line of its final run |
 | --- | --- | --- |
-| 1 `FileIcon` centres every way it draws, keeps 2 px outside trees | DONE | `npm run check`: `COMPLETED 4767 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS`; visible result at the look (cases 5, 8, 14, 16) |
-| 2 `RowIcon` one box, `3ch` under rice, no space after | DONE | same check run; look cases 1, 2, 6, 7, 9, 11 |
-| 3 New file draws an empty box | DONE | same check run; look case 13 |
-| 4 `TreeItem.svelte` split (477 lines), `row/RowLine.svelte` (214), `row/` holds 6 items | DONE | size check in check 5: `tests/checks/tree/size.test.ts` passed; `wc -l` and `ls src/lib/ui/tree/row \| wc -l` print 477, 214, 6 |
-| 5 Field at the name's x in the ruling's rows | DONE | same check run; look case 12 |
-| 6 `--row-least` counts `3ch` under rice | DONE | same check run; look case 17 |
-| 7 False sentences rewritten | DONE | listed below |
+| 1 `FileIcon` centred, 2 px outside trees | DONE | `npm run check`: `COMPLETED 4767 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS`; look cases 5, 8, 14, 16 |
+| 2 `RowIcon` one box, `3ch` under rice | DONE | same; look cases 1, 2, 6, 7, 9, 11 |
+| 3 new file's empty box | DONE | same; look case 13 |
+| 4 `TreeItem.svelte` split | DONE | size check passed in check 5's run; `TreeItem.svelte` 485, `RowLine.svelte` 214 lines |
+| 5 field at the name's x (ruling) | DONE | same; look case 12 |
+| 6 `--row-least` counts `3ch` | DONE | same; look case 17 |
+| 7 false sentences rewritten | DONE | listed below |
+| Round 1, item 1 | DONE | same check run; look cases 12, 13 |
+| Round 1, item 2 | DONE | same; look: the message wraps |
+| Round 1, item 3 | DONE | same; look: the input ends 4 px from the row's end |
+| Round 1, item 4 | DONE | same; case-run outputs above; look case 14 |
 | Check 1 prettier | DONE | `All matched files use Prettier code style!` |
 | Check 2 eslint | DONE | no output, `eslint exit 0` |
 | Check 3 ASCII gate | DONE | no output, `ascii exit 0` |
 | Check 4 `npm run check` | DONE | `COMPLETED 4767 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS` |
-| Check 5 the seven test files | NOT DONE | `Tests  1 failed \| 55 passed (56)`: history.test.ts "names no package id, date or session in any comment", `Error: Test timed out in 5000ms.`; alone with `--testTimeout=60000`: `Tests  6 passed (6)` |
-| Check 6 `npm run diagrams`, `npm run docs:palette` | DONE | both exit 0; `git status --short docs` prints nothing |
+| Check 5 the seven files | NOT DONE | `Tests  1 failed \| 55 passed (56)`, `Error: Test timed out in 5000ms.` in history.test.ts |
+| Check 5 history alone, `--testTimeout 0` | DONE | `Tests  6 passed (6)` |
+| Check 6 diagrams, palette | DONE | both exit 0; `git status --short docs` prints nothing |
 | Check 7 unused exports | DONE | `sh utils/unused-exports.sh \| diff ../migration-O212-base/unused-exports.txt -` prints nothing, exit 0 |
 
-**How many times each check ran:**
-- Prettier, eslint and the ASCII gate ran in three rounds. The first round's eslint was red on two unused `eslint-disable` directives in files this step changes (`TreeItem.svelte:159`, `RowLine.svelte:101`); the third round followed two comment edits (`item-props.ts`, `Guides.svelte`), which were made after the second round.
-- `npm run check` ran twice, the seven test files twice, the history file alone twice, `unused-exports.sh` three times, and diagrams and palette three times.
+**Runs in this round.**
+- prettier, eslint, ASCII, `npm run check`, diagrams, palette and unused exports: twice each.
+- The seven files: twice. The first run was red in `tests/checks/tree/boundaries.test.ts` because the `.label` rule then in `ToolFace.svelte` made ToolFace an owner of `.label`, which `CrossLinks.svelte`'s `.member :global(.label)` styles. The rule now uses the class `reach`, and the second run passes that file.
+- The history file alone with `--testTimeout 0`: twice.
 - No whole-suite command was run.
 
-This step adds or changes no test.
+This step adds or changes no test, and no test file or allow list changed (`diff -rq ../migration-O212-base/tests tests` prints nothing).
 
 ## Files
 
-| File | Base lines | Now | In the write list |
+| File | Base lines | Now | Write list |
 | --- | --- | --- | --- |
-| `src/lib/ui/display/FileIcon.svelte` | 91 | 100 | yes |
-| `src/lib/ui/tree/row/RowIcon.svelte` | 53 | 86 | yes |
-| `src/lib/ui/tree/row/RowLine.svelte` (new) | - | 214 | yes, split out of TreeItem |
-| `src/lib/ui/tree/TreeItem.svelte` | 520 | 477 | yes |
-| `src/lib/ui/tree/item-props.ts` | 117 | 125 | yes, by the ruling |
-| `src/lib/views/shared/explorer/tree/NameInput.svelte` | 131 | 133 | yes |
-| `src/lib/views/shared/explorer/tree/Tree.svelte` | 465 | 467 | yes, by the ruling |
-| `src/lib/themes/tokens.css` | 378 | 380 | yes, lines 283-286 |
-| `src/lib/ui/tree/row/Guides.svelte` | 43 | 43 | yes, as a file whose sentence item 7 found false (its head comment named TreeItem as what draws it) |
+| `src/lib/ui/display/FileIcon.svelte` | 91 | 116 | brief |
+| `src/lib/ui/tree/row/RowIcon.svelte` | 53 | 86 | brief |
+| `src/lib/ui/tree/row/RowLine.svelte` (new) | - | 214 | brief, the split |
+| `src/lib/ui/tree/TreeItem.svelte` | 520 | 485 | brief |
+| `src/lib/ui/tree/row/Guides.svelte` | 43 | 43 | brief item 7 (head comment named TreeItem as what draws it) |
+| `src/lib/ui/tree/item-props.ts` | 117 | 125 | ruling |
+| `src/lib/views/shared/explorer/tree/NameInput.svelte` | 131 | 142 | brief |
+| `src/lib/views/shared/explorer/tree/Tree.svelte` | 465 | 467 | ruling |
+| `src/lib/themes/tokens.css` | 378 | 386 | brief (lines 283-286); round 1 item 4 (`--icon-overhang`) |
+| `src/lib/ui/controls/tool-button/ToolFace.svelte` | 57 | 66 | round 1 item 4 |
+| `src/lib/views/sources/repositories/diff/FileHeader.svelte` | 164 | 168 | round 1 item 4 |
+| `src/lib/state/sources/explorer/view/place.ts` | 295 | 303 | outside the named lists: round 1 item 1's open state is the rule `FileRow` used, so it is one function (`rowOpens`) here, beside `rowKey` |
+| `src/lib/views/shared/explorer/tree/FileRow.svelte` | 263 | 264 | outside the named lists: it reads `rowOpens` in place of its own copy of the rule |
 
-`diff -rq ../migration-O212-base/src src` lists these 9; `diff -rq` over `tests`, `config` (`local.yml` aside) and `utils` prints nothing.
+`diff -rq ../migration-O212-base/src src` lists these 13; it prints nothing for `tests`.
 
 ## Judgment calls the brief left open
 
-1. The split puts what the line draws and how each state colours it in `row/RowLine.svelte`, and leaves what the row does, its boxes, the count, the end and the field in `TreeItem`. `RowLine`'s props are a `Pick` of `TreeItemProps` plus `depth`, `selected`, `current`, `strong`, `struck` and `field`.
-2. `RowLine`'s outer `span.parts` has `display: contents` and carries the row's state classes, so the moved rules keep their selectors' meaning without the line drawing a box.
-3. A field takes the name's place only in a row given no `onclick` (`inPlace` at `TreeItem.svelte:121`), since `TreeItem` drew a field only in such a row on the base.
-4. The icon box width is one custom property, `--row-icon`, set on `.item` and read by `RowIcon` and by `--row-least`. Under rice its value is `3ch`, resolved where it is used, so in the row's font.
-5. `FileIcon`'s 2 px is `--file-icon-gap` with the old value as its default; `RowIcon`'s box sets it to `0px`. This follows the pattern of `Glyph`'s `--glyph-size`.
-6. `glyphStyle` is set on `span.icon` when the box draws the glyph, in place of the old `display: contents` span; it is a colour in both callers (`problem-rows.ts:174-176`, `Outline.svelte:250`).
-7. `emptyIcon={row.kind === 'file'}` in `NameInput`: a file row with a name draws its file icon first, so only the new file's nameless row draws the empty box. A new presentation's title row has a non-empty name and draws its file icon as on the base.
-8. The history test was rerun alone with `--testTimeout=60000` to show its assertion holds; the orchestrator may treat the timeout as the landing run's to judge.
+1. The split: `RowLine` draws the line and its state colours; `TreeItem` keeps behaviour, boxes, count, end and field. `RowLine`'s outer `span.parts` is `display: contents` and carries the state classes.
+2. A field takes the name's place only in a row given no `onclick`, the only rows where `TreeItem` drew a field on the base.
+3. The icon box is one custom property, `--row-icon`, read by `RowIcon` and by `--row-least`.
+4. `FileIcon`'s 2 px is `--file-icon-gap`, with that default; `RowIcon` sets it to 0.
+5. `glyphStyle` is set on `span.icon` when the box draws the glyph; it is a colour in both callers.
+6. `emptyIcon={row.kind === 'file'}` in `NameInput`: a file row with a name draws its icon first.
+7. The open-state rule is extracted to `rowOpens` in `place.ts` so `FileRow` and `NameInput` share it.
+8. The room for a centred icon is one token, `--icon-overhang`, 4 px: the measured 3.71 px rounded up. It is read by `ToolFace`'s `.reach` and by `FileIcon`'s `inset`.
+9. `.reach` is given only to a label of the caller's content, the one a caller can start with an icon. A text label is unchanged.
+10. **A clash for the orchestrator to rule.** In a diff header with no chevron, round 1 item 4 (the whole drawing shows, the name at its base x) and case 14's "2 px plus the surface's own spacing after the box" cannot both hold.
+    - The clip edge is the edge of `.files` (`Diff.svelte:502`). The base name sits 22 px from it, and the widest centred drawing in a box at 0 reaches 3.71 px past it.
+    - The build keeps the name and the whole drawing: the box moves 4 px right, and the space after it is 2 px less.
 
 ## Host- or user-visible changes, before and after
 
-- **Files view, every depth.** A file's name starts 2 px further left, level with the folders'. A Seti or theme icon is centred in its box (before: drawn from the box's left).
-  - State: Seti, with arrows hidden, shown, and theme; app themes with and without folder icons.
-- **Files view, arrows shown, `file_icon_at_arrow: true`.** The file icon is centred under the folders' arrows, and the name starts 4 px after the box (before: 6 px).
-- **Files view under a rice palette.**
-  - A file's icon takes the `3ch` box, its name moving right to the folders'.
-  - With `file_icon_at_arrow: true` the box is centred on the arrow slot.
-  - A row's least width counts `3ch`.
-- **Files view, F2 or New File or New Folder.** The name field starts where the row's name starts (before: at least `4ch` further right). The new file's row draws an empty icon box (before: none).
-- **Sessions view, rename a session from its workspace row.** The field starts where the session row's name starts.
-- **Run and Debug view.** In the Watch edit and add rows, the Variables set-value row and the Breakpoints condition and new-function rows, the field starts at the row's name x (before: at least `4ch` further right; these rows draw no icon).
-- **Commit files, Open Editors, Problems, References, Refactor Preview, an app's source groups, the change groups.** File names are 2 px left, and icons are centred.
-- **An editor tab, a Cmd-K file row, a diff's file header.** The Seti character is centred in its box, and the name stays where it was.
+- **Files view.**
+  - File names move 2 px left, level with folders'; icons are centred in their box. Seen with Seti, an app theme, arrows hidden, shown and theme.
+  - Under rice the icon box is `3ch` (and centred on the arrow slot in the arrow column), and the least width counts it.
+- **Files view, F2, New File, New Folder.**
+  - The field starts at the name's x, and its input ends 4 px from the row's end. The message under it wraps.
+  - A new file draws an empty icon box.
+  - With the arrows shown, a folder's rename row and a new folder's row keep the arrow slot and chevron (before: no slot under `file_icon_at_arrow: true`). A renamed open folder draws an open chevron, and under a folder icon theme the open folder.
+  - Such a row now carries `aria-expanded` as its own row does.
+- **Sessions workspace rename, Run and Debug Watch, Variables and Breakpoints field rows.** The field starts at the name's x and ends 4 px from the row's end; the message wraps.
+- **Commit files, Open Editors, Problems, References, Refactor Preview, app source groups, change groups.** File names are 2 px left, and icons are centred.
+- **Editor tab.** The icon is centred; the name stays.
+- **Cmd-K file row.** The icon is centred and drawn whole; the name stays.
+- **Diff header with several files.** The icon is centred; the name stays.
+- **Diff header of one file with no chevron.** The icon box starts 4 px right, the drawing is centred and whole, and the name stays.
 
 ## Sentences that describe the changed behaviour
 
-Item 7's grep, `grep -rn -i "file icon\|FileIcon\|icon-box\|TreeItem" src docs config README.md`, prints 156 lines once import lines, `<TreeItem`, `<FileIcon` and the `calc(var(--icon-box)` uses are left out. Every line that speaks of a box, a gap, centring, a width, a rename or a field was read.
+Item 7's grep, `grep -rn -i "file icon\|FileIcon\|icon-box\|TreeItem" src docs config README.md`, was read for every line about a box, a gap, centring, a width, a rename or a field.
 
-Rewritten:
-- `FileIcon.svelte` head comment ("in a box 16 px wide", and the centring and the gap).
-- `RowIcon.svelte` head comment.
-- `TreeItem.svelte`:
-  - head comment, first paragraph and two new paragraphs;
-  - the `--row-least` comment;
-  - the `.main.labelled` comment;
-  - the selected-colour comment;
-  - a new `.field` comment and a new rice-box comment.
-- `tokens.css:283-286`.
-- `item-props.ts` doc of `field` (it said "drawn after the name") and new doc of `emptyIcon`.
-- `NameInput.svelte` head comment.
-- `Tree.svelte` `.arrowless` comment.
-- `row/Guides.svelte` head comment (drawn by `RowLine.svelte`).
+**Rewritten:**
+- `FileIcon.svelte`'s head comment, now with a paragraph on `inset`;
+- `RowIcon.svelte`'s head comment;
+- `TreeItem.svelte`'s head comment and its comments on `--row-least`, `.main.labelled`, the selected colours, `.field` and `.field.placed`;
+- `tokens.css:283-293`;
+- `item-props.ts`: the `field` and `emptyIcon` docs;
+- the head comment of `NameInput.svelte`, and its doc of `expanded`;
+- `Tree.svelte`'s `.arrowless` comment;
+- `Guides.svelte`'s head comment;
+- `place.ts`'s head comment, which now names whether a row opens;
+- the head comment of `FileHeader.svelte`, now with a paragraph on the inset icon;
+- `ToolFace.svelte`: the new `.reach` comment.
 
-Still true:
-- `item-props.ts:34` (`file` doc);
+**Still true:**
+- `item-props.ts:34`;
 - `Glyph.svelte:18` and its rice comment;
 - `TreeActions.svelte:2` and `:12`;
 - `held.svelte.ts:8`;
 - `Pages.svelte:16`;
 - `RepoList.svelte:26`;
-- `ChangesRepo.svelte:137-138` (an inset past the guides and the arrow's box, which counts no icon);
+- `ChangesRepo.svelte:137-138`;
+- `ToolFace.svelte:2-7`;
+- `PaletteRow.svelte`'s head comment;
+- `FileRow.svelte`'s head comment;
 - `docs/HELP.md:206`;
 - `docs/apps.md:286`;
 - `config/options/appearance.yml:211`;
@@ -226,27 +299,29 @@ Still true:
 
 No sentence of `docs/HELP.md` is made false.
 
-The history-word grep over the added comment lines (`before`, `used to`, `no longer`, `still`, `previously`, a package id or a date) finds one hit: "space before the name" (FileIcon), which is spatial.
+The history-word grep over the added lines finds two hits, both "before" used of space: `tokens.css` "this much room before it" and `FileIcon` "space before the name".
 
 ## Greps of the names the step adds (`grep -rn -E -- <name> src tests`)
 
-- `RowLine`: 6 hits, all in `TreeItem.svelte` and `RowIcon.svelte` (the import, the use and comments).
-- `emptyIcon`: 7 hits (`item-props.ts:45`, `TreeItem.svelte:83,175`, `RowLine.svelte:35,63,99`, `NameInput.svelte:109`).
-- `--row-icon`: 13 hits (set at `TreeItem.svelte:290,310`; read at `RowIcon.svelte:75`, `TreeItem.svelte:294` and `RowLine.svelte:128`; the rest are comments).
-- `row-icon-inset`: 4 hits (set at `RowLine.svelte:126`, read at `RowIcon.svelte:76`).
-- `tree-leaf-icon-at-arrow`: 5 hits (set at `Tree.svelte:434`, read at `RowLine.svelte:127`).
-- `file-icon-gap`: 4 hits (`FileIcon.svelte:84` reads it with its default, `RowIcon.svelte:70` sets it).
-- `inPlace` in this sense: only `TreeItem.svelte:121,185,222,226`; the other hits are unrelated functions in server and data code.
-- `glyphed` and `boxed`: local to `RowIcon.svelte`.
+- `RowLine`: in `TreeItem.svelte` and `RowIcon.svelte` only.
+- `emptyIcon`: `item-props.ts:45`, `TreeItem.svelte`, `RowLine.svelte`, `NameInput.svelte:122`.
+- `--row-icon`: set in `TreeItem.svelte`; read in `RowIcon.svelte`, `--row-least` and `RowLine.svelte`.
+- `--row-icon-inset`: set in `RowLine.svelte`, read in `RowIcon.svelte`.
+- `--tree-leaf-icon-at-arrow`: set at `Tree.svelte:434`, read in `RowLine.svelte`.
+- `--file-icon-gap`: read in `FileIcon.svelte` with its default, set in `RowIcon.svelte`.
+- `--icon-overhang`: set at `tokens.css:293`, read in `FileIcon.svelte` and `ToolFace.svelte`.
+- `inset`: `FileIcon.svelte:35`, passed at `FileHeader.svelte:79`.
+- `reach`: `ToolFace.svelte:43` and `:54`.
+- `rowOpens`: `place.ts:222`, read at `FileRow.svelte:96` and `NameInput.svelte:61`; no other name collides.
 
-No existing helper covered these: they are CSS custom properties and component-local values. `unused-exports.sh` adds no line.
+`unused-exports.sh` adds no line.
 
 ## Wrong or impossible in the brief
 
-- The brief's list of `field` rows had four entries where the tree has ten in eight files, and it named Branches and Worktrees as rename rows. Both were ruled in `O212-cases.md` (option A), and the build follows the ruling.
-- Nothing else was found wrong or impossible.
+- The brief listed four `field` rows and named Branches and Worktrees as rename rows; the cases ruling settled that.
+- Case 14's 2 px after the box cannot hold in the diff header with no chevron together with round 1 item 4 (judgment call 10).
 
 ## Limitations
 
 - Every visible result is proved only at the look on landing; no page was run.
-- On a tab, a Cmd-K row and a diff header, a 23.4 px Seti character now overflows its box by 3.7 px on each side. The space after the box is 2 px plus the surface's own gap: 4 px in the diff header (`FileHeader.svelte:110`) and in `ToolButton`, and `--tab-icon-gap` in a tab, whose value was not read. Whether the widest character reaches a tab's name there is not verified.
+- In the diff header with no chevron, one Seti character draws 1.63 px into the name. On the base one character drew 1.32 px into it (`seti-header.py` above).

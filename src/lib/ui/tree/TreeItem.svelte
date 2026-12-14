@@ -1,9 +1,20 @@
 <script lang="ts">
     // Layer 3, primitive. One row of an explorer: a line of one fixed height holding the indent
-    // guides of its depth (row/Guides.svelte), the expand arrow of a row that opens, a glyph or a
-    // file's Seti icon, the name and a muted detail, then the row's own controls, and at the right
+    // guides of its depth, the expand arrow of a row that opens, the row's icon, the name and a
+    // muted detail, which row/RowLine.svelte draws, then the row's own controls, and at the right
     // edge a count or a mark; controls given as `after` follow the count. A heading row is the same
     // line drawn as the head of a section, its name bold in capitals (item-props.ts `heading`).
+    // This file keeps what the row does and the boxes its line sits in; RowLine keeps what the line
+    // draws in each state.
+    //
+    // Every icon of a row sits in one box, `--row-icon`, which the row sets and row/RowIcon.svelte
+    // draws: 16 px times the text scale, and three characters of the row's font under a terminal
+    // palette, where a glyph is its text stand-in. The row's least width counts that box.
+    //
+    // A row a reader types into is given a `field`. A row whose field takes the name's place, given
+    // an empty label (a rename, a new file's name, a watch expression), draws the field inside its
+    // line where the name would be, so the field starts at the x the row's name starts at. A row
+    // that keeps its label beside the field (New branch) draws the label and then the field.
     //
     // A row with something to do when pressed carries a button over its name, which is what a
     // pointer presses, and the row itself answers a press on the space beyond its parts, so the
@@ -55,10 +66,8 @@
     // row and never for the keyboard's focus: a tooltip opened by an arrow key would cover the row
     // the next arrow key goes to.
 
-    import Glyph from '../display/Glyph.svelte';
     import Tooltip from '../menu/Tooltip.svelte';
-    import Guides from './row/Guides.svelte';
-    import RowIcon from './row/RowIcon.svelte';
+    import RowLine from './row/RowLine.svelte';
     import TreeActions from './row/TreeActions.svelte';
     import { pressedByKey } from './tree-keys.ts';
     import type { TreeItemProps } from './item-props.ts';
@@ -71,6 +80,7 @@
         glyphStyle,
         file,
         folder,
+        emptyIcon = false,
         depth = 0,
         level,
         expanded,
@@ -103,6 +113,12 @@
 
     /** The levels the row stands in, one guide each; a depth below 0 draws none. */
     const levels = $derived(Math.max(0, depth));
+
+    /**
+     * Whether the row's field takes the name's place, the row having no label to draw. A field is
+     * drawn only in a row of text, one with nothing to do when pressed.
+     */
+    const inPlace = $derived(field !== undefined && label === '' && onclick === undefined);
 
     /** Whether the focus is on the row or one of its controls. */
     let inside = $state(false);
@@ -141,30 +157,33 @@
     }
 </script>
 
-{#snippet line()}
-    <Guides depth={levels} />
-    <span
-        class={['twisty', { open: expanded === true, leaf: expanded === undefined }]}
-        aria-hidden="true"
-    >
-        {#if expanded !== undefined}
-            <Glyph name="chevron" />
-        {/if}
+{#snippet typed()}
+    <span class="field" class:placed={inPlace}>
+        {@render field?.()}
     </span>
-    <RowIcon {file} {folder} {expanded} {glyph} {glyphStyle} {picture} />
-    {#if words !== undefined}
-        <span class="name" style={nameStyle}>{@render words()}</span>
-    {:else}
-        <span class="name" style={nameStyle}>{label}</span>
-    {/if}
-    {#if current}
-        <span class="mark" aria-hidden="true">
-            <Glyph name="check" />
-        </span>
-    {/if}
-    {#if detail !== undefined}
-        <span class="detail">{@render detail()}</span>
-    {/if}
+{/snippet}
+
+{#snippet line()}
+    <RowLine
+        depth={levels}
+        {label}
+        {glyph}
+        {picture}
+        {glyphStyle}
+        {file}
+        {folder}
+        {emptyIcon}
+        {expanded}
+        {tone}
+        {nameStyle}
+        {detail}
+        {words}
+        {selected}
+        {current}
+        {strong}
+        {struck}
+        field={inPlace ? typed : undefined}
+    />
 {/snippet}
 
 <div
@@ -200,12 +219,13 @@
     onfocusout={left}
 >
     {#if onclick === undefined}
-        <span class="main text" class:labelled={field !== undefined}>
+        <span class="main text" class:labelled={field !== undefined && !inPlace}>
             <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
             {@render line()}
         </span>
-        {#if field !== undefined}
-            <span class="field">{@render field()}</span>
+        {#if field !== undefined && !inPlace}
+            <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+            {@render typed()}
         {/if}
     {:else}
         <button
@@ -261,16 +281,17 @@
        an ancestor may set for a tree of its own. Each but the gap is multiplied by the text size
        where it is drawn, here or in row/Guides.svelte. */
     /* A row never narrows past its guides, its arrow, its icon and the first characters of its
-       name (`--depth` guides, each its indent and twice its gap, and the 4px gaps of the line):
-       in a pane narrower than that it runs past the pane's edge, its tint with it, and the pane
-       scrolls sideways, so the controls a narrow row draws give way (row/TreeActions.svelte)
-       rather than lie over the icon. The name part keeps the same least width, so the controls
-       are what give way. */
+       name (`--depth` guides, each its indent and twice its gap, the arrow slot, the icon box and
+       the 4px gaps of the line): in a pane narrower than that it runs past the pane's edge, its
+       tint with it, and the pane scrolls sideways, so the controls a narrow row draws give way
+       (row/TreeActions.svelte) rather than lie over the icon. The name part keeps the same least
+       width, so the controls are what give way. */
     .item {
+        --row-icon: calc(var(--icon-box) * var(--text-scale, 1));
         --row-least: calc(
             var(--depth, 0) *
-                (var(--tree-indent) * var(--text-scale, 1) + 2 * var(--tree-guide-gap)) + 2 *
-                (var(--icon-box) * var(--text-scale, 1) + 4px) + 4ch + 6px
+                (var(--tree-indent) * var(--text-scale, 1) + 2 * var(--tree-guide-gap)) +
+                (var(--icon-box) * var(--text-scale, 1) + 4px) + (var(--row-icon) + 4px) + 4ch + 6px
         );
         display: flex;
         align-items: center;
@@ -280,6 +301,13 @@
         color: var(--ink-txt, var(--ink));
         font-size: calc(var(--tree-font) * var(--text-scale, 1));
         --row-bg: var(--panel);
+    }
+
+    /* The box every icon of the row sits in (row/RowIcon.svelte, `--row-icon`) is the glyph's box:
+       16 px times the text scale, and under a terminal palette three characters of the row's font,
+       as Glyph.svelte draws a stand-in, which the least width above then counts. */
+    :global(body.rice) .item {
+        --row-icon: 3ch;
     }
 
     /* A row that only says something (no bookmark yet, nothing changed) has nothing to point at,
@@ -346,8 +374,8 @@
         gap: 4px;
     }
 
-    /* A row a name is typed into keeps its words to their own width and gives the rest to the
-       field. */
+    /* A row that draws its label beside its field keeps the label's part to its own width and
+       gives the rest to the field. */
     .main.labelled {
         flex: 0 0 auto;
     }
@@ -363,74 +391,10 @@
         min-width: 0;
     }
 
-    .twisty {
-        display: var(--tree-twisty, inline-flex);
-        flex: 0 0 auto;
-        justify-content: center;
-        width: calc(var(--icon-box) * var(--text-scale, 1));
-        color: var(--muted-txt, var(--muted));
-        transition: transform 120ms ease;
-    }
-
-    .twisty.open {
-        transform: rotate(90deg);
-    }
-
-    /* A tree drops a leaf's arrow slot by `--tree-leaf-twisty`, and each one by `--tree-twisty`. */
-    .twisty.leaf {
-        display: var(--tree-leaf-twisty, inline-flex);
-    }
-
-    .name {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        color: var(--tone-txt, currentcolor);
-    }
-
-    .current .name {
-        font-weight: 700;
-    }
-
-    .strong .name,
-    .strong .detail {
-        font-weight: 600;
-    }
-
-    .struck .name {
-        text-decoration: line-through;
-    }
-
-    .mark {
-        display: inline-flex;
-        color: var(--muted-txt, var(--muted));
-    }
-
-    .muted .name {
-        color: var(--muted-txt, var(--muted));
-    }
-
-    .warn .name {
-        color: var(--c-amber-txt, var(--muted));
-    }
-
-    .error .name {
-        color: var(--c-red-txt, var(--muted));
-    }
-
-    .link .name {
-        color: var(--accent-txt, var(--accent));
-    }
-
     .link .line {
         justify-content: center;
     }
 
-    .link .twisty {
-        display: none;
-    }
-
-    .detail,
     .count,
     .end {
         min-width: 0;
@@ -440,18 +404,9 @@
         font-size: var(--fs-sm);
     }
 
-    /* The words after the name take only the room the name leaves: a basis of nothing grown
-       into the free width, so the name is cut only once they have none left, as VS Code's rows
-       keep a file's name and cut its folder. */
-    .detail {
-        flex: 1 1 0;
-    }
-
-    /* On the accent tint every part of the row is drawn in the tint's own text colour, which the
-       theme derives to read on it, where the muted colour does not. */
-    .item.selected .twisty,
-    .item.selected .mark,
-    .item.selected .detail,
+    /* On the accent tint the count and the end are drawn in the tint's own text colour, which the
+       theme derives to read on it, where the muted colour does not; row/RowLine.svelte does the
+       same for the parts of the line. */
     .item.selected .count,
     .item.selected .end {
         color: var(--on-accent-bg, var(--ink));
@@ -496,6 +451,8 @@
         text-align: center;
     }
 
+    /* The field takes the width the row leaves it, after the label's part or, in place of the
+       name, after the icon's box, and ends 4px from the row's end. */
     .field {
         display: flex;
         flex: 1 1 auto;
@@ -503,6 +460,14 @@
         gap: 4px;
         min-width: 0;
         padding-right: 4px;
+    }
+
+    /* In the name's place the field sits inside the row's part, whose own 4px right padding is
+       then the field's, and whose words are kept on one line; the field's words wrap, so a message
+       under a name being typed (row/NameField.svelte) wraps inside its box. */
+    .field.placed {
+        padding-right: 0;
+        white-space: normal;
     }
 
     .heading {

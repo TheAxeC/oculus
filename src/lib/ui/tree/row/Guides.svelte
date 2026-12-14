@@ -1,8 +1,8 @@
 <script lang="ts">
-    // Layer 3, primitive, drawn by ../TreeItem.svelte at the start of a row's line. The indent
-    // guides of one tree row, one per level of its depth. It draws no box of its own, so each guide
-    // is a part of the row's line and takes the line's 4px gap after it, which the measures below
-    // count on; the measures of a level and the rule that shows the guides are kept here together.
+    // Layer 3, primitive, drawn by RowLine.svelte at the start of a row's line. The indent guides
+    // of one tree row, one per level of its depth. It draws no box of its own, so each guide is a
+    // part of the row's line and takes the line's 4px gap after it, which the measures below count
+    // on; the measures of a level and the rule that shows the guides are kept here together.
 
     type Props = {
         /** How many levels the row stands in, 0 or more. */

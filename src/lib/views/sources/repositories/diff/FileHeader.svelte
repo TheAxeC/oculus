@@ -12,6 +12,10 @@
     // (diff/DiffSection.svelte), and paints nothing; in a diff of several files (`foldable`) the
     // files scroll under it in the pane, so it is one of the strips of `tokens.css` that paint the
     // panel solid, and the lines under it never read through its words.
+    //
+    // With no chevron the icon is the row's first part, at the left edge of the diff's box, which
+    // clips what it holds (diff/Diff.svelte `.files`), so the icon is drawn `inset`
+    // (display/FileIcon.svelte) and the whole of its centred drawing shows.
 
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import FileIcon from '$lib/ui/display/FileIcon.svelte';
@@ -72,7 +76,7 @@
             />
         </span>
     {/if}
-    <FileIcon name={path} />
+    <FileIcon name={path} inset={!foldable} />
     {#if left !== null}
         <span class="name">{left.name}</span>
         {#if left.folder !== ''}

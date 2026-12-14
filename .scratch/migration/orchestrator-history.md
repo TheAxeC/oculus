@@ -3,6 +3,11 @@
 Read `orchestrator-state.md` first. This file holds what was raised and closed, the earlier positions, and the measurements kept for the record.
 
 ## Closed items (the log of what was raised and how it ended, newest first)
+
+- Open item 844 (2026-12-14), the Deposits view's filter: ruled (a), the project boards' own filter in Show; O213's screen list approved the same day.
+- Open item 843 (2026-12-14), filters for the Deposits view: ruled (a), a "Needs attention" tick and a "Mine" group in Show; built in step O213.
+- Open item 842 (2026-12-14), an action that sets a project's reproduction commit: ruled (a), a dialog with the date and the note; built in step O213.
+- Open item 841 (2026-12-14), how the Deposits view names a project: ruled (a), the short name with the full title on hover in the Deposits view and the Repositories view's project groups, no setting; built in step O213.
 - Open item 192 (2026-10-21): Axel ruled (b): `code_themes.shiki` rows for the Shiki themes, the six suffixes in config, `high_contrast` and `hidden` retired.
 - Open item 191 (2026-10-21): Axel ruled (a): one more builder round on O39 part A for rulings 186, 187 and 188.
 - Open item 188 (2026-10-21): Axel ruled (a), the list `code_themes.vscode`.
