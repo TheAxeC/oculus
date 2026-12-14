@@ -148,3 +148,21 @@ No case compares oculus's grid with tmux's pane after a resize, with a program t
 - Whether `@xterm/xterm` can be constructed in the jsdom project (`*.dom.test.ts`, vite.config.ts:528-534) to serve as the headless grid: not tried.
 
 Usage: ad12d595b6182c58f, claude-opus-5-5, 165259 tokens, 35 tool uses, 380.4 s
+
+## Closed
+
+The brief was rewritten after ruling 857, around the cause measured at /spec (two grids of one terminal at different sizes), so each finding is closed in the brief as it now stands.
+
+- Check 3, the stated cause does not hold: the brief states the measured cause and says the first-read cause does not hold, with `tmux.ts:383-388` and `driver.ts:186-198`.
+- Check 3, candidate (a): it is the cause; What to build items 1 to 4 build ruling 857 on it.
+- Check 1, `captureArgs` used by `sessions.ts`: the step changes `cursorArgs` only (item 1), not `captureArgs`.
+- Check 1, `TerminalDriver` implementers in `tests/fixtures/doubles.ts` and `agent-pane.test.ts`: the step does not change the driver's shape.
+- Check 1, G90's Code line naming the old path of `capture.ts`: "Guarded entries" asks for it to name `panes/capture.ts`.
+- Check 2, no case resizes: cases 1, 2, 5, 6 and 7 resize.
+- Check 4, cases as rows of one table: cases 1, 5, 6, 7 and 8 are rows of one table; case 3 is one table.
+- Check 4, real-tmux tests untagged: case 2 is the only real-tmux test, tagged slow.
+- Check 4, no headless grid on the tree: no case needs one; the grid's size is a pure function (case 3).
+- Check 4, the slow-run wording: Verify 1 names the plain run and the `--tagsFilter slow` run separately.
+- Check 5, cases that pass without the goal: case 1 fails on the unchanged tree (B is sent nothing), case 3 fails there (no such decision exists), and the look puts two windows of different sizes on one terminal running Claude Code.
+- Check 6, two pages at different sizes: items 2 to 4 and cases 1 and 3. A second resize in flight: case 7. A socket not admitted: case 8. A by-hand terminal: case 3 and "What is on the tree". The `runRead` path, character widths and a cursor waiting to wrap: not the measured cause, and no case of the step.
+- Check 8, dictated text: the brief dictates ruling 857's booked words only.
