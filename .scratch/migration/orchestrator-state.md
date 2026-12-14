@@ -45,10 +45,10 @@ dispatch:           # steps in flight, up to six (Z632)
     session_id: a11b91ebdec23ec64 (claude-opus-5-5; resumed at round 0 with agents/briefs/O219-cases.md)
     launched: 2026-12-14
     report: .scratch/migration/agents/reviews/O219-report.md
-    round: 0
+    round: 1
     brief_check: .scratch/migration/agents/reviews/O219-brief-check.md (ab1e952b69075adbe, claude-opus-5-5, 186136 tokens, 76 tool uses, 7m 6s)
     builder_usage: round 0 first run of the cases, 218455 tokens, 44 tool uses, 349.8 s; resumed with the cases ruling, 270362 tokens, 110 tool uses, 682.7 s; resumed with ruling 3 of agents/briefs/O219-cases.md, 351457 tokens, 188 tool uses, 1290.3 s
-    reviewer_report: running, a88cfa9d787fdaecd (claude-opus-5-5)
+    reviewer_report: .scratch/migration/agents/reviews/O219-refuter.md (a88cfa9d787fdaecd, claude-opus-5-5, 214847 tokens, 68 tool uses, 9m 22s)
     landing: not-started
   - step: O216
     base: cae0e0292
@@ -210,12 +210,12 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
-- Open item 872 (2026-12-14, step O217, its review, finding Spec S1 in `agents/reviews/O217-refuter.md`): O217's builder ran one inline `python3` program that changed a file, the case-run program `.agents/scratch/o217-cases.ts`. The rules file counts such a program as a script that needs approval, and neither the brief nor a ruling approved it. Nothing in the step's diff comes from it: the program is a scratch file outside the diff. The reviewer rebuilt it from the source the report quotes and reran every case, and the output matched the report line for line. (a) Accept the case runs as they stand, on the reviewer's rerun. Pro: the evidence the cases rest on was produced again by the reviewer, so nothing rests on the script alone. Con: the rule was broken, and that is only recorded, not undone. (b) Have the builder write the case-run program again by hand in the repair round, without any script, and run every case again. Pro: nothing the step's evidence rests on ever passed through the unapproved script. Con: a second rebuild and rerun of the same cases, which the reviewer's rerun has already given. Recommendation: (a). The reviewer's own rebuild and rerun is the independent check that (b) would add, and it is already in the review. Neither option is the lazy one, since (a) loses no check.
 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
 ## Closed items
+- 872 (2026-12-14): closed, ruled (a); step O217.
 - 871 (2026-12-14): closed, ruled (a); step O216.
 - 870 (2026-12-14): closed, ruled (a); step O216.
 - 869 (2026-12-14): closed, ruled (a); step O216.

@@ -1,6 +1,6 @@
 In flight (3 of 6 slots in use):
 - O217 (a transcript over the first-read limit folded in pieces in the background after the scan), in repair round 1.
-- O219 (a Toggle Filters button for the Deposits filter bar), built; its review running.
+- O219 (a Toggle Filters button for the Deposits filter bar), in repair round 1.
 - O216 (a task terminal never under Terminals in the Sessions view, ended by the server that started it), prepared under rulings 869 to 871 (a); its builder running.
 
 Queued, in order: none; every step of the plan's list is in flight or landed.
