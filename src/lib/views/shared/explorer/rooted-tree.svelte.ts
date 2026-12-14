@@ -7,7 +7,12 @@
 //
 // Everything here is read from the owner's record (`filesViewOf`), so a record of the wrong shape
 // is an empty tree, and a press writes nothing into a record that was cleared with its tab
-// (tab-actions.ts).
+// (tab-actions.ts). A rename the record holds has the folder that holds its row read, open or
+// closed, and is dropped from the record once that folder's settled answer under this tree's
+// toggles is a refusal `missing` (the folder is not there) or a listing without the row
+// (naming.ts's folderRead and renameGone); while the answer is to come, or after a read refused for
+// another reason or one that threw, and while its root is not one the tree draws, the rename is
+// kept. A rename saved with the view whose row has gone has no input on screen to end it.
 
 import { onDestroy, untrack } from 'svelte';
 import type { ClientState } from '$lib/state/client/context';
@@ -30,6 +35,7 @@ import {
 } from '$lib/state/sources/fs';
 import { fixedRootKeys, openFailures } from '$lib/state/sources/fs-transport';
 import { addedLine } from '$lib/state/sources/explorer/acts/folders';
+import { folderRead, renamedFolder, renameGone } from '$lib/state/sources/explorer/naming';
 import { refusal } from '$lib/state/sources/explorer/acts/refusal';
 import { selectPruned, selectionChanged } from '$lib/state/sources/explorer/acts/selection';
 import { bookmarkActions } from './control/bookmark-actions';
@@ -207,6 +213,23 @@ export function createRootedTree(client: ClientState, input: RootedInput) {
         const now = { selected: view.selected, selection: view.selection, anchor: view.anchor };
         const next = selectPruned(now, (root, path) => settledEntries(root, path, listed));
         if (selectionChanged(now, next)) untrack(() => tab.patch(next));
+    });
+
+    // A rename whose row is gone is dropped once the folder that holds the row answers. The
+    // folder is read whether it is open or not, and only a settled answer under this tree's own
+    // toggles counts, since another pair's answer lacks the rows the two toggles differ on. A
+    // rename under a root the tree does not draw is kept: the store answers such a root with an
+    // empty listing it never read, which says nothing about the row.
+    $effect(() => {
+        const naming = view.naming;
+        const holder = renamedFolder(naming);
+        if (holder === null) return;
+        if (!input.roots().some((one) => one.key === holder.root)) return;
+        const answer = listing(holder.root, holder.path, listed);
+        const settled = settledEntries(holder.root, holder.path, listed);
+        if (renameGone(naming, folderRead(answer, settled))) {
+            untrack(() => tab.patch({ naming: null }));
+        }
     });
 
     /**

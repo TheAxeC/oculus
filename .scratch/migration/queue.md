@@ -1,10 +1,15 @@
-In flight (0 of 6 slots in use): none.
+In flight (2 of 6 slots in use):
+- O217 (a transcript over the first-read limit folded in pieces in the background after the scan), built, reviewed; its findings next.
+- O219 (a Toggle Filters button for the Deposits filter bar), built; its review next.
 
-Queued, in order: none; every step of the plan's list has landed.
+Queued, in order:
+- O216 (a task terminal never under Terminals in the Sessions view, ended by the server that started it), to be prepared again under rulings 869 to 871 (a).
 
-Owed looks: none.
+Owed looks:
+- O218: the Notes case (a rename box on a note, then its folder closed; a saved rename of a deleted note leaving the Notes record), not looked at while the cause of the rename to `d, .pdf` in the first case-2 run is not found.
 
 Landed, newest first:
+- O218 (a stale rename box dropped from the Files view, and closing a folder ends a rename box inside it), 2026-12-14, the landing commit of O218.
 - O214 (the Deposits view drawn as the Repositories view: the project boards' filter bar, Show with the status ticks and Needs attention, the Repositories commit box with Commit and Suggest working on every file of Changes when nothing is staged, Done. after a deposit commit, each deposit row a Repositories row), 2026-12-14, the landing commit of O214.
 - O215 (a terminal's size set by the grid last typed in, clicked, focused or mounted, every other grid drawn at the pane's size, so Claude Code's bottom bar shows once), 2026-12-14, d37b866d2.
 - O213 (the Deposits view's short names, the boards' filter in Show, Set as Reproduced Commit), 2026-12-14, the landing commit of O213.

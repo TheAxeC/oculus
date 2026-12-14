@@ -2,7 +2,9 @@
 // tree's own record (a Files tab's instance state, or the record a project card keeps): part of the
 // record written for this tree or for the one an answer was sent from, a folder opened or closed, a
 // row selected, one of the tree's toggles flipped, a section opened or closed, every folder closed
-// (and, when none is open, every root), and the name of a new file or folder started.
+// (and, when none is open, every root), and the name of a new file or folder started. A press that
+// closes a folder, Collapse All among them, ends a rename whose row it hides (naming.ts), so no
+// closed folder holds a rename that nothing can end.
 
 import type { ClientState } from '$lib/state/client/context';
 import {
@@ -16,7 +18,12 @@ import {
     type RowRef,
     type TreeRow
 } from '$lib/state/sources/fs';
-import { newItemFolder, namingStarted } from '$lib/state/sources/explorer/naming';
+import {
+    newItemFolder,
+    namingOnToggle,
+    namingStarted,
+    renameCollapsed
+} from '$lib/state/sources/explorer/naming';
 import { selectOnly } from '$lib/state/sources/explorer/acts/selection';
 import { sectionFlipped } from '$lib/state/sources/explorer/sections/section-state';
 
@@ -62,14 +69,16 @@ export function tabActions(deps: TabActionsDeps) {
     }
 
     /**
-     * Open or close one folder. While a filter draws the tree, a folder is drawn open because the
-     * filter holds it so, and a press on it writes nothing, so clearing the filter gives back the
-     * folders that were open before it.
+     * Open or close one folder. Closing a folder ends a rename whose row lies under it. While a
+     * filter draws the tree, a folder is drawn open because the filter holds it so, and a press on
+     * it writes nothing, so clearing the filter gives back the folders that were open before it.
      */
     function toggle(row: TreeRow): void {
         if (deps.filtering()) return;
+        const view = deps.view();
         patch({
-            expanded: setExpanded(deps.view().expanded, rowKey(row), !row.open),
+            expanded: setExpanded(view.expanded, rowKey(row), !row.open),
+            ...namingOnToggle(view.naming, row),
             ...LINES_CLEARED
         });
     }
@@ -105,16 +114,18 @@ export function tabActions(deps: TabActionsDeps) {
 
     /**
      * Close every folder under the roots the tree draws, leaving each root's own row open; with
-     * none open to close, the roots close too (place.ts's collapsedAll).
+     * none open to close, the roots close too (place.ts's collapsedAll). It ends a rename whose row
+     * it hides.
      */
     function collapseAll(): void {
+        const view = deps.view();
+        const roots = deps.shownRoots().map((root) => root.key);
+        const from = deps.top()?.path;
+        const expanded = collapsedAll(view.expanded, roots, from, deps.filtering());
+        const heads = roots.map((root) => ({ root, path: from ?? '' }));
         patch({
-            expanded: collapsedAll(
-                deps.view().expanded,
-                deps.shownRoots().map((root) => root.key),
-                deps.top()?.path,
-                deps.filtering()
-            ),
+            expanded,
+            ...(renameCollapsed(view.naming, heads, expanded) ? { naming: null } : {}),
             ...LINES_CLEARED
         });
     }

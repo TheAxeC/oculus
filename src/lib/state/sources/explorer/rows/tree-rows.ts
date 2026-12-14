@@ -15,7 +15,7 @@ import type { NestingRule } from '../../../../data/helpers/files/nesting.ts';
 import { folderArrows } from '../../../../data/sources/config/settings/files.ts';
 
 export { fileIconAtArrow } from '../../../../data/sources/config/settings/files.ts';
-import type { Naming } from '../naming.ts';
+import { renameListed, type Naming } from '../naming.ts';
 import {
     childPath,
     parentOf,
@@ -105,13 +105,12 @@ export function treeRows(
                 : [start];
         const last = chain[chain.length - 1];
         const own = renaming(naming, root, last.path);
-        // A line whose folder is being named inside it is drawn open, or the name could not be
-        // seen.
+        // A folder whose entries hold the row being renamed is drawn open, or the name could not
+        // be seen; a rename whose row the folder does not list holds it open no more than any
+        // other folder, so it is open exactly when the open folders say so.
         const named =
             chain.length === 1 &&
-            naming?.mode === 'rename' &&
-            naming.root === root &&
-            parentOf(naming)?.path === last.path;
+            renameListed(naming, { root, path: last.path }, () => entriesOf(root, last.path));
         const open =
             (entry.kind === 'dir' || children.length > 0) &&
             (expanded.includes(treeKey(root, last.path)) || named);

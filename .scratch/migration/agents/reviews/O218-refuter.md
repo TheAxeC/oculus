@@ -143,3 +143,36 @@ Cases of the brief's "Cases":
 - Whether `history.test.ts` and `boundaries.test.ts` pass at their 5000 ms limit on an idle machine: the load average during my runs was 15. The landing's `npm run test:quick` runs them.
 
 Reviewer usage: a09b5f8e71fa15b60, claude-opus-5-5, 201541 tokens, 66 tool uses, 8m 37s.
+
+## Repair round 1, refuted
+
+Verification, rerun by the reviewer: `git status --short` lists the five files; the round's delta is the `folderRead` doc comment, `answer` typed `{ error: string; refused?: string }`, `answer.refused === 'missing'`, and the head comment of `rooted-tree.svelte.ts` lines 10-15, with no other path changed. prettier "All matched files use Prettier code style!"; eslint exit 0; the ASCII gate printed nothing; `npm run check` "COMPLETED 4787 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS"; the four tree checks "1 failed | 3 passed (4)" with history.test.ts "Test timed out in 5000ms" at load average 9.81, and "6 passed (6)" with `--testTimeout=60000`; unused exports identical to the base. Through `listingAnswer`: 404 missing gives `folderRead="missing" renameGone=true`; refusal outside (also 403), thrown, 500 and pending give `renameGone=false`; a listing without the row gives `renameGone=true`, with the row `false`. The report's quoted commands, rerun, print the same output, the first run on base copies included (three `grep -c` lines in another order).
+
+Verdicts: items 2 to 5, the rule held once, and the files and constraints hold; item 1 violated on one path only (Behaviour 1). Cases C1 to C3 and C5 to C17 met; C4 met for a root in the workspace.
+
+### 1. Spec
+
+none. Spec 1 and Spec 2 of the first review are closed.
+
+### 2. Proof
+
+none. Proof 1 of the first review is closed.
+
+### 3. Standards
+
+none.
+
+### 4. Behaviour
+
+- 1. `src/lib/views/shared/explorer/rooted-tree.svelte.ts:225-227` with `src/lib/state/sources/explorer/naming.ts:113-119`. `folderRead` takes `error` and `refused` from `listing(...)` and the entries from `settledEntries(...)`, which can disagree. For a root that has left the workspace, `listing` answers `{ entries: [], error: '', loading: false }` without reading the cache (`fs.svelte.ts:429`), while `settledEntries` still peeks the held query (`fs.svelte.ts:576-579`); only `switched` forgets a left root's listings. A held failed read then gives `[]` with `error` empty, so `folderRead` returns `[]` and the rename is dropped (run: `root left, held answer threw: folderRead=[] renameGone=true`). `folderRead` also ignores `loading`: a held `NO_LISTING` (`loading: true`) is judged as an empty listing. Failure scenario: a saved rename under root X whose holding folder's read failed; X leaves the workspace through an outside change; the rename is dropped, and is gone when X rejoins. Severity, the reviewer's judgment: low. Fix of landing size: judge one held answer, or keep the rename when its root is not drawn.
+
+### Declined to judge
+
+On-screen behaviour, left to the look on 8790; Behaviour 1 through the live store's socket (read and run on the two answer shapes only); history.test.ts at 5000 ms on an idle machine; the open items quoted from the main checkout.
+
+Reviewer usage: aaa0bdcc26467f195, claude-opus-5-5, 164183 tokens, 35 tool uses, 5m 24s.
+
+## Closed
+
+- Spec 1, Proof 1, Standards 1, Spec 2 of the first review: closed in repair round 1 (the round's review above reproduces each closure).
+- Behaviour 1 of the round's review: fixed at landing on main; the booking names the change.

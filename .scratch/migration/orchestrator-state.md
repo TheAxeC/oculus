@@ -24,19 +24,6 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
-  - step: O218
-    base: c77023455
-    worktree: .agents/worktrees/migration-O218
-    executor: agent
-    worker: claude:opus
-    session_id: a561a9f368ec5cb97 (claude-opus-5-5; resumed at round 0 with agents/briefs/O218-cases.md, claude-opus-5-5)
-    launched: 2026-12-14
-    report: .scratch/migration/agents/reviews/O218-report.md
-    round: 1
-    brief_check: .scratch/migration/agents/reviews/O218-brief-check.md (aa53eb393febbce27, claude-opus-5-5, 182828 tokens, 45 tool uses, 368.5 s)
-    builder_usage: round 0 first run of the cases, 165294 tokens, 27 tool uses, 320.3 s; resumed with the cases ruling, 241269 tokens, 53 tool uses, 596.2 s; round 1, 314514 tokens, 31 tool uses, 425.9 s
-    reviewer_report: .scratch/migration/agents/reviews/O218-refuter.md (a09b5f8e71fa15b60, claude-opus-5-5, 201541 tokens, 66 tool uses, 8m 37s)
-    landing: not-started
   - step: O217
     base: 81ca03e7c
     worktree: .agents/worktrees/migration-O217
@@ -209,13 +196,13 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
-- Open item 869 (2026-12-14, step O216, its brief check): the screen list of the Sessions view and the Terminal panel after step O216, for your yes before the step is prepared. Sessions view, top to bottom: the toolbar and the workspace groups of sessions as now; then the Terminals group, its rows being every terminal oculus runs that is no task (a shell, a shell opened in the website's folder, a Claude or Codex session, an app's own terminal), its head count counting those rows only; a task terminal (a LaTeX build, clean or citation check, a project command, Write the website, an app's task, a scheduled command) is never a row there; with only tasks running the group is not drawn. Terminal panel: its tabs and its tab list on the right as now, a task's tab included while it runs; after the task ends, its tab stays and shows the task's last output, with its exit status, until you close it; run again (a save, Rerun, Restart, Write the website again), the same tab shows the new run; after an app restart an ended task's tab is gone. Model: VS Code's terminal panel, where a task's terminal is a tab of the panel and its list, and a task closed is gone. (a) Yes, as listed. (b) As listed, but an ended task's tab also survives an app restart with its last output; pros: the output of a build that ended just before a restart can still be read; cons: against the ruling's "nothing of it is restored after a restart". Recommended (a), a judgment: it is ruling 861 (a) drawn out; (b) is shown only because it is the one other shape that keeps your wish to have tasks off the Terminals list.
-- Open item 870 (2026-12-14, step O216, its brief check): a test for the one new thing that can lose work. After step O216 the server ends a tmux session on its own when a task's line ends. A fault there could end a session you work in. The spec keeps a test only as the test of a guarded entry, and a new entry needs your ruling. (a) A new guarded entry: oculus ends a tmux session only when it is a session oculus started with the task mark and its line has ended; it ends no other session, never a session started again under the same id after the end was seen, and never a session another oculus server started; its tests run tmux on a private socket. Pros: the one change that could end a session you work in is held by a test that runs on every check. Cons: one more test file to keep. (b) No new entry; the rewritten rows of G35, G140 and G46 cover what they cover. Cons: nothing tests that a shell or an agent session is never ended. Recommended (a); (b) is the lazy option.
-- Open item 871 (2026-12-14, step O216, its brief check): which oculus server ends a task when two run on one machine (the app on 8790 and the server on 8787 share the default tmux server). (a) The server that started the task ends it: the task's mark names its server, another server lists the ended task as tmux holds it and never ends it, and once the starting server has read and ended it, it leaves the other server's list and that server's tab closes. Pros: no server takes another's output or ends another's session. Cons: a task started by a server that is no longer running stays in tmux until that server runs again. (b) The first server to see the end reads and ends it. Cons: a build you watch in one window can vanish from it because the other server ended it. Recommended (a), a judgment; (b) is the lazy option.
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
 ## Closed items
+- 871 (2026-12-14): closed, ruled (a); step O216.
+- 870 (2026-12-14): closed, ruled (a); step O216.
+- 869 (2026-12-14): closed, ruled (a); step O216.
 - 868 (2026-12-14): closed, ruled (a); step O219.
 - 867 (2026-12-14): closed, ruled (a); step O219.
 - 866 (2026-12-14): closed, ruled (a); step O219.
@@ -994,6 +981,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-14 (O218 landed; O217 reviewed, its findings to rule; O219 built, its review next; O216 to prepare again under rulings 869 to 871 (a)). O218, a stale rename box dropped and closing a folder ending a rename inside it (ruling 863 (a)), landed on main from base c77023455 after repair round 1, with one fix at landing (Behaviour 1 of the review over round 1), 5 paths (booking in `plan.md` under O218, landing report `agents/reviews/O218-landing.md`). Open items: none.
 - 2026-12-14 (861 to 864 ruled (a); steps O216 to O219 added, none prepared yet). Open items: none.
 - 2026-12-14 (open items 861 to 864 raised from Axel's reports; no step in flight). Every step of the plan's list has landed.
 - 2026-12-14 (860 ruled (a); no step in flight). The Deposits section of `docs/HELP.md` says what the view does as O214 built it (ruling 860 (a)). Every step of the plan's list has landed. Open items: none.

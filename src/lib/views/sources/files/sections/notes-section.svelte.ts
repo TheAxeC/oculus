@@ -14,6 +14,10 @@
 // A drag of notes onto a note of their own folder, and Alt+Up and Alt+Down on a note, write the
 // hub's order (`order-notes`); a drag onto a folder moves through the file operations as in any
 // tree. What a press answered is said on the Files view's line, in the instance it was made in.
+//
+// A press that closes a folder ends a rename whose row lies under it, and a rename the record holds
+// is dropped once the hub's notes answer that the notes folder is not there or that the folder
+// holding the row does not list it (naming.ts), as in the Files tree.
 
 import { untrack } from 'svelte';
 import type { ClientState } from '$lib/state/client/context';
@@ -30,7 +34,14 @@ import {
     type RowRef,
     type TreeRow
 } from '$lib/state/sources/fs';
-import { namingStarted, type Naming } from '$lib/state/sources/explorer/naming';
+import {
+    namingOnToggle,
+    namingStarted,
+    renamedFolder,
+    renameGone,
+    type FolderRead,
+    type Naming
+} from '$lib/state/sources/explorer/naming';
 import { selectOnly } from '$lib/state/sources/explorer/acts/selection';
 import { refusal } from '$lib/state/sources/explorer/acts/refusal';
 import {
@@ -106,6 +117,26 @@ export function createNotesSection(client: ClientState, deps: NotesSectionDeps) 
     function groupOf(root: string): NoteGroup | undefined {
         return groups.find((one) => one.root.key === root);
     }
+
+    /**
+     * A folder of a hub's notes as a saved rename is judged by it: no answer while the notes are
+     * read, after a read that failed, for a root no group draws yet and for a notes folder that is
+     * refused or unreadable; `missing` for a notes folder not there; else the folder's entries.
+     */
+    function notesRead(folder: RowRef): FolderRead {
+        const hub = groupOf(folder.root)?.hub;
+        if (held.loading || held.error !== '' || hub === undefined) return null;
+        if (hub.state === 'none') return 'missing';
+        return hub.state === 'ok' ? noteEntries(hub, folder.path) : null;
+    }
+
+    // A rename whose note is gone is dropped once the hub's notes answer without it.
+    $effect(() => {
+        const naming = view.naming;
+        const holder = renamedFolder(naming);
+        if (holder === null) return;
+        if (renameGone(naming, notesRead(holder))) untrack(() => patch({ naming: null }));
+    });
 
     /** The calls a file of the tree opens through. */
     const opener: Opener = {
@@ -209,7 +240,11 @@ export function createNotesSection(client: ClientState, deps: NotesSectionDeps) 
         },
         select: (row: RowRef) => patch({ ...selectOnly(row), revealed: null }),
         toggle: (row: TreeRow) =>
-            patch({ expanded: setExpanded(view.expanded, rowKey(row), !row.open), note: '' }),
+            patch({
+                expanded: setExpanded(view.expanded, rowKey(row), !row.open),
+                ...namingOnToggle(view.naming, row),
+                note: ''
+            }),
         /** The section head's New Note: into the primary hub, else the first. */
         newNote: () => {
             const group = headHub;
