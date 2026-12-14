@@ -8,7 +8,10 @@ import { project, selfName, sessionRecord } from '$lib/server/sessions/stores/ho
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = ({ request, locals }) =>
-    handleTerminalList(request, { streams: locals.server.hosts.tools.streams });
+    handleTerminalList(request, {
+        streams: locals.server.hosts.tools.streams,
+        ended: locals.server.terminals.ended
+    });
 
 export const POST: RequestHandler = ({ request, locals }) => {
     const server = locals.server;
@@ -34,6 +37,8 @@ export const POST: RequestHandler = ({ request, locals }) => {
         streams: server.hosts.tools.streams,
         tasks: server.hosts.tools.tasks,
         turns: server.terminals.turns,
+        // The ended tasks this server holds, which every action finds as it finds a tmux session.
+        ended: server.terminals.ended,
         // Every terminal a request starts carries the git credentials' GIT_CONFIG_* pairs.
         credentials: server.credentials
     });

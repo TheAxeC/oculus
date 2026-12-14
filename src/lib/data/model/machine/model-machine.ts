@@ -461,8 +461,9 @@ export type Terminal = {
     resumes: TerminalResume | null;
     /**
      * True for a terminal a project command or a LaTeX build started (tmux user option
-     * `@oculus_task`). Its session stays in the list after its line ended, with the status of that
-     * line in `exit`.
+     * `@oculus_task`). Once its line ended, the server that started it holds the record with the
+     * status of that line in `exit` and its last output, and ends the tmux session; the record
+     * stays in the list until its tab is closed or that server restarts.
      */
     task: boolean;
     /**

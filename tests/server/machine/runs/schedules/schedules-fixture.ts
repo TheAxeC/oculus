@@ -15,6 +15,7 @@ import {
     approveTexts,
     chainText
 } from '../../../../../src/lib/server/machine/approvals/approvals.ts';
+import type { EndedTasks } from '../../../../../src/lib/server/machine/pty/panes/ended.ts';
 import { stopTerminal } from '../../../../../src/lib/server/machine/pty/sessions.ts';
 import type { SchedulesRouteOptions } from '../../../../../src/lib/server/machine/runs/schedules/routes.ts';
 import { runEntry } from '../../../../../src/lib/server/machine/runs/schedules/run.ts';
@@ -165,14 +166,16 @@ export function plantRecord(
 
 /**
  * A watcher over the world's files and the real start, with the recording tmux handed in. The
- * terminal list reads unless the case hands in a listing of its own.
+ * terminal list reads unless the case hands in a listing of its own. The ended tasks the server
+ * holds are `ended`, which a start and a stop are handed as the server hands them.
  */
 export function watcherOver(
     w: World,
     hub: Hub,
     driver: ReturnType<typeof tmux>,
     table: SchedulesOptions['table'] = () => Promise.resolve([]),
-    listing: SchedulesOptions['listing'] = { unreadable: () => null, onChange: () => noop }
+    listing: SchedulesOptions['listing'] = { unreadable: () => null, onChange: () => noop },
+    ended?: EndedTasks
 ): SchedulesWatcher {
     const rootsFor = (): string[] => [w.repo];
     return watchSchedules(hub, {
@@ -187,9 +190,10 @@ export function watcherOver(
                 text: TEXT,
                 rootsFor,
                 approvalsFor: () => w.approvals,
-                credentials: noCredentials()
+                credentials: noCredentials(),
+                ended
             }),
-        stop: (terminal) => stopTerminal(terminal, { run: driver.run }),
+        stop: (terminal) => stopTerminal(terminal, { run: driver.run, ended }),
         table,
         refresh: noop,
         listing

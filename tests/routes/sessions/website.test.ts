@@ -26,7 +26,7 @@ import {
     writeFileSync
 } from 'node:fs';
 import { join } from 'node:path';
-import { beforeEach, describe, expect } from 'vitest';
+import { beforeEach, describe, expect, vi } from 'vitest';
 import { HUB_FILE } from '../../../src/lib/data/helpers/hub-names.ts';
 import type { Snapshot } from '../../../src/lib/data/model/index.ts';
 import { engineDir, loadConfig } from '../../../src/lib/data/sources/config.ts';
@@ -37,7 +37,8 @@ import {
     chainLines,
     chainText
 } from '../../../src/lib/server/machine/approvals/approvals.ts';
-import { listTerminals } from '../../../src/lib/server/machine/pty/sessions.ts';
+import { EndedTasks } from '../../../src/lib/server/machine/pty/panes/ended.ts';
+import { listArgs, listTerminals } from '../../../src/lib/server/machine/pty/sessions.ts';
 import {
     handleWebsitePost,
     type WebsiteWriteOptions
@@ -55,7 +56,7 @@ import {
 } from '../../fixtures/hubs/website-hub.ts';
 import { taskTmux } from '../../server/machine/runs/commands/commands-fixture.ts';
 import { WriteLog } from '../write-log.ts';
-import { HERE } from './terminal-fixture.ts';
+import { HERE, programOf } from './terminal-fixture.ts';
 
 /** The token the page holds. */
 const TOKEN = 'a-website-token';
@@ -478,14 +479,28 @@ describe('a press of Write the website that is taken', () => {
         expect((await press(world)).body.written).toEqual([...GENERATED]);
     });
 
-    it('runs the command again in the same terminal once its last run has ended', async () => {
+    it('runs the command again under the same terminal id once its last run has ended', async () => {
         const world = worldOf();
         approve(world);
-        await press(world);
-        world.tmux.end([...world.tmux.panes.keys()][0], 1);
-        expect((await press(world)).body.ok).toBe(true);
-        expect(world.tmux.starts()).toHaveLength(1);
-        expect(world.tmux.respawns()).toHaveLength(1);
+        const ended = new EndedTasks('server-a', world.tmux.run);
+        const options = { ...optionsOf(world), ended };
+        const first = (await press(world, options)).body.terminal as { id: string };
+        const session = `oculus-${first.id}`;
+        expect((await press(world, options)).body).toEqual({
+            error: 'website-running',
+            names: [CV]
+        });
+        world.tmux.end(session, 1);
+        ended.endFrom(await world.tmux.run(listArgs()));
+        await vi.waitFor(() => expect(ended.has(first.id)).toBe(true));
+        expect(world.tmux.panes.has(session)).toBe(false);
+        const again = await press(world, options);
+        expect(again.body.ok).toBe(true);
+        expect((again.body.terminal as { id: string }).id).toBe(first.id);
+        const starts = world.tmux.starts();
+        expect(starts.map((one) => one[one.indexOf('-s') + 1])).toEqual([session, session]);
+        expect(programOf(starts[1])).toEqual([CV]);
+        expect(world.tmux.respawns()).toEqual([]);
         expect(world.log.listed()).toHaveLength(6);
     });
 });

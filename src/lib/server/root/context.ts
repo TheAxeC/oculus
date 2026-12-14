@@ -413,9 +413,11 @@ export function createServerContext(
                     rootsFor,
                     approvalsFor: () => local.approvals ?? defaultApprovalsPath(),
                     credentials,
-                    renderer: claudeRenderer(configCache.quiet().config)
+                    renderer: claudeRenderer(configCache.quiet().config),
+                    ended: terminals.ended
                 }),
-            stop: (terminal) => stopTerminal(terminal),
+            // A run that ended is held by the server, and its stop forgets it with no tmux call.
+            stop: (terminal) => stopTerminal(terminal, { ended: terminals.ended }),
             table: () => readTable(),
             refresh: () => terminals.refresh(),
             listing: terminals

@@ -1,12 +1,12 @@
 In flight (1 of 6 slots in use):
-- O216 (a task terminal never under Terminals in the Sessions view, ended by the server that started it), prepared under rulings 869 to 871 (a); its builder running.
+- O220 (the Kind row of a session's details says where the session runs; Inline View in a diff drawn at any width, both diff choices kept as two settings that every open diff follows; a whitespace toggle; a rename box that saves only on Enter or a press elsewhere), prepared under rulings 873 to 882; its builder reported, review next.
 
-Queued, in order:
-- O220 (the Kind row of a session's details says where the session runs; Inline View in a diff drawn at any width, the last layout kept for new diffs, a whitespace toggle), its screen list owed to Axel.
+Queued, in order: none.
 
-Owed looks: none. O218's Notes look was taken 2026-12-14 and raised open item 879.
+Owed looks: none.
 
 Landed, newest first:
+- O216 (a task terminal never under Terminals in the Sessions view, held with its last output and exit status after it ends, ended by the server that started it), 2026-12-15; `agents/reviews/O216-landing.md`.
 - O219 (a Toggle Filters button for the Deposits filter bar), 2026-12-14; `agents/reviews/O219-landing.md`.
 - O217 (a transcript over the first-read limit folded in pieces in the background after the scan, its session filed where it sits), 2026-12-14, the landing commit of O217.
 - O218 (a stale rename box dropped from the Files view, and closing a folder ends a rename box inside it), 2026-12-14, the landing commit of O218.

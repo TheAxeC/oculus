@@ -71,7 +71,10 @@ function refused(word: WebsiteRefusal, names: string[] = []): Response {
     return json({ error: word, names }, { status: 409, headers: NO_STORE });
 }
 
-/** The kept terminal of the command's last run in the website's folder, or null. */
+/**
+ * The kept terminal of the command's last run in the website's folder, still in tmux or held by
+ * the server once its line ended (pty/panes/ended.ts), or null.
+ */
 async function keptRun(dir: string, options: StartOptions): Promise<Terminal | null> {
     const real = realPath(dir) ?? dir;
     const listed = await listTerminals(options);
@@ -228,14 +231,16 @@ async function writeWebsite(options: WebsiteWriteOptions): Promise<Response> {
     }
     if (cv === '') return json({ ok: true, written, terminal: null }, { headers: NO_STORE });
     const job = { repo: dir, name: TERMINAL_NAME, source: 'website' as const };
+    const renderer = claudeRenderer(options.config());
     let terminal: Terminal;
     if (kept === null) {
         terminal = await startTerminal(
             { kind: 'shell', cwd: dir, ...SIZE, name: TERMINAL_NAME },
-            { ...options, command: cv, task: job, renderer: claudeRenderer(options.config()) }
+            { ...options, command: cv, task: job, renderer }
         );
     } else {
-        await respawnTerminal(kept.id, options, cv, job);
+        // An ended run the server holds starts again under its id, with the renderer a start has.
+        await respawnTerminal(kept.id, { ...options, renderer }, cv, job);
         terminal = (await keptRun(dir, options)) ?? kept;
     }
     options.refresh?.();

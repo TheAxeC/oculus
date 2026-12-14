@@ -43,6 +43,21 @@ const ALTERNATE = `printf '${TEN_LINES}\\033[?1049h\\033[Halt'; exec cat`;
 /** What a page's screen holds once the pane has reached its alternate screen. */
 const ENTERED = '\u001b[?1049h\u001b[Halt';
 
+/**
+ * A line printed hidden as the last text of the pane, the way a task's marker line is, its reset
+ * printed too, so tmux's cells after it are plain: in the normal screen, and in the alternate one.
+ */
+const HIDDEN = {
+    normal: `printf '\\033[8mmark\\033[28m'; exec cat`,
+    alternate: `printf 'h\\n\\033[?1049h\\033[H\\033[8mmark\\033[28m'; exec cat`
+};
+
+/** The last attribute sequence of a screen, the one a grid is left drawing in. */
+function lastAttributes(screen: string): string | undefined {
+    // eslint-disable-next-line no-control-regex
+    return screen.match(/\u001b\[[0-9;]*m/g)?.at(-1);
+}
+
 describe('a private tmux server', { tags: ['slow'] }, () => {
     const server = privateTmux('oculus-screen-');
     const options = tmuxOptions(server);
@@ -127,4 +142,31 @@ describe('a private tmux server', { tags: ['slow'] }, () => {
             await stopTerminal(started.id, options);
         }
     });
+
+    it.each([
+        { screen: 'normal', command: HIDDEN.normal },
+        { screen: 'alternate', command: HIDDEN.alternate }
+    ] as const)(
+        'leaves the grid in plain text after a hidden last line, in the $screen screen',
+        async ({ command }) => {
+            const started = await startTerminal(
+                { kind: 'shell', cwd: server.dir, cols: 20, rows: 6, name: 'hidden' },
+                { ...options, command, credentials: noCredentials() }
+            );
+            const read = (args: string[]): Promise<string> => run(args, options);
+            try {
+                await vi.waitFor(
+                    async () =>
+                        expect(
+                            (await paneScreen(sessionName(started.id), 50, read)).screen
+                        ).toContain('mark'),
+                    { timeout: 10000 }
+                );
+                const { screen } = await paneScreen(sessionName(started.id), 50, read);
+                expect(lastAttributes(screen)).toBe('\u001b[0m');
+            } finally {
+                await stopTerminal(started.id, options);
+            }
+        }
+    );
 });

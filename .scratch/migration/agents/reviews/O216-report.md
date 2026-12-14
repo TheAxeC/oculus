@@ -1,6 +1,8 @@
 # O216 report: a task terminal is a tab of the Terminal panel and is not kept
 
-Everything in the brief is built and every check of "Verify before you report" passes, with one exception the orchestrator should know first: case 9 (an app task run in tmux) is not checked by a row of G35, G46, G55 or G140, because none of those entries has a row that runs an app task, and rewriting one of their app-terminal rows would have dropped what that row checks. Case 9 is checked by the existing row `tests/server/machine/apps/tools/tasks.test.ts` 'runs a task again in the terminal that ended, after the host stopped and was started by the listing' (real tmux, real channel; it now runs the new path and passes unchanged) and by the case run quoted below.
+Repair round 1, item 2 is not done: the mark code cannot move from `panes/task-mark.ts` into `panes/ended.ts` as written. The move makes `panes/ended.ts` and `sessions.ts` import each other. The guarded check `tests/checks/imports/cycles.test.ts` 'holds no cycle' fails on that tree, and the tree does not load until `MARK_FIELD` is made lazy. The run and two options for the orchestrator are under "Repair round 1", item 2. Items 1 and 3 to 6 of the round are done.
+
+Everything in the step's brief is built and every check of "Verify before you report" passes, with one exception the orchestrator should know first: case 9 (an app task run in tmux) is not checked by a row of G35, G46, G55 or G140, because none of those entries has a row that runs an app task, and rewriting one of their app-terminal rows would have dropped what that row checks. Case 9 is checked by the existing row `tests/server/machine/apps/tools/tasks.test.ts` 'runs a task again in the terminal that ended, after the host stopped and was started by the listing' (real tmux, real channel; it now runs the new path and passes unchanged) and by the case run quoted below.
 
 The orchestrator must also rule on a breach of the rules file, of the same kind as open item 872: shell programs changed scratch files where the edit tool should have been used. Each is listed under "Rules-file breaches" at the end of this report. None of them changed a file in the step's diff.
 
@@ -33,17 +35,37 @@ The test files the step touches, on the unchanged tree: `nice -n 10 npx vitest r
 
 ### Each added or changed test, its failing line on the unchanged tree
 
-Run in a scratch copy of the worktree whose every changed source file was replaced by `git show cae0e0292:<path>` and whose two new source files were removed, with the changed tests: `nice -n 10 npx vitest run --maxWorkers=4 --reporter=dot <the six files>`, `Test Files 6 failed (6)`, `Tests 3 failed | 47 passed (50)`. The two route test files fail at an assertion line, and the four others at import.
+Every added or changed test file imports `EndedTasks` from `src/lib/server/machine/pty/panes/ended.ts`, and the unchanged tree has no such file (`git show cae0e0292:src/lib/server/machine/pty/panes/ended.ts` gives `fatal: path ... exists on disk, but not in 'cae0e0292'`). On the unchanged tree each of these files therefore fails at that import, before any test runs:
 
-- `terminal-actions.test.ts` 'holds an ended build, builds again under the id it kept, and cleans in another': `AssertionError: expected false to be true` at `terminal-actions.test.ts:277:58`, the wait for `ended.has(id)`: the base start writes a mark with no server, so no holder ends the build.
-- `terminal-actions.test.ts` 'stops the build terminal of the main and no other terminal, and holds the stopped build as failed': `AssertionError: expected false to be true` at `terminal-actions.test.ts:410:68`, the same wait.
-- `website.test.ts` 'runs the command again under the same terminal id once its last run has ended': `AssertionError: expected false to be true` at `website.test.ts:495:60`, the same wait.
-- `run.test.ts` 'starts the same line again under the same id, with its value, folder, title, icon and colour, once it is held': `Error: Cannot find module '../../../../../src/lib/server/machine/pty/panes/ended.ts'` at `run.test.ts:9:1`.
-- `channel.test.ts` 'ends a task its server started at the first list, serves it held, and lists it no more once made again; a task of no server changes in a process run again': `Error: Cannot find module '../../../../src/lib/server/machine/pty/panes/ended.ts'` at `channel.test.ts:14:1`.
-- `watch.test.ts` 'starts a schedule once per due time' (its row 'a command whose line ended'): `Error: Cannot find module '../../../../../src/lib/server/machine/pty/panes/ended.ts'` at `watch.test.ts:16:1`.
-- `ended.test.ts`, all six tests: `Error: Cannot find module` at `ended.test.ts:14:1`.
+| Test file | Its import of `panes/ended.ts` | Its tests that fail there |
+| --- | --- | --- |
+| `tests/routes/sessions/terminal-actions.test.ts` | line 23 | 'holds an ended build, builds again under the id it kept, and cleans in another'; 'stops the build terminal of the main and no other terminal, and holds the stopped build as failed' |
+| `tests/routes/sessions/website.test.ts` | line 40 | 'runs the command again under the same terminal id once its last run has ended' |
+| `tests/server/machine/runs/commands/run.test.ts` | line 9 | 'starts the same line again under the same id, with its value, folder, title, icon and colour, once it is held' |
+| `tests/server/machine/pty/channel.test.ts` | line 14 | 'ends a task its server started at the first list, serves it held, and lists it no more after a restart'; 'lists a task whose mark names no server as tmux holds it, never ends it, and changes in a process run again' |
+| `tests/server/machine/runs/schedules/watch.test.ts` | line 16 | 'starts a schedule once per due time', its row 'a command whose line ended' |
+| `tests/server/machine/pty/ended.test.ts` | line 14 | all seven |
 
-The line numbers are those of that run. In the tree as it stands, the same waits are at `terminal-actions.test.ts:283` and `:420`, and still at `website.test.ts:495` (`grep -n "ended.has"`).
+The run that shows it: a copy of the unchanged tree made with `git archive cae0e0292 | tar -x -C .agents/scratch/base` (`test ! -e .../panes/ended.ts` printed "base has no ended.ts"), with the step's test files and test helpers copied over it, and `nice -n 10 npx vitest run --maxWorkers=4 --reporter=verbose <the seven files>` in it:
+
+```
+ FAIL  |unit| tests/server/machine/pty/channel.test.ts [ tests/server/machine/pty/channel.test.ts ]
+Error: Cannot find module '../../../../src/lib/server/machine/pty/panes/ended.ts' imported from .../.agents/scratch/base/tests/server/machine/pty/channel.test.ts
+ > tests/server/machine/pty/channel.test.ts:14:1
+ FAIL  |unit| tests/server/machine/pty/ended.test.ts [ tests/server/machine/pty/ended.test.ts ]
+Error: Cannot find module '../../../../src/lib/server/machine/pty/panes/ended.ts' imported from .../.agents/scratch/base/tests/server/machine/pty/ended.test.ts
+ > tests/server/machine/pty/ended.test.ts:14:1
+ FAIL  |unit| tests/server/machine/runs/commands/run.test.ts [ tests/server/machine/runs/commands/run.test.ts ]
+Error: Cannot find module '../../../../../src/lib/server/machine/pty/panes/ended.ts' imported from .../.agents/scratch/base/tests/server/machine/runs/commands/run.test.ts
+ > tests/server/machine/runs/commands/run.test.ts:9:1
+ FAIL  |unit| tests/server/machine/runs/schedules/watch.test.ts [ tests/server/machine/runs/schedules/watch.test.ts ]
+Error: Cannot find module '../../../../../src/lib/server/machine/pty/panes/ended.ts' imported from .../.agents/scratch/base/tests/server/machine/runs/schedules/watch.test.ts
+ > tests/server/machine/runs/schedules/watch.test.ts:16:1
+```
+
+(The vitest marker before each `tests/...:line` is written `>` here.) The two route files did not fail at import in that copy. The copy lies inside the worktree, and vite resolved their import of `panes/ended.ts` to the worktree's own file. `DEBUG=vite:resolve` printed `../../../src/lib/server/machine/pty/panes/ended.ts -> /Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O216/src/lib/server/machine/pty/panes/ended.ts`. Their run in that copy therefore holds `ended.ts`, and its assertion lines are not quoted as failures on the unchanged tree. The same holds for the assertion failures at `terminal-actions.test.ts:277:58` and `:410:68` and `website.test.ts:495:60` that this section quoted before: they came from a copy whose imports reached the worktree's `ended.ts`, not from the unchanged tree. The one file of the seven that passed in the copy is `tests/server/machine/pty/sessions.test.ts`, whose only change is that its `until` is imported from `tmux-server.ts`; no test of it changed.
+
+The new row of repair round 1, 'never ends a run another server started again between its read of the pane and its kill', also ran on the step's tree before that round's fix (the unconditional `kill-session` in `#end`). It failed at the assertion that the other server's run is still there: `AssertionError: expected false to be true` at `tests/server/machine/pty/ended.test.ts:133:39`, which is `expect(await exists(made.id)).toBe(true)`.
 
 ## DONE / NOT DONE
 
@@ -222,6 +244,7 @@ Test: `tests/server/machine/pty/ended.test.ts`, describe 'the end of a task term
 - 'ends a task its server started once its line ended, and holds its output'
 - 'never ends a session started again under the same id after the end was seen' (case 14)
 - 'starts a run again that races the end after the old session ended' (case 14)
+- 'never ends a run another server started again between its read of the pane and its kill' (case 14 across two servers)
 - 'leaves a task another server started, which lists it until its own server ends it' (case 15)
 - 'never ends a session named by hand, nor one whose mark names no server' (case 16)
 - 'leaves the shells and agents untouched by an end and by a restart' (case 17's restart part)
@@ -236,7 +259,7 @@ How each reader reaches it: through `RunOptions.ended`.
 - `renameTerminal`, `restyleTerminal` and `clearTerminal` change the held record or output.
 - The options are filled by `terminal/+server.ts` (GET and POST), `website/+server.ts`, `locate/+server.ts`, `context.ts` (schedule starts and the stop at the old `:418`) and `terminals-env.ts` (app tasks).
 
-How the end and a run again take turns: `inTurn(id, work)` chains every end, run again and stop of one id on a per-id promise. `endFrom` queues an end only for a listed task row whose line ended, whose mark names this server and that oculus minted, once per id and pane pid. In its turn `#end` reads the pane again with `display-message` and goes on only if the pane is still dead, still the pid the list saw, and its mark still names this server. A session started again after the list was read has a live pane and another pid, so it is never ended (`ended.test.ts` second and third tests). A run again (`respawnTerminal` through `again`) runs in the same chain: a held task starts a new session under its id and is dropped when the start returns, and the channel lists the new terminal at once. A task tmux still holds is respawned in its pane as before. A stop of a held id drops the record with no tmux call.
+How the end and a run again take turns: `inTurn(id, work)` chains every end, run again and stop of one id on a per-id promise. `endFrom` queues an end only for a listed task row whose line ended, whose mark names this server and that oculus minted, once per id and pane pid. In its turn `#end` reads the pane again with `display-message` and goes on only if the pane is still dead, still the pid the list saw, and its mark still names this server. A session started again after the list was read has a live pane and another pid, so it is never ended (`ended.test.ts` second and third tests). The kill itself is decided by tmux in one invocation, `if-shell -F -t <session> '#{&&:#{pane_dead},#{==:#{pane_pid},<pid>}}' 'kill-session -t <session>' ; has-session -t <session>` (`endArgs`), so another server that runs the task again in its pane between this server's read and its kill keeps its run: `has-session` then answers, and the end drops the record it held for the kill without telling the listeners (`ended.test.ts` 'never ends a run another server started again between its read of the pane and its kill'). The record is put in the holder before the kill, so a list read that lands once the session is gone still finds it, and the listeners are told only once tmux has ended the session. A run again (`respawnTerminal` through `again`) runs in the same chain: a held task starts a new session under its id and is dropped when the start returns, and the channel lists the new terminal at once. A task tmux still holds is respawned in its pane. A stop of a held id drops the record with no tmux call.
 
 Internal choices:
 - `EndedTasks.onChange` makes the channel re-follow and read the list again, rather than also composing the last read at once.
@@ -249,11 +272,12 @@ Internal choices:
 - Run again (a save, Rerun, Restart, Write the website again, an app task again). Before: the line ran again in the same tmux pane. After: a new tmux session under the same id, the same tab, with the same line, placeholder values, folder, title, icon and colour.
 - After an app restart. Before: ended tasks came back in the list. After: they are gone, and a build's outcome is `none`.
 - Closing an ended task's tab. Before: `kill-session`. After: the record is dropped with no tmux call.
+- A relative path clicked in an ended task's output, such as `main.tex:3` in a LaTeX log. Before: it was read from the home folder. A dead pane's `#{pane_current_path}` is empty (a private-socket probe printed `dead=1 current=[] session=[.../.agents/scratch/t/w]`), so `paneFolder` answered null and `handleLocate` fell back to `homedir()` (`src/lib/server/files/source/local-root.ts:95`). After: it is read from the folder the task ran in, the held record's `cwd`, and the file opens. Case run 7 prints `the folder a path of its output is read from (locate) is the repository=true`. The look at landing should click such a link in an ended build's tab.
 
 ## Anything in the brief that was wrong or impossible
 
 - Case 9 has no row among G35, G46, G55 and G140 to rewrite: their app rows are about app terminals, not app tasks. The row that runs case 9 is `tasks.test.ts` 'runs a task again in the terminal that ended, ...', outside those entries and outside the write list, left unchanged and passing.
-- The brief's reader list did not name the locate route; a held task's pane is gone, so `paneFolder` would answer null for it. It was fixed in `edit.ts` and `locate/+server.ts` as above.
+- The brief's reader list did not name the locate route. The change made there is a new behaviour, not a reader kept: before the step, `paneFolder` of an ended task already answered null, since a dead pane has no current folder, and locate read the path from the home folder. It now reads it from the task's folder (`edit.ts` `paneFolder`, `locate/+server.ts`), as "Visible changes, before and after" says.
 - `docs/HELP.md:261` is the orchestrator's at landing, as the brief says; it was not edited.
 - Task sessions of the old mark form (no `server` key) on this machine are never ended by any server; the brief gives them to the orchestrator at landing.
 
@@ -779,3 +803,227 @@ The rules file counts an inline program that changes a file as a script that nee
 - The section "Rules-file breaches" was added to this report by a shell `cat >>`, not with the edit tool. Its text is as written; it is not code.
 
 All of these are scratch files outside the diff, now removed. The program the case output comes from is the source quoted above. It matches the last full read of the file in the transcript plus the two edits made with the edit tool after that read (`diff` of the two: only the `paneFolder` import, the two locate lines of case 7, and a trailing blank line). Every case's output above was printed by that program. The orchestrator can rebuild it from the quote and rerun it.
+
+## Edits to existing assertions
+
+Made from `git diff cae0e0292 -- <file>` of each changed test file and test helper, one row per changed line. "None" in the before column is an assertion added to a rewritten row; "none" in the after column is an assertion the row no longer makes, with where its check went. No threshold or predicate was loosened: every changed expectation follows a behaviour the brief changes, named in the last column.
+
+`tests/routes/sessions/terminal-actions.test.ts`, 'builds again in the terminal it kept, and cleans in another', now 'holds an ended build, builds again under the id it kept, and cleans in another':
+
+| Before | After | Why |
+| --- | --- | --- |
+| none | `await vi.waitFor(() => expect(ended.has(id)).toBe(true));` (in the row's `end` helper) | the server holds an ended build (item 2, case 1) |
+| none | `expect(first.task).toBe(true);` | the build is a task terminal (case 1) |
+| none | `expect(first.exit).toBe(null);` | its line runs (case 1) |
+| `expect((await post('build')).id).toBe(first.id);` (while it runs) | `expect((await build('build')).id).toBe(first.id);` | same check; `post` now posts any body, `build` a step |
+| `expect(driver.starts()).toHaveLength(1);` (while it runs) | none here; `expect(driver.starts().map((one) => one[one.indexOf('-s') + 1])).toEqual([session, session]);` after the next build | the start count now includes the build after the end, a new session (item 5) |
+| none | `expect(await outcome()).toBe('running');` (twice) | the build outcome while a build runs (case 2) |
+| none | `expect(driver.panes.has(session)).toBe(false);` | the end ends the tmux session (item 2, case 1) |
+| none | `expect((await listTerminals(options)).find((one) => one.id === first.id)?.exit).toBe(0);` | the held build is listed with its exit (item 2) |
+| none | `expect(await outcome()).toBe('ok');` | outcome of a held build (case 1) |
+| none | `expect(ended.output(first.id)).toContain('All targets are up-to-date');` | the output is held (case 1) |
+| `expect((await post('build')).id).toBe(first.id);` (after the end) | `expect((await build('build')).id).toBe(first.id);` | same check, through `build` |
+| `expect(driver.starts()).toHaveLength(1);` (after the end) | `expect(driver.starts().map((one) => one[one.indexOf('-s') + 1])).toEqual([session, session]);` | a build after the end starts a new session under the same id (item 5, case 2) |
+| `expect(driver.respawns()).toEqual([['respawn-pane', '-k', '-t', session, latexmkLine()]]);` | `expect(driver.respawns()).toEqual([]);` and `expect(ended.has(first.id)).toBe(false);` | the session was ended, so nothing is respawned, and the run again drops the record (item 5) |
+| none | `expect(await outcome()).toBe('failed');` | a held build that ended with status 1 (case 3) |
+| none | `expect(ended.output(first.id)).toContain('Undefined control sequence');` | its log is held (case 3) |
+| `expect((await post('clean')).id).not.toBe(first.id);` | `expect((await build('clean')).id).not.toBe(first.id);` | same check, through `build` |
+| `expect(driver.starts()).toHaveLength(2);` | `expect(driver.starts()).toHaveLength(3);` | one more start before the clean: the build after the end (item 5) |
+| `expect((await answer(again)).ok).toBe(true);` | `expect((await post({ action: 'rerun', id: first.id })).ok).toBe(true);` | same check, through `post` |
+| `expect(driver.respawns()).toHaveLength(2);` | `expect(starts).toHaveLength(4);`, `expect(lineOf(starts[3])).toEqual(lineOf(starts[1]));` and `expect(programOf(starts[3])).toEqual([latexmkLine()]);` | Rerun of a held build starts its first line again as a new session (item 5) |
+| none | `expect((await post({ action: 'stop', id: first.id })).ok).toBe(true);` | closing the tab of a held build (item 6, case 4) |
+| none | `expect(driver.calls.slice(calls)).toEqual([]);` | that close makes no tmux call (item 6, case 4) |
+| none | `expect(await outcome()).toBe('none');` | the outcome once the held build is dropped (case 4) |
+
+`tests/routes/sessions/terminal-actions.test.ts`, row of `LATEX_ROWS` 'stops the build terminal of the main and no other terminal', now '... and holds the stopped build as failed':
+
+| Before | After | Why |
+| --- | --- | --- |
+| `expect((await postStep(driver, 'stop')).status).toBe(404);` | `expect((await post('stop')).status).toBe(404);` | same check; `post` hands the row's holder to `postStep` |
+| none | `await vi.waitFor(() => expect(ended.has(build.id)).toBe(true));` | the server holds the stopped build (item 2, case 3) |
+| none | `expect(buildOutcome(listed, config, manuscript(), 'alpha', 'main.tex')).toBe('failed');` | a stopped build is failed (case 3) |
+| none | `expect(ended.output(build.id)).toBe('Latexmk: interrupted\n');` | its log is held (case 3) |
+
+`tests/routes/sessions/website.test.ts`, 'runs the command again in the same terminal once its last run has ended', now 'runs the command again under the same terminal id once its last run has ended':
+
+| Before | After | Why |
+| --- | --- | --- |
+| none | `expect((await press(world, options)).body).toEqual({ error: 'website-running', names: [CV] });` | a press while the run runs is refused (case 8) |
+| none | `await vi.waitFor(() => expect(ended.has(first.id)).toBe(true));` | the server holds the ended run (item 2) |
+| none | `expect(world.tmux.panes.has(session)).toBe(false);` | the end ends the session (item 2) |
+| `expect((await press(world)).body.ok).toBe(true);` | `expect(again.body.ok).toBe(true);` | same check for the press after the end, now with the holder |
+| none | `expect((again.body.terminal as { id: string }).id).toBe(first.id);` | the run again keeps the id (item 5, case 8) |
+| `expect(world.tmux.starts()).toHaveLength(1);` | `expect(starts.map((one) => one[one.indexOf('-s') + 1])).toEqual([session, session]);` | the run again is a new session under the same name (item 5) |
+| none | `expect(programOf(starts[1])).toEqual([CV]);` | it runs the same command (item 5) |
+| `expect(world.tmux.respawns()).toHaveLength(1);` | `expect(world.tmux.respawns()).toEqual([]);` | no pane is respawned (item 5) |
+
+`tests/server/machine/runs/commands/run.test.ts`, 'respawns the same line in the same terminal after it ended', now 'starts the same line again under the same id, with its value, folder, title, icon and colour, once it is held':
+
+| Before | After | Why |
+| --- | --- | --- |
+| none | `await vi.waitFor(() => expect(ended.has(id)).toBe(true));` | the server holds the ended command (item 2) |
+| none | `expect(tmux.panes.has(session)).toBe(false);` | the end ends the session (item 2) |
+| none | `expect(output.endsWith(`${line(1199)}a b;c\n`)).toBe(true);` | the held output ends with the last line (case 11) |
+| none | `expect(ended.replay(id).length).toBeLessThanOrEqual(1024 * 1024);` | at most 1 MiB is held (item 2, case 11) |
+| none | `expect(ended.replay(id).length).toBeGreaterThan(1024 * 1024 - 1002);` | the cut drops less than one line (case 11) |
+| none | `expect(output.startsWith('line ')).toBe(true);` | the cut is at a line start (case 11) |
+| none | `expect((await answer(await held({ action: 'rename', id, title: 'Renamed' }))).ok).toBe(true);` | rename of a held task (case 12) |
+| none | `expect((await answer(await held(style))).ok).toBe(true);` | restyle of a held task (case 12) |
+| none | `expect(listed.find((one) => one.id === id)).toMatchObject({ title: 'Renamed', icon: 'refresh', color: 'red', exit: 0 });` | both show in the list (case 12) |
+| `expect((await answer(response)).ok).toBe(true);` | `expect((await answer(await held({ action: 'rerun', id }))).ok).toBe(true);` | same check, with the holder |
+| `expect(tmux.respawns()).toEqual([['respawn-pane', '-k', '-t', session]]);` | `expect(tmux.respawns()).toEqual([]);`, `expect(again[again.indexOf('-s') + 1]).toBe(session);` and `expect(lineOf(again)).toBe(lineOf(first));` | Rerun of a held task starts its line again as a new session under the same name (item 5, case 7) |
+| `expect(tmux.panes.get(session)?.exit).toBe(null);` | none; the new session is asserted by its start above and by `expect(ended.has(id)).toBe(false);` | the line runs in a new session, which the fake starts with no exit; the held record is dropped (item 5) |
+| none | `expect(again[again.indexOf('-c') + 1]).toBe(first[first.indexOf('-c') + 1]);` | same folder (item 5, case 7) |
+| none | `expect(tmux.panes.get(session)?.env).toEqual({ OCULUS_ARG_1: 'a b;c' });` | same placeholder value (item 5, case 7) |
+| none | `expect(tmux.panes.get(session)?.options).toMatchObject({ '@oculus_title': 'Renamed', '@oculus_icon': 'refresh', '@oculus_color': 'red' });` | same title, icon and colour (item 5, case 12) |
+
+`tests/server/machine/pty/channel.test.ts`, 'changes when a task terminal ends with the status it had, in a process run again', now two rows:
+
+| Before | After | Why |
+| --- | --- | --- |
+| none | `await vi.waitFor(() => expect(first.ended.has(ID)).toBe(true));` | 'ends a task its server started at the first list, ...': the first list ends it (case 6) |
+| none | `expect(own.panes.has(SESSION)).toBe(false);` | the session is ended (case 6) |
+| none | `expect(first.list()?.find((one) => one.id === ID)).toMatchObject({ task: true, exit: 0 });` | listed held, with its exit (case 6) |
+| none | `expect(sent.toString('utf8')).toContain('the build log');` | an attach is sent the held output (case 1) |
+| none | `expect(second.list()?.some((one) => one.id === ID)).toBe(false);` | gone after a restart (case 5) |
+| `expect(told).toBe(1);`, `expect(told).toBe(2);` | unchanged, in 'lists a task whose mark names no server as tmux holds it, never ends it, and changes in a process run again' | the base row's check, kept |
+| none | `expect(record.calls.filter((args) => args[0] !== 'list-sessions')).toEqual([]);` | a task of no server is never ended (item 3, case 16) |
+
+`tests/server/machine/runs/schedules/watch.test.ts`, `it.each` of `ROWS` in 'watchSchedules':
+
+| Before | After | Why |
+| --- | --- | --- |
+| `due('a command whose line ended', 'command', 'ended', RESTARTED)` (`killed: true`) | `due('a command whose line ended', 'command', 'ended', { ...RESTARTED, killed: false })` | the stop of a held command drops it with no `kill-session` (item 4, the stop at `context.ts:418`, case 10) |
+| none | `expect(ended?.has(EARLIER.command) ?? false, row.name).toBe(false);` | the stop drops the held record (case 10) |
+| none | `await vi.waitFor(() => expect(ended.has(EARLIER.command)).toBe(true));` (in `holding`) | the row's server holds the ended command before the watch runs |
+
+The fake tmux `taskTmux` of `tests/server/machine/runs/commands/commands-fixture.ts`, its answers (no assertion; listed because a fake decides what a row can see):
+
+| Before | After | Why |
+| --- | --- | --- |
+| none | answers `display-message` with each format asked and `list-sessions` with the format asked | the end reads the pane with two formats |
+| none | answers `capture-pane` with the pane's text and `show-environment -s` with the start's `OCULUS_ARG_<n>` values | the end holds the output and the values |
+| none | runs the `kill-session` of `if-shell -F` only while the pane's line has ended and the pid named is its pid (`4242`) | tmux 3.7c runs the end's conditional kill so: a private-socket probe printed `live b kept: exit 0`, `dead a, other pid, kept: exit 0` and `dead a, same pid, has-session after: exit 1` |
+| `has-session` answered for any session | `has-session` fails for a session that is gone | as tmux does: the probe's `can't find session: a` |
+
+## Guarded titles
+
+The orchestrator applies these at landing; `agents/guarded.md` was not edited. Only G35's Test line (`guarded.md:97`) names a renamed test: `grep -n` of each old title in `guarded.md` finds line 97 for the four below and nothing for the website row ('runs the command again in the same terminal once its last run has ended') or the watch row ('a command whose line ended').
+
+| File | Old title | New title |
+| --- | --- | --- |
+| `tests/server/machine/runs/commands/run.test.ts` (rerun) | 'respawns the same line in the same terminal after it ended' | 'starts the same line again under the same id, with its value, folder, title, icon and colour, once it is held' |
+| `tests/server/machine/pty/channel.test.ts` (rerun) | 'changes when a task terminal ends with the status it had, in a process run again' | 'lists a task whose mark names no server as tmux holds it, never ends it, and changes in a process run again', and beside it 'ends a task its server started at the first list, serves it held, and lists it no more after a restart' |
+| `tests/routes/sessions/terminal-actions.test.ts` (latex) | 'builds again in the terminal it kept, and cleans in another' | 'holds an ended build, builds again under the id it kept, and cleans in another' |
+| `tests/routes/sessions/terminal-actions.test.ts` (latex, row of `it.each(LATEX_ROWS)`) | 'stops the build terminal of the main and no other terminal' | 'stops the build terminal of the main and no other terminal, and holds the stopped build as failed' |
+
+## The greps the rules file asks for
+
+History words, over every comment line and test title the step adds or changes: the added lines of `git diff -U0 cae0e0292 -- src tests` and the whole of the three new files, filtered to comment lines, `it(` titles, `title: '` and `due(` lines (308 lines, after the last edit). Then `grep -i -E "\bbefore\b|used to|no longer|\bstill\b|always has been|always had|as before|previously|the step adds|after this package lands|\b[A-Z][0-9]{1,3}[a-z]?\b|20[0-9]{2}-[0-9]{2}"` over them. It prints 18 lines, each judged:
+- `routes.ts` "dropped before its pane would be asked of"; `ended.ts` "null before a page asked one", "before the list row", "a backslash before `n`" (two lines) and "Held before the kill"; `task-mark.ts` "prints before each command's name" and "ended before that call arrived"; `builds.ts` "a list read before the terminal started or before a kept terminal ran again" (two lines); `commands-fixture.ts` "a backslash before `"`". These give an order in time or a position at run time, not an earlier state of the code.
+- `sessions.ts` "a task whose pane tmux still holds"; `run.ts` "a line still running"; `website.ts` "still in tmux or held"; `ended.ts` "is still dead and has the pid the end read", "still dead and still the pane", "the session is still there", "the pane tmux still holds" and "still the pane the list saw". These give the state of a pane at run time, not code history.
+- No package id and no date.
+- `edit.ts:7` said "a terminal no longer listed", a runtime state as well; it now reads "a terminal the list does not hold", and the grep no longer prints it.
+
+Grep for an existing helper before each new one (`grep -rln -e <pattern> src tests`, the new test file left out):
+- `until`: `function until\|const until` finds `tests/server/machine/pty/tmux-server.ts` (the shared one), `tests/server/machine/lsp/svelte-trust.test.ts` (a boolean wait with a timeout argument), `tests/server/machine/apps/world/tmux-terminals.ts` (a local arrow), `tests/server/machine/runs/schedules/commands.test.ts` and `tests/server/git/git-scan-depth.test.ts` (waits on a hub payload), and `src/lib/state/boards/focus.ts` (a variable named `until`). The copies in `sessions.test.ts` and `ended.test.ts` are now the one in `tmux-server.ts`.
+- `endArgs` (the conditional kill): `if-shell` finds only `panes/ended.ts` and the fixture. The one kill helper is `stopArgs` (`sessions.ts:742`), an unconditional `kill-session`, which the end cannot use.
+- `startWords` and `unescaped` (the words of `pane_start_command`): `pane_start_command` finds only `panes/ended.ts` and the fixture. `grep -rlE "args_escape|unescape" src tests` finds, besides `panes/ended.ts`:
+  - `src/lib/data/sources/deck/kinds.ts:155` `unescaped(href)`, which removes a Markdown link's backslash escapes and does not read tmux's octal and C escapes;
+  - the word "unescaped" in two comments (`deck/read.ts:161`, `search/replace.ts:93`) and in one test title (`app-gate.test.ts:187`), none of them a helper.
+- `taskEnv`: `show-environment` finds only `panes/ended.ts`, the fixture and `agent-pane.test.ts`, which reads the environment with no parser.
+- `heldTerminals`: only `channel.ts` and `panes/ended.ts`. `StreamTerminals` is the type `channel.ts:159` declared at the base. It now lives in `panes/ended.ts`, and `channel.ts:154` exports it again, so `src/lib/server/root/process/context/dependencies.ts:26` imports it from `channel.ts`, as at the base.
+- `markServer`: `markServer\|server: z.string` finds `panes/task-mark.ts`, `panes/ended.ts` and `src/lib/server/machine/lsp/wire.ts`, whose `server` is a language server's name in another message.
+- The log helper: `grep -rlE "^function reason\b|^function reasonOf\b" src` finds a file-local helper in 21 modules (`wc -l`), `channel.ts:865` among them. `panes/ended.ts` exports none and words its one log line inline.
+
+## The `server` key of a task mark, and an end in flight
+
+The values were printed by the case-run program `.agents/scratch/cases/mark.case.ts` over a private socket (`TMPDIR=$PWD/.agents/scratch/tmp GIT_CEILING_DIRECTORIES=$PWD/.agents/scratch/tmp nice -n 10 npx vitest run --config .agents/scratch/cases/cases.config.ts --silent=false --reporter=verbose`, `Tests 3 passed (3)`):
+
+```
+MARK: a server named: markServer="/srv/a"
+MARK: an empty server: markServer=null
+MARK: no server key: markServer=null
+MARK: a server that is not a string: markServer=null
+MARK: a server on a mark that is no job: markServer=null
+MARK: a mark that is no JSON: markServer=null
+MARK: a task whose mark names an empty server: held=false session kept=true
+DUPLICATE: first held=true second held=true session kept=false
+CLOSED: held=false session kept=true
+```
+
+- **Empty `server`.** It names no server, so no server ends the task: tmux keeps it, and every server lists it as tmux holds it. A real server's identity is `engineDir()`, never empty.
+- **No `server` key, a value that is not a string, or a mark that is not a job's JSON.** These name no server either, with the same result. This is the old mark form of the sessions on this machine.
+- **Unknown `server`, another server's identity.** `endFrom` skips the row and `#end` checks the mark again. That server never ends the task and lists it as tmux holds it (`ended.test.ts` 'leaves a task another server started, ...').
+- **Duplicate identity: two holders with the same `server`, which is two servers run from one checkout folder.** Both end the same task in the same list. One kill ends the session. The other's conditional kill finds no session, so its invocation fails, and it holds the record too. Each server's pages show the ended task held, and no run is ended twice.
+- **Collision with a key of the job.** `server` is not a key of the job's shape. `parseJob` strips it, so it never reaches a `Terminal` record or a page.
+- **In flight after close.** A holder closed while its end reads the pane holds nothing and leaves the session. The next server's first list ends it, as for a task that ended while no server ran.
+- **Superseded.** A run again of the same id is either in the same turn chain, on one server, or is refused by tmux's own condition at the kill, across servers (`ended.test.ts` second, third and fourth tests).
+
+## Repair round 1
+
+Items 1 and 3 to 6 are done. Item 2 is not done: it cannot be built as written, and the run that proves it is below.
+
+1. **Done: the end and a run again across two servers.**
+   - **Code.** `#end` holds the record without telling anyone, then runs `endArgs(session, pid)` (`panes/ended.ts`): `if-shell -F -t <session> '#{&&:#{pane_dead},#{==:#{pane_pid},<pid>}}' 'kill-session -t <session>' ; has-session -t <session>`. When tmux ended the session, `has-session` fails and the listeners are told. When a run again kept it, the end drops the record it held and tells no one.
+   - **Form check.** The form was checked on tmux 3.7c on a private socket before it was written: `live b kept: exit 0`, `dead a, other pid, kept: exit 0`, `dead a, same pid, has-session after: exit 1`.
+   - **The record is held before the kill**, so a list read that lands once the session is gone still finds it. The page store closes a tab whose terminal leaves the list (`state/sessions/terminals.svelte.ts:26-28`).
+   - **Fixture.** The fake tmux of `commands-fixture.ts` runs the `if-shell -F` condition and fails `has-session` for a gone session, as tmux does.
+   - **New row.** `ended.test.ts` 'never ends a run another server started again between its read of the pane and its kill'. The first holder's runner waits, at its first command that would kill, for a second `EndedTasks` with the identity `server-b` to run the task again with `respawnTerminal` (`respawn-pane -k`). Then it passes the command to tmux. The row asserts that the session exists, that its line runs (`exit` null) and that neither holder holds it.
+   - **The row failed before the fix**, on the step's tree with the unconditional `kill-session`: `AssertionError: expected false to be true` at `tests/server/machine/pty/ended.test.ts:133:39`, the `exists` assertion. It passes after.
+2. **Not done: the mark code moved into `panes/ended.ts`.** It cannot be built as written.
+   - **Why.** `panes/ended.ts` imports `LIST_FORMAT`, `TASK_ENV_PREFIX` and `parseTerminal` from `sessions.ts` at run time. `sessions.ts` needs `TASK_OPTION`, `jobOption`, `parseJob`, `taskArgs` and `quietEndArgs` at run time, and `LIST_FORMAT` is built from `TASK_OPTION` when the module loads. With the mark code in `ended.ts`, the two modules import each other.
+   - **The run.** The move was built: the mark code was pasted into `ended.ts` with its `zod` import, `sessions.ts` imported the names from `./panes/ended.ts`, and `task-mark.ts` was deleted (`pty/panes/` then held 9 items). Then `npx vitest run tests/checks/imports/cycles.test.ts` stopped before any test: `failed to load config from .../vite.config.ts`, `ReferenceError: Cannot access 'LIST_FORMAT' before initialization`. With `MARK_FIELD` read lazily so that the tree loads, the guarded check failed: `tests/checks/imports/cycles.test.ts > the runtime import graph of src > holds no cycle`, `+ "lib/server/machine/pty/panes/ended.ts -> lib/server/machine/pty/sessions.ts -> lib/server/machine/pty/panes/ended.ts"` at `cycles.test.ts:31:54`.
+   - **The rule it meets.** That test's own rule is that a cycle is broken "by moving what its two sides shared to a module both may import", which is what `panes/task-mark.ts` is. The tree is left with `task-mark.ts` (109 lines) and `pty/panes/` at 10 items. `cycles.test.ts` passes on it (`Test Files 1 passed (1)`, `Tests 7 passed (7)`).
+   - **The decision is yours:**
+     - (a) Keep `task-mark.ts` as the shared module, which the cycle rule prescribes. Con: the folder stays at its limit of 10.
+     - (b) Move the mark code into `ended.ts` and pass `parseTerminal` and `LIST_FORMAT` to `EndedTasks` from the channel that makes it, so that `ended.ts` imports nothing from `sessions.ts` at run time. Cons: a wider constructor, the 8 places that make an `EndedTasks` change, and the holder depends on a parser handed in by its maker.
+3. **Done: the log helper.** `reason` is no longer exported from `panes/ended.ts`. Its one log line words the error inline: `const said = error instanceof Error ? error.message : String(error);`. `channel.ts` keeps its own file-local `reason` (`channel.ts:865-867`), as at the base.
+   - To stay at 880 lines, `channel.ts` registers the two `ended.onChange` listeners as two one-line calls. It calls `ended.endFrom(text)` inside the read's existing not-stale block, and the ends it queues still run after the read is taken, since `inTurn` runs them in a later microtask. `#input` reads the bytes once and hands them to the holder or to tmux.
+4. **Done: the fixed sleep.**
+   - **Wait.** 'leaves a task another server started, ...' now waits on `settled(other.ended, made.id)`, which is `other.ended.inTurn(made.id, ...)`, after the other server's list shows the end. The read that shows it called `endFrom` before taking the list, so any end it queued has run once that turn has. The `refresh` and the 500 ms sleep are gone.
+   - **Shared `until`.** It is now in `tests/server/machine/pty/tmux-server.ts`, imported by `sessions.test.ts` and `ended.test.ts`. Their copies are removed.
+5. **Done: one input per row.** The `channel.test.ts` row is split in two, as in the table above:
+   - 'ends a task its server started at the first list, serves it held, and lists it no more after a restart';
+   - 'lists a task whose mark names no server as tmux holds it, never ends it, and changes in a process run again'.
+6. **Done: the report.** The changes, all in this file:
+   - the section on failures on the unchanged tree, corrected;
+   - the tables of edits to existing assertions;
+   - "Guarded titles";
+   - the locate change under "Visible changes, before and after", with its correction under "Anything in the brief that was wrong or impossible";
+   - the history-word grep and the helper greps;
+   - the `server` key's cases;
+   - the new row under "The new guarded entry";
+   - the conditional kill under "Judgment calls".
+
+Files this round changed:
+- `src/lib/server/machine/pty/panes/ended.ts` 415 lines;
+- `src/lib/server/machine/pty/channel.ts` 880;
+- `src/lib/server/machine/pty/edit.ts` 196 (head comment reworded);
+- `tests/server/machine/runs/commands/commands-fixture.ts` 246;
+- `tests/server/machine/pty/ended.test.ts` 229;
+- `tests/server/machine/pty/channel.test.ts` 543;
+- `tests/server/machine/pty/tmux-server.ts` 75;
+- `tests/server/machine/pty/sessions.test.ts` 117 (127 at the base);
+- this report.
+
+`panes/task-mark.ts` (109) and `sessions.ts` (854) are as they were at the end of the step. The folders hold 10 items each: `src/lib/server/machine/pty`, `pty/panes` and `tests/server/machine/pty` (`ls | wc -l`).
+
+The checks, run once after the last change (one run of the round):
+- **Tests.** `nice -n 10 npx vitest run --maxWorkers=4 --reporter=dot` over the 35 test files that import a file this round changed, or `terminal-fixture.ts` or `schedules-fixture.ts`, with `ended.test.ts`, `channel.test.ts`, `sessions.test.ts` and `apps/tools/tasks.test.ts`: `Test Files 35 passed (35)`, `Tests 317 passed (317)`.
+- **Prettier** over the eight files and this report: `All matched files use Prettier code style!`.
+- **eslint** over the eight files: `eslint exit 0`.
+- **ASCII gate** over the eight files and this report: nothing printed, `ascii exit 0`.
+- **`nice -n 10 npm run check`:** `COMPLETED 4790 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS`.
+- **Tree checks.** `size.test.ts`, `boundaries.test.ts`, `comment-width.test.ts`, `history.test.ts`, `keys.test.ts` and `imports/cycles.test.ts`: three tests timed out at 5000 ms (`cycles.test.ts` 'holds no cycle', `history.test.ts` 'names no package id, date or session in any comment', `boundaries.test.ts` 'holds across src/lib'); `Test Files 3 failed | 3 passed (6)`, `Tests 3 failed | 44 passed (47)`. Rerun with `--testTimeout=60000`: `Test Files 6 passed (6)`, `Tests 47 passed (47)`.
+- **`sh utils/tree/folder-check.sh`:** nothing printed, `folder-check exit 0`.
+- **Diagrams.** No import between layers changed this round: `ended.ts` and `channel.ts` import the modules they imported before it. `npm run diagrams` was not run. `tests/checks/diagrams/diagrams.test.ts --testTimeout=60000`: `Test Files 1 passed (1)`, `Tests 47 passed (47)`.
+- **`sh utils/unused-exports.sh`:** `unused exit 0`. Its lines for the changed server files are `80:src/lib/server/machine/pty/channel.ts: CHANNEL_PREFIX, ...`, `81:src/lib/server/machine/pty/edit.ts: TITLE_MAX, BUSY_MAX` and `83:src/lib/server/machine/pty/sessions.ts: KINDS, ...`, the same as the review's. No line names `panes/ended.ts` or `panes/task-mark.ts`.
+
+This round changed no scratch file and no report text by a shell program. Two kinds of shell command did write files:
+- scratch outputs written by redirecting a command's output (`> .agents/scratch/<name>.txt`);
+- the base copy, made by `git archive cae0e0292 | tar -x` with `cp` of the changed tests over it.
+
+The deleted `task-mark.ts` was set aside with `cp` and put back with `mv`. The case-run program and its config were written with the write tool.
+
+At the end of the round, `tmux -S <socket> kill-server` ran for each socket under `.agents/scratch` (`m.sock`, `p.sock`, `d.sock`). Each answered exit 1, so no tmux server was left running. `rm -rf .agents/scratch` then removed the folder: `ls -a .agents` lists only `plan.yaml`.

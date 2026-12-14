@@ -3,9 +3,11 @@
 // clear its history, read the folder its pane is in, and ask which of several are running a program
 // before a close ends them.
 //
-// Every action first checks the id is one oculus minted and that the terminal is listed, so an
-// ended terminal (`terminal-ended`) or a session oculus did not start (`not-ours`) is refused with
-// that word of TERMINAL_REFUSALS and no command is run for it.
+// Every action first checks the id is one oculus minted and that the terminal is listed, so a
+// terminal the list does not hold (`terminal-ended`) or a session oculus did not start
+// (`not-ours`) is refused with that word of TERMINAL_REFUSALS and no command is run for it. An
+// ended task the server holds (panes/ended.ts) is listed, and its title, icon, colour and output
+// are changed where it is held, with no tmux call; a busy read answers it idle.
 
 import { basename } from 'node:path';
 import { TERMINAL_COLORS, type TerminalRefusal } from '../../../data/model/index.ts';
@@ -68,7 +70,8 @@ export async function renameTerminal(
     if (trimmed.length > TITLE_MAX)
         throw new Error(`title must be at most ${TITLE_MAX} characters`);
     const listed = await listedTerminal(id, options);
-    await (options.run ?? run)(optionArgs(listed, TITLE_OPTION, trimmed), options);
+    if (options.ended?.has(listed) === true) options.ended.style(listed, { title: trimmed });
+    else await (options.run ?? run)(optionArgs(listed, TITLE_OPTION, trimmed), options);
 }
 
 /**
@@ -99,6 +102,11 @@ export async function restyleTerminal(
         throw new Error(`color must be one of ${TERMINAL_COLORS.join(', ')}`);
     }
     const listed = await listedTerminal(id, options);
+    if (options.ended?.has(listed) === true) {
+        const iconSet = typeof icon === 'string' ? { icon } : {};
+        options.ended.style(listed, typeof color === 'string' ? { ...iconSet, color } : iconSet);
+        return;
+    }
     const exec = options.run ?? run;
     if (typeof icon === 'string') await exec(optionArgs(listed, ICON_OPTION, icon), options);
     if (typeof color === 'string') await exec(optionArgs(listed, COLOR_OPTION, color), options);
@@ -112,6 +120,10 @@ export async function restyleTerminal(
  */
 export async function clearTerminal(id: unknown, options: RunOptions = {}): Promise<void> {
     const listed = await listedTerminal(id, options);
+    if (options.ended?.has(listed) === true) {
+        options.ended.clear(listed);
+        return;
+    }
     const exec = options.run ?? run;
     const target = sessionName(listed);
     const alternate = await exec(
@@ -125,10 +137,12 @@ export async function clearTerminal(id: unknown, options: RunOptions = {}): Prom
 /**
  * The folder a terminal's pane is in now, tmux's `#{pane_current_path}`, which a path its output
  * names is read from; null for an id that is no terminal, a pane tmux does not find and a pane
- * with no folder.
+ * with no folder. An ended task the server holds answers the folder its pane was in at its end.
  */
 export async function paneFolder(id: string, options: RunOptions = {}): Promise<string | null> {
     if (!isTerminalId(id)) return null;
+    const held = options.ended?.list().find((one) => one.id === id);
+    if (held !== undefined) return held.cwd === '' ? null : held.cwd;
     try {
         const out = await (options.run ?? run)(
             ['display-message', '-p', '-t', targetOf(id), '#{pane_current_path}'],
@@ -165,6 +179,7 @@ export async function busyTerminals(
     const exec = options.run ?? run;
     return Promise.all(
         ids.map(async (id): Promise<Busy> => {
+            if (options.ended?.has(id) === true) return { id, busy: false, command: '' };
             try {
                 const out = await exec(
                     ['display-message', '-p', '-t', targetOf(id), '#{pane_current_command}'],

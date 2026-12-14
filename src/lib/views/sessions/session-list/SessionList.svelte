@@ -109,6 +109,7 @@
         sessionRowId,
         sessionsInFolder,
         terminalRowId,
+        terminalRows,
         terminalsInFolder
     } from './session-list';
     import { createSessionMarks } from './session-marks.svelte';
@@ -202,7 +203,9 @@
     const groups = $derived(
         listed.map((group) => ({ ...group, name: names.get(group.key) ?? group.name }))
     );
-    const panes = $derived(folder === null ? terminals() : terminalsInFolder(terminals(), dir));
+    const panes = $derived(
+        terminalRows(folder === null ? terminals() : terminalsInFolder(terminals(), dir))
+    );
     /** The groups of the list as its tree walks them, the Terminals group after the workspaces'. */
     const keyRows = $derived(
         listRows(

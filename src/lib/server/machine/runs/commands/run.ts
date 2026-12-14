@@ -6,7 +6,8 @@
 // other chain, or one whose text changed since, asks the reader. A chain not yet approved is
 // answered as `{ approve: [<the lines of the chain>] }` and nothing starts; once it is
 // approved, one shell terminal starts, named after the command, running the whole chain as one
-// line, and it is a task terminal: tmux keeps it after its line ended, with the status of the line.
+// line, and it is a task terminal, listed after its line ended with the status of the line and its
+// last output until its tab is closed (pty/panes/ended.ts).
 // Each placeholder of the line is `"$OCULUS_ARG_<n>"` and its value is set in the terminal's
 // environment (placeholders.ts), so the shell never reads a value as code. The line prints a token
 // minted for this start with each command's name, and the terminal's mark carries the token.
@@ -17,11 +18,12 @@
 // line: it asks no approval, and the app's host prepares it and it runs in a terminal of the kind
 // `app` (apps/tools/run/tasks.ts). It is not a step another command depends on.
 //
-// `rerun` runs the line of an ended task terminal again in the same pane, and `restart` does the
-// same for a line still running once the reader confirmed the process that would be stopped; for
-// a task of an app the host prepares the task again, so both go through the app. The
-// kept terminal of a LaTeX build or clean is answered with what its step waits on to be approved,
-// and nothing runs, while the latexmkrc files or weave tools of the step are not approved.
+// `rerun` runs the line of an ended task terminal again under the same id, with the placeholder
+// values and the folder it ran with, and `restart` does the same for a line still running, in the
+// same pane, once the reader confirmed the process that would be stopped; for a task of an app the
+// host prepares the task again, so both go through the app. The kept terminal of a LaTeX build or
+// clean is answered with what its step waits on to be approved, and nothing runs, while the
+// latexmkrc files or weave tools of the step are not approved.
 // `capture` answers all the text a listed terminal's pane holds, which the page reads the
 // diagnostics of a task from when no pane shows it. Every refusal is a word of TERMINAL_REFUSALS
 // with the names its sentence is about (pty/refusal.ts).

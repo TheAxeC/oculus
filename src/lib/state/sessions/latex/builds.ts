@@ -6,12 +6,12 @@
 // recipe, the step and the time (RootBuild); the TeX view, the status item, the breadcrumb bar and
 // the viewer read it, and a build started from any of them, from a key, from a save or from a
 // change on disk is the same state. A build is a task terminal (state/sessions/terminals.svelte.ts)
-// that tmux keeps after latexmk ended, with the exit status of the line, so a build has ended when
-// its terminal shows an exit status or has left the terminals list of the `sessions` payload. A
-// terminal the list has never shown running is taken as ended only when the server's own list, read
-// after the answer that named it or after a push that shows it ended or lacks it, shows it ended or
-// lacks it too, since a push can carry a list read before the terminal started or before a kept
-// terminal ran again.
+// that the server lists after latexmk ended, with the exit status of the line, until its tab is
+// closed, so a build has ended when its terminal shows an exit status or has left the terminals
+// list of the `sessions` payload. A terminal the list has never shown running is taken as ended
+// only when the server's own list, read after the answer that named it or after a push that shows
+// it ended or lacks it, shows it ended or lacks it too, since a push can carry a list read before
+// the terminal started or before a kept terminal ran again.
 //
 // A main file is never built twice at once: from the moment its build is asked for until its
 // terminal has ended, a build that is asked for again is owed one more build after it, however many

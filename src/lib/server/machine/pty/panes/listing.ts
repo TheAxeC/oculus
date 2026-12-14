@@ -7,6 +7,8 @@
 // parseTerminals reads them, each with its agent, and each pane of a session oculus did not start
 // that runs an agent as a terminal of its own. A pane's id is minted here alone, from the row tmux
 // gave, so a session named like one stays `foreign` and no target is built from its name.
+// `panesOf` is the part of that reading the channel compares between two ticks, to tell whether
+// the panes changed.
 
 import { isOwnTerminal, type Terminal } from '../../../../data/model/index.ts';
 import { USAGE_PREFIX } from '../../../transcripts/names.ts';
@@ -191,4 +193,17 @@ export async function listPanes(options: RunOptions = {}): Promise<Pane[]> {
     } catch {
         return [];
     }
+}
+
+/** What a list text and a process table say of the panes, compared between two ticks. */
+export function panesOf(listing: string, table: readonly Entry[]): string {
+    return JSON.stringify(
+        terminalsOf(listing, table).map((one) => [
+            one.id,
+            one.agent,
+            one.byHand?.session,
+            one.byHand?.cols,
+            one.byHand?.rows
+        ])
+    );
 }

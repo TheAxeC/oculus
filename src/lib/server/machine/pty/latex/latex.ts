@@ -14,11 +14,11 @@
 // build at once start one terminal and one `latexmk`. A main file has one kept terminal per step
 // (build, clean, checkcites), found by its folder, step and main file whether the request named the
 // folder by project or by root and path. A step whose kept terminal is listed runs in it: one still
-// running is answered as it is, and one that ended is run again there with the command the request
-// builds now, so a build on every save leaves one terminal per main file and step. `stop` sends
-// Ctrl+C to the foreground of the kept build terminal and to no other terminal. A clean is refused
-// while the main's build runs, since both write the same files, and the clean of a literate main
-// whose weave never wrote its `.tex` file runs nothing and starts no terminal.
+// running is answered as it is, and one that ended is run again under its id with the command the
+// request builds now, so a build on every save leaves one terminal per main file and step. `stop`
+// sends Ctrl+C to the foreground of the kept build terminal and to no other terminal. A clean is
+// refused while the main's build runs, since both write the same files, and the clean of a literate
+// main whose weave never wrote its `.tex` file runs nothing and starts no terminal.
 //
 // A build whose recipe runs latexmk, and a clean, read the latexmkrc files latexmk would read, and
 // a build whose recipe runs a weave tool runs code of the document; each is approved once and asked
@@ -26,11 +26,11 @@
 // answers `approveLatex` with what the reader is asked to approve, and the `approve-latex` action
 // writes the approval for the texts it was shown, refused when they changed since. A Rerun or a
 // Restart of a build or clean terminal asks the same (`latexAgain`), from the step, main file,
-// recipe and folder the terminal's task mark holds, and respawns nothing while something is
+// recipe and folder the terminal's task mark holds, and runs nothing again while something is
 // unapproved. A checkcites run asks nothing.
 //
-// tmux keeps the pane after the line ended, with its exit status, so the output stays readable and
-// is the compiler log.
+// Once the line ended, the server holds the terminal with its exit status and its last output
+// (pty/panes/ended.ts), so the output stays readable and is the compiler log.
 
 import { json } from '@sveltejs/kit';
 import { existsSync } from 'node:fs';

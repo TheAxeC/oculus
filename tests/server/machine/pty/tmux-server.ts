@@ -52,6 +52,16 @@ export function privateTmux(prefix: string): PrivateTmux {
     return server;
 }
 
+/** Wait until a check against the server holds, or fail by timing out with what was awaited. */
+export async function until(has: () => boolean | Promise<boolean>, what: string): Promise<void> {
+    const deadline = Date.now() + 10000;
+    while (Date.now() < deadline) {
+        if (await has()) return;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    throw new Error(`timed out waiting for ${what}`);
+}
+
 /**
  * The option object the pty functions take: it reads the socket when it is used, not when it is
  * made, because the socket is set in a hook that runs after the object is.

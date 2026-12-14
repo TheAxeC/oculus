@@ -494,14 +494,17 @@ export async function handleTerminal(
         }
         if (message.action === 'seed') return seedTask(message, options);
         if (message.action === 'approve-seed') return approveSeedTask(message, options);
+        // A steer or an interrupt of an ended task is dropped before its pane would be asked of.
         if (message.action === 'steer') {
             if (!isTerminalId(message.id)) return refusal(NOT_OURS);
-            await steerAgent(message.id, steerTextShape.parse(message.text), options);
+            if (options.ended?.has(message.id) !== true) {
+                await steerAgent(message.id, steerTextShape.parse(message.text), options);
+            }
             return json({ ok: true, id: message.id }, { headers: NO_STORE });
         }
         if (message.action === 'interrupt') {
             if (!isTerminalId(message.id)) return refusal(NOT_OURS);
-            await interruptAgent(message.id, options);
+            if (options.ended?.has(message.id) !== true) await interruptAgent(message.id, options);
             return json({ ok: true, id: message.id }, { headers: NO_STORE });
         }
         if (message.action === 'fork') {

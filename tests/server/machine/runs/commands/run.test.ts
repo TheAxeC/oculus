@@ -3,9 +3,11 @@
 // with a tmux double that keeps every argument vector and runs nothing, a scratch repository, and a
 // scratch home.
 
-import { afterEach, beforeEach, describe, expect } from 'vitest';
+import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 import { it, test } from '../../../../fixtures/scratch.ts';
 import { handleTerminal } from '../../../../../src/lib/server/machine/pty/routes.ts';
+import { EndedTasks } from '../../../../../src/lib/server/machine/pty/panes/ended.ts';
+import { listArgs, listTerminals } from '../../../../../src/lib/server/machine/pty/sessions.ts';
 import {
     approveTexts,
     chainLines,
@@ -136,13 +138,61 @@ async function started(): Promise<{ id: string; session: string }> {
 }
 
 describe('Rerun', () => {
-    it('respawns the same line in the same terminal after it ended', async () => {
-        const { id, session } = await started();
-        tmux.end(session, 1);
-        const response = await post({ action: 'rerun', id });
-        expect((await answer(response)).ok).toBe(true);
-        expect(tmux.respawns()).toEqual([['respawn-pane', '-k', '-t', session]]);
-        expect(tmux.panes.get(session)?.exit).toBe(null);
+    it('starts the same line again under the same id, with its value, folder, title, icon and colour, once it is held', async () => {
+        plant(
+            repo,
+            '.oculus/commands.yml',
+            commandsYml('  - { name: show, run: \'echo "${selectedText}"\', cwd: sub }\n')
+        );
+        approveChainOf('show');
+        const ended = new EndedTasks('server-a', tmux.run);
+        const held = (body: Record<string, unknown>) =>
+            handleTerminal(request(body), TOKEN, { ...mine(), ended });
+        const context = { selectedText: 'a b;c' };
+        const body = await answer(await held({ ...RUN, repo, name: 'show', context }));
+        const { id } = body.terminal as { id: string };
+        const session = `oculus-${id}`;
+        // The pane holds more than the 1 MiB the server keeps: 1200 lines of 1000 characters.
+        const line = (at: number) => `line ${String(at).padStart(6, '0')} ${'0'.repeat(988)}\n`;
+        const pane = tmux.panes.get(session);
+        if (pane !== undefined) {
+            pane.output = `${Array.from({ length: 1200 }, (_, at) => line(at)).join('')}a b;c\n`;
+        }
+        tmux.end(session, 0);
+        ended.endFrom(await tmux.run(listArgs()));
+        await vi.waitFor(() => expect(ended.has(id)).toBe(true));
+        expect(tmux.panes.has(session)).toBe(false);
+        const output = (await answer(await held({ action: 'capture', id }))).output as string;
+        expect(output.endsWith(`${line(1199)}a b;c\n`)).toBe(true);
+        expect(ended.replay(id).length).toBeLessThanOrEqual(1024 * 1024);
+        expect(ended.replay(id).length).toBeGreaterThan(1024 * 1024 - 1002);
+        expect(output.startsWith('line ')).toBe(true);
+        // A rename and a restyle of the held task show in the list.
+        expect((await answer(await held({ action: 'rename', id, title: 'Renamed' }))).ok).toBe(
+            true
+        );
+        const style = { action: 'restyle', id, icon: 'refresh', color: 'red' };
+        expect((await answer(await held(style))).ok).toBe(true);
+        const listed = await listTerminals({ run: tmux.run, ended });
+        expect(listed.find((one) => one.id === id)).toMatchObject({
+            title: 'Renamed',
+            icon: 'refresh',
+            color: 'red',
+            exit: 0
+        });
+        expect((await answer(await held({ action: 'rerun', id }))).ok).toBe(true);
+        const [first, again] = tmux.starts();
+        expect(again[again.indexOf('-s') + 1]).toBe(session);
+        expect(lineOf(again)).toBe(lineOf(first));
+        expect(again[again.indexOf('-c') + 1]).toBe(first[first.indexOf('-c') + 1]);
+        expect(tmux.panes.get(session)?.env).toEqual({ OCULUS_ARG_1: 'a b;c' });
+        expect(tmux.panes.get(session)?.options).toMatchObject({
+            '@oculus_title': 'Renamed',
+            '@oculus_icon': 'refresh',
+            '@oculus_color': 'red'
+        });
+        expect(tmux.respawns()).toEqual([]);
+        expect(ended.has(id)).toBe(false);
     });
 });
 

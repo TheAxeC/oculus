@@ -22,7 +22,7 @@ import {
 import { control, inputChunks, run } from '../../../../src/lib/server/machine/pty/tmux.ts';
 import { noCredentials, noop } from '../../../fixtures/doubles.ts';
 import { it } from '../../../fixtures/scratch.ts';
-import { privateTmux, tmuxOptions } from './tmux-server.ts';
+import { privateTmux, tmuxOptions, until } from './tmux-server.ts';
 
 vi.setConfig({ testTimeout: 30000 });
 
@@ -31,16 +31,6 @@ vi.setConfig({ testTimeout: 30000 });
 // is the case that says the escaping works.
 const TYPED = '-x "$HOME" a\\b';
 const STEERED = '-y "$HOME" steered';
-
-/** Wait until the collected output holds the text, or fail by timing out. */
-async function until(has: () => boolean | Promise<boolean>, what: string): Promise<void> {
-    const deadline = Date.now() + 10000;
-    while (Date.now() < deadline) {
-        if (await has()) return;
-        await new Promise((resolve) => setTimeout(resolve, 50));
-    }
-    throw new Error(`timed out waiting for ${what}`);
-}
 
 // Every case below starts a tmux server on a private socket of its own, so the hooks that make and
 // kill it sit inside this describe and the tagged-out run never starts one.

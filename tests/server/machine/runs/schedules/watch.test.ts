@@ -13,7 +13,11 @@ import { Hub } from '../../../../../src/lib/server/core/channels.ts';
 import { loadRecord } from '../../../../../src/lib/server/machine/runs/schedules/record.ts';
 import type { SchedulesWatcher } from '../../../../../src/lib/server/machine/runs/schedules/watch.ts';
 import { it } from '../../../../fixtures/scratch.ts';
+import { EndedTasks } from '../../../../../src/lib/server/machine/pty/panes/ended.ts';
+import { listArgs, startTerminal } from '../../../../../src/lib/server/machine/pty/sessions.ts';
+import { noCredentials } from '../../../../fixtures/doubles.ts';
 import { tmux } from '../../../../routes/sessions/terminal-fixture.ts';
+import { taskTmux } from '../commands/commands-fixture.ts';
 import {
     entryText,
     plantRecord,
@@ -119,10 +123,40 @@ function daily(kind: Kind): { w: World; hub: Hub; driver: ReturnType<typeof tmux
     return { w, hub: new Hub(), driver: tmux() };
 }
 
-function watch(w: World, hub: Hub, driver: ReturnType<typeof tmux>, table?: () => Promise<[]>) {
-    const made = watcherOver(w, hub, driver, table);
+function watch(
+    w: World,
+    hub: Hub,
+    driver: ReturnType<typeof tmux>,
+    table?: () => Promise<[]>,
+    ended?: EndedTasks
+) {
+    const made = watcherOver(w, hub, driver, table, undefined, ended);
     open.push(made);
     return made;
+}
+
+/**
+ * The ended tasks of a server that holds the earlier run's command terminal, ended with status 0,
+ * as the server holds it once it listed the end. Its reads and its end go to a tmux of its own, so
+ * the recording tmux holds only what the watcher asked.
+ */
+async function holding(w: World): Promise<EndedTasks> {
+    const own = taskTmux(w.repo);
+    const ended = new EndedTasks('server-a', own.run);
+    await startTerminal(
+        { id: EARLIER.command, kind: 'shell', cwd: w.repo, cols: 80, rows: 24, name: 'sync' },
+        {
+            run: own.run,
+            ended,
+            command: 'echo synced',
+            task: { repo: w.repo, name: 'sync', source: 'file' },
+            credentials: noCredentials()
+        }
+    );
+    own.end(`oculus-${EARLIER.command}`, 0);
+    ended.endFrom(await own.run(listArgs()));
+    await vi.waitFor(() => expect(ended.has(EARLIER.command)).toBe(true));
+    return ended;
 }
 
 type Row = {
@@ -219,7 +253,8 @@ const ROWS: Row[] = [
     due('a task whose terminal no session matches', 'task', 'none', SKIPPED('task')),
     due('a command whose line is running', 'command', 'none', SKIPPED('command')),
     due('a task whose session is idle', 'task', 'idle', RESTARTED),
-    due('a command whose line ended', 'command', 'ended', RESTARTED)
+    // The server holds the ended command, and the stop forgets it with no tmux call.
+    due('a command whose line ended', 'command', 'ended', { ...RESTARTED, killed: false })
 ];
 
 describe('watchSchedules', () => {
@@ -233,10 +268,12 @@ describe('watchSchedules', () => {
                 runs: row.listed === null ? [] : [earlierRun(row.kind)]
             });
             publishSessions(hub, row.listed);
-            watch(w, hub, driver);
+            const ended = row.listed?.session === 'ended' ? await holding(w) : undefined;
+            watch(w, hub, driver, undefined, ended);
             await vi.advanceTimersByTimeAsync(20_000);
             await settle();
             expect(started(driver), row.name).toHaveLength(row.expected.starts);
+            expect(ended?.has(EARLIER.command) ?? false, row.name).toBe(false);
             const kills = driver.calls.filter((args) => args[0] === 'kill-session');
             expect(kills.length > 0, row.name).toBe(row.expected.killed);
             if (row.expected.killed) {

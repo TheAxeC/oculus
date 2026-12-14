@@ -11,9 +11,12 @@ import { Hub } from '../../../../src/lib/server/core/channels.ts';
 import { attachSocket } from '../../../../src/lib/server/root/socket.ts';
 import type { Sink } from '../../../../src/lib/server/core/channels.ts';
 import { Terminals, ptyChannel } from '../../../../src/lib/server/machine/pty/channel.ts';
+import { EndedTasks } from '../../../../src/lib/server/machine/pty/panes/ended.ts';
+import { startTerminal } from '../../../../src/lib/server/machine/pty/sessions.ts';
 import type { Message } from '../../../../src/lib/data/model/index.ts';
-import { noop } from '../../../fixtures/doubles.ts';
+import { noCredentials, noop } from '../../../fixtures/doubles.ts';
 import { it } from '../../../fixtures/scratch.ts';
+import { taskTmux } from '../runs/commands/commands-fixture.ts';
 import {
     ID,
     LIST,
@@ -232,7 +235,7 @@ describe('the first screen of a page that attaches', () => {
             Buffer.from((one.payload as { bytes: string }).bytes, 'base64').toString('utf8')
         ]);
         expect(decoded).toEqual([
-            [0, 'the pane as it stands\u001b[1;1Hwritten after the read'],
+            [0, 'the pane as it stands\u001b[1;1H\u001b[0mwritten after the read'],
             [expect.any(Number), 'and then']
         ]);
     });
@@ -279,11 +282,60 @@ describe('the list the pages are told of', () => {
             '777'
         ].join('\t') + '\n';
 
-    it('changes when a task terminal ends with the status it had, in a process run again', async () => {
+    it('ends a task its server started at the first list, serves it held, and lists it no more after a restart', async () => {
+        // A build this channel's server started, whose line ended while no channel ran.
+        const own = taskTmux('/tmp');
+        await startTerminal(
+            { id: ID, kind: 'shell', cwd: '/tmp', cols: 80, rows: 24, name: 'a build' },
+            {
+                run: own.run,
+                ended: new EndedTasks('server-a', own.run),
+                command: 'latexmk',
+                task: { repo: '/tmp', name: 'build' },
+                credentials: noCredentials()
+            }
+        );
+        const pane = own.panes.get(SESSION);
+        if (pane !== undefined) pane.output = 'the build log\n';
+        own.end(SESSION, 0);
+        const mine = driver();
+        mine.driver.run = own.run;
+        const first = new Terminals(new Hub(), {
+            driver: mine.driver,
+            poll: 0,
+            server: 'server-a'
+        });
+        open.push(first);
+        first.refresh();
+        await vi.waitFor(() => expect(first.ended.has(ID)).toBe(true));
+        await settle();
+        expect(own.panes.has(SESSION)).toBe(false);
+        expect(first.list()?.find((one) => one.id === ID)).toMatchObject({ task: true, exit: 0 });
+        const page = recorder();
+        first.subscribed(page.sink, [CHANNEL]);
+        await settle();
+        const sent = Buffer.from((page.messages[0].payload as { bytes: string }).bytes, 'base64');
+        expect(sent.toString('utf8')).toContain('the build log');
+        // The server stops and starts again: the ended build is held by no one any more.
+        first.close();
+        const second = new Terminals(new Hub(), {
+            driver: mine.driver,
+            poll: 0,
+            server: 'server-a'
+        });
+        open.push(second);
+        second.refresh();
+        await settle();
+        expect(second.list()?.some((one) => one.id === ID)).toBe(false);
+    });
+
+    it('lists a task whose mark names no server as tmux holds it, never ends it, and changes in a process run again', async () => {
         const record = driver();
         let rows = endedRow(4242);
-        record.driver.run = (args: string[]): Promise<string> =>
-            Promise.resolve(args[0] === 'list-sessions' ? rows : '');
+        record.driver.run = (args: string[]): Promise<string> => {
+            record.calls.push(args);
+            return Promise.resolve(args[0] === 'list-sessions' ? rows : '');
+        };
         const { held } = terminals(record);
         let told = 0;
         held.onChange(() => (told += 1));
@@ -295,6 +347,7 @@ describe('the list the pages are told of', () => {
         held.refresh();
         await settle();
         expect(told).toBe(2);
+        expect(record.calls.filter((args) => args[0] !== 'list-sessions')).toEqual([]);
     });
 });
 
@@ -322,7 +375,8 @@ function crlf(capture: string): string {
 }
 
 describe('a page that attaches', () => {
-    const PLACED = 'the pane as it stands\u001b[1;1H';
+    // A normal screen ends with the attributes reset to plain, before the modes.
+    const PLACED = 'the pane as it stands\u001b[1;1H\u001b[0m';
 
     it.each<{ row: string; flags: Record<string, string>; modes: string }>([
         {
@@ -372,7 +426,7 @@ describe('a page that attaches', () => {
     const SHELL = rows('shell', 6);
     const EDITOR_SCREEN = rows('editor', 6);
     const PLACED_EDITOR = crlf(EDITOR_SCREEN) + '\u001b[2;10H';
-    const TODAYS = crlf(SCREEN) + '\u001b[2;10H' + MODES;
+    const TODAYS = crlf(SCREEN) + '\u001b[2;10H\u001b[0m' + MODES;
 
     /**
      * What tmux gives for each capture: the history range (`-E -1`) is the history, or with no
@@ -439,7 +493,7 @@ describe('a page that attaches', () => {
             values: EDITOR,
             captures: panes(HISTORY, SHELL, [SCREEN, AFTER]),
             alternateAfter: '0\n',
-            expected: crlf(AFTER) + '\u001b[2;10H' + MODES
+            expected: crlf(AFTER) + '\u001b[2;10H\u001b[0m' + MODES
         }
     ])(
         "gives an attaching page a pane's shell text, then the alternate buffer with the editor's screen: $row",

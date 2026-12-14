@@ -26,10 +26,10 @@
 // tmux's own `%session-changed` and its relatives say when the terminal list moved; while none is,
 // a `list-sessions` does, every five seconds while a page is attached to a terminal and once a
 // minute while none is. Beside these, every tick of the process table lists the panes while a
-// page is subscribed (below), attached or not. A task terminal stays in the list after its line
-// ended, and tmux sends no notice when that happens, so while a task terminal runs the list is read
-// every five seconds whether or not a page is attached and whether or not a control client is
-// open, which is how its result reaches the page within five seconds of the line's end.
+// page is subscribed (below), attached or not. tmux sends no notice when a task's line ends, so
+// while a task terminal runs the list is read every five seconds, a page or control client open or
+// not, and its result reaches the page within five seconds. Such a list hands this server's ended
+// tasks to `ended` (panes/ended.ts), each then served as a stream terminal is until closed or run.
 //
 // Reads of the list run side by side and may answer in any order, so every read takes a turn when
 // it starts and its answer is taken only while no read that started later has been taken: an older
@@ -58,11 +58,12 @@ import type { Hub, Sink } from '../../core/channels.ts';
 import { anyNumberShape } from '../../../data/shapes/shapes.ts';
 import type { Entry } from '../processes/table.ts';
 import { AgentWatch } from './panes/agent-watch.ts';
+import { EndedTasks, heldTerminals, type StreamTerminals } from './panes/ended.ts';
 import { paneScreen, type PaneScreen } from './panes/capture.ts';
 import { TerminalSizes, terminalSize } from './panes/sizes.ts';
 import { focusArgs, focusModeIn } from './panes/focus-mode.ts';
 import { tmuxDriver, type TerminalDriver } from './panes/driver.ts';
-import { paneListArgs, terminalsOf } from './panes/listing.ts';
+import { paneListArgs, panesOf, terminalsOf } from './panes/listing.ts';
 import { targetOf } from './panes/target.ts';
 import { isOwnTerminal, isTerminalId, serverPid, resizeArgs, inputArgs } from './sessions.ts';
 import { Turns } from './latex/turns.ts';
@@ -150,25 +151,7 @@ export function terminalMessage(data: string): TerminalInput | TerminalResize | 
     return message.success ? message.data : null;
 }
 
-/**
- * The terminals the hosts of apps hold as streams, which the list and the channels carry beside
- * tmux's: their rows, their output (the promise a listener returns holds the host's credit until
- * every page has taken the bytes), what a page that attaches is sent first, what the pages type,
- * and the size a page last asked, which the terminal takes as a tmux pane does.
- */
-export type StreamTerminals = {
-    list(): Terminal[];
-    has(id: string): boolean;
-    onChange(listener: () => void): void;
-    onOutput(listener: (id: string, bytes: Buffer) => void | Promise<void>): void;
-    /** The last bytes the terminal wrote, which the page's terminal is painted from. */
-    replay(id: string): Buffer;
-    input(id: string, bytes: Buffer): void;
-    /** Give the terminal a size; true when that changed its size. */
-    size(id: string, cols: number, rows: number): boolean;
-    /** The terminal's size, null before a page asked one. */
-    sized(id: string): { cols: number; rows: number } | null;
-};
+export type { StreamTerminals } from './panes/ended.ts';
 
 export type TerminalsOptions = {
     /** The tmux side; the control client of this module when absent. */
@@ -190,6 +173,8 @@ export type TerminalsOptions = {
     tmux?: TmuxOptions;
     /** The text catalogue a failed read is worded from; the engine's when absent. */
     text?: () => Record<string, string>;
+    /** The identity a task mark names this server by; the folder it runs from when absent. */
+    server?: string;
 };
 
 /**
@@ -199,6 +184,8 @@ export type TerminalsOptions = {
 export class Terminals {
     /** The turns of the requests that start one build, which every page's request shares. */
     readonly turns = new Turns();
+    /** The ended tasks this server started, held after their tmux session ended. */
+    readonly ended: EndedTasks;
     #hub: Hub;
     #driver: TerminalDriver;
     #lines: number;
@@ -243,6 +230,8 @@ export class Terminals {
      */
     #unreadable: string | null = null;
     #streams: StreamTerminals | undefined;
+    /** The holder of a terminal held in this process, an app's stream or an ended task, or null. */
+    #memory: (id: string) => StreamTerminals | null;
     #signature = '';
     #listeners = new Set<() => void>();
     #poll: number;
@@ -280,6 +269,11 @@ export class Terminals {
         this.#streams = options.streams;
         this.#streams?.onOutput((id, bytes) => this.#streamOutput(id, bytes));
         this.#streams?.onChange(() => this.#took(this.#tmux));
+        this.ended = new EndedTasks(options.server, (args) => this.#driver.run(args));
+        this.#memory = heldTerminals(this.#streams, this.ended);
+        this.ended.onChange(() => this.#follow());
+        this.ended.onChange(() => this.refresh());
+        this.ended.onScreen((id, terminal) => this.#ranAgain(id, terminal));
         this.#poll = options.poll ?? POLL_MS;
         // `poll: 0` is how a caller asks for no list poll at all, so the idle rate follows it
         // unless the caller named one of its own.
@@ -402,6 +396,7 @@ export class Terminals {
             if (!this.#stale(turn)) {
                 this.#serverPid = serverPid(text);
                 this.#listing = text;
+                this.ended.endFrom(text);
             }
             this.#take(turn, terminalsOf(text, this.#agents.table()));
             return;
@@ -562,6 +557,7 @@ export class Terminals {
         this.#sizes.clear();
         this.#reading.clear();
         this.#again.clear();
+        this.ended.close();
         this.#driver.close();
     }
 
@@ -570,7 +566,7 @@ export class Terminals {
         if (read === null) return false;
         this.#tmux = read;
         this.#listed.resolve(undefined);
-        const terminals = [...read, ...(this.#streams?.list() ?? [])];
+        const terminals = [...this.ended.over(read), ...(this.#streams?.list() ?? [])];
         // Everything the reader sets on a terminal is in the signature, so a rename or a new icon
         // or colour is a change the pages are told of, and so is the end of a task terminal's line.
         // The pane's process is in it too: a task terminal run again that ends with the status it
@@ -630,7 +626,7 @@ export class Terminals {
         }
         const size = this.#sizes.asked(sink, id);
         if (size !== undefined) this.#chain(id, () => this.#resize(id, size, sink));
-        if (this.#streams?.has(id) === true) this.#hub.subscribe(sink, [channel], false);
+        if (this.#memory(id) !== null) this.#hub.subscribe(sink, [channel], false);
         await this.#screen(sink, id, false);
     }
 
@@ -651,13 +647,14 @@ export class Terminals {
      */
     async #screen(sink: Sink, id: string, inChain: boolean): Promise<void> {
         const channel = ptyChannel(id);
-        if (this.#streams?.has(id) === true) {
+        const memory = this.#memory(id);
+        if (memory !== null) {
             if (!inChain) await this.#queue.get(id);
-            const replay = this.#streams.replay(id);
+            const replay = memory.replay(id);
             if (!this.#attached.get(id)?.has(sink)) return;
             this.#hub.unsubscribe(sink, [channel]);
             this.#hub.subscribe(sink, [channel], false);
-            const sent = this.#sendScreen(sink, id, replay, this.#streams.sized(id));
+            const sent = this.#sendScreen(sink, id, replay, memory.sized(id));
             if (!inChain) await sent;
             return;
         }
@@ -755,8 +752,19 @@ export class Terminals {
 
     /** Hand the driver the attached terminals tmux holds: its clients follow only these. */
     #follow(): void {
-        const ids = [...this.#attached.keys()].filter((id) => this.#streams?.has(id) !== true);
+        const ids = [...this.#attached.keys()].filter((id) => this.#memory(id) === null);
         this.#driver.attached(ids, this.#byHand());
+    }
+
+    /** An ended task was cleared or run again; a new run is listed now and no older read taken. */
+    #ranAgain(id: string, terminal: Terminal | null): void {
+        if (terminal !== null && this.#tmux !== null) {
+            this.#applied = this.#issued;
+            this.#took([...this.#tmux.filter((one) => one.id !== id), terminal]);
+            this.refresh();
+        }
+        this.#follow();
+        this.#sendAgain(id, null);
     }
 
     #output(id: string, bytes: Buffer): void {
@@ -808,11 +816,14 @@ export class Terminals {
      * its opening and closing markers each whole.
      */
     async #input(id: string, encoded: string): Promise<void> {
-        if (this.#streams?.has(id) === true) {
-            this.#streams.input(id, Buffer.from(encoded, 'base64'));
+        const bytes = Buffer.from(encoded, 'base64');
+        const memory = this.#memory(id);
+        // A terminal held in this process takes the bytes itself; a tmux pane is typed into.
+        if (memory !== null) {
+            memory.input(id, bytes);
             return;
         }
-        for (const args of inputArgs(id, Buffer.from(encoded, 'base64'))) {
+        for (const args of inputArgs(id, bytes)) {
             try {
                 await this.#driver.type(id, args);
             } catch (error) {
@@ -838,8 +849,9 @@ export class Terminals {
         const size = terminalSize(asked.cols, asked.rows);
         const took = this.#sizes.took(id, sink, asked.turn, size !== null);
         if (size === null) return;
-        if (this.#streams?.has(id) === true) {
-            if (this.#streams.size(id, size.cols, size.rows) || took) this.#sendAgain(id, sink);
+        const memory = this.#memory(id);
+        if (memory !== null) {
+            if (memory.size(id, size.cols, size.rows) || took) this.#sendAgain(id, sink);
             return;
         }
         if (!isOwnTerminal(id)) return;
@@ -855,17 +867,4 @@ export class Terminals {
 
 function reason(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
-}
-
-/** What a list text and a process table say of the panes, compared between two ticks. */
-function panesOf(listing: string, table: readonly Entry[]): string {
-    return JSON.stringify(
-        terminalsOf(listing, table).map((one) => [
-            one.id,
-            one.agent,
-            one.byHand?.session,
-            one.byHand?.cols,
-            one.byHand?.rows
-        ])
-    );
 }

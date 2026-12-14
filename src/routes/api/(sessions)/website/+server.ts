@@ -34,6 +34,8 @@ const options = (locals: App.Locals): WebsiteWriteOptions => {
         }),
         approvalsFor: () => server.local.approvals ?? defaultApprovalsPath(),
         refresh: () => server.terminals.refresh(),
+        // The ended run of the command is held by the server, and a press runs it again there.
+        ended: server.terminals.ended,
         credentials: server.credentials
     };
 };

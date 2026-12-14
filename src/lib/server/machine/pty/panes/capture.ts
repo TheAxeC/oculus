@@ -236,6 +236,14 @@ function alternateScreenAt(
     return `${shell}\u001b[?1049h\u001b[H${program}${modesAt(answer)}`;
 }
 
+/**
+ * The attributes reset to plain, written after a normal screen's capture. capture-pane writes an
+ * attribute change only before a cell that differs, so a capture whose last text was printed in
+ * colour or hidden (a task's marker line) ends in those attributes, and the output that follows
+ * the screen would be drawn in them.
+ */
+const PLAIN = '\u001b[0m';
+
 /** What reading the alternate screen gives when the program left while it was read. */
 const LEFT = 'left';
 
@@ -276,7 +284,7 @@ export async function paneScreen(session: string, lines: number, read: Read): Pr
     const screen =
         alternate !== null && captured !== null
             ? alternateScreenAt(alternate, captured, cursor)
-            : placed.replace(/\r?\n/g, '\r\n') + modesAt(cursor);
+            : placed.replace(/\r?\n/g, '\r\n') + PLAIN + modesAt(cursor);
     return { screen, size: sizeAt(cursor) };
 }
 

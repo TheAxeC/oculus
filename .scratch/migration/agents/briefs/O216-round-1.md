@@ -20,3 +20,7 @@ After the last change, run once and quote: the brief's "Verify before you report
 Paths this round writes, beyond the brief's: `tests/server/machine/pty/tmux-server.ts`, `tests/server/machine/pty/sessions.test.ts`, the deletion of `src/lib/server/machine/pty/panes/task-mark.ts`, and the report.
 
 A file is changed with the edit tool, never with a shell command (`sed -i`, `python3 -`, `cat >>`); no git command that changes state; no file outside the worktree; no page, scratch server or browser; never the machine's own tmux server.
+
+## Ruled on the builder's hand-back of item 2
+
+Item 2 cannot be built as written: `panes/ended.ts` imports `LIST_FORMAT`, `TASK_ENV_PREFIX` and `parseTerminal` from `sessions.ts` at run time (`ended.ts:23`), so `sessions.ts` importing the mark code from `ended.ts` is a runtime import cycle, which `tests/checks/imports/cycles.test.ts` refuses. Ruled (a): `panes/task-mark.ts` stays as the module both import, which is how the cycle rule is met; `panes/` stays at 10 items. Option (b), handing the parser into the holder's constructor, was refused as coupling the holder to what its maker passes. Neither was the lazy option.

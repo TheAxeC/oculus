@@ -12,12 +12,16 @@
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect } from 'vitest';
+import { describe, expect, vi } from 'vitest';
 import { it, test } from '../../fixtures/scratch.ts';
+import type { Terminal } from '../../../src/lib/data/model/index.ts';
 import {
     handleTerminal,
     type TerminalOptions
 } from '../../../src/lib/server/machine/pty/routes.ts';
+import { buildOutcome } from '../../../src/lib/server/machine/pty/latex/latex.ts';
+import { EndedTasks } from '../../../src/lib/server/machine/pty/panes/ended.ts';
+import { listArgs, listTerminals } from '../../../src/lib/server/machine/pty/sessions.ts';
 import { taskTmux } from '../../server/machine/runs/commands/commands-fixture.ts';
 import { Turns } from '../../../src/lib/server/machine/pty/latex/turns.ts';
 import {
@@ -29,6 +33,7 @@ import {
     LATEX_PROJECT,
     latexHome,
     latexRouteOptions,
+    BASE_CHAT_CONFIG,
     CHAT_CONFIG,
     CHAT_CATALOG,
     TASK_CONFIG,
@@ -251,52 +256,87 @@ describe('POST /api/terminal, the latex action', () => {
         expect(driver.calls.filter((args) => args[0] === 'set-option')).toEqual([]);
     });
 
-    it('builds again in the terminal it kept, and cleans in another', async () => {
+    it('holds an ended build, builds again under the id it kept, and cleans in another', async () => {
         const driver = taskTmux(HERE);
-        const post = async (step: string): Promise<{ id: string }> => {
-            const response = await handleTerminal(
-                request(latexBody(step)),
-                TOKEN,
-                latexOptions(driver)
-            );
+        const ended = new EndedTasks('server-a', driver.run);
+        const options = latexRouteOptions(task, turns, driver.run, { ended });
+        const post = async (body: Record<string, unknown>): Promise<Record<string, unknown>> => {
+            const response = await handleTerminal(request(body), TOKEN, options);
             expect(response.status).toBe(200);
-            return (await answer(response)).terminal as { id: string };
+            return answer(response);
         };
-        const first = await post('build');
+        const build = async (step: string) => (await post(latexBody(step))).terminal as Terminal;
+        const outcome = async () =>
+            buildOutcome(
+                await listTerminals(options),
+                BASE_CHAT_CONFIG,
+                manuscript(),
+                'alpha',
+                'main.tex'
+            );
+        /** End a build's line with its log, as the server that started it then lists it. */
+        const end = async (id: string, status: number, log: string): Promise<void> => {
+            const pane = driver.panes.get(`oculus-${id}`);
+            if (pane !== undefined) pane.output = log;
+            driver.end(`oculus-${id}`, status);
+            ended.endFrom(await driver.run(listArgs()));
+            await vi.waitFor(() => expect(ended.has(id)).toBe(true));
+        };
+        /** The words a start ran, between its `--` and the first command joined to it. */
+        const lineOf = (start: string[]) =>
+            start.slice(start.indexOf('--') + 1, start.indexOf(';'));
+        const first = await build('build');
         const session = `oculus-${first.id}`;
+        expect(first.task).toBe(true);
+        expect(first.exit).toBe(null);
         // A build whose latexmk still runs answers that terminal and starts nothing.
-        expect((await post('build')).id).toBe(first.id);
-        expect(driver.starts()).toHaveLength(1);
+        expect((await build('build')).id).toBe(first.id);
+        expect(await outcome()).toBe('running');
+        await end(first.id, 0, 'Latexmk: All targets are up-to-date\n');
+        // The server holds the ended build with its log and ends the tmux session.
+        expect(driver.panes.has(session)).toBe(false);
+        expect((await listTerminals(options)).find((one) => one.id === first.id)?.exit).toBe(0);
+        expect(await outcome()).toBe('ok');
+        expect(ended.output(first.id)).toContain('All targets are up-to-date');
+        // A save builds again: a new session under the same id, and the held build is dropped.
+        expect((await build('build')).id).toBe(first.id);
+        expect(driver.starts().map((one) => one[one.indexOf('-s') + 1])).toEqual([
+            session,
+            session
+        ]);
         expect(driver.respawns()).toEqual([]);
-        driver.end(session, 0);
-        expect((await post('build')).id).toBe(first.id);
-        expect(driver.starts()).toHaveLength(1);
-        expect(driver.respawns()).toEqual([['respawn-pane', '-k', '-t', session, latexmkLine()]]);
-        driver.end(session, 0);
-        expect((await post('clean')).id).not.toBe(first.id);
-        expect(driver.starts()).toHaveLength(2);
-        // The kept build is a task terminal, so Run Again on it respawns its line.
-        driver.end(session, 1);
-        const again = await handleTerminal(
-            request({ action: 'rerun', id: first.id }),
-            TOKEN,
-            latexOptions(driver)
-        );
-        expect((await answer(again)).ok).toBe(true);
-        expect(driver.respawns()).toHaveLength(2);
+        expect(ended.has(first.id)).toBe(false);
+        expect(await outcome()).toBe('running');
+        await end(first.id, 1, 'main.tex:3: Undefined control sequence.\n');
+        expect(await outcome()).toBe('failed');
+        expect(ended.output(first.id)).toContain('Undefined control sequence');
+        expect((await build('clean')).id).not.toBe(first.id);
+        expect(driver.starts()).toHaveLength(3);
+        // Run Again on the held build starts its first line again under its id.
+        expect((await post({ action: 'rerun', id: first.id })).ok).toBe(true);
+        const starts = driver.starts();
+        expect(starts).toHaveLength(4);
+        expect(lineOf(starts[3])).toEqual(lineOf(starts[1]));
+        expect(programOf(starts[3])).toEqual([latexmkLine()]);
+        // Closing the tab of the held build drops it with no tmux call.
+        await end(first.id, 0, 'done\n');
+        const calls = driver.calls.length;
+        expect((await post({ action: 'stop', id: first.id })).ok).toBe(true);
+        expect(driver.calls.slice(calls)).toEqual([]);
+        expect(await outcome()).toBe('none');
     });
 
     /** Post one latex step with extra fields, answering the response. */
     async function postStep(
         driver: ReturnType<typeof taskTmux>,
         step: string,
-        extra: Record<string, unknown> = {}
+        extra: Record<string, unknown> = {},
+        ended?: EndedTasks
     ): Promise<Response> {
-        return handleTerminal(
-            request({ ...latexBody(step), ...extra }),
-            TOKEN,
-            latexOptions(driver)
-        );
+        return handleTerminal(request({ ...latexBody(step), ...extra }), TOKEN, {
+            ...latexOptions(driver),
+            ended
+        });
     }
 
     /** The terminal of a successful answer. */
@@ -350,30 +390,42 @@ describe('POST /api/terminal, the latex action', () => {
             }
         },
         {
-            title: 'stops the build terminal of the main and no other terminal',
+            title: 'stops the build terminal of the main and no other terminal, and holds the stopped build as failed',
             run: async (driver) => {
-                const idle = await postStep(driver, 'stop');
+                const ended = new EndedTasks('server-a', driver.run);
+                const post = (step: string, extra: Record<string, unknown> = {}) =>
+                    postStep(driver, step, extra, ended);
+                const idle = await post('stop');
                 expect(idle.status).toBe(404);
                 expect(await answer(idle)).toEqual({ error: 'latex-idle', names: ['main.tex'] });
-                const build = await terminalOf(await postStep(driver, 'build'));
+                const build = await terminalOf(await post('build'));
                 // Another main of the folder has its build running, and a checkcites terminal of
                 // the first main is listed beside it: neither is interrupted.
-                const other = await terminalOf(
-                    await postStep(driver, 'build', { main: 'second.tex' })
-                );
-                const cites = await terminalOf(await postStep(driver, 'checkcites'));
+                const other = await terminalOf(await post('build', { main: 'second.tex' }));
+                const cites = await terminalOf(await post('checkcites'));
                 expect(driver.starts()).toHaveLength(3);
                 expect(new Set([build.id, other.id, cites.id]).size).toBe(3);
-                const clean = await postStep(driver, 'clean');
+                const clean = await post('clean');
                 expect(clean.status).toBe(400);
                 expect(driver.starts()).toHaveLength(3);
-                const stopped = await postStep(driver, 'stop');
+                const stopped = await post('stop');
                 expect(stopped.status).toBe(200);
                 const keys = driver.calls.filter((args) => args[0] === 'send-keys');
                 expect(keys).toEqual([['send-keys', '-t', `oculus-${build.id}`, '--', 'C-c']]);
-                // Once the build's line has ended there is nothing to stop.
+                // The build's line ends from the Ctrl+C, and the server holds it with its log.
+                const pane = driver.panes.get(`oculus-${build.id}`);
+                if (pane !== undefined) pane.output = 'Latexmk: interrupted\n';
                 driver.end(`oculus-${build.id}`, 130);
-                expect((await postStep(driver, 'stop')).status).toBe(404);
+                ended.endFrom(await driver.run(listArgs()));
+                await vi.waitFor(() => expect(ended.has(build.id)).toBe(true));
+                const listed = await listTerminals({ run: driver.run, ended });
+                const config = BASE_CHAT_CONFIG;
+                expect(buildOutcome(listed, config, manuscript(), 'alpha', 'main.tex')).toBe(
+                    'failed'
+                );
+                expect(ended.output(build.id)).toBe('Latexmk: interrupted\n');
+                // Once the build's line has ended there is nothing to stop.
+                expect((await post('stop')).status).toBe(404);
                 expect(driver.calls.filter((args) => args[0] === 'send-keys')).toHaveLength(1);
             }
         },

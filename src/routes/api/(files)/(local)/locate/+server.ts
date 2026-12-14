@@ -15,5 +15,6 @@ export const POST: RequestHandler = ({ request, locals }) =>
         locals.token,
         () => textCatalog(locals.config().config),
         locals.server.workspace.open().roots,
-        (terminal) => paneFolder(terminal)
+        // An ended task the server holds is read from the folder its pane was in at its end.
+        (terminal) => paneFolder(terminal, { ended: locals.server.terminals.ended })
     );

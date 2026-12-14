@@ -27,7 +27,6 @@
 import { randomBytes } from 'node:crypto';
 import { statSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
-import { z } from 'zod';
 import {
     isOwnTerminal,
     isTerminalId,
@@ -48,6 +47,8 @@ import type { GitCredentials } from '../../core/git/credentials.ts';
 import { PREFIX, USAGE_PREFIX } from '../../transcripts/names.ts';
 import { shellWord } from './shell-word.ts';
 import { captureArgs } from './panes/capture.ts';
+import type { EndedTasks, HeldTask } from './panes/ended.ts';
+import { TASK_OPTION, jobOption, parseJob, quietEndArgs, taskArgs } from './panes/task-mark.ts';
 import { sessionName, targetOf } from './panes/target.ts';
 import { TerminalRefused } from './refusal.ts';
 import { inputChunks, run, type KeyChunk, type TmuxOptions } from './tmux.ts';
@@ -89,15 +90,6 @@ const NAME_OPTION = '@oculus_name';
 const RESUMES_OPTION = '@oculus_resumes';
 
 /**
- * Marks a terminal a project command started and holds the command it ran as JSON,
- * `{"repo":..., "name":..., "source":..., "token":..., "chain":[{"name":..., "cwd":...}]}`: the
- * token its line prints before each command's name and the commands of its chain with their
- * folders. tmux stays the only store and the mark survives a server restart. Unset on a terminal
- * that is no task.
- */
-const TASK_OPTION = '@oculus_task';
-
-/**
  * The view id of the app whose host made a terminal, kept as a tmux user option; unset for none.
  */
 const APP_OPTION = '@oculus_app';
@@ -128,10 +120,11 @@ export function isSessionId(id: unknown): id is string {
  * names no folder for it; the seventh is the label the starter gave, the eighth the session it
  * resumes, and the ninth to the eleventh the title, icon and colour the reader gave, each kept as a
  * tmux user option so tmux stays the only store. The twelfth is the task mark, the thirteenth
- * whether the pane's process has ended (`remain-on-exit` keeps a task's pane) and the fourteenth
- * the status it ended with. The fifteenth is the view id of the app whose host made the terminal.
- * The sixteenth and last is the pid of the tmux server that answered, the same on every row, which
- * names that server to whoever cannot reach it by its socket later (see serverPid).
+ * whether the pane's process has ended (`remain-on-exit` holds a task's pane until the server that
+ * started it ends the session, panes/ended.ts) and the fourteenth the status it ended with. The
+ * fifteenth is the view id of the app whose host made the terminal. The sixteenth and last is the
+ * pid of the tmux server that answered, the same on every row, which names that server to whoever
+ * cannot reach it by its socket later (see serverPid).
  */
 export const LIST_FORMAT = [
     '#{session_name}',
@@ -196,6 +189,11 @@ export type RunOptions = TmuxOptions & {
      * tests/routes/sessions/terminal.test.ts uses it to record what would have been run.
      */
     run?: Runner;
+    /**
+     * The ended tasks the server holds (panes/ended.ts), which every read and action below finds
+     * as it finds a tmux session. Without it a held task is not seen.
+     */
+    ended?: EndedTasks;
 };
 
 export type StartOptions = RunOptions & {
@@ -212,9 +210,9 @@ export type StartOptions = RunOptions & {
      */
     argv?: string[];
     /**
-     * Makes the terminal a task terminal of a project command or a LaTeX build: its session is kept
-     * after its line ended, with the status of the line, and marked so the list reports it.
-     * Server-side only.
+     * Makes the terminal a task terminal of a project command or a LaTeX build: it is marked so the
+     * list reports it, and once its line ended it is listed with the status of the line until its
+     * tab is closed, held by the server `ended` names (panes/ended.ts). Server-side only.
      */
     task?: TerminalJob;
     /**
@@ -235,6 +233,8 @@ export type StartOptions = RunOptions & {
      * by the caller when the terminal starts (start/renderer.ts); left out, `classic`.
      */
     renderer?: ClaudeRenderer;
+    /** The title, icon and colour the terminal starts with, each set in the start. */
+    style?: { title: string; icon: string; color: string };
 };
 
 /** The environment names a start may set: the two agents' account folders. */
@@ -250,57 +250,6 @@ export const TASK_ENV_PREFIX = 'OCULUS_ARG_';
  */
 export function tmuxValue(value: string): string {
     return value.endsWith(';') ? `${value.slice(0, -1)}\\;` : value;
-}
-
-/** The task mark of a job, and the job a mark names or null when it names none. */
-function jobOption(job: TerminalJob): string {
-    return JSON.stringify(job);
-}
-
-const jobShape = z.object({
-    repo: z.string(),
-    name: z.string(),
-    source: z.enum(['file', 'found', 'app', 'latex', 'website']).optional().catch(undefined),
-    token: z.string().optional().catch(undefined),
-    chain: z
-        .array(z.object({ name: z.string(), cwd: z.string() }))
-        .optional()
-        .catch(undefined),
-    app: z
-        .object({
-            app: z.string(),
-            title: z.string(),
-            type: z.string(),
-            background: z.boolean()
-        })
-        .optional()
-        .catch(undefined),
-    matchers: z.array(z.string()).optional().catch(undefined),
-    latex: z
-        .object({
-            step: z.string(),
-            main: z.string(),
-            recipe: z.string().optional().catch(undefined),
-            target: z
-                .union([
-                    z.object({ hub: z.string(), key: z.string() }),
-                    z.object({ root: z.string(), path: z.string() })
-                ])
-                .optional()
-                .catch(undefined)
-        })
-        .optional()
-        .catch(undefined)
-});
-
-/** The job a task mark holds, or null for a mark that is not the JSON of one. */
-function parseJob(value: string): TerminalJob | null {
-    try {
-        const read = jobShape.safeParse(JSON.parse(value));
-        return read.success ? read.data : null;
-    } catch {
-        return null;
-    }
 }
 
 export { sessionName };
@@ -491,14 +440,12 @@ export function serverPid(text: string): number | null {
 
 /**
  * The terminals. A tmux server with no session at all exits non-zero on list-sessions, which is not
- * a failure here: it is the ordinary state of a machine where nothing was started yet.
+ * a failure here: it is the ordinary state of a machine where nothing was started yet. The ended
+ * tasks `options.ended` holds are listed beside tmux's sessions.
  */
 export async function listTerminals(options: RunOptions = {}): Promise<Terminal[]> {
-    try {
-        return parseTerminals(await (options.run ?? run)(listArgs(), options));
-    } catch {
-        return [];
-    }
+    const read = await (options.run ?? run)(listArgs(), options).then(parseTerminals, () => []);
+    return options.ended?.over(read) ?? read;
 }
 
 /**
@@ -542,12 +489,13 @@ function vector(command: string[]): string[] {
 }
 
 /**
- * What a start joins to its `new-session`: a task's mark and the environment of its placeholders,
- * the fixed `NAME=value` pairs the process starts with, and the user options of the session (its
- * name, the session it resumes) as name and value.
+ * What a start joins to its `new-session`: a task's mark with the server it names and the
+ * environment of its placeholders, the fixed `NAME=value` pairs the process starts with, and the
+ * user options of the session (its name, the session it resumes) as name and value.
  */
 type Joined = {
     task?: TerminalJob;
+    server?: string;
     taskEnv?: Record<string, string>;
     fixedEnv?: string[];
     options?: [string, string][];
@@ -577,7 +525,7 @@ export function startArgs(
     command: string | string[],
     joined: Joined = {}
 ): string[] {
-    const { task, taskEnv, fixedEnv = [], options = [] } = joined;
+    const { task, server, taskEnv, fixedEnv = [], options = [] } = joined;
     const session = sessionName(id);
     return [
         'new-session',
@@ -595,7 +543,7 @@ export function startArgs(
         ...(task === undefined ? [] : taskEnvArgs(taskEnv)),
         '--',
         ...(typeof command === 'string' ? [command] : vector(command)),
-        ...(task === undefined ? [] : taskArgs(session, task)),
+        ...(task === undefined ? [] : taskArgs(session, task, server)),
         ...options.flatMap(([option, value]) => [
             ';',
             'set-option',
@@ -609,37 +557,15 @@ export function startArgs(
     ];
 }
 
-/**
- * The commands that make a session a task terminal, joined to its `new-session` by tmux's `;`
- * separator so they run in the same invocation: a session set up by a later call loses the status
- * of a line that ended before that call arrived. `remain-on-exit` keeps the pane after its line
- * ended, and the task option marks the session and names the job.
- */
-function taskArgs(session: string, task: TerminalJob): string[] {
-    return [
-        ';',
-        'set-option',
-        '-t',
-        session,
-        'remain-on-exit',
-        'on',
-        ';',
-        'set-option',
-        '-t',
-        session,
-        TASK_OPTION,
-        jobOption(task)
+/** The title, icon and colour a start is given, as the user options it sets, each one not empty. */
+function styleLabels(style: StartOptions['style']): [string, string][] {
+    if (style === undefined) return [];
+    const labels: [string, string][] = [
+        [TITLE_OPTION, style.title],
+        [ICON_OPTION, style.icon],
+        [COLOR_OPTION, style.color]
     ];
-}
-
-/**
- * The command that keeps tmux from drawing its "Pane is dead" line under what a task's line
- * printed, an empty `remain-on-exit-format`: the terminal shows only the line's own output, and the
- * list reads the status from the pane. It is the last command of the invocation, since a tmux older
- * than 3.3 refuses the option and runs none of the commands after it.
- */
-function quietEndArgs(session: string): string[] {
-    return [';', 'set-option', '-t', session, 'remain-on-exit-format', ''];
+    return labels.filter(([, value]) => value !== '');
 }
 
 /**
@@ -688,7 +614,8 @@ export async function startTerminal(
             : [[RESUMES_OPTION, resumeOption(resume)] as [string, string]]),
         ...(request.app === undefined || request.app === ''
             ? []
-            : [[APP_OPTION, request.app] as [string, string]])
+            : [[APP_OPTION, request.app] as [string, string]]),
+        ...styleLabels(options.style)
     ];
     await exec(
         startArgs(
@@ -697,6 +624,7 @@ export async function startTerminal(
             rendererCommand(command, options.renderer),
             {
                 task: options.task,
+                server: options.ended?.server,
                 taskEnv: options.taskEnv,
                 fixedEnv: [
                     ...rendererEnv(options.renderer),
@@ -729,22 +657,67 @@ function respawnArgs(id: string, command?: string): string[] {
     ];
 }
 
+/** What a run again needs beside the tmux options: what a new session under the id starts with. */
+export type AgainOptions = RunOptions & Pick<StartOptions, 'credentials' | 'renderer'>;
+
 /**
- * Run a task terminal's line again, with the line `command` names when it is given. A `task` is
- * written to the terminal's mark first, so the mark names the job the pane now runs.
+ * Start a held task again as a new session under its id, with its name, app, folder, size, title,
+ * icon and colour and its job or `task`. It runs the words of its first line with its placeholder
+ * values, one word as the shell line it was, or the line `command` when one is given, which runs
+ * as a start runs it.
+ */
+function startAgain(
+    held: HeldTask,
+    options: AgainOptions,
+    command?: string,
+    task?: TerminalJob
+): Promise<Terminal> {
+    const { record, argv } = held;
+    const line =
+        command !== undefined
+            ? { command, argv: undefined }
+            : argv.length === 1
+              ? { command: argv[0], argv: undefined, renderer: undefined }
+              : { command: undefined, argv, renderer: undefined };
+    const job = task ?? record.job ?? { repo: record.cwd, name: record.name };
+    const { id, kind, cwd, name, app } = record;
+    return startTerminal(
+        { id, kind, cwd, ...held.size, name, app },
+        {
+            ...options,
+            ...line,
+            task: job,
+            taskEnv: command === undefined ? held.env : undefined,
+            style: { title: record.title, icon: record.icon, color: record.color }
+        }
+    );
+}
+
+/**
+ * Run a task terminal's line again, with the line `command` names when it is given, and answer the
+ * terminal a new session started, or null for a run in the pane tmux holds. A task `options.ended`
+ * holds starts as a new session under its id (startAgain). A task whose pane tmux still holds runs
+ * again in that pane, a `task` written to its mark first, so the mark names the job the pane now
+ * runs. Both take the turn of the id that the end of a task takes (panes/ended.ts).
  */
 export async function respawnTerminal(
     id: string,
-    options: RunOptions = {},
+    options: AgainOptions,
     command?: string,
     task?: TerminalJob
-): Promise<void> {
+): Promise<Terminal | null> {
     if (!isOwnTerminal(id)) throw new TerminalRefused('not-ours');
-    const exec = options.run ?? run;
-    if (task !== undefined) {
-        await exec(['set-option', '-t', sessionName(id), TASK_OPTION, jobOption(task)], options);
-    }
-    await exec(respawnArgs(id, command), options);
+    const again = async (held: HeldTask | null): Promise<Terminal | null> => {
+        if (held !== null) return startAgain(held, options, command, task);
+        const exec = options.run ?? run;
+        if (task !== undefined) {
+            const mark = jobOption(task, options.ended?.server);
+            await exec(['set-option', '-t', sessionName(id), TASK_OPTION, mark], options);
+        }
+        await exec(respawnArgs(id, command), options);
+        return null;
+    };
+    return options.ended === undefined ? again(null) : options.ended.again(id, again);
 }
 
 /** The arguments that resize a terminal's window. */
@@ -752,6 +725,7 @@ export function resizeArgs(id: string, cols: number, rows: number): string[] {
     return ['resize-window', '-t', sessionName(id), '-x', String(cols), '-y', String(rows)];
 }
 
+/** Resize a terminal's window; a size asked of an ended task is dropped. */
 export async function resizeTerminal(
     id: string,
     cols: unknown,
@@ -759,10 +733,9 @@ export async function resizeTerminal(
     options: RunOptions = {}
 ): Promise<void> {
     if (!isOwnTerminal(id)) throw new TerminalRefused('not-ours');
-    await (options.run ?? run)(
-        resizeArgs(id, geometry(cols, 'cols'), geometry(rows, 'rows')),
-        options
-    );
+    const args = resizeArgs(id, geometry(cols, 'cols'), geometry(rows, 'rows'));
+    if (options.ended?.has(id) === true) return;
+    await (options.run ?? run)(args, options);
 }
 
 /** The arguments that kill a terminal's session. */
@@ -770,9 +743,18 @@ export function stopArgs(id: string): string[] {
     return ['kill-session', '-t', sessionName(id)];
 }
 
+/**
+ * End a terminal's session, or forget an ended task `options.ended` holds, in the turn of its id
+ * that the end of a task takes, so a task ending meanwhile is not held after its tab closed.
+ */
 export async function stopTerminal(id: string, options: RunOptions = {}): Promise<void> {
     if (!isOwnTerminal(id)) throw new TerminalRefused('not-ours');
-    await (options.run ?? run)(stopArgs(id), options);
+    const { ended } = options;
+    const stop = async (held: HeldTask | null): Promise<void> => {
+        if (held === null) await (options.run ?? run)(stopArgs(id), options);
+        else ended?.drop(id);
+    };
+    await (ended === undefined ? stop(null) : ended.inTurn(id, stop));
 }
 
 /**
@@ -783,9 +765,10 @@ function outputArgs(id: string): string[] {
     return ['capture-pane', '-p', '-J', '-S', '-', '-t', sessionName(id)];
 }
 
-/** All the text a terminal's pane holds, for the output of a task no grid shows. */
+/** All the text a terminal's pane or an ended task holds, for the output no grid shows. */
 export async function paneOutput(id: string, options: RunOptions = {}): Promise<string> {
     if (!isOwnTerminal(id)) throw new TerminalRefused('not-ours');
+    if (options.ended?.has(id) === true) return options.ended.output(id);
     return (options.run ?? run)(outputArgs(id), options);
 }
 
@@ -835,7 +818,7 @@ export function steerArgs(id: string, text: string): string[][] {
     return [...inputArgs(id, Buffer.from(text, 'utf8')), sendKeysArgs(id, { key: 'Enter' })];
 }
 
-/** Type one message into a terminal, then Enter. */
+/** Type one message into a terminal, then Enter; one to an ended task is dropped. */
 export async function steerTerminal(id: string, text: string, options: RunOptions = {}) {
     if (!isTerminalId(id)) throw new TerminalRefused('not-ours');
     if (typeof text !== 'string' || text.trim() === '') throw new Error('text must not be empty');
@@ -844,23 +827,28 @@ export async function steerTerminal(id: string, text: string, options: RunOption
     if (STEER_CONTROL.test(text)) {
         throw new Error('text must not hold control characters');
     }
+    if (options.ended?.has(id) === true) return;
     for (const args of steerArgs(id, text)) await (options.run ?? run)(args, options);
 }
 
 /**
  * Send Ctrl+C to a terminal's pane: the terminal's line reads it as an interrupt, so the program
- * in the foreground and its children end. The tmux session stays, with the line's exit status.
+ * in the foreground and its children end. The tmux session stays, with the line's exit status. An
+ * ended task runs nothing, and nothing is sent to it.
  */
 export async function stopForeground(id: string, options: RunOptions = {}): Promise<void> {
     if (!isOwnTerminal(id)) throw new TerminalRefused('not-ours');
+    if (options.ended?.has(id) === true) return;
     await (options.run ?? run)(sendKeysArgs(id, { key: 'C-c' }), options);
 }
 
 /**
  * Interrupt the turn a terminal's agent is running: Escape, which both agents read as stopping the
- * turn and keeping the session. It is not a stop: the tmux session and its process stay.
+ * turn and keeping the session. It is not a stop: the tmux session and its process stay. An ended
+ * task runs nothing, and nothing is sent to it.
  */
 export async function interruptTerminal(id: string, options: RunOptions = {}): Promise<void> {
     if (!isTerminalId(id)) throw new TerminalRefused('not-ours');
+    if (options.ended?.has(id) === true) return;
     await (options.run ?? run)(sendKeysArgs(id, { key: 'Escape' }), options);
 }

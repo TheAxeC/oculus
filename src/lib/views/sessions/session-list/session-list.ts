@@ -219,3 +219,11 @@ export function sessionsInFolder(tree: Workspace[], dir: string | null): Workspa
 export function terminalsInFolder(entries: Terminal[], dir: string | null): Terminal[] {
     return dir === null ? [] : entries.filter((entry) => inFolder(entry.cwd, dir));
 }
+
+/**
+ * The terminals the Terminals group draws: every one but a task's, which its tab of the Terminal
+ * panel shows, so a group holding only tasks is not drawn and its head count counts none.
+ */
+export function terminalRows(entries: Terminal[]): Terminal[] {
+    return entries.filter((entry) => !entry.task);
+}

@@ -24,20 +24,6 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
-  - step: O216
-    base: cae0e0292
-    worktree: .agents/worktrees/migration-O216
-    executor: agent
-    worker: claude:opus
-    session_id: afb935a7faf8ba636 (claude-opus-5-5; resumed after the pause, claude-opus-5-5)
-    launched: 2026-12-14
-    report: .scratch/migration/agents/reviews/O216-report.md
-    round: 1
-    brief_check: .scratch/migration/agents/reviews/O216-brief-check.md (aa788fa8906d8611c, claude-opus-5-5, 212540 tokens, 69 tool uses, 8m 1s)
-    shared_paths: docs/diagrams/layer-server.dot and docs/diagrams/layer-server.svg with step O217 of this plan, which changed them; both are written by `npm run diagrams`, so the later landing regenerates them on main, a mechanical rerun
-    builder_usage: first run stopped by the pause (no completion usage); resumed after the pause, 151707 tokens, 329 tool uses, 2815.5 s
-    reviewer_report: .scratch/migration/agents/reviews/O216-refuter.md (a75e6e12b8c08999a, claude-opus-5-5, 314326 tokens, 76 tool uses, 16m 25s)
-    landing: not-started
   - step: O220
     base: 51e1cb0e2
     worktree: .agents/worktrees/migration-O220
@@ -48,6 +34,7 @@ dispatch:           # steps in flight, up to six (Z632)
     report: .scratch/migration/agents/reviews/O220-report.md
     round: 0
     brief_check: .scratch/migration/agents/reviews/O220-brief-check.md (ad542068b4bfa3229, claude-opus-5-5, 257379 tokens, 97 tool uses, 11m 22s)
+    builder_usage: 319913 tokens, 346 tool uses, 2278.4 s
     shared_paths: docs/diagrams/* with step O216 of this plan, when either changes an import between layers; both files are written by `npm run diagrams`, so the later landing reruns it on main
     landing: not-started
 ```
@@ -197,6 +184,9 @@ Lifted 2026-09-30 by Axel's green light: the two round-1 refutations are saved, 
 Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with the three slots kept filled, open items booked and reported without ending the turn, and the order below. Before that, in force from 2026-09-29, Axel: the loop paused once D13b's reviewer and Q86c's builder were done; he then asked for Q83's landing and the slow-test work (Z64) done inline, with a report of how long each part of the verify list takes a builder. Nothing else is dispatched, no D13b landing, no Q86c review and no `/spec` Q102, until he says go. On his go the order is (Axel, 2026-09-30): `/refute` Q86c; `/spec` Q102 and its Sonnet 5.5 builder, the model check right after the launch; D13b's landing while those two run; Q88b into the slot D13b frees; Q103's look while the cluster answers.
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
+
+- Open item 884 (2026-12-15, step O216, at its landing, as its brief says of `docs/HELP.md:261`): the Terminal section of the help page says "Terminals running Claude, Codex or a shell, inside tmux, so they survive a server restart." After O216 a task's terminal is not one of those: it shows as a tab while it runs and after it ends, with its last output and exit status, and is gone after the server restarts. (a) Keep line 261 and add one bullet under it: "A task's terminal (a LaTeX build, clean or citation check, a project command, Write the website, an app's task, a scheduled command) is a tab of the Terminal panel and never a row of the Sessions view's Terminals group. After its line ends, the tab shows its last output and its exit status until you close it, and a run again (a save, Rerun, Restart, Write the website again) shows the new run in the same tab; after a restart of oculus an ended task's tab is gone." Pro: the page says what the step built, in the help page's own register. Con: none weighed. (b) Leave the help page as it stands. Con: the page then says nothing of what a reader sees after a task ends, and line 261's "survive a server restart" reads as covering tasks. Recommendation: (a). (b) is the lazy option.
+- Open item 883 (2026-12-15, step O216, from the review over its repair round 1, `agents/reviews/O216-refuter.md`, "Repair round 1, refuted", Standards 2): in round 1 O216's builder ran `git archive cae0e0292 | tar -x` to make a copy of the base tree, and wrote scratch outputs by shell redirect (`> .agents/scratch/<name>.txt`). The rules file allows a builder only `git status`, `git diff` and `git show`, and counts a redirect that writes a file as a script that needs approval; the report left both out of its "Rules-file breaches". Nothing in the diff or in the evidence the landing uses comes from either: `git archive` only reads, the copy and the outputs were scratch files now removed, and the reviewer reran every check itself. (a) Accept the round on the reviewer's own reruns and record the breach, as ruling 881 (a) did for the first run. Pro: nothing used rests on it. (b) Discard the round's case runs and have a new builder redo them. Con: the reruns already reproduce every line; it repeats the work for no change in evidence. Recommended (a); (b) costs more and changes nothing in what lands, so neither is the lazy option.
 
 
 
@@ -998,7 +988,8 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
-- 2026-12-14 (O220 stopped at its brief check on open item 882; O216 reviewed, repair round 1 sent). In flight (2 of 6): O216 (repair round 1), O220 (builder running). Next: O216 round 1; O220 again after Axel rules on 882.
+- 2026-12-15 (O216 landed). In flight (1 of 6): O220 (builder reported, review next). Next: /refute O220.
+- 2026-12-14 (O220 stopped at its brief check on open item 882; O216 reviewed, repair round 1 sent). In flight (2 of 6): O216 (round 1 built, under review), O220 (builder running). Next: O216 round 1; O220 again after Axel rules on 882.
 - 2026-12-14 (879 (b) and 880 (a) ruled, both in O220; O216's builder reported). In flight (1 of 6): O216 (review next). Next: /refute O216, then /spec O220.
 - 2026-12-14 (O220 stopped at /spec on open item 880). In flight (1 of 6): O216 (builder). Next: O220 again after Axel rules on 880 and 879; O216's review when its builder reports.
 - 2026-12-14 (O218's Notes look taken; open item 879 raised; O220's screen list approved). In flight (1 of 6): O216 (builder). Next: /spec O220, then O216's review when its builder reports.

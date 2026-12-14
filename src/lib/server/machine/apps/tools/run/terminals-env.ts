@@ -41,8 +41,9 @@ export type TerminalsEnvOptions = {
 
 /** The terminals env of a process. */
 export function terminalsEnv(options: TerminalsEnvOptions): TerminalsEnv {
-    const tmux = options.tmux ?? {};
     const { terminals, streams } = options;
+    // The ended tasks the terminals hold are found as a tmux session is, and run again there.
+    const tmux: RunOptions = { ...options.tmux, ended: terminals.ended };
     return {
         streams,
         async start(request) {
@@ -75,7 +76,12 @@ export function terminalsEnv(options: TerminalsEnvOptions): TerminalsEnv {
         },
         interrupt: (id) => terminals.type(id, Buffer.from([ETX])),
         async respawn(id, command, job) {
-            await respawnTerminal(id, tmux, command, job);
+            const again = {
+                ...tmux,
+                credentials: options.credentials,
+                renderer: options.renderer?.()
+            };
+            await respawnTerminal(id, again, command, job);
             terminals.refresh();
         },
         output: (id) => paneOutput(id, tmux),
