@@ -24,9 +24,10 @@
 // ordered as the view catalogue names and orders the collection views (the caller gives that
 // order), and keyed `collection:` and its key, so a collection keyed `projects` is a kind of its
 // own; then the repository's own kind. A project record is titled as its card is (the caller's
-// `labelOf`: the short handle where the manifest has one, else the title). The records under a kind
-// are ordered by their title, the case and the accents ignored, then by id. A record of a hub other
-// than the repository's own carries that hub's name as the workspace names it.
+// `labelOf`: the short handle where the manifest has one, else the title), and carries the full
+// title for the row's hover where the two differ. The records under a kind are ordered by their
+// title, the case and the accents ignored, then by id. A record of a hub other than the
+// repository's own carries that hub's name as the workspace names it.
 
 import type { Collection, GitEntry, Project } from '../../../../data/model/index.ts';
 import { deepestHolding, pathUnder, trimSlash } from '../../../../data/helpers/files/paths.ts';
@@ -46,6 +47,11 @@ type OwnerRecord = {
     /** PROJECTS, or `collectionKind` of the collection's key. */
     kind: string;
     title: string;
+    /**
+     * A project's full title where its row is named by another (its short handle), drawn on the
+     * row's hover; the empty text for every other record.
+     */
+    full: string;
     /** The name of the hub the record is of. */
     hub: string;
     /** The absolute real folders and files the record owns. */
@@ -139,10 +145,12 @@ export function ownerRecords(input: OwnerInput): Owners {
     for (const project of input.projects) {
         const dir = input.folderOf(project);
         if (dir === '') continue;
+        const title = input.labelOf(project) || bareId(project);
         records.push({
             id: `project:${project.id}`,
             kind: PROJECTS,
-            title: input.labelOf(project) || bareId(project),
+            title,
+            full: project.title === title ? '' : project.title,
             hub: rootOf(project),
             places: [input.real(dir)]
         });
@@ -154,6 +162,7 @@ export function ownerRecords(input: OwnerInput): Owners {
             id: `collection:${collection.id}`,
             kind,
             title: fileName(collection.file),
+            full: '',
             hub,
             places: [input.real(collection.file)]
         });
@@ -163,7 +172,7 @@ export function ownerRecords(input: OwnerInput): Owners {
             const places = input.pathsOf(entry.fields).map((path) => input.real(`${base}/${path}`));
             if (places.length === 0) continue;
             const id = `entry:${collection.id}:${entry.id}`;
-            records.push({ id, kind, title: entryTitle(entry), hub, places });
+            records.push({ id, kind, title: entryTitle(entry), full: '', hub, places });
         }
     }
     for (const one of input.files) {
@@ -173,6 +182,7 @@ export function ownerRecords(input: OwnerInput): Owners {
             id: `collection:${one.hub}:${one.key}`,
             kind: collectionKind(one.key),
             title: fileName(one.file),
+            full: '',
             hub: one.hub,
             places: [input.real(`${base}/${one.file}`)]
         });

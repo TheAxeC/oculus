@@ -1,9 +1,11 @@
 <script lang="ts">
     // Layer 3, partial of Deposits.svelte. The one deposit the view shows, laid out as the
     // Repositories view lays out its chosen repository (repositories/repo/Repo.svelte): a header
-    // row with the project's title and the deposit's branch, the commit box, then Changes
-    // (DepositChanges.svelte), Graph, Stashes, Tags, Branches, Worktrees and Zenodo
-    // (DepositZenodo.svelte) as one tree.
+    // row with the project's name, its full title on hover where the name is its short name, and
+    // the deposit's branch, the commit box, then Changes (DepositChanges.svelte), Graph, Stashes,
+    // Tags, Branches, Worktrees and Zenodo (DepositZenodo.svelte) as one tree. The Graph's commit
+    // menu offers Set as Reproduced Commit (`onreproduce`) while no write of the deposit route is
+    // in flight.
     //
     // The commit box commits through the deposit route (`way`), after which the deposit checks run
     // again; its Commit is disabled while nothing is staged. A press on a file of Changes opens its
@@ -43,6 +45,9 @@
     import type { AgentId } from '$lib/state/sessions/agents.svelte';
     import type { CheckedPath, DepositMode, DepositRow } from '$lib/state/system/deposit.svelte';
     import { takeWords } from '$lib/state/system/deposit-words';
+    import { depositHover, depositName } from './deposit-names';
+    import Tooltip from '$lib/ui/menu/Tooltip.svelte';
+    import type { GitGraphCommit } from '$lib/state/sources/repositories/repositories';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
     import {
@@ -76,9 +81,12 @@
         run: Run;
         /** Whether a write of the deposit route is in flight. */
         busy: boolean;
+        /** Set as Reproduced Commit on a commit of the Graph, not offered while `busy`. */
+        onreproduce: (commit: GitGraphCommit) => void;
     };
 
-    let { row, collapsed, commit, mode, ontoggle, oncommit, ask, run, busy }: Props = $props();
+    let { row, collapsed, commit, mode, ontoggle, oncommit, ask, run, busy, onreproduce }: Props =
+        $props();
 
     const {
         deposit: { mirror, changes },
@@ -91,7 +99,7 @@
     const asked = $derived(changes(row.id));
     const groups = $derived(git === null ? [] : depositGroups(git, asked.value));
     const project = $derived(projectOf(row.id));
-    const title = $derived(row.title === '' ? row.id : row.title);
+    const name = $derived(depositName(row));
     const reproduced = $derived(project?.reproduced?.commit ?? '');
     /** Whether the mirror's `HEAD`, the history the Graph reads, reaches the reproduced commit. */
     const reproducedHeld = $derived(held.value?.reproduced === true);
@@ -240,15 +248,17 @@
 
 <section class="repo" data-deposit={row.id}>
     <div class="head">
-        <TreeItem
-            label={title}
-            glyph="published"
-            heading
-            detail={git !== null && git.branch !== '' ? branchWords : undefined}
-        />
+        <Tooltip text={depositHover(row)} block>
+            <TreeItem
+                label={name}
+                glyph="published"
+                heading
+                detail={git !== null && git.branch !== '' ? branchWords : undefined}
+            />
+        </Tooltip>
     </div>
     {#if !row.made}
-        <Empty message={t('deposits.no_mirror', title)} />
+        <Empty message={t('deposits.no_mirror', name)} />
     {:else if git === null}
         <Empty message={t('deposits.loading')} />
     {:else}
@@ -285,6 +295,7 @@
                     ondeletetag={deleteTag}
                     {ask}
                     commitRefused={t('deposits.mirror_commit')}
+                    onreproduce={busy ? undefined : onreproduce}
                     onreveal={(id: string) => (revealing = { id, seq: (revealing?.seq ?? 0) + 1 })}
                     marked={reproduced === ''
                         ? undefined
@@ -292,6 +303,7 @@
                               commit: reproduced,
                               word: t('deposits.reproduced'),
                               title: t('deposits.reproduced_title'),
+                              glyph: 'reproduced',
                               held: reproducedHeld
                           }}
                 />
@@ -343,7 +355,7 @@
 
                 <DepositZenodo
                     id={row.id}
-                    {title}
+                    {name}
                     code={project?.codeAvailability}
                     ready={held.zenodo}
                     {busy}

@@ -11,8 +11,9 @@
     // pixels; every other name is drawn as its kind's glyph alone, the names of one kind (local
     // branch, remote branch, base, tag) grouped in one pill with their count when there is more
     // than one, and the names in the pill's tooltip. The commit a caller marks (`marked`, pills.ts)
-    // carries one more pill after them, its word cut at 100 pixels and its tip as its hover words,
-    // its line and words in the accent, with no menu. The subject keeps at least four characters of
+    // carries one more pill after them, the caller's glyph when it names one before its word, the
+    // word cut at 100 pixels and its tip as its hover words, its line and words in the accent, with
+    // no menu. The subject keeps at least four characters of
     // the row. The checked-out commit's subject and author are at weight 600. The short hash and
     // the time are in the row's hover words, not in the row.
     //
@@ -20,12 +21,13 @@
     // its id or its message, checks out a local branch named on it, deletes a tag on it, and
     // detaches, branches, tags, cherry-picks and compares from it (graph-menu.ts beside it); on a
     // repository that takes no commit made here (`commitRefused`), Cherry Pick is drawn disabled
-    // with that reason. The checkout and the tag's removal go through the question the Branches or
-    // Tags section asks, and every other pick is handed to the graph with the commit it was made
-    // on. A right-click on a local branch, a remote branch or a tag pill opens that name's own
-    // menu, and the pill of the branch checked out opens Checkout and Delete Branch drawn disabled
-    // with their reason; a name offering none (a write in flight) has no menu of its own, so its
-    // right-click reaches the commit's.
+    // with that reason. In the Deposits view (`onreproduce`) it also sets the commit as the
+    // project's reproduced commit, which the view asks about. The checkout and the tag's removal
+    // go through the question the Branches or Tags section asks, and every other pick is handed to
+    // the graph with the commit it was made on. A right-click on a local branch, a remote branch
+    // or a tag pill opens that name's own menu, and the pill of the branch checked out opens
+    // Checkout and Delete Branch drawn disabled with their reason; a name offering none (a write
+    // in flight) has no menu of its own, so its right-click reaches the commit's.
 
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import Glyph from '$lib/ui/display/Glyph.svelte';
@@ -80,6 +82,11 @@
         marked?: CommitMark;
         /** Why the repository takes no commit made here, the empty string when it takes one. */
         commitRefused?: string;
+        /**
+         * Set as Reproduced Commit, handed the commit: the Deposits view's alone, and absent while
+         * the view offers it on no commit.
+         */
+        onreproduce?: (commit: GitGraphCommit) => void;
     };
 
     let {
@@ -98,7 +105,8 @@
         ondeletetag,
         ongraph,
         marked,
-        commitRefused = ''
+        commitRefused = '',
+        onreproduce
     }: Props = $props();
 
     /** The names on the commit: HEAD's pill, local branches, then remote branches, then tags. */
@@ -121,7 +129,16 @@
     );
 
     const items = $derived<MenuItem[]>(
-        commitMenu(commit, branches, busy, t, compare, here, commitRefused)
+        commitMenu(
+            commit,
+            branches,
+            busy,
+            t,
+            compare,
+            here,
+            commitRefused,
+            onreproduce !== undefined
+        )
     );
 
     /** A pick from the commit's menu or from a name's on it. */
@@ -133,6 +150,7 @@
         else if (pick.kind === 'copy-message') void navigator.clipboard.writeText(commit.message);
         else if (pick.kind === 'checkout') onswitch(pick.name);
         else if (pick.kind === 'delete-tag') ondeletetag(pick.name);
+        else if (pick.kind === 'set-reproduced') onreproduce?.(commit);
         else ongraph(pick, commit.hash);
     }
 
@@ -219,6 +237,7 @@
                     {/each}
                     {#if marked !== undefined && marks(marked, commit.hash)}
                         <span class="pill" data-pill="marked" title={marked.title}>
+                            {#if marked.glyph !== undefined}<Glyph name={marked.glyph} />{/if}
                             <span class="pname">{marked.word}</span>
                         </span>
                     {/if}

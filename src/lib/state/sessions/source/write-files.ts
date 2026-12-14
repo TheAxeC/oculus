@@ -253,14 +253,15 @@ export function writtenFile(
     }
 }
 
-/** The deposit actions that write the project's `code_availability` back into its manifest. */
-const MANIFEST_ACTIONS = ['push', 'githubCreate', 'zenodoReview', 'zenodoPublish'];
+/** The deposit actions that write keys of the project's manifest. */
+const MANIFEST_ACTIONS = ['push', 'githubCreate', 'zenodoReview', 'zenodoPublish', 'setReproduced'];
 
 /**
  * The file a deposit action changes: `push` and `githubCreate` (Publish to GitHub) write the
- * repository's keys of the project's `code_availability` back into its manifest, and
- * `zenodoReview` and `zenodoPublish` the Zenodo deposit's; no other action writes a file the page
- * can name (the rest work in the mirror clone under the machine-local state folder).
+ * repository's keys of the project's `code_availability` back into its manifest, `zenodoReview`
+ * and `zenodoPublish` the Zenodo deposit's, and `setReproduced` (Set as Reproduced Commit) its
+ * `reproduced` keys; no other action writes a file the page can name (the rest work in the mirror
+ * clone under the machine-local state folder).
  */
 export function depositedFile(action: string, id: string, look: FileLookups): ViewSource | null {
     if (!MANIFEST_ACTIONS.includes(action)) return null;

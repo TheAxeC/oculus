@@ -39,7 +39,7 @@ text:
         no_code: "The project's code folder is not on disk: nothing is staged from it or taken into it."
         no_mirror: The deposit of {0} is not made yet. Create Deposit on its row makes it.
         no_status: no status
-        none_shown: No deposit has a status Show ticks. Tick more statuses in Show.
+        none_shown: No deposit is left by what Show ticks. Tick more statuses in Show, or fewer of its other ticks.
         open_file: Open File
         project_bar: The deposit shown
         project_gone: The folder of {0} does not hold its code folder, so it has no deposit.
@@ -59,8 +59,18 @@ text:
         row_changes:
             one: '{0} file differs from the deposit'
             other: '{0} files differ from the deposit'
+        set_head_reproduced: Set HEAD as Reproduced Commit
+        set_reproduced: Set as Reproduced Commit
+        set_reproduced_date: Date
+        set_reproduced_gone: The commit HEAD was on is no longer in the history of the mirror. Press Set HEAD as Reproduced Commit again.
+        set_reproduced_detail: '{0} {1}'
+        set_reproduced_note: Note
+        set_reproduced_title: Set reproduced commit of {0}
+        set_reproduced_yes: Set
         show: Show
-        show_title: The deposit statuses whose rows the list shows
+        show_attention: Needs attention
+        show_slices: Slices
+        show_title: The rows the list shows, by their deposit status, whether they need attention, and the slices and facets of the project boards
         stage: Stage
         stage_all: Stage All
         stage_title: Put the code folder's version into the deposit's index

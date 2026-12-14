@@ -11,8 +11,9 @@
     // With Group by Owner (state/sources/repositories/changes/owner-rows.ts) the same row stands
     // for a kind of record or a record (`owner`): named by the kind or the record's title, with
     // the count of its paths at its right edge and, for a record of another hub, that hub's name
-    // after its title, muted. Its controls and its menu are a folder row's over its paths, less
-    // Add to .gitignore, and its questions name the kind or the record.
+    // after its title, muted. A project named by its short handle shows its full title on hover.
+    // Its controls and its menu are a folder row's over its paths, less Add to .gitignore, and its
+    // questions name the kind or the record.
     //
     // Under `git.untracked_changes` mixed a folder, a kind or a record of Changes can hold changed
     // and new files (`entries` is the group as the view draws it): its Stage stages both in one
@@ -57,8 +58,11 @@
         measure: Attachment<HTMLElement>;
         /** The row's id in the tree, when it is not the folder's own (`folderId`). */
         id?: string;
-        /** A kind or a record row: the count of its paths and the hub name it carries. */
-        owner?: { count: number; detail: string };
+        /**
+         * A kind or a record row: the count of its paths, the hub name it carries and the full
+         * title its hover shows, the empty text for none.
+         */
+        owner?: { count: number; detail: string; full: string };
         /** The entries of the row's group as the view draws them, which split a write's paths. */
         entries: readonly GitEntry[];
     };
@@ -151,6 +155,7 @@
             count={owner?.count}
             badge={owner !== undefined}
             detail={owner !== undefined && owner.detail !== '' ? hub : undefined}
+            title={owner?.full}
             onclick={() => ontoggle(id)}
         >
             {#snippet actions(reach: number)}

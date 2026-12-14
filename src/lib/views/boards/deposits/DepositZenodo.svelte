@@ -26,8 +26,11 @@
 
     type Props = {
         id: string;
-        /** The project's title, which the questions name. */
-        title: string;
+        /**
+         * The project's name, its short name, else its title (deposit-names.ts `depositName`),
+         * which the questions name.
+         */
+        name: string;
         /** The project's `code_availability` as the snapshot holds it, or nothing. */
         code: CodeAvailability | undefined;
         /** Whether this machine's settings hold the Zenodo token. */
@@ -42,7 +45,7 @@
         onpress: (action: 'zenodoReview' | 'zenodoPublish') => Promise<Pressed>;
     };
 
-    let { id, title, code, ready, busy, nav, open, ontoggle, ask, onpress }: Props = $props();
+    let { id, name, code, ready, busy, nav, open, ontoggle, ask, onpress }: Props = $props();
 
     const {
         deposit: { reproduction },
@@ -69,7 +72,7 @@
     });
 
     function review(): void {
-        ask(t('deposits.zenodo_review_confirm', title), t('deposits.zenodo_review_detail'), () => {
+        ask(t('deposits.zenodo_review_confirm', name), t('deposits.zenodo_review_detail'), () => {
             void run('zenodoReview');
         });
     }
@@ -81,7 +84,7 @@
         checking = false;
         const line = verdict.value === null ? verdict.error : publishLine(verdict.value);
         const detail = [t('deposits.zenodo_publish_detail'), line].filter((one) => one !== '');
-        ask(t('deposits.zenodo_publish_confirm', title), detail.join('\n'), () => {
+        ask(t('deposits.zenodo_publish_confirm', name), detail.join('\n'), () => {
             void run('zenodoPublish');
         });
     }

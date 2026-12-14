@@ -18,8 +18,9 @@
 // with the sentence of `app.folders_loading`, since the tab cannot be told from the write's file;
 // the undo of a recorded change, which names its file by absolute path, is refused the same way.
 //
-// A deposit action that writes the project's manifest (Push, For review and Publish to Zenodo) is
-// checked against that manifest, and an action of the mirror alone against no file.
+// A deposit action that writes the project's manifest (Push, Publish to GitHub, For review and
+// Publish to Zenodo, Set as Reproduced Commit) is checked against that manifest, and an action of
+// the mirror alone against no file.
 //
 // In a workspace with no primary, a write that adds a record and names no hub is checked against
 // the file of the hub the server writes: the one hub's, and for Save to Literature the one hub that
@@ -67,6 +68,7 @@ describe('the file a deposit action writes', () => {
         ['githubCreate', MANIFEST],
         ['zenodoReview', MANIFEST],
         ['zenodoPublish', MANIFEST],
+        ['setReproduced', MANIFEST],
         ['commit', null],
         ['adopt', null],
         ['addRemote', null]

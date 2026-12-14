@@ -20,13 +20,14 @@
 //
 // The checks run when the first portfolio is published, which is the server's start; for the
 // projects whose deposit fields changed, when a later portfolio is published; for one project,
-// after its Create Deposit, Fetch, Stage, Unstage, Commit, Push, Publish to GitHub, Add Remote...
-// or Take through the deposit route and after any action of the git route on its mirror
-// (mirror-root.ts); and for every project after the automatic fetch and on Fetch All, both of
-// which fetch every made mirror with a remote first, whatever its project's coverage. They never
-// run inside the audit's rebuild: each run ends by writing the results file (results.ts),
-// publishing the results and the marks on the `deposits` channel and asking for the audit to be
-// built again over them. The marks are kept in memory only, since every run reads them again.
+// after its Create Deposit, Fetch, Stage, Unstage, Commit, Push, Publish to GitHub, Add Remote...,
+// Take or Set as Reproduced Commit through the deposit route and after any action of the git route
+// on its mirror (mirror-root.ts); and for every project after the automatic fetch and on Fetch
+// All, both of which fetch every made mirror with a remote first, whatever its project's coverage.
+// They never run inside the audit's rebuild: each run ends by writing the results file
+// (results.ts), publishing the results and the marks on the `deposits` channel and asking for the
+// audit to be built again over them. The marks are kept in memory only, since every run reads them
+// again.
 //
 // One run at a time: a run waits for the one before it, and Fetch All pressed while a run of
 // every project is in flight or waiting joins that run. A fetch or a check of a mirror holds that

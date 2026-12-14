@@ -1,7 +1,8 @@
 // Layer 4, test helper. What the deposit tests share: git over a throwaway path, a file written
 // inside the throwaway tree and nowhere else, the write target of a hub in it, the options of a
 // deposit write with no GitHub and of one that takes files into a code folder, the git
-// configuration and committer the cases run under, and two commits whose short hashes collide.
+// configuration and committer the cases run under, and two commits whose short hashes collide,
+// written into a mirror as objects (`writeCommit`).
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -147,4 +148,12 @@ export function collidingCommits(tree: string): [string, string] {
         if (before !== undefined) return [before, body];
         seen.set(hash.slice(0, 7), body);
     }
+}
+
+/** A commit text written into the objects of `mirror`, answering its hash. */
+export function writeCommit(mirror: string, body: string): string {
+    return execFileSync('git', ['-C', mirror, 'hash-object', '-t', 'commit', '-w', '--stdin'], {
+        input: body,
+        encoding: 'utf8'
+    }).trim();
 }

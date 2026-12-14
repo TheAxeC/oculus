@@ -652,13 +652,14 @@ export function createWrites(
 
     /**
      * One deposit action on one project: adopt, fetch, stage, unstage, commit, push, githubCreate,
-     * githubDetails, addRemote, take, or the Zenodo actions For review and Publish; or Fetch All
-     * (`fetchAll`), which names no project, fetches every deposit with a remote and reads every
-     * row again. The endpoint is /api/deposit; what the action did to the mirror reaches the page
-     * on the `mirrors` channel and through state/system/deposit.svelte.ts, whose queries the
-     * Deposits view asks again. An action that writes outside this machine or over the code folder
-     * carries `confirm: true`, which the view sets only from its dialog. The answer is waited for
-     * with no limit of the page's, as `writeGit` does, and `cancel` keeps the configured wait.
+     * githubDetails, addRemote, take, setReproduced (Set as Reproduced Commit), or the Zenodo
+     * actions For review and Publish; or Fetch All (`fetchAll`), which names no project, fetches
+     * every deposit with a remote and reads every row again. The endpoint is /api/deposit; what
+     * the action did to the mirror reaches the page on the `mirrors` channel and through
+     * state/system/deposit.svelte.ts, whose queries the Deposits view asks again. An action that
+     * writes outside this machine or over the code folder carries `confirm: true`, which the view
+     * sets only from its dialog. The answer is waited for with no limit of the page's, as
+     * `writeGit` does, and `cancel` keeps the configured wait.
      */
     async function writeDeposit(
         action: string,

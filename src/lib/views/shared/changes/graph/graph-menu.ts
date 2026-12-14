@@ -4,21 +4,21 @@
 // tag name on the commit opens.
 //
 // A commit offers Open Changes (its files, as a press opens them), Copy Commit ID and Copy Commit
-// Message, then a Checkout submenu of the local branches named on it, Checkout (Detached), Create
-// Branch..., Create Tag... and a Delete Tag submenu of its tags, then Cherry Pick, then the compare
-// items. Cherry Pick is left out of a commit HEAD contains (a row of the log or of the outgoing
-// list), and Checkout (Detached) out of HEAD's own commit while HEAD is detached; VS Code offers
-// both everywhere, and this is kept as an improvement. On a repository that takes no commit made
-// from the graph, a deposit's mirror, Cherry Pick is drawn disabled with the reason as its hover
-// words, as the server refuses it there (server/git/deposit/mirror-root.ts). The compare items:
-// Compare with Remote when the checked-out branch has an upstream, Compare with Merge Base when git
-// names a base for it, and Compare with... for any ref. A branch checked out already is left out of
-// Checkout, as the Branches section offers no switch on it. A name on a commit has its own menu: a
-// local branch not checked out offers Checkout and Delete Branch, the branch checked out offers the
-// same two drawn disabled, each with the reason in its hover words, a remote branch Checkout
-// (Detached), a tag Delete Tag. Every write goes through the question the matching section asks,
-// and none is offered while a write is in flight on the repository; the compare items are reads and
-// stay.
+// Message, then a Checkout submenu of the local branches named on it, Checkout (Detached), in the
+// Deposits view's graph alone Set as Reproduced Commit, Create Branch..., Create Tag... and a
+// Delete Tag submenu of its tags, then Cherry Pick, then the compare items. Cherry Pick is left out
+// of a commit HEAD contains (a row of the log or of the outgoing list), and Checkout (Detached) out
+// of HEAD's own commit while HEAD is detached; VS Code offers both everywhere, and this is kept as
+// an improvement. On a repository that takes no commit made from the graph, a deposit's mirror,
+// Cherry Pick is drawn disabled with the reason as its hover words, as the server refuses it there
+// (server/git/deposit/mirror-root.ts). The compare items: Compare with Remote when the checked-out
+// branch has an upstream, Compare with Merge Base when git names a base for it, and Compare with...
+// for any ref. A branch checked out already is left out of Checkout, as the Branches section offers
+// no switch on it. A name on a commit has its own menu: a local branch not checked out offers
+// Checkout and Delete Branch, the branch checked out offers the same two drawn disabled, each with
+// the reason in its hover words, a remote branch Checkout (Detached), a tag Delete Tag. Every write
+// goes through the question the matching section asks, and none is offered while a write is in
+// flight on the repository; the compare items are reads and stay.
 //
 // The items are pure functions of the commit, so which items a commit offers is asserted without a
 // DOM, and the words come in as `t` so every label is a catalog key. A branch or tag name is the
@@ -39,6 +39,7 @@ export const GRAPH_CHERRY_PICK = 'cherry-pick';
 export const GRAPH_COMPARE_REMOTE = 'compare-remote';
 export const GRAPH_COMPARE_BASE = 'compare-base';
 export const GRAPH_COMPARE_WITH = 'compare-with';
+const GRAPH_SET_REPRODUCED = 'set-reproduced';
 const CHECKOUT_LIST = 'checkout';
 const TAG_LIST = 'delete-tag';
 const CHECKOUT = 'checkout:';
@@ -97,7 +98,8 @@ function tagItem(name: string): MenuItem {
  * A commit's items, its Checkout and Delete Tag submenus only where they hold a name, and Cherry
  * Pick and Checkout (Detached) only where they do something. `refused` is why the repository takes
  * no commit made here, which draws Cherry Pick disabled with it as the hover words; the empty
- * string offers it.
+ * string offers it. `reproduce` offers Set as Reproduced Commit right after the Checkout items,
+ * which only the Deposits view asks for.
  */
 export function commitMenu(
     commit: { refs: readonly string[]; tags: readonly string[]; head: boolean },
@@ -106,7 +108,8 @@ export function commitMenu(
     t: Words,
     compare: CompareFacts,
     here: HeadFacts,
-    refused = ''
+    refused = '',
+    reproduce = false
 ): MenuItem[] {
     const cherry: MenuItem = { id: GRAPH_CHERRY_PICK, label: t('repositories.menu_cherry_pick') };
     const checkouts = busy
@@ -135,6 +138,7 @@ export function commitMenu(
                   ...(commit.head && here.detached
                       ? []
                       : [item(GRAPH_DETACH, t('repositories.menu_checkout_detached'))]),
+                  ...(reproduce ? [item(GRAPH_SET_REPRODUCED, t('deposits.set_reproduced'))] : []),
                   item(GRAPH_CREATE_BRANCH, t('repositories.menu_create_branch')),
                   item(GRAPH_CREATE_TAG, t('repositories.menu_create_tag')),
                   ...(tags.length > 0
@@ -196,6 +200,7 @@ export type GraphPick =
     | { kind: 'copy-id' }
     | { kind: 'copy-message' }
     | { kind: 'detach' }
+    | { kind: 'set-reproduced' }
     | { kind: 'create-branch' }
     | { kind: 'create-tag' }
     | { kind: 'cherry-pick' }
@@ -213,6 +218,7 @@ const PLAIN: Record<string, GraphPick> = {
     [GRAPH_COPY_ID]: { kind: 'copy-id' },
     [GRAPH_COPY_MESSAGE]: { kind: 'copy-message' },
     [GRAPH_DETACH]: { kind: 'detach' },
+    [GRAPH_SET_REPRODUCED]: { kind: 'set-reproduced' },
     [GRAPH_CREATE_BRANCH]: { kind: 'create-branch' },
     [GRAPH_CREATE_TAG]: { kind: 'create-tag' },
     [GRAPH_CHERRY_PICK]: { kind: 'cherry-pick' },

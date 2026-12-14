@@ -81,6 +81,12 @@ export type SetFieldsResult = EditResult & { removed: Record<string, RemovedText
 /** The lists the tree writes in the block style; every other list is written flow. */
 export const BLOCK_LISTS = ['results', 'ideas'];
 
+/**
+ * The yaml library's name of the double-quoted style: the style of a block list written where
+ * there was none, and of the fields `setFields`'s `quoted` names.
+ */
+const QUOTE_DOUBLE = 'QUOTE_DOUBLE';
+
 type Parsed = Record<string, unknown>;
 
 /**
@@ -128,6 +134,16 @@ function currentValue(data: Parsed, path: string[]): unknown {
     const top = data[path[0]];
     if (path.length === 1) return top;
     return isMap(top) ? top[path[1]] : undefined;
+}
+
+/**
+ * Whether a text value the manifest already holds is still to be written for its quoting: the
+ * write names a `style` and the held scalar at `path` is written in another one.
+ */
+function restyled(text: string, path: string[], value: unknown, style?: string): boolean {
+    if (style === undefined || typeof value !== 'string') return false;
+    const node: unknown = parseDocument(text).getIn(path, true);
+    return isScalar(node) && node.type !== style;
 }
 
 /** Whether a value is the one the manifest already holds; absent and null are one thing. */
@@ -247,9 +263,10 @@ function insertFlowChild(
     text: string,
     map: YAMLMap,
     name: string,
-    value: Exclude<FieldValue, null>
+    value: Exclude<FieldValue, null>,
+    style?: string
 ): Written {
-    const rendered = renderOneLine(value);
+    const rendered = renderOneLine(value, style);
     if (rendered === null) return fail(REFUSALS.valueOneLine);
     const items = map.items as Pair<Scalar, Node>[];
     if (items.length === 0) {
@@ -267,21 +284,25 @@ function insertBlockChild(
     text: string,
     map: YAMLMap,
     name: string,
-    value: Exclude<FieldValue, null>
+    value: Exclude<FieldValue, null>,
+    style?: string
 ): Written {
     const range = rangeOf(map);
     if (range === null || map.items.length === 0) return fail(REFUSALS.mapNoPlace);
-    const rendered = renderOneLine(value);
+    const rendered = renderOneLine(value, style);
     if (rendered === null) return fail(REFUSALS.valueOneLine);
     const indent = ' '.repeat(columnOf(text, range[0]));
     const at = lineEndAfter(text, valueEnd(map));
     return spliced(text, at, at, `\n${indent}${name}: ${rendered}`);
 }
 
-/** A value as it is written after `key:` on one line, or null when it cannot be. */
-function renderOneLine(value: Exclude<FieldValue, null>): string | null {
+/**
+ * A value as it is written after `key:` on one line, or null when it cannot be. `style` is the
+ * quoting a string is written in when the write names one (`setFields`'s `quoted`).
+ */
+function renderOneLine(value: Exclude<FieldValue, null>, style?: string): string | null {
     if (isMetalist(value) || isBlockMap(value)) return null;
-    const rendered = Array.isArray(value) ? renderFlow(value) : renderScalar(value);
+    const rendered = Array.isArray(value) ? renderFlow(value) : renderScalar(value, style);
     return rendered.includes('\n') ? null : rendered;
 }
 
@@ -302,7 +323,8 @@ function appendTop(
     text: string,
     root: YAMLMap,
     name: string,
-    value: Exclude<FieldValue, null>
+    value: Exclude<FieldValue, null>,
+    style?: string
 ): Written {
     const indent = mapIndent(root, text);
     if (isBlockMap(value)) {
@@ -317,10 +339,10 @@ function appendTop(
         // Every `results` and `ideas` item on the tree is a double-quoted string, so a list written
         // where there was none is written the way the ones beside it are.
         const pad = ' '.repeat(indent);
-        const items = renderBlock(value, indent, ['QUOTE_DOUBLE']);
+        const items = renderBlock(value, indent, [QUOTE_DOUBLE]);
         return appendLines(text, root, `${name}:\n${pad}${items}`);
     }
-    const rendered = renderOneLine(value);
+    const rendered = renderOneLine(value, style);
     if (rendered === null) return fail(REFUSALS.valueOneLine);
     return appendLines(text, root, `${name}: ${rendered}`);
 }
@@ -328,9 +350,10 @@ function appendTop(
 /**
  * One field written into the text, or the reason it was not. Every case of the write rule is here:
  * an existing scalar, an existing list in its own style, a nested key, a key that is not there, a
- * map that is not there, and a clear.
+ * map that is not there, and a clear. `style` is the quoting a string value is written in, new or
+ * held, when the write names one; with none, a held scalar keeps its own and a new one is plain.
  */
-function applyOne(text: string, path: string[], value: FieldValue): Written {
+function applyOne(text: string, path: string[], value: FieldValue, style?: string): Written {
     const doc = parseDocument(text);
     if (doc.errors.length > 0) return fail(REFUSALS.manifestNoParse);
     const root = doc.contents;
@@ -342,9 +365,9 @@ function applyOne(text: string, path: string[], value: FieldValue): Written {
         if (value === null) {
             return top === undefined ? fail(REFUSALS.keyNotThere) : removePair(text, top);
         }
-        if (top === undefined) return appendTop(text, root, path[0], value);
+        if (top === undefined) return appendTop(text, root, path[0], value, style);
         if (top.value === null) return fail(REFUSALS.keyNoValue);
-        return replaceValue(text, top.value, value);
+        return replaceValue(text, top.value, value, style);
     }
 
     const [parent, child] = path;
@@ -353,7 +376,7 @@ function applyOne(text: string, path: string[], value: FieldValue): Written {
 
     if (top === undefined) {
         if (value === null) return fail(REFUSALS.keyNotThere);
-        const rendered = renderOneLine(value);
+        const rendered = renderOneLine(value, style);
         if (rendered === null) return fail(REFUSALS.valueOneLine);
         return appendLines(text, root, `${parent}:\n${pad}${child}: ${rendered}`);
     }
@@ -374,11 +397,11 @@ function applyOne(text: string, path: string[], value: FieldValue): Written {
         }
         if (pair === undefined) {
             return holder.flow === true
-                ? insertFlowChild(text, holder, child, value)
-                : insertBlockChild(text, holder, child, value);
+                ? insertFlowChild(text, holder, child, value, style)
+                : insertBlockChild(text, holder, child, value, style);
         }
         if (pair.value === null) return fail(REFUSALS.keyNoValue);
-        return replaceValue(text, pair.value, value);
+        return replaceValue(text, pair.value, value, style);
     }
 
     return fail(REFUSALS.parentNotMap, parent);
@@ -488,11 +511,16 @@ export function settable(field: string): { path: string[] } | { why: Why } {
  * The text each clear removed is taken where the splice is made, and its index is carried through
  * the edits that follow it in the same write, so `removed` names the place in the text that is
  * answered.
+ *
+ * A text value of a field `quoted` names is written in double quotes, whether its key is new or
+ * held, so a value such as a commit hash is read back as text whatever its characters; a held
+ * value equal to it but written in another quoting is written again in double quotes.
  */
 export function setFields(
     source: string,
     fields: Record<string, unknown>,
-    catalog: Record<string, string>
+    catalog: Record<string, string>,
+    quoted: readonly string[] = []
 ): SetFieldsResult {
     const changed: string[] = [];
     const refused: Refusal[] = [];
@@ -530,8 +558,9 @@ export function setFields(
                 : isBlockMap(parsed) && Object.keys(parsed).length === 0
                   ? null
                   : parsed;
-        if (sameValue(value, current)) continue;
-        const out = applyOne(text, path, value);
+        const style = quoted.includes(field) ? QUOTE_DOUBLE : undefined;
+        if (sameValue(value, current) && !restyled(text, path, value, style)) continue;
+        const out = applyOne(text, path, value, style);
         if ('why' in out) {
             refused.push({ field, reason: said(catalog, out.why) });
             continue;

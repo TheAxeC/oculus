@@ -2,13 +2,16 @@
     // Layer 3, partial of Deposits.svelte. The list of the deposits, in the place and the row style
     // of the Repositories view's list (repositories/RepoList.svelte): one section per hub, the
     // primary hub's first as the deposit route orders them, each row a project whose folder holds
-    // its code folder, named by the project's title. A row whose mirror is made draws at its end
-    // the one tag the last run of the deposit checks read for it, when one applies
+    // its code folder, named by the project's short name, else its title, the full title on hover
+    // where the name is another (deposit-names.ts beside it). A row whose mirror is made draws at
+    // its end the one tag the last run of the deposit checks read for it, when one applies
     // (state/system/deposit-words.ts `tagWords`), then the number of files its Changes lists as a
     // badge, as a repository row draws its changes, then its `...` menu of the remote actions:
-    // Fetch, Pull and, with a remote, Push and, for a remote on github.com, Update GitHub Details;
-    // with no remote, Publish to GitHub and Add Remote.... A row with no mirror draws Create
-    // Deposit in place of the tag. A press shows the deposit under the list.
+    // Fetch, Pull and, with a remote, Push; Set HEAD as Reproduced Commit, disabled while the
+    // mirror is on no commit; then, for a remote on github.com, Update GitHub Details, and with no
+    // remote, Publish to GitHub and Add Remote.... Every item of the menu is disabled while a write
+    // of the deposit route is in flight. A row with no mirror draws Create Deposit in place of the
+    // tag. A press shows the deposit under the list.
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import TreeView from '$lib/ui/tree/TreeView.svelte';
@@ -19,6 +22,7 @@
     import type { KeyRow, TreeNav } from '$lib/ui/tree/tree-keys';
     import type { DepositRow } from '$lib/state/system/deposit.svelte';
     import { tagWords } from '$lib/state/system/deposit-words';
+    import { depositHover, depositName } from './deposit-names';
     import { plural, t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
 
@@ -39,7 +43,8 @@
     let { rows, chosen, collapsed, ontoggle, onpick, oncreate, onremote, busy }: Props = $props();
 
     const {
-        deposit: { mark }
+        deposit: { mark },
+        selectors: { mirrorFor }
     } = useState();
 
     /** The rows by hub, in the order the route lists them. */
@@ -74,8 +79,14 @@
             item('fetch', t('deposits.fetch'), 'fetch'),
             item('pull', t('repositories.pull'), 'pull')
         ];
+        if (row.remote) items.push(item('push', t('deposits.push'), 'push'));
+        // Set HEAD as Reproduced Commit needs a commit the mirror is on.
+        const head = mirrorFor(row.mirror)?.log.at(0);
+        items.push({
+            ...item('setReproducedHead', t('deposits.set_head_reproduced'), 'reproduced'),
+            disabled: busy || head === undefined
+        });
         if (row.remote) {
-            items.push(item('push', t('deposits.push'), 'push'));
             if (row.github) items.push(item('githubDetails', t('deposits.github_details'), 'sync'));
         } else {
             items.push(item('githubCreate', t('deposits.push_github'), 'publish'));
@@ -103,12 +114,13 @@
                         {@const items = row.made ? remoteMenu(row) : []}
                         <li role="none" data-deposit-row={row.id}>
                             <ContextMenu
-                                label={row.title === '' ? row.id : row.title}
+                                label={depositName(row)}
                                 {items}
                                 onpick={(pick: string) => onremote(row, pick)}
                             >
                                 <TreeItem
-                                    label={row.title === '' ? row.id : row.title}
+                                    label={depositName(row)}
+                                    title={depositHover(row)}
                                     id={`deposit:${row.id}`}
                                     {nav}
                                     level={2}

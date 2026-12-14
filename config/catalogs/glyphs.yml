@@ -71,6 +71,7 @@ glyphs:
   check: "+"
   exclude: "-"
   done: "[+]"
+  reproduced: "(R)"
   fail: "x"
   cross: "[x]"
   bang: "!"

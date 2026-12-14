@@ -309,6 +309,14 @@ text:
             remote_empty: Type the address of the repository to add as the remote
             remote_option: "An address cannot start with a dash; type the repository's address"
             remote_present: The deposit has a remote already
+            reproduced_ambiguous: 'Several commits of the deposit begin with {0}, so nothing was written; give more of its hash'
+            reproduced_date_shape: '{0} is not a date written as YYYY-MM-DD, so nothing was written'
+            reproduced_no_dated: "No word of the hub's reproduced_statuses carries dated, so no status can be written; mark the word of a run with dated: true"
+            reproduced_no_day: '{0} is no day of the calendar, so nothing was written'
+            reproduced_not_held: 'The deposit holds no commit {0}, so nothing was written'
+            reproduced_refused: 'The project did not take the reproduced commit: {0}'
+            reproduced_set: 'Set {0} as the reproduced commit, run on {1}'
+            reproduced_two_dated: "The words {0} of the hub's reproduced_statuses all carry dated, so which status to write is not known; keep dated on one of them"
             staged:
                 one: Staged {0} file
                 other: Staged {0} files

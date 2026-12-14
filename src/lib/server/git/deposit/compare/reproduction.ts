@@ -8,10 +8,11 @@
 // a value the manifest wrote as no text, such as a YAML number) is no commit hash and reaches no
 // git command. A mirror with no `origin/main` gives no verdict on a hash, since there is no
 // deposit to hold it. A hash is resolved in the mirror as one argument after `--verify --quiet`; a
-// short hash several commits begin with is ambiguous. The deposit holds the commit when
-// `origin/main` reaches it (`merge-base --is-ancestor`): a commit only the mirror holds, or one a
-// force push took off the remote, is not in the deposit. Every git command runs through
-// deposit-git.ts and only reads.
+// short hash several commits begin with is ambiguous. Set as Reproduced Commit
+// (deposit-reproduced.ts) resolves the commit it writes by the same function (`heldCommit`). The
+// deposit holds the commit when `origin/main` reaches it (`merge-base --is-ancestor`): a commit
+// only the mirror holds, or one a force push took off the remote, is not in the deposit. Every git
+// command runs through deposit-git.ts and only reads.
 
 import { readFileSync } from 'node:fs';
 import { isNode, parseDocument } from 'yaml';
@@ -30,7 +31,7 @@ import { differFromMain } from './code-tree.ts';
 import { REMOTE_MAIN } from './deposit-compare.ts';
 
 /** What a commit hash looks like: 7 to 40 hex characters. */
-const COMMIT_HASH = /^[0-9a-f]{7,40}$/i;
+export const COMMIT_HASH = /^[0-9a-f]{7,40}$/i;
 
 /** The object types `<hash>^{commit}` resolves from: a commit, and a tag that points at one. */
 const COMMIT_ISH = ['commit', 'tag'];
@@ -96,6 +97,30 @@ async function commitsBeginning(at: Where, hash: string): Promise<number | Outco
 }
 
 /**
+ * A commit hash resolved in a mirror: the full hash of the one commit it names, none held, several
+ * commits beginning with it, or the git command that failed.
+ */
+type HeldCommit =
+    | { state: 'held'; commit: string }
+    | { state: 'not_held' }
+    | { state: 'ambiguous' }
+    | { state: 'failed'; done: Outcome };
+
+/**
+ * The commit the hash `hash` (lower case, 7 to 40 hex characters) names in the mirror `at`,
+ * resolved as one argument after `--verify --quiet`; a hash that resolves to none is told apart as
+ * a short hash several commits begin with or one the mirror does not hold. The reproduction check
+ * and Set as Reproduced Commit (deposit-reproduced.ts) resolve a hash here.
+ */
+export async function heldCommit(at: Where, hash: string): Promise<HeldCommit> {
+    const resolved = await revParse(at, ['--verify', '--quiet', `${hash}^{commit}`]);
+    if (resolved.ok) return { state: 'held', commit: resolved.output.trim() };
+    const count = await commitsBeginning(at, hash);
+    if (typeof count !== 'number') return { state: 'failed', done: count };
+    return count > 1 ? { state: 'ambiguous' } : { state: 'not_held' };
+}
+
+/**
  * The verdict the value of `reproduced.commit` gives with no git command: no commit for an absent
  * or empty value, no commit hash for any other value that is not 7 to 40 hex characters. A hash
  * gives none, since only the mirror can judge it.
@@ -123,13 +148,11 @@ export async function reproductionFreshness(
         return { state: 'unchecked', reason: 'compare_failed', error };
     }
     const hash = value.toLowerCase();
-    const resolved = await revParse(at, ['--verify', '--quiet', `${hash}^{commit}`]);
-    if (!resolved.ok) {
-        const count = await commitsBeginning(at, hash);
-        if (typeof count !== 'number') return failedWith(count);
-        return count > 1 ? { state: 'ambiguous', value } : { state: 'not_held', commit: hash };
-    }
-    const full = resolved.output.trim();
+    const held = await heldCommit(at, hash);
+    if (held.state === 'failed') return failedWith(held.done);
+    if (held.state === 'ambiguous') return { state: 'ambiguous', value };
+    if (held.state === 'not_held') return { state: 'not_held', commit: hash };
+    const full = held.commit;
     const reached = await isAncestor(at, full, REMOTE_MAIN);
     if (!reached.ok) return failedWith(reached);
     if (reached.exit === 1) return { state: 'not_held', commit: full };

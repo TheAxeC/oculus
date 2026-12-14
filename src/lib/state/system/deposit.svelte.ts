@@ -63,9 +63,11 @@ export type DepositMode = 'list' | 'tree';
 /**
  * What one tab of the Deposits view keeps: the project whose deposit is chosen, the project a
  * workbench page or a project card limits the tab to (the empty text for none), the sections and
- * folders closed, the commit of the graph whose files are open, how Changes is drawn, and the
- * words of Show the tab ticks (null until the reader changes a tick, when the primary hub's
- * `deposit.shown_statuses` is read).
+ * folders closed, the commit of the graph whose files are open, how Changes is drawn, the words
+ * of Show the tab ticks (null until the reader changes a tick, when the primary hub's
+ * `deposit.shown_statuses` is read), whether Show's Needs attention is ticked, and the slices,
+ * the facet values and Mine only Show ticks, saved as a project board saves its bar's controls
+ * (state/boards/board/state.ts `parseBoardState` reads it; an empty map ticks none of them).
  */
 export type DepositsView = {
     chosen: string;
@@ -74,6 +76,8 @@ export type DepositsView = {
     commit: string;
     mode: DepositMode;
     shown: string[] | null;
+    attention: boolean;
+    filter: Record<string, unknown>;
 };
 
 const depositsViewShape = z.object({
@@ -82,7 +86,9 @@ const depositsViewShape = z.object({
     collapsed: fieldItemsShape,
     commit: z.string().catch(''),
     mode: z.enum(['list', 'tree']).catch('list'),
-    shown: z.array(z.string()).nullable().catch(null)
+    shown: z.array(z.string()).nullable().catch(null),
+    attention: z.boolean().catch(false),
+    filter: z.record(z.string(), z.unknown()).catch({})
 }) satisfies z.ZodType<DepositsView>;
 
 /** A tab's state as the Deposits view reads it, every field defaulted. */
@@ -94,7 +100,9 @@ export function depositsViewOf(state: unknown): DepositsView {
             collapsed: [],
             commit: '',
             mode: 'list',
-            shown: null
+            shown: null,
+            attention: false,
+            filter: {}
         }
     );
 }
@@ -144,6 +152,7 @@ const rowShape = z.object({
     id: z.string(),
     hub: z.string(),
     title: z.string(),
+    short: z.string(),
     repo: z.string(),
     status: z.string(),
     mirror: z.string(),

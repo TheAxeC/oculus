@@ -40,6 +40,8 @@ export type DepositRow = {
     hub: string;
     /** The manifest's `title`, the empty text for none. */
     title: string;
+    /** The manifest's `short`, the project's short name, the empty text for none. */
+    short: string;
     repo: string;
     /** The manifest's `code_availability.status` as written, the empty text for none. */
     status: string;

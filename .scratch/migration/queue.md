@@ -1,11 +1,11 @@
-In flight (1 of 6 slots in use):
-- O213 (the Deposits view's short names, the boards' filter in Show, Set as Reproduced Commit): repair round 1 running.
+In flight (0 of 6 slots in use): none.
 
 Queued, in order (0 steps): none.
 
 Owed looks: none.
 
 Landed, newest first:
+- O213 (the Deposits view's short names, the boards' filter in Show, Set as Reproduced Commit), 2026-12-14, the landing commit of O213.
 - O212 (one icon box for files and folders in every tree row), 2026-12-14, 78a3bfe4b.
 - O210 (new files in Changes, mixed by default, with the setting `git.untracked_changes`), 2026-12-14, d12393181.
 - O211 (folder arrows in the Files view and a fixed order in the Sessions view), 2026-12-14, 33c6660f3.

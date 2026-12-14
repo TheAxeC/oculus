@@ -41,7 +41,7 @@ import { words } from '../../core/words.ts';
 import { mapShape, readAs } from '../../../data/shapes/shapes.ts';
 import { oneWordWith, vocabKeys } from '../../../data/shapes/vocab-keys.ts';
 import { roleFields, rolesOf } from '../../../data/shapes/boards/roles.ts';
-import { setFields } from '../../core/files/yaml/yaml-edit.ts';
+import { sameValue, setFields } from '../../core/files/yaml/yaml-edit.ts';
 import { renderScalar } from '../../../data/helpers/files/yaml/collection-text.ts';
 import { insertRemoved } from './restore.ts';
 import type { ChangeRecord, RemovedText } from '../../core/changes.ts';
@@ -426,6 +426,9 @@ function putBack(
  *
  * `hubKey` is the name of the hub the manifest belongs to: a value of a field that names a record
  * may come with that name in front, and is written without it.
+ *
+ * `quoted` names the fields whose text is written in double quotes whether the key is new or held
+ * (core/files/yaml/yaml-edit.ts `setFields`), for a value that must read back as text.
  */
 export function writeManifest(
     hub: string,
@@ -434,7 +437,8 @@ export function writeManifest(
     given: Record<string, unknown>,
     reading: ValueReading = 'form',
     removed?: unknown,
-    hubKey?: string
+    hubKey?: string,
+    quoted: readonly string[] = []
 ): WriteOutcome {
     const manifest = homeOf(hub, config, id);
     if (manifest === null) return { found: false, changed: [], refused: [] };
@@ -530,12 +534,18 @@ export function writeManifest(
             Object.fromEntries(
                 Object.entries(wanted).filter(([field]) => !offered.includes(field))
             ),
-            config.text
+            config.text,
+            quoted
         );
     if (edit.changed.length > 0) writeTextAtomic(manifest.file, edit.text);
     // The value each field had is read off the manifest the edit was computed against, so the
-    // record is made where both halves are in hand rather than by reading the file again.
-    const records: ChangeRecord[] = edit.changed.map((field) => {
+    // record is made where both halves are in hand rather than by reading the file again. A field
+    // written only for its quoting, its value the one it held, makes no record, so History and its
+    // Undo carry only the fields whose value changed.
+    const moved = edit.changed.filter(
+        (field) => !sameValue(wanted[field], currentOf(manifest.data, field))
+    );
+    const records: ChangeRecord[] = moved.map((field) => {
         const record: ChangeRecord = {
             file: manifest.file,
             key: id,

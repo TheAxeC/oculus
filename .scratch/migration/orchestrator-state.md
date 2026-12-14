@@ -24,19 +24,6 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
-- step: O213
-  executor: agent
-  worker: claude:opus
-  session_id: af3a917db6e32fddc (claude-opus-5-5)
-  launched: 2026-12-14
-  base: a5b67a0f6
-  worktree: .agents/worktrees/migration-O213
-  report: .scratch/migration/agents/reviews/O213-report.md
-  builder_usage: 123136 tokens, 394 tool uses, 43m 44s
-  round: 1
-  reviewer_report: .scratch/migration/agents/reviews/O213-refuter.md (a077e71ad27337bae, claude-opus-5-5, 271259 tokens, 87 tool uses, 12m 24s)
-  brief_check: .scratch/migration/agents/reviews/O213-brief-check.md (a02ff0e933a9e47ea, claude-opus-5-5, 235025 tokens, 95 tool uses, 8m 31s)
-  landing: not-started
 ```
 
 ## The standing demands (from Axel, in force)
@@ -187,8 +174,6 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
-
-- Open item 847 (2026-12-14, step O213, finding Spec 2 of `agents/reviews/O213-refuter.md`): three visible parts of the built Deposits view that your screen list does not name, each taken from the project boards or the row menu's shape. (1) Show's "Slices" submenu is left out when no project of the rows has a slice, as the boards leave out a group with nothing in it; your list says "a submenu Slices" with no condition. (a) Keep it left out when empty. (b) Always draw it, drawn disabled when empty. Recommended (a): an empty submenu offers nothing to tick. (2) In the Role submenu, Mine is drawn disabled, with the boards' hover "every project here is yours", when every project of the rows is yours, as on the boards. (a) Keep it as the boards draw it. (b) Leave it enabled always. Recommended (a): the same control behaves the same on both views. (3) Set HEAD as Reproduced Commit in a row's menu carries a glyph, as every item of that menu does (Fetch, Pull, Push each have one); the builder chose the tick glyph used for done. (a) Keep the tick. (b) The glyph the graph's reproduced mark uses, so the item and the mark it moves look alike. Recommended (b): it ties the item to what it changes. None of these is the lazy option: each costs the same to build.
 
 ## Closed items
 - 839 (2026-12-14): closed, ruled (a) on all four: O212's screen list (i) to (iv), the rename field where the name starts with `TreeItem.svelte` split, the file icon centred on tabs, Cmd-K rows and diff headers too, both icons in the three-character box under a terminal theme; booked in `plan.md` Rulings and on O212's line. The lazy options were (2) (b), (3) (b) and (4) leaving the two boxes different.
@@ -956,6 +941,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-14 (O213 landed; no step in flight). O213, the Deposits view's short names, the boards' filter in its Show menu and Set as Reproduced Commit, landed on main from base a5b67a0f6 after repair round 1, with five fixes at landing (the review over round 1's Spec 1 and Behaviour 1 to 3, and ruling 847 (3) (b), the reproduction icon), 47 paths (booking in `plan.md` under O213, landing report `agents/reviews/O213-landing.md`); `agents/guarded.md` holds G164. `~/Applications/oculus.app` is the build of main with O213, looked at on 8790. Every step of the plan's list is ticked. In flight (0 of 6): none. Open items: none.
 - 2026-12-14 (O212 landed; no step in flight). O212, one icon box for files and folders, landed on main from base 925b42e8f after repair round 1, with two fixes at landing from the review over round 1 (the tool-button rule taken out of `ToolFace.svelte`, the Cmd-K file icon drawn inset), 13 paths (booking in `plan.md` under O212, landing report `agents/reviews/O212-landing.md`). `~/Applications/oculus.app` is the build of main with O212 (`npm run app:release -- --platform darwin --arch arm64`). Axel ruled 843 (a) and 844 (a) and approved O213's screen list (items 1 to 9, word for word in O213's line in `plan.md`). Next: O213, the Deposits view's short names, the boards' filter in its Show menu and "Set as Reproduced Commit", its /spec.
 - 2026-12-14 (O210 landed). O210, new files in Changes (`git.untracked_changes`, mixed by default), landed on main from base 3148ec42e after repair round 1, with six fixes at landing, open item 840 (a) among them, and the conflicts with O209 and O211 in nine paths merged (booking in `plan.md` under the O210 line, landing report `agents/reviews/O210-landing.md`); `agents/guarded.md` holds G162. The app on 8790 is the build of main with O210. In flight: none. O212 prepared under ruling 839 (a) on all four (base 925b42e8f), its builder a77a49af1966d724f launched; its first run handed back case 12, ruled in `agents/briefs/O212-cases.md` (option A) and the builder resumed; the build was reviewed (`agents/reviews/O212-refuter.md`) and repair round 1 sent (`agents/briefs/O212-round1.md`: Spec 1, Behaviour 1 to 3). In flight (1 of 6): O212 (round 1). Next after O212: O213 (rulings 841 to 844, screen list approved), its /spec. Next: its report, the whole diff read, /refute, one repair round at most, /land with the look on 8790. Open items: none.
 - 2026-12-14 (O211 landed). O211, the Files view's folder arrows (`files.folder_arrows`) and the Sessions view's fixed order, landed on main from base e80a231bd after repair round 1, with three fixes at landing and the conflict with O209 in the head comment of `files.ts` and four generated diagrams merged (booking in `plan.md` under the O211 line, landing report `agents/reviews/O211-landing.md`); `agents/guarded.md` holds G163. Open items 836 and 837 ruled (a) on 2026-12-14; 836 built at this landing. The app on 8790 is the build of main with O211, looked at (the workspace file's temporary `folder_arrows: hidden` removed, `cmp` identical). In flight (1 of 6): O210, its builder (a006e94e11cd3f281) on repair round 1; then `/refute` over the round and `/land` on main's new head, where `files.ts`, `problems.ts`, the two behavior files and `docs/HELP.md` meet O211's lines. Open items: 839 (O212's screen list and three visible parts, from its brief check) . O212 stopped at /spec; O210 landing, 840 ruled (a) and built at its landing.

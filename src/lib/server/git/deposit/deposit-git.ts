@@ -42,8 +42,10 @@
 // read it. Besides the fetch, their writes are of objects into the mirror's store (`hashText`,
 // `hashCodeFiles`, `writeTree`) and of a temporary index outside the mirror that `GIT_INDEX_FILE`
 // names (`hashCodeFiles`, `indexBlob`, `writeTree`), never of its checkout, its own index, a branch
-// or a tag. The clone of server/git/clone/ takes this module's `Outcome`, `GitRunner` and `GhRun`
-// types and runs its own commands (clone-git.ts).
+// or a tag. Set as Reproduced Commit (deposit-reproduced.ts) reads the mirror through the
+// reproduction check's `heldCommit` (compare/reproduction.ts) and writes nothing in it. The clone
+// of server/git/clone/ takes this module's `Outcome`, `GitRunner` and `GhRun` types and runs its
+// own commands (clone-git.ts).
 //
 // Whether a path lies in a folder is read from server/core/paths.ts (`inside`). The status read
 // (`statusIn`) is the one command whose output grows with the mirror rather than with a request, so

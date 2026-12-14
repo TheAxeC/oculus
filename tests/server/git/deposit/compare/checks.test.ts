@@ -56,6 +56,7 @@ import {
     gitIn,
     isolateDepositGit,
     offlineOptions,
+    writeCommit,
     writeInside
 } from '../../../../fixtures/hubs/deposit-world.ts';
 import { catalog, findingsOf, said } from '../../../../routes/docs/audit-fixture.ts';
@@ -347,14 +348,6 @@ function commitIn(other: string, message: string, files: Record<string, string>)
     gitIn(other, 'add', '-A');
     gitIn(other, 'commit', '-q', '--allow-empty', '-m', message);
     return gitIn(other, 'rev-parse', 'HEAD').trim();
-}
-
-/** A commit text written into the objects of `mirror`, answering its hash. */
-function writeCommit(mirror: string, body: string): string {
-    return execFileSync('git', ['-C', mirror, 'hash-object', '-t', 'commit', '-w', '--stdin'], {
-        input: body,
-        encoding: 'utf8'
-    }).trim();
 }
 
 function options(): DepositOptions {

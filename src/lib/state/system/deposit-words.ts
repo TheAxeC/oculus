@@ -2,8 +2,9 @@
 // the rows of its list and from what the run of the deposit checks last read: the tag of a row,
 // the ticks of Show and which rows they show, the count of the view's badge, the line Publish's
 // confirm adds from the reproduction check, the question of Take into Code Folder naming the
-// files it acts on, and the address the Zenodo section's DOI links to. A module of its own so the
-// tab's count and the view count one thing one way, and the words are read without a browser.
+// files it acts on, the address the Zenodo section's DOI links to, and the day Set as Reproduced
+// Commit's dialog begins with. A module of its own so the tab's count and the view count one
+// thing one way, and the words are read without a browser.
 
 import type {
     CheckedPath,
@@ -16,6 +17,9 @@ import { vocabKeys } from '../../data/shapes/vocab-keys.ts';
 import { DEPOSIT_STATUSES } from '../../data/shapes/project-facts.ts';
 import { shownStatuses, websiteSettings } from '../../data/sources/config/settings/files.ts';
 import { plural, t } from '../shared/words/text.ts';
+
+/** The local calendar date, which Set as Reproduced Commit's Date field begins with. */
+export { localDate } from '../../data/helpers/dates.ts';
 
 /** A question of the confirm dialog: its sentence and the lines under it. */
 export type DepositQuestion = { message: string; detail: string };

@@ -17,11 +17,17 @@ import type { BranchFacts, CompareFacts, HeadFacts } from './graph-menu';
 export type Pill = { name: string; kind: 'head' | 'local' | 'remote' | 'base' | 'tag' };
 
 /**
- * A commit a caller marks: its hash or the first characters of it, the pill's word and tip, and
- * whether the caller knows the history the graph reads holds the commit (`held`), which has the
- * graph offer to read older pages until its row shows.
+ * A commit a caller marks: its hash or the first characters of it, the pill's word and tip, the
+ * glyph drawn before the word, and whether the caller knows the history the graph reads holds the
+ * commit (`held`), which has the graph offer to read older pages until its row shows.
  */
-export type CommitMark = { commit: string; word: string; title: string; held?: boolean };
+export type CommitMark = {
+    commit: string;
+    word: string;
+    title: string;
+    glyph?: string;
+    held?: boolean;
+};
 
 /** The fewest characters of a hash that name a commit, as git's short hash has them. */
 const SHORTEST = 7;

@@ -139,6 +139,8 @@ export type Deposit = {
     repo: string;
     /** The manifest's `title`, the empty text for none. */
     title: string;
+    /** The manifest's `short`, the project's short name, the empty text for none. */
+    short: string;
     /** The manifest's `code_availability.status` as written, the empty text for none. */
     status: string;
     /** The manifest's `code_availability.url`, or the empty string: where a made deposit lives. */
@@ -284,11 +286,12 @@ export async function depositRows(options: DepositOptions): Promise<DepositRow[]
         const mirror = made(deposit.at);
         const remote = mirror ? await remoteUrl(deposit.at) : '';
         const { hub } = addressOfId(deposit.id);
-        const { id, title, repo, status, code } = deposit;
+        const { id, title, short, repo, status, code } = deposit;
         rows.push({
             id,
             hub,
             title,
+            short,
             repo,
             status,
             mirror: deposit.at.dir,
@@ -326,6 +329,7 @@ function depositOf(
         id,
         repo,
         title: textFieldShape.parse(manifest.title),
+        short: textFieldShape.parse(manifest.short),
         status: code.status,
         url,
         code: join(folder, places.codeDir),

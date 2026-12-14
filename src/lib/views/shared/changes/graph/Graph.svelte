@@ -128,6 +128,8 @@
         marked?: CommitMark;
         /** Why the repository takes no commit made or sent from here, the empty string for none. */
         commitRefused?: string;
+        /** Set as Reproduced Commit on a commit (CommitRow.svelte), the Deposits view's alone. */
+        onreproduce?: (commit: GitGraphCommit) => void;
         /**
          * Scroll the row `id` into view and focus it once it is drawn, through the tree's reveal;
          * the focus of a drawn row without it.
@@ -154,6 +156,7 @@
         seed = {},
         marked,
         commitRefused = '',
+        onreproduce,
         onreveal = (id: string) => nav.focus(id)
     }: Props = $props();
 
@@ -353,6 +356,7 @@
         here={hereOf(one.hash)}
         {marked}
         {commitRefused}
+        {onreproduce}
         {busy}
         {onpick}
         {onswitch}

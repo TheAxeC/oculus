@@ -1,8 +1,9 @@
 // Layer 3, primitive. What a caller hands ui/forms/Prompt.svelte: what it asks, the fields it asks
 // for, the words of its yes, and what the yes does with what was typed and picked, all already
 // translated, and the one rule of whether the yes is on (`answered`). A field is a typed line, a
-// pick of one of its choices, or a multi-pick of any number of them: the chosen ones as chips and
-// a box that filters the rest (ui/forms/choice/MultiSelect.svelte), with no free text.
+// box of several typed lines, a pick of one of its choices, or a multi-pick of any number of them:
+// the chosen ones as chips and a box that filters the rest (ui/forms/choice/MultiSelect.svelte),
+// with no free text.
 
 /** One choice of a pick or a multi-pick: its id, its words, and the group or hub it is under. */
 type PromptChoice = { id: string; label: string; group?: string; hub?: string };
@@ -16,7 +17,8 @@ type PromptChoice = { id: string; label: string; group?: string; hub?: string };
  * id selected to begin with. `empty` gives such a pick an empty choice with those words, and a pick
  * marked `required` keeps the yes off while it holds the empty choice. A field with `choices` and
  * `picked` is a multi-pick of the choices, `picked` the ids picked to begin with, and a multi-pick
- * marked `required` keeps the yes off while it holds none.
+ * marked `required` keeps the yes off while it holds none. A typed line with `lines` is a box of
+ * several lines instead, whose text is handed with its line breaks.
  */
 export type PromptField = {
     label: string;
@@ -27,6 +29,7 @@ export type PromptField = {
     required?: boolean;
     picked?: string[];
     split?: string;
+    lines?: boolean;
 };
 
 /** The words a multi-pick draws, already translated: MultiSelect.svelte's own words. */

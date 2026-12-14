@@ -3,7 +3,8 @@
     // message, a tag's name and message, the fields of a new entry. It stands on the modal ground
     // ui/frame/Modal.svelte draws and is modal as ui/controls/confirm/Confirm.svelte is: focus on
     // the first field, Enter answers yes, Escape cancels, Tab stays inside, and a press on the
-    // ground behind it cancels. A field is a typed line (TextInput.svelte beside it), a pick of one
+    // ground behind it cancels. A field is a typed line (TextInput.svelte beside it), a box of
+    // several typed lines (TextArea.svelte beside it, where Enter starts a new line), a pick of one
     // choice (choice/Select.svelte) or a multi-pick of several (choice/MultiSelect.svelte, drawn
     // with the request's `pickWords`, no free text taken), so the prompt holds only what has been
     // typed and picked until it answers, and nothing once it is gone. Whether the yes is on is
@@ -14,8 +15,12 @@
     import Modal from '../frame/Modal.svelte';
     import MultiSelect from './choice/MultiSelect.svelte';
     import Select from './choice/Select.svelte';
+    import TextArea from './TextArea.svelte';
     import TextInput from './TextInput.svelte';
     import { answered, type PromptRequest } from './prompt';
+
+    /** How many lines a box of several lines opens at. */
+    const LINES = 4;
 
     type Props = {
         request: PromptRequest;
@@ -84,6 +89,15 @@
                                     empty={field.empty}
                                     choices={field.choices}
                                     onchange={(next: string) => (values[at] = next)}
+                                />
+                            {:else if field.lines === true}
+                                <TextArea
+                                    value={values[at]}
+                                    label={field.label}
+                                    placeholder={field.placeholder}
+                                    size="sm"
+                                    rows={LINES}
+                                    oninput={(next: string) => (values[at] = next)}
                                 />
                             {:else}
                                 <TextInput

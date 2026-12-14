@@ -20,9 +20,10 @@
 <script lang="ts">
     // Layer 3, view. The deposits of every project whose folder holds its code folder, one at a
     // time, laid out as the Repositories view lays out the repositories: the list
-    // (DepositList.svelte), one row per project whose deposit status Show ticks, and under it the
-    // deposit chosen (DepositRepo.svelte), its mirror drawn as a repository whose working folder is
-    // the project's code folder.
+    // (DepositList.svelte), one row per project Show leaves, and under it the deposit chosen
+    // (DepositRepo.svelte), its mirror drawn as a repository whose working folder is the project's
+    // code folder. A project is named everywhere by its short name, else its title
+    // (deposit-names.ts beside it).
     //
     // Which deposit is shown, which sections are closed, which commit of the graph is open, how
     // Changes draws its files and what Show ticks are the instance's own state
@@ -32,17 +33,20 @@
     //
     // The toolbar holds New Deposit..., a menu of every project whose deposit is not made, a pick
     // choosing its row, shown whatever Show ticks, with Create Deposit; Fetch All, which fetches
-    // every deposit with a remote and reads every row's tag again, turning while it runs; Show, a
-    // tick per word of `deposit_statuses` and one for no status, started from the primary hub's
-    // `deposit.shown_statuses`; View as List or View as Tree, as the Repositories view's; and the
-    // `...` menu of the deposit shown: its stashes and Create Tag. Push Tags is left out: it sends
-    // the commits its tags point to past the deposit's Push, and the git route refuses it on a
-    // mirror. A row's own `...` menu holds the remote actions: Fetch, through the deposit route;
-    // Pull, through the git route, which aborts and refuses a pull that would conflict; Push,
-    // Update GitHub Details, Publish to GitHub and Add Remote..., through the deposit route. A
-    // write of the deposit route is said on one line with its Cancel while it runs, Cancel stopping
-    // the write of the deposit it acts on, whichever row it came from, and what it answered on the
-    // line until the next one.
+    // every deposit with a remote and reads every row's tag again, turning while it runs; Show
+    // (deposit-show.svelte.ts beside it), a tick per word of `deposit_statuses` and one for no
+    // status, started from the primary hub's `deposit.shown_statuses`, then Needs attention, the
+    // slices and the facets of the project boards; View as List or View as Tree, as the
+    // Repositories view's; and the `...` menu of the deposit shown: its stashes and Create Tag.
+    // Push Tags is left out: it sends the commits its tags point to past the deposit's Push, and
+    // the git route refuses it on a mirror. A row's own `...` menu holds the remote actions: Fetch,
+    // through the deposit route; Pull, through the git route, which aborts and refuses a pull that
+    // would conflict; Push, Update GitHub Details, Publish to GitHub and Add Remote..., through the
+    // deposit route; and Set HEAD as Reproduced Commit, which, as Set as Reproduced Commit on a
+    // commit of the graph, opens the dialog of reproduced-prompt.ts beside it and writes through
+    // the deposit route. A write of the deposit route is said on one line with its Cancel while it
+    // runs, Cancel stopping the write of the deposit it acts on, whichever row it came from, and
+    // what it answered on the line until the next one.
     import WriteDialogs from '$lib/views/shared/writes/WriteDialogs.svelte';
     import { askWith, type Ask } from '$lib/views/shared/writes/ask';
     import type { PromptRequest } from '$lib/ui/forms/prompt';
@@ -57,14 +61,16 @@
     import ListTreeToggle from '$lib/views/shared/changes/groups/ListTreeToggle.svelte';
     import DepositList from './DepositList.svelte';
     import DepositRepo from './DepositRepo.svelte';
+    import { createShow } from './deposit-show.svelte';
+    import { headCommit, reproducedPrompt } from './reproduced-prompt';
     import { toggleExpanded } from '$lib/state/sources/fs';
-    import { pullWords } from '$lib/state/sources/repositories/repositories';
+    import { pullWords, type GitGraphCommit } from '$lib/state/sources/repositories/repositories';
     import {
         depositsViewOf,
         type DepositRow,
         type DepositsView
     } from '$lib/state/system/deposit.svelte';
-    import { depositTicks, shownWord, shownWords } from '$lib/state/system/deposit-words';
+    import { depositName } from './deposit-names';
     import { t } from '$lib/state/shared/words/text';
     import { instanceMap } from '$lib/state/workbench/layout';
     import type { ViewProps } from '$lib/state/workbench/navigation/registry';
@@ -73,7 +79,7 @@
     const {
         deposit: { rows: depositRows, reload, checking },
         repositories,
-        selectors: { configMap, mirrorFor, projectOf },
+        selectors: { mirrorFor, projectOf },
         ui: { instanceState, setInstanceState },
         writes: { writeDeposit }
     } = useState();
@@ -83,19 +89,13 @@
     const view = $derived(depositsViewOf(instanceState(instance.id)));
     const listed = $derived(depositRows());
     const every = $derived(listed.value ?? []);
-    const ticks = $derived(depositTicks(configMap(), view.shown));
-    const ticked = $derived(shownWords(configMap(), view.shown));
+    const show = createShow({ view: () => view, every: () => every, patch });
     /**
-     * The rows this tab lists: the one project a workbench page or a card limits it to, else every
-     * row whose status Show ticks, and the row chosen whatever Show ticks.
+     * The rows this tab lists: the one project a workbench page or a card limits it to, else the
+     * rows Show leaves, and the row chosen whatever Show ticks.
      */
     const rows = $derived(
-        view.project === ''
-            ? every.filter(
-                  (row) =>
-                      row.id === view.chosen || ticked.includes(shownWord(configMap(), row.status))
-              )
-            : every.filter((row) => row.id === view.project)
+        view.project === '' ? show.rows() : every.filter((row) => row.id === view.project)
     );
     const shown = $derived(
         rows.find((row) => row.id === view.chosen) ??
@@ -173,33 +173,30 @@
         reload(shown?.id ?? '');
     }
 
-    /** The pick id of the tick for no status, which no word of the vocabulary is. */
-    const NO_STATUS = '-';
-
-    /** Show's menu: one tick per word of `deposit_statuses`, then no status. */
-    const showItems = $derived(
-        ticks.map((tick): MenuItem => ({
-            id: tick.word === '' ? NO_STATUS : tick.word,
-            label: tick.label,
-            checked: tick.ticked
-        }))
+    /** New Deposit...'s menu: every project whose deposit is not made, by its name. */
+    const newItems = $derived(
+        unmade.map((row): MenuItem => ({ id: row.id, label: depositName(row) }))
     );
 
-    function showPicked(id: string): void {
-        const word = id === NO_STATUS ? '' : id;
-        const next = ticked.includes(word)
-            ? ticked.filter((one) => one !== word)
-            : [...ticked, word];
-        patch({ shown: next });
+    /** The name of the project `id`, read from the snapshot, for a tab limited to a project. */
+    function projectName(id: string): string {
+        const project = projectOf(id);
+        return depositName({ id, title: project?.title ?? '', short: project?.short ?? '' });
     }
 
-    /** New Deposit...'s menu: every project whose deposit is not made, by its title. */
-    const newItems = $derived(
-        unmade.map((row): MenuItem => ({
-            id: row.id,
-            label: row.title === '' ? row.id : row.title
-        }))
-    );
+    /**
+     * Set as Reproduced Commit on `commit` of the deposit of `row`: the dialog, then the write,
+     * whose answer is said on the outcome line.
+     */
+    function reproduce(row: DepositRow, commit: { hash: string; short: string; message: string }) {
+        const note = projectOf(row.id)?.reproduced?.note ?? '';
+        prompt(
+            reproducedPrompt(depositName(row), commit, note, (fields) => {
+                prompt(null);
+                void run('setReproduced', fields, false, row.id);
+            })
+        );
+    }
 
     /** The view's `...` menu: the stashes and the tags of the deposit shown. */
     const menu = $derived.by((): MenuGroup[] => {
@@ -214,7 +211,7 @@
 
     /** One pick of a row's `...` menu: a remote action of that row's deposit. */
     function remote(row: DepositRow, pick: string): void {
-        const title = row.title === '' ? row.id : row.title;
+        const title = depositName(row);
         if (pick === 'fetch') {
             void run('fetch', {}, false, row.id);
         } else if (pick === 'pull') {
@@ -248,7 +245,33 @@
                     void run('addRemote', { address }, false, row.id);
                 }
             });
+        } else if (pick === 'setReproducedHead') {
+            void reproduceHead(row);
         }
+    }
+
+    /** The presses of Set HEAD as Reproduced Commit; only the latest one's read opens a dialog. */
+    let headAsked = 0;
+
+    /**
+     * Set HEAD as Reproduced Commit on the row `row`: the dialog on the commit its mirror is on,
+     * whose whole message is read first; a read that fails is said on the outcome line. A read a
+     * later press overtook opens nothing, and nor does one that answers while a write of the
+     * deposit route is in flight, whose busy line is then shown.
+     */
+    async function reproduceHead(row: DepositRow): Promise<void> {
+        const head = mirrorFor(row.mirror)?.log.at(0);
+        if (head === undefined) return;
+        headAsked += 1;
+        const mine = headAsked;
+        const read = await headCommit(row.mirror, head.hash);
+        if (mine !== headAsked || busy) return;
+        if (read.commit === null) {
+            failed = true;
+            outcome = read.failure;
+            return;
+        }
+        reproduce(row, read.commit);
     }
 
     /** Create Deposit on a row of the list: the row is chosen, then its mirror made. */
@@ -261,7 +284,7 @@
 {#snippet bar()}
     <Toolbar label={t('deposits.project_bar')}>
         <FolderLine
-            text={t('deposits.in_project', projectOf(view.project)?.title ?? view.project)}
+            text={t('deposits.in_project', projectName(view.project))}
             clear={t('deposits.clear_scope')}
             title={t('deposits.clear_scope_title')}
             onclear={() => patch({ project: '' })}
@@ -304,8 +327,8 @@
                 bare
                 placement="down"
                 align="right"
-                items={showItems}
-                onpick={showPicked}
+                items={show.items()}
+                onpick={show.picked}
             />
         {/if}
         <ListTreeToggle mode={view.mode} bare onmode={(mode: 'list' | 'tree') => patch({ mode })} />
@@ -344,7 +367,7 @@
         {:else if rows.length === 0}
             <Empty
                 message={view.project !== ''
-                    ? t('deposits.project_gone', projectOf(view.project)?.title ?? view.project)
+                    ? t('deposits.project_gone', projectName(view.project))
                     : every.length === 0
                       ? t('deposits.empty')
                       : t('deposits.none_shown')}
@@ -387,6 +410,7 @@
                         mode={view.mode}
                         ontoggle={toggled}
                         oncommit={(hash: string) => patch({ commit: hash })}
+                        onreproduce={(commit: GitGraphCommit) => reproduce(shown, commit)}
                         {ask}
                         {run}
                         {busy}

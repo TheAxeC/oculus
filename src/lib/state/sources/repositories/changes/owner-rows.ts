@@ -36,14 +36,15 @@ import { groupByOwner, type OwnerIndex } from './owners.ts';
 /**
  * One row a group draws: the row of change-tree.ts it is (a folder row stands for a kind, a record
  * and a folder), its id in the tree, the id it folds under, whether it is open, and for a kind or
- * a record its count and the hub name a record of another hub carries.
+ * a record its count, the hub name a record of another hub carries and the full title a project
+ * row shows on hover where its name is its short handle (owners.ts `full`).
  */
 type GroupRow = {
     id: string;
     fold: string;
     row: TreeRow<GitEntry>;
     open: boolean;
-    owner?: { count: number; detail: string };
+    owner?: { count: number; detail: string; full: string };
 };
 
 /** How a group's rows are laid out: the repository, the mode, the folds and the owners, if on. */
@@ -144,14 +145,14 @@ function headRow(
     id: string,
     name: string,
     entries: readonly GitEntry[],
-    at: { depth: number; open: boolean; detail: string }
+    at: { depth: number; open: boolean; detail: string; full: string }
 ): GroupRow {
     return {
         id,
         fold: id,
         row: { kind: 'folder', name, path: name, depth: at.depth, paths: entryPaths(entries) },
         open: at.open,
-        owner: { count: entries.length, detail: at.detail }
+        owner: { count: entries.length, detail: at.detail, full: at.full }
     };
 }
 
@@ -184,14 +185,14 @@ export function groupRows(
         const kindId = ownerKindId(how.root, group, owned.kind.id);
         const all = [...owned.records.flatMap((one) => one.entries), ...owned.loose];
         const kindOpen = !folded(kindId);
-        rows.push(headRow(kindId, owned.kind.label, all, { depth: 0, open: kindOpen, detail: '' }));
+        const kindAt = { depth: 0, open: kindOpen, detail: '', full: '' };
+        rows.push(headRow(kindId, owned.kind.label, all, kindAt));
         if (!kindOpen) continue;
         for (const one of owned.records) {
             const id = ownerRecordId(how.root, group, owned.kind.id, one.record.id);
             const open = !folded(id);
-            rows.push(
-                headRow(id, one.record.title, one.entries, { depth: 1, open, detail: one.detail })
-            );
+            const at = { depth: 1, open, detail: one.detail, full: one.record.full };
+            rows.push(headRow(id, one.record.title, one.entries, at));
             if (open) rows.push(...filesUnder(group, one.entries, 2, tree, underOwner(id), folded));
         }
         rows.push(...filesUnder(group, owned.loose, 1, tree, underOwner(kindId), folded));

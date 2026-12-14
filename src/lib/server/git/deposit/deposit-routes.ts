@@ -14,7 +14,9 @@
 // Zenodo actions zenodoReview and zenodoPublish of zenodo/zenodo.ts), a `confirm: true` the page
 // sets only from the confirm dialog. The decision on git writes and the deposit is that shape:
 // every write behind the token, and a confirm on every write that leaves the machine or can lose
-// work. Add Remote... (`addRemote`) sets the remote and sends nothing, so it needs no confirm.
+// work. Add Remote... (`addRemote`) sets the remote and sends nothing, so it needs no confirm, and
+// Set as Reproduced Commit (`setReproduced`, deposit-reproduced.ts) writes only the project's
+// manifest from a dialog the reader filled, so it needs none either.
 //
 // The action `cancel` (behind the token, with no confirm) aborts the write in flight on the
 // project it names, through the registry of server/core/git/running.ts, and the write answers in
@@ -58,6 +60,7 @@ import {
     type DepositOptions as ServerDepositOptions
 } from './deposit.ts';
 import { addRemote, createGithub, push, updateGithub } from './deposit-remote.ts';
+import { setReproduced } from './deposit-reproduced.ts';
 import type { Outcome } from './deposit-git.ts';
 import type { TextsOutcome } from './compare/deposit-compare.ts';
 import type { DepositChecks } from './compare/checks.ts';
@@ -81,6 +84,7 @@ export const ACTIONS = [
     'githubDetails',
     'addRemote',
     'take',
+    'setReproduced',
     'zenodoReview',
     'zenodoPublish',
     'cancel',
@@ -91,8 +95,9 @@ export const ACTIONS = [
  * The actions after which the deposit checks run again for their project, since each changes what
  * a row's tag or count reads. Stage and Unstage are among them: they change the index against
  * `HEAD`, which the changes not committed tag reads, and a path in both groups counts once in each,
- * so moving it changes the count. A Fetch that went through runs them again too, after dropping
- * the failed fetch kept for the mirror (`fetched`).
+ * so moving it changes the count. Set as Reproduced Commit is among them: it changes the commit the
+ * reproduction check reads. A Fetch that went through runs them again too, after dropping the
+ * failed fetch kept for the mirror (`fetched`).
  */
 const RECHECKED = [
     'adopt',
@@ -102,7 +107,8 @@ const RECHECKED = [
     'push',
     'githubCreate',
     'addRemote',
-    'take'
+    'take',
+    'setReproduced'
 ];
 
 /** The actions that write outside this machine or over the code folder, so need the confirm. */
@@ -168,13 +174,17 @@ const textFieldShape = z.string().catch('');
 /**
  * The body of POST /api/deposit: the action among ACTIONS and the fields an action reads: the
  * message of a commit, the paths of an index action, whether a Stage or an Unstage covers every
- * path of its group, and the address Add Remote... sets. Take reads the paths alone.
+ * path of its group, the address Add Remote... sets, and the commit, the date and the note Set as
+ * Reproduced Commit writes. Take reads the paths alone.
  */
 const depositBodyShape = z.looseObject({
     action: z.enum(ACTIONS),
     id: textFieldShape,
     message: textFieldShape,
     address: textFieldShape,
+    commit: textFieldShape,
+    date: textFieldShape,
+    note: textFieldShape,
     paths: z
         .array(z.unknown())
         .transform((items) => items.filter((item) => typeof item === 'string'))
@@ -230,6 +240,7 @@ const OPERATIONS: Record<
     githubDetails: (id, _fields, text, with_) => updateGithub(id, text, with_),
     addRemote: (id, fields, text, with_) => addRemote(id, fields.address, text, with_),
     take: (id, fields, text, with_) => take(id, { paths: fields.paths }, text, with_),
+    setReproduced: (id, fields, text, with_) => setReproduced(id, fields, text, with_),
     zenodoReview: (id, _fields, text, with_) => zenodoReview(id, text, with_),
     zenodoPublish: (id, _fields, text, with_) => zenodoPublish(id, text, with_)
 };
