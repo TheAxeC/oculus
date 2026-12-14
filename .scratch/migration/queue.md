@@ -1,10 +1,10 @@
-PAUSED by Axel 2026-12-14, until he says otherwise: O216's builder and O219's review over its round 1 are stopped.
-
 In flight (2 of 6 slots in use):
-- O219 (a Toggle Filters button for the Deposits filter bar), repair round 1 built; its review over the round stopped by the pause.
+- O219 (a Toggle Filters button for the Deposits filter bar), repair round 1 built; its review over the round running.
 - O216 (a task terminal never under Terminals in the Sessions view, ended by the server that started it), prepared under rulings 869 to 871 (a); its builder running.
 
-Queued, in order: none; every step of the plan's list is in flight or landed.
+Queued, in order:
+- O220 (the Kind row of a session's details says where the session runs), its screen list owed to Axel.
+- O221 (Inline View in a diff drawn at any width), its screen list owed to Axel.
 
 Owed looks:
 - O218: the Notes case (a rename box on a note, then its folder closed; a saved rename of a deleted note leaving the Notes record), not looked at while the cause of the rename to `d, .pdf` in the first case-2 run is not found.

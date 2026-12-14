@@ -35,20 +35,19 @@ dispatch:           # steps in flight, up to six (Z632)
     round: 1
     brief_check: .scratch/migration/agents/reviews/O219-brief-check.md (ab1e952b69075adbe, claude-opus-5-5, 186136 tokens, 76 tool uses, 7m 6s)
     builder_usage: round 0 first run of the cases, 218455 tokens, 44 tool uses, 349.8 s; resumed with the cases ruling, 270362 tokens, 110 tool uses, 682.7 s; resumed with ruling 3 of agents/briefs/O219-cases.md, 351457 tokens, 188 tool uses, 1290.3 s; round 1, 153566 tokens, 80 tool uses, 663.2 s
-    reviewer_report: .scratch/migration/agents/reviews/O219-refuter.md (a88cfa9d787fdaecd, claude-opus-5-5, 214847 tokens, 68 tool uses, 9m 22s); over round 1: a244996e8154dcc87, claude-opus-5-5, stopped (paused by Axel 2026-12-14 before it reported)
+    reviewer_report: .scratch/migration/agents/reviews/O219-refuter.md (a88cfa9d787fdaecd, claude-opus-5-5, 214847 tokens, 68 tool uses, 9m 22s); over round 1: a244996e8154dcc87, claude-opus-5-5, stopped (paused by Axel 2026-12-14 before it reported); over round 1: running, adae2b7b2d4a4c89a (claude-opus-5-5)
     landing: not-started
   - step: O216
     base: cae0e0292
     worktree: .agents/worktrees/migration-O216
     executor: agent
     worker: claude:opus
-    session_id: afb935a7faf8ba636 (claude-opus-5-5)
+    session_id: afb935a7faf8ba636 (claude-opus-5-5; resumed after the pause, claude-opus-5-5)
     launched: 2026-12-14
     report: .scratch/migration/agents/reviews/O216-report.md
     round: 0
     brief_check: .scratch/migration/agents/reviews/O216-brief-check.md (aa788fa8906d8611c, claude-opus-5-5, 212540 tokens, 69 tool uses, 8m 1s)
     shared_paths: docs/diagrams/layer-server.dot and docs/diagrams/layer-server.svg with step O217 of this plan, which changed them; both are written by `npm run diagrams`, so the later landing regenerates them on main, a mechanical rerun
-    paused: 2026-12-14, the builder stopped by Axel's pause after its first run of the cases (`.agents/scratch/first-run.txt` in the worktree) and two new files (`pty/panes/ended.ts`, `pty/panes/task-mark.ts`); resumed with SendMessage on its id when the pause is lifted
     landing: not-started
 ```
 
@@ -198,14 +197,14 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
-- Open item 873 (2026-12-14, no step): the Kind row of a session's details. Every session reads "observed (read-only)": `group.ts:132` sets `observed` unless the session's id is among `attachedIds`, and no caller passes any (`grep -rn attachedIds src`), so `attached` never occurs and the row says nothing; "read-only" is also false for a session in an oculus terminal, which you type into from the Terminal panel. (a) The row says where the session runs: the name of the oculus terminal it runs in, matched by `sessionTerminal` (the rule the page already links a session to its terminal by), or "Outside oculus" with no such terminal; the unused `attached`/`observed` path is removed. Pros: the row tells you whether you can type into the session here. Cons: one more lookup per details view. (b) The Kind row and the unused path are removed. Pros: least code. Cons: the details no longer say whether the session is one you can reach from oculus. Recommended (a), a judgment; (b) is the lazy option. Either is a new step of the plan, under your ruling.
-- Open item 874 (2026-12-14, no step): Inline View in a diff's `...` menu does nothing in a pane at or under 900 px wide. `DiffEditor.svelte` hands Monaco `renderSideBySideInlineBreakpoint: NARROW` (900, `diff/narrow.ts`), so a narrow pane is drawn inline whatever the item says, and the item's tick shows the chosen layout, not the one drawn: on 8790 the README.md diff of linfoot-estimator was drawn inline with Inline View unticked, and pressing it changes nothing on screen. (a) The choice wins: Side by Side drawn side by side at any width, and inline only when chosen; the 900 px breakpoint is removed (the narrow gutters under 400 px stay). Pros: the item always does what it says. Cons: a side-by-side diff in a narrow pane has two cramped halves until you pick Inline View. (b) Keep the breakpoint, and show the item ticked and disabled while the pane is too narrow for side by side, with its tooltip saying so. Pros: narrow panes stay readable by default. Cons: you cannot get side by side in a narrow pane at all. Recommended (a), a judgment: the menu item is the reader's choice, as in VS Code, where the inline setting is a choice the editor follows; (b) keeps an item that cannot be used. Either is a new step of the plan, under your ruling.
 
 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
 ## Closed items
+- 873 (2026-12-14): closed, ruled (a); step O220.
+- 874 (2026-12-14): closed, ruled (a); step O221.
 - 872 (2026-12-14): closed, ruled (a); step O217.
 - 871 (2026-12-14): closed, ruled (a); step O216.
 - 870 (2026-12-14): closed, ruled (a); step O216.
@@ -988,7 +987,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
-- 2026-12-14 (PAUSED by Axel, until he says otherwise). O216's builder and O219's review over round 1 stopped at his word; O217 landed (dea599807). Open items 873 and 874 raised. Next: PAUSED, until Axel says otherwise.
+- 2026-12-14 (pause lifted by Axel; 873 and 874 ruled (a), steps O220 and O221 added, their screen lists owed). Before that: PAUSED by Axel. O216's builder and O219's review over round 1 stopped at his word; O217 landed (dea599807). Open items 873 and 874 raised. Next: PAUSED, until Axel says otherwise.
 - 2026-12-14 (O217 landed; O219 round 1 built, its review over the round next; O216 building). O217, a transcript over the first-read limit folded in pieces in the background after the scan (ruling 862 (a)), landed on main from base 81ca03e7c after repair round 1, with four fixes at landing (BH-A, BH-B and ST-A of the review over round 1, and the stale diagrams `layers.*` and `layer-views.*` regenerated), 12 paths (booking in `plan.md` under O217, landing report `agents/reviews/O217-landing.md`). Open items: none.
 - 2026-12-14 (O218 landed; O217 reviewed, its findings to rule; O219 built, its review next; O216 to prepare again under rulings 869 to 871 (a)). O218, a stale rename box dropped and closing a folder ending a rename inside it (ruling 863 (a)), landed on main from base c77023455 after repair round 1, with one fix at landing (Behaviour 1 of the review over round 1), 5 paths (booking in `plan.md` under O218, landing report `agents/reviews/O218-landing.md`). Open items: none.
 - 2026-12-14 (861 to 864 ruled (a); steps O216 to O219 added, none prepared yet). Open items: none.
