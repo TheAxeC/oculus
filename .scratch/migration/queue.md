@@ -1,9 +1,9 @@
-In flight (2 of 6 slots in use):
-- O217 (a transcript over the first-read limit folded in pieces in the background after the scan), built, reviewed; its findings next.
-- O219 (a Toggle Filters button for the Deposits filter bar), built; its review next.
+In flight (3 of 6 slots in use):
+- O217 (a transcript over the first-read limit folded in pieces in the background after the scan), in repair round 1.
+- O219 (a Toggle Filters button for the Deposits filter bar), built; its review running.
+- O216 (a task terminal never under Terminals in the Sessions view, ended by the server that started it), prepared under rulings 869 to 871 (a); its builder running.
 
-Queued, in order:
-- O216 (a task terminal never under Terminals in the Sessions view, ended by the server that started it), to be prepared again under rulings 869 to 871 (a).
+Queued, in order: none; every step of the plan's list is in flight or landed.
 
 Owed looks:
 - O218: the Notes case (a rename box on a note, then its folder closed; a saved rename of a deleted note leaving the Notes record), not looked at while the cause of the rename to `d, .pdf` in the first case-2 run is not found.

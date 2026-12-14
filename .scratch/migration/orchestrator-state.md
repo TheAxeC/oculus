@@ -29,7 +29,7 @@ dispatch:           # steps in flight, up to six (Z632)
     worktree: .agents/worktrees/migration-O217
     executor: agent
     worker: claude:opus
-    session_id: ad5ec374208b43263 (claude-opus-5-5; resumed at round 0 with agents/briefs/O217-cases.md)
+    session_id: ad5ec374208b43263 (claude-opus-5-5; resumed at round 0 with agents/briefs/O217-cases.md; resumed at round 1, claude-opus-5-5)
     launched: 2026-12-14
     report: .scratch/migration/agents/reviews/O217-report.md
     round: 1
@@ -48,9 +48,20 @@ dispatch:           # steps in flight, up to six (Z632)
     round: 0
     brief_check: .scratch/migration/agents/reviews/O219-brief-check.md (ab1e952b69075adbe, claude-opus-5-5, 186136 tokens, 76 tool uses, 7m 6s)
     builder_usage: round 0 first run of the cases, 218455 tokens, 44 tool uses, 349.8 s; resumed with the cases ruling, 270362 tokens, 110 tool uses, 682.7 s; resumed with ruling 3 of agents/briefs/O219-cases.md, 351457 tokens, 188 tool uses, 1290.3 s
+    reviewer_report: running, a88cfa9d787fdaecd (claude-opus-5-5)
     landing: not-started
   - step: O216
-    landing: preparing
+    base: cae0e0292
+    worktree: .agents/worktrees/migration-O216
+    executor: agent
+    worker: claude:opus
+    session_id: afb935a7faf8ba636 (claude-opus-5-5)
+    launched: 2026-12-14
+    report: .scratch/migration/agents/reviews/O216-report.md
+    round: 0
+    brief_check: .scratch/migration/agents/reviews/O216-brief-check.md (aa788fa8906d8611c, claude-opus-5-5, 212540 tokens, 69 tool uses, 8m 1s)
+    shared_paths: docs/diagrams/layer-server.dot and docs/diagrams/layer-server.svg with step O217 of this plan, which changed them; both are written by `npm run diagrams`, so the later landing regenerates them on main, a mechanical rerun
+    landing: not-started
 ```
 
 ## The standing demands (from Axel, in force)
