@@ -183,3 +183,16 @@ Deposits side first, Repositories side second.
 - The cited head-comment ranges beyond the lines I quoted.
 
 Usage: a8b40bdd1913468bf, claude-opus-5-5, 290223 tokens, 67 tool uses, 617.6 s
+
+## Closed
+
+- The rulings and the brief not at the base: the preparation commit carries `plan.md` with rulings 849 to 856 and the brief; the brief's tree heading says so.
+- Names (1): stash-tag.ts, GraphActions.svelte, Graph.svelte, mirror-root.ts, tests/routes/git/deposit.test.ts, diff/subject.ts, FilterBar.svelte, SliceLine.svelte and filter-menu.ts are in "Paths this step writes"; D 1, D 2, D 4, D 6 and A 2 name their change; `deposits.mirror_commit`, `deposits.show_title`, `commit_nothing_staged` and `nothingStaged` are named in A 3, B 5 and "Guarded entries and words".
+- Premises (3): CONFIRMED at 115-123, RepoList 7-21 and 46-53, Deposits 40-42, the Stage All call shape, `done('')`, the full guarded tests and `deposits.yml:20` corrected or added under "What is on the tree".
+- Cases (4): page-only cases are checked by reading and the look; the fold case and the git route clause are gone; the closed chosen row rule is E 3 (a closed row is not drawn, the first row left is shown); `docs/HELP.md` is no longer written, its false sentences named in the report for Axel; the screen list for parts B to E was approved by Axel (ruling 856) and is in the brief word for word; the saved `closed` key is decision 4; the folder limit is met by new folders, each move named; the worktree, base copy and unused-exports base are named.
+- The question (5): cases added for Commit and Push, amend, Push Tags, the Graph head's Push, Changes as GroupList, the menus, Close and Reopen, the message line, Mine's default and line 2's words.
+- Implied inputs (6): remote with no upstream (B 4), mirror with no commit (B 3, E 2), detached HEAD (B 4, D 5), Changes not answered (B 1), no mirror made (E 2), closed chosen row and all closed (E 3), Mine default (A 1), line 2 words (A 2), writes of either route (B 7), a later step failing (B 3), Push Tags' writes (D 1), route shapes (decisions 2 and 3), Reveal and Add to .gitignore targets (D 4, decision 5), old hub section ids (D 3). Amend of a pushed commit follows Repositories: its confirm, then git's refusal in plain words.
+- Dictated text (8): the rule's heading no longer claims the rulings' words; the agreed differences are reworded without keys or brackets; C 2's wording and A 1's component name are rewritten.
+- (a): Publish Branch follows the Repositories rule, the plan's premise corrected; the agreed list adds the header's name, the tab's count, the push writes, Publish's confirm, no key or path in messages, the workbench Deposit tab and Mine unticked, and cites 822 to 830, 841 to 847 and the O213 screen list; Cherry Pick, Take All, Fetch All and Clone, the apps' rows and Group by Owner are covered by ruling 856, items (6), (7) and (9); Set HEAD stands first among the agreed items after the Repositories items.
+- (b): D 4 uses the Repositories group words; Add to .gitignore and the commands bar's folder are decisions 5 and 1; Clone, the apps' rows and Group by Owner are agreed difference 14.
+- (c) 1 to 14: each is built under E 1, E 2, E 3, D 4, D 5 or C 2.
