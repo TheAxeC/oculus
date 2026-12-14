@@ -212,3 +212,50 @@ Usage: aa788fa8906d8611c, claude-opus-5-5, 212540 tokens, 69 tool uses, 8m 1s.
 ## Closed
 
 O216 stopped at /spec for Axel's rulings before these findings are closed in a new brief: open items 869 to 871 in the state file, and the same text under O216's Step 0 in `plan.md`, hold the findings whose fix makes a choice Axel would see or needs his ruling (the screen list of Dictated text, the guarded entry of Cases and checks, Implied input 1). The other findings are closed in the brief when `/spec O216` runs again after his rulings.
+
+Closed in the brief after rulings 869 (a), 870 (a) and 871 (a):
+
+- Summary 1, the held record too thin: item 2 keeps the whole listed record and the pane's first line, folder and environment. Item 5 runs them again. Cases 7 and 12 check them.
+- Summary 2 and Names, the readers outside the paths:
+  - `context.ts:418` and `tasks.ts:528-529` are in the paths and in items 4 and 5, checked by cases 9 and 10.
+  - `model-machine.ts:463-465` and `builds.ts:8-9` are in the paths, under item 9.
+  - Check 9's grep covers `src`, `tests`, `config`, `docs` and `README.md` with the wording "tmux keeps", "kept by tmux", "stays in the list" and "after its line ended".
+- Summary 3 and Implied inputs 2 and 3, a page attached at the end and a run again racing it:
+  - Item 4 says no control client and no tmux call follow an ended record.
+  - Item 5 takes the end and a run again in turn for each id.
+  - Cases 13 and 14 check them.
+- Summary 4 and Premises:
+  - G165's lines are now 332-334, and its `terminals.test.ts` row is listed.
+  - G55 and G146 are listed with their tests.
+  - `terminals-double.ts` is named as not modelling `remain-on-exit`, and is out of the paths.
+  - The input sentence now says tmux drops input to an ended pane today (decision 6).
+- Dictated text, the screen list: the brief carries ruling 869 (a) word for word under "The screen list". The "TerminalList.svelte" attribution names `config/text/views/sessions/terminal.yml:87`.
+- The step line:
+  - "(the LaTeX log and the problems)" is mapped to item 2's read of the pane, with the log and the problems staying on disk.
+  - "as VS Code shows a task" is the screen list's model.
+  - The step line names every kind of task terminal (ruling 869 (a)).
+- Cases and checks:
+  - The new guarded entry is ruling 870 (a), carried word for word. Its tests are cases 14 to 16 and part of 17.
+  - `run.test.ts:150` is no longer to be rewritten.
+  - Case 1's Terminals part goes through a `session-list.ts` function.
+  - Case 9 runs through `tasks.ts`.
+  - The script sentence excepts the case-run program.
+  - Verify 1 adds G55, G146 and G165's `terminals.test.ts`.
+  - Verify 5 adds `npm run diagrams` and `diagrams.test.ts`, and the diagram files are in the paths.
+- The question:
+  - Item 2 now holds every field the page reads.
+  - Item 4 names clear, resize, interrupt, steer and the schedule's stop.
+  - Item 5 names the line and environment.
+  - Item 6 says the stop of an ended task makes no tmux call.
+  - Item 7 states when a record no page holds is dropped.
+  - Case 12 checks a run again keeping the title, the icon and the colour.
+- Implied inputs:
+  - 1 is item 3 (ruling 871 (a)), case 15.
+  - 4 is item 4, case 10.
+  - 5 is item 7.
+  - 6 is item 5, case 7.
+  - 7 is item 5, case 9.
+  - 8 is item 5, case 12.
+  - 9 is item 4, case 13.
+  - 10 is item 4 and decision 6, case 13.
+  - 11 is item 3, case 16.

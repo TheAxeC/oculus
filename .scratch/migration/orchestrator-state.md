@@ -49,6 +49,8 @@ dispatch:           # steps in flight, up to six (Z632)
     brief_check: .scratch/migration/agents/reviews/O219-brief-check.md (ab1e952b69075adbe, claude-opus-5-5, 186136 tokens, 76 tool uses, 7m 6s)
     builder_usage: round 0 first run of the cases, 218455 tokens, 44 tool uses, 349.8 s; resumed with the cases ruling, 270362 tokens, 110 tool uses, 682.7 s; resumed with ruling 3 of agents/briefs/O219-cases.md, 351457 tokens, 188 tool uses, 1290.3 s
     landing: not-started
+  - step: O216
+    landing: preparing
 ```
 
 ## The standing demands (from Axel, in force)
