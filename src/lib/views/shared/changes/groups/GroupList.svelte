@@ -11,8 +11,9 @@
     //
     // A group's row carries what acts on the whole group, as VS Code's do: Open Changes (the diff
     // pane over every path of the group; the untracked group has none), Unstage All on the staged
-    // group, Discard All Changes and Stage All Changes on the changed group, and Stage All on the
-    // untracked one. A discard of the whole group asks first, naming how many paths it throws away.
+    // group, Discard All Changes and Stage All Changes on the changed group, and Discard All
+    // Untracked Changes and Stage All Untracked on the untracked one. A discard of the whole group
+    // asks first, naming how many paths it throws away.
     //
     // In list mode a group's rows are its files, each with its folder after its name. In tree mode
     // the staged, changed and untracked groups fall into folder rows
@@ -42,6 +43,14 @@
     // Compare with Workspace. A session's rows open their diff as that session's (`session`) and
     // carry the caller's mark beside the path (`mark`).
     //
+    // `git` is the state as git split it; the groups draw it as `git.untracked_changes` says
+    // (state/sources/repositories/changes/untracked.ts `shownChanges`): under mixed the new files
+    // are rows of Changes, its count counting them, and there is no untracked group; under hidden
+    // they are in no group. A row, a folder row and a kind or record row act on each path by what
+    // git holds it as, and the heads' Stage All and Discard All send one write per kind, read from
+    // the split (change-menu.ts `stageHead`, `discardHead`); Discard All reads the lists uncut
+    // first when the channel cut the untracked one.
+    //
     // The Repositories view hands two more things a session's section leaves out. `folder` is the
     // folder of the repository a tab limited to it lists the changes of (`git` then holds those
     // alone): the group heads' Stage All, Stage All Untracked, Unstage All and Discard All write
@@ -67,10 +76,18 @@
     import { changeGroups, type GroupFolds } from '$lib/state/sources/repositories/change-tree';
     import { groupRows, rowsUnder } from '$lib/state/sources/repositories/changes/owner-rows';
     import type { OwnerIndex } from '$lib/state/sources/repositories/changes/owners';
-    import { entryPaths } from '$lib/state/sources/repositories/changes/limited';
+    import {
+        entryPaths,
+        readUncut,
+        type ChangeLists
+    } from '$lib/state/sources/repositories/changes/limited';
+    import {
+        shownChanges,
+        untrackedChanges
+    } from '$lib/state/sources/repositories/changes/untracked';
     import { cutGroups } from '$lib/state/sources/repositories/repositories';
     import type { GitEntry, GitState } from '$lib/state/client/selectors.svelte';
-    import { plural, t } from '$lib/state/shared/words/text';
+    import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
     import {
         GROUP_DISCARD_ALL,
@@ -78,10 +95,12 @@
         GROUP_STAGE_ALL,
         GROUP_STAGE_UNTRACKED,
         GROUP_UNSTAGE_ALL,
-        askTrash,
+        discardHead,
         groupMenu,
         groupSubject,
         hasMenu,
+        stageHead,
+        type HeadTarget,
         type MenuGroupId
     } from './change-menu';
 
@@ -133,12 +152,16 @@
         owners = null
     }: Props = $props();
 
-    const { repositories } = useState();
+    const { repositories, selectors } = useState();
 
-    const groups = $derived(changeGroups(git));
+    /** Where the groups list the files git does not track, by `git.untracked_changes`. */
+    const how = $derived(untrackedChanges(selectors.configMap()));
+    /** The state the groups draw, the new files joined to Changes or hidden by the setting. */
+    const shownGit = $derived(shownChanges(git, how));
+    const groups = $derived(changeGroups(shownGit));
     const busy = $derived(repositories.busy(root));
     /** The groups whose list git cut at 200 entries. */
-    const cut = $derived(cutGroups(git));
+    const cut = $derived(cutGroups(shownGit));
     /**
      * Whether a group's head writes wait: while a write runs on the repository, and in a limited
      * tab while the group is cut, since the paths it lists are not yet all of the folder's.
@@ -180,14 +203,50 @@
         if (one.open && nav.kept().some((held) => hidden.includes(held))) nav.focus(one.id);
     }
 
+    /** What a group head's Stage All or Discard All acts on, from the state as git split it. */
+    function headOf(group: 'changed' | 'untracked'): HeadTarget {
+        return { root, folder, git, group, untracked: how };
+    }
+
     /** Stage every path a group lists: all of the group, or in a limited tab the listed ones. */
     function stageAll(group: 'changed' | 'untracked'): void {
-        if (folder === '') {
-            void repositories.stageAll(root, group);
-            return;
-        }
-        const paths = entryPaths(group === 'changed' ? git.unstaged : git.untracked);
-        void repositories.stageListed(root, group, folder, paths);
+        void stageHead(headOf(group), repositories);
+    }
+
+    /** Whether the section was closed, after which a read in flight asks and says nothing. */
+    let closed = false;
+    $effect(() => () => {
+        closed = true;
+    });
+
+    /**
+     * The repository's change lists read uncut under `under` (limited.ts `readUncut`), with the
+     * repository marked busy while the read runs; the sentence of a failed read; or null when
+     * another action holds the repository, a Cancel ended the read, or the section closed during
+     * it.
+     */
+    async function uncutFor(at: string, under: string): Promise<ChangeLists | string | null> {
+        const read = await repositories.holding(at, (signal) =>
+            readUncut((url) => fetch(url, { signal }), at, under)
+        );
+        if (read === null || closed) return null;
+        return read.lists ?? read.failure;
+    }
+
+    /** Ask before throwing away what a group lists: Changes' changes, or its new files' Trash. */
+    function discardGroup(group: 'changed' | 'untracked'): void {
+        void discardHead(
+            headOf(group),
+            {
+                ask,
+                discardAll: repositories.discardAll,
+                discardListed: repositories.discardListed,
+                trash: repositories.trashUntracked,
+                uncut: uncutFor,
+                fail: (sentence: string) => repositories.say(root, sentence)
+            },
+            t
+        );
     }
 
     /** Unstage every path Staged lists: all of it, or in a limited tab the listed ones. */
@@ -201,32 +260,8 @@
         if (pick === GROUP_UNSTAGE_ALL) unstageAll();
         else if (pick === GROUP_STAGE_ALL) stageAll('changed');
         else if (pick === GROUP_STAGE_UNTRACKED) stageAll('untracked');
-        else if (pick === GROUP_DISCARD_ALL) discardAll();
-        else if (pick === GROUP_DISCARD_UNTRACKED) discardUntracked();
-    }
-
-    /** Ask before moving every untracked path the group lists to the Trash. */
-    function discardUntracked(): void {
-        askTrash(
-            root,
-            entryPaths(git.untracked),
-            {
-                ask,
-                trash: (at: string, paths: readonly string[]) =>
-                    void repositories.trashUntracked(at, paths)
-            },
-            t
-        );
-    }
-
-    /** Ask before throwing away every change Changes lists, naming how many paths it lists. */
-    function discardAll(): void {
-        const count = git.unstaged.length;
-        const question = plural('git.discard_all_confirm', count, count);
-        ask(question, t('git.discard_all_detail'), () => {
-            if (folder === '') void repositories.discardAll(root);
-            else void repositories.discardListed(root, folder, entryPaths(git.unstaged));
-        });
+        else if (pick === GROUP_DISCARD_ALL) discardGroup('changed');
+        else if (pick === GROUP_DISCARD_UNTRACKED) discardGroup('untracked');
     }
 
     /** Open the diff pane over every path of the staged or the changed group the view lists. */
@@ -291,12 +326,14 @@
                         {measure}
                         id={one.id}
                         owner={one.owner}
+                        entries={group.entries}
                     />
                 {:else}
                     <ChangeRow
                         {root}
                         entry={row.entry}
                         group={group.id}
+                        entries={group.entries}
                         {nav}
                         level={level + 1 + row.depth}
                         depth={depth + 1 + row.depth}
@@ -355,7 +392,7 @@
                     compact
                     tabindex={reach}
                     disabled={stuck(group.id)}
-                    onclick={discardAll}
+                    onclick={() => discardGroup('changed')}
                 />
                 <ToolButton
                     label={t('git.stage_all')}
@@ -372,7 +409,7 @@
                     compact
                     tabindex={reach}
                     disabled={stuck(group.id)}
-                    onclick={discardUntracked}
+                    onclick={() => discardGroup('untracked')}
                 />
                 <ToolButton
                     label={t('git.stage_all_untracked')}

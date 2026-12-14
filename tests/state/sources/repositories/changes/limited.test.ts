@@ -111,18 +111,69 @@ describe('a tab limited to a folder while the channel cut a list', () => {
     });
 });
 
-describe('the stage of a commit with nothing staged in a tab limited to a folder', () => {
-    it('stages every changed and untracked path of the folder the read gave, past 200', () => {
-        const listed = limitedGit(CHANNEL, FOLDER, READ);
-        const stage = commitStage(listed, FOLDER);
-        expect(stage.changed).toBe(250);
-        expect(stage.untracked).toBe(230);
-        expect(stage.paths?.changed).toHaveLength(250);
-        expect(stage.paths?.untracked).toHaveLength(230);
-        expect(stage.paths?.untracked.every((path) => path.startsWith(`${FOLDER}/`))).toBe(true);
-    });
-
-    it('stages each whole group in a tab limited to none, counting what the channel held', () => {
-        expect(commitStage(CHANNEL, '')).toEqual({ changed: 409, untracked: 50, paths: null });
+describe('the plan of a commit with nothing staged under each value of git.untracked_changes', () => {
+    const LIMITED = limitedGit(CHANNEL, FOLDER, READ);
+    const rows: {
+        row: string;
+        value: 'mixed' | 'separate' | 'hidden' | null;
+        folder: string;
+        plan: { changed: number; untracked: number; paths: number[] | null };
+    }[] = [
+        {
+            row: 'mixed stages the changed and the new files of the whole repository',
+            value: 'mixed',
+            folder: '',
+            plan: { changed: 409, untracked: 50, paths: null }
+        },
+        {
+            row: 'separate stages the changed and the new files of the whole repository',
+            value: 'separate',
+            folder: '',
+            plan: { changed: 409, untracked: 50, paths: null }
+        },
+        {
+            row: 'hidden stages the changed files of the whole repository alone',
+            value: 'hidden',
+            folder: '',
+            plan: { changed: 409, untracked: 0, paths: null }
+        },
+        {
+            row: 'no value yet stages both, as the state was sent',
+            value: null,
+            folder: '',
+            plan: { changed: 409, untracked: 50, paths: null }
+        },
+        {
+            row: 'mixed in a tab limited to a folder stages both kinds of its paths',
+            value: 'mixed',
+            folder: FOLDER,
+            plan: { changed: 250, untracked: 230, paths: [250, 230] }
+        },
+        {
+            row: 'separate in a tab limited to a folder stages both kinds of its paths, past 200',
+            value: 'separate',
+            folder: FOLDER,
+            plan: { changed: 250, untracked: 230, paths: [250, 230] }
+        },
+        {
+            row: 'hidden in a tab limited to a folder stages its changed paths alone',
+            value: 'hidden',
+            folder: FOLDER,
+            plan: { changed: 250, untracked: 0, paths: [250, 0] }
+        }
+    ];
+    it.each(rows)('$row', ({ value, folder, plan }) => {
+        const stage = commitStage(folder === '' ? CHANNEL : LIMITED, folder, value);
+        const staged =
+            stage.paths === null ? [] : [...stage.paths.changed, ...stage.paths.untracked];
+        expect({
+            changed: stage.changed,
+            untracked: stage.untracked,
+            paths:
+                stage.paths === null
+                    ? null
+                    : [stage.paths.changed.length, stage.paths.untracked.length],
+            outside: staged.filter((path) => !path.startsWith(`${FOLDER}/`)).length
+        }).toEqual({ ...plan, outside: 0 });
     });
 });

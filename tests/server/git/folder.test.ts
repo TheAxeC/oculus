@@ -23,9 +23,9 @@ import {
 } from '../../../src/lib/server/git/git-routes.ts';
 import { mintToken } from '../../../src/lib/server/core/auth.ts';
 import {
-    changesAnswerOf,
     commitStage,
-    limitedGit
+    limitedGit,
+    readUncut
 } from '../../../src/lib/state/sources/repositories/changes/limited.ts';
 import { git as fixtureGit } from '../../fixtures/sessions-fixture.ts';
 import { engineDir, loadConfig } from '../../../src/lib/data/sources/config.ts';
@@ -264,15 +264,15 @@ describe('the commit limited to a folder', () => {
         put(repo, `${FOLDER}/kept.txt`, 'two\n');
         put(repo, 'outside.txt', 'two\n');
         put(repo, 'loose.txt', 'new\n');
-        const url = `http://127.0.0.1/api/git?status=${encodeURIComponent(repo)}&folder=${FOLDER}`;
-        const read = await handleGitGet(new Request(url), options(repo));
-        const { lists } = changesAnswerOf(read.ok, await read.json());
+        const get = (url: string) =>
+            handleGitGet(new Request(`http://127.0.0.1${url}`), options(repo));
+        const { lists } = await readUncut(get, repo, FOLDER);
         const channel = fixtureGit({
             unstaged: lists?.unstaged.slice(0, 1) ?? [],
             untracked: lists?.untracked.slice(0, 199) ?? [],
             held: { staged: 0, changes: 2, untracked: 231, merge: 0 }
         });
-        const stage = commitStage(limitedGit(channel, FOLDER, lists), FOLDER);
+        const stage = commitStage(limitedGit(channel, FOLDER, lists), FOLDER, 'mixed');
         expect([stage.changed, stage.untracked]).toEqual([1, 230]);
         const paths = stage.paths ?? { changed: [], untracked: [] };
         const sent = [

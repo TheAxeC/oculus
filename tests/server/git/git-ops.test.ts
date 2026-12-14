@@ -21,10 +21,12 @@ import {
     applyHunk,
     acceptDeletion,
     continueRebase,
+    discard,
     discardAll,
     markResolved,
     resolveMerge,
     stageAll,
+    trashUntracked,
     unstageAll
 } from '../../../src/lib/server/git/git-index.ts';
 import { createTag, deleteTag, stash, stashAct } from '../../../src/lib/server/git/git-refs.ts';
@@ -288,6 +290,109 @@ describe('hunks and lines', () => {
         expect(read(repo, 'kept.txt')).toContain('one');
         const none = await stageAll(gitAt(repo), 'everything', TEXT, ROOTS);
         expect(none.ok).toBe(false);
+    });
+});
+
+describe('a Discard of an intent-to-add path keeps its text, and its Trash moves it (G162)', () => {
+    const KEPT = 'one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\n';
+    /** The Trash as the files leaving the disk, so the case reads what is left. */
+    const TRASH = {
+        trash: (path: string): Promise<void> => {
+            rmSync(path);
+            return Promise.resolve();
+        }
+    };
+    const rows: {
+        row: string;
+        made: 'rename' | 'plain';
+        send: (root: string) => Promise<{ ok: boolean }>;
+        after: Record<string, string>;
+        gone?: string[];
+        status: string[];
+    }[] = [
+        {
+            row: "a row's Discard of a rename, both of its paths",
+            made: 'rename',
+            send: (root) => discard(gitAt(root), ['moved.txt', 'kept.txt'], TEXT, ROOTS),
+            after: { 'kept.txt': KEPT, 'moved.txt': `${KEPT}added\n` },
+            status: ['?? moved.txt']
+        },
+        {
+            row: 'Discard All Changes of the whole repository',
+            made: 'rename',
+            send: (root) => discardAll(gitAt(root), TEXT, ROOTS),
+            after: { 'kept.txt': KEPT, 'moved.txt': `${KEPT}added\n` },
+            status: ['?? moved.txt']
+        },
+        {
+            row: 'Discard All Changes of a tab limited to a folder, the paths it lists',
+            made: 'rename',
+            send: (root) => discardAll(gitAt(root), TEXT, ROOTS, ['moved.txt', 'kept.txt']),
+            after: { 'kept.txt': KEPT, 'moved.txt': `${KEPT}added\n` },
+            status: ['?? moved.txt']
+        },
+        {
+            row: "a row's Discard of a file added with add -N",
+            made: 'plain',
+            send: (root) => discard(gitAt(root), ['plain.txt'], TEXT, ROOTS),
+            after: { 'kept.txt': KEPT, 'plain.txt': 'plain\n' },
+            status: ['?? plain.txt']
+        },
+        {
+            row: 'the Trash of a file added with add -N, which un-adds it and moves it',
+            made: 'plain',
+            send: (root) => trashUntracked(gitAt(root), ['plain.txt'], TRASH, TEXT, ROOTS),
+            after: { 'kept.txt': KEPT },
+            gone: ['plain.txt'],
+            status: []
+        },
+        {
+            row: "a rename's Discard as a page sends it: the old path restored, then the new path's Trash",
+            made: 'rename',
+            send: async (root) => {
+                const back = await discard(gitAt(root), ['kept.txt'], TEXT, ROOTS);
+                if (!back.ok) return back;
+                return trashUntracked(gitAt(root), ['moved.txt'], TRASH, TEXT, ROOTS);
+            },
+            after: { 'kept.txt': KEPT },
+            gone: ['moved.txt'],
+            status: []
+        }
+    ];
+    it.each(rows)('$row', async ({ made, send, after, gone, status: expected }) => {
+        if (made === 'rename') {
+            git(repo, 'mv', 'kept.txt', 'moved.txt');
+            git(repo, 'reset', '-q');
+            write(repo, 'moved.txt', `${KEPT}added\n`);
+            git(repo, 'add', '-N', 'moved.txt');
+            expect(git(repo, 'status', '--porcelain', '--renames')).toContain(
+                ' R kept.txt -> moved.txt'
+            );
+        } else {
+            write(repo, 'plain.txt', 'plain\n');
+            git(repo, 'add', '-N', 'plain.txt');
+        }
+        expect((await send(repo)).ok).toBe(true);
+        const held = Object.fromEntries(Object.keys(after).map((name) => [name, read(repo, name)]));
+        const left = (gone ?? []).filter((name) => existsSync(join(repo, name)));
+        expect({ held, left, status: status() }).toEqual({
+            held: after,
+            left: [],
+            status: expected
+        });
+    });
+
+    it('Discard All Changes of a repository with no commit, its one file added with add -N, answers success and keeps the file', async () => {
+        const fresh = scratchDir('oculus-git-ops-fresh-');
+        git(fresh, 'init', '-q', '-b', 'main');
+        write(fresh, 'a.txt', 'a\n');
+        git(fresh, 'add', '-N', 'a.txt');
+        const answer = await discardAll(gitAt(fresh), TEXT, [fresh]);
+        expect({ answer, text: read(fresh, 'a.txt'), status: status(fresh) }).toEqual({
+            answer: { ok: true, output: '', error: '' },
+            text: 'a\n',
+            status: ['?? a.txt']
+        });
     });
 });
 

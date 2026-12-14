@@ -10,16 +10,13 @@
 // and says why (`failure`, limited.ts `uncutLanded`).
 
 import { untrack } from 'svelte';
-import { readJson } from '$lib/data/shapes/shapes';
 import type { GitState } from '$lib/state/client/selectors.svelte';
-import { changesUrl } from '$lib/state/sources/repositories/repositories';
 import {
-    changesAnswerOf,
     limitedGit,
+    readUncut,
     uncutLanded,
     uncutStarted,
     wantsUncut,
-    type ChangeLists,
     type UncutHeld
 } from '$lib/state/sources/repositories/changes/limited';
 
@@ -103,13 +100,7 @@ export class UncutReads {
     }
 
     async #load(want: UncutWant, mine: number): Promise<void> {
-        let answer: { lists: ChangeLists | null; failure: string };
-        try {
-            const response = await this.#deps.get(changesUrl(want.root, want.folder));
-            answer = changesAnswerOf(response.ok, await readJson(response));
-        } catch {
-            answer = changesAnswerOf(false, undefined);
-        }
+        const answer = await readUncut(this.#deps.get, want.root, want.folder);
         if (this.#asked.get(want.root)?.read !== mine) return;
         const held = this.#held[want.root] as UncutHeld | undefined;
         this.#held = { ...this.#held, [want.root]: uncutLanded(held, want.folder, answer) };

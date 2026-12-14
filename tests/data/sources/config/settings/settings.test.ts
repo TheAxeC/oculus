@@ -1,13 +1,14 @@
 // Layer 1, data tests. The typed readers of single settings out of the merged map (slurm, calendar,
 // search, literature search, open, mail, the change log's length, the usage tiers, the Processes
-// view's program names, the usage refresh, the automatic fetch, the editor's paint limit, the
-// Files view's delete prompt and folder arrows, the project cards' file finder, the apps' limits
-// and closed folders, the Repositories view's scan depth, the website's schema section, the hidden
-// folders and the chat's collection keys of sources.yml). The writing tools' readers are tested in
-// writing.test.ts. Each reader is run over the map of synthetic.ts, whose every default differs
-// from the shipped one, so a default written in code instead of read from the entry fails a row. A
-// wrong value answers the entry's default and a problem naming the key; a missing key answers the
-// default and no problem; a catalog with no entry for a key throws.
+// view's program names, the usage refresh, the automatic fetch, where the change groups list new
+// files, the editor's paint limit, the Files view's delete prompt and folder arrows, the project
+// cards' file finder, the apps' limits and closed folders, the Repositories view's scan depth, the
+// website's schema section, the hidden folders and the chat's collection keys of sources.yml). The
+// writing tools' readers are tested in writing.test.ts. Each reader is run over the map of
+// synthetic.ts, whose every default differs from the shipped one, so a default written in code
+// instead of read from the entry fails a row. A wrong value answers the entry's default and a
+// problem naming the key; a missing key answers the default and no problem; a catalog with no
+// entry for a key throws.
 
 import { describe, expect } from 'vitest';
 import { it, plantScratch } from '../../../../fixtures/scratch.ts';
@@ -32,11 +33,15 @@ import {
     usageTiers,
     appsSettings
 } from '../../../../../src/lib/data/sources/config.ts';
-import { behaviorFindings } from '../../../../../src/lib/data/sources/config/catalogs.ts';
+import {
+    behaviorFindings,
+    settingFindings
+} from '../../../../../src/lib/data/sources/config/catalogs.ts';
 import {
     folderArrows,
     paintLimit,
     programApps,
+    untrackedChanges,
     websiteSection
 } from '../../../../../src/lib/data/sources/config/settings/files.ts';
 import { settingProblems } from '../../../../../src/lib/data/sources/config/settings/problems.ts';
@@ -652,6 +657,36 @@ describe('appsSettings', () => {
     ] as [string, () => unknown, unknown][])('reads %s', (_row, observe, expected) => {
         expect(observe()).toStrictEqual(expected);
     });
+});
+
+describe('untrackedChanges', () => {
+    /** The finding a wrong value of the key gets in `map`, or the empty string for none. */
+    const findingOf = (map: Record<string, unknown>): string =>
+        settingFindings(SHIPPED_AT, map).find((one) => one.key === 'git.untracked_changes')
+            ?.message ?? '';
+    const SHIPPED = loadConfig(engineDir()).config;
+
+    it.each([
+        ['the key missing, the entry default', mapWith({}), 'hidden', [], ''],
+        ['the shipped config, mixed', SHIPPED, 'mixed', [], ''],
+        ['mixed', mapWith({ git: { untracked_changes: 'mixed' } }), 'mixed', [], ''],
+        ['separate', mapWith({ git: { untracked_changes: 'separate' } }), 'separate', [], ''],
+        ['hidden', mapWith({ git: { untracked_changes: 'hidden' } }), 'hidden', [], ''],
+        [
+            'purple, the default with the finding naming the key and the three values',
+            { ...SHIPPED, git: { untracked_changes: 'purple' } },
+            'mixed',
+            ['git.untracked_changes: choice'],
+            'git.untracked_changes must be one of mixed, separate, hidden'
+        ],
+        ['no catalog yet, null', {}, null, [], '']
+    ] as [string, Record<string, unknown>, string | null, string[], string][])(
+        'answers for %s the value, its problems and its finding (G13)',
+        (_row, map, value, problems, finding) => {
+            expect(outcome((p) => untrackedChanges(map, p))).toStrictEqual({ value, problems });
+            expect(findingOf(map)).toContain(finding);
+        }
+    );
 });
 
 describe('repositoryScanDepth', () => {

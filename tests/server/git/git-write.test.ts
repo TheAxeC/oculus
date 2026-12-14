@@ -29,7 +29,6 @@ import {
     applyPatch,
     commit,
     createBranch,
-    discard,
     push,
     stage,
     statusHolds,
@@ -41,7 +40,13 @@ import {
 } from '../../../src/lib/server/git/git-write.ts';
 import type { StatusRecord } from '../../../src/lib/server/core/git/parse.ts';
 import { worktreePath } from '../../../src/lib/data/helpers/worktrees.ts';
-import { abortMerge, merge, stageAll, stoppedOn } from '../../../src/lib/server/git/git-index.ts';
+import {
+    abortMerge,
+    discard,
+    merge,
+    stageAll,
+    stoppedOn
+} from '../../../src/lib/server/git/git-index.ts';
 import { createWorktree, removeWorktree, stash } from '../../../src/lib/server/git/git-refs.ts';
 import { pull } from '../../../src/lib/server/git/git-remote.ts';
 import { it, scratchDir, test } from '../../fixtures/scratch.ts';

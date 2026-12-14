@@ -46,7 +46,9 @@
     // Owner is the view's instance state (`owner`): while it is on and the repository holds a
     // record (`records`, which the view reads through changes/owner-index.svelte.ts), the Changes
     // section draws its kinds and records and the key rows list them
-    // (state/sources/repositories/changes/owner-rows.ts); a limited tab offers no such toggle.
+    // (state/sources/repositories/changes/owner-rows.ts); a limited tab offers no such toggle. The
+    // key rows and Cmd+Enter read the changes as `git.untracked_changes` shows them, so a new
+    // file's row in Changes opens the file beside the pane.
 
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import TreeView from '$lib/ui/tree/TreeView.svelte';
@@ -67,6 +69,11 @@
     import type { AgentId } from '$lib/state/sessions/agents.svelte';
     import { collapsedFolds, repositoryKeyRows } from '$lib/state/sources/repositories/change-tree';
     import { ownerChangeRows } from '$lib/state/sources/repositories/changes/owner-rows';
+    import {
+        pathGroup,
+        shownChanges,
+        untrackedChanges
+    } from '$lib/state/sources/repositories/changes/untracked';
     import type { OwnerIndex } from '$lib/state/sources/repositories/changes/owners';
     import type { WorktreeStart } from '$lib/state/sources/repositories/repositories.svelte';
     import type { GitState } from '$lib/state/client/selectors.svelte';
@@ -147,7 +154,10 @@
         failure
     }: Props = $props();
 
-    const { commands, repositories } = useState();
+    const { commands, repositories, selectors } = useState();
+
+    /** The changes as the groups show them, the new files placed by `git.untracked_changes`. */
+    const shownGit = $derived(shownChanges(git, untrackedChanges(selectors.configMap())));
 
     /** Whether the Changes head offers Group by Owner: unlimited, and a record is held. */
     const ownable = $derived(!limited && records !== null);
@@ -164,13 +174,13 @@
 
     const keyRows = $derived(
         repositoryKeyRows(
-            git,
+            shownGit,
             collapsed,
             graphRows,
             { root, mode },
             owners === null
                 ? undefined
-                : ownerChangeRows(git, 'changes', {
+                : ownerChangeRows(shownGit, 'changes', {
                       root,
                       mode,
                       folds: collapsedFolds(collapsed, root),
@@ -186,7 +196,8 @@
         rows: () => keyRows,
         picked: () => picked,
         onpicked: (ids: string[]) => onpicked(ids),
-        openSide: (group: string, path: string) => repositories.openChangeBeside(root, group, path)
+        openSide: (group: string, path: string) =>
+            repositories.openChangeBeside(root, pathGroup(shownGit, group, path), path)
     });
 
     /** A key's toggle names a group by its row id; the view keeps it by the group's own id. */
@@ -320,6 +331,7 @@
                 <Changes
                     {root}
                     {git}
+                    shown={shownGit}
                     {nav}
                     {collapsed}
                     {ontoggle}

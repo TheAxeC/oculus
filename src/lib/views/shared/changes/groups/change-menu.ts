@@ -11,16 +11,30 @@
 // the pressed row alone.
 //
 // A folder row of the tree mode offers the actions of its group over every path under it: Unstage
-// in Staged, Stage and Discard in Changes, Stage in Untracked. A kind or a record row of Group by
-// Owner offers a folder row's over its paths.
+// in Staged, Stage, Discard and Add to .gitignore in Changes and in Untracked. A kind or a record
+// row of Group by Owner offers a folder row's over its paths, less Add to .gitignore.
 //
-// The merge group keeps its own controls and gets no menu. Discard Changes on an untracked path is
-// not a restore, which git has no form for: the path goes to the Trash (`trashUntracked`) behind
-// the question VS Code asks, and a tracked path is restored to what is staged or committed. Open
-// File (HEAD) offers the version HEAD holds and Open File (Index) the version the index holds, for
-// a Staged row and a Changes row alike; an untracked path has neither. Compare with Workspace is
-// offered on a linked worktree's rows and is a read. While a write is in flight on the repository
-// its controls are disabled, so the menus offer no write either.
+// The merge group keeps its own controls and gets no menu. Discard Changes on a new path is not a
+// restore, which git has no form for: the path goes to the Trash (`trashUntracked`) behind the
+// question VS Code asks, and a tracked path is restored to what is staged or committed. A new path
+// is an untracked one, or one added with `add -N` (`newOnDiscard`), which Changes lists with `A`,
+// or with `R` as the new path of a rename, whose old path is restored. Open File (HEAD) offers the
+// version HEAD holds and Open File (Index) the version the index holds, for a changed file's Staged
+// row and Changes row alike; a new path in Changes has neither. Compare with Workspace is offered
+// on a linked worktree's rows and is a read. While a write is in flight on the repository its
+// controls are disabled, so the menus offer no write either.
+//
+// Under `git.untracked_changes` mixed, Changes lists new files beside changed ones
+// (state/sources/repositories/changes/untracked.ts), so a row, a selection, a folder row or a kind
+// or record row of Changes can hold both kinds. Its Stage stages every path in one write, which git
+// takes for both kinds. Its Discard, under every value of the setting, splits the paths by what
+// git holds each as (`partedPaths`):
+// changed paths alone get the restore question, new paths alone the Trash question, and both one
+// question naming how many of each, whose yes reverts the changed paths and, once git took that,
+// trashes the new ones. A group head's Stage All and Discard All (`stageHead`, `discardHead`) send
+// one write per kind of path git holds, the second after the first answered; Discard All reads the
+// lists uncut first when the channel cut a list it acts on, so its question and its Trash cover
+// every new file.
 //
 // The items are pure functions of the group, so which items a row offers is asserted without a DOM,
 // and the words come in as `t` so every label is a catalog key. A question that counts paths is
@@ -29,7 +43,11 @@
 
 import { grouped, type MenuItem } from '$lib/ui/menu/menu-items';
 import { plural } from '$lib/state/shared/words/text';
+import type { GitEntry, GitState } from '$lib/state/client/selectors.svelte';
 import type { DiffSubject } from '$lib/state/sources/repositories/diff/subject';
+import { cutGroups } from '$lib/state/sources/repositories/repositories';
+import { entryPaths, type ChangeLists } from '$lib/state/sources/repositories/changes/limited';
+import { rowGroup, type UntrackedChanges } from '$lib/state/sources/repositories/changes/untracked';
 
 type Words = (key: string, ...args: (string | number)[]) => string;
 
@@ -63,13 +81,15 @@ export function hasMenu(group: string): group is MenuGroupId {
  * (HEAD) and Open File (Index) (the committed and the staged version, which an untracked file has
  * none of) and Open File, then Stage Changes or Unstage Changes and, outside Staged, Discard
  * Changes and Add to .gitignore, then Reveal in Explorer View, then, on a linked worktree, Compare
- * with Workspace.
+ * with Workspace. A new file's row in Changes (`status` git's `?`) offers an Untracked row's items,
+ * and the row of a path added with `add -N` (`newOnDiscard`) offers Open Changes and no version.
  */
 export function changeMenu(
     group: MenuGroupId,
     busy: boolean,
     t: Words,
-    linked = false
+    linked = false,
+    status = ''
 ): MenuItem[] {
     const item = (id: string, label: string): MenuItem => ({ id, label });
     const writes: MenuItem[] = busy
@@ -81,15 +101,17 @@ export function changeMenu(
                 item(CHANGE_DISCARD, t('repositories.menu_discard')),
                 item(CHANGE_IGNORE, t('repositories.menu_ignore'))
             ];
+    const untracked = rowGroup(group, status) === 'untracked';
+    const versioned = !untracked && !(group === 'changed' && newStatus(status));
     return grouped([
         [
-            ...(group === 'untracked'
-                ? []
-                : [
-                      item(CHANGE_OPEN_CHANGES, t('repositories.menu_open_changes')),
+            ...(untracked ? [] : [item(CHANGE_OPEN_CHANGES, t('repositories.menu_open_changes'))]),
+            ...(versioned
+                ? [
                       item(CHANGE_OPEN_HEAD, t('repositories.menu_open_head')),
                       item(CHANGE_OPEN_INDEX, t('repositories.menu_open_index'))
-                  ]),
+                  ]
+                : []),
             item(CHANGE_OPEN_FILE, t('repositories.open_file'))
         ],
         writes,
@@ -140,29 +162,264 @@ export function folderMenu(group: MenuGroupId, busy: boolean, t: Words, ignore =
 /** The question a control asks before a write: the words, and the label of its yes button. */
 type Ask = (message: string, detail: string, act: () => void, confirm?: string) => void;
 
+/** A write over some paths of a repository, answering whether git took it. */
+type PathsWrite = (root: string, paths: readonly string[]) => Promise<boolean>;
+
 /** The calls a pick from a folder row's menu runs, and its Discard control's question. */
 export type FolderDeps = {
     ask: Ask;
     stagePaths: (root: string, paths: readonly string[]) => void;
     unstagePaths: (root: string, paths: readonly string[]) => void;
-    discardPaths: (root: string, paths: readonly string[]) => void;
-    trashPaths: (root: string, paths: readonly string[]) => void;
+    discardPaths: PathsWrite;
+    trashPaths: PathsWrite;
     ignorePaths: (root: string, paths: readonly string[]) => void;
 };
 
-/** Ask before throwing away every change under a folder, naming how many paths and the folder. */
-export function askDiscardFolder(
-    target: { root: string; folder: string; paths: readonly string[] },
-    deps: Pick<FolderDeps, 'ask' | 'discardPaths'>,
-    t: Words
-): void {
-    const { root, folder, paths } = target;
-    deps.ask(
-        plural('repositories.folder_discard_confirm', paths.length, paths.length, folder),
-        t('git.discard_all_detail'),
-        () => {
-            deps.discardPaths(root, paths);
+/**
+ * The paths a row, a selection, a folder row or a kind or record row of Changes or Untracked acts
+ * on, split by what git holds each as: the changed paths, which a Discard reverts, each with the
+ * path a rename came from, and how many changed files they are, first the first of them; and the
+ * new paths, which a Discard moves to the Trash.
+ */
+export type Parted = { changed: string[]; files: number; first: string; added: string[] };
+
+/**
+ * Whether a Discard moves the path of `entry`, a row of Changes or Untracked, to the Trash: an
+ * untracked file (`?`), or a file the worktree adds to the index with `add -N`, which git lists in
+ * Changes as `A`, or as `R` or `C` for the new path of a rename or a copy. The index entry `add -N`
+ * makes holds no text, so a restore would leave the file empty.
+ */
+export function newOnDiscard(entry: GitEntry): boolean {
+    return newStatus(entry.status);
+}
+
+/** Whether git's worktree `status` of a Changes entry names a new path (`newOnDiscard`). */
+function newStatus(status: string): boolean {
+    return ['?', 'A', 'R', 'C'].includes(status);
+}
+
+/**
+ * Split `paths` of a group by the group's `entries` as the view shows them: a path whose entry is
+ * new (`newOnDiscard`) is new, any other path changed. The path a rename came from goes with the
+ * rename's own and is not a file of its own, so a write over a renamed file takes both of its
+ * paths and the question counts it once: a rename in Changes, which is the move and `add -N` of
+ * its new path, is its new path to the Trash and its old path restored.
+ */
+export function partedPaths(paths: readonly string[], entries: readonly GitEntry[]): Parted {
+    const byPath = new Map(entries.map((entry) => [entry.path, entry]));
+    const froms = new Set(entries.flatMap((entry) => entry.from ?? []));
+    const changed = new Set<string>();
+    const added: string[] = [];
+    let files = 0;
+    let first = '';
+    for (const path of paths) {
+        const entry = byPath.get(path);
+        if (entry !== undefined && newOnDiscard(entry)) {
+            added.push(path);
+            if (entry.status === 'R' && entry.from !== undefined) {
+                files += 1;
+                if (first === '') first = entry.from;
+                changed.add(entry.from);
+            }
+        } else if (entry === undefined && froms.has(path)) {
+            changed.add(path);
+        } else {
+            files += 1;
+            if (first === '') first = path;
+            changed.add(path);
+            if (entry?.from !== undefined) changed.add(entry.from);
         }
+    }
+    return { changed: [...changed], files, first, added };
+}
+
+/** Stage the paths of a row, a selection, a folder row or a kind or record row in one write. */
+export function stageParted(
+    root: string,
+    parted: Parted,
+    deps: { stagePaths: (root: string, paths: readonly string[]) => void }
+): void {
+    const paths = [...parted.changed, ...parted.added];
+    if (paths.length > 0) deps.stagePaths(root, paths);
+}
+
+/** Revert the changed paths and, once git took that, move the new ones to the Trash. */
+async function revertThenTrash(
+    root: string,
+    parted: Parted,
+    deps: { discardPaths: PathsWrite; trash: PathsWrite }
+): Promise<void> {
+    if (await deps.discardPaths(root, parted.changed)) await deps.trash(root, parted.added);
+}
+
+/**
+ * Ask before a Discard of a row, a selection, a folder row (`named` its folder) or a kind or record
+ * row (`named` its label, `owned`), each path by what git holds it as. Changed files alone get the
+ * restore question: the path for one file, the count for several, the count and the folder for a
+ * folder row. New files alone get the Trash question. Both get one question naming how many of
+ * each, whose yes reverts the changed paths and then, once git took that, trashes the new ones.
+ */
+export function askDiscardParted(
+    root: string,
+    parted: Parted,
+    deps: { ask: Ask; discardPaths: PathsWrite; trash: PathsWrite },
+    t: Words,
+    named?: { folder: string; owned: boolean }
+): void {
+    const { files, added } = parted;
+    if (files === 0) {
+        const name = named === undefined || named.owned ? undefined : named.folder;
+        askTrash(root, added, deps, t, name);
+        return;
+    }
+    if (added.length > 0) {
+        const changed =
+            named === undefined
+                ? plural('git.discard_mixed_changed', files, files)
+                : plural('git.discard_mixed_changed_in', files, files, named.folder);
+        const fresh = plural('git.discard_mixed_new', added.length, added.length);
+        deps.ask(
+            t('git.discard_mixed_confirm', changed, fresh),
+            t('git.discard_mixed_detail'),
+            () => void revertThenTrash(root, parted, deps)
+        );
+        return;
+    }
+    const question =
+        named !== undefined
+            ? plural('repositories.folder_discard_confirm', files, files, named.folder)
+            : files === 1
+              ? t('git.discard_confirm', parted.first)
+              : plural('git.discard_all_confirm', files, files);
+    const detail = named === undefined ? t('git.discard_detail') : t('git.discard_all_detail');
+    deps.ask(question, detail, () => void deps.discardPaths(root, parted.changed));
+}
+
+/**
+ * The group a head's Stage All or Discard All acts on, in the repository `root`: the state as the
+ * view lists it before the setting joins or hides the new files (`git`, git's split), the folder of
+ * a tab limited to it (empty for the whole repository), and `git.untracked_changes` (`untracked`).
+ */
+export type HeadTarget = {
+    root: string;
+    folder: string;
+    git: GitState;
+    group: 'changed' | 'untracked';
+    untracked: UntrackedChanges | null;
+};
+
+/** The writes of a head's Stage All, each answering whether git took it. */
+export type StageHeadDeps = {
+    stageAll: (root: string, group: 'changed' | 'untracked') => Promise<boolean>;
+    stageListed: (
+        root: string,
+        group: 'changed' | 'untracked',
+        folder: string,
+        paths: readonly string[]
+    ) => Promise<boolean>;
+};
+
+/**
+ * Stage All of a group head: the group's kind of path, or under mixed on Changes both kinds, the
+ * changed paths first and the new ones once git took those, each kind only while git holds one of
+ * it, so no stage meets an empty group. A tab limited to a folder stages the paths it lists.
+ */
+export async function stageHead(target: HeadTarget, deps: StageHeadDeps): Promise<void> {
+    const { root, folder, git, group, untracked } = target;
+    const kinds: ('changed' | 'untracked')[] =
+        group === 'untracked'
+            ? ['untracked']
+            : untracked === 'mixed'
+              ? ['changed', 'untracked']
+              : ['changed'];
+    for (const kind of kinds) {
+        const held = kind === 'changed' ? git.held.changes : git.held.untracked;
+        if (held === 0) continue;
+        const listed = entryPaths(kind === 'changed' ? git.unstaged : git.untracked);
+        const took =
+            folder === ''
+                ? await deps.stageAll(root, kind)
+                : await deps.stageListed(root, kind, folder, listed);
+        if (!took) return;
+    }
+}
+
+/** The calls of a head's Discard All: the writes, the question, the uncut read and its refusal. */
+export type DiscardHeadDeps = {
+    ask: Ask;
+    discardAll: (root: string) => Promise<boolean>;
+    discardListed: (root: string, folder: string, paths: readonly string[]) => Promise<boolean>;
+    trash: PathsWrite;
+    /**
+     * The repository's change lists uncut under the folder, the sentence of a failed read, or null
+     * when another action holds the repository and nothing was read.
+     */
+    uncut: (root: string, folder: string) => Promise<ChangeLists | string | null>;
+    /** Say why the uncut read failed, in place of a question. */
+    fail: (sentence: string) => void;
+};
+
+/**
+ * Discard All of a group head. On Changes under separate and hidden: the revert of every changed
+ * path behind the question naming how many git holds. On Untracked, and on Changes under mixed:
+ * the lists read uncut first when the channel cut the untracked one, so the question names and the
+ * Trash takes every new path; then the restore question for changed files alone, the Trash
+ * question for new files alone, or one question naming both counts, whose yes reverts and then,
+ * once git took that, trashes. Under mixed the restore question says new files go to the Trash. A
+ * read that failed is said (`fail`) in place of a question, and one that did not run because
+ * another action held the repository asks nothing.
+ */
+export async function discardHead(
+    target: HeadTarget,
+    deps: DiscardHeadDeps,
+    t: Words
+): Promise<void> {
+    const { root, folder, git, group, untracked } = target;
+    const mixed = group === 'changed' && untracked === 'mixed';
+    const revert = (lists: ChangeLists): Promise<boolean> =>
+        folder === ''
+            ? deps.discardAll(root)
+            : deps.discardListed(root, folder, entryPaths(lists.unstaged));
+    const restore = (count: number, detail: string, lists: ChangeLists): void => {
+        const question = plural('git.discard_all_confirm', count, count);
+        deps.ask(question, detail, () => void revert(lists));
+    };
+    const acted =
+        group === 'untracked' ? ['untracked'] : mixed ? ['changed', 'untracked'] : ['changed'];
+    let lists: ChangeLists = git;
+    if (cutGroups(git).some((cut) => acted.includes(cut))) {
+        const read = await deps.uncut(root, folder);
+        if (read === null) return;
+        if (typeof read === 'string') {
+            deps.fail(read);
+            return;
+        }
+        lists = read;
+    }
+    // A file added with `add -N` is a new file here as on its row (`newOnDiscard`): the revert
+    // un-adds it and keeps it, and the Trash write that follows moves it.
+    const intended = group === 'untracked' ? [] : lists.unstaged.filter(newOnDiscard);
+    const renamed = intended.filter((entry) => entry.status === 'R').length;
+    const loose = group === 'untracked' || mixed ? entryPaths(lists.untracked) : [];
+    const added = [...loose, ...intended.map((entry) => entry.path)];
+    const files = group === 'untracked' ? 0 : lists.held.changes - intended.length + renamed;
+    if (files === 0) {
+        askTrash(root, added, deps, t);
+        return;
+    }
+    if (added.length === 0) {
+        restore(files, mixed ? t('git.discard_mixed_detail') : t('git.discard_all_detail'), lists);
+        return;
+    }
+    const both = async (): Promise<void> => {
+        if (await revert(lists)) await deps.trash(root, added);
+    };
+    const changed = plural('git.discard_mixed_changed', files, files);
+    const fresh = plural('git.discard_mixed_new', added.length, added.length);
+    deps.ask(
+        t('git.discard_mixed_confirm', changed, fresh),
+        t('git.discard_mixed_detail'),
+        () => void both()
     );
 }
 
@@ -181,7 +438,7 @@ function baseName(path: string): string {
  * or `named` (a folder's name) when the paths are what a folder holds, the count for several, the
  * restore from the Trash in the detail, and Move to Trash on the button.
  */
-export function askTrash(
+function askTrash(
     root: string,
     paths: readonly string[],
     deps: { ask: Ask; trash: (root: string, paths: readonly string[]) => void },
@@ -218,34 +475,38 @@ export function groupSubject(
     return session === undefined ? { ...subject, folder } : subject;
 }
 
+/** A folder row, or a kind or a record row, and the entries of the group it stands in. */
+export type FolderTarget = {
+    root: string;
+    folder: string;
+    paths: readonly string[];
+    group: string;
+    owned?: boolean;
+    entries: readonly GitEntry[];
+};
+
 /**
- * Run a pick from a folder row's menu. The Trash question of a folder names the folder; that of a
- * kind or a record row of Group by Owner (`owned`) names its one file or counts its files.
+ * Ask before a Discard of every path under a folder row, or a kind or a record row: each path by
+ * what git holds it as (`askDiscardParted`). The Trash question of a folder names the folder; that
+ * of a kind or a record row of Group by Owner (`owned`) names its one file or counts its files.
  */
-export function folderPicked(
-    pick: string,
-    target: {
-        root: string;
-        folder: string;
-        paths: readonly string[];
-        group: string;
-        owned?: boolean;
-    },
-    deps: FolderDeps,
-    t: Words
-): void {
-    if (pick === CHANGE_STAGE) deps.stagePaths(target.root, target.paths);
-    else if (pick === CHANGE_UNSTAGE) deps.unstagePaths(target.root, target.paths);
+export function askDiscardFolder(target: FolderTarget, deps: FolderDeps, t: Words): void {
+    askDiscardParted(
+        target.root,
+        partedPaths(target.paths, target.entries),
+        { ask: deps.ask, discardPaths: deps.discardPaths, trash: deps.trashPaths },
+        t,
+        { folder: target.folder, owned: target.owned === true }
+    );
+}
+
+/** Run a pick from a folder row's menu, its Stage and Discard over each path by its kind. */
+export function folderPicked(pick: string, target: FolderTarget, deps: FolderDeps, t: Words): void {
+    if (pick === CHANGE_STAGE) {
+        stageParted(target.root, partedPaths(target.paths, target.entries), deps);
+    } else if (pick === CHANGE_UNSTAGE) deps.unstagePaths(target.root, target.paths);
     else if (pick === CHANGE_IGNORE) deps.ignorePaths(target.root, target.paths);
-    else if (pick === CHANGE_DISCARD && target.group === 'untracked') {
-        askTrash(
-            target.root,
-            target.paths,
-            { ask: deps.ask, trash: deps.trashPaths },
-            t,
-            target.owned === true ? undefined : target.folder
-        );
-    } else if (pick === CHANGE_DISCARD) askDiscardFolder(target, deps, t);
+    else if (pick === CHANGE_DISCARD) askDiscardFolder(target, deps, t);
 }
 
 /** A call that opens a version of a change row's path, by its repository, group and path. */
@@ -260,58 +521,27 @@ export type ChangeDeps = {
     openFile: (root: string, path: string) => void;
     stagePaths: (root: string, paths: readonly string[]) => void;
     unstagePaths: (root: string, paths: readonly string[]) => void;
-    discardPaths: (root: string, paths: readonly string[]) => void;
-    trash: (root: string, paths: readonly string[]) => void;
+    discardPaths: PathsWrite;
+    trash: PathsWrite;
     ignore: (root: string, paths: readonly string[]) => void;
     compareWorkspace: (root: string, group: string, path: string) => void;
     reveal: (root: string, path: string) => void;
 };
 
-/** Ask before throwing one path's change away, as the row's Discard control asks. */
-function askDiscard(
-    root: string,
-    path: string,
-    deps: { ask: Ask; discard: (root: string, path: string) => void },
-    t: Words
-): void {
-    deps.ask(t('git.discard_confirm', path), t('git.discard_detail'), () => {
-        deps.discard(root, path);
-    });
-}
-
-/**
- * Ask before throwing away the changes to some paths, as the row's Discard control asks: the
- * question of one path when there is one, the question of Discard All Changes with the count when
- * there are several.
- */
-export function askDiscardPaths(
-    root: string,
-    paths: readonly string[],
-    deps: Pick<FolderDeps, 'ask' | 'discardPaths'>,
-    t: Words
-): void {
-    if (paths.length === 1) {
-        askDiscard(
-            root,
-            paths[0],
-            { ask: deps.ask, discard: (at, path) => deps.discardPaths(at, [path]) },
-            t
-        );
-        return;
-    }
-    const question = plural('git.discard_all_confirm', paths.length, paths.length);
-    deps.ask(question, t('git.discard_detail'), () => {
-        deps.discardPaths(root, paths);
-    });
-}
-
 /**
  * Run a pick from a changed file's menu: `path` is the pressed row's, which the items that open
- * something open, and `acted` the paths the row's controls act on, which the writes take.
+ * something open, and `acted` the paths the row's controls act on, which the writes take, Stage
+ * and Discard each path by what git holds it as among the group's `entries`.
  */
 export function changePicked(
     pick: string,
-    row: { root: string; group: string; path: string; acted: readonly string[] },
+    row: {
+        root: string;
+        group: string;
+        path: string;
+        acted: readonly string[];
+        entries: readonly GitEntry[];
+    },
     deps: ChangeDeps,
     t: Words
 ): void {
@@ -320,11 +550,11 @@ export function changePicked(
     else if (pick === CHANGE_OPEN_HEAD) deps.openHead(root, group, path);
     else if (pick === CHANGE_OPEN_INDEX) deps.openIndex(root, group, path);
     else if (pick === CHANGE_OPEN_FILE) deps.openFile(root, path);
-    else if (pick === CHANGE_STAGE) deps.stagePaths(root, acted);
+    else if (pick === CHANGE_STAGE) stageParted(root, partedPaths(acted, row.entries), deps);
     else if (pick === CHANGE_UNSTAGE) deps.unstagePaths(root, acted);
     else if (pick === CHANGE_IGNORE) deps.ignore(root, acted);
     else if (pick === CHANGE_COMPARE_WORKSPACE) deps.compareWorkspace(root, group, path);
-    else if (pick === CHANGE_DISCARD && group === 'untracked') askTrash(root, acted, deps, t);
-    else if (pick === CHANGE_DISCARD) askDiscardPaths(root, acted, deps, t);
-    else if (pick === CHANGE_REVEAL) deps.reveal(root, path);
+    else if (pick === CHANGE_DISCARD) {
+        askDiscardParted(root, partedPaths(acted, row.entries), deps, t);
+    } else if (pick === CHANGE_REVEAL) deps.reveal(root, path);
 }

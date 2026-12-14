@@ -1,12 +1,13 @@
 // Layer 1, data. The typed readers of the settings of files, the editor and repositories: the
 // search, the extensions handed to a program, the Trash confirmation, the Files view's icon place
 // and folder arrows, the repository scan depth and the chat's collection keys (`chatContext`) of
-// sources.yml, the editor's paint limit, the automatic fetch, the Zenodo deposit of a hub's
-// projects (`zenodoSettings`), the deposit statuses the Deposits view's Show starts from
-// (`shownStatuses`) and the website the hub's files are written into (`websiteSettings`). Each
-// reads its key through settingReader (reader.ts), except `chatContext`, which reads its value by
-// kind alone; the readers the page calls before the config channel's first message answer a fixed
-// value for a configuration that holds no catalog yet.
+// sources.yml, the editor's paint limit, the automatic fetch, where the change groups list the
+// files git does not track (`untrackedChanges`), the Zenodo deposit of a hub's projects
+// (`zenodoSettings`), the deposit statuses the Deposits view's Show starts from (`shownStatuses`)
+// and the website the hub's files are written into (`websiteSettings`). Each reads its key through
+// settingReader (reader.ts), except `chatContext`, which reads its value by kind alone; the readers
+// the page calls before the config channel's first message answer a fixed value for a
+// configuration that holds no catalog yet.
 
 import { z } from 'zod';
 import type { ProgramApps } from '../../../helpers/files/opens-in-program.ts';
@@ -219,6 +220,40 @@ export function worktreesDir(
     problems: SettingProblem[] = []
 ): string {
     return settingReader(config, problems).text('git.worktrees_dir');
+}
+
+/**
+ * Where the change groups list the files git does not track (`git.untracked_changes`): in Changes
+ * beside the changed files (`mixed`), in an Untracked group of their own (`separate`), or in no
+ * group (`hidden`).
+ */
+export type UntrackedChanges = 'mixed' | 'separate' | 'hidden';
+
+/** The values of `git.untracked_changes`, which its entry's choice offers. */
+const UNTRACKED_CHANGES: readonly string[] = ['mixed', 'separate', 'hidden'];
+
+/** Whether a word is one of the values of `git.untracked_changes`. */
+function isUntrackedChanges(value: string): value is UntrackedChanges {
+    return UNTRACKED_CHANGES.includes(value);
+}
+
+/**
+ * Read `git.untracked_changes`, the entry's default when the key is missing or wrong, and null for
+ * a configuration that holds no catalog yet, which is what the page holds until the config
+ * channel's first message lands; the change groups list the state as the server sent it until
+ * then.
+ */
+export function untrackedChanges(
+    config: Record<string, unknown>,
+    problems: SettingProblem[] = []
+): UntrackedChanges | null {
+    let value: string;
+    try {
+        value = settingReader(config, problems).text('git.untracked_changes');
+    } catch {
+        return null;
+    }
+    return isUntrackedChanges(value) ? value : null;
 }
 
 /**

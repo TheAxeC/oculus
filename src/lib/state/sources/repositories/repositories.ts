@@ -111,12 +111,16 @@ export function sidesUrl(root: string, path: string): string {
     return gitUrl({ sides: root, path });
 }
 
-/** The endpoint one file's diff is read from, staged or from the worktree. */
-export function fileDiffUrl(root: string, path: string, staged: boolean): string {
+/**
+ * The endpoint one file's diff is read from, staged or from the worktree; `added` names a path git
+ * lists as untracked, whose diff is that of a new file.
+ */
+export function fileDiffUrl(root: string, path: string, staged: boolean, added = false): string {
     const parameters = new URLSearchParams({
         diff: root,
         path,
-        staged: staged ? '1' : '0'
+        staged: staged ? '1' : '0',
+        ...(added ? { untracked: '1' } : {})
     });
     return `/api/git?${parameters.toString()}`;
 }
@@ -128,11 +132,6 @@ export function fileDiffUrl(root: string, path: string, staged: boolean): string
  */
 export function worktreeDiffUrl(root: string, path: string): string {
     return `/api/git?${new URLSearchParams({ worktree: path, root }).toString()}`;
-}
-
-/** The paths a change group holds, as the git state lists them, for the group's diff pane. */
-export function groupPaths(git: GitState, group: 'staged' | 'changed'): string[] {
-    return (group === 'staged' ? git.staged : git.unstaged).map((entry) => entry.path);
 }
 
 /**
@@ -505,12 +504,14 @@ export function cutGroups(git: GitState): string[] {
 
 /**
  * The colour token each git status letter is drawn in: the Source Control tokens for an added, a
- * modified and a deleted path, which every theme defines, and a hue for the rest.
+ * modified and a deleted path, which every theme defines, and a hue for the rest. `U` is the letter
+ * a new file's row in Changes draws (`NEW_LETTER`), in the added token as VS Code draws it.
  */
 const STATUS_TONES: Record<string, string> = {
     M: 'scm-modified',
     T: 'scm-modified',
     A: 'scm-added',
+    U: 'scm-added',
     D: 'scm-deleted',
     R: 'violet',
     C: 'violet',
@@ -556,6 +557,9 @@ export function statusWordKey(status: string): string {
 
 /** Git's status code of a renamed file, which a diff's file header draws beside its old path. */
 export const RENAMED = 'R';
+
+/** The letter a new file's row draws in Changes, where git's own `?` would read as unknown. */
+export const NEW_LETTER = 'U';
 
 /** The inline style that colours one git status: its token's text colour. */
 export function statusStyle(status: string): string {

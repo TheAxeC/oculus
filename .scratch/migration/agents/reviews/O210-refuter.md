@@ -457,7 +457,7 @@ Usage: ad6bb9207b3323224, claude-opus-5-5, 273575 tokens, 85 tool uses, 15m 59s
 
 ## Closed (repair round 1)
 
-- Spec 1 (the Discard of every intent-to-add path un-adds it and keeps the file): raised to Axel as open item 840, since what a Discard does to such a path is a visible shape no ruling names; the base's behaviour emptied the file, so leaving it is not an option.
+- Spec 1 (the Discard of every intent-to-add path un-adds it and keeps the file): raised to Axel as open item 840, since what a Discard does to such a path is a visible shape no ruling names; the base's behaviour emptied the file, so leaving it is not an option. Ruled (a) 2026-12-14 and built at landing: the Discard of such a path un-adds it and moves it to the Trash after the new-file question, and a rename's Discard restores the old path and moves the new one to the Trash.
 - Standards 1 (git-write.ts head comment's command list, the `rm` literal-names sentence, `busy`'s doc comment): fixed at landing.
 - Standards 2 (the git-ops rows labelled G162): the entry's wording is written at landing after open item 840's ruling, so the rows and the entry say the same thing.
 - Behaviour 1 (Discard All in a repository whose index holds only intent-to-add entries answers git's failure after doing the work): fixed at landing, the restore of `.` run only when a tracked change is left, in the shape open item 840 rules.

@@ -65,7 +65,9 @@
     // each one limited to the folder, cover every changed path: where the channel cut a change
     // list at 200, the tab reads the lists uncut (changes/uncut-reads.svelte.ts). The rail's badge
     // stays the count of the whole workspace. Group by Owner, in the head of the Changes section,
-    // is the instance's state too (`owner`).
+    // is the instance's state too (`owner`). A row's count and the folds the tab keeps are those of
+    // the changes as `git.untracked_changes` shows them
+    // (state/sources/repositories/changes/untracked.ts).
     //
     // The source controls the apps' hosts created (`oculus.scm.createSourceControl`) are rows of
     // the same list, after the repositories, with the count their host gives as a badge; the one
@@ -106,6 +108,10 @@
     } from '$lib/state/sources/explorer/view/limit';
     import { repositoryFolder } from '$lib/state/sources/repositories/changes/limited';
     import { ownerFoldIds } from '$lib/state/sources/repositories/changes/owner-rows';
+    import {
+        shownChanges,
+        untrackedChanges
+    } from '$lib/state/sources/repositories/changes/untracked';
     import { UncutReads } from './changes/uncut-reads.svelte';
     import { useOwnerIndex } from './changes/owner-index.svelte';
     import { repoAsks } from './repo/repo-asks';
@@ -140,7 +146,7 @@
         fs: { roots: fsRoots, workspaces },
         repositories,
         appTools,
-        selectors: { gitFor, repositories: repositoryList },
+        selectors: { configMap, gitFor, repositories: repositoryList },
         ui: { instanceState, requestPalette, setInstanceState },
         writes: { openFolder }
     } = useState();
@@ -183,6 +189,15 @@
     /** A repository's git state as the tab lists it: its folder's changes, uncut once read. */
     function stateOf(root: string): GitState | null {
         return uncut.stateOf(root);
+    }
+
+    /** Where the change groups list the files git does not track. */
+    const how = $derived(untrackedChanges(configMap()));
+
+    /** A repository's git state as its groups show it, by `git.untracked_changes`. */
+    function shownOf(root: string): GitState | null {
+        const state = stateOf(root);
+        return state === null ? null : shownChanges(state, how);
     }
 
     const held = $derived(stateOf(shown));
@@ -241,8 +256,9 @@
             patch({ collapsed: next });
             return;
         }
-        const owned = ownerFoldIds(shown, held, records.index);
-        patch({ collapsed: prunedCollapsed(next, shown, held, view.commit, owned) });
+        const listed = shownChanges(held, how);
+        const owned = ownerFoldIds(shown, listed, records.index);
+        patch({ collapsed: prunedCollapsed(next, shown, listed, view.commit, owned) });
     }
 
     /**
@@ -258,7 +274,10 @@
             commit,
             source: '',
             reveal: 'branches',
-            collapsed: target === null ? opened : prunedCollapsed(opened, root, target, commit)
+            collapsed:
+                target === null
+                    ? opened
+                    : prunedCollapsed(opened, root, shownChanges(target, how), commit)
         });
     }
 
@@ -375,7 +394,7 @@
                 {roots}
                 {labels}
                 {shown}
-                {stateOf}
+                stateOf={shownOf}
                 folderOf={listedFolder}
                 collapsed={view.collapsed}
                 ontoggle={toggled}

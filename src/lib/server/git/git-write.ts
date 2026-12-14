@@ -13,6 +13,7 @@
 //     git -C <root> ls-files -s -z -- <:(literal)paths>
 //     git -C <root> update-index -z --index-info | --force-remove --stdin    (a temporary index)
 //     git -C <root> rm --quiet -- <path>
+//     git -C <root> rm --cached --quiet --pathspec-from-file=- --pathspec-file-nul
 //     git -C <root> commit [--amend] -F <file> | commit --amend --no-edit
 //     git -C <root> cherry-pick <hash> | cherry-pick --abort
 //     git -C <root> merge-base --is-ancestor HEAD @{upstream}
@@ -26,6 +27,7 @@
 //     git -C <root> status --porcelain=v1 -z --untracked-files=<all | normal> [--renames]
 //     git -C <root> diff [--cached | --ours] [-U0] [--name-only --diff-filter=U | <range>]
 //         [-- <path>]
+//     git -C <root> diff --name-only -z [--no-renames --diff-filter=A]
 //     git -C <root> rev-parse [--abbrev-ref] <rev> | rev-parse --verify --quiet MERGE_HEAD |
 //         rev-parse --git-path <rebase-merge | rebase-apply>
 //     git -C <root> worktree [add -b <name> <path> HEAD | remove <path>]
@@ -42,8 +44,8 @@
 // (server/core/git/running.ts) aborts it and the write answers `cancelled`. Every other command
 // keeps its limit. A commit of one folder (server/git/commit/folder-commit.ts) is made from a
 // temporary index, named to `read-tree`, `update-index` and `commit` by `GIT_INDEX_FILE`. The
-// paths a page names to `add`, `restore` and `ls-files` are read as literal names, never as globs,
-// so a name holding `[` or `*` takes that one path.
+// paths a page names to `add`, `restore`, `rm --cached` and `ls-files` are read as literal names,
+// never as globs, so a name holding `[` or `*` takes that one path.
 //
 // A commit is made with `user.useConfigOnly` set through the environment (`GIT_CONFIG_COUNT`,
 // `GIT_CONFIG_KEY_0`, `GIT_CONFIG_VALUE_0`), so a repository with no configured name and email is
@@ -304,26 +306,6 @@ export async function unstage(
 }
 
 /**
- * Throw away the worktree change to the given tracked paths. An untracked path is refused: the only
- * command that would remove one is `clean`, and a dashboard that can delete a file git never saw is
- * a dashboard that can lose work nobody can get back.
- */
-export async function discard(
-    at: GitAt,
-    paths: string[],
-    text: Record<string, string>,
-    roots: string[] = allowedRoots()
-): Promise<Outcome> {
-    const loose = await untrackedAmong(at, paths, text, roots);
-    if (!(loose instanceof Set)) return loose;
-    const refused = paths.filter((path) => loose.has(path));
-    if (refused.length > 0) {
-        return failed(words(text, 'server.git.not_tracked', refused[0]));
-    }
-    return restore(at, paths, false);
-}
-
-/**
  * Commit what is staged. The message goes through a file rather than an argument: it is several
  * lines with quotes and backticks in it, and `-F` is the one form no quoting can break.
  *
@@ -577,10 +559,11 @@ export function updateIndex(
 
 /**
  * The one `rm` call site: Accept Deletion over a conflicted path a side deleted, which takes the
- * path from the index and the worktree.
+ * path from the index and the worktree, and a Discard's un-add of an intent-to-add path, which
+ * takes it from the index alone (git-index.ts `keptIntended`), its paths on standard input.
  */
-export function removeIn(at: GitAt, args: string[]): Promise<Outcome> {
-    return run(at, ['rm', ...args], TIMEOUT_MS);
+export function removeIn(at: GitAt, args: string[], extra: Extra = {}): Promise<Outcome> {
+    return run(at, ['rm', ...args], TIMEOUT_MS, extra);
 }
 
 /**

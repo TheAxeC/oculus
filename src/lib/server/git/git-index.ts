@@ -246,7 +246,10 @@ export async function unstageAll(
  * Throw away every worktree change to a tracked path; with `paths`, only the paths a tab limited to
  * a folder lists. Untracked paths are left where they are: the only command that would take them
  * is `clean`, and a file git never saw is a file nobody can get back, so git refuses a listed path
- * it does not track and nothing is discarded.
+ * it does not track and nothing is discarded. An intent-to-add path is un-added and kept with its
+ * text (`keptIntended`), for the page to move to the Trash (`trashUntracked`). When un-adding left
+ * no worktree change to restore, as in a repository with no commit whose files were all added with
+ * `add -N`, nothing is restored and the write answers success.
  */
 export async function discardAll(
     at: GitAt,
@@ -256,8 +259,88 @@ export async function discardAll(
     signal?: AbortSignal
 ): Promise<Outcome> {
     if (!permitted(at.root, roots)) return failed(words(text, 'server.git.unknown_directory'));
-    if (paths === undefined) return restore(at, ['.'], false);
-    return listedPaths(at, paths, text, roots, (listed) => restore(at, listed, false, { signal }));
+    if (paths === undefined) {
+        const kept = await keptIntended(at, null);
+        if ('ok' in kept) return kept;
+        if (kept.unadded > 0) {
+            const left = await diff(at, ['--name-only', '-z']);
+            if (!left.ok) return left;
+            if (left.output === '') return { ok: true, output: '', error: '' };
+        }
+        return restore(at, ['.'], false);
+    }
+    return listedPaths(at, paths, text, roots, async (listed) => {
+        const kept = await keptIntended(at, listed);
+        if ('ok' in kept) return kept;
+        if (kept.rest.length === 0) return { ok: true, output: '', error: '' };
+        return restore(at, kept.rest, false, { signal });
+    });
+}
+
+/**
+ * Throw away the worktree change to the given tracked paths. An untracked path is refused: the only
+ * command that would remove one is `clean`, and a dashboard that can delete a file git never saw is
+ * a dashboard that can lose work nobody can get back. An intent-to-add path is un-added and kept
+ * with its text (`keptIntended`), and the rest restored. A page sends such a path to the Trash
+ * (`trashUntracked`) instead, so this keeps the file of one that reaches it.
+ */
+export async function discard(
+    at: GitAt,
+    paths: string[],
+    text: Record<string, string>,
+    roots: string[] = allowedRoots()
+): Promise<Outcome> {
+    const loose = await untrackedAmong(at, paths, text, roots);
+    if (!(loose instanceof Set)) return loose;
+    const refused = paths.filter((path) => loose.has(path));
+    if (refused.length > 0) {
+        return failed(words(text, 'server.git.not_tracked', refused[0]));
+    }
+    const kept = await keptIntended(at, paths);
+    if ('ok' in kept) return kept;
+    if (kept.rest.length === 0) return { ok: true, output: '', error: '' };
+    return restore(at, kept.rest, false);
+}
+
+/**
+ * Un-add the intent-to-add paths among `paths`, every one of the repository when `paths` is null,
+ * with `rm --cached`, which leaves each file with its text as an untracked file, and answer the
+ * paths left for the restore, or the failed read or write. The index entry `add -N` makes holds
+ * the empty text, and a `restore` would write that over the file. Such an entry is also the new
+ * path of a rename git lists in Changes (the move, then `add -N` of the new path), which a Discard
+ * of the rename names beside the path it came from. git lists them as the paths the worktree adds
+ * to the index (`diff --diff-filter=A`), each under its own name with no rename followed.
+ */
+async function keptIntended(
+    at: GitAt,
+    paths: string[] | null
+): Promise<Outcome | { rest: string[]; unadded: number }> {
+    const intended = await intendedAmong(at, paths);
+    if (!Array.isArray(intended)) return intended;
+    const gone = new Set(intended);
+    const rest = (paths ?? []).filter((path) => !gone.has(path));
+    const removed = await unAdd(at, intended);
+    return removed.ok ? { rest, unadded: intended.length } : removed;
+}
+
+/** The intent-to-add paths among `paths`, every one of the repository when `paths` is null. */
+async function intendedAmong(
+    at: GitAt,
+    paths: readonly string[] | null
+): Promise<Outcome | string[]> {
+    const listed = await diff(at, ['--name-only', '-z', '--no-renames', '--diff-filter=A']);
+    if (!listed.ok) return listed;
+    const named = paths === null ? null : new Set(paths);
+    return listed.output
+        .split('\0')
+        .filter((path) => path !== '' && (named === null || named.has(path)));
+}
+
+/** Un-add `paths` with `rm --cached`, each file kept with its text as an untracked file. */
+async function unAdd(at: GitAt, paths: readonly string[]): Promise<Outcome> {
+    if (paths.length === 0) return { ok: true, output: '', error: '' };
+    const extra = { input: nulList([...paths]), env: LITERAL };
+    return removeIn(at, ['--cached', '--quiet', ...LISTED], extra);
 }
 
 /**
@@ -503,12 +586,14 @@ export type TrashInto = {
 };
 
 /**
- * Move untracked paths to the Trash, each as one item by its real location. A path is refused
- * before the Trash is called when git does not list it as untracked (a tracked path, a path git
- * lists nowhere), and when its folder or the path itself, a symbolic link followed to its target,
+ * Move new paths to the Trash, each as one item by its real location: an untracked path, or an
+ * intent-to-add path (`add -N`, the new path of a rename git lists in Changes among them), which is
+ * un-added first with `rm --cached`, so the file leaves the index and the disk together. A path is
+ * refused before anything is changed when git lists it as neither (a tracked path, a path git lists
+ * nowhere), and when its folder or the path itself, a symbolic link followed to its target,
  * resolves outside the repository or cannot be resolved. A link that points inside the repository,
  * or at nothing, is moved as the link. A collapsed untracked folder (`dir/`) is one item. The first
- * path the Trash fails on stops the rest.
+ * path the Trash fails on stops the rest, the ones not moved left as untracked files.
  */
 export async function trashUntracked(
     at: GitAt,
@@ -519,11 +604,16 @@ export async function trashUntracked(
 ): Promise<Outcome> {
     const loose = await untrackedAmong(at, paths, text, roots);
     if (!(loose instanceof Set)) return loose;
+    const intended = await intendedAmong(at, paths);
+    if (!Array.isArray(intended)) return intended;
+    const added = new Set(intended);
     const top = realPath(at.root);
     if (top === null) return failed(words(text, 'server.git.repository_not_found'));
     const items: { path: string; real: string; target: string }[] = [];
     for (const path of paths) {
-        if (!loose.has(path)) return failed(words(text, 'server.git.not_untracked', path));
+        if (!loose.has(path) && !added.has(path)) {
+            return failed(words(text, 'server.git.not_untracked', path));
+        }
         const bare = path.endsWith('/') ? path.slice(0, -1) : path;
         const folder = realPath(dirname(join(at.root, bare)));
         if (folder === null || !inside(folder, top)) {
@@ -538,6 +628,8 @@ export async function trashUntracked(
         }
         items.push({ path, real, target });
     }
+    const removed = await unAdd(at, intended);
+    if (!removed.ok) return removed;
     for (const item of items) {
         try {
             await into.trash(item.real, { glob: false });

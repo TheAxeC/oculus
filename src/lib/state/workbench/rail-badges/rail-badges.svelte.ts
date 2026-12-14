@@ -16,6 +16,7 @@ import type { FeedsStore, FeedState } from '../../feeds/feeds.svelte.ts';
 import type { AuditStore } from '../../system/audit.svelte.ts';
 import type { ProblemsStore } from '../../system/problems.svelte.ts';
 import { depositsCount as depositsCountOf } from '../../system/deposit-words.ts';
+import { shownChanges, untrackedChanges } from '../../sources/repositories/changes/untracked.ts';
 import type { CalendarStore } from '../../life/calendar.svelte.ts';
 import type { HpcStore } from '../../system/machine/hpc/hpc.svelte.ts';
 import type { InboxStore } from '../../feeds/inbox.svelte.ts';
@@ -321,14 +322,17 @@ export function createRailBadges(
      * two groups counts twice and a list cut at 200 counts what git reported. A repository counts
      * once however many roots of the `git` channel lie in it, a root that is no repository adds
      * nothing, and a repository a Repositories tab closed still counts, since the closed list is
-     * that tab's own. The counts the apps' source controls give are added.
+     * that tab's own. The counts the apps' source controls give are added. The untracked count is
+     * added only where `git.untracked_changes` lists the new files in a group (mixed or separate).
      */
     function repositoriesCount(): number {
         let total = selectors.appSourceCount();
+        const how = untrackedChanges(selectors.configMap());
         for (const { shown } of selectors.repositories()) {
-            const held = selectors.gitFor(shown);
-            if (!held?.repository) continue;
-            total += held.held.merge + held.held.staged + held.held.changes + held.held.untracked;
+            const state = selectors.gitFor(shown);
+            if (!state?.repository) continue;
+            const { held } = shownChanges(state, how);
+            total += held.merge + held.staged + held.changes + held.untracked;
         }
         return total;
     }

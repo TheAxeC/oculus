@@ -1302,6 +1302,12 @@ options:
         help: The folder, written relative to a repository, that holds the worktrees the Repositories view and a session's composer make, one folder per name inside it. The Repositories view says so when the repository's .gitignore does not carry /<folder>/, since a worktree made there would become content of the repository.
         control: text
         form: inner_path
+    git.untracked_changes:
+        heading: editor
+        section: Git
+        help: Where the change groups of the Repositories view and a session's Changes section list the files git does not track. mixed, the default, lists them in Changes beside the changed files, each with the letter U, as VS Code does, and Stage and Discard there act on each file by what git holds it as. separate lists them in an Untracked group of their own. hidden lists them in no group and counts them nowhere, and a commit with nothing staged and its suggested message leave them out. The Files view colours a new file under every value.
+        control: choice
+        options: [mixed, separate, hidden]
     deposit.default_ignore:
         heading: editor
         section: Deposit

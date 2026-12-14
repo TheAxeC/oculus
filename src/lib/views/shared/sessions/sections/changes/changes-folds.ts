@@ -72,7 +72,10 @@ export function foldOfRow(id: string, root: string): string | null {
 type ChangesInput = {
     /** The paths of the files the session touched, in the order they are drawn. */
     files: readonly string[];
-    /** The repository's state while git has read it, else null. */
+    /**
+     * The repository's state while git has read it, as the change groups show it under
+     * `git.untracked_changes` (state/sources/repositories/changes/untracked.ts), else null.
+     */
     git: GitState | null;
     root: string;
     mode: 'list' | 'tree';

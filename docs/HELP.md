@@ -217,8 +217,9 @@ VS Code's Source Control over every repository of the workspace: its folders, th
 - A git host you signed in to in Account setup answers git's requests for credentials at its `credential_address`, through oculus's credential helper.
 - Removing a worktree refuses while it holds uncommitted work.
 - Oculus keeps the repositories below a hub out of the hub's git, as the [Data map](data-map.md#repositories-below-a-hub) says.
-- On a workbench, Changes lists the paths under the folder alone, and its counts, Stage All, Unstage All, Discard All, Open Changes, Suggest and Commit act on those paths. Commit commits what is staged under the folder and leaves a path staged outside it staged; with nothing staged there it first stages the folder's changed and new files. It is refused during a merge or a cherry pick.
-- Group by Owner, in the head of Changes, sorts Staged, Changes and Untracked under Projects, the collections in the order of the view catalogue, and Hub (the repository's folder name in a repository that is no hub), then under the project, entry or data file that holds each path; a project is named as its card names it. A record of another hub carries that hub's name. It is not offered on a workbench, nor for a repository that holds no record.
+- `git.untracked_changes` lists new files in Changes with the letter U (mixed, the default), in an Untracked group of their own (separate), or nowhere and uncounted (hidden).
+- On a workbench, Changes lists the paths under the folder alone, and its counts, Stage All, Unstage All, Discard All, Open Changes, Suggest and Commit act on those paths. Commit commits what is staged under the folder and leaves a path staged outside it staged; with nothing staged there it first stages the folder's changed files, and its new files unless `git.untracked_changes` is hidden. It is refused during a merge or a cherry pick.
+- Group by Owner, in the head of Changes, sorts the change groups under Projects, the collections in the order of the view catalogue, and Hub (the repository's folder name in a repository that is no hub), then under the project, entry or data file that holds each path; a project is named as its card names it. A record of another hub carries that hub's name. It is not offered on a workbench, nor for a repository that holds no record.
 
 ### Sessions
 

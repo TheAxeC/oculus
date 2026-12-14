@@ -3,14 +3,14 @@
     // the second group row of the Changes section: The repository, a row of the section's tree that
     // folds, with the number of files in its change groups as a badge whenever git has read it, "0"
     // for a clean repository as the Repositories view's groups say, and no badge while it is not
-    // readable; under it while it is open whichever of its six shapes the repository is in. Five
-    // say why there is nothing to draw (no workspace, no folder, no repository, a failed read, not
-    // read yet) in one row; a readable one is ChangesRepo.svelte. It asks before a write and
-    // presses through state/sources/repositories/repositories.svelte.ts, the store the
-    // Repositories view presses through, so which repository has a write in flight and what the
-    // last write answered are the same in both. The branches are listed while the section is open,
-    // once when it opens and again whenever the repository's state changes, and not at all while
-    // it is closed.
+    // readable; the new files count only where `git.untracked_changes` lists them in a group. Under
+    // it while it is open whichever of its six shapes the repository is in. Five say why there is
+    // nothing to draw (no workspace, no folder, no repository, a failed read, not read yet) in one
+    // row; a readable one is ChangesRepo.svelte. It asks before a write and presses through
+    // state/sources/repositories/repositories.svelte.ts, the store the Repositories view presses
+    // through, so which repository has a write in flight and what the last write answered are the
+    // same in both. The branches are listed while the section is open, once when it opens and again
+    // whenever the repository's state changes, and not at all while it is closed.
 
     import AskConfirm from '$lib/views/shared/writes/AskConfirm.svelte';
     import type { Ask } from '$lib/views/shared/writes/ask';
@@ -22,6 +22,10 @@
     import { branchesOf } from '$lib/state/sources/repositories/answers';
     import type { GroupFolds } from '$lib/state/sources/repositories/change-tree';
     import { changeCount, repoShape } from '$lib/state/sources/repositories/repositories';
+    import {
+        shownChanges,
+        untrackedChanges
+    } from '$lib/state/sources/repositories/changes/untracked';
     import ChangesRepo from './ChangesRepo.svelte';
     import { REPOSITORY_ROW } from './changes-folds';
     import type { GroupedSession } from '$lib/state/client/selectors.svelte';
@@ -29,7 +33,7 @@
 
     const {
         repositories,
-        selectors: { gitFor, touchers }
+        selectors: { configMap, gitFor, touchers }
     } = useState();
 
     type Props = {
@@ -59,7 +63,11 @@
     const shape = $derived(repoShape(workspace, repo));
     const readable = $derived(shape === 'readable' ? repo : null);
     /** The files of the change groups while git has read the repository, else nothing to count. */
-    const count = $derived(readable === null ? undefined : changeCount(readable));
+    const count = $derived(
+        readable === null
+            ? undefined
+            : changeCount(shownChanges(readable, untrackedChanges(configMap())))
+    );
     let branchName = $state('');
     let asking: Ask | null = $state(null);
     let branches: Branch[] = $state([]);

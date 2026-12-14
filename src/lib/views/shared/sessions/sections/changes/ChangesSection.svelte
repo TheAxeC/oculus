@@ -13,7 +13,9 @@
     // tab's view state (`mode`, `picked`, ../session-sections.ts) and the group rows' folds in its
     // folds (changes-folds.ts), so each tab keeps its own and a reload keeps them. Cmd+Enter on a
     // tracked row opens its diff as the session's, beside the pane, and on an untracked row its
-    // file beside the pane.
+    // file beside the pane, a new file's row in Changes under `git.untracked_changes` mixed among
+    // them. The rows the arrows walk are those of the state as that setting shows it
+    // (state/sources/repositories/changes/untracked.ts `shownChanges`).
 
     import ListTreeToggle from '$lib/views/shared/changes/groups/ListTreeToggle.svelte';
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
@@ -21,6 +23,11 @@
     import { usePaneFold } from '$lib/views/shared/card/pane-fold';
     import { createChangePicks } from '$lib/views/shared/changes/groups/change-picks.svelte';
     import { repoShape } from '$lib/state/sources/repositories/repositories';
+    import {
+        pathGroup,
+        shownChanges,
+        untrackedChanges
+    } from '$lib/state/sources/repositories/changes/untracked';
     import type { GroupedSession } from '$lib/state/client/selectors.svelte';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
@@ -40,7 +47,7 @@
 
     const {
         repositories,
-        selectors: { gitFor },
+        selectors: { configMap, gitFor },
         ui: { instanceState, setInstanceState }
     } = useState();
 
@@ -64,12 +71,16 @@
     const workspace = $derived(record.workspace);
     const repo = $derived(workspace === '' ? null : gitFor(workspace));
     const readable = $derived(repoShape(workspace, repo) === 'readable' ? repo : null);
+    /** The repository's state as `git.untracked_changes` shows it, while git has read it. */
+    const shown = $derived(
+        readable === null ? null : shownChanges(readable, untrackedChanges(configMap()))
+    );
     const files = $derived(record.files);
 
     const rows = $derived(
         changesRows({
             files: files.map((file) => file.path),
-            git: readable,
+            git: shown,
             root: workspace,
             mode: view.mode,
             folded
@@ -81,8 +92,9 @@
         picked: () => view.picked,
         onpicked: (ids: string[]) => keep({ picked: ids }),
         openSide: (group: string, path: string) => {
-            if (group === 'untracked') repositories.openChangeBeside(workspace, group, path);
-            else repositories.openChange(workspace, group, path, record.id);
+            const acts = shown === null ? group : pathGroup(shown, group, path);
+            if (acts === 'untracked') repositories.openChangeBeside(workspace, acts, path);
+            else repositories.openChange(workspace, acts, path, record.id);
         }
     });
 

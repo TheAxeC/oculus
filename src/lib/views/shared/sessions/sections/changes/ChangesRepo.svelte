@@ -12,7 +12,8 @@
     // Changes or Publish Branch where there is nothing to commit, which is how this section pushes.
     //
     // The branch line, the field and the commit box are no rows of the tree: Tab reaches them and
-    // the arrows pass them by.
+    // the arrows pass them by. `state` is the repository's state as git split it; the change groups
+    // and the commit box each show it as `git.untracked_changes` says.
 
     import Menu from '$lib/ui/menu/Menu.svelte';
     import type { MenuItem } from '$lib/ui/menu/menu-items';

@@ -68,13 +68,14 @@ export type ReadOptions = {
     config?: Record<string, unknown>;
     /** Which roots a request may name; the published workspaces and the hub when absent. */
     rootsFor?: () => string[];
-    /** One file's diff; the real `git diff` and `show` when absent. */
+    /** One file's diff, `added` for a path named new; git's own `diff` and `show` when absent. */
     diff?: (
         at: GitAt,
         path: string,
         staged: boolean,
         text: Record<string, string>,
-        roots: string[]
+        roots: string[],
+        added: boolean
     ) => Promise<Read<FileDiff>>;
     /**
      * A worktree's diff against its repository's branch, `dir` the worktrees folder
@@ -162,17 +163,19 @@ function answer<T>(read: Read<T>, key: string): Response {
 
 /**
  * One file's diff as its two versions: the index against the worktree, or HEAD against the index
- * when staged, and for a path in conflict Current's version (stage 2) against the worktree.
+ * when staged, and for a path in conflict Current's version (stage 2) against the worktree. A path
+ * the request names as new (`added`) is read as a new file, its first version empty.
  */
 export async function fileSides(
     at: GitAt,
     path: string,
     staged: boolean,
     text: Record<string, string>,
-    roots: string[] = allowedRoots()
+    roots: string[] = allowedRoots(),
+    added = false
 ): Promise<Read<FileDiff>> {
     const { root, credentials } = at;
-    const read = await fileDiff(at, path, staged, text, roots);
+    const read = await fileDiff(at, path, staged, text, roots, added);
     if (!read.ok) return { ok: false, error: read.error };
     const before = staged ? 'HEAD:' : read.ours ? ':2:' : ':';
     const files = await sidesOf(credentials, root, read.output, before, staged ? ':' : null, text);
@@ -207,7 +210,8 @@ export async function worktreeSides(
 
 /**
  * GET /api/git: one read, by the parameter it names. `diff=<root>&path=&staged=<0|1>` answers a
- * file's diff, `worktree=<path>&root=` a worktree's, `graph=<root>&skip=<n>` a page of the graph,
+ * file's diff (with `untracked=1`, the diff of a new file read from the disk),
+ * `worktree=<path>&root=` a worktree's, `graph=<root>&skip=<n>` a page of the graph,
  * `commit=<hash>&root=[&path=]` a commit's files or its diff of one,
  * `blame=<root>&path=[&stage=head|index]` (who last changed each line of the worktree's file, of
  * the last commit's version or of the staged text; any other `stage` is refused),
@@ -238,7 +242,8 @@ export async function handleGitGet(request: Request, options: ReadOptions): Prom
         const root = named('diff');
         if (root === null) return unknown(text);
         const staged = parameters.get('staged') === '1';
-        const read = await (options.diff ?? fileSides)(at(root), path, staged, text, roots);
+        const added = parameters.get('untracked') === '1';
+        const read = await (options.diff ?? fileSides)(at(root), path, staged, text, roots, added);
         if (!read.ok) return json({ error: read.error }, { status: 400, headers: NO_STORE });
         return json({ ok: true, ...read.value }, { headers: NO_STORE });
     }

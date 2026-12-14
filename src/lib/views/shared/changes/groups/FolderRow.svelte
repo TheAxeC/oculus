@@ -13,6 +13,12 @@
     // the count of its paths at its right edge and, for a record of another hub, that hub's name
     // after its title, muted. Its controls and its menu are a folder row's over its paths, less
     // Add to .gitignore, and its questions name the kind or the record.
+    //
+    // Under `git.untracked_changes` mixed a folder, a kind or a record of Changes can hold changed
+    // and new files (`entries` is the group as the view draws it): its Stage stages both in one
+    // write, and its Discard asks the restore question for changed files alone, the Trash question
+    // for new files alone, and for both one question naming how many of each (change-menu.ts
+    // `askDiscardFolder`).
 
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
@@ -20,9 +26,17 @@
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
     import type { Attachment } from 'svelte/attachments';
     import { folderId, type FolderRow } from '$lib/state/sources/repositories/change-tree';
+    import type { GitEntry } from '$lib/state/client/selectors.svelte';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
-    import { askDiscardFolder, folderMenu, folderPicked, type MenuGroupId } from './change-menu';
+    import {
+        askDiscardFolder,
+        folderMenu,
+        folderPicked,
+        partedPaths,
+        stageParted,
+        type MenuGroupId
+    } from './change-menu';
 
     type Props = {
         root: string;
@@ -45,6 +59,8 @@
         id?: string;
         /** A kind or a record row: the count of its paths and the hub name it carries. */
         owner?: { count: number; detail: string };
+        /** The entries of the row's group as the view draws them, which split a write's paths. */
+        entries: readonly GitEntry[];
     };
 
     let {
@@ -60,7 +76,8 @@
         ask,
         measure,
         id: given,
-        owner
+        owner,
+        entries
     }: Props = $props();
 
     const { repositories } = useState();
@@ -76,9 +93,9 @@
         unstagePaths: (at: string, paths: readonly string[]) =>
             void repositories.unstagePaths(at, paths),
         discardPaths: (at: string, paths: readonly string[]) =>
-            void repositories.discardPaths(at, paths),
+            repositories.discardPaths(at, paths),
         trashPaths: (at: string, paths: readonly string[]) =>
-            void repositories.trashUntracked(at, paths),
+            repositories.trashUntracked(at, paths),
         ignorePaths: (at: string, paths: readonly string[]) => void repositories.ignore(at, paths)
     };
 
@@ -87,7 +104,8 @@
         folder: row.path,
         paths: row.paths,
         group,
-        owned: owner !== undefined
+        owned: owner !== undefined,
+        entries
     });
 
     /** The words of a control: a folder row's, or a kind or a record row's. */
@@ -165,7 +183,7 @@
                         compact
                         tabindex={reach}
                         disabled={busy}
-                        onclick={() => deps.stagePaths(root, row.paths)}
+                        onclick={() => stageParted(root, partedPaths(row.paths, entries), deps)}
                     />
                 {/if}
             {/snippet}

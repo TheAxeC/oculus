@@ -1,8 +1,10 @@
-// Layer 2, client state, pure. The changes of a repository as one Repositories tab lists them. The
+// Layer 2, client state. The changes of a repository as one Repositories tab lists them. The
 // `git` channel cuts each change list at its first 200 paths; when a list of the repository is
 // cut, the tab reads the repository's change lists uncut (GET /api/git?status=, the server's
 // server/git/commit/folder-changes.ts) and lists those, so its Changes, its counts and the paths
-// its group actions send cover every change.
+// its group actions send cover every change. That read is `readUncut`, the one the tab, a group's
+// diff pane and a group head's Discard All each make, through the GET their caller hands it; every
+// other function here is pure.
 //
 // A tab a workbench limits to a folder (explorer/view/limit.ts) lists, for each repository, only
 // the changes under that folder, written relative to the repository's top as git writes its
@@ -21,8 +23,9 @@
 import { z } from 'zod';
 import type { GitEntry, GitState } from '../../../../data/model/index.ts';
 import { changeUnder, pathUnder } from '../../../../data/helpers/files/paths.ts';
-import { anyNumberShape, readAs } from '../../../../data/shapes/shapes.ts';
-import { cutGroups } from '../repositories.ts';
+import { anyNumberShape, readAs, readJson } from '../../../../data/shapes/shapes.ts';
+import type { UntrackedChanges } from '../../../../data/sources/config/settings/files.ts';
+import { changesUrl, cutGroups } from '../repositories.ts';
 import { t } from '../../../shared/words/text.ts';
 
 /** The four change lists of a repository, with how many each holds. */
@@ -106,23 +109,27 @@ export function entryPaths(entries: readonly GitEntry[]): string[] {
  * What a commit with nothing staged stages, read once from the state the tab lists before its
  * first write: how many changed and untracked entries the confirm counts, and in a tab limited to
  * a folder the paths of those same entries, which the stage sends. A tab limited to none stages
- * each whole group, and carries no paths.
+ * each whole group, and carries no paths. Under `git.untracked_changes` hidden (`how`) the commit
+ * stages and counts the changed entries alone, as the groups list no untracked one.
  */
 export function commitStage(
     listed: GitState,
-    folder: string
+    folder: string,
+    how: UntrackedChanges | null
 ): {
     changed: number;
     untracked: number;
     paths: { changed: string[]; untracked: string[] } | null;
 } {
+    const untracked = how === 'hidden' ? [] : listed.untracked;
     if (folder === '') {
-        return { changed: listed.held.changes, untracked: listed.held.untracked, paths: null };
+        const held = how === 'hidden' ? 0 : listed.held.untracked;
+        return { changed: listed.held.changes, untracked: held, paths: null };
     }
     return {
         changed: listed.unstaged.length,
-        untracked: listed.untracked.length,
-        paths: { changed: entryPaths(listed.unstaged), untracked: entryPaths(listed.untracked) }
+        untracked: untracked.length,
+        paths: { changed: entryPaths(listed.unstaged), untracked: entryPaths(untracked) }
     };
 }
 
@@ -187,7 +194,7 @@ const errorShape = z.object({ error: z.string() });
  * The change lists the uncut read answered with, or null with the sentence it failed with: the
  * server's own, or the view's when the server gave none or the answer has another shape.
  */
-export function changesAnswerOf(
+function changesAnswerOf(
     ok: boolean,
     body: unknown
 ): { lists: ChangeLists | null; failure: string } {
@@ -195,4 +202,22 @@ export function changesAnswerOf(
     if (lists !== null) return { lists, failure: '' };
     const said = readAs(errorShape, body)?.error;
     return { lists: null, failure: said ?? t('repositories.changes_failed') };
+}
+
+/**
+ * Read the change lists of `root` under `folder` uncut, through `get`: the lists, or null with the
+ * sentence the read failed with, the server's or, for a read that never answered (a fetch that
+ * rejects), the view's. It never rejects.
+ */
+export async function readUncut(
+    get: (url: string) => Promise<Response>,
+    root: string,
+    folder: string
+): Promise<{ lists: ChangeLists | null; failure: string }> {
+    try {
+        const response = await get(changesUrl(root, folder));
+        return changesAnswerOf(response.ok, await readJson(response));
+    } catch {
+        return changesAnswerOf(false, undefined);
+    }
 }

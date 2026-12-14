@@ -46,13 +46,19 @@
     // stays staged. Such a commit waits while a merge or a cherry pick is in progress, and while a
     // change list of the folder is cut and no full read of it has landed.
     //
+    // The button, its counts and its blocks read the state as `git.untracked_changes` shows it
+    // (state/sources/repositories/changes/untracked.ts `shownChanges`); the stage of a commit with
+    // nothing staged reads git's split of changed and untracked paths. Under hidden that stage
+    // takes the changed paths alone, its confirm names no untracked one, Suggest describes the
+    // changed paths alone, and new files alone leave nothing to commit.
+    //
     // A caller whose commits go another way hands that way in (`way`), as the Deposits view does
     // for a deposit's mirror, whose commit is the deposit route's Commit. The box then draws Commit
     // alone, with no list of other commits and no Sync Changes or Publish Branch; a commit with
     // nothing staged is refused in the caller's sentence (`way.nothingStaged`) and stages nothing,
     // and Suggest waits for something staged; the confirm's question is the box's and its detail
     // the caller's, and a yes runs the caller's commit, which empties the field once it went
-    // through.
+    // through. Such a box reads the state as sent, whatever `git.untracked_changes` says.
 
     import { untrack } from 'svelte';
     import AskConfirm from '$lib/views/shared/writes/AskConfirm.svelte';
@@ -74,6 +80,10 @@
         upstreamOf
     } from '$lib/state/sources/repositories/repositories';
     import { commitStage } from '$lib/state/sources/repositories/changes/limited';
+    import {
+        shownChanges,
+        untrackedChanges
+    } from '$lib/state/sources/repositories/changes/untracked';
     import type { GitState } from '$lib/state/client/selectors.svelte';
     import { plural, t } from '$lib/state/shared/words/text';
     import { followPrepared } from './prepared-message';
@@ -99,7 +109,12 @@
 
     let { root, git, folder = '', way }: Props = $props();
 
-    const { repositories } = useState();
+    const { repositories, selectors } = useState();
+
+    /** `git.untracked_changes`, which a box committing another way does not read. */
+    const listing = $derived(way === undefined ? untrackedChanges(selectors.configMap()) : null);
+    /** The state as the change groups show it, which the button and its counts read. */
+    const shown = $derived(shownChanges(git, listing));
 
     let asking: Ask | null = $state(null);
     /** The merge message already put in the field, so a cleared field is not filled again. */
@@ -111,7 +126,7 @@
     const unmerged = $derived(git.conflicted.length);
     const upstream = $derived(upstreamOf(git));
     const tracked = $derived(git.upstream === true && upstream !== '');
-    const action = $derived(way === undefined ? actionButton(git) : 'commit');
+    const action = $derived(way === undefined ? actionButton(shown) : 'commit');
     const branch = $derived(checkedOutBranch(git));
     const placeholder = $derived(
         branch === '' ? t('git.commit_placeholder_bare') : t('git.commit_placeholder', branch)
@@ -130,7 +145,7 @@
     /** Whether nothing is staged, so a commit stages every change first. */
     const unstaged = $derived(git.staged.length === 0);
     /** How many changed and untracked paths a commit with nothing staged stages. */
-    const pending = $derived(git.held.changes + git.held.untracked);
+    const pending = $derived(shown.held.changes + shown.held.untracked);
 
     /** Why a commit made this way cannot be made now, or the empty string when it can. */
     function blocked(how: CommitHow): string {
@@ -139,7 +154,7 @@
         if (folder !== '' && (git.sequence === 'merging' || git.sequence === 'cherry-picking')) {
             return t('git.commit_folder_sequence');
         }
-        if (folder !== '' && cutGroups(git).length > 0) return t('git.commit_folder_cut');
+        if (folder !== '' && cutGroups(shown).length > 0) return t('git.commit_folder_cut');
         if ((how === 'push' || how === 'sync') && !tracked) return t('git.push_none');
         if (how === 'amend') return git.log.length === 0 ? t('git.amend_none') : '';
         if (unstaged && way !== undefined) return way.nothingStaged;
@@ -177,7 +192,7 @@
             return;
         }
         const staging = unstaged && how !== 'amend';
-        const plan = commitStage(git, folder);
+        const plan = commitStage(git, folder, listing);
         const changed = staging ? plan.changed : 0;
         const untracked = staging ? plan.untracked : 0;
         let question = plural('git.commit_confirm', count, count, git.branch);
@@ -244,10 +259,11 @@
         return repositories.stageListed(root, group, folder, listed);
     }
 
-    /** Suggest a message for what a commit made now would take. */
+    /** Suggest a message for what a commit made now would take, new files left out under hidden. */
     function suggest(): void {
-        if (folder === '') void repositories.suggest(root);
-        else void repositories.suggestFolder(root, folder);
+        const untracked = listing !== 'hidden';
+        if (folder === '') void repositories.suggest(root, untracked);
+        else void repositories.suggestFolder(root, folder, untracked);
     }
 
     /** Commit the caller's way, and empty the field once the commit went through. */

@@ -186,6 +186,7 @@ text:
             other: A merge is in progress. {0} files are in conflict.
         open_file: Open File
         open_file_title: Open this file in a source tab
+        open_new_title: Untracked, a new file git does not track. Open it in a source tab
         open_unserved: No served folder holds {0}, so it cannot open in a tab.
         outcome_close: Close
         outcome_close_glyph: dismiss

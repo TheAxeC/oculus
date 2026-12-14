@@ -83,6 +83,7 @@ const DEFAULTS: Record<string, unknown> = {
     usage_refresh_min: 12,
     usage_refresh_model: 'm2',
     'git.autofetch_minutes': 7,
+    'git.untracked_changes': 'hidden',
     'editor.paint_limit_kb': 100,
     'files.confirm_delete': false,
     'file_index.enabled': false,

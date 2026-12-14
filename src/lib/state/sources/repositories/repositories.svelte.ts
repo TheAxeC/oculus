@@ -53,6 +53,9 @@ export type BranchDeletion = 'deleted' | 'not-merged' | 'refused';
 /** An action in flight that says what it does, and the words it says while it runs. */
 export type RunningAction = { action: string; words: string };
 
+/** The name a read a write waits on holds a root under (`holding`), which says Working. */
+const HOLDING = 'read';
+
 /**
  * The words an action says while it runs, by the name the page sends it under: the ones a reader
  * waits on for long enough to ask what is happening, a commit message being written among them.
@@ -76,7 +79,7 @@ const RUNNING_WORDS: Record<string, () => string> = {
 };
 
 export type RepositoriesStore = {
-    /** Whether a write is in flight on this root. */
+    /** Whether a write, or a read a write waits on (`holding`), is in flight on this root. */
     busy: (root: string) => boolean;
     /**
      * The action in flight on the first of these roots whose action says words of its own, with
@@ -95,7 +98,19 @@ export type RepositoriesStore = {
     outcome: (root: string) => string;
     /** Clear what the last write on this root answered. */
     clearOutcome: (root: string) => void;
-    /** End the write in flight on this root; nothing is posted when none is. */
+    /** Say a sentence where a write's answer is said, for a read a write waits on that failed. */
+    say: (root: string, sentence: string) => void;
+    /**
+     * Run a read a write waits on (Discard All's uncut read of the change lists) with the root
+     * marked busy as a write marks it, so the root's controls wait and a second press starts
+     * nothing; answers null, with nothing run, while another action holds the root, and null when
+     * a Cancel on the root ended the read (its signal aborted).
+     */
+    holding: <T>(root: string, read: (signal: AbortSignal) => Promise<T>) => Promise<T | null>;
+    /**
+     * End the write in flight on this root, or the read `holding` runs on it, which is aborted with
+     * nothing posted; nothing is posted when neither runs.
+     */
     cancel: (root: string) => Promise<void>;
     /** The commit message being written for this root. */
     message: (root: string) => string;
@@ -104,9 +119,10 @@ export type RepositoriesStore = {
     suggesting: (root: string) => boolean;
     /**
      * Fill this root's message from the diff a commit made now would take: what is staged, or with
-     * nothing staged every change and untracked path, which the commit box stages first.
+     * nothing staged every change and, unless `untracked` is false, every untracked path, which the
+     * commit box stages first.
      */
-    suggest: (root: string) => Promise<void>;
+    suggest: (root: string, untracked?: boolean) => Promise<void>;
     /** Commit what is staged with the message, then push or sync for those two; clears it. */
     commit: (root: string, how: CommitHow, message: string) => Promise<boolean>;
     stage: (root: string, path: string) => Promise<void>;
@@ -115,12 +131,16 @@ export type RepositoriesStore = {
     /** Stage, unstage or throw away several paths in one write, a folder's worth at a time. */
     stagePaths: (root: string, paths: readonly string[]) => Promise<void>;
     unstagePaths: (root: string, paths: readonly string[]) => Promise<void>;
-    /** Throw away the changes to several tracked paths; the view asks first. */
-    discardPaths: (root: string, paths: readonly string[]) => Promise<void>;
+    /**
+     * Throw away the changes to several tracked paths, answering whether git did; the view asks
+     * first.
+     */
+    discardPaths: (root: string, paths: readonly string[]) => Promise<boolean>;
     /** Stage every path of a group, answering whether the stage took. */
     stageAll: (root: string, group: ChangeGroup) => Promise<boolean>;
     unstageAll: (root: string) => Promise<void>;
-    discardAll: (root: string) => Promise<void>;
+    /** Throw away every tracked change, answering whether git did; the view asks first. */
+    discardAll: (root: string) => Promise<boolean>;
     /**
      * Stage All, Unstage All and Discard All of a tab limited to `folder`, a folder of the
      * repository: the write of the whole group over the `paths` the tab lists of it alone, sent
@@ -133,7 +153,7 @@ export type RepositoriesStore = {
         paths: readonly string[]
     ) => Promise<boolean>;
     unstageListed: (root: string, folder: string, paths: readonly string[]) => Promise<void>;
-    discardListed: (root: string, folder: string, paths: readonly string[]) => Promise<void>;
+    discardListed: (root: string, folder: string, paths: readonly string[]) => Promise<boolean>;
     /**
      * Commit the staged paths under `folder` alone with the message, then push or sync for those
      * two; a path staged outside the folder stays staged. Clears the message as `commit` does.
@@ -144,10 +164,16 @@ export type RepositoriesStore = {
         how: CommitHow,
         message: string
     ) => Promise<boolean>;
-    /** Fill this root's message from the diff a commit limited to `folder` would take. */
-    suggestFolder: (root: string, folder: string) => Promise<void>;
-    /** Send untracked paths to the Trash; the view asks first. A folder path ends in `/`. */
-    trashUntracked: (root: string, paths: readonly string[]) => Promise<void>;
+    /**
+     * Fill this root's message from the diff a commit limited to `folder` would take, its untracked
+     * paths left out when `untracked` is false.
+     */
+    suggestFolder: (root: string, folder: string, untracked?: boolean) => Promise<void>;
+    /**
+     * Send untracked paths to the Trash, answering whether they went; the view asks first. A
+     * folder path ends in `/`.
+     */
+    trashUntracked: (root: string, paths: readonly string[]) => Promise<boolean>;
     /** Append paths to the repository's .gitignore, then open that file in a source tab. */
     ignore: (root: string, paths: readonly string[]) => Promise<void>;
     /** Check a commit or a remote branch out detached, answering whether git did. */
@@ -370,9 +396,39 @@ export function createRepositories(
                 code: answer.code
             };
         } finally {
-            state.acting = Object.fromEntries(
-                Object.entries(state.acting).filter(([one]) => one !== root)
-            );
+            release(root);
+        }
+    }
+
+    /** End the action in flight on a root, so its controls take a press again. */
+    function release(root: string): void {
+        state.acting = Object.fromEntries(
+            Object.entries(state.acting).filter(([one]) => one !== root)
+        );
+    }
+
+    /** The reads `holding` runs, by root, which a Cancel on the root ends. */
+    const reads = new Map<string, AbortController>();
+
+    /**
+     * Run `read` with the root marked busy as a write marks it, or nothing, answering null, while
+     * another action holds the root. A Cancel on the root while it runs aborts its signal, and
+     * the read then answers null whatever it came to.
+     */
+    async function holding<T>(
+        root: string,
+        read: (signal: AbortSignal) => Promise<T>
+    ): Promise<T | null> {
+        if (root === '' || busy(root)) return null;
+        const gate = new AbortController();
+        reads.set(root, gate);
+        state.acting = { ...state.acting, [root]: HOLDING };
+        try {
+            const answer = await read(gate.signal);
+            return gate.signal.aborted ? null : answer;
+        } finally {
+            reads.delete(root);
+            release(root);
         }
     }
 
@@ -495,19 +551,32 @@ export function createRepositories(
     /**
      * Cancel is not a write on the root, so the busy check of `send` does not apply to it: it is
      * posted exactly while a git write is in flight, and the write it ends answers for itself. A
+     * read `holding` runs is ended here, its fetch aborted, since no git write runs to end. A
      * message being suggested runs `claude`, not git, and has nothing here to end.
      */
     async function cancel(root: string): Promise<void> {
         if (root === '' || !busy(root) || state.suggesting.includes(root)) return;
+        const read = reads.get(root);
+        if (read !== undefined) {
+            read.abort();
+            return;
+        }
         await writes.writeGit('cancel', root);
     }
 
-    /** Suggest a message for the whole repository, or with `folder` for what is under it. */
-    async function suggest(root: string, folder = ''): Promise<void> {
+    /**
+     * Suggest a message for the whole repository, or with `folder` for what is under it, from a
+     * diff that leaves the untracked paths out when `untracked` is false.
+     */
+    async function suggest(root: string, folder = '', untracked = true): Promise<void> {
         if (busy(root) || state.suggesting.includes(root)) return;
         state.suggesting = [...state.suggesting, root];
         try {
-            const answer = await send(root, 'suggest', folder === '' ? {} : { folder });
+            const fields = {
+                ...(folder === '' ? {} : { folder }),
+                ...(untracked ? {} : { untracked: false })
+            };
+            const answer = await send(root, 'suggest', fields);
             if (answer.ok && answer.output !== '') setMessage(root, answer.output);
         } finally {
             state.suggesting = state.suggesting.filter((one) => one !== root);
@@ -522,8 +591,8 @@ export function createRepositories(
         await act(root, 'unstage', { paths: [...paths] });
     }
 
-    async function discardPaths(root: string, paths: readonly string[]): Promise<void> {
-        await act(root, 'discard', { paths: [...paths] }, true);
+    function discardPaths(root: string, paths: readonly string[]): Promise<boolean> {
+        return act(root, 'discard', { paths: [...paths] }, true);
     }
 
     return {
@@ -532,25 +601,28 @@ export function createRepositories(
         busyWords: (root) => running([root])?.words ?? t('git.busy'),
         outcome,
         clearOutcome: (root) => say(root, ''),
+        say,
+        holding,
         cancel,
         message: (root) => state.messages[root] ?? '',
         setMessage,
         suggesting: (root) => state.suggesting.includes(root),
-        suggest: (root) => suggest(root),
+        suggest: (root, untracked) => suggest(root, '', untracked),
         commit: (root, how, message) => commit(root, how, message),
         stageListed: (root, group, folder, paths) =>
             act(root, 'stageAll', { group, folder, paths: [...paths] }),
         async unstageListed(root, folder, paths) {
             await act(root, 'unstageAll', { folder, paths: [...paths] });
         },
-        async discardListed(root, folder, paths) {
-            await act(root, 'discardAll', { folder, paths: [...paths] }, true);
-        },
+        discardListed: (root, folder, paths) =>
+            act(root, 'discardAll', { folder, paths: [...paths] }, true),
         commitFolder: (root, folder, how, message) => commit(root, how, message, folder),
-        suggestFolder: (root, folder) => suggest(root, folder),
+        suggestFolder: (root, folder, untracked) => suggest(root, folder, untracked),
         stage: (root, path) => stagePaths(root, [path]),
         unstage: (root, path) => unstagePaths(root, [path]),
-        discard: (root, path) => discardPaths(root, [path]),
+        async discard(root, path) {
+            await discardPaths(root, [path]);
+        },
         stagePaths,
         unstagePaths,
         discardPaths,
@@ -560,17 +632,13 @@ export function createRepositories(
         async unstageAll(root) {
             await act(root, 'unstageAll');
         },
-        async discardAll(root) {
-            await act(root, 'discardAll', {}, true);
-        },
+        discardAll: (root) => act(root, 'discardAll', {}, true),
         applyPatch(root, patch, mode) {
             if (mode === 'stage') return act(root, 'stagePatch', { patch });
             if (mode === 'unstage') return act(root, 'unstagePatch', { patch });
             return act(root, 'revertPatch', { patch }, true);
         },
-        async trashUntracked(root, paths) {
-            await act(root, 'trashUntracked', { paths: [...paths] }, true);
-        },
+        trashUntracked: (root, paths) => act(root, 'trashUntracked', { paths: [...paths] }, true),
         async ignore(root, paths) {
             if (await act(root, 'ignore', { paths: [...paths] })) openFile(root, '.gitignore');
         },

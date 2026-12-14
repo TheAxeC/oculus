@@ -8,12 +8,13 @@
 //
 // What a commit made now would take is what is staged, or, with nothing staged, what the commit
 // box stages before it commits (views/shared/changes/CommitBox.svelte): every tracked change and
-// every untracked path, the Stage All of each group. A commit of one folder, which a tab limited
-// to that folder makes, takes the same of the paths under the folder alone, so its diff is read
-// under the folder as a literal pathspec. The untracked paths are read NUL separated from
-// `status -z`, so a name with a space or a letter outside ASCII reaches the diff as git wrote it,
-// and each is read from the disk with no link followed. A name holding a quote, a backslash or a
-// control character is written C-quoted, as git writes it.
+// every untracked path, the Stage All of each group, or under `git.untracked_changes` hidden every
+// tracked change alone. A commit of one folder, which a tab limited to that folder makes, takes the
+// same of the paths under the folder alone, so its diff is read under the folder as a literal
+// pathspec. The untracked paths are read NUL separated from `status -z`, so a name with a space or
+// a letter outside ASCII reaches the diff as git wrote it, and each is read from the disk with no
+// link followed. A name holding a quote, a backslash or a control character is written C-quoted,
+// as git writes it.
 //
 // The diff with nothing staged is held to the bound a staged diff is held to (`MAX_OUTPUT`): the
 // untracked files are read one at a time, in the order git lists them, until the next one's
@@ -55,13 +56,16 @@ const UNTRACKED_TEXT_MAX = 64 * 1024;
  * (none in a repository with no commit yet, where every path is untracked), then every untracked
  * path as a new file (`untrackedDiff`), within `MAX_OUTPUT` as the head comment says. Empty when
  * nothing is staged, changed or untracked. With `folder`, a path of the repository, each of these
- * is read under that folder alone, as a commit limited to it takes them.
+ * is read under that folder alone, as a commit limited to it takes them. With `untracked` false,
+ * which a commit box under `git.untracked_changes` hidden asks for, no untracked path is read, as
+ * that commit stages none.
  */
 export async function commitDiff(
     at: GitAt,
     text: Record<string, string>,
     roots: string[] = allowedRoots(),
-    folder = ''
+    folder = '',
+    untracked = true
 ): Promise<Outcome> {
     if (!permitted(at.root, roots)) return failed(words(text, 'server.git.unknown_directory'));
     if (folder !== '' && !pathInside(at.root, folder)) {
@@ -74,7 +78,7 @@ export async function commitDiff(
     const tracked = head.ok
         ? await diff(unquoted(at), ['HEAD', ...under])
         : { ok: true, output: '', error: '' };
-    if (!tracked.ok) return tracked;
+    if (!tracked.ok || !untracked) return tracked;
     const paths: string[] = [];
     const listed = await statusIn(at, (record) => {
         if (record.code === '??' && changeUnder(folder, record)) paths.push(record.path);
@@ -268,17 +272,27 @@ function bytesOf(full: string): Buffer | null {
  * the paths and this answers one of them, since a diff of every changed file of every root on every
  * event is what the channel's throttle is there to avoid. A path in conflict, which `git diff`
  * answers as a combined diff, is read as Current's version (stage 2, `--ours`) against the
- * worktree, the side the reader's edits go to.
+ * worktree, the side the reader's edits go to. A path the pane names as new (`added`, which the
+ * changed group's pane under `git.untracked_changes` mixed sends for an entry git lists as
+ * untracked) is read from the disk as the diff of a new file (`untrackedDiff`), named alone when
+ * its content passes the bound, with no git run, as `git diff` answers nothing for it; every other
+ * path is one `git diff`.
  */
 export async function fileDiff(
     at: GitAt,
     path: string,
     staged: boolean,
     text: Record<string, string>,
-    roots: string[] = allowedRoots()
+    roots: string[] = allowedRoots(),
+    added = false
 ): Promise<Outcome & { ours: boolean }> {
     const wrong = checkPaths(at.root, [path], text, roots);
     if (wrong !== '') return { ...failed(wrong), ours: false };
+    if (added && !staged) {
+        const output =
+            untrackedDiff(at.root, path, text, MAX_OUTPUT) ?? pastLimit(at.root, path, text);
+        return { ok: true, output, error: '', ours: false };
+    }
     const flags = [...PANE_DIFF, '--', path];
     const read = await diff(at, [...(staged ? ['--cached'] : []), ...flags]);
     if (staged || !read.ok || !read.output.startsWith('diff --cc '))

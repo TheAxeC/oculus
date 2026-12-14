@@ -4,15 +4,17 @@
 // or several reads joined into one answer. A group of changes is one read per path (for a pane the
 // Repositories view opened, the group's paths read uncut first when the git state cut it or the tab
 // is limited to a folder, whose paths under it alone it takes; a session's pane reads the paths its
-// section lists), and a comparison of a ref with a commit is one read of the files the two differ
-// in and then one per file, each holding the file's two sides; a comparison named with a path is
-// that one file's read. Reads of the same diff run a few at a time. The comparison of a save
-// conflict is one read of the file as the disk holds it, which is the left side; the right side is
-// the source tab's own text, which the pane puts in as the tab changes. The comparison of an app's
-// quick diff is the file as the disk holds it against the original the app's source control gives,
-// asked of the host with a `scm` request of `/api/app-host`. A file of a deposit's Changes is the
-// two texts the deposit route answers for it. `readKeyOf` is the key a pane's read is made under,
-// which tells it when to read again.
+// section lists; under `git.untracked_changes` mixed the changed group's paths include the new
+// files, each read named as new, so the server reads it from the disk with no `git diff`), and a
+// comparison of a ref with a commit is one read of the files the two differ in and then one per
+// file, each holding the file's two sides; a comparison named with a path is that one file's read.
+// Reads of the same diff run a few at a time. The comparison of a save conflict is one read of the
+// file as the disk holds it, which is the left side; the right side is the source tab's own text,
+// which the pane puts in as the tab changes. The comparison of an app's quick diff is the file as
+// the disk holds it against the original the app's source control gives, asked of the host with a
+// `scm` request of `/api/app-host`. A file of a deposit's Changes is the two texts the deposit
+// route answers for it. `readKeyOf` is the key a pane's read is made under, which tells it when to
+// read again.
 
 import { mapShape, readJson, readOr } from '$lib/data/shapes/shapes';
 import { refusedAnswer } from '$lib/state/shared/answers/answers';
@@ -30,22 +32,16 @@ import {
 } from '$lib/state/sources/repositories/answers';
 import { joinAnswers, refCompareUrl } from '$lib/state/sources/repositories/diff/compare';
 import { diffUrl, type DiffState } from '$lib/state/sources/repositories/diff/subject';
+import { fileDiffUrl, readAll } from '$lib/state/sources/repositories/repositories';
+import { limitedGit, readUncut, wantsUncut } from '$lib/state/sources/repositories/changes/limited';
+import type { GitEntry, GitState } from '$lib/state/client/selectors.svelte';
 import {
-    changesUrl,
-    fileDiffUrl,
-    groupPaths,
-    readAll
-} from '$lib/state/sources/repositories/repositories';
-import {
-    changesAnswerOf,
-    limitedGit,
-    wantsUncut
-} from '$lib/state/sources/repositories/changes/limited';
+    shownChanges,
+    type UntrackedChanges
+} from '$lib/state/sources/repositories/changes/untracked';
 
 /** How many files of a group's or a comparison's diff are read at once. */
 const GROUP_READS = 6;
-
-type Git = Parameters<typeof groupPaths>[0];
 
 /** The two texts of a file of the pending Refactor Preview, by its identity, root and path. */
 export type RefactorSides = (id: string, root: string, path: string) => PreviewSides | null;
@@ -148,6 +144,11 @@ function refactorSide(state: DiffState, sides: RefactorSides): DiffAnswer {
     return { ok: true, files: [file], attributes: null, conflicted: false, error: undefined };
 }
 
+/** The entries of a group of the state `shown`, as the group's pane reads them. */
+function groupEntries(shown: GitState, group: 'staged' | 'changed'): GitEntry[] {
+    return group === 'staged' ? shown.staged : shown.unstaged;
+}
+
 /**
  * A file of a deposit's Changes, as the deposit route answers its two texts: the deposit's index
  * against the code folder's file, or its HEAD against its index. No git diff of one repository
@@ -175,39 +176,42 @@ async function depositSide(state: DiffState): Promise<DiffAnswer> {
 }
 
 /**
- * The paths of a group's pane: the group as the repository's state `repo` lists it, or, for a pane
- * the Repositories view opened (one that names a folder, the empty one for the whole repository)
- * whose folder is not empty or whose group the state cut, the group read uncut (GET
- * /api/git?status=) under that folder. A session's pane names no folder and reads the paths the
- * state lists. A refused read answers its sentence.
+ * The entries of a group's pane: the group as the repository's state `repo` lists it, or, for a
+ * pane the Repositories view opened (one that names a folder, the empty one for the whole
+ * repository) whose folder is not empty or whose group the state cut, the group read uncut (GET
+ * /api/git?status=, limited.ts `readUncut`) under that folder. A session's pane names no folder and
+ * reads the entries the state lists. Either is the group as `git.untracked_changes` (`untracked`)
+ * shows it, so under mixed the changed group's pane holds the new files too, each with git's
+ * status `?`, which its read names. A failed read answers its sentence.
  */
 async function groupList(
     state: DiffState,
-    repo: Git | null,
-    group: 'staged' | 'changed'
-): Promise<string[] | string> {
+    repo: GitState | null,
+    group: 'staged' | 'changed',
+    untracked: UntrackedChanges | null
+): Promise<GitEntry[] | string> {
     if (repo === null) return [];
     const { folder } = state;
     if (folder === undefined || (folder === '' && !wantsUncut(repo))) {
-        return groupPaths(repo, group);
+        return groupEntries(shownChanges(repo, untracked), group);
     }
-    const response = await fetch(changesUrl(state.root, folder));
-    const read = changesAnswerOf(response.ok, await readJson(response));
+    const read = await readUncut(fetch, state.root, folder);
     if (read.lists === null) return read.failure;
-    return groupPaths(limitedGit(repo, folder, read.lists), group);
+    return groupEntries(shownChanges(limitedGit(repo, folder, read.lists), untracked), group);
 }
 
 /**
  * What a diff pane shows for `state`: the one request (a Replace Preview's is a POST carrying the
  * page's write `token`), the files of a comparison, or one read per path of a group of the
- * repository `repo`. A file of the pending Refactor Preview is read from the preview (`sides`) and
- * touches no disk.
+ * repository `repo` as `git.untracked_changes` (`untracked`) shows it. A file of the pending
+ * Refactor Preview is read from the preview (`sides`) and touches no disk.
  */
 export async function readPaneDiff(
     state: DiffState,
-    repo: Git | null,
+    repo: GitState | null,
     token: string,
-    sides: RefactorSides
+    sides: RefactorSides,
+    untracked: UntrackedChanges | null = null
 ): Promise<DiffAnswer> {
     const { group, compare } = state;
     if (state.refactor !== undefined) return refactorSide(state, sides);
@@ -237,14 +241,15 @@ export async function readPaneDiff(
         );
     }
     if (group === undefined) return answer(diffRequest(state, token));
-    const listed = await groupList(state, repo, group);
+    const listed = await groupList(state, repo, group, untracked);
     if (typeof listed === 'string') {
         return { ok: false, files: null, attributes: null, conflicted: false, error: listed };
     }
-    const paths = listed;
     return joinAnswers(
-        await readAll(paths, GROUP_READS, (path) =>
-            answer({ url: fileDiffUrl(state.root, path, group === 'staged') })
+        await readAll(listed, GROUP_READS, (entry) =>
+            answer({
+                url: fileDiffUrl(state.root, entry.path, group === 'staged', entry.status === '?')
+            })
         )
     );
 }

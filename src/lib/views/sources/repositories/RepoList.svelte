@@ -38,7 +38,8 @@
     // words and the tone of views/shared/changes/repo-shape.ts at its end and git's reason as
     // their hover words, so a reader sees why a root has nothing to show before choosing it.
     //
-    // The badge counts the changes the tab lists (`stateOf`); in a tab limited to a folder
+    // The badge counts the changes the tab lists (`stateOf`), as `git.untracked_changes` shows
+    // them, so a new file counts only where a group lists it; in a tab limited to a folder
     // (`folderOf`) a repository draws none while a change list of the folder is cut and not yet
     // read uncut (state/sources/repositories/changes/limited.ts `listedCount`).
     //
@@ -88,6 +89,7 @@
         roots: string[];
         labels: Record<string, string>;
         shown: string;
+        /** A repository's state as its change groups show it, or null before git read it. */
         stateOf: (root: string) => GitState | null;
         /** The folder of a repository the tab lists the changes of; empty for all of them. */
         folderOf: (root: string) => string;

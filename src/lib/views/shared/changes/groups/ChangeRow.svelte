@@ -25,6 +25,14 @@
     // row's Discard control asks: the restore question on a changed row, and on an untracked row
     // the Trash question, whose yes moves the files to the Trash, each naming the count when it
     // acts on several.
+    //
+    // Under `git.untracked_changes` mixed a new file's row stands in Changes (`entries` is the
+    // group as the view draws it): it draws the letter U in the added colour with its name in the
+    // same colour, its hover words name it untracked, a press opens the file, and its menu is an
+    // Untracked row's (state/sources/repositories/changes/untracked.ts `rowGroup`). Its Discard
+    // asks the Trash question; a selection holding new and changed files stages them in one write
+    // and asks one question naming how many of each it reverts and trashes (change-menu.ts
+    // `askDiscardParted`).
 
     import type { Snippet } from 'svelte';
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
@@ -34,17 +42,31 @@
     import type { Attachment } from 'svelte/attachments';
     import ChangeCounts from '$lib/views/shared/changes/ChangeCounts.svelte';
     import { dirOf, isFolderPath, leafOf } from '$lib/state/sources/repositories/change-tree';
-    import { statusStyle, statusWordKey } from '$lib/state/sources/repositories/repositories';
+    import {
+        NEW_LETTER,
+        statusStyle,
+        statusWordKey
+    } from '$lib/state/sources/repositories/repositories';
+    import { rowGroup } from '$lib/state/sources/repositories/changes/untracked';
     import type { GitEntry } from '$lib/state/client/selectors.svelte';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
-    import { askDiscardPaths, askTrash, changeMenu, changePicked, hasMenu } from './change-menu';
+    import {
+        askDiscardParted,
+        changeMenu,
+        changePicked,
+        hasMenu,
+        partedPaths,
+        stageParted
+    } from './change-menu';
     import { actedPaths } from './picking';
 
     type Props = {
         root: string;
         entry: GitEntry;
         group: string;
+        /** The entries of the row's group as the view draws them, which split a write's paths. */
+        entries: readonly GitEntry[];
         nav: TreeNav;
         /** The tree level of the row: one below its group, and one more for each folder above. */
         level: number;
@@ -78,6 +100,7 @@
         root,
         entry,
         group,
+        entries,
         nav,
         level,
         depth,
@@ -95,6 +118,10 @@
     const { repositories } = useState();
 
     const id = $derived(`change:${group}:${entry.path}`);
+    /** The group the row acts as: Untracked for a new file's row in Changes. */
+    const acts = $derived(rowGroup(group, entry.status));
+    /** The status letter drawn: U for a new file's row in Changes, git's own letter otherwise. */
+    const letter = $derived(acts === group ? entry.status : NEW_LETTER);
     /** The paths of the row's group the controls act on: the selected ones, or the row's own. */
     const acted = $derived(actedPaths(picked, id));
 
@@ -105,6 +132,7 @@
     const title = $derived.by(() => {
         if (group === 'merge') return `${entry.path}\n${t('repositories.merge_open_title')}`;
         if (group === 'untracked') return `${entry.path}\n${t('repositories.open_file_title')}`;
+        if (acts === 'untracked') return `${entry.path}\n${t('repositories.open_new_title')}`;
         const opens =
             group === 'staged' ? t('repositories.diff_staged_title') : t('repositories.diff_title');
         return `${entry.path}\n${opens}`;
@@ -115,9 +143,8 @@
         ask: (message: string, detail: string, act: () => void, confirm?: string) =>
             ask(message, detail, act, confirm),
         discardPaths: (at: string, paths: readonly string[]) =>
-            void repositories.discardPaths(at, paths),
-        trash: (at: string, paths: readonly string[]) =>
-            void repositories.trashUntracked(at, paths),
+            repositories.discardPaths(at, paths),
+        trash: (at: string, paths: readonly string[]) => repositories.trashUntracked(at, paths),
         ignore: (at: string, paths: readonly string[]) => void repositories.ignore(at, paths),
         openChange: (at: string, kind: string, path: string) =>
             repositories.openChange(at, kind, path, session),
@@ -140,9 +167,14 @@
     {#if hasMenu(group)}
         <ContextMenu
             label={entry.path}
-            items={changeMenu(group, busy, t, linked)}
+            items={changeMenu(group, busy, t, linked, entry.status)}
             onpick={(pick: string) =>
-                changePicked(pick, { root, group, path: entry.path, acted }, deps, t)}
+                changePicked(
+                    pick,
+                    { root, group: acts, path: entry.path, acted, entries },
+                    deps,
+                    t
+                )}
         >
             <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
             {@render item()}
@@ -166,9 +198,9 @@
         {depth}
         {title}
         struck={entry.status === 'D'}
-        nameStyle={statusStyle(entry.status)}
+        nameStyle={statusStyle(letter)}
         onclick={(event: MouseEvent) => {
-            if (!onpress(id, event)) repositories.openChange(root, group, entry.path, session);
+            if (!onpress(id, event)) repositories.openChange(root, acts, entry.path, session);
         }}
     >
         {#snippet detail()}
@@ -201,25 +233,15 @@
                 tabindex={reach}
                 onclick={() => repositories.openFile(root, entry.path)}
             />
-            {#if group === 'changed'}
+            {#if group === 'changed' || group === 'untracked'}
                 <ToolButton
                     label={t('git.discard')}
-                    title={t('git.discard_title')}
+                    title={acts === 'untracked' ? t('git.trash_title') : t('git.discard_title')}
                     glyph="note_back"
                     compact
                     tabindex={reach}
                     disabled={busy}
-                    onclick={() => askDiscardPaths(root, acted, deps, t)}
-                />
-            {:else if group === 'untracked'}
-                <ToolButton
-                    label={t('git.discard')}
-                    title={t('git.trash_title')}
-                    glyph="note_back"
-                    compact
-                    tabindex={reach}
-                    disabled={busy}
-                    onclick={() => askTrash(root, acted, deps, t)}
+                    onclick={() => askDiscardParted(root, partedPaths(acted, entries), deps, t)}
                 />
             {/if}
             {#if group === 'staged'}
@@ -250,12 +272,12 @@
                     compact
                     tabindex={reach}
                     disabled={busy}
-                    onclick={() => deps.stagePaths(root, acted)}
+                    onclick={() => stageParted(root, partedPaths(acted, entries), deps)}
                 />
             {/if}
         {/snippet}
         {#snippet end()}
-            <span class="st" style={statusStyle(entry.status)}>{entry.status}</span>
+            <span class="st" style={statusStyle(letter)}>{letter}</span>
         {/snippet}
     </TreeItem>
 {/snippet}

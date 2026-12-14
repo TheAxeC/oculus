@@ -42,7 +42,6 @@ import {
     allowedRoots,
     commit,
     createBranch,
-    discard,
     failed,
     push,
     stage,
@@ -60,6 +59,7 @@ import {
     applyHunk,
     cherryPick,
     continueRebase,
+    discard,
     discardAll,
     markResolved,
     merge,
@@ -80,6 +80,7 @@ import {
     type StashMode
 } from './git-refs.ts';
 import { messageModel, suggestMessage, type MessageOptions } from './commit/git-message.ts';
+import { commitDiff } from './git-diffs.ts';
 import { commitFolder } from './commit/folder-commit.ts';
 import type { AgentAccount } from '../../data/model/index.ts';
 import { handleGitBranches, handleGitGet, type ReadOptions } from './git-reads.ts';
@@ -220,10 +221,15 @@ export type GitOptions = {
     /** Which roots a request may name; the published workspaces and the hub when absent. */
     rootsFor?: () => string[];
     /**
-     * How a message is suggested, for the commit limited to `folder` when it is not empty; the
-     * real `claude -p` when absent.
+     * How a message is suggested, for the commit limited to `folder` when it is not empty, its
+     * untracked paths left out when `untracked` is false; the real `claude -p` when absent.
      */
-    suggest?: (root: string, roots: string[], folder: string) => Promise<Outcome>;
+    suggest?: (
+        root: string,
+        roots: string[],
+        folder: string,
+        untracked: boolean
+    ) => Promise<Outcome>;
     /** Overrides for the default diff reader and message subprocess. */
     message?: MessageOptions;
     /** Re-read a root after a write, whatever git answered; settles when the read has landed. */
@@ -298,7 +304,9 @@ const textFieldShape = z.string().catch('');
  * `tracked`; a word that is no stash mode reaches `stash`, which refuses it in its own sentence.
  * `folder` is the folder of the repository a tab limited to it acts in: with it, Stage All,
  * Unstage All and Discard All take the `paths` the tab lists, and Commit and Suggest take what is
- * under the folder alone; the empty folder is the whole repository.
+ * under the folder alone; the empty folder is the whole repository. `untracked` false, which a
+ * commit box under `git.untracked_changes` hidden sends, has Suggest read no untracked path; any
+ * other value, or none, reads them.
  */
 export const gitBodyShape = z.looseObject({
     action: z.enum(ACTIONS),
@@ -327,7 +335,11 @@ export const gitBodyShape = z.looseObject({
             held === undefined ? undefined : typeof held === 'string' ? held : ''
         ),
     mode: z.custom<StashMode>((held) => typeof held === 'string' && held !== '').catch('tracked'),
-    folder: textFieldShape
+    folder: textFieldShape,
+    untracked: z
+        .unknown()
+        .optional()
+        .transform((held) => held !== false)
 });
 
 type GitBody = z.output<typeof gitBodyShape>;
@@ -370,25 +382,30 @@ export function messagePrompt(config: Record<string, unknown>): string {
 
 /**
  * The real suggestion: the instruction from the catalog, the model from the merged config, under
- * the account the route read, for the commit limited to `folder` when it is not empty.
+ * the account the route read, for the commit limited to `folder` when it is not empty, from a diff
+ * that reads no untracked path when `untracked` is false.
  */
 async function suggestFor(
     at: GitAt,
     roots: string[],
-    folder: string,
+    scope: { folder: string; untracked: boolean },
     config: Record<string, unknown>,
     text: Record<string, string>,
     claudeBin: string,
     options: MessageOptions = {}
 ): Promise<Outcome> {
+    const diff: MessageOptions['diff'] =
+        options.diff ??
+        ((target, catalog, allowed, under) =>
+            commitDiff(target, catalog, allowed, under, scope.untracked));
     return suggestMessage(
         at,
         messagePrompt(config),
         text,
         claudeBin,
-        { ...options, model: messageModel(config) },
+        { ...options, diff, model: messageModel(config) },
         roots,
-        folder
+        scope.folder
     );
 }
 
@@ -535,14 +552,15 @@ export async function handleGit(
     if (action === 'suggest') {
         const answer = await (
             options.suggest ??
-            ((selected, allowed, folder) => {
+            ((selected, allowed, folder, untracked) => {
                 const at: GitAt = { root: selected, credentials: options.credentials };
-                return suggestFor(at, allowed, folder, options.config, text, options.claudeBin, {
+                const scope = { folder, untracked };
+                return suggestFor(at, allowed, scope, options.config, text, options.claudeBin, {
                     ...options.message,
                     account: options.account ?? null
                 });
             })
-        )(root, roots, shaped.read.folder);
+        )(root, roots, shaped.read.folder, shaped.read.untracked);
         if (!answer.ok) return json({ error: answer.error }, { status: 400, headers: NO_STORE });
         return json({ ok: true, output: answer.output }, { headers: NO_STORE });
     }

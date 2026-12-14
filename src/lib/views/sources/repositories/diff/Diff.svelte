@@ -65,6 +65,7 @@
     import { failureSentence } from './compare-words';
     import { HunkActs } from './hunk-acts.svelte';
     import { readKeyOf, readPaneDiff } from './diff-read';
+    import { untrackedChanges } from '$lib/state/sources/repositories/changes/untracked';
     import { latestRead } from '$lib/state/sources/repositories/diff/compare';
     import { diffReader } from '$lib/state/sources/repositories/answers';
     import {
@@ -97,7 +98,7 @@
 
     const {
         repositories,
-        selectors: { gitFor, gitRoots },
+        selectors: { configMap, gitFor, gitRoots },
         writes,
         source: { diskHash, editSourceDraft, sourceDraft },
         refactor,
@@ -175,12 +176,13 @@
     const look = $derived(editorLook());
     /** The repository's state, whose every move is a new read of a diff the pane can act on. */
     const repo = $derived(held.root === '' ? null : gitFor(held.root));
+    const how = $derived(untrackedChanges(configMap()));
     const several = $derived(files.length > 1);
     const stops = $derived(counts.some((count) => count !== 0));
 
     /** The reads of this pane: the newest answer is drawn, and none once the pane is closed. */
     const reader = diffReader(
-        (state) => readPaneDiff(state, repo, writes.writeToken(), refactor.sides),
+        (state) => readPaneDiff(state, repo, writes.writeToken(), refactor.sides, how),
         latestRead()
     );
 

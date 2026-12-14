@@ -551,10 +551,12 @@ files:
 # The Changes section of the Session view asks this model for a suggested commit message. Empty uses the command-line default.
 # The minutes between two automatic fetches of every repository with a remote and of every deposit mirror with a remote, after which the deposit checks run, 0 for none.
 # worktrees_dir is the folder, relative to a repository, that holds the worktrees the Repositories view and a session's composer make, one folder per name inside it; the repository's .gitignore is told to carry /<worktrees_dir>/.
+# untracked_changes is where the change groups of the Repositories view and a session's Changes section list the files git does not track: mixed lists them in Changes beside the changed files, each with the letter U, as VS Code does; separate lists them in an Untracked group of their own; hidden lists them in no group and counts them nowhere, and a commit with nothing staged leaves them out.
 git:
   message_model: ""
   autofetch_minutes: 0
   worktrees_dir: .agents/worktrees
+  untracked_changes: mixed
 
 # === The Zenodo deposit =====================================================
 # The Deposits view's For review and Publish send the files of a deposit's last pushed commit to Zenodo through this row: `address` is the base of every call, `timeout_s` the seconds one upload is given (every other call keeps the reader's limit), and `auth` reads the token from the downloads row it names in the primary hub's .oculus/local.yml. A hub's .oculus/config.yml lays its own fields over these one by one, so a hub that sets only `address` (Zenodo's sandbox) keeps this `auth` and `timeout_s`.

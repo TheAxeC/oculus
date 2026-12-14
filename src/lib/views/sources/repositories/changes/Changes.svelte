@@ -15,7 +15,9 @@
     // records of `owners`. A failed read of the uncut change lists (uncut-reads.svelte.ts beside
     // this file) is said on one row under the head, and the groups keep the last lists read, else
     // the channel's. While a list of the folder is cut and not yet read uncut, the head and that
-    // group draw no count (state/sources/repositories/changes/limited.ts `listedCount`).
+    // group draw no count (state/sources/repositories/changes/limited.ts `listedCount`). The head's
+    // count is that of the changes as `git.untracked_changes` shows them (`shown`); the groups get
+    // git's split (`git`), which their writes read.
 
     import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
@@ -31,6 +33,8 @@
     type Props = {
         root: string;
         git: GitState;
+        /** `git` as the groups show it, the new files placed by `git.untracked_changes`. */
+        shown: GitState;
         nav: TreeNav;
         /** The section, group and folder ids the reader closed. */
         collapsed: string[];
@@ -60,6 +64,7 @@
     let {
         root,
         git,
+        shown,
         nav,
         collapsed,
         ontoggle,
@@ -76,7 +81,7 @@
     }: Props = $props();
 
     /** The count of the head: none while a list of the folder is cut and not yet read uncut. */
-    const total = $derived(listedCount(git, folder) ?? undefined);
+    const total = $derived(listedCount(shown, folder) ?? undefined);
     const folds = $derived(collapsedFolds(collapsed, root));
 </script>
 
