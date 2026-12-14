@@ -30,6 +30,7 @@ dispatch:           # steps in flight, up to six (Z632)
     executor: agent
     worker: claude:opus
     session_id: ac9fd4211ad8c819c (claude-opus-5-5)
+    builder_usage: 261036 tokens, 591 tool uses, 3985.7 s
     launched: 2026-12-14
     report: .scratch/migration/agents/reviews/O214-report.md
     round: 0
@@ -41,9 +42,12 @@ dispatch:           # steps in flight, up to six (Z632)
     executor: agent
     worker: claude:opus
     session_id: a635a0a539ecceabb (claude-opus-5-5)
+    builder_usage: first run and hand-back 228175 tokens, 47 tool uses, 653.8 s; build after the cases ruling 261783 tokens, 280 tool uses, 2407.9 s
     launched: 2026-12-14
     report: .scratch/migration/agents/reviews/O215-report.md
-    round: 0
+    round: 1
+    round_brief: .scratch/migration/agents/briefs/O215-round-1.md
+    reviewer_report: .scratch/migration/agents/reviews/O215-refuter.md (a4dbc59e99f692807, claude-opus-5-5, 252131 tokens, 75 tool uses, 783.2 s)
     brief_check: .scratch/migration/agents/reviews/O215-brief-check.md (ad12d595b6182c58f, claude-opus-5-5, 165259 tokens, 35 tool uses, 380.4 s)
     landing: not-started
 ```
