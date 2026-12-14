@@ -1,5 +1,5 @@
 In flight (1 of 6 slots in use):
-- O213 (the Deposits view's short names, the boards' filter in Show, Set as Reproduced Commit): prepared, builder launching.
+- O213 (the Deposits view's short names, the boards' filter in Show, Set as Reproduced Commit): building.
 
 Queued, in order (0 steps): none.
 
