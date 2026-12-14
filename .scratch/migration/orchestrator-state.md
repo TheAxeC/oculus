@@ -175,15 +175,7 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
-
-
-
-
-
-
-
-
-
+- Open item 845 (2026-12-14, step O213, /spec): the step adds a write of the deposit route, "Set as Reproduced Commit", which writes a project's `reproduced.status`, `reproduced.date`, `reproduced.commit` and `reproduced.note` through the one manifest writer and runs that project's checks again; `agents/spec.md:60` lets a step write a test only as the test of an entry of `agents/guarded.md`, "A step that needs a new entry stops and asks Axel for it", and no entry covers this write: G161 covers Push's write of `code_availability`, G156 the reproduction check's verdicts (`grep -n "reproduced\|code_availability" agents/guarded.md`). A wrong answer costs a wrong `project.yml`: a status word another hub does not have, a hash the deposit does not hold, a date the audit cannot read. (a) A new entry G164 under 'Your work is not lost or misplaced': "Set as Reproduced Commit writes, through the one manifest writer, `reproduced.status` as the one word of the hub's `reproduced_statuses` carrying `dated`, `reproduced.date` as given, `reproduced.commit` as the commit's full hash written as text, and `reproduced.note` as given, leaving every other key of the manifest as it was, and then runs the deposit checks of that project again; it is refused in plain words, writing nothing, for a commit the deposit's mirror does not hold, a date not written as YYYY-MM-DD, and a vocabulary with no word carrying `dated` or with two." Its test: `tests/server/git/deposit/reproduced.test.ts`, one table row per outcome (a commit held, a short hash given, a commit not held, a bad date, no dated word, two dated words, a note of several lines, an empty note). Pros: the write that changes a manifest is checked for each outcome, as Push's write is under G161. Cons: one more entry and test file. (b) The write folded into G161, whose text becomes Push's write and this one. Pros: no new entry number. Cons: G161 is about Push; one entry then guards two actions with different rules, and its text grows past one guarantee. (c) No entry and no test, the write judged by reading at the review. This is the lazy option: a wrong write to `project.yml` would go unchecked. Recommended (a).
 
 ## Closed items
 - 839 (2026-12-14): closed, ruled (a) on all four: O212's screen list (i) to (iv), the rename field where the name starts with `TreeItem.svelte` split, the file icon centred on tabs, Cmd-K rows and diff headers too, both icons in the three-character box under a terminal theme; booked in `plan.md` Rulings and on O212's line. The lazy options were (2) (b), (3) (b) and (4) leaving the two boxes different.
