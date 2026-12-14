@@ -1,7 +1,7 @@
 In flight (0 of 6 slots in use): none.
 
 Queued, in order (1 step):
-- O214 (the Show submenu Slices named Stage, and the rest of Show as open item 849 rules): waits on open item 849.
+- O214 (the project boards' filter bar on the Deposits view; Show keeps the status ticks and Needs attention): waits on Axel's yes to its screen list.
 
 Owed looks: none.
 
