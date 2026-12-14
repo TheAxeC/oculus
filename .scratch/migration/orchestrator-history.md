@@ -4,6 +4,7 @@ Read `orchestrator-state.md` first. This file holds what was raised and closed, 
 
 ## Closed items (the log of what was raised and how it ended, newest first)
 
+- Open item 845 (2026-12-14), the guarded entry for Set as Reproduced Commit's write: ruled (a), a new entry G164 with its test `tests/server/git/deposit/reproduced.test.ts`; built in step O213.
 - Open item 844 (2026-12-14), the Deposits view's filter: ruled (a), the project boards' own filter in Show; O213's screen list approved the same day.
 - Open item 843 (2026-12-14), filters for the Deposits view: ruled (a), a "Needs attention" tick and a "Mine" group in Show; built in step O213.
 - Open item 842 (2026-12-14), an action that sets a project's reproduction commit: ruled (a), a dialog with the date and the note; built in step O213.

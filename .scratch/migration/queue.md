@@ -1,13 +1,15 @@
 In flight (0 of 6 slots in use): none.
 
 Queued, in order (1 step):
-- O209 (the Deposits view rebuilt as the Repositories view over each project's code folder, with the screen list Axel approved), prepared at ea100a778; builder running.
-- O210 (ruling 832, ruling O210 screen list): new files in Changes, mixed by default; key and screen list approved; /spec now, beside O209; both write config/defaults/behavior.yml, a shared path judged at /spec (the run-alone rule covers the plan's own configuration and rule files, not the product's config files: Axel, 2026-12-13).
-- O211 (ruling 833, ruling O211 screen list): folder arrows in the Files view and a fixed Sessions order; screen list approved; /spec beside O210.
+- O213 (the Deposits view's short names, the boards' filter in Show, Set as Reproduced Commit): stopped at its brief check, waits for open item 846.
 
 Owed looks: none.
 
 Landed, newest first:
+- O212 (one icon box for files and folders in every tree row), 2026-12-14, 78a3bfe4b.
+- O210 (new files in Changes, mixed by default, with the setting `git.untracked_changes`), 2026-12-14, d12393181.
+- O211 (folder arrows in the Files view and a fixed order in the Sessions view), 2026-12-14, 33c6660f3.
+- O209 (the Deposits view rebuilt as the Repositories view over each project's code folder), 2026-12-13, bc6ed8bcd.
 - `~/Applications/oculus.app` replaced by the build of 2d43ebec4 (O207, O208 and their help text), 2026-12-13, no release; the three saved workbench tabs of the removed Deposit view rewritten as Deposits tabs in `~/.oculus/layouts.json`.
 - O207 (the Deposits view in place of the per-project Deposit view: rows grouped by hub, the Repositories sections over each mirror, per-file staging in the mirror's index, Take into Code Folder, every commit on a mirror behind the secret scan), 2026-12-13, f4cc49030; its help text (open item 825) in this commit; hub 5897ba1c9.
 - O208 (a workbench's Repositories tab limited to its folder; Group by Owner for the hub's changes), 2026-12-13, f0c669099; its help text (open item 824) in this commit.
