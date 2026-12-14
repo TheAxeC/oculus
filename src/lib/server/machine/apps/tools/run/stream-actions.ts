@@ -3,12 +3,14 @@
 // rename it, give it an icon and a colour, clear what the server keeps of its output, type into
 // it, interrupt it and ask whether it is busy. The same words refuse the same things as for a tmux
 // terminal (pty/edit.ts): a title with a control character, an icon outside the glyph vocabulary
-// and a colour outside the eight. A stream terminal has no size of its own to set, since the
-// smallest size of the pages that show it is what the host is told (the channel reports it), so a
-// resize request is answered and changes nothing.
+// and a colour outside the eight. A resize gives the terminal the size it asks, as a resize on the
+// socket does (pty/channel.ts): the host is told it, and when it changed every page that shows the
+// terminal is sent the replay at that size; a size that is not a whole number from 1 to 2000 is
+// refused.
 
 import { json } from '@sveltejs/kit';
 import { TERMINAL_COLORS } from '../../../../../data/model/index.ts';
+import { isGeometry } from '../../../pty/sessions.ts';
 import { refusal } from '../../../pty/refusal.ts';
 import type { StreamTerminalSet } from './stream-terminals.ts';
 
@@ -25,6 +27,8 @@ export type StreamActionsEnv = {
     streams: StreamTerminalSet;
     /** The names of the glyph vocabulary an icon may be. */
     glyphs: () => string[];
+    /** Called once a resize gave the terminal a new size, so every page is sent the replay. */
+    resized?: (id: string) => void;
 };
 
 /** The actions of the endpoint that a stream terminal answers itself. */
@@ -86,6 +90,9 @@ export function streamAction(
         env.streams.input(id, INTERRUPT);
         return done();
     }
+    const { cols, rows } = message;
+    if (!isGeometry(cols) || !isGeometry(rows)) return refusal('bad-terminal');
+    if (env.streams.size(id, cols, rows)) env.resized?.(id);
     return done();
 }
 

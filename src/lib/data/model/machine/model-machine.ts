@@ -487,9 +487,20 @@ export type Terminal = {
     byHand?: TerminalByHand;
 };
 
-/** The payload of a `pty:<id>` message: a chunk of pane output, or the scrollback, as base64. */
+/**
+ * The payload of a `pty:<id>` message: a chunk of pane output, or the scrollback, as base64. The
+ * scrollback (version 0) carries the pane's columns and rows when it was read, which a grid draws
+ * it at, whether the socket it is sent to gave the terminal its size last (`held`, left out while
+ * no socket holds the size), and the `turn` of that socket's last resize the server had when it
+ * sent it, which tells the page a screen sent before its own last resize; a chunk carries none of
+ * them.
+ */
 export type PtyPayload = {
     bytes: string;
+    cols?: number;
+    rows?: number;
+    held?: boolean;
+    turn?: number;
 };
 
 /** Keystrokes from the page, as base64 of the UTF-8 bytes xterm.js produced. */
@@ -499,12 +510,16 @@ export type TerminalInput = {
     bytes: string;
 };
 
-/** The page's terminal was resized, so the tmux window follows it. */
+/**
+ * The page's terminal was resized, so the tmux window follows it. `turn` numbers the page's resizes
+ * in the order it sent them, which the screens sent to the page echo (`PtyPayload`).
+ */
 export type TerminalResize = {
     type: 'resize';
     channel: string;
     cols: number;
     rows: number;
+    turn?: number;
 };
 
 // ------------------------------------------------------------------ language servers

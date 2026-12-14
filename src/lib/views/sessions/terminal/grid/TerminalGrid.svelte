@@ -9,7 +9,9 @@
     // marks the terminal's row. While the tab is locked the grid is read-only: it takes no typing,
     // paste or drop. A by-hand terminal is drawn at the size of its pane from the terminals list
     // and scrolls inside the grid, and the grid sends no resize, since the pane's size is the
-    // user's.
+    // user's. When two grids show one terminal, the grid last typed in, clicked, focused or
+    // mounted fits its box and holds the pane's size, and every other grid, in any window, is
+    // drawn at the pane's size each screen carries, scrolling inside its box (grid-size.ts).
     //
     // xterm.js is loaded inside the effect (grid-look.ts, `buildGrid`) rather than at the top of
     // the module: it needs a DOM, and this view renders on the server like every other. The effect
@@ -53,6 +55,11 @@
     import Confirm from '$lib/ui/controls/confirm/Confirm.svelte';
     import { isOwnTerminal, titleStripper } from '$lib/state/sessions/terminals.svelte';
     import { keptViewport } from './kept-viewport';
+    import {
+        gridSizer,
+        sizeCalls,
+        type GridSizer
+    } from '$lib/state/sessions/terminal/pty/grid-size';
     import { FILE_DRAG } from '$lib/state/sources/fs';
     import {
         MENU_CLEAR,
@@ -165,9 +172,7 @@
             focusAsked,
             focusTaken,
             keepViewport,
-            resizeTerminal,
             sendInput,
-            sendResize,
             subscribePty,
             takeViewport,
             terminalById
@@ -184,10 +189,11 @@
     /** The mount point, once the browser has it. */
     let body: HTMLDivElement | null = $state(null);
 
-    /** The grid and its fit addon, while one is mounted. */
+    /** The grid and its size (grid-size.ts), while one is mounted. */
     let grid: Grid | null = $state(null);
-    let measure: (() => { cols: number; rows: number } | null) | null = null;
-    let refit: (() => void) | null = null;
+    let sizer: GridSizer | null = null;
+    /** Whether the grid is drawn at the pane's size rather than what its box fits. */
+    let atPane = $state(false);
 
     /** A paste of several lines waiting for its answer, and how many lines it holds. */
     let pasting: { text: string; lines: number } | null = $state(null);
@@ -208,13 +214,6 @@
     const splits = $derived(terminal !== null && terminal.cwd !== '');
     /** Whether the grid fits its box and the terminal follows it; a by-hand pane keeps its size. */
     const fits = $derived(isOwnTerminal(id));
-
-    /** Tell the terminal its pane's size, over the socket, or by the endpoint when it is closed. */
-    function resized(to: string): void {
-        const size = measure?.() ?? null;
-        if (!fits || size === null || size.cols < 1 || size.rows < 1) return;
-        if (!sendResize(to, size.cols, size.rows)) void resizeTerminal(to, size.cols, size.rows);
-    }
 
     /** Paste the clipboard's text the way a browser paste goes; a refused read changes nothing. */
     async function pasteClipboard(): Promise<void> {
@@ -310,9 +309,15 @@
                 return;
             }
             serializer = built.serializer;
-            const sized = (): void => {
-                if (isOwnTerminal(wanted)) fit.fit();
-            };
+            // The size the grid takes and sends, over the socket or by the endpoint when it is
+            // closed (grid-size.ts); a box that cannot be measured (a hidden tab) proposes nothing.
+            const sizes = gridSizer({
+                byHand: !isOwnTerminal(wanted),
+                term,
+                fit,
+                drawn: (pane) => (atPane = pane),
+                ...sizeCalls(wanted, client.terminals)
+            });
             // A find key is the bar's, on its press and on its release, and never the shell's; a
             // debug key is the debugger's while a session runs; Shift+Enter types ESC CR through
             // xterm's own input, which a locked grid drops (grid-keys.ts).
@@ -329,11 +334,10 @@
             term.open(at);
             markPanelSlots(term);
             partFromGlyphs(term);
-            sized();
+            sizes.mount(at);
             grid = term;
             oncontrol(wanted, { clear });
-            measure = () => ({ cols: term.cols, rows: term.rows });
-            refit = sized;
+            sizer = sizes;
             const typed = term.onData((data: string) => sendInput(wanted, data));
             const rang = term.onBell(() => onbell(wanted));
             // The mount point typed as the element it is: the checker reads `body` as its
@@ -359,16 +363,19 @@
                 () => takeViewport(wanted),
                 (now) => (terminalById(wanted) === null ? undefined : keepViewport(wanted, now))
             );
-            // The window takes the grid's size before the channel is asked for (`subscribePty`).
+            // The window takes the grid's size before the channel is asked for (`subscribePty`),
+            // and keeps its size for a grid with none to give (`GridSizer.size`).
             const off = subscribePty(
                 wanted,
-                () => ({ cols: term.cols, rows: term.rows }),
-                (bytes, scrollback) => {
-                    // The screen comes at version 0, again after a reconnect or a resize
-                    // (pty-wire.ts); the grid is emptied for it and keeps the reader's line.
+                () => sizes.size(),
+                (bytes, scrollback, pane, held) => {
+                    // The screen comes at version 0, again after a reconnect or a resize by any
+                    // grid (pty-wire.ts); the grid is emptied for it, keeps the reader's line and
+                    // takes the pane's size, and whether it holds it, before it is written.
                     if (scrollback) {
                         viewport.reset();
                         decoder = new TextDecoder();
+                        sizes.screen(pane, held);
                     }
                     const shown = titles(bytes);
                     term.write(shown, scrollback ? viewport.painted : viewport.settled);
@@ -381,9 +388,8 @@
                 if (settle !== null) clearTimeout(settle);
                 settle = setTimeout(() => {
                     settle = null;
-                    sized();
+                    sizes.box();
                     viewport.settled();
-                    resized(wanted);
                 }, SETTLE);
             });
             watcher.observe(at);
@@ -401,11 +407,11 @@
                 oncontrol(wanted, null);
                 unhold();
                 unkey();
+                sizes.stop();
                 pasting = null;
                 term.dispose();
                 grid = null;
-                measure = null;
-                refit = null;
+                sizer = null;
             };
             // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the teardown below sets the flag after this closure was written, which the checker does not see
             if (!alive) close();
@@ -429,16 +435,12 @@
     $effect(() => {
         const name = theme();
         const size = gridFontSize(terminalFont(), textScale() ?? 1);
-        const wanted = id;
         if (name === '') return;
         return reflowLook(
             size,
             () => untrack(() => grid),
             () => find.restyle(),
-            () => {
-                refit?.();
-                resized(wanted);
-            }
+            () => sizer?.box()
         );
     });
 </script>
@@ -463,7 +465,7 @@
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
             class="grid"
-            class:pane={!fits}
+            class:pane={!fits || atPane}
             bind:this={body}
             data-terminal={id}
             ondragover={fileOver}
@@ -512,7 +514,7 @@
         overflow: hidden;
     }
 
-    /* A by-hand pane has its own size, larger or smaller than the box. */
+    /* A by-hand pane, or a grid drawn at the pane's size, can be larger or smaller than its box. */
     .grid.pane {
         overflow: auto;
     }

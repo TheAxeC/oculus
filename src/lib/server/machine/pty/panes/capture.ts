@@ -1,10 +1,11 @@
 // Layer 2, server. What a page that attaches to a terminal pane is given as the pane stands: the
 // tmux calls that read the pane's text and the answer of one `display-message` that holds its
-// cursor, its height, its alternate screen and its modes, and the readers that turn those into the
-// bytes the page writes into its grid. The builders take the tmux target (`target.ts`) and read no
-// state, so `sessions.ts`, which names sessions and starts them, and `channel.ts`, which sends the
-// screen, both import this file and it imports neither. `paneScreen` makes the reads through the
-// function its caller passes, which is how the channels read a pane through its own control client.
+// cursor, its height and width, its alternate screen and its modes, and the readers that turn those
+// into the bytes the page writes into its grid and the size it draws them at. The builders take
+// the tmux target (`target.ts`) and read no state, so `sessions.ts`, which names sessions and
+// starts them, and `channel.ts`, which sends the screen, both import this file and it imports
+// neither. `paneScreen` makes the reads through the function its caller passes, which is how the
+// channels read a pane through its own control client.
 //
 // A pane is given in one of two shapes. In its normal screen it is the whole capture followed by a
 // move to tmux's cursor and the modes the program set (`screenAt`, `modesAt`). With a program in
@@ -86,10 +87,11 @@ const PANE_MODES: readonly (readonly [flag: string, value: '0' | '1', sequence: 
 ];
 
 /**
- * The arguments that read where tmux has a pane's cursor, how many rows the pane has, whether its
- * program is in the alternate screen with the cursor the shell left (column and row) and the lines
- * of history, and then the flag of each of PANE_MODES, in its order. The answer holds those fields
- * in that order and the readers below take each by its position.
+ * The arguments that read where tmux has a pane's cursor, how many rows and columns the pane has,
+ * whether its program is in the alternate screen with the cursor the shell left (column and row)
+ * and the lines of history, and then the flag of each of PANE_MODES, in its order. The answer holds
+ * those fields in that order and the readers below take each by its position. The size is read in
+ * the same call as the cursor, so it is the pane's size at the moment the screen was read.
  */
 function cursorArgs(session: string): string[] {
     const flags = PANE_MODES.map(([flag]) => `#{${flag}}`).join(' ');
@@ -99,15 +101,15 @@ function cursorArgs(session: string): string[] {
         '-p',
         '-t',
         session,
-        `#{cursor_x} #{cursor_y} #{pane_height} ${alternate} ${flags}`
+        `#{cursor_x} #{cursor_y} #{pane_height} #{pane_width} ${alternate} ${flags}`
     ];
 }
 
 /**
- * The fields of cursorArgs' answer before its flags: the three of the cursor and the four of the
- * alternate screen.
+ * The fields of cursorArgs' answer before its flags: the three of the cursor, the pane's width and
+ * the four of the alternate screen.
  */
-const FIELDS_BEFORE_FLAGS = 7;
+const FIELDS_BEFORE_FLAGS = 8;
 
 /** What tmux answers for a cursor the program saved with no position (an unsigned maximum). */
 const NO_SAVED_CURSOR = 4294967295;
@@ -169,7 +171,7 @@ type AlternateScreen = {
  */
 function alternateAt(answer: string): AlternateScreen | null {
     const fields = fieldsOf(answer);
-    const [on, column, row, history] = fields.slice(3, FIELDS_BEFORE_FLAGS);
+    const [on, column, row, history] = fields.slice(4, FIELDS_BEFORE_FLAGS);
     if (on !== '1' || ![fields[2], column, row, history].every(isWhole)) return null;
     const none = Number(column) === NO_SAVED_CURSOR || Number(row) === NO_SAVED_CURSOR;
     return {
@@ -177,6 +179,19 @@ function alternateAt(answer: string): AlternateScreen | null {
         history: Number(history),
         saved: none ? null : { column: Number(column), row: Number(row) }
     };
+}
+
+/** A pane's size in cells, as tmux gives it. */
+type PaneSize = { cols: number; rows: number };
+
+/**
+ * The pane's columns and rows, read from an answer of cursorArgs: null when either does not read as
+ * a whole number above 0, so the screen is then sent without a size.
+ */
+function sizeAt(answer: string): PaneSize | null {
+    const [rows, cols] = fieldsOf(answer).slice(2, 4);
+    if (!isWhole(cols) || !isWhole(rows) || Number(cols) < 1 || Number(rows) < 1) return null;
+    return { cols: Number(cols), rows: Number(rows) };
 }
 
 /** Whether the answer of `alternateOnArgs` says the program is in its alternate screen. */
@@ -227,18 +242,23 @@ const LEFT = 'left';
 /** One tmux read of the pane, its argument list built by the functions above. */
 type Read = (args: string[]) => Promise<string>;
 
+/** The screen a page's grid is written for a pane, and the pane's size when it was read. */
+export type PaneScreen = { screen: string; size: PaneSize | null };
+
 /**
- * The screen a page's grid is written for a pane, read through `read`. A pane whose program is in
- * its alternate screen is sent as the shell's text in the grid's normal buffer and the program's
- * screen in its alternate buffer (alternateScreenAt). Every other pane is sent as the whole
- * capture; so is a pane whose reads for the alternate screen failed, and a pane whose program left
- * while they ran is read again and sent as it stands. capture-pane writes one line per row with a
+ * The screen a page's grid is written for a pane, read through `read`, with the pane's columns and
+ * rows from the same `display-message` as its cursor, so the page draws the screen at the size
+ * tmux drew it (null when they did not read). A pane whose program is in its alternate screen is
+ * sent as the shell's text in the grid's normal buffer and the program's screen in its alternate
+ * buffer (alternateScreenAt). Every other pane is sent as the whole capture; so is a pane whose
+ * reads for the alternate screen failed, and a pane whose program left while they ran is read again
+ * and sent as it stands, with the size of that read. capture-pane writes one line per row with a
  * bare newline between them; a terminal moves down without returning to the left on a bare
  * newline, so the rows would step across the grid (seen in Chrome as a staircase), and every line
  * break goes out as CR LF. The modes go after the screen, since the page resets its grid before
  * writing it.
  */
-export async function paneScreen(session: string, lines: number, read: Read): Promise<string> {
+export async function paneScreen(session: string, lines: number, read: Read): Promise<PaneScreen> {
     let { text, cursor } = await readPane(session, lines, read);
     let alternate = alternateAt(cursor);
     let captured: AlternateCaptures | null = null;
@@ -253,9 +273,11 @@ export async function paneScreen(session: string, lines: number, read: Read): Pr
     if (placed === text && cursor !== '') {
         console.error(`pty: the cursor of ${session} did not read, the whole capture is sent`);
     }
-    return alternate !== null && captured !== null
-        ? alternateScreenAt(alternate, captured, cursor)
-        : placed.replace(/\r?\n/g, '\r\n') + modesAt(cursor);
+    const screen =
+        alternate !== null && captured !== null
+            ? alternateScreenAt(alternate, captured, cursor)
+            : placed.replace(/\r?\n/g, '\r\n') + modesAt(cursor);
+    return { screen, size: sizeAt(cursor) };
 }
 
 /**

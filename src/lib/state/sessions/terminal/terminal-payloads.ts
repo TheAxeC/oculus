@@ -1,7 +1,7 @@
 // Layer 2, client state. The schemas of what the terminals store reads off the wire: one terminal
 // as the `sessions` payload and a start's answer carry it, the list of them, and the `pty:` payload
-// of a pane's output. Each answers the data model's own type, so a store never casts what the
-// server sent.
+// of a pane's output with the size a screen carries. Each answers the data model's own type, so a
+// store never casts what the server sent.
 
 import { z } from 'zod';
 import type { AppTaskRef, PtyPayload, Terminal } from '../../../data/model/index.ts';
@@ -98,10 +98,38 @@ export function terminalsReader(): (list: unknown) => Terminal[] | null {
     };
 }
 
-/** The bytes a `pty:` payload carries, base64 as sent. */
-const ptyPayloadShape = z.object({ bytes: z.string().catch('') }) satisfies z.ZodType<PtyPayload>;
+/** A whole number of cells above 0, or absent for any other value. */
+const cellsShape = z.number().int().positive().optional().catch(undefined);
 
-/** The encoded bytes of a `pty:` payload, and the empty text for a payload that carries none. */
-export function ptyBytesOf(payload: unknown): string {
-    return readAs(ptyPayloadShape, payload)?.bytes ?? '';
+/**
+ * The bytes a `pty:` payload carries, base64 as sent, and what a screen carries beside them: the
+ * pane's columns and rows, whether the page holds the size, and the turn of its last resize.
+ */
+const ptyPayloadShape = z.object({
+    bytes: z.string().catch(''),
+    cols: cellsShape,
+    rows: cellsShape,
+    held: z.boolean().optional().catch(undefined),
+    turn: z.number().optional().catch(undefined)
+}) satisfies z.ZodType<PtyPayload>;
+
+/**
+ * The encoded bytes of a `pty:` payload, the empty text for a payload that carries none, the
+ * pane's size when the payload carries both its columns and its rows as whole numbers, else null,
+ * and whether the page holds the size and the turn the server last had from it, when it says so.
+ */
+export function ptyPayloadOf(payload: unknown): {
+    bytes: string;
+    size: { cols: number; rows: number } | null;
+    held: boolean | undefined;
+    turn: number | undefined;
+} {
+    const read = readAs(ptyPayloadShape, payload);
+    const { cols, rows } = read ?? {};
+    return {
+        bytes: read?.bytes ?? '',
+        size: cols === undefined || rows === undefined ? null : { cols, rows },
+        held: read?.held,
+        turn: read?.turn
+    };
 }

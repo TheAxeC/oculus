@@ -68,6 +68,16 @@ export const NAME_MAX = 80;
 export const MAX_GEOMETRY = 2000;
 
 /**
+ * Whether a value is a terminal's columns or rows as a page may give them: a whole number from 1 to
+ * MAX_GEOMETRY, whether it comes with a start, on the socket or through the terminal route.
+ */
+export function isGeometry(value: unknown): value is number {
+    return (
+        typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= MAX_GEOMETRY
+    );
+}
+
+/**
  * The name a terminal gets when the starter named nothing is its id, so the field is never empty.
  */
 const NAME_OPTION = '@oculus_name';
@@ -371,12 +381,7 @@ export function newId(kind: TerminalKind): string {
 }
 
 function geometry(value: unknown, field: string): number {
-    if (
-        typeof value !== 'number' ||
-        !Number.isInteger(value) ||
-        value < 1 ||
-        value > MAX_GEOMETRY
-    ) {
+    if (!isGeometry(value)) {
         throw new Error(`${field} must be a whole number between 1 and ${MAX_GEOMETRY}`);
     }
     return value;

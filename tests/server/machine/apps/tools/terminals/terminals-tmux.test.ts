@@ -93,7 +93,7 @@ describe('the terminals of an app over a private tmux server', { tags: ['slow'] 
             })
         );
         s.streams.input(echo.id, Buffer.from('hi'));
-        s.streams.size(echo.id, {}, 100, 20);
+        s.streams.size(echo.id, 100, 20);
         await s.call('sized');
         await echoed;
         const seen = (await s.call('seen')) as Record<string, unknown>;

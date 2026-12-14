@@ -174,16 +174,22 @@ export type TerminalsStore = WordedCalls & {
     sendInput: (id: string, text: string) => boolean;
     sendResize: (id: string, cols: number, rows: number) => boolean;
     /**
+     * Mark the grid of a terminal that holds its size on this page; the grid that held it before
+     * is handed the size through its `release`. The call returned drops the mark (pty-wire.ts).
+     */
+    claimSize: (id: string, size: PtySize, release: (size: PtySize) => void) => () => void;
+    /**
      * Read one terminal's output once its window has the size `size()` answers, the scrollback
      * captured at that size with the cursor placed from the pane's top. The resize goes ahead of
      * the channel on a socket that may write; else it is posted (again if `size` changed) and the
-     * channel is asked for after its answer or at `RESIZE_WAIT`. The call returned stops it, and
-     * the last such call of a terminal takes its channel out of the page's subscription. `shown`
-     * says whether the grid's tab is the front tab of its pane, which the heading's count reads.
+     * channel is asked for after its answer or at `RESIZE_WAIT`; when `size()` answers null, the
+     * channel is asked for at once with no resize. The call returned stops it, and the last such
+     * call of a terminal takes its channel out of the page's subscription. `shown` says whether
+     * the grid's tab is the front tab of its pane, which the heading's count reads.
      */
     subscribePty: (
         id: string,
-        size: () => PtySize,
+        size: () => PtySize | null,
         onBytes: PtyListener,
         shown: () => boolean
     ) => () => void;
@@ -807,7 +813,6 @@ export function createTerminals(
     }
 
     const wire = createPtyWire(socket, order);
-    const { sendInput, sendResize, subscribed } = wire;
     // A terminal whose output a grid in a front tab reads is on screen, for the heading's count.
     const heading = createHeading({ sessions: entities.sessions, terminals, writes });
     const subscribePty: TerminalsStore['subscribePty'] = (id, size, onBytes, shown) => {
@@ -836,10 +841,11 @@ export function createTerminals(
         forkTerminal,
         ...links,
         resizeTerminal,
-        sendInput,
-        sendResize,
+        sendInput: wire.sendInput,
+        sendResize: wire.sendResize,
+        claimSize: wire.claimSize,
         subscribePty,
-        subscribed,
+        subscribed: wire.subscribed,
         waitingCount: heading.count,
         locate: (paths) => locatePaths(writes, undefined, paths),
         showTerminal,

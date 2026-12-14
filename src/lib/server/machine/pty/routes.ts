@@ -121,6 +121,11 @@ export type TerminalOptions = StartOptions &
         programFound?: (program: string) => boolean;
         /** Re-read the terminal manager after a write. */
         refresh?: () => void;
+        /**
+         * Called once a resize gave a terminal a new size, so every page attached to it is sent the
+         * screen again at that size (channel.ts, `resized`).
+         */
+        resized?: (id: string) => void;
         /** Serves requests for one build one at a time; a request without it is served at once. */
         turns?: Turns;
         /** The user's shell, whose base name a busy read compares a pane's command with. */
@@ -434,7 +439,8 @@ export async function handleTerminal(
     if (options.streams !== undefined) {
         const answered = streamAction(message, {
             streams: options.streams,
-            glyphs: () => Object.keys(glyphCatalog(options.configFor()))
+            glyphs: () => Object.keys(glyphCatalog(options.configFor())),
+            resized: options.resized
         });
         if (answered !== null) {
             options.refresh?.();
@@ -537,6 +543,7 @@ export async function handleTerminal(
         if (message.action === 'resize') {
             if (!isOwnTerminal(message.id)) return refusal(NOT_OURS);
             await resizeTerminal(message.id, message.cols, message.rows, options);
+            options.resized?.(message.id);
             return json({ ok: true, id: message.id }, { headers: NO_STORE });
         }
     } catch (error) {

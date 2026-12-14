@@ -6,13 +6,15 @@
 //
 // The server keeps the last `RING_BYTES` the stream wrote, which a page that attaches or reloads is
 // painted from, as a tmux pane's capture is. What the pages type is written to the stream as bytes
-// (the host's `Pseudoterminal.handleInput`), and the terminal's size is the smallest of the sizes
-// the pages that show it reported, sent as the stream's control message. The bytes of a stream
-// are taken by the listeners one chunk at a time, and the credit for a chunk goes back to the host
-// when they settle, so a page that does not read holds the host and not the server's memory. In the
-// other direction the stream tells this module to stop writing while the host's credit is out: what
-// the pages type then waits here as one run of bytes, and is written when credit returns. A
-// terminal whose host leaves more than `TYPED_BYTES` typed bytes unread is ended.
+// (the host's `Pseudoterminal.handleInput`), and the terminal's size is the size a page last
+// asked, sent as the stream's control message, as a tmux pane takes the size of the grid last typed
+// in, clicked, focused or mounted; the channel sends every other page the replay at that size
+// (pty/channel.ts), so every grid draws the program at the size it draws for. The bytes of a
+// stream are taken by the listeners one chunk at a time, and the credit for a chunk goes back to
+// the host when they settle, so a page that does not read holds the host and not the server's
+// memory. In the other direction the stream tells this module to stop writing while the host's
+// credit is out: what the pages type then waits here as one run of bytes, and is written when
+// credit returns. A terminal whose host leaves more than `TYPED_BYTES` typed bytes unread is ended.
 //
 // A terminal ends when the host ends its stream or the host stops. It stays in the list with the
 // code it ended with and a line saying so in its output, until a reader closes it.
@@ -45,7 +47,7 @@ type Entry = {
     stream: AppStream;
     chunks: Buffer[];
     bytes: number;
-    sizes: Map<object, { cols: number; rows: number }>;
+    /** The size the stream was last sent, null before a page asked one. */
     sent: { cols: number; rows: number } | null;
     ended: (code: number) => string;
     over: boolean;
@@ -164,7 +166,6 @@ export class StreamTerminalSet implements StreamTerminals {
             stream: init.stream,
             chunks: [],
             bytes: 0,
-            sizes: new Map(),
             sent: null,
             ended: init.ended,
             over: false,
@@ -270,17 +271,22 @@ export class StreamTerminalSet implements StreamTerminals {
         entry.stream.sendBytes(run);
     }
 
-    size(id: string, page: object, cols: number, rows: number): void {
+    /**
+     * Take the size a page asked and send it as the stream's control message; true when the size
+     * changed, false when the terminal already had it, is not one of these or has ended.
+     */
+    size(id: string, cols: number, rows: number): boolean {
         const entry = this.#entries.get(id);
-        if (entry === undefined) return;
-        entry.sizes.set(page, { cols, rows });
-        this.#follow(entry);
+        if (entry === undefined || entry.over) return false;
+        if (entry.sent?.cols === cols && entry.sent.rows === rows) return false;
+        entry.sent = { cols, rows };
+        entry.stream.sendControl({ columns: cols, rows });
+        return true;
     }
 
-    release(id: string, page: object): void {
-        const entry = this.#entries.get(id);
-        if (!entry?.sizes.delete(page)) return;
-        this.#follow(entry);
+    /** The size the stream was last sent, which its replay carries; null before a page asked. */
+    sized(id: string): { cols: number; rows: number } | null {
+        return this.#entries.get(id)?.sent ?? null;
     }
 
     /** Write the stream's output into the ring and to the listeners; the credit returns after. */
@@ -341,20 +347,6 @@ export class StreamTerminalSet implements StreamTerminals {
         for (const listener of this.#output) void listener(id, line);
         if (!entry.stream.closed) entry.stream.close();
         this.#tell();
-    }
-
-    /** Send the smallest size of the pages that show the terminal, when it changed. */
-    #follow(entry: Entry): void {
-        if (entry.over || entry.sizes.size === 0) return;
-        let cols = Infinity;
-        let rows = Infinity;
-        for (const size of entry.sizes.values()) {
-            cols = Math.min(cols, size.cols);
-            rows = Math.min(rows, size.rows);
-        }
-        if (entry.sent?.cols === cols && entry.sent.rows === rows) return;
-        entry.sent = { cols, rows };
-        entry.stream.sendControl({ columns: cols, rows });
     }
 
     #tell(): void {

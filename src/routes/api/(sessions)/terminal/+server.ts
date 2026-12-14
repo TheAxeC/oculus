@@ -28,6 +28,8 @@ export const POST: RequestHandler = ({ request, locals }) => {
         // approval kept in the file `approvals` of local.yml names.
         approvalsFor: () => server.local.approvals ?? defaultApprovalsPath(),
         refresh: () => server.terminals.refresh(),
+        // A resize through this route sends every page that shows the terminal its screen again.
+        resized: (id) => server.terminals.resized(id),
         // The terminals the hosts of apps hold as streams, and the tasks they give as commands.
         streams: server.hosts.tools.streams,
         tasks: server.hosts.tools.tasks,

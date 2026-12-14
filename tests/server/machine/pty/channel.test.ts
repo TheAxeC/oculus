@@ -1,6 +1,7 @@
-// The pty channels on a real Hub with a recording sink and a recording driver. No tmux runs: the
-// driver records the argument list every channel operation built, which is what makes "the input
-// reached send-keys" an assertion rather than a process.
+// The pty channels on a real Hub with a recording sink and a recording driver (channel-fixture.ts).
+// No tmux runs: the driver records the argument list every channel operation built, which is what
+// makes "the input reached send-keys" an assertion rather than a process. A resize of a terminal
+// two pages read is channel-resize.test.ts.
 
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -10,132 +11,24 @@ import { Hub } from '../../../../src/lib/server/core/channels.ts';
 import { attachSocket } from '../../../../src/lib/server/root/socket.ts';
 import type { Sink } from '../../../../src/lib/server/core/channels.ts';
 import { Terminals, ptyChannel } from '../../../../src/lib/server/machine/pty/channel.ts';
-import type { TerminalDriver } from '../../../../src/lib/server/machine/pty/panes/driver.ts';
-import { StreamHub } from '../../../../src/lib/server/machine/apps/tools/streams.ts';
-import { StreamTerminalSet } from '../../../../src/lib/server/machine/apps/tools/run/stream-terminals.ts';
-import { engineDir, loadConfig, textCatalog } from '../../../../src/lib/data/sources/config.ts';
 import type { Message } from '../../../../src/lib/data/model/index.ts';
 import { noop } from '../../../fixtures/doubles.ts';
 import { it } from '../../../fixtures/scratch.ts';
+import {
+    ID,
+    LIST,
+    SCREEN,
+    SESSION,
+    TOKEN,
+    driver,
+    recorder,
+    rows,
+    settle,
+    streamTerminal,
+    type Captures
+} from './channel-fixture.ts';
 
-const ID = 'a1b2c3-shell';
 const CHANNEL = ptyChannel(ID);
-const SESSION = `oculus-${ID}`;
-const TOKEN = 'a token minted for this test';
-const SCREEN = 'the pane as it stands\n';
-const LIST = `${SESSION}\t1757500000\t0\tcat\t4242\t/tmp\ta name\n`;
-
-/** A sink that keeps every message it was sent, in order. */
-function recorder(): { sink: Sink; messages: Message[] } {
-    const messages: Message[] = [];
-    return {
-        messages,
-        sink: {
-            send: (text: string) => {
-                messages.push(JSON.parse(text) as Message);
-                return Promise.resolve();
-            },
-            close: noop
-        }
-    };
-}
-
-/** The `display-message` answer of a pane one row high with the cursor at its start. */
-const ONE_ROW = '0 0 1\n';
-
-/** The value each flag of the `display-message` format holds in a pane no program has touched. */
-const FLAGS_AT_RESET: Record<string, string> = { wrap_flag: '1', cursor_flag: '1' };
-
-/**
- * The answer tmux gives to a `display-message` format: each `#{name}` of it replaced by its value
- * in `values`, else by the reset value of a flag, and each `#{?name,yes,no}` by `yes` while
- * `values` holds `1` for the name and `no` otherwise, as tmux answers a pane option, so the answer
- * fits the format whatever fields it holds.
- */
-function answerWith(format: string, values: Record<string, string>): string {
-    const known = { ...FLAGS_AT_RESET, ...values };
-    return (
-        format
-            .replace(
-                /#\{\?([@\w]+),([^,}]*),([^,}]*)\}/g,
-                (_, name: string, yes: string, no: string) => (known[name] === '1' ? yes : no)
-            )
-            .replace(/#\{(\w+)\}/g, (_, name: string) => known[name] ?? '0') + '\n'
-    );
-}
-
-/** The text of every `capture-pane` a driver is asked for; the one arguments' list tells which. */
-type Captures = (args: string[]) => string;
-
-/** A driver that answers the reads and records every command. */
-function driver(
-    options: { values?: Record<string, string>; captures?: Captures; alternateAfter?: string } = {}
-): {
-    driver: TerminalDriver;
-    calls: string[][];
-    emit(id: string, bytes: Buffer): void;
-    attached(): string[];
-} {
-    const calls: string[][] = [];
-    let output: (id: string, bytes: Buffer) => void = noop;
-    let ids: string[] = [];
-    const captures = options.captures ?? (() => SCREEN);
-    // The pane a case gives answers the format it is asked; else the one-row pane of the screen
-    // above answers.
-    const cursor = (format: string): string =>
-        options.values === undefined ? ONE_ROW : answerWith(format, options.values);
-    const list = LIST;
-    const controlled = false;
-    return {
-        calls,
-        emit: (id, bytes) => output(id, bytes),
-        attached: () => ids,
-        driver: {
-            // A read of the pane is answered as a tmux process would answer it, and its reply's
-            // place in the output is the moment the answer is given.
-            read(_id: string, args: string[], replied: () => void): Promise<string> {
-                return this.run(args).then((text) => {
-                    replied();
-                    return text;
-                });
-            },
-            async type(_id: string, args: string[]): Promise<void> {
-                await this.run(args);
-            },
-            run(args: string[]): Promise<string> {
-                calls.push(args);
-                if (args[0] === 'capture-pane') return Promise.resolve(captures(args));
-                if (args[0] === 'list-sessions') {
-                    return Promise.resolve(list);
-                }
-                if (args[0] === 'display-message') {
-                    // The read of `#{alternate_on}` alone is the one made after the alternate
-                    // screen.
-                    const asked = args.at(-1) === '#{alternate_on}';
-                    return Promise.resolve(
-                        asked ? (options.alternateAfter ?? '1\n') : cursor(args.at(-1) ?? '')
-                    );
-                }
-                return Promise.resolve('');
-            },
-            onOutput(listener): void {
-                output = listener;
-            },
-            onChange: noop,
-            attached(next: string[]): void {
-                ids = [...next];
-            },
-            live: () => controlled,
-            serverRuns: () => Promise.resolve(false),
-            close: noop
-        }
-    };
-}
-
-/** Let every promise already queued run; the attach and the input are both asynchronous. */
-async function settle(): Promise<void> {
-    for (let i = 0; i < 8; i += 1) await Promise.resolve();
-}
 
 const open: Terminals[] = [];
 
@@ -261,26 +154,8 @@ describe('a page that resizes before it attaches', () => {
 
 describe('what the page may send to a terminal an app opened as a stream', () => {
     it('refuses input from a socket that carried no token, and sends nothing to the host', async () => {
-        const toHost: string[] = [];
-        const hub = new StreamHub({
-            note: noop,
-            catalog: () => textCatalog(loadConfig(engineDir()).config),
-            notify: (method) => void toHost.push(method)
-        });
-        let stream: Parameters<StreamTerminalSet['add']>[0]['stream'] | undefined;
-        hub.onTerminal((opened) => (stream = opened));
-        void hub.handlers()['oculus/stream/open']({ id: 't1', kind: 'terminal', purpose: {} }, {
-            id: 0
-        } as never);
-        if (stream === undefined) throw new Error('no stream');
-        const streams = new StreamTerminalSet();
-        const row = streams.add({
-            app: 'app:notes',
-            name: 'Echo',
-            cwd: '/',
-            stream,
-            ended: () => ''
-        });
+        const { streams, id, toHost } = streamTerminal();
+        const row = { id };
         const record = driver();
         const pages = new Hub();
         const held = new Terminals(pages, { driver: record.driver, streams, poll: 0 });
@@ -439,11 +314,6 @@ async function attachedWith(record: ReturnType<typeof driver>): Promise<string> 
     const message = await first;
     expect(message.version).toBe(0);
     return Buffer.from((message.payload as { bytes: string }).bytes, 'base64').toString('utf8');
-}
-
-/** A capture's lines as tmux prints them: `name 1` to `name <count>`, one per row. */
-function rows(name: string, count: number): string {
-    return Array.from({ length: count }, (_, at) => `${name} ${at + 1}\n`).join('');
 }
 
 /** The grid is written lines that end in CR LF, and the last line has no final newline. */

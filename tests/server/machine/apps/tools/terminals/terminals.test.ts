@@ -1,8 +1,8 @@
 // Layer 2, server test. The terminals an app's host makes (lib/server/machine/apps/tools/run/
 // terminals.ts and stream-terminals.ts) over the real hub and manager, with the host's end of the
 // connection scripted in this process: a terminal the host opens as a stream is a row of the app
-// that keeps its output for a page that attaches, writes what a page types to the host and follows
-// the smallest size a page reports; the host ending it, the host stopping and the stream carrying
+// that keeps its output for a page that attaches, writes what a page types to the host and takes
+// the size a page last asked; the host ending it, the host stopping and the stream carrying
 // bad data each end it with the exit line; and a host that writes faster than the page reads is
 // held to the window of the stream. These are the terminal rows of G35 and G77 and the stream rows
 // of G75.
@@ -96,22 +96,27 @@ describe('a terminal a host opens as a stream', () => {
         expect(seen).toEqual(['app', NOTES, 'Echo', null, 'ready\r\n', ['ls\r']]);
     });
 
-    it('is told the smallest size of the pages that show it, and the next smallest when that page leaves', async () => {
+    it('is told the size a page last asked, once for each size it takes', async () => {
         const { w, double, control, open, toldBy } = await started();
         await open('e1');
         const [row] = double.streams.list();
-        const wide = {};
-        const narrow = {};
-        double.streams.size(row.id, wide, 120, 30);
-        double.streams.size(row.id, narrow, 80, 40);
-        await toldBy(control, 2);
-        double.streams.release(row.id, narrow);
+        const taken = [
+            double.streams.size(row.id, 120, 30),
+            double.streams.size(row.id, 80, 40),
+            double.streams.size(row.id, 80, 40),
+            double.streams.size(row.id, 90, 20)
+        ];
         await toldBy(control, 3);
+        const now = double.streams.sized(row.id);
         await w.hosts.close();
-        expect(control).toEqual([
-            { id: 'e1', columns: 120, rows: 30 },
-            { id: 'e1', columns: 80, rows: 30 },
-            { id: 'e1', columns: 120, rows: 30 }
+        expect([taken, now, control]).toEqual([
+            [true, true, false, true],
+            { cols: 90, rows: 20 },
+            [
+                { id: 'e1', columns: 120, rows: 30 },
+                { id: 'e1', columns: 80, rows: 40 },
+                { id: 'e1', columns: 90, rows: 20 }
+            ]
         ]);
     });
 

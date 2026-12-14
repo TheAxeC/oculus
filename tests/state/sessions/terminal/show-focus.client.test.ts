@@ -35,7 +35,9 @@ function store() {
         sessions: () => null,
         payloadOf: () => null
     };
-    const terminals = createTerminals(entities as never, {} as never, {} as never, workbench);
+    /** A socket that never links: the wire hears its link from the start. */
+    const socket = { onLink: () => () => undefined };
+    const terminals = createTerminals(entities as never, socket as never, {} as never, workbench);
     return { terminals, opened };
 }
 

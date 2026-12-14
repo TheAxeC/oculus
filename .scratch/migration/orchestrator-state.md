@@ -35,22 +35,8 @@ dispatch:           # steps in flight, up to six (Z632)
     report: .scratch/migration/agents/reviews/O214-report.md
     round: 1
     round_brief: .scratch/migration/agents/briefs/O214-round-1.md
-    reviewer_report: .scratch/migration/agents/reviews/O214-refuter.md (a2458a20b4a16fcf1, claude-opus-5-5, 338685 tokens, 86 tool uses, 993.3 s)
+    reviewer_report: .scratch/migration/agents/reviews/O214-refuter.md (a2458a20b4a16fcf1, claude-opus-5-5, 338685 tokens, 86 tool uses, 993.3 s); over round 1: a0afc84dccf97ee9a, claude-opus-5-5, 346159 tokens, 113 tool uses, 1189.9 s
     brief_check: .scratch/migration/agents/reviews/O214-brief-check.md (a8b40bdd1913468bf, claude-opus-5-5, 290223 tokens, 67 tool uses, 617.6 s)
-    landing: not-started
-  - step: O215
-    base: f20e74c00
-    worktree: .agents/worktrees/migration-O215
-    executor: agent
-    worker: claude:opus
-    session_id: a635a0a539ecceabb (claude-opus-5-5)
-    builder_usage: first run and hand-back 228175 tokens, 47 tool uses, 653.8 s; build after the cases ruling 261783 tokens, 280 tool uses, 2407.9 s; round 1 237510 tokens, 147 tool uses, 1114.5 s; round 2 199912 tokens, 133 tool uses, 1378.5 s
-    launched: 2026-12-14
-    report: .scratch/migration/agents/reviews/O215-report.md
-    round: 2
-    round_brief: .scratch/migration/agents/briefs/O215-round-1.md; .scratch/migration/agents/briefs/O215-round-2.md (the extra round: brief item 4 unbuilt for two grids of one size)
-    reviewer_report: .scratch/migration/agents/reviews/O215-refuter.md (a4dbc59e99f692807, claude-opus-5-5, 252131 tokens, 75 tool uses, 783.2 s); over round 1: a06496ea22f37c0d1, claude-opus-5-5, 259231 tokens, 56 tool uses, 623.4 s; over round 2: a43cd782f4ac82df6, claude-opus-5-5, 285348 tokens, 56 tool uses, 773.5 s
-    brief_check: .scratch/migration/agents/reviews/O215-brief-check.md (ad12d595b6182c58f, claude-opus-5-5, 165259 tokens, 35 tool uses, 380.4 s)
     landing: not-started
 ```
 
@@ -200,16 +186,12 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
-- Open item 859 (2026-12-14, step O215, the review over its last repair round, B1 in `agents/reviews/O215-refuter.md` "Repair round 2, refuted"). Ruling 857 is not met in two orders, read in the code: (1) after the holding page's socket reconnects (a server restart, a laptop wake), the server forgot the holder when the old socket closed (`panes/sizes.ts` `drop`) and the page cleared its turns (`pty-wire.ts:174`), so the first screen says `held: false` and the grid that was typed in last lets the size go (`heldBy`, `pty-wire.ts:138-142`); (2) when a grid's own resize goes through the terminal route (its socket closed, or not yet admitted at mount), `resized` (`channel.ts:741-745`) records no holder, so the screen answering its own subscribe says `held: false`. Either way the window in use then stays at the old pane size, with empty space or cut off, until it is typed in, clicked or focused again. The round cap is spent, the fix spans the server, the page wire, the grid and their tests, so it is not a landing fix. O215 lands with its small fixes either way. Options: (a) a new step, after O215: while no socket holds a terminal (its holder's socket closed, or the last resize came through the route), the server leaves `held` out of the screens; a grid that held keeps holding on such a screen and sends its box on the socket once the socket is open and admitted, which makes its socket the holder and sends every other page `held: false`. A grid typed in in another window during the gap already holds, so the reconnecting window is told `held: false` and lets go. Pro: ruling 857 holds in every order, with the fields of ruling 858 as they are (`held` is optional already). Con: one more step to build and review. (b) the same new step, but a grid that held always sends its box again after a reconnect, whatever happened during the gap. Pro: less to build. Con: a window typed in during the gap loses the size to the one that reconnects, which breaks ruling 857 in that order. Recommendation: (a), since it is the only one that meets ruling 857 in every order; (b) is the lazy option.
-
-
-
-
-
+None.
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
 ## Closed items
+- Open item 859 (2026-12-14, O215's review over round 2, B1: the grid holding a terminal's size lost it after its socket reconnected or after a resize through the terminal route) was withdrawn the same day: it is a defect of the delivered step, inside its brief and small (three changes and five tests), so it was fixed at O215's landing and needed no ruling; option (b) broke ruling 857 and was never a choice. Axel asked why it needed a step.
 - Open item 858 (2026-12-14, step O215, the wire fields of round 2), closed by Axel the same day: (a), the optional `turn` on the page's resize and `held` and `turn` on each screen stay as built, as `plan.md` Rulings says. Neither option was the lazy one; dropping the hold across windows would have been.
 - 849 (2026-12-14, after O213): Axel ruled (b): the boards' own filter bar on the Deposits view, Show keeping the status ticks and Needs attention; step O214 rewritten (ruling 849), ruling 848 replaced. The lazy option was leaving Show as it is.
 - 848 (2026-12-14, after O213): Axel ruled that Show's submenu Slices is named Stage; booked as step O214 (ruling 848), which waits on open item 849.
@@ -978,6 +960,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-14 (O215 landed; O214 refuted over round 1, its landing next). O215, a terminal's grid drawn at its tmux pane's size so Claude Code's bottom bar shows once (rulings 855, 857 (a) and 858 (a)), landed on main from base f20e74c00 after repair rounds 1 and 2, with nine fixes at landing, B1 of the review over round 2 among them, for which open item 859 was raised and withdrawn (booking in `plan.md` under the O215 line, landing report `agents/reviews/O215-landing.md`); `agents/guarded.md` holds G90 rewritten and G165. The review over O214's round 1 is saved in `agents/reviews/O214-refuter.md` and recorded under reviewer_report; its findings (Spec 1 and 2, Proof 1 and 2, Standards 1) are small and inside the brief, fixed at O214's landing. In flight: O214 (round 1 refuted). Open items: none.
 - 2026-12-14 (O213 landed; no step in flight). O213, the Deposits view's short names, the boards' filter in its Show menu and Set as Reproduced Commit, landed on main from base a5b67a0f6 after repair round 1, with five fixes at landing (the review over round 1's Spec 1 and Behaviour 1 to 3, and ruling 847 (3) (b), the reproduction icon), 47 paths (booking in `plan.md` under O213, landing report `agents/reviews/O213-landing.md`); `agents/guarded.md` holds G164. `~/Applications/oculus.app` is the build of main with O213, looked at on 8790. In flight (0 of 6): none. Step O214 (the boards' filter bar on the Deposits view, ruling 849), its screen list approved, is next for /spec. Open items: none.
 - 2026-12-14 (O212 landed; no step in flight). O212, one icon box for files and folders, landed on main from base 925b42e8f after repair round 1, with two fixes at landing from the review over round 1 (the tool-button rule taken out of `ToolFace.svelte`, the Cmd-K file icon drawn inset), 13 paths (booking in `plan.md` under O212, landing report `agents/reviews/O212-landing.md`). `~/Applications/oculus.app` is the build of main with O212 (`npm run app:release -- --platform darwin --arch arm64`). Axel ruled 843 (a) and 844 (a) and approved O213's screen list (items 1 to 9, word for word in O213's line in `plan.md`). Next: O213, the Deposits view's short names, the boards' filter in its Show menu and "Set as Reproduced Commit", its /spec.
 - 2026-12-14 (O210 landed). O210, new files in Changes (`git.untracked_changes`, mixed by default), landed on main from base 3148ec42e after repair round 1, with six fixes at landing, open item 840 (a) among them, and the conflicts with O209 and O211 in nine paths merged (booking in `plan.md` under the O210 line, landing report `agents/reviews/O210-landing.md`); `agents/guarded.md` holds G162. The app on 8790 is the build of main with O210. In flight: none. O212 prepared under ruling 839 (a) on all four (base 925b42e8f), its builder a77a49af1966d724f launched; its first run handed back case 12, ruled in `agents/briefs/O212-cases.md` (option A) and the builder resumed; the build was reviewed (`agents/reviews/O212-refuter.md`) and repair round 1 sent (`agents/briefs/O212-round1.md`: Spec 1, Behaviour 1 to 3). In flight (1 of 6): O212 (round 1). Next after O212: O213 (rulings 841 to 844, screen list approved), its /spec. Next: its report, the whole diff read, /refute, one repair round at most, /land with the look on 8790. Open items: none.

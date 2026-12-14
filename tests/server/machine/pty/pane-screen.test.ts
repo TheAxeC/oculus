@@ -17,6 +17,7 @@ import { describe, expect, vi } from 'vitest';
 import { paneScreen } from '../../../../src/lib/server/machine/pty/panes/capture.ts';
 import {
     listTerminals,
+    resizeArgs,
     sendBytesArgs,
     sessionName,
     startTerminal,
@@ -63,7 +64,9 @@ describe('a private tmux server', { tags: ['slow'] }, () => {
             const read = (args: string[]): Promise<string> => run(args, options);
             await vi.waitFor(
                 async () =>
-                    expect(await paneScreen(sessionName(started.id), 50, read)).toContain(LONG),
+                    expect((await paneScreen(sessionName(started.id), 50, read)).screen).toContain(
+                        LONG
+                    ),
                 { timeout: 10000 }
             );
         } finally {
@@ -86,12 +89,39 @@ describe('a private tmux server', { tags: ['slow'] }, () => {
             expect(await client.ready()).toBe(true);
             const byRun = (args: string[]): Promise<string> => run(args, options);
             await vi.waitFor(
-                async () => expect(await paneScreen(session, 50, byRun)).toContain(ENTERED),
+                async () =>
+                    expect((await paneScreen(session, 50, byRun)).screen).toContain(ENTERED),
                 { timeout: 10000 }
             );
             const screen = await paneScreen(session, 50, byRun);
             const byClient = (args: string[]): Promise<string> => client.command(args);
-            expect(await paneScreen(session, 50, byClient)).toBe(screen);
+            expect(await paneScreen(session, 50, byClient)).toEqual(screen);
+        } finally {
+            client.close();
+            await stopTerminal(started.id, options);
+        }
+    });
+
+    it("gives the pane's columns and rows with its screen, read through the control client", async () => {
+        const started = await startTerminal(
+            { kind: 'shell', cwd: server.dir, cols: 20, rows: 6, name: 'sized' },
+            { ...options, command: 'cat', credentials: noCredentials() }
+        );
+        const session = sessionName(started.id);
+        const client = control(
+            session,
+            { output: () => undefined, event: () => undefined, exit: () => undefined },
+            options
+        );
+        try {
+            expect(await client.ready()).toBe(true);
+            await run(resizeArgs(started.id, 90, 20), options);
+            const read = await paneScreen(session, 50, (args) => client.command(args));
+            const told = await run(
+                ['display-message', '-p', '-t', session, '#{pane_width} #{pane_height}'],
+                options
+            );
+            expect([read.size, told.trim()]).toEqual([{ cols: 90, rows: 20 }, '90 20']);
         } finally {
             client.close();
             await stopTerminal(started.id, options);

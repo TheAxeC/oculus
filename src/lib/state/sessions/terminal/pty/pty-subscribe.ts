@@ -14,9 +14,21 @@
 // subscribe waits is held and written right after it, since the server drops what a socket types
 // before it is attached to the channel. The terminals store (terminals.svelte.ts) hands this module
 // the post of a resize, and the wire (pty-wire.ts) the resize on the socket.
+//
+// A grid that has no size to give, since its box cannot be measured (a hidden tab) or another grid
+// holds the terminal's size (grid-size.ts), asks for the channel with no resize ahead of it. The
+// server then reads the pane at the size it has (server/machine/pty/channel.ts, `#attach`), and the
+// grid draws the screen at the columns and rows it carries.
 
 /** The size of a grid in cells. */
 export type PtySize = { cols: number; rows: number };
+
+/**
+ * What a screen says of the terminal's size: true when this page holds it, false when another page
+ * does, 'free' when no page does (after a resize through the terminal route, or once the socket
+ * that held it closed), null when its word is old or there is none (a chunk).
+ */
+export type Held = boolean | 'free' | null;
 
 /**
  * How long a resize that has not answered is waited for, in milliseconds. A tmux `resize-window`
@@ -37,17 +49,18 @@ type Waiting = {
 export type PtyOrder = {
     /**
      * Resize the terminal's window to what `size` answers, then call `subscribe` and write the
-     * input held meanwhile through `send`. `ahead` sends the resize on the socket and answers false
-     * when the socket cannot take it; the resize is then posted, again for as long as the answer
-     * changes while one is out, and `subscribe` waits for its answer. The call returned takes the
-     * listener off: nothing more is posted or subscribed, and the held input is dropped.
+     * input held meanwhile through `send`. `ahead` sends the resize on the socket, sends none when
+     * `size` answers null, and answers false when the socket cannot take it; the resize is then
+     * posted, again for as long as the answer changes while one is out, and `subscribe` waits for
+     * its answer. The call returned takes the listener off: nothing more is posted or subscribed,
+     * and the held input is dropped.
      */
     attach: (
         id: string,
-        size: () => PtySize,
+        size: () => PtySize | null,
         subscribe: () => void,
         send: (message: unknown) => boolean,
-        ahead: (size: PtySize) => boolean
+        ahead: (size: PtySize | null) => boolean
     ) => () => void;
     /**
      * Take a message for a terminal whose subscribe is waiting. True when it is held, false when
@@ -85,18 +98,25 @@ export function createPtyOrder(
         else waiting.set(id, rest);
     }
 
-    /** Post the size until it holds still across an answer; false when the listener left. */
-    async function settle(id: string, entry: Waiting, size: () => PtySize): Promise<boolean> {
+    /**
+     * Post the size until it holds still across an answer, or until there is no size to post; false
+     * when the listener left.
+     */
+    async function settle(
+        id: string,
+        entry: Waiting,
+        size: () => PtySize | null
+    ): Promise<boolean> {
         const left = (): boolean => !entry.live;
         let sent = size();
-        while (!left()) {
+        while (sent !== null && !left()) {
             await answered(resize(id, sent.cols, sent.rows));
             if (left()) return false;
             const now = size();
-            if (now.cols === sent.cols && now.rows === sent.rows) return true;
+            if (now === null || (now.cols === sent.cols && now.rows === sent.rows)) return true;
             sent = now;
         }
-        return false;
+        return !left();
     }
 
     return {

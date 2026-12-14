@@ -13,6 +13,14 @@
 // and, from a socket whose subscription carried the write token, terminal input and the frames of
 // an `lsp:<language>` channel, made concrete for the terminals.
 //
+// The first message carries the pane's columns and rows beside its bytes, and a page draws its grid
+// at that size. A terminal takes the size the page last asked, which is the grid last typed in,
+// clicked, focused or mounted, and once a resize has run, on the socket or through the terminal
+// route (`resized`), every other page attached to the terminal is sent the screen again at the new
+// size, so every grid shows what the pane holds at the size its program draws for. Each screen
+// says whether the page it goes to holds the size (panes/sizes.ts), so only that page's grid typed
+// in last sends its box when the box changes.
+//
 // A control client is opened per attached terminal and closed a minute after nothing is attached to
 // that terminal, so a machine with no terminal open runs no control client. While one is open,
 // tmux's own `%session-changed` and its relatives say when the terminal list moved; while none is,
@@ -50,7 +58,8 @@ import type { Hub, Sink } from '../../core/channels.ts';
 import { anyNumberShape } from '../../../data/shapes/shapes.ts';
 import type { Entry } from '../processes/table.ts';
 import { AgentWatch } from './panes/agent-watch.ts';
-import { paneScreen } from './panes/capture.ts';
+import { paneScreen, type PaneScreen } from './panes/capture.ts';
+import { TerminalSizes, terminalSize } from './panes/sizes.ts';
 import { focusArgs, focusModeIn } from './panes/focus-mode.ts';
 import { tmuxDriver, type TerminalDriver } from './panes/driver.ts';
 import { paneListArgs, terminalsOf } from './panes/listing.ts';
@@ -110,11 +119,6 @@ export function mergeChunks(held: Message, next: Message): Message {
     };
 }
 
-/**
- * A number of any value, as the page's resize reports it: `typeof` is the whole test, so `NaN` and
- * the infinite numbers pass as they do for the tmux arguments built from them.
- */
-
 /** The channel of a message: the text of a `pty:<id>` channel that names a terminal. */
 const terminalChannelShape = z.string().refine((channel) => channelTerminal(channel) !== null);
 
@@ -129,7 +133,8 @@ const terminalMessageShape = z.union([
         type: z.literal('resize'),
         channel: terminalChannelShape,
         cols: anyNumberShape,
-        rows: anyNumberShape
+        rows: anyNumberShape,
+        turn: z.number().optional().catch(undefined)
     })
 ]) satisfies z.ZodType<TerminalInput | TerminalResize>;
 
@@ -148,8 +153,8 @@ export function terminalMessage(data: string): TerminalInput | TerminalResize | 
 /**
  * The terminals the hosts of apps hold as streams, which the list and the channels carry beside
  * tmux's: their rows, their output (the promise a listener returns holds the host's credit until
- * every page has taken the bytes), what a page that attaches is sent first, and what the pages
- * type and their sizes, which the terminal follows as the smallest of.
+ * every page has taken the bytes), what a page that attaches is sent first, what the pages type,
+ * and the size a page last asked, which the terminal takes as a tmux pane does.
  */
 export type StreamTerminals = {
     list(): Terminal[];
@@ -159,8 +164,10 @@ export type StreamTerminals = {
     /** The last bytes the terminal wrote, which the page's terminal is painted from. */
     replay(id: string): Buffer;
     input(id: string, bytes: Buffer): void;
-    size(id: string, page: object, cols: number, rows: number): void;
-    release(id: string, page: object): void;
+    /** Give the terminal a size; true when that changed its size. */
+    size(id: string, cols: number, rows: number): boolean;
+    /** The terminal's size, null before a page asked one. */
+    sized(id: string): { cols: number; rows: number } | null;
 };
 
 export type TerminalsOptions = {
@@ -198,16 +205,23 @@ export class Terminals {
     #text: () => Record<string, string>;
     #attached = new Map<string, Set<Sink>>();
     #held = new Map<Sink, Set<string>>();
-    /**
-     * The size a socket asked of each terminal it was not attached to, kept for its attach, which
-     * applies it before the pane is read.
-     */
-    #asked = new Map<Sink, Map<string, { cols: number; rows: number }>>();
+    /** The sizes the sockets ask, and which socket holds each terminal's size (panes/sizes.ts). */
+    #sizes = new TerminalSizes();
     /**
      * Per tmux terminal, the sinks whose screen is being read, each with the output that came after
      * the reply of the last read: the screen holds what came before it.
      */
     #opening = new Map<string, Map<Sink, Buffer[]>>();
+    /** How many pane reads `#screen` began, which numbers each read. */
+    #reads = 0;
+    /** Per sink and terminal, the number of the last pane read begun; an older read sends none. */
+    #reading = new Map<Sink, Map<string, number>>();
+    /**
+     * Per terminal, the sinks to be sent the screen again once the commands queued before have run,
+     * while that send waits in the terminal's command chain, so resizes in a row send each sink one
+     * screen, read at the last size.
+     */
+    #again = new Map<string, Set<Sink>>();
     /**
      * The tail of each terminal's command chain while one runs, so its keystrokes reach tmux in
      * order and an attach reads the pane after the resizes asked before it.
@@ -479,16 +493,17 @@ export class Terminals {
         }
         if (this.#attached.get(id)?.has(sink) !== true) {
             if (message.type === 'input') return true;
-            const asked =
-                this.#asked.get(sink) ?? new Map<string, { cols: number; rows: number }>();
-            asked.set(id, { cols: message.cols, rows: message.rows });
-            this.#asked.set(sink, asked);
+            this.#sizes.ask(sink, id, {
+                cols: message.cols,
+                rows: message.rows,
+                turn: message.turn
+            });
             return true;
         }
         this.#chain(id, () =>
             message.type === 'input'
                 ? this.#input(id, message.bytes)
-                : this.#resize(id, message.cols, message.rows, sink)
+                : this.#resize(id, message, sink)
         );
         return true;
     }
@@ -508,14 +523,15 @@ export class Terminals {
 
     /** The socket closed: nothing is delivered to this sink, and the tmux sessions live on. */
     remove(sink: Sink): void {
-        this.#asked.delete(sink);
+        this.#sizes.drop(sink);
+        this.#reading.delete(sink);
         this.#pages.delete(sink);
         this.#agents.watched(this.#pages.size > 0);
         const ids = this.#held.get(sink);
         if (ids === undefined) return;
         this.#held.delete(sink);
         for (const id of ids) {
-            this.#streams?.release(id, sink);
+            this.#again.get(id)?.delete(sink);
             const sinks = this.#attached.get(id);
             if (sinks === undefined) continue;
             sinks.delete(sink);
@@ -543,7 +559,9 @@ export class Terminals {
         this.#listeners.clear();
         this.#attached.clear();
         this.#held.clear();
-        this.#asked.clear();
+        this.#sizes.clear();
+        this.#reading.clear();
+        this.#again.clear();
         this.#driver.close();
     }
 
@@ -587,15 +605,11 @@ export class Terminals {
     }
 
     /**
-     * Attach one sink to one terminal. A tmux terminal's sink takes the channel's chunks only once
-     * its screen (capture.ts, `paneScreen`) is sent, since the page resets its grid for the screen
-     * and would wipe a chunk sent before it. The pane is read after the resizes asked before the
-     * attach, through the terminal's control client once that is attached, so the screen holds the
-     * output from before the attach, and the output that came after the last read's reply goes out
-     * behind the screen in the same message. A second page attaching is sent its own screen and
-     * does not repaint the first page's. A size the socket asked before it attached is applied
-     * first, so the pane is read at that size. A by-hand id attaches only while the list holds it:
-     * a session named like one, or an id saved from an earlier tmux server, reads nothing.
+     * Attach one sink to one terminal and send it the terminal's screen (`#screen`). A second page
+     * attaching is sent its own screen; the size the socket asked before it attached is applied
+     * first, so the pane is read at that size, and that resize sends every other page the screen
+     * again at the size (`#resize`). A by-hand id attaches only while the list holds it: a session
+     * named like one, or an id saved from an earlier tmux server, reads nothing.
      */
     async #attach(sink: Sink, id: string): Promise<void> {
         if (!isOwnTerminal(id)) {
@@ -614,47 +628,120 @@ export class Terminals {
             this.#follow();
             this.#arm();
         }
-        const size = this.#asked.get(sink)?.get(id);
-        if (size !== undefined) {
-            this.#asked.get(sink)?.delete(id);
-            this.#chain(id, () => this.#resize(id, size.cols, size.rows, sink));
-        }
+        const size = this.#sizes.asked(sink, id);
+        if (size !== undefined) this.#chain(id, () => this.#resize(id, size, sink));
+        if (this.#streams?.has(id) === true) this.#hub.subscribe(sink, [channel], false);
+        await this.#screen(sink, id, false);
+    }
+
+    /**
+     * Send one attached sink the terminal's screen at version 0: a stream terminal's replay, or a
+     * tmux pane's screen (capture.ts, `paneScreen`), each with the terminal's columns and rows,
+     * which the page draws it at, taken after the commands queued before (unless `inChain` says
+     * this runs in the terminal's command chain itself), so it follows the resizes asked before it.
+     * The page resets its grid for the screen, which holds the output written before it, so a chunk
+     * the hub holds back for the sink is dropped, and a tmux terminal's sink takes the channel's
+     * chunks only once its screen is sent. The pane is read through the terminal's control client
+     * once that is attached, and the output that came after the last read's reply goes out behind
+     * the screen in the same message. Of two reads for one sink that overlap, only the later sends,
+     * since the output after the earlier read's reply is held for the later one. A sink that left
+     * while the pane was read is sent nothing. A screen sent in the command chain is handed to the
+     * sink in order and not waited for, so a page whose socket takes it slowly holds up no other
+     * page's keystrokes and resizes.
+     */
+    async #screen(sink: Sink, id: string, inChain: boolean): Promise<void> {
+        const channel = ptyChannel(id);
         if (this.#streams?.has(id) === true) {
+            if (!inChain) await this.#queue.get(id);
+            const replay = this.#streams.replay(id);
+            if (!this.#attached.get(id)?.has(sink)) return;
+            this.#hub.unsubscribe(sink, [channel]);
             this.#hub.subscribe(sink, [channel], false);
-            await this.#sendReplay(sink, id);
+            const sent = this.#sendScreen(sink, id, replay, this.#streams.sized(id));
+            if (!inChain) await sent;
             return;
         }
+        this.#reads += 1;
+        const generation = this.#reads;
+        const reads = this.#reading.get(sink) ?? new Map<string, number>();
+        reads.set(id, generation);
+        this.#reading.set(sink, reads);
         this.#hub.unsubscribe(sink, [channel]);
         const after: Buffer[] = [];
         const opening = this.#opening.get(id) ?? new Map<Sink, Buffer[]>();
         opening.set(sink, after);
         this.#opening.set(id, opening);
-        let screen: string;
+        let read: PaneScreen;
         try {
-            await this.#queue.get(id);
-            const read = (args: string[]): Promise<string> =>
+            if (!inChain) await this.#queue.get(id);
+            const reading = (args: string[]): Promise<string> =>
                 this.#driver.read(id, args, () => (after.length = 0));
-            screen = await paneScreen(targetOf(id), this.#lines, read);
+            read = await paneScreen(targetOf(id), this.#lines, reading);
         } finally {
             if (opening.get(sink) === after) opening.delete(sink);
             if (opening.size === 0 && this.#opening.get(id) === opening) this.#opening.delete(id);
         }
+        if (this.#reading.get(sink)?.get(id) !== generation) return;
+        this.#reading.get(sink)?.delete(id);
         if (!this.#attached.get(id)?.has(sink)) return;
         this.#hub.subscribe(sink, [channel], false);
-        const message = {
-            channel,
-            // The scrollback is not a chunk, so it carries no chunk number; the chunks count from
-            // 1.
-            version: 0,
-            payload: {
-                bytes: Buffer.concat([Buffer.from(screen, 'utf8'), ...after]).toString('base64')
-            }
-        };
+        const bytes = Buffer.concat([Buffer.from(read.screen, 'utf8'), ...after]);
+        const sent = this.#sendScreen(sink, id, bytes, read.size);
+        if (!inChain) await sent;
+    }
+
+    /**
+     * Send a sink a terminal's screen as the message of version 0: the scrollback is not a chunk,
+     * so it carries no chunk number, and the chunks count from 1. It says whether the sink holds
+     * the terminal's size and echoes the turn of the sink's last resize (panes/sizes.ts).
+     */
+    async #sendScreen(
+        sink: Sink,
+        id: string,
+        bytes: Buffer,
+        size: { cols: number; rows: number } | null
+    ): Promise<void> {
+        const held = this.#sizes.of(sink, id);
+        const payload: PtyPayload = { bytes: bytes.toString('base64'), ...size, ...held };
+        const message = { channel: ptyChannel(id), version: 0, payload };
         try {
             await sink.send(JSON.stringify(message));
         } catch (error) {
-            console.error(`pty: the scrollback of ${id} could not be sent: ${reason(error)}`);
+            console.error(`pty: the screen of ${id} could not be sent: ${reason(error)}`);
         }
+    }
+
+    /**
+     * After a resize has run, send every sink attached to the terminal but `except` the screen
+     * again at the new size, in the terminal's command chain behind the commands queued before. A
+     * send that already waits there takes the sinks in, so resizes in a row send each sink one
+     * screen, of the last size, and no output twice.
+     */
+    #sendAgain(id: string, except: Sink | null): void {
+        const sinks = [...(this.#attached.get(id) ?? [])].filter((one) => one !== except);
+        const waiting = this.#again.get(id);
+        if (waiting !== undefined) {
+            for (const sink of sinks) waiting.add(sink);
+            return;
+        }
+        if (sinks.length === 0) return;
+        const again = new Set(sinks);
+        this.#again.set(id, again);
+        this.#chain(id, async () => {
+            this.#again.delete(id);
+            const still = [...again].filter((sink) => this.#attached.get(id)?.has(sink));
+            await Promise.all(still.map((sink) => this.#screen(sink, id, true)));
+        });
+    }
+
+    /**
+     * A resize of a terminal ran outside the channels (the terminal route): no socket holds its
+     * size, and every attached sink is sent the screen again at the new size.
+     */
+    resized(id: string): void {
+        if (this.#closed) return;
+        this.#sizes.took(id, null, undefined, true);
+        this.#sendAgain(id, null);
     }
 
     /** The tmux session of each by-hand terminal of the last list. */
@@ -670,22 +757,6 @@ export class Terminals {
     #follow(): void {
         const ids = [...this.#attached.keys()].filter((id) => this.#streams?.has(id) !== true);
         this.#driver.attached(ids, this.#byHand());
-    }
-
-    /** The last output of a stream terminal, sent to the one sink that attached. */
-    async #sendReplay(sink: Sink, id: string): Promise<void> {
-        const replay = this.#streams?.replay(id) ?? Buffer.alloc(0);
-        if (!this.#attached.get(id)?.has(sink)) return;
-        const message = {
-            channel: ptyChannel(id),
-            version: 0,
-            payload: { bytes: replay.toString('base64') }
-        };
-        try {
-            await sink.send(JSON.stringify(message));
-        } catch (error) {
-            console.error(`pty: the output of ${id} could not be sent: ${reason(error)}`);
-        }
     }
 
     #output(id: string, bytes: Buffer): void {
@@ -751,19 +822,34 @@ export class Terminals {
         }
     }
 
-    async #resize(id: string, cols: number, rows: number, sink: Sink): Promise<void> {
-        if (!Number.isInteger(cols) || !Number.isInteger(rows)) return;
-        if (cols < 1 || rows < 1 || cols > 2000 || rows > 2000) return;
+    /**
+     * Give a terminal the size a sink asked, the size of the grid last typed in, clicked, focused
+     * or mounted, and once it has it, send every other sink the screen again at it (`#sendAgain`),
+     * so every grid draws the terminal at the size its program draws for. The sink holds the size
+     * from then on (panes/sizes.ts). A stream terminal that has the size already sends the others
+     * the screen only when the sink took the size from another socket or from none; a tmux resize
+     * that failed sends nothing.
+     */
+    async #resize(
+        id: string,
+        asked: Omit<TerminalResize, 'type' | 'channel'>,
+        sink: Sink
+    ): Promise<void> {
+        const size = terminalSize(asked.cols, asked.rows);
+        const took = this.#sizes.took(id, sink, asked.turn, size !== null);
+        if (size === null) return;
         if (this.#streams?.has(id) === true) {
-            this.#streams.size(id, sink, cols, rows);
+            if (this.#streams.size(id, size.cols, size.rows) || took) this.#sendAgain(id, sink);
             return;
         }
         if (!isOwnTerminal(id)) return;
         try {
-            await this.#driver.run(resizeArgs(id, cols, rows));
+            await this.#driver.run(resizeArgs(id, size.cols, size.rows));
         } catch (error) {
             console.error(`pty: resize of ${id} failed: ${reason(error)}`);
+            return;
         }
+        this.#sendAgain(id, sink);
     }
 }
 

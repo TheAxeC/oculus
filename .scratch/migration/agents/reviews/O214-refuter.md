@@ -193,3 +193,205 @@ The other items you named:
 - The timeouts in deposit-rows.test.ts and compare/checks.test.ts. Both are slow-tagged files the step does not change, and `test:slow` runs them at 20000 ms. Under spec.md they are not the step's finding.
 
 Usage: a2458a20b4a16fcf1, claude-opus-5-5, 338685 tokens, 86 tool uses, 993.3 s
+
+## Repair round 1, refuted
+
+Worktree /Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O214, base b97856ead, round snapshot ../migration-O214-round-1.
+
+**Verdict: the step can land with fixes at landing. No red check is the step's.**
+- Every check in the brief and the round brief passes. The one red line is the slow-tagged `deposit-rows.test.ts` at 5000 ms. The same timeout happens on a copy of the base, so it is not caused by the step.
+- Round items 1 to 4 and 6 to 13 hold.
+- Item 5 is partial: the opener of Commit's list (the small arrow beside Commit) is not held. The comments that describe item 5 say more than the code does.
+- Item 14 is partial: the round section was added, but the earlier sections of the report still describe the build as it was before this round. That includes the guarded-entry test titles and the "Visible changes" list that the look is checked against.
+
+## Verification lines
+
+All commands ran from the worktree root with TMPDIR unset, or on scratch copies in my scratchpad. The copies were the base, the worktree before this round (base plus the snapshot), and the worktree. None held config/local.yml (each copy printed `no local.yml in the copy` / `no-local`). The copies are deleted. `git status --short` printed 62 lines before and after my runs.
+
+1. The guarded and changed test files, in one run, `--maxWorkers=4` (git.test, deposit.test, code-tree, deposit-index, deposit-rows, shown-statuses, deposit-remote, untracked, limited, untracked-writes, deposit-route, deposit-commit, keys.test):
+   `Test Files  1 failed | 12 passed (13)` / `Tests  2 failed | 172 passed (174)`
+   Both failures are `Error: Test timed out in 5000ms.` in deposit-rows.test.ts ('reads the first tag that applies...' and 'fetches every made mirror with a remote...').
+   - deposit-rows alone: `Tests  2 failed | 8 passed (10)`. At `--testTimeout 20000`: `Tests  10 passed (10)`.
+   - Base copy, same file, default timeout: `<MULTIPLICATION SIGN> fetches every made mirror with a remote, the checks keeping their coverage 5003ms`, `Tests  1 failed | 9 passed (10)`.
+   - At 20000 ms on both trees:
+     - base: tag test `4141ms`, Fetch All `6462ms`;
+     - worktree: tag test `4780ms`, Fetch All `5454ms`.
+   - So the Fetch All timeout the report names is the base's. The tag test is close to the limit and timed out once under load. The step does not change this test file.
+2. The tree, source and imports checks, all 12 files, `--testTimeout 0`: `Test Files  12 passed (12)` / `Tests  108 passed (108)`. That is boundaries, duplication, size, comment-width, catalog-file-keys, history, keys, html-sites, strip-types, augments, cycles and order.
+3. Related folders at 20000 ms (tests/views/sources/repositories, views/shared/changes, state/sources/repositories, state/boards/board, routes/git, server/git, state/client, deposit-route, scm.client, html.dom, clone-rows): `Test Files  53 passed (53)` / `Tests  688 passed (688)`.
+4. `npm run check` (on a copy of the worktree): `COMPLETED 4782 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS`.
+5. `npx prettier --check` over the 54 changed files outside docs: `All matched files use Prettier code style!`. `npx eslint` over the 54 .ts and .svelte files: `eslint exit 0`.
+6. ASCII gate, perl form:
+   - over the changed files: no output, `ascii exit 0`;
+   - over `find src tests bin config -type f ! -name local.yml`: no output.
+7. `sh utils/tree/folder-check.sh`: `folder-check exit 0`.
+8. `sh utils/unused-exports.sh` diffed against the base list. Only removals:
+   - `< ...repo-menu.ts: REPO_REVEAL, REPO_CLOSE, REPO_CLOSE_OTHERS, worktreePick, REOPEN_ALL`
+   - `< Unused exported types (106)` became `> (105)`
+   - `< src/lib/state/sources/repositories/repositories.svelte.ts: ChangeGroup`
+9. `npm run diagrams` and `npm run docs:palette` on a copy of the worktree: `diagrams exit 0`, `palette exit 0`, `docs unchanged by the rerun`.
+10. First runs of the round's tests, reproduced:
+    - deposit-route.test.ts on the worktree as it was before this round: `Tests  10 failed (10)`, each `TypeError: app.routed is not a function`.
+    - The fixture tests (deposit-commit and deposit-index with the new deposit-world.ts) on the same tree: `Test Files  2 passed (2)` / `Tests  21 passed (21)`.
+    - The three tree checks on the same tree: `Tests  4 failed | 27 passed (31)`. The lines it printed are the ones the round report quotes: `"lib/state/system/deposit.svelte.ts holds module-level state in OWN_WORDS"`, `... in SAME`, `GroupList.svelte:170`, `RepoRow.svelte:69`, 11 duplicated blocks under src and 2 under tests.
+11. Line counts quoted in the round section, rerun with `wc -l`: Repositories.svelte 451, Deposits.svelte 482, DepositRepo.svelte 279, Repo.svelte 238, CommitBox.svelte 410, RepoBody.svelte 178, repositories.svelte.ts 843, root-routes.svelte.ts 91, limited.ts 260. All match.
+12. Removed names and tests:
+    - `grep -rn "nothingStaged\|commit_nothing_staged\|show_slices" src tests config docs --exclude=local.yml`: 0 hits.
+    - No `describe('Suggest` left in deposit-commit.test.ts.
+    - No "opens and reveals" left in deposit-route.test.ts.
+13. History words in the added comment lines and test titles: every hit is present tense ("before it is read", "drawn still under", "before choosing it").
+
+## Verdicts for the whole diff since the base
+
+### What to build
+
+| Item | Verdict | Where it is (file:line) |
+| --- | --- | --- |
+| A1 | holds | Deposits.svelte:405 draws `filter` while the tab shows every deposit; no change this round |
+| A2 | holds | BoardBar `count` prop; Deposits.svelte `plural('deposits.count', ...)` |
+| A3 | holds | slice and facet keys gone (grep above) |
+| A4 | holds | `open` / `rows` at Deposits.svelte:128-133 |
+| B1 | holds | see Spec 1 for the list opener |
+| B2 | holds | index/message.ts:33-53 |
+| B3 | holds | |
+| B4 | holds | |
+| B5 | holds | |
+| B6 | holds | |
+| B7 | holds | |
+| C1 | holds | |
+| C2 | holds | pane/RepoMessage.svelte is drawn alone |
+| D1 | holds | |
+| D2 | holds | |
+| D3 | holds | |
+| D4 | holds | |
+| D5 | holds | |
+| D6 | holds | |
+| D7 | holds | the two differences the builder had decided are now built as in Repositories |
+| E1 | holds | |
+| E2 | holds | see Behaviour 1 for which fact the menu reads |
+| E3 | holds | |
+| Guarded entries' new text | violated in part | Proof 1 |
+| `deposits.mirror_commit` rewritten | holds | |
+| HELP.md sentences named | holds | |
+
+### Cases
+
+| Case | Verdict |
+| --- | --- |
+| 1. Three files, nothing staged | met |
+| 2. A stage that fails | met. deposit-route.test.ts:171 calls `stageAndCommit` from limited.ts with no `if` |
+| 3. Suggest with nothing staged | met on reading only. Its test was deleted under round item 11, so no test covers it |
+| 4. Commit (Amend) | met |
+| 5. Push Tags | met |
+| 6. Commit and Push where the push fails | met |
+| 7 to 20, checked by the look | not verifiable here |
+
+On cases 7 to 20, the code supports each one. For "Changes not yet answered or failed", Commit, Suggest, Sync Changes and Publish Branch are held; the list opener is not (Spec 1).
+
+### Round brief items
+
+| Item | Verdict | Notes |
+| --- | --- | --- |
+| 1 | holds | |
+| 2 | holds | duplication passes; no Repositories test changed |
+| 3 | holds | |
+| 4 | holds | |
+| 5 | partial | Spec 1 |
+| 6 | holds on reading | not rerun by me; see Declined |
+| 7 | holds | Behaviour 1 |
+| 8 | holds | |
+| 9 | holds | |
+| 10 | holds | |
+| 11 | holds | Spec 2 lists the tests that remain outside an entry |
+| 12 | holds | Progress.svelte:65 holds `@media (prefers-reduced-motion: reduce)` |
+| 13 | holds | |
+| 14 | partial | Proof 1 and 2 |
+
+### The specific checks you asked for
+
+- **Repositories view unchanged: yes.**
+  - The toolbar order and its conditions are the same: ViewTools draws the list or tree switch, then Reopen while `closed > 0`, then the menu while `groups.length > 0`, with the same props.
+  - The commands watch is the same: RepoBody's `$effect` with `commands = root`, mounted whatever the state.
+  - The commit box with nothing held is the same: `lone` is `busy ? busyWords : undefined`, as before.
+  - The sequence line, the sections and RepoRow are line for line the base markup. Count, `showActions` and `yielding` are equal for Repositories, which passes no `tail`.
+  - TreeView's `reveal` is `null`, its default.
+  - The row menus still call `repoRowMenu` with three arguments.
+  - `stageAndCommit`, moved to limited.ts, reads the message after the stages, as the base box did.
+  - Suggest goes through `suggestAnswer` with the same body.
+- **Routed scope: holds.**
+  - The scope is set at Deposits.svelte:120-121, before any child is drawn. Every shared part in the subtree reads `useState()`.
+  - RepoMessage's Cancel calls the scope's `cancel`, which ends both the deposit write and the git write.
+  - `depositActs`, `pickedStashTag` and `pickedRemote` receive the local, routed `repositories`.
+  - The diff pane the view opens sits outside the subtree. That causes no harm: a deposit's diff target names the code folder as its root (deposit.svelte.ts:524), `diffActs` is false for a deposit, and Open File in that pane opens the code folder's file.
+  - No palette or shell command writes through the app-wide store (grep of `repositories.(commit|stage|push|...)(` outside the Source Control views finds only the sessions panel's Cancel).
+- **Suggest with `untracked: false`: holds on reading.** The `NO_NEW_FILES` filter applies only when nothing is staged. The staged diff is returned first whatever `untracked` is (message.ts:46-47).
+- **Row menus:**
+  - An unknown project folder hides the terminal, Reveal and Add Command....
+  - A missing code folder hides all three, read from the snapshot (Behaviour 1).
+- **Tests deleted under item 11:** gone (grep above). Spec 2 lists the remaining tests whose entry text does not describe them. None passes whatever the code does.
+- **Slow-file timeout:** the base's (verification 1).
+
+## Spec
+
+1. **Round item 5 is partial, and three comments say more than the code does.**
+   - CommitBox.svelte:378-387: the `<Menu label={t('git.commit_more')} ... items={choices} ...>` opener has no `disabled` and no held title. Its items carry `title: blocked(how)` but no `disabled` (`choices`, :151-157), and a pick returns silently from `commit()`.
+   - The round brief asks for "every button of the commit box ... held with that reason as its hover words".
+   - These comments state more than the code does:
+     - CommitBox.svelte head, around line 60: "every button of the box, Commit, its list, Suggest, Sync Changes and Publish Branch, is then disabled";
+     - the `held` prop doc at :98: "disables every button of the box";
+     - DepositRepo.svelte, around line 33: "Every button of the commit box is held".
+   - The round report calls the opener a judgment call. The step's rule says such a choice is handed back, not decided by the builder.
+   - Failure: Changes failed to read and a file is staged. The reader opens Commit's list, picks Commit and Push, and nothing happens and nothing is said.
+   - Fix at landing: give the opener `disabled={held !== ''}` with `title={held}` (Repositories passes no `held`, so it is unchanged), or correct the three comments.
+   - Verdict: round item 5 partial; low.
+2. **Tests that remain outside the text of their entry.** Item 11 asked for this check.
+   - deposit-route.test.ts:216 'takes a file into the code folder where Discard stands...' is filed under G30 "every it". G30 is about making and sending commits.
+   - deposit-route.test.ts:141, the item 4 test, is also filed under G30. The proposed G30 text does not say that only the Deposits view's scope routes a mirror, and its Code line names neither `routed` in repositories.svelte.ts nor root-routes.svelte.ts.
+   - deposit-route.test.ts:230 (Add to .gitignore) is named under G155 in the round section. But "The guarded entries' new text" has no G155 text, and G30's "every it" claims the test too.
+   - deposit-commit.test.ts:211 'refuses Commit (Amend) of a commit the remote already holds' sits inside describe 'Push Tags of a deposit (G6, G161)'. G161's text does not cover an amend. This comes from the first pass; the round left it.
+   - Failure: guarded.md would get tests whose entries do not describe them.
+   - Verdict: guarded-entries item violated in part; the orchestrator can fix the entry texts at landing.
+
+## Proof
+
+1. **The report's guarded-entry text names tests that no longer exist.**
+   - Report line 111, G157 Test line: `'stages a group head as the deposit Stage of the files of Changes the group draws (G157)'` and `'answers a refused Stage All of a commit with nothing staged as failed, says the refusal and sends no commit'`.
+   - The real titles: deposit-route.test.ts:122 'stages each group of a commit with nothing staged as the deposit Stage of the files the group draws, then commits (G157)' and :171 'commits nothing and says the refusal when the stage of a commit with nothing staged is refused'.
+   - The cases section (lines 15-16) quotes the old titles too.
+   - Failure: the orchestrator copies titles that match no test into guarded.md.
+   - Verdict: guarded-entries item violated; round item 14 partial.
+2. **The earlier sections of the report describe the build as it was before this round.**
+   - Judgment call 1 (line 175) and the comparison table's Toolbar row (line 47): "Reopen ... before the list or tree switch". Round item 9 reversed this.
+   - Judgment call 3 (line 177): "A made deposit's row menu always holds the terminal, Reveal and Add Command...". Item 7 reversed this.
+   - "Visible changes" (line 194): "While Changes has not answered ... the Changes section shows the reason as a row". Item 8 removed the loading row.
+   - The file table (lines 126-167) still lists `DepositChanges.svelte` (100 lines), which is deleted, and old counts: DepositRepo 490 (now 279), DepositList 195 (now 209), deposit.svelte.ts 522 (now 532), deposit-routes.ts 460 (now 467), message.ts 65 (now 84).
+   - The round section does not name these as superseded. spec.md says every figure in the report is taken after the last change, and the look is checked against "Visible changes".
+   - Failure: the look expects a loading row in Changes and Reopen before the switch, and finds neither.
+   - Verdict: round item 14 partial; medium for the look.
+
+## Standards
+
+1. **Head comments made false by moving the sections into pane/RepoSections.svelte.** None of these files is changed by the step.
+   - refs/section.ts:1-3: "What the Stashes and the Tags sections are handed by the repository part of the view that draws them (views/sources/repositories/repo/Repo.svelte, or views/boards/deposits/DepositRepo.svelte ...)". Today pane/RepoSections.svelte hands those props.
+   - Line 2 of graph/Graph.svelte, refs/Branches.svelte, refs/Tags.svelte, refs/Stashes.svelte and refs/Worktrees.svelte: "shared view part of Repo.svelte and DepositRepo.svelte". They are drawn by RepoSections.svelte.
+   - Repositories.svelte:34-35: "repositories/repo/Repo.svelte draws the one sentence that state comes to". Today RepoBody.svelte draws it.
+   - spec.md: "A sentence in a document or a head comment that the change makes false is a defect of the change."
+   - Failure: a reader following the comments looks for these parts in Repo.svelte and does not find them.
+   - Verdict: low; fixable at landing.
+
+## Behaviour
+
+1. **The deposit row menu decides "code folder missing" from the snapshot, while Changes decides it from the disk.**
+   - DepositList.svelte:93-95: `const present = project?.codeFolder === true; return repoRowMenu(present, rows.length, t, (project?.file ?? '') !== '');`
+   - Changes' `missing` and the commit box's `held` come from the Changes read, `asked.value?.folder === false` (DepositRepo.svelte:135).
+   - Both facts are the same `statSync` check (places.ts:147 `holdsCodeFolder`). The list itself is built from it (deposit.ts:285 `hasDeposit`), so a listed row is missing its code folder only while the snapshot and the Changes read disagree.
+   - Failure: in that window, Changes says the code folder is not on disk while the row menu still offers Open in Integrated Terminal and Reveal in Finder on it. The row disappears at the next list read.
+   - Verdict: E2 holds; low; no fix needed unless the orchestrator wants the menu to read the Changes fact.
+
+## Declined to judge
+
+- **Round item 6 was not run.** My review rules allow only three git commands in the worktree, so I ran no git of my own, and the builder's scratch check was removed. The code reads correctly: with `-R`, git computes each status after the swap, so `--diff-filter=a` drops exactly the code-folder-only `A` files that deposit.svelte.ts:465-466 puts in Untracked; `D` and `M` stay; and the staged diff is returned before the filter. No test covers it, by ruling 11.
+- **The cases checked by the look**, and how the Commit list opener should behave while held (Spec 1 gives the two fixes). Both are the orchestrator's.
+- **A Repositories tab showing a mirror while a Deposits tab is writing on it.** The busy state is shared, so that tab shows Cancel; its Cancel posts the git route's cancel, which does not end the deposit write. This needs the mirror added as a workspace folder, the case the first refuter called low frequency. I did not run it.
+
+Usage: a0afc84dccf97ee9a, claude-opus-5-5, 346159 tokens, 113 tool uses, 1189.9 s
