@@ -186,3 +186,29 @@ Usage: ab1e952b69075adbe, claude-opus-5-5, 186136 tokens, 76 tool uses, 7m 6s.
 ## Closed
 
 O219 stopped at /spec for Axel's rulings before these findings are closed in a new brief: open items 865 to 868 in the state file, and the same text under O219's Step 0 in `plan.md`, hold the findings whose fix makes a choice Axel would see (Implied inputs 1, 2 and 4; the dot's place and colour of The step line; the `none_shown` sentence of Names and Implied input 9). The other findings are closed in the brief when `/spec O219` runs again after his rulings.
+
+Closed in the brief by `/spec O219` after rulings 865 to 868 (a), 2026-12-14:
+- Names, `Deposits.svelte:37-42` incomplete without the field: item 8 names the head comment's list of saved state.
+- Names, `deposit-show.svelte.ts:2`: the Files list says line 2's comment is made true.
+- Names, `HELP.md:595`: ruling 865 (a) makes `/` show the bar and focus its search (item 10), so the line stays true; "What is on the tree" says so.
+- Names and Implied input 9, `none_shown`: ruling 868 (a); item 11 and the dictated `none_shown_hidden`.
+- The step line, the dot's place and colour and the tooltip: ruling 867 (a); item 4.
+- The step line, the list narrowed while hidden: item 9 and decision 6.
+- The step line, the glyph's examples: the premise now cites only Focus's `filter_glyph: sliders`.
+- Premises, `BoardState` at 225: corrected.
+- Premises, the guarded premise: rewritten with the grep that finds G108 and G153, their tests added to verify item 5.
+- Premises, the size: the split of `ToolButton.svelte` is required and its new file is in the paths.
+- Cases and checks, the case runs: the "set" value is a pure function beside `boardFilter`; the runs use a scratch Vitest configuration as a case-run program, since no module imports under plain `node` (rerun by `/spec`: each fails with `$state is not defined`); the field default is checked by reading.
+- Cases and checks, the older stored form: the case reads "A tab state with no `filtersShown` field", and item 7 says the default is the field's, not a reading of an older form.
+- Cases and checks, every other tool button: the case says it is settled by reading the prop's default.
+- Cases and checks, verify item 1: no `tests/checks` run; `npm run check`; the ASCII gate; the named tree-check files only.
+- Cases and checks, `tests/state/boards`: now relevant, since `filter-menu.ts` is in the paths (G153).
+- Cases and checks, the test-rule wording: replaced by the count of entries.
+- Cases and checks, worktree and base list: the worktree is given at the launch; the base list of unused exports is written into the worktree before it (verify item 6).
+- The question, item 3: item 3 follows what the bar reads and applies, with the cases of a dropped value, Mine only not offered, a role value whose group is not drawn and a search of spaces.
+- The question, item 4: item 4 names the sizes and the themes, the terminal theme's text glyphs included; the look closes it.
+- Implied inputs 1, 2 and 4: rulings 865, 866 and 867 (a); items 10, 5 and 4.
+- Implied input 3: item 3.
+- Implied input 5: decision 1 fixes the key `filtersShown`.
+- Implied inputs 6 and 7: the case of a limited tab and "List every deposit".
+- Implied input 8: decision 4, no focus move on showing the bar.
