@@ -29,26 +29,28 @@ dispatch:           # steps in flight, up to six (Z632)
     worktree: .agents/worktrees/migration-O218
     executor: agent
     worker: claude:opus
-    session_id: a561a9f368ec5cb97 (claude-opus-5-5)
+    session_id: a561a9f368ec5cb97 (claude-opus-5-5; resumed at round 0 with agents/briefs/O218-cases.md, claude-opus-5-5)
     launched: 2026-12-14
     report: .scratch/migration/agents/reviews/O218-report.md
     round: 0
     brief_check: .scratch/migration/agents/reviews/O218-brief-check.md (aa53eb393febbce27, claude-opus-5-5, 182828 tokens, 45 tool uses, 368.5 s)
-    builder_usage: round 0 first run of the cases, 165294 tokens, 27 tool uses, 320.3 s
+    builder_usage: round 0 first run of the cases, 165294 tokens, 27 tool uses, 320.3 s; resumed with the cases ruling, 241269 tokens, 53 tool uses, 596.2 s
     landing: not-started
   - step: O217
     base: 81ca03e7c
     worktree: .agents/worktrees/migration-O217
     executor: agent
     worker: claude:opus
-    session_id: ad5ec374208b43263 (claude-opus-5-5)
+    session_id: ad5ec374208b43263 (claude-opus-5-5; resumed at round 0 with agents/briefs/O217-cases.md)
     launched: 2026-12-14
     report: .scratch/migration/agents/reviews/O217-report.md
     round: 0
     brief_check: .scratch/migration/agents/reviews/O217-brief-check.md (a1f9c76e9a4dca4a8, claude-opus-5-5, 184716 tokens, 47 tool uses, 421.6 s)
+    builder_usage: round 0 first run of the cases, 179438 tokens, 38 tool uses, 644.7 s
     landing: not-started
   - step: O216
     landing: preparing
+    brief_check: "running: aa788fa8906d8611c"
 ```
 
 ## The standing demands (from Axel, in force)
