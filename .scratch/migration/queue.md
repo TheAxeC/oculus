@@ -1,7 +1,7 @@
 In flight (0 of 6 slots in use): none.
 
 Queued, in order (1 step):
-- O214 (the project boards' filter bar on the Deposits view; Show keeps the status ticks and Needs attention): waits on Axel's yes to its screen list.
+- O214 (the project boards' filter bar on the Deposits view, Show keeping the status ticks and Needs attention; and the deposit commit box as in Repositories, Commit and Suggest with nothing staged; a plain sentence after a deposit commit in place of git's output): /spec next.
 
 Owed looks: none.
 
