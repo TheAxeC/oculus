@@ -30,7 +30,7 @@ dispatch:           # steps in flight, up to six (Z632)
     executor: agent
     worker: claude:opus
     session_id: ac9fd4211ad8c819c (claude-opus-5-5)
-    builder_usage: 261036 tokens, 591 tool uses, 3985.7 s
+    builder_usage: first run 261036 tokens, 591 tool uses, 3985.7 s; round 1 333752 tokens, 422 tool uses, 2721.7 s
     launched: 2026-12-14
     report: .scratch/migration/agents/reviews/O214-report.md
     round: 1
@@ -44,7 +44,7 @@ dispatch:           # steps in flight, up to six (Z632)
     executor: agent
     worker: claude:opus
     session_id: a635a0a539ecceabb (claude-opus-5-5)
-    builder_usage: first run and hand-back 228175 tokens, 47 tool uses, 653.8 s; build after the cases ruling 261783 tokens, 280 tool uses, 2407.9 s; round 1 237510 tokens, 147 tool uses, 1114.5 s
+    builder_usage: first run and hand-back 228175 tokens, 47 tool uses, 653.8 s; build after the cases ruling 261783 tokens, 280 tool uses, 2407.9 s; round 1 237510 tokens, 147 tool uses, 1114.5 s; round 2 199912 tokens, 133 tool uses, 1378.5 s
     launched: 2026-12-14
     report: .scratch/migration/agents/reviews/O215-report.md
     round: 2
@@ -200,6 +200,7 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
+- Open item 858 (2026-12-14, step O215, repair round 2, a wire shape nothing names). Ruling 857 needs each page to know whether its grid still holds a terminal's size when two windows' boxes fit the same size; round 2 tells it through two new optional fields on the socket's messages: the page's resize gains `turn` (a page-wide count of its resizes), and every screen's payload gains `held` (whether this socket gave the terminal its size last) and `turn` (the turn of this socket's last resize the server had run when it read the screen, so the page drops a screen's word that predates its own later resize). Files: `PtyPayload` and `TerminalResize` in `src/lib/data/model/machine/model-machine.ts`, `src/lib/server/machine/pty/panes/sizes.ts` (new), `channel.ts`, `terminal-payloads.ts`, `pty-wire.ts`. The builder's reason the order of messages is not enough: the server merges overlapping reads and queued re-sends, a re-send can arrive after the page's own later resize, and two pages whose boxes fit one size get screens of the same size. Options: (a) keep the two optional fields as built. Pro: the screen itself carries who holds the size and how fresh that word is, so a late screen can never take the hold back; a reader that does not know the fields ignores them. Con: two more fields in the socket protocol to keep. (b) a separate message on the socket, sent to every page of a terminal when its holder changes, in place of fields on the screen. Pro: the screen payload stays as it was. Con: a third kind of `pty:` message, ordered against the screens by its own rule, and more code on both ends for the same result. Recommendation: (a), since the word on the hold travels with the screen it is about, which is what makes a late screen harmless; (b) is not the lazy option, it costs more. Neither option is the lazy one: dropping the hold across windows would leave ruling 857 unbuilt.
 
 
 

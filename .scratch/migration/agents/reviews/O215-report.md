@@ -1,6 +1,6 @@
 # O215 builder report
 
-Everything in the brief is done, with the orchestrator's ruling on the first run's hand-back (`agents/briefs/O215-cases.md`) carried: stream terminals take the size a page last asked and re-send the replay (ruling item 1), the POST resize re-sends the other pages (item 2), and item 4 is read per terminal (item 3). Two lines on `sh utils/unused-exports.sh` remain against the base and are explained under the DONE / NOT DONE table: `gridSize` and `GridSizing`, imported only by the test of case 3.
+Everything in the brief is done, with the orchestrator's ruling on the first run's hand-back (`agents/briefs/O215-cases.md`) carried: stream terminals take the size a page last asked and re-send the replay (ruling item 1), the POST resize re-sends the other pages (item 2), and item 4 is read as `agents/briefs/O215-round-2.md` item 2 states it: exactly one grid of a terminal holds the size at a time, across every window and within one. `sh utils/unused-exports.sh` prints the same list as the base (`diff ../migration-O215-base/unused-exports.txt` prints nothing, run in "Repair round 2").
 
 ## Open items of the state file, verbatim
 
@@ -10,7 +10,7 @@ The section "## Open items" of `.scratch/migration/orchestrator-state.md` (line 
 
 1. Stream terminals follow ruling 857, option (a). `StreamTerminalSet.size(id, cols, rows)` in `src/lib/server/machine/apps/tools/run/stream-terminals.ts` takes the size a page last asked and answers whether it changed; the per-page `sizes` map, `release` and `#follow` (the smallest-of rule) are gone; `sized(id)` reads the current size. `StreamTerminals` in `channel.ts` has `size` (returning boolean) and `sized`, and no `release`. The replay carries `sized(id)`; a resize that changed the size sends every other sink the replay (`#sendAgain`). Case 1's table has the stream row and a stream row through the route.
 2. `routes.ts` has the `resized` option, called after a tmux resize that ran and passed to `streamAction`; `src/routes/api/(sessions)/terminal/+server.ts` passes `(id) => server.terminals.resized(id)`. Case 1's table has the route row.
-3. A grid holds the size while the last screen it was sent carries a size it asked since it was last typed in, clicked, focused or mounted (`gridSize` in `grid-size.ts`), read per terminal.
+3. Item 4 is read as the round 2 brief's item 2 replaces it: one grid of a terminal holds the size, the one last typed in, clicked, focused or mounted; every other grid stops holding at that moment, whatever its box fits, and learns it from a screen that says its page does not hold the size, or within one window from the page's wire (`gridSize` and `gridSizer` in `grid-size.ts`, `claimSize` in `pty-wire.ts`, `TerminalSizes` in `panes/sizes.ts`).
 
 ## The cases' first run
 
@@ -104,7 +104,7 @@ The last round of checks ran twice: once before `npm run diagrams`, which was re
 | Verify 2, ASCII | `perl -ne 'print if /[^\x00-\x7F]/'` over the 18 files prints nothing (this machine's grep has no `-P`) |
 | Verify 3, size | `npx vitest run tests/checks/tree/size.test.ts`: `Test Files  1 passed (1)`, `Tests  10 passed (10)` |
 | Verify 3, folders | `sh utils/tree/folder-check.sh`: no output, exit 0; `src/lib/state/sessions/terminal/pty` 6 items, `tests/server/machine/pty` 9, `tests/state/sessions/terminal` 10 |
-| Verify 4, unused exports | against the base: `MAX_GEOMETRY` leaves the list (imported by `channel.ts`); two lines added, `src/lib/state/sessions/terminal/pty/grid-size.ts: gridSize` and `src/lib/state/sessions/terminal/pty/grid-size.ts: GridSizing`, both imported only by `tests/state/sessions/terminal/grid-size.test.ts`, which case 3 ("a pure function of the module item 3 adds ... A test, one table") needs. `PaneSize`, `GridEvent` and `GridSize` were listed and are now local types. |
+| Verify 4, unused exports | `sh utils/unused-exports.sh` diffed against `../migration-O215-base/unused-exports.txt` prints nothing, exit 0 (run in "Repair round 2"). `gridSize`, `GridSizing`, `GridEvent`, `GridSize` and `PaneSize` are local; the case 3 table drives `gridSizer`. |
 | Verify 5, first runs | above |
 | Verify 6, greps | below |
 
@@ -120,9 +120,13 @@ The verbose lines of the case files after the change (`--reporter=verbose`), eve
  <check mark> ... 'two sinks, a resize through the ...
  <check mark> ... 'a stream terminal at 106x32 and ...
  <check mark> ... 'a stream terminal resized throug...
- <check mark> ... grid-size.test.ts > the size a grid takes > (11 rows)
- <check mark> ... grid-size.test.ts > one grid told what happened to it > (4 rows)
+ <check mark> ... grid-size.test.ts > the size a grid takes > (every row)
+ <check mark> ... grid-size.test.ts > two grids of one terminal in one window > the grid touched last holds the size, and the other stops holding it at that moment
+ <check mark> ... grid-size.test.ts > a grid mounted where its box cannot be measured > asks for its terminal with no resize, while a grid with a measured box sends its size
  <check mark> ... grid-size.test.ts > a screen's size on the page's wire > hands the listener the columns and rows a screen carries, and none for a screen without them
+ <check mark> ... grid-size.test.ts > a screen's size on the page's wire > hands the listener whether the page holds the size, unknown for a screen sent before the page's last resize reached the server
+ <check mark> ... channel-resize.test.ts > a screen sent again beside the output, and a page that does not read > (three tests)
+ <check mark> ... channel-resize.test.ts > the socket that gave a terminal its size > (three tests)
  <check mark> ... terminals.test.ts > a terminal a host opens as a stream > is told the size a page last asked, once for each size it takes
  <check mark> ... pane-screen.test.ts > a private tmux server > gives the pane's columns and rows with its screen, read through the control client 57ms
 ```
@@ -145,47 +149,53 @@ The verbose lines of the case files after the change (`--reporter=verbose`), eve
 - G90. A Terminal pane that starts reading a terminal is sent the terminal's screen as tmux holds it, with the pane's columns and rows beside it, every character above ASCII as itself and a line the pane wrapped sent as one line, whether the screen is read through tmux or through the control client, and whether the pane came with the page's load or by a move while another pane of the page reads the same terminal.
   Code: `paneScreen`, `cursorArgs`, `sizeAt` and `captureArgs` in `src/lib/server/machine/pty/panes/capture.ts`; `createParser` and `control` in `src/lib/server/machine/pty/tmux.ts`; `#attach`, `#screen` and `#sendScreen` in `src/lib/server/machine/pty/channel.ts`; `ptyPayloadOf` in `src/lib/state/sessions/terminal/terminal-payloads.ts`; `src/lib/state/sessions/terminal/pty/pty-wire.ts`, `src/lib/state/sessions/terminal/pty/pty-subscribe.ts`, `src/lib/state/client/socket.svelte.ts`.
   Test: `tests/server/machine/pty/pane-screen.test.ts`, 'sends a line the pane wrapped as one line', 'gives the same screen through the control client as through tmux' and "gives the pane's columns and rows with its screen, read through the control client" (tagged slow); `tests/server/machine/pty/tmux.test.ts`, 'decodes a reply to the text the pane holds', every row; `tests/state/sessions/terminal/moved-pane-screen.test.ts`, describe 'a Terminal pane that arrives in a page by a move', 'asks for the screen while another pane of the page reads the terminal', 'keeps the channel while one pane reads, and lets it go with the last'; `tests/state/sessions/terminal/grid-size.test.ts`, describe "a screen's size on the page's wire", 'hands the listener the columns and rows a screen carries, and none for a screen without them'.
-- G165. When two grids show one terminal, the grid last typed in, clicked, focused or mounted sets the terminal's size, a tmux pane's or an app's stream terminal's alike; after a resize that ran, on the socket or through the terminal route, every other page attached to the terminal is sent the screen again, read after the resize and carrying the new columns and rows, one screen for resizes in a row and none to a page that left while it was read; every other grid draws that screen at the pane's columns and rows, scrolling inside its box, and sends no resize when its box changes until it is typed in, clicked or focused.
-  Code: `#sendAgain`, `resized`, `#resize`, `#screen` and `terminalSize` in `src/lib/server/machine/pty/channel.ts`; the `resized` option in `src/lib/server/machine/pty/routes.ts` and its wiring in `src/routes/api/(sessions)/terminal/+server.ts`; `size` and `sized` of `StreamTerminalSet` in `src/lib/server/machine/apps/tools/run/stream-terminals.ts`; the resize branch of `streamAction` in `src/lib/server/machine/apps/tools/run/stream-actions.ts`; `gridSize` and `gridSizer` in `src/lib/state/sessions/terminal/pty/grid-size.ts`; the `sized` map of `createPtyWire` in `src/lib/state/sessions/terminal/pty/pty-wire.ts`; `gridSizer`'s wiring and the `pane` class in `src/lib/views/sessions/terminal/grid/TerminalGrid.svelte`.
-  Test: `tests/server/machine/pty/channel-resize.test.ts`, describe 'a resize of a terminal that two sinks read', every row; `tests/state/sessions/terminal/grid-size.test.ts`, describe 'the size a grid takes' and describe 'one grid told what happened to it', every row; `tests/server/machine/apps/tools/terminals/terminals.test.ts`, 'is told the size a page last asked, once for each size it takes'.
+- G165. When two grids show one terminal, in two windows or in one, exactly one of them holds the terminal's size, the one last typed in, clicked, focused or mounted, a tmux pane's or an app's stream terminal's alike; a grid that takes the size sends its box even when the pane already has that size, and a grid whose box cannot be measured (a background tab) asks for its terminal without a size. After a resize that ran, on the socket or through the terminal route, every other page attached to the terminal is sent the screen again, read after the resize, carrying the new columns and rows and saying that page does not hold the size, one screen for resizes in a row, none to a page that left while it was read, and none held up by a page whose socket takes no screen; a stream terminal's replay is sent once over a chunk held for the page. Every other grid draws that screen at the pane's columns and rows, scrolling inside its box, and sends no resize when its box changes, whatever size its box fits, until it is typed in, clicked or focused; a touch of the grid that holds the size at its own size sends nothing and fits nothing.
+  Code: `#sendAgain`, `resized`, `#resize`, `#screen`, `#sendScreen` and `#attach` in `src/lib/server/machine/pty/channel.ts`; `TerminalSizes` and `terminalSize` in `src/lib/server/machine/pty/panes/sizes.ts`; `isGeometry` in `src/lib/server/machine/pty/sessions.ts`; the `resized` option in `src/lib/server/machine/pty/routes.ts` and its wiring in `src/routes/api/(sessions)/terminal/+server.ts`; `size` and `sized` of `StreamTerminalSet` in `src/lib/server/machine/apps/tools/run/stream-terminals.ts`; the resize branch of `streamAction` in `src/lib/server/machine/apps/tools/run/stream-actions.ts`; `PtyPayload` and `TerminalResize` in `src/lib/data/model/machine/model-machine.ts`; `ptyPayloadOf` in `src/lib/state/sessions/terminal/terminal-payloads.ts`; `gridSize` and `gridSizer` in `src/lib/state/sessions/terminal/pty/grid-size.ts`; `resizeOnSocket`, `claimSize`, `heldBy` and the `sized` map of `createPtyWire` in `src/lib/state/sessions/terminal/pty/pty-wire.ts`; `attach` in `src/lib/state/sessions/terminal/pty/pty-subscribe.ts`; `claimSize` and `subscribePty` of the store in `src/lib/state/sessions/terminals.svelte.ts`; `gridSizer`'s wiring and the `pane` class in `src/lib/views/sessions/terminal/grid/TerminalGrid.svelte`.
+  Test: `tests/server/machine/pty/channel-resize.test.ts`, describe 'a resize of a terminal that two sinks read', every row; describe 'a screen sent again beside the output, and a page that does not read', every test; describe 'the socket that gave a terminal its size', every test; `tests/state/sessions/terminal/grid-size.test.ts`, describe 'the size a grid takes', every row; describe 'two grids of one terminal in one window'; describe 'a grid mounted where its box cannot be measured'; describe "a screen's size on the page's wire", "hands the listener whether the page holds the size, unknown for a screen sent before the page's last resize reached the server"; `tests/server/machine/apps/tools/terminals/terminals.test.ts`, 'is told the size a page last asked, once for each size it takes'.
 ```
 
 G90's old Code line names `src/lib/server/machine/pty/capture.ts`; the file is `src/lib/server/machine/pty/panes/capture.ts` (`ls src/lib/server/machine/pty/panes`), corrected above. The last guarded entry is G164 (`grep -o "^- G[0-9]*\." .scratch/migration/agents/guarded.md | sort -t G -k2 -n | tail -1`), so the new entry is numbered G165.
 
 ## The files, with line counts (base, now)
 
+`wc -l` of each file in the worktree and in `../migration-O215-base`, after the last change of round 2:
+
 | File | Base | Now |
 | --- | --- | --- |
-| `src/lib/data/model/machine/model-machine.ts` | 849 | 855 |
+| `src/lib/data/model/machine/model-machine.ts` | 849 | 863 |
 | `src/lib/server/machine/apps/tools/run/stream-actions.ts` | 104 | 111 |
 | `src/lib/server/machine/apps/tools/run/stream-terminals.ts` | 363 | 355 |
-| `src/lib/server/machine/pty/channel.ts` | 785 | 864 |
+| `src/lib/server/machine/pty/channel.ts` | 785 | 871 |
 | `src/lib/server/machine/pty/panes/capture.ts` | 321 | 343 |
+| `src/lib/server/machine/pty/panes/sizes.ts` | new | 83 |
 | `src/lib/server/machine/pty/routes.ts` | 546 | 553 |
-| `src/lib/state/sessions/terminal/pty/grid-size.ts` | new | 170 |
-| `src/lib/state/sessions/terminal/pty/pty-wire.ts` | 138 | 156 |
-| `src/lib/state/sessions/terminal/terminal-payloads.ts` | 107 | 128 |
-| `src/lib/views/sessions/terminal/grid/TerminalGrid.svelte` | 519 | 519 |
+| `src/lib/server/machine/pty/sessions.ts` | 861 | 866 |
+| `src/lib/state/sessions/terminal/pty/grid-size.ts` | new | 211 |
+| `src/lib/state/sessions/terminal/pty/pty-subscribe.ts` | 139 | 152 |
+| `src/lib/state/sessions/terminal/pty/pty-wire.ts` | 138 | 223 |
+| `src/lib/state/sessions/terminal/terminal-payloads.ts` | 107 | 135 |
+| `src/lib/state/sessions/terminals.svelte.ts` | 875 | 878 |
+| `src/lib/views/sessions/terminal/grid/TerminalGrid.svelte` | 519 | 520 |
 | `src/routes/api/(sessions)/terminal/+server.ts` | 38 | 40 |
 | `tests/server/machine/apps/tools/terminals/terminals-tmux.test.ts` | 145 | 145 |
 | `tests/server/machine/apps/tools/terminals/terminals.test.ts` | 250 | 255 |
-| `tests/server/machine/pty/channel-fixture.ts` | new | 190 |
-| `tests/server/machine/pty/channel-resize.test.ts` | new | 292 |
+| `tests/server/machine/pty/channel-fixture.ts` | new | 246 |
+| `tests/server/machine/pty/channel-resize.test.ts` | new | 528 |
 | `tests/server/machine/pty/channel.test.ts` | 620 | 490 |
 | `tests/server/machine/pty/pane-screen.test.ts` | 100 | 130 |
-| `tests/state/sessions/terminal/grid-size.test.ts` | new | 287 |
+| `tests/state/sessions/terminal/grid-size.test.ts` | new | 476 |
 | `docs/diagrams/channels.dot`, `channels.svg`, `layer-views.dot`, `layer-views.svg`, `layers.dot`, `layers.svg` | | regenerated by `npm run diagrams` |
 
 ## Judgment calls the brief left open
 
 1. Paths beyond the ruled list. `stream-actions.ts` (the resize a stream terminal takes through the terminal route) stated the smallest-of rule in its head comment and answered a resize with "changes nothing"; the ruling asks every comment stating that rule rewritten, and item 2 of the ruling asks a route resize to re-send, so its resize branch now gives the size and calls `resized`. `terminals-tmux.test.ts:96` called `streams.size` with the removed page argument. `channel.test.ts` passed 880 lines with case 1's table, so the table moved unchanged to `channel-resize.test.ts`, and the doubles both files use (`recorder`, `driver`, `settle`, `rows`, `streamTerminal`, the constants) moved to `channel-fixture.ts`.
-2. A resize the route or the socket gives a stream terminal is checked by one function, `terminalSize` in `channel.ts` (a whole number from 1 to `MAX_GEOMETRY`, 2000), the bounds `#resize` checked inline before; a stream resize through the route outside them is refused `bad-terminal`, where before any resize was answered with success and ignored.
+2. A resize the route or the socket gives a stream terminal is checked by one predicate, `isGeometry` in `sessions.ts` (a whole number from 1 to `MAX_GEOMETRY`, 2000), which `terminalSize` in `panes/sizes.ts` and `stream-actions.ts` use, the bounds `#resize` checked inline before; a stream resize through the route outside them is refused `bad-terminal`, where before any resize was answered with success and ignored.
 3. `release` is removed with nothing in its place: under the last-asked rule a page that leaves does not change the stream's size. `rebind` still resets `sent` to null, so a stream rebound to a new host is told the next size a page asks.
-4. A tmux terminal re-sends the other sinks after every resize that ran, also when the pane already had that size, since the server does not hold the pane's last size; a stream terminal re-sends only when its size changed (`size` answers false otherwise), which the ruling's "a second resize from A at the same size sends nothing" asks. A page sends a resize only for a size its wire does not already hold, so a keystroke in the grid that holds the size sends nothing.
-5. The base's `channel.ts:113-116` doc comment ("A number of any value, as the page's resize reports it ...") preceded a blank line and no declaration; `terminalSize` and its doc comment take its place.
-6. A grid fits its box through the fit addon's `fit()` when it takes its box's size, as before, and through `term.resize` when it takes the pane's size. The page's wire records a screen's size as the size the window has, so a grid that takes the size back after another grid took it sends its resize.
+4. A tmux terminal re-sends the other sinks after every resize that ran, also when the pane already had that size, since the server does not hold the pane's last size; a stream terminal re-sends when its size changed or when the resizing socket took the size from another socket or from none (`channel.ts:842`), so a second resize from A at the same size sends nothing and a resize from B at A's size re-sends A. A grid that holds the size sends a resize only when the pane's size differs from its box (`grid-size.ts:87-88`); a grid that does not hold it sends its box on a touch whatever the pane's size (`grid-size.ts:83-84`).
+5. The base's `channel.ts:113-116` doc comment ("A number of any value, as the page's resize reports it ...") preceded a blank line and no declaration; it is removed, and `terminalSize` with its own doc comment is in `panes/sizes.ts`.
+6. A grid fits its box through the fit addon's `fit()` when it takes its box's size, as before, and through `term.resize` when it takes the pane's size.
 7. The touches are `keydown`, `paste`, `drop`, `pointerdown` and `focusin` on the grid's host, in the capture phase, so the resize goes out before the keystroke it comes with.
-8. A grid mounted where its box cannot be measured takes no size at the mount and counts its first measured box as a touch, so it fits and sends once it is shown. Its subscribe still sends the grid's size at the mount (xterm's default 80x24), as before this step; whether a Terminal grid is ever mounted hidden was not verified.
+8. A grid mounted where its box cannot be measured takes no size and does not hold the size at the mount, asks for its terminal with no resize (`GridSizer.size()` answers null, `pty-subscribe.ts` `attach`), and counts its first measured box as a touch, so it takes the size, fits and sends once it is shown. Whether a Terminal grid is ever mounted hidden in the app was not verified.
 9. Three single-line edits were made with `sed -i` rather than the Edit tool, which the spec asks for: `terminals-tmux.test.ts:96` (the removed argument), `capture.ts:185` and `grid-size.ts:31,38` (the `export` dropped from three types). The resulting lines are the ones listed above.
 
 ## User-visible changes, for the look
@@ -193,8 +203,12 @@ G90's old Code line names `src/lib/server/machine/pty/capture.ts`; the file is `
 View: a Terminal tab. State: one oculus terminal open in the app's window and the same terminal open in a second browser window of another size (one wider and taller, one narrower and shorter), Claude Code running in it; type into each window in turn, then resize each window.
 
 - Before: the window typed into last resized the pane, and the other window kept its own size, so Claude Code's screen, drawn for the pane's size, showed broken lines and a misplaced prompt there until that window was resized. After: the other window is sent tmux's screen again at once and draws it at the pane's columns and rows; when its box is larger there is empty space beside or below the grid, when smaller the grid scrolls inside its box.
-- Before: resizing either window resized the pane. After: resizing the window not typed in last changes nothing in the pane; that window keeps drawing at the pane's size until it is typed into, clicked or focused, and then it fits its box and the other window is redrawn at that size.
+- Before: resizing either window resized the pane. After: resizing the window not typed in last changes nothing in the pane, also when its box fits the same size as the pane; that window keeps drawing at the pane's size until it is typed into, clicked or focused, and then it fits its box and the other window is redrawn at that size.
+- Typing into, clicking or focusing the window not typed in last takes the size even when its box fits the same size as the pane: the other window is redrawn at once and stops following its own box.
+- Two Terminal tabs of the same terminal in one window behave the same way: the tab typed in last holds the size, and the other is drawn at the pane's size.
+- A terminal in a background tab no longer resizes the pane: a grid whose box cannot be measured asks for the terminal with no size and is drawn at the pane's size; it takes the size once its tab is shown.
 - Opening the terminal in a window (a mount) sets the pane's size to that window's box, and the other window is redrawn at it.
+- After a resize through the terminal route (with the socket closed), no window holds the size until one is typed into, clicked or focused, so a window resized in that time changes nothing in the pane.
 - A terminal an app opened as a stream (an app's Pseudoterminal) behaves the same way: before, it took the smallest size of the windows showing it; after, it takes the size the window last typed in, clicked, focused or opened asked, and the other windows are sent the replay at that size.
 - A by-hand terminal (one oculus did not start) is unchanged.
 
@@ -206,7 +220,6 @@ None. `grep -n -i "terminal" docs/HELP.md | grep -i -E "size|fit|column|row|wind
 
 - The stream terminal case, ruled in `agents/briefs/O215-cases.md`.
 - `channel.test.ts` could not hold case 1's table under the 880-line rule (917 lines with it), so the table has its own file, as judgment call 1 says.
-- Case 3 asks for a table over a pure function of the new module, which only its test imports, so `sh utils/unused-exports.sh` lists `gridSize` and `GridSizing` against the base, where the spec asks an export with no importer outside its tests to be made local. The two rules cannot both hold; the table was kept as the brief asks.
 
 ## Repair round 1
 
@@ -317,6 +330,95 @@ This round made every edit with the Edit and Write tools; `npx prettier --write`
 - Before `cellsShape`: `grep -rnE "cols: z\.|rows: z\.|z\.number\(\)\.int\(\)" src` and `grep -rn "int()\.positive()\|int()\.min(1)" src/lib/state src/lib/data`. The same rule exists as `displayShape` in `src/lib/data/snapshot/schema/field.ts:56`, the reader of a manifest's `display:` key, used by `manifest.ts` and `run.ts`. Reusing it would tie the terminal payload to the manifest schema under a name that says `display:`, so `cellsShape` stays local to `terminal-payloads.ts` (my judgment).
 
 **Judgment 4, corrected.** The wire sends every resize it is given (`pty-wire.ts` `resizeOnSocket`, lines 83-93). A keystroke in the grid that holds the size sends nothing because `gridSizer` sends only when the pane's size differs from the box (`grid-size.ts:76-79`, measured at the touch, item 5), not because the wire drops a repeated size.
+
+### Handed back
+
+Nothing.
+
+## Repair round 2
+
+Every item of `agents/briefs/O215-round-2.md` is built; nothing is handed back. Exactly one grid of a terminal holds the size, across windows through two new optional fields on the socket's messages (the reversible decision below) and within one window through the page's wire. The earlier sections of this report are brought up to date with the code as it stands: line 3, the ruling carried (item 3), the Verify 4 row, the verbose block, G165, the file table, judgment calls 2, 4, 5, 6 and 8, the user-visible section and the list of what was wrong or impossible.
+
+### What changed
+
+Server:
+- `src/lib/server/machine/pty/panes/sizes.ts` (new, 83 lines): `TerminalSizes` keeps the size a socket asked of a terminal before it attached (`ask`, `asked`, which replace `#asked` of `channel.ts`), the socket whose resize of each terminal ran last (`#holder`), and per socket the turn of its last resize of each terminal (`#turns`). `took(id, sink, turn, valid)` records the turn, sets the holder for a valid size and answers whether the holder changed (lines 46-61); `of(sink, id)` answers `{ held, turn? }` for a screen (lines 64-68); `drop` and `clear` (lines 71-82). `terminalSize` moved here from `channel.ts` (lines 15-21) so `channel.ts` stays within 880 lines.
+- `src/lib/server/machine/pty/channel.ts`: imports them (line 62); the resize message's shape takes `turn: z.number().optional().catch(undefined)` (line 137); `#sizes` replaces `#asked` (line 209); `inbound` keeps the asked size with its turn (line 496) and chains `#resize(id, message, sink)`; `remove` drops the sink (line 526), `close` clears (line 562); `#attach` takes the asked size from `#sizes` (line 631); `#sendScreen` adds `...this.#sizes.of(sink, id)` to every screen's payload (line 704); `resized` sets no holder for a resize through the route (line 743); `#resize` records the holder and turn before the resize runs (line 839), so a screen read while it runs says the new holder with the new turn, and a stream terminal re-sends the others when its size changed or the holder changed (line 842). Head comment lines 20-22.
+- `src/lib/data/model/machine/model-machine.ts:493-502,513-521`: `PtyPayload` gains `held?: boolean` and `turn?: number`; `TerminalResize` gains `turn?: number`, with doc comments.
+
+Page:
+- `src/lib/state/sessions/terminal/terminal-payloads.ts:104-135`: `ptyPayloadShape` reads `held` and `turn`, and `ptyPayloadOf` answers them.
+- `src/lib/state/sessions/terminal/pty/pty-wire.ts`: `turn`, `turns` and `holders` (lines 84-91); `resizeOnSocket` numbers each resize and records the terminal's turn when the socket is admitted (lines 108-121); `claimSize` (lines 124-135); `heldBy` (lines 137-142): a screen's `held`, or null when it carries none or echoes a turn older than the page's last resize of the terminal; `subscribePty` hears the socket's link from its first reader and clears the turns on a reconnect (lines 174-175), hands the listener `held` for a screen and null for a chunk (line 186), and drops the terminal's turn with its last reader (line 211). `PtyListener` takes the fourth argument (lines 51-62). Head comment lines 6-8 (St1: "The listener is told whether it was handed a screen or a chunk, ...") and 23-36.
+- `src/lib/state/sessions/terminal/pty/grid-size.ts`: `GridSizing` is `{ pane, holding }` (lines 23-28); the events gain `held` on a screen and a `release` (lines 34-39); `gridSize` (lines 62-89): a mount claims and takes the box; a touch of a grid that does not hold the size claims, takes and sends the box whatever the pane's size; a touch of the holder at the pane's size returns nothing; a box change of a grid that does not hold the size takes the pane's size and sends nothing; a screen with `held === false` ends the hold; a release ends it and takes the size the other grid took. `gridSizer` takes `claim` (line 133), drops its mark when its hold ends or it stops (lines 147, 162-165, 208), and `size()` answers the box only while holding (line 204). Head comment lines 1-18.
+- `src/lib/state/sessions/terminals.svelte.ts:176-180`: the store's `claimSize`; the return object spreads the wire (line 844) in place of the three wire calls named one by one, which keeps the file at 878 lines.
+- `src/lib/views/sessions/terminal/grid/TerminalGrid.svelte`: `claimSize` from the store (line 167), `claim` passed to `gridSizer` (line 319), the listener's `held` passed to `sizes.screen` (lines 370, 377); head comment lines 12-14. 520 lines.
+
+### The reversible decision of item 6: two optional fields
+
+Shape: the page's resize `{ type: 'resize', channel, cols, rows, turn?: number }`, where `turn` is a page-wide count of the resizes the page sent; every screen's payload `{ bytes, cols?, rows?, held?: boolean, turn?: number }`, where `held` says whether the socket it goes to gave the terminal its size last and `turn` echoes the turn of that socket's last resize of the terminal the server had run when it read the screen. Both are optional and are ignored by a reader that does not know them; removing them is a change to `model-machine.ts`, `sizes.ts`, `channel.ts:137,704`, `terminal-payloads.ts` and `pty-wire.ts`.
+
+Why the order of messages is not enough, from the code as it stands:
+- The server sends one screen for overlapping reads of one terminal to one socket (`#reading`, round 1 item 4), and a re-send can take the place of the answer to a subscribe, so the page cannot count screens against its subscribes.
+- Re-sends waiting in the chain are merged (`#again`), so one screen answers several resizes.
+- A re-send the server sent before it ran this page's resize can arrive after the page sent that resize; by order alone the page would read it as the answer to its own resize, or as another page taking the size. The echoed `turn` tells the two apart: a screen whose turn is older than the page's last resize of the terminal is old, and the grid keeps its hold.
+- Two pages whose boxes fit the same size are sent screens of the same size, so the size a screen carries does not say who holds it (the case this round exists for).
+
+### Rows: first run and passing run
+
+The first run was on the worktree as it stood before this round's `src` change, with the rows written: `env -u TMPDIR nice -n 10 npx vitest run --maxWorkers=4 --reporter=verbose tests/server/machine/pty/channel-resize.test.ts tests/state/sessions/terminal/grid-size.test.ts`, which printed `Test Files  2 failed (2)`, `Tests  8 failed | 26 passed (34)`. No scratch program was used (P3). The passing run is the same command after the last change: `Test Files  2 passed (2)`, `Tests  34 passed (34)`.
+
+| Row | First run | Passing run |
+| --- | --- | --- |
+| `grid-size.test.ts:197` "two windows whose boxes fit the same size, the other typed into last: a box change sends nothing and draws the grid at the pane's size" | `x ... 'two windows whose boxes fit the same ...'` `-> expected [ [ [ ...(2) ], [ ...(2) ], ...(1) ], ...(3) ] to deeply equal [ [ [ ...(2) ], [ ...(2) ], ...(1) ], ...(3) ]`: the grid took a 100x30 box with `fit`, sent `[100x30]`, was not drawn at the pane's size and answered 100x30 from `size()`, where nothing sent, the pane's size taken with `resize`, drawn at the pane's size and `size()` null were expected | `<check mark> ... 'two windows whose boxes fit the same ...' 0ms` |
+| `channel-resize.test.ts:476` 'tells the socket that resized last that it holds the size, and the other that it does not, at the same size' (the server half of the row above) | `-> expected [ [ undefined, undefined ], ...(1) ] to deeply equal [ [ false, 1 ], [ true, 3 ] ]` | `<check mark> ... 157ms` |
+| `grid-size.test.ts:130` 'a grid that does not hold the size typed into while its box equals the pane: it takes the size and sends its box' | `x ... 'a grid that does not hold the size ty...'`: sent `[]` where `[PANE]` was expected | `<check mark> ... 'a grid that does not hold the size ty...' 0ms` |
+| `grid-size.test.ts:370` 'two grids of one terminal in one window' > 'the grid touched last holds the size, and the other stops holding it at that moment' | `-> expected [ { cols: 106, rows: 32 }, [], ...(4) ] to deeply equal [ { cols: 106, rows: 32 }, ...(5) ]` (the second grid sent nothing and the first kept holding) | `<check mark> ... 0ms` |
+| `grid-size.test.ts:258` 'keys pressed in the grid that holds the size while the pane equals the box: no fit, nothing sent' (a touch of the holder at its own size) | passed on the first run, round 1's behaviour: `<check mark> ... 'keys pressed in the grid that holds t...' 0ms` | `<check mark> ... 'keys pressed in the grid that holds t...' 0ms` |
+| `channel-resize.test.ts:488` 'sends the other pages a stream terminal touched at its own size by a socket that did not hold it, and tells its host nothing' | `-> expected [] to have a length of 1 but got +0` | `<check mark> ... 156ms` |
+| `channel-resize.test.ts:503` 'sends no other attached socket a screen for a subscribe that carries no size' (P2: replaces the half of round 1's item 3 test that could not fail) | passed on the first run, the server's behaviour since round 1: `<check mark> ... 101ms` | `<check mark> ... 103ms` |
+| `grid-size.test.ts:233` "a screen sent before the grid's own resize reached the server, so not known to say who holds the size: the grid keeps it" | `x ... 'a screen sent before the grid\'s own ...'`: `size()` answered null where BOX was expected | `<check mark> ... 0ms` |
+| `grid-size.test.ts:455` "hands the listener whether the page holds the size, unknown for a screen sent before the page's last resize reached the server" | `-> expected [ undefined, undefined, ...(3) ] to deeply equal [ false, null, false, true, null ]` | `<check mark> ... 0ms` |
+| `grid-size.test.ts:406` 'asks for its terminal with no resize, while a grid with a measured box sends its size' (the resize now carries `turn: 1`) | `-> expected [ [ { type: 'resize', ...(3) } ], ...(2) ] to deeply equal [ [ { type: 'resize', ...(4) } ], ...(2) ]` | `<check mark> ... 0ms` |
+
+The table rows of `grid-size.test.ts` whose screens now carry `held` passed on both runs.
+
+### Verification
+
+Tests, after the change (the comment-only edits named under "the last round" came after the first two lines and before the third):
+- `env -u TMPDIR nice -n 10 npx vitest run --maxWorkers=4 --reporter=dot tests/state/sessions/ tests/server/machine/pty/ tests/routes/sessions/ tests/server/machine/apps/tools/terminals/ tests/server/root/`: `Test Files  54 passed (54)`, `Tests  556 passed (556)`.
+- The covering list, `tests/server/machine/runs/commands/run.test.ts tests/server/machine/pty/ tests/server/machine/apps/tools/terminals/ tests/routes/sessions/terminal-actions.test.ts tests/routes/sessions/terminal.test.ts tests/state/sessions/` (which hold `channel.test.ts`, `channel-resize.test.ts`, `pane-screen.test.ts`, `sessions.test.ts`, `tmux.test.ts`, `terminals.test.ts`, `terminals-tmux.test.ts`, `terminals-page.test.ts`, `grid-size.test.ts`, `moved-pane-screen.test.ts`, `show-focus.client.test.ts`): `Test Files  35 passed (35)`, `Tests  362 passed (362)`.
+- Slow, `--tagsFilter slow --testTimeout 20000 tests/server/machine/pty/pane-screen.test.ts tests/server/machine/apps/tools/terminals/terminals-tmux.test.ts`: `Test Files  2 passed (2)`, `Tests  6 passed (6)`.
+- The round's two files, verbose: `Test Files  2 passed (2)`, `Tests  34 passed (34)`.
+
+The last round: `npm run diagrams` ran once, right before it, and the last round ran twice. The first run was red on its long-line check in three files the step changes: comment lines of 101 columns at `pty-wire.ts:137`, `TerminalGrid.svelte:311` and `grid-size.ts:24`, each shortened to one line within 100 columns. The second run, every line below, over the 22 files the step changes (`git status --short --untracked-files=all`, outside `.agents/`, `.scratch/` and `docs/`):
+
+| Check | Output |
+| --- | --- |
+| `npm run check` | `COMPLETED 4777 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS` |
+| `npx prettier --check` | `All matched files use Prettier code style!` |
+| `npx eslint` | no output, `eslint exit 0` |
+| `perl -ne 'print "$ARGV:$.:$_" if /[^\x00-\x7F]/; close ARGV if eof'` and `LC_ALL=C perl -ne '... /[^\x20-\x7E\n]/ ...'` | no output |
+| `wc -l` | `871 src/lib/server/machine/pty/channel.ts`, `878 src/lib/state/sessions/terminals.svelte.ts`, `520 src/lib/views/sessions/terminal/grid/TerminalGrid.svelte` |
+| `grep -c '"ch \*x\*"' docs/diagrams/channels.dot` | `0`; `git status --short docs` lists `layer-views.dot`, `layer-views.svg`, `layers.dot`, `layers.svg` |
+| `npx vitest run tests/checks/tree/size.test.ts` | `Test Files  1 passed (1)`, `Tests  10 passed (10)` |
+| `sh utils/tree/folder-check.sh` | no output, `folder exit 0`; `src/lib/server/machine/pty/panes` 8 items |
+| `sh utils/unused-exports.sh` diffed against `../migration-O215-base/unused-exports.txt` | no output, `diff exit 0` |
+| comment lines over 100 columns | `terminals.svelte.ts:684`, `TerminalGrid.svelte:297,305,415`, each an `eslint-disable-next-line` line that the base holds (`terminals.svelte.ts:678`, `TerminalGrid.svelte:299,307,410` there) |
+
+The lines over 100 columns that are not comments are test titles and two import paths, as in round 1, plus this round's titles in `channel-resize.test.ts:476,488` and `grid-size.test.ts:130,197,233,370,406,455`.
+
+Greps of the changed names (`grep -rn` over `src tests docs README.md`, and `config` with `--exclude=local.yml`): `claimSize` in `pty-wire.ts`, `terminals.svelte.ts:180`, `TerminalGrid.svelte:167,319`, `grid-size.ts:11` (comment) and `grid-size.test.ts:6,372`; `TerminalSizes` and `terminalSize` in `sizes.ts` and `channel.ts:62,209,838`; `PtyListener` in `pty-wire.ts` and `terminals.svelte.ts:91,110,193`; `#asked` of the channel has no hit left (the hits in `uncut-reads.svelte.ts` are its own field). No hit in `config`, `docs` or `README.md`.
+
+History words: the added comment lines and test titles (464 lines, every `+` line of `git diff -U0` and every line of the new files that is a comment, an `it`, a `describe`, an `it.each` or a `row:`) grepped with `grep -iwE "previously|formerly|used to|anymore|legacy|refuter|round|O215|ruling|fix|fixed|replaces|replaced"`: 1 hit, the tmux format line ("each `#{name}` of it replaced by its value").
+
+### Judgment calls of this round
+
+1. `panes/sizes.ts` is a path beyond the round's list: `channel.ts` had 877 lines and the holder, the turns and the asked sizes do not fit within 880 there.
+2. The wire starts to hear the socket's link with its first reader rather than when it is built: `tests/state/sessions/terminal/show-focus.client.test.ts` builds the store over `{}` as its socket, and every reader of the wire needs the link only once it reads a terminal.
+3. The server records the holder and the turn before a tmux resize runs, so a failed tmux resize still leaves its socket holding the size, with no screen re-sent (the pane did not change size).
+4. A grid that holds the size and closes leaves the server's word that its page holds it; another grid of that page does not take the hold from a screen that says so, and holds only once it is touched.
+5. After a resize through the terminal route no socket holds the size (`resized`, `channel.ts:743`), so every grid stops holding until one is touched.
+6. A screen says `held: true` to every grid of the page whose socket holds the size; a grid takes its hold only from its own mount or touch, never from a screen, so of two grids of one page only the one touched last holds it.
 
 ### Handed back
 

@@ -204,3 +204,183 @@ Each in the Deposits view, the tab showing every deposit unless named.
 3. Two cases' tests were written after the code change: the failed stage ('answers a refused Stage All ...') and Continue of a rebase. Their first run on the unchanged tree ran on the scratch copy described above, not in the base copy, which cannot run vitest; the results are quoted in the first-run section.
 4. The base copy holds no `package.json` or `node_modules`, so no first run could run in it; each first run ran in the worktree with `src` byte-identical to the base, or in the scratch copy.
 5. Three tests outside this step's code time out at 5000 ms when the files run together under load (`deposit-rows.test.ts` G156 and G160 cases, `compare/checks.test.ts` G156 row); they pass with one worker and a 60 s timeout, as quoted above.
+
+## Repair round 1
+
+Everything in the round brief is built. No item is handed back. Items 5, 6 and 7 have no new test: item 11 removes Suggest from the tests, and items 5 and 7 change only what a view draws. Item 6 was checked by a scratch run, quoted under item 6. One check is red at 5000 ms: the slow-tagged `deposit-rows.test.ts` case 'fetches every made mirror with a remote, the checks keeping their coverage'. The round brief lists this timeout under "Not sent". It passes at the slow tier's 20000 ms (quoted under Verification).
+
+### Per item
+
+1. Module-level state. `src/lib/state/system/deposit.svelte.ts:407` `const OWN_WORDS: readonly string[] = Object.freeze([...])` and `:421` `const SAME: readonly string[] = Object.freeze([...OWN_WORDS, ...])`, read with `.includes` at `:498` and `:512`. First run, before the change (`boundaries.test.ts` with duplication and comment-width, `--testTimeout 0`): `+   "lib/state/system/deposit.svelte.ts holds module-level state in OWN_WORDS"`, `+   "lib/state/system/deposit.svelte.ts holds module-level state in SAME"`, `Test Files  3 failed (3)`, `Tests  4 failed | 27 passed (31)`. Passing run: the tree checks under Verification, `Test Files  9 passed (9)`.
+2. Duplicated code. The shared parts are new or moved files under `src/lib/views/shared/changes/pane/`, which holds 7 items:
+   - `RepoBody.svelte` (178 lines). It draws everything a pane draws between its header and its message line, and both `Repo.svelte:184` and `DepositRepo.svelte:202` use it:
+     - the one sentence an unreadable state says;
+     - `RepoTop`, then the tree with `Changes`, `RepoSections` and the caller's `tail` (Zenodo for a deposit);
+     - the change picks, the toggles and the graph rows;
+     - the watch of the folder's commands and the folder the commands row draws. These come from the `commands` prop: the root for Repositories, the project folder for a deposit.
+   - `RepoTop.svelte`: the commands row, the commit box, the failed-fetch line, and the sequence line with Abort and Continue and their words.
+   - `RepoSections.svelte`: Graph, Stashes, Tags, Branches and Worktrees, with the tag and branch deletions.
+   - `Changes.svelte`: moved here from `views/sources/repositories/changes/`. It is the Changes section markup, with the new `missing` row.
+   - `RepoMessage.svelte`: moved here from `views/shared/changes/`.
+   - `ViewTools.svelte`: the list/tree switch, Reopen Closed Repositories and the `...` menu. Used at `Repositories.svelte:321` and `Deposits.svelte:386`.
+   - `ViewDialogs.svelte`: the Reopen quick pick and WriteDialogs. Used at `Repositories.svelte:424` and `Deposits.svelte:457`.
+   - `DepositChanges.svelte` is deleted.
+   - The `suggested` answer: `src/lib/server/git/git-routes.ts:378` `export function suggestAnswer(answer)`, used at `git-routes.ts:573` and `deposit-routes.ts:407`.
+   - The tests' shared fixture is in `tests/fixtures/hubs/deposit-world.ts`: `writeAlpha` (the alpha manifest and its code folder), `depositPost` (the POST request) and `listedChanges` (the Changes paths). `deposit-commit.test.ts` and `deposit-index.test.ts` use them.
+
+   The Repositories view keeps its look and behaviour:
+   - The toolbar order, props and conditions are the ones it had (`ViewTools` draws `ListTreeToggle`, then Reopen while `closed > 0`, then the menu while `groups.length > 0`).
+   - The pane runs the same commands watch, which stays mounted whatever the repository's state, as before.
+   - The tree's `reveal` is null, as before.
+   - The commit box with `held` empty has the same titles and disables as before; see item 5.
+
+   First run of the duplication check: 11 src blocks and 2 test blocks, among them `deposit-routes.ts:398 and git-routes.ts:563 hold the same 6 lines`, `Deposits.svelte:389 and Repositories.svelte:335 hold the same 17 lines`, `deposit-commit.test.ts:153 and deposit-index.test.ts:174 hold the same 23 lines`. First run of the two fixture tests: `Test Files  2 passed (2)`, `Tests  21 passed (21)`. Both pass before and after because the change only moves their setup into the fixture. Passing run: the tree checks under Verification, `Test Files  9 passed (9)`.
+3. Comment width. `GroupList.svelte:170` is now a block doc comment. `RepoRow.svelte:69`, the `shape` prop doc, is a three-line block. Every comment paragraph this round edited was rewrapped as a whole paragraph at 100 columns:
+   - the head comments of `Repo.svelte`, `DepositRepo.svelte`, `Repositories.svelte`, `Deposits.svelte`, `DepositList.svelte`, `message.ts`, `RepoRow.svelte`, `RunningName.svelte` and the pane parts;
+   - CommitBox's `held` doc.
+
+   First run: `+   "src/lib/views/shared/changes/groups/GroupList.svelte:170"`, `+   "src/lib/views/shared/changes/refs/RepoRow.svelte:69"`. Passing run: the tree checks under Verification.
+4. The route reaches the Deposits subtree only. The shape is a routed scope of the Source Control store, given through Svelte context:
+   - `repositories.svelte.ts:485` `function scope(routes)` builds the store's functions over one route registry. The store itself is `scope(null)` (`:842`). Its `routed()` (`:656`) makes a new registry (`changes/root-routes.svelte.ts`, `createRootRoutes`) and returns `{ ...scope(own), route: own.route }`. The acting, outcome, message and suggesting state stays shared by every scope.
+   - `RepositoriesStore` no longer has `route`, and `taking` left the shared state.
+   - `src/lib/state/client/use.ts:49` `provideRepositories(repositories)` sets `STATE_KEY` to `{ ...useState(), repositories }`.
+   - `Deposits.svelte:120-121` runs `const repositories = client.routed(); provideRepositories(repositories);` and routes each mirror in that scope.
+   - A Repositories tab presses the client's own store, which holds no route.
+
+   Test: `tests/state/system/deposit-route.test.ts:141` 'sends a write on the mirror from a store the Deposits view did not route to the git route, where nothing is Take'. `app.push` and `app.discardPaths` go `['git','push',MIRROR]`, `['git','discard',MIRROR]`; `app.takes(MIRROR)` is false, `app.routedSubject(...)` is null, and the routed scope's `takes(MIRROR)` is true.
+
+   First run: every case of the file failed in `world()` at `TypeError: app.routed is not a function`, before any case's own call (10 of 10). The file at that run called the store's `stageAndCommit`, which now lives in `limited.ts`, so it was not word for word the final file. Passing run: `Test Files  1 passed (1)`, `Tests  10 passed (10)`.
+5. The held commit box. In `CommitBox.svelte`:
+   - `:239` `const lone = $derived(busy ? repositories.busyWords(root) : held !== '' ? held : undefined)`.
+   - Sync Changes (`:291`) and Publish Branch (`:308`) take `title={lone}` and `disabled={lone !== undefined}`.
+   - `pressed()` returns early for them while `lone` is set.
+   - Commit and Suggest already took `held`. Each Commit list item carries `held` as its hover words, and `commit()` refuses it.
+   - The list's opener is drawn as Repositories draws it while busy: pressable, its items refused. This is a judgment call.
+
+   With `held` empty, `lone` is the old `busy ? busyWords : undefined`, so Repositories is unchanged. No test: it is a view's drawing (see the first line). Checked by reading the code and by `npm run check`.
+6. Suggest honours `untracked: false`:
+   - `deposit-routes.ts:225` adds the body field `untracked` (false only when sent false, as the git route reads it), passed by `suggested` at `:407`.
+   - `index/message.ts:33` `const NO_NEW_FILES = ['--no-renames', '--diff-filter=a']`. With nothing staged and `untracked` false, the diff of the index to the code tree (`-R`) drops every file only the code folder holds.
+   - The client already sent `untracked: false` (`repositories.svelte.ts` `suggest`, through `writeDeposit`, which spreads the fields into the body).
+
+   Scratch check, a vitest file under `.agents/scratch/`, removed. It used the shared fixture, committed m.py, changed m.py, added n.py, and recorded the diff the model was handed. It printed `untracked true 200 ... diff heads ["diff --git b/.gitignore a/.gitignore","diff --git b/m.py a/m.py","diff --git b/n.py a/n.py"]` and `untracked false 200 ... diff heads ["diff --git b/m.py a/m.py"]`.
+7. Deposit row menus:
+   - `repo-menu.ts:44` `repoRowMenu(present, listed, t, commands = present)` leaves out Add Command... unless both are true. Repositories passes three arguments, so it is unchanged.
+   - `DepositList.svelte:95` `rowMenu(row)` passes `present = projectOf(row.id)?.codeFolder === true`. That is the snapshot fact the list is read from (`hasDeposit`), so the terminal, Reveal and Add Command... are left out when the code folder is missing. It passes `commands = (project?.file ?? '') !== ''`, so Add Command... is left out while the project folder is unknown.
+   - The head comment (`DepositList.svelte:13-23`) now says this.
+
+   No test: no test of `repoRowMenu` exists, and the menu is a view's drawing. Checked by `npm run check`.
+8. Changes rows. `pane/Changes.svelte` draws `failure` in tone `error` (`data-changes-failed`) and `missing` in tone `muted` (`data-changes-missing`). These are the tones `DepositChanges.svelte` used (`git show HEAD:...DepositChanges.svelte` lines 108 and 161: `tone="muted"` for `deposits.no_code`, `'error'` for a failed read). No loading row is drawn. `deposits.changes_loading` is now only the commit box's `held` reason (`DepositRepo.svelte` `waiting`).
+9. Toolbar order. `Deposits.svelte` draws New Deposit, Fetch All and Show, then `ViewTools` (`:386`): the list/tree switch, Reopen Closed Repositories, the `...` menu, in the order Repositories draws them.
+10. The refused stage. `deposit-route.test.ts:171` 'commits nothing and says the refusal when the stage of a commit with nothing staged is refused' calls `stageAndCommit(repositories, AT, 'commit', STAGE)` from `limited.ts`, the function `CommitBox.svelte` calls. It has no `if`. It expects `false`, `sent` actions `['stage']` only, the message still 'Never', and the refusal as the outcome. First run and passing run: as in item 4.
+11. Tests removed. `describe('Suggest of a deposit')` is deleted from `deposit-commit.test.ts`. From `deposit-route.test.ts`, the suggest case and the open-and-reveal case are deleted. Kept:
+    - G155: `:230` 'adds a file of Changes to the code folder .gitignore and opens that file';
+    - G30: `:239` 'cancels the write in flight on the deposit route and the git route'.
+12. Head comments:
+    - `RepoRow.svelte:24-34`: the moving line is "drawn still under the system's reduce-motion setting". A root that is no repository, is gone or failed keeps its row "so a reader sees why a root has nothing to show before choosing it".
+    - `RunningName.svelte:2-9` holds both facts too, the first pointing at `ui/display/meters/Progress.svelte`, whose `@media (prefers-reduced-motion: reduce)` is at line 65.
+13. The earlier `sed -i`, verbatim from the first pass's transcript, run in `src/lib/views/boards/deposits`: `sed -i '' "s/import { closedChoices, repoPick } from '\$lib\/views\/shared\/changes\/refs\/repo-menu';/import {\n        REOPEN_ALL,\n        closedChoices,\n        repoPick\n    } from '\$lib\/views\/shared\/changes\/refs\/repo-menu';/" Deposits.svelte`. It changed the import of `repo-menu` in `Deposits.svelte`, which its grep printed as lines 69 to 73 (`70:        REOPEN_ALL,`, `73:    } from '$lib/views/shared/changes/refs/repo-menu';`). That line now reads `Deposits.svelte:73` `import { REOPEN_ALL } from '$lib/views/shared/changes/refs/repo-menu';`. This round made every edit with Edit or Write; `npx prettier --write` formatted.
+
+Paths this round writes beyond the brief's:
+- `src/lib/state/sources/repositories/changes/root-routes.svelte.ts` (new, 91 lines; `changes/` holds 5 items);
+- `src/lib/state/sources/repositories/changes/limited.ts` (`CommitStage`, `stageAndCommit`, 260 lines);
+- the moves of `Changes.svelte` and `RepoMessage.svelte` into `pane/`;
+- the comment path edits in `GroupFolder.svelte`, `RepoList.svelte` and `DepositZenodo.svelte`;
+- the one unused import dropped from `repositories.svelte.ts` (843 lines).
+
+Line counts: `Repositories.svelte` 451, `Deposits.svelte` 482, `DepositRepo.svelte` 279, `Repo.svelte` 238, `CommitBox.svelte` 410, `RepoBody.svelte` 178.
+
+### Verification
+
+The final round ran twice. The first run's eslint printed `src/lib/state/sources/repositories/repositories.svelte.ts 37:28 error 'WriteAnswer' is defined but never used`; the import was removed and the whole round ran again. The second run's lines, verbatim:
+
+- Each file on its own (`npx vitest run <file>`, TMPDIR unset):
+  - `tests/routes/git/git.test.ts`: `Tests  16 passed (16)`
+  - `tests/routes/git/deposit.test.ts`: `Tests  13 passed (13)`
+  - `compare/code-tree.test.ts`: `Tests  8 passed (8)`
+  - `deposit-index.test.ts`: `Tests  12 passed (12)`
+  - `deposit-rows.test.ts`: `<MULTIPLICATION SIGN> fetches every made mirror with a remote, the checks keeping their coverage 5002ms`, `Error: Test timed out in 5000ms.`, `Tests  1 failed | 9 passed (10)`. At the slow tier's limit, `npx vitest run --testTimeout 20000 tests/server/git/deposit/deposit-rows.test.ts`: `Tests  10 passed (10)`.
+  - `shown-statuses.test.ts`: `Tests  7 passed (7)`
+  - `deposit-remote.test.ts`: `Tests  22 passed (22)`
+  - `untracked.test.ts`: `Tests  8 passed (8)`
+  - `limited.test.ts`: `Tests  13 passed (13)`
+  - `untracked-writes.test.ts`: `Tests  35 passed (35)`
+  - `deposit-route.test.ts`: `Tests  10 passed (10)`
+  - `deposit-commit.test.ts`: `Tests  9 passed (9)`
+  - `keys.test.ts`: `Tests  11 passed (11)`
+- Tree checks (`--maxWorkers=4 --testTimeout 0`): boundaries, duplication, comment-width, catalog-file-keys, history, imports augments, cycles and order, and size: `Test Files  9 passed (9)`, `Tests  77 passed (77)`.
+- `npm run check`: `COMPLETED 4782 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS`.
+- `npx prettier --check` over the 61 changed files: `All matched files use Prettier code style!`
+- `npx eslint` over the changed src and tests files: `eslint exit 0`, no output.
+- ASCII check (perl form over the 61 files): no output, `ascii exit 0`.
+- `sh utils/tree/folder-check.sh`: `folder-check exit 0`.
+- `sh utils/unused-exports.sh` against `../migration-O214-base/unused-exports.txt`: only removals. `< ...repositories.svelte.ts: ChangeGroup` and `REOPEN_ALL` are now used, and `Unused exported types (106)` became `(105)`. No export this round added is unused (`RoutedRepositories` is not exported).
+- `npm run diagrams`: `diagrams exit 0`. `npm run docs:palette`: `palette exit 0`. `git status --short docs`: `M docs/diagrams/layer-server.dot`, `.svg`, `layer-views.dot`, `.svg`, `layers.dot`, `.svg`, nothing else.
+
+### Item 14
+
+The grep after each changed name and shape, across `src tests config docs README.md` (`--exclude=local.yml`, `docs/diagrams` left out):
+- `OWN_WORDS`: only `deposit.svelte.ts:407, 427, 512`.
+- `\bSAME\b`: `deposit.svelte.ts:421, 498`. The hits in `tests/data/sources/present.test.ts` and `manifests/clones.test.ts` are their own local constants.
+- `RootRoute\b`: `deposit.svelte.ts:51` (import from `root-routes.svelte.ts`), `:441`, `:454`, and `root-routes.svelte.ts:21, 44, 46, 57, 70`. Nothing imports it from `repositories.svelte.ts`.
+- `RootRoutes`, `createRootRoutes`: `root-routes.svelte.ts` and `repositories.svelte.ts:31, 333, 485, 657`.
+- `.route(` on the store: only `Deposits.svelte:156` and `deposit-route.test.ts:108`, both on a routed scope.
+- `routed`: `Deposits.svelte:120` and `deposit-route.test.ts:107`, plus the store and comment hits. Every other hit is the server's own `routed` of `writes/hubs.ts`, which is unrelated.
+- `taking`: no hit in the store or its readers outside `root-routes.svelte.ts:61`.
+- `stageAndCommit`, `CommitStage`: `limited.ts`, `CommitBox.svelte` and `deposit-route.test.ts`.
+- `provideRepositories`: `use.ts:49` and `Deposits.svelte:121`.
+- `suggestAnswer`: `git-routes.ts:378, 573` and `deposit-routes.ts:46, 407`.
+- `repositories/changes/Changes`, `changes/Changes.svelte`, `shared/changes/RepoMessage`, `DepositChanges.svelte`, `DepositChange.svelte`: no hits.
+- `RepoMessage.svelte`: each hit names `views/shared/changes/pane/` or is a same-folder name in a pane comment.
+- `untracked: z`: `git-routes.ts:339` and `deposit-routes.ts:225`; the `limited.ts:216` hit is another shape.
+- `data-changes-missing`: `pane/Changes.svelte:122` only.
+
+New catalog sentences, read against the prose rules: this round adds none. The step's new or changed ones are `deposits.count` (`'{0} deposit'` / `'{0} deposits'`), `deposits.mirror_commit`, `deposits.none_shown` and `deposits.show_title` (`git diff HEAD -- config/text/views/boards/deposits.yml`). Each is plain ASCII with no dash, ellipsis or arrow and names its controls by their labels; none departs from the rules.
+
+Head and doc comments this round touched:
+- `deposit.svelte.ts` `depositRoute`: rewritten.
+- `root-routes.svelte.ts` head: new.
+- `repositories.svelte.ts`: head paragraph on routing rewritten; the `routed`, `send` and `cancel` docs rewritten.
+- `limited.ts` head: rewritten (names `stageAndCommit`).
+- `use.ts`: head paragraph added; `provideRepositories` doc new.
+- `CommitBox.svelte`: head paragraphs on `stageAndCommit` and Deposits rewritten; `held` doc rewritten.
+- `Changes.svelte`, `RepoTop.svelte`, `RepoSections.svelte`, `RepoMessage.svelte`: rewritten.
+- `RepoBody.svelte`, `ViewTools.svelte`, `ViewDialogs.svelte`: new.
+- `Repo.svelte` first paragraph: rewritten; its other paragraphs: still true.
+- `DepositRepo.svelte`: first, second and last paragraphs rewritten; the third is still true.
+- `Repositories.svelte`: header and Reopen paragraphs rewritten; the others are still true.
+- `Deposits.svelte`: routing, toolbar and Reopen paragraphs rewritten; the others are still true.
+- `DepositList.svelte`: menu paragraph rewritten; the others are still true.
+- `RepoRow.svelte` and `RunningName.svelte`: rewritten (item 12).
+- `GroupList.svelte`, `GroupFolder.svelte`: rewritten.
+- `RepoList.svelte:17`, `DepositZenodo.svelte:14`, and the style comments of `Repositories.svelte:438` and `Deposits.svelte:471`: path rewritten.
+- `message.ts` head and the `depositDiff` and `suggestDeposit` docs: rewritten.
+- `deposit-routes.ts` `depositBodyShape` and `suggested` docs: rewritten.
+- `git-routes.ts` `suggestAnswer` doc: new.
+- `repo-menu.ts` `repoRowMenu` doc: rewritten.
+- The head comments of `deposit-world.ts`, `deposit-commit.test.ts` and `deposit-route.test.ts`: rewritten.
+
+Edits to existing assertions:
+- `tests/routes/git/deposit.test.ts`: `it.each(['zenodoReview', 'zenodoPublish'])('refuses %s that the page did not confirm', ...)` became `it.each(['pushTags', 'continueRebase', 'zenodoReview', 'zenodoPublish'])(...)`, with the new case 'runs a confirmed Push Tags with what the page sent, and no other action' added before it.
+- `tests/checks/source/keys.test.ts`: the `COMPUTED_PREFIXES` entry `{ file: 'lib/views/boards/deposits/DepositChange.svelte', start: 't(statusWordKey(', keys: () => GIT_LETTERS.map((status) => statusWordKey(status)) }` was removed with its comment, because the file is deleted. Nothing replaces it.
+
+Empty, duplicated and colliding cases:
+- `closed` and `picked` (`depositsViewShape`, `fieldItemsShape`):
+  - Empty reads as `[]`.
+  - A close adds an id only when absent (`Deposits.svelte:230`), and Close Others writes `[...new Set(closed)]` (`:237`).
+  - Reopen All is `REOPEN_ALL = '*'` (`repo-menu.ts:104`). It cannot collide with a project id, which is `hub:key` (every test id, e.g. `hub:alpha`).
+  - `picked` is the TreeView's id list as handed (`Deposits.svelte:448`).
+- `reveal`: `z.enum(['', 'branches']).catch('')`. Empty means no request; anything else reads as empty.
+- `deposits.count`: one key in `deposits.yml:10` with `one` and `other`. The count 0 reads `other` ("0 deposits"). Its only use is `Deposits.svelte:343`.
+- The actions: `ACTIONS` holds 18 names. `awk ... | sort | uniq -d | wc -l` printed `0`, so none is duplicated. `pushTags` and `continueRebase` are in `RECHECKED` and `CONFIRMED`; `suggest` is in neither. The git route's own `pushTags`, `continueRebase` and `suggest` are on another endpoint, so there is no collision.
+- The body field `amend`: `z.unknown().optional().transform((held) => held === true)`. Absent or anything but `true` is no amend.
+- The body field `untracked`: absent or anything but `false` reads true.
+- The diff subject `paths` (`subject.ts:91, 161`): `z.array(z.string()).optional().catch(undefined)`.
+  - Absent means one file.
+  - Present, an empty list included, is the group and keys the pane `deposit@<id>@<against>@group` (`subject.ts:102`). It cannot collide with a one-file pane of the same deposit.
+
+`deposit-commit.test.ts` is slow-tagged at line 16: `// @module-tag slow: its cases run real git against a bare remote, so npm test leaves it out.`
+
+### Handed back
+
+Nothing.
