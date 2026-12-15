@@ -5,6 +5,7 @@ Queued, in order: none.
 Owed looks: none.
 
 Landed, newest first:
+- O221 (a deposit checked again with no fetch a few seconds after a write in its code folder; New Deposit, Fetch All, Toggle Filters and Show on the DEPOSITS section header, the toolbar the Repositories view's), 2026-12-15; `agents/reviews/O221-landing.md`.
 - O220 (the "runs in" row of a session's details; Inline View drawn at any width and both diff choices kept as two settings every open diff follows; the whitespace toggle; a rename box that saves only on Enter, Tab or a press elsewhere), 2026-12-15; `agents/reviews/O220-landing.md`.
 - O216 (a task terminal never under Terminals in the Sessions view, held with its last output and exit status after it ends, ended by the server that started it), 2026-12-15; `agents/reviews/O216-landing.md`.
 - O219 (a Toggle Filters button for the Deposits filter bar), 2026-12-14; `agents/reviews/O219-landing.md`.
