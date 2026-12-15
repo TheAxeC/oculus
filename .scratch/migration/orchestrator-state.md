@@ -24,9 +24,17 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
-- step: O222
-  landing: preparing
-  brief_check: "running: aaf75fb94a57f87cc"
+  - step: O222
+    base: a9ed21cb2
+    worktree: .agents/worktrees/migration-O222
+    executor: agent
+    worker: claude:opus
+    session_id: a77da6764f971f464 (claude-opus-5-5)
+    launched: 2026-12-15
+    report: .scratch/migration/agents/reviews/O222-report.md
+    round: 0
+    brief_check: .scratch/migration/agents/reviews/O222-brief-check.md (aaf75fb94a57f87cc, claude-opus-5-5, 165915 tokens, 36 tool uses, 5m 6s)
+    landing: not-started
 ```
 
 ## The standing demands (from Axel, in force)
