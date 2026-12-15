@@ -24,6 +24,9 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
+  - step: O223
+    brief_check: "running: a4c38be1cd079e7a3"
+    landing: preparing
 ```
 
 ## The standing demands (from Axel, in force)
@@ -171,7 +174,6 @@ Lifted 2026-09-30 by Axel's green light: the two round-1 refutations are saved, 
 Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with the three slots kept filled, open items booked and reported without ending the turn, and the order below. Before that, in force from 2026-09-29, Axel: the loop paused once D13b's reviewer and Q86c's builder were done; he then asked for Q83's landing and the slow-test work (Z64) done inline, with a report of how long each part of the verify list takes a builder. Nothing else is dispatched, no D13b landing, no Q86c review and no `/spec` Q102, until he says go. On his go the order is (Axel, 2026-09-30): `/refute` Q86c; `/spec` Q102 and its Sonnet 5.5 builder, the model check right after the launch; D13b's landing while those two run; Q88b into the slot D13b frees; Q103's look while the cluster answers.
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
-- 903 (2026-12-16, step O223, /spec, Steps 2): the approved screen list draws the Session view's Changes groups "under the Hub, project, entry and collection rows when Group by Owner is on, as in the Repositories view", and lists the section head as "Changes", the count and the list/folders control, as now. Group by Owner has no setting of its own to follow: it is the `owner` flag of each Repositories tab's own state (`src/lib/state/sources/repositories/repositories.ts:202`, `false` at first, line 232), flipped by that tab's button (`src/lib/views/sources/repositories/Repositories.svelte:414`), so two Repositories tabs can differ and a page with none has no value at all. (a) A Group by Owner button on the Session view's Changes section head, the Repositories view's own button (the author icon, pressed while on), after the list/folders control, kept per tab as that control is, off at first: the section works the same as the Repositories view and each tab keeps its own choice; one more control on the head. (b) No button: the session's Changes section always groups by owner when its repository holds records: nothing to press; a reader who wants the plain groups there has no way back to them. (c) No button: the section follows the Repositories tab open on the page, and draws the plain groups when there is none: no new control; what the section shows then depends on another tab, two Repositories tabs that differ leave it undefined, and nothing on the section says why it is grouped. Recommended (a); (c) is the lazy option, since it leaves the section's grouping to whatever another tab holds.
 
 
 
@@ -186,6 +188,8 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
 ## Closed items
+- 904 (2026-12-16): closed, ruled (b), the blocked, waiting-on and parked marks on a project's own button in a project strip; step O224.
+- 903 (2026-12-16): closed, ruled (a), a Group by Owner button on the Session view's Changes section head; in step O223.
 - 902 (2026-12-16): closed, ruled (a), the costs of step O223 from the library `@pydantic/genai-prices`; in step O223.
 - 901 (2026-12-16): closed, ruled (a); in step O223.
 - 900 (2026-12-16): closed, ruled (a); in step O223.
@@ -987,6 +991,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-16 (903 ruled (a)). In flight: none. Next: /spec O223 again. Open items: none.
 - 2026-12-16 (O223 stopped at /spec a second time, on open item 903, the control of Group by Owner in the Session view). In flight: none. Next: /spec O223 again after Axel rules on 903. Open items: 903.
 - 2026-12-16 (902 ruled (a)). In flight: none. Next: /spec O223 again. Open items: none.
 - 2026-12-16 (O223 stopped at /spec on open item 902, the source of the cost figures). In flight: none. Next: /spec O223 again after Axel rules on 902. Open items: 902.
