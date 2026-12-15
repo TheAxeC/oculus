@@ -36,7 +36,7 @@ dispatch:           # steps in flight, up to six (Z632)
     brief_check: .scratch/migration/agents/reviews/O220-brief-check.md (ad542068b4bfa3229, claude-opus-5-5, 257379 tokens, 97 tool uses, 11m 22s)
     builder_usage: 319913 tokens, 346 tool uses, 2278.4 s
     shared_paths: docs/diagrams/* with step O216 of this plan, when either changes an import between layers; both files are written by `npm run diagrams`, so the later landing reruns it on main
-    reviewer_report: "running: ac88cfd1ee1a96573 (claude-opus-5-5)"
+    reviewer_report: .scratch/migration/agents/reviews/O220-refuter.md (ac88cfd1ee1a96573, claude-opus-5-5, 303388 tokens, 78 tool uses, 16m 16s)
     landing: not-started
 ```
 
@@ -186,6 +186,7 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
+- Open item 885 (2026-12-15, step O220, its review, `agents/reviews/O220-refuter.md` Behaviour 1): with no workspace file open (the unsaved workspace), Inline View and Show Leading/Trailing Whitespace Differences in a diff's `...` menu change nothing: the settings `editor.diff_side_by_side` and `editor.diff_show_trim_whitespace` have no file to be written to, so the page shows the notice "No workspace file is open, so this setting has no file to be kept in; save the workspace to a file and set it again" with Save Workspace As..., as every settings control does there (`ui.svelte.ts:292-295`). Before the step, Inline View switched the tab's layout in any workspace. Neither ruling 880 nor 882 named the unsaved workspace. (a) In the unsaved workspace the two items hold the choice in the window, every open diff follows it at once, and no notice is shown; it lasts until the window is reloaded; in a saved workspace they write the settings as built. Pro: both items work everywhere, as Inline View did before the step. Con: these two items then act differently from the other settings controls in an unsaved workspace, and the choice is not kept across a reload there. (b) Keep it as built: in the unsaved workspace the items show the Save Workspace notice, like every other settings control. Pro: one rule for every setting. Con: in a window with no saved workspace a diff can never be drawn inline or with whitespace changes hidden. Recommendation: (a), since it keeps a working control working and the reload is the only loss. (b) is the lazy option. The repair round of O220 waits for this ruling, since (a) is built in that round.
 
 
 
@@ -989,6 +990,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-15 (O220 reviewed; open item 885 raised). In flight (1 of 6): O220 (reviewed; repair round 1 waits on 885). Next: O220 repair round 1 once Axel rules on 885.
 - 2026-12-15 (O216 landed; 883 and 884 (a) ruled, 884 made on main). In flight (1 of 6): O220 (under review). Next: O220 repair round 1 on its review.
 - 2026-12-14 (O220 stopped at its brief check on open item 882; O216 reviewed, repair round 1 sent). In flight (2 of 6): O216 (round 1 built, under review), O220 (builder running). Next: O216 round 1; O220 again after Axel rules on 882.
 - 2026-12-14 (879 (b) and 880 (a) ruled, both in O220; O216's builder reported). In flight (1 of 6): O216 (review next). Next: /refute O216, then /spec O220.
