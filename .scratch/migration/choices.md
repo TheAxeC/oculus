@@ -6095,3 +6095,7 @@ Builds on it: O204
 Builds on it: O204
 - 2026-12-06, O204's /spec (open item 817): a `source` tab over a non-text file that no other view can show (a binary in an apps folder, a binary at HEAD or in the index) draws its existing cannot-open line in place of the bytes. Not chosen: handing it to the file view's binary answer. Named in the next report.
 Builds on it: O204
+- 2026-12-15, O221's /spec (open item 888): the check run again after a write in a code folder is guarded by G156, widened by one clause, with a new test in its describe of `checks.test.ts`. Not chosen: a new entry for it, or no test. Named in the next report.
+Builds on it: O221
+- 2026-12-15, O221's /spec (open item 889): Show on the DEPOSITS header is drawn with a funnel-over-lines icon (`list-filter`), and the DEPOSITS header stays with its four buttons when no row is left, the sentence under it. While the deposits are being read or the read failed, no section is drawn, as today. Not chosen: the Tasks icon; the sentence alone, which leaves Show nowhere to press. Named in the next report.
+Builds on it: O221
