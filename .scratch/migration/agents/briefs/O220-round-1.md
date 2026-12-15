@@ -1,0 +1,25 @@
+# O220, repair round 1
+
+Read `agents/reviews/O220-refuter.md` (the review of your step) whole, then make these changes in the worktree. Each is inside the step's part. The brief `agents/briefs/O220.md` and the rules file govern this round unchanged; the paths below widen the step's write list where they name a file outside it.
+
+1. **A rename box left by a press that starts another naming (review, Spec 1, Proof 1, Behaviour 2; `Tree.svelte:200-210`, `naming/leave.svelte.ts:83`, `tree/menu/row-ops.ts:458-461`).** A box whose name is valid and changed is accepted when a press elsewhere leaves it, as item 7 of the brief says, also when that press starts another naming (New File or New Folder on the bar, the Notes section's new item, Rename in another row's menu). Today the decision runs after the press's click, finds the box's row no longer "being named" and cancels, so the typed rename is lost.
+   - The box's accept and cancel act on the naming the box was opened for, never on the naming the view holds when the decision runs. `named` in `row-ops.ts` takes that naming as an argument, sends the rename or create for it, and clears the view's `naming` only while the view's naming is still that one. A cancel clears it only on the same condition. A later naming the press started is left as it is.
+   - `listed` reads whether the box's row is among the tree's rows, and no longer whether the row is being named.
+   - `cancelNaming` in `Tree.svelte` is replaced by the condition above, not kept beside it. The head comments of `Tree.svelte`, `naming/NameInput.svelte` and `naming/leave.svelte.ts` say what the code does after the change.
+   - New rows in `tests/views/shared/explorer/naming.client.test.ts`, each a different outcome: a box with a valid changed name, left by a press that starts another naming before the decision, sends the rename and leaves the new naming; the same with an unchanged name sends nothing and leaves the new naming. Run each new row once on the worktree as it stands before your change and quote its failure, then again after.
+2. **The cases' first run (review, Spec 2).** In the report's section on the cases' first run, give for cases 4, 5, 6, 23, 27, 29 and 30 the result on the unchanged tree, read from `git show 51e1cb0e2:<path>` where no run is possible, with the tree named and the code read cited by file and line; say for each whether the look should see a difference.
+3. **Edits no item asked for (review, Spec 3, Standards 1).** Put the comments in `src/lib/server/machine/pty/routes.ts` and `src/lib/state/sessions/terminals.svelte.ts` back as the base has them, so neither file differs from `51e1cb0e2` and `terminals.svelte.ts` stays at 880 lines or under as at the base (`wc -l`).
+4. **One row per outcome (review, Standards 2, `tests/checks/config/setting-findings.test.ts:190-195`).** Remove the row 'both true', which gives the outcome of 'both absent'.
+5. **The report.** Correct and complete `agents/reviews/O220-report.md`:
+   - verify 5 run over every test file that imports a changed file, the 11 that import `tests/fixtures/sessions-fixture.ts` included, with the count;
+   - the ASCII gate run in the rules file's own form (`[^\x20-\x7E\n]`);
+   - every new file outside the brief's "Paths this step writes" (`ui/controls/editor/diff/PlainDiff.svelte`, `views/sources/repositories/diff/diff-palette.svelte.ts`, `views/sources/repositories/diff/comment/` and `views/shared/explorer/tree/naming/`) named as outside the list, with why it exists;
+   - under "Visible changes, before and after": the two diff items with no workspace file open (before, Inline View switched the tab's layout; after, the items change nothing and the Save Workspace notice shows, as for every settings control), and the rename box left by New File (before and after this round's item 1);
+   - the statement about the press orders and `cancelNaming` corrected to what the code does after item 1;
+   - a section "Repair round 1" listing each item above with what changed and the checks below.
+
+After the last change, run once and quote: the brief's "Verify before you report" checks 1 to 5 over the files the step changes (a 5000 ms timeout under load rerun with `--testTimeout=60000`, said so), `tests/views/shared/explorer/naming.client.test.ts` verbose, `sh utils/tree/folder-check.sh`, and `npm run diagrams` with `tests/checks/diagrams/diagrams.test.ts` when an import between layers changed.
+
+Paths this round writes, beyond the brief's: `src/lib/views/shared/explorer/tree/menu/row-ops.ts`, `src/lib/server/machine/pty/routes.ts` and `src/lib/state/sessions/terminals.svelte.ts` (each only to put the base back), the four new files and folders named in item 5, and the report.
+
+A file is changed with the edit tool, never with a shell command (`sed -i`, `python3 -`, `cat >>`, a shell redirect into a file); no git command other than `git status`, `git diff` and `git show`; no copy of the base tree; no file outside the worktree; no page, scratch server or browser; never the machine's own tmux server, `~/.oculus`, `~/.claude` or `config/local.yml`. No breakage testing of any kind.

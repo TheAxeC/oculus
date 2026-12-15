@@ -32,7 +32,7 @@ dispatch:           # steps in flight, up to six (Z632)
     session_id: aa2dc7f47e2b7f1de (claude-opus-5-5)
     launched: 2026-12-14
     report: .scratch/migration/agents/reviews/O220-report.md
-    round: 0
+    round: 1
     brief_check: .scratch/migration/agents/reviews/O220-brief-check.md (ad542068b4bfa3229, claude-opus-5-5, 257379 tokens, 97 tool uses, 11m 22s)
     builder_usage: 319913 tokens, 346 tool uses, 2278.4 s
     shared_paths: docs/diagrams/* with step O216 of this plan, when either changes an import between layers; both files are written by `npm run diagrams`, so the later landing reruns it on main
@@ -186,7 +186,6 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
-- Open item 885 (2026-12-15, step O220, its review, `agents/reviews/O220-refuter.md` Behaviour 1): with no workspace file open (the unsaved workspace), Inline View and Show Leading/Trailing Whitespace Differences in a diff's `...` menu change nothing: the settings `editor.diff_side_by_side` and `editor.diff_show_trim_whitespace` have no file to be written to, so the page shows the notice "No workspace file is open, so this setting has no file to be kept in; save the workspace to a file and set it again" with Save Workspace As..., as every settings control does there (`ui.svelte.ts:292-295`). Before the step, Inline View switched the tab's layout in any workspace. Neither ruling 880 nor 882 named the unsaved workspace. (a) In the unsaved workspace the two choices are kept as a view state the server saves in its state folder, where each tab's Inline View was kept before the step: every diff tab and every open page follows them at once, no notice is shown, and they survive a reload; in a saved workspace the items write the two settings, as built. Pro: both items work in every workspace and nothing is held in the window alone. Con: one choice lives in two places, so a workspace saved later starts from its settings (side by side, whitespace shown) and not from the choice made while it was unsaved. (b) Keep it as built: in the unsaved workspace the items show the Save Workspace notice, like every other settings control. Pro: one rule for every setting. Con: in a window with no saved workspace a diff can never be drawn inline or with whitespace changes hidden. Recommendation: (a), since it keeps a working control working, in every workspace with or without a hub, with nothing lost on a reload; the view state lives in oculus's own state folder `~/.oculus` (`state.ts:35`), not in a hub. (b) is the lazy option. An earlier wording of (a) held the choice in the window until a reload; withdrawn the same day, since oculus keeps nothing in the window alone. The repair round of O220 waits for this ruling, since (a) is built in that round. An option (c) that put the two keys in the primary hub's `.oculus/local.yml` was withdrawn the same day: a workspace may have no primary hub (`writes.ts:118`), and that file holds this machine's values, not editor options.
 
 
 
@@ -203,6 +202,7 @@ An entry leaves this list for the closed log the moment Axel rules on it. What a
 - 881 (2026-12-14): closed, ruled (a); O216's case runs accepted on its reviewer's rebuild and rerun.
 - 879 (2026-12-14): closed, ruled (b); in step O220.
 - 880 (2026-12-14): closed, ruled (a); in step O220.
+- 885 (2026-12-15): withdrawn the same day. No settings control keeps a value in view state or anywhere else when no workspace file is open: all nine `writeOption` callers of `ui.svelte.ts` show the Save Workspace notice there; so O220's two diff items follow that rule, and options (a) and (c) were withdrawn as inventing a store nothing else uses.
 - 884 (2026-12-15): closed, ruled (a); `docs/HELP.md` Terminal section given the task-terminal bullet on main.
 - 883 (2026-12-15): closed; Axel: the builder's `git archive` copy and shell-redirected scratch outputs in O216's round 1 are fine; recorded as a breach of the rules file, nothing in the landed diff came from them.
 - 875 (2026-12-14): closed, ruled (a); `docs/HELP.md:150` rewritten on main.
@@ -990,6 +990,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-15 (O220 reviewed; open item 885 withdrawn). In flight (1 of 6): O220 (repair round 1). Next: the review over round 1.
 - 2026-12-15 (O220 reviewed; open item 885 raised). In flight (1 of 6): O220 (reviewed; repair round 1 waits on 885). Next: O220 repair round 1 once Axel rules on 885.
 - 2026-12-15 (O216 landed; 883 and 884 (a) ruled, 884 made on main). In flight (1 of 6): O220 (under review). Next: O220 repair round 1 on its review.
 - 2026-12-14 (O220 stopped at its brief check on open item 882; O216 reviewed, repair round 1 sent). In flight (2 of 6): O216 (round 1 built, under review), O220 (builder running). Next: O216 round 1; O220 again after Axel rules on 882.
