@@ -4,6 +4,11 @@ Each entry is an open item the orchestrator closed itself with the option it jud
 
 
 
+## Open item 892 (2026-12-15, O222's brief check, the orchestrator, automode): how the folders of a data file read in Tree mode
+
+- Chosen: the screen list you approved kept word for word, with a note in O222's brief that Tree mode draws the folders `.oculus`, `data`, `academic` as the one row `.oculus/data/academic`, as it already draws the Hub group's files; your clause "as the Hub group's files no record holds stand under theirs" decides.
+- Not chosen: changing Tree mode to draw single folders under a kind, which reaches every group's folders and is no part of your ruling.
+
 ## Open item 820 (2026-12-12, O206's /spec, the orchestrator, automode): the tests of the deposit and reproduction checks
 
 - Chosen: two new entries of `agents/guarded.md`, G155 (the tree the deposit check computes is the tree a sync stages, one fixture test) and G156 (the reproduction check's verdict for each state of `reproduced.commit`, one table test).

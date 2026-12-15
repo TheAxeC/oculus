@@ -24,6 +24,9 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
+- step: O222
+  landing: preparing
+  brief_check: "running: aaf75fb94a57f87cc"
 ```
 
 ## The standing demands (from Axel, in force)
@@ -171,6 +174,7 @@ Lifted 2026-09-30 by Axel's green light: the two round-1 refutations are saved, 
 Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with the three slots kept filled, open items booked and reported without ending the turn, and the order below. Before that, in force from 2026-09-29, Axel: the loop paused once D13b's reviewer and Q86c's builder were done; he then asked for Q83's landing and the slow-test work (Z64) done inline, with a report of how long each part of the verify list takes a builder. Nothing else is dispatched, no D13b landing, no Q86c review and no `/spec` Q102, until he says go. On his go the order is (Axel, 2026-09-30): `/refute` Q86c; `/spec` Q102 and its Sonnet 5.5 builder, the model check right after the launch; D13b's landing while those two run; Q88b into the slot D13b frees; Q103's look while the cluster answers.
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
+
 
 
 
@@ -976,6 +980,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-15 (O222 booked). Axel ruled 891: a collection's own data file is drawn directly under its group in the Changes section with Group by Owner; step O222 added (`plan.md`). In flight: none. Axel approved O222's screen list. Next: /spec O222. Open items: none.
 - 2026-12-15 (O221 landed). O221, the Deposits view's check after a write in a code folder and its controls on the DEPOSITS header, landed with a repair round and two fixes at landing; the look on 8790 passed (`agents/reviews/O221-landing.md`). Open item 890 (the help-page line) closed in automode. In flight: none. Queued: none. Open items: none.
 - 2026-12-15 (O221 building). Axel ruled 886 (a) and 887 (a) with New Deposit moved, one step O221, its screen list approved. /spec O221: brief written, open items 888 (G156 widened) and 889 (Show's icon, the header with no row, the view while reading) closed in automode, the brief check (ab612da9e5553177e, claude-opus-5-5) saved with every finding closed in the brief; preparation commit 5c9383016 is the base; worktree `.agents/worktrees/migration-O221` with `npm ci`, `svelte-kit sync` and the base unused-exports list; builder a2cad59e6adecc4cd (claude-opus-5-5) launched, launch commit 9478c2270. Next: read its report and the whole diff, /refute O221, the look on 8790, /land O221. In flight (1 of 6): O221. Open items: none.
 - 2026-12-15 (O220 round 1 built; 885 (b) ruled). In flight (1 of 6): O220 (round 1 under review). Next: /land O220.

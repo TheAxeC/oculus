@@ -1,6 +1,6 @@
 In flight (0 of 6 slots in use): none.
 
-Queued, in order: none.
+Queued, in order: O222 (a collection's own data file drawn directly under its group in Changes with Group by Owner), its screen list approved.
 
 Owed looks: none.
 
