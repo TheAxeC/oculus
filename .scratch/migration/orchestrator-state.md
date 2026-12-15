@@ -32,6 +32,8 @@ dispatch:           # steps in flight, up to six (Z632)
     session_id: a2cad59e6adecc4cd (claude-opus-5-5)
     launched: 2026-12-15
     report: .scratch/migration/agents/reviews/O221-report.md
+    builder_usage: "first run, stopped on case 15: 231156 tokens, 46 tool uses, 8m 29s"
+    cases_ruling: .scratch/migration/agents/briefs/O221-cases.md
     round: 0
     brief_check: .scratch/migration/agents/reviews/O221-brief-check.md (ab612da9e5553177e, claude-opus-5-5, 214932 tokens, 73 tool uses, 8m 6s)
     landing: not-started
@@ -987,6 +989,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-15 (O221 building). Axel ruled 886 (a) and 887 (a) with New Deposit moved, one step O221, its screen list approved. /spec O221: brief written, open items 888 (G156 widened) and 889 (Show's icon, the header with no row, the view while reading) closed in automode, the brief check (ab612da9e5553177e, claude-opus-5-5) saved with every finding closed in the brief; preparation commit 5c9383016 is the base; worktree `.agents/worktrees/migration-O221` with `npm ci`, `svelte-kit sync` and the base unused-exports list; builder a2cad59e6adecc4cd (claude-opus-5-5) launched, launch commit 9478c2270. Next: read its report and the whole diff, /refute O221, the look on 8790, /land O221. In flight (1 of 6): O221. Open items: none.
 - 2026-12-15 (O220 round 1 built; 885 (b) ruled). In flight (1 of 6): O220 (round 1 under review). Next: /land O220.
 - 2026-12-15 (O220 reviewed; open item 885 withdrawn). In flight (1 of 6): O220 (repair round 1). Next: the review over round 1.
 - 2026-12-15 (O220 reviewed; open item 885 raised). In flight (1 of 6): O220 (reviewed; repair round 1 waits on 885). Next: O220 repair round 1 once Axel rules on 885.
