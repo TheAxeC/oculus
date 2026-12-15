@@ -38,8 +38,18 @@ dispatch:           # steps in flight, up to six (Z632)
     brief_check: .scratch/migration/agents/reviews/O223-brief-check.md (a4c38be1cd079e7a3, claude-opus-5-5, 231843 tokens, 82 tool uses, 9 min)
     landing: not-started
   - step: O224
-    brief_check: "running: a25c61376eeb3554e"
-    landing: preparing
+    base: 78ea07c90
+    worktree: .agents/worktrees/migration-O224
+    executor: agent
+    worker: claude:opus
+    session_id: a7ba2a399b16b5b56 (claude-opus-5-5)
+    launched: 2026-12-16
+    report: .scratch/migration/agents/reviews/O224-report.md
+    builder_usage:
+    round: 0
+    reviewer_report:
+    brief_check: .scratch/migration/agents/reviews/O224-brief-check.md (a25c61376eeb3554e, claude-opus-5-5, 205376 tokens, 65 tool uses, 6 min)
+    landing: not-started
 ```
 
 ## The standing demands (from Axel, in force)
