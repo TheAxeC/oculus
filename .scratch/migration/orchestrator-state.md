@@ -37,6 +37,9 @@ dispatch:           # steps in flight, up to six (Z632)
     reviewer_report:
     brief_check: .scratch/migration/agents/reviews/O223-brief-check.md (a4c38be1cd079e7a3, claude-opus-5-5, 231843 tokens, 82 tool uses, 9 min)
     landing: not-started
+  - step: O224
+    brief_check: "running: a25c61376eeb3554e"
+    landing: preparing
 ```
 
 ## The standing demands (from Axel, in force)
