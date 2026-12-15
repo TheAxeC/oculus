@@ -260,6 +260,7 @@ Commands, Structure and Math Symbols for the LaTeX file in front.
 
 Terminals running Claude, Codex or a shell, inside tmux, so they survive a server restart.
 
+- A task's terminal (a LaTeX build, clean or citation check, a project command, Write the website, an app's task, a scheduled command) is a tab of the Terminal panel and never a row of the Sessions view's Terminals group. After its line ends, the tab shows its last output and its exit status until you close it, and a run again (a save, Rerun, Restart, Write the website again) shows the new run in the same tab; after a restart of oculus an ended task's tab is gone.
 - An option that makes the agent ask less (Accept edits, Auto, Bypass permissions, Full access) asks first, every time.
 - A start from a task's `agent` button runs the task's text only after Approve and Start, kept in the approvals file. A changed text asks again.
 - An agent typed in a shell terminal is detected from the process table within five seconds.

@@ -36,6 +36,7 @@ dispatch:           # steps in flight, up to six (Z632)
     brief_check: .scratch/migration/agents/reviews/O220-brief-check.md (ad542068b4bfa3229, claude-opus-5-5, 257379 tokens, 97 tool uses, 11m 22s)
     builder_usage: 319913 tokens, 346 tool uses, 2278.4 s
     shared_paths: docs/diagrams/* with step O216 of this plan, when either changes an import between layers; both files are written by `npm run diagrams`, so the later landing reruns it on main
+    reviewer_report: "running: ac88cfd1ee1a96573 (claude-opus-5-5)"
     landing: not-started
 ```
 
@@ -185,8 +186,6 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
-- Open item 884 (2026-12-15, step O216, at its landing, as its brief says of `docs/HELP.md:261`): the Terminal section of the help page says "Terminals running Claude, Codex or a shell, inside tmux, so they survive a server restart." After O216 a task's terminal is not one of those: it shows as a tab while it runs and after it ends, with its last output and exit status, and is gone after the server restarts. (a) Keep line 261 and add one bullet under it: "A task's terminal (a LaTeX build, clean or citation check, a project command, Write the website, an app's task, a scheduled command) is a tab of the Terminal panel and never a row of the Sessions view's Terminals group. After its line ends, the tab shows its last output and its exit status until you close it, and a run again (a save, Rerun, Restart, Write the website again) shows the new run in the same tab; after a restart of oculus an ended task's tab is gone." Pro: the page says what the step built, in the help page's own register. Con: none weighed. (b) Leave the help page as it stands. Con: the page then says nothing of what a reader sees after a task ends, and line 261's "survive a server restart" reads as covering tasks. Recommendation: (a). (b) is the lazy option.
-- Open item 883 (2026-12-15, step O216, from the review over its repair round 1, `agents/reviews/O216-refuter.md`, "Repair round 1, refuted", Standards 2): in round 1 O216's builder ran `git archive cae0e0292 | tar -x` to make a copy of the base tree, and wrote scratch outputs by shell redirect (`> .agents/scratch/<name>.txt`). The rules file allows a builder only `git status`, `git diff` and `git show`, and counts a redirect that writes a file as a script that needs approval; the report left both out of its "Rules-file breaches". Nothing in the diff or in the evidence the landing uses comes from either: `git archive` only reads, the copy and the outputs were scratch files now removed, and the reviewer reran every check itself. (a) Accept the round on the reviewer's own reruns and record the breach, as ruling 881 (a) did for the first run. Pro: nothing used rests on it. (b) Discard the round's case runs and have a new builder redo them. Con: the reruns already reproduce every line; it repeats the work for no change in evidence. Recommended (a); (b) costs more and changes nothing in what lands, so neither is the lazy option.
 
 
 
@@ -203,6 +202,8 @@ An entry leaves this list for the closed log the moment Axel rules on it. What a
 - 881 (2026-12-14): closed, ruled (a); O216's case runs accepted on its reviewer's rebuild and rerun.
 - 879 (2026-12-14): closed, ruled (b); in step O220.
 - 880 (2026-12-14): closed, ruled (a); in step O220.
+- 884 (2026-12-15): closed, ruled (a); `docs/HELP.md` Terminal section given the task-terminal bullet on main.
+- 883 (2026-12-15): closed; Axel: the builder's `git archive` copy and shell-redirected scratch outputs in O216's round 1 are fine; recorded as a breach of the rules file, nothing in the landed diff came from them.
 - 875 (2026-12-14): closed, ruled (a); `docs/HELP.md:150` rewritten on main.
 - 873 (2026-12-14): closed, ruled (a); step O220.
 - 874 (2026-12-14): closed, ruled (a); step O221.
@@ -988,7 +989,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
-- 2026-12-15 (O216 landed). In flight (1 of 6): O220 (builder reported, review next). Next: /refute O220.
+- 2026-12-15 (O216 landed; 883 and 884 (a) ruled, 884 made on main). In flight (1 of 6): O220 (under review). Next: O220 repair round 1 on its review.
 - 2026-12-14 (O220 stopped at its brief check on open item 882; O216 reviewed, repair round 1 sent). In flight (2 of 6): O216 (round 1 built, under review), O220 (builder running). Next: O216 round 1; O220 again after Axel rules on 882.
 - 2026-12-14 (879 (b) and 880 (a) ruled, both in O220; O216's builder reported). In flight (1 of 6): O216 (review next). Next: /refute O216, then /spec O220.
 - 2026-12-14 (O220 stopped at /spec on open item 880). In flight (1 of 6): O216 (builder). Next: O220 again after Axel rules on 880 and 879; O216's review when its builder reports.

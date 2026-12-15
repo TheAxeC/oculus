@@ -1,5 +1,5 @@
 In flight (1 of 6 slots in use):
-- O220 (the Kind row of a session's details says where the session runs; Inline View in a diff drawn at any width, both diff choices kept as two settings that every open diff follows; a whitespace toggle; a rename box that saves only on Enter or a press elsewhere), prepared under rulings 873 to 882; its builder reported, review next.
+- O220 (the Kind row of a session's details says where the session runs; Inline View in a diff drawn at any width, both diff choices kept as two settings that every open diff follows; a whitespace toggle; a rename box that saves only on Enter or a press elsewhere), prepared under rulings 873 to 882; its builder reported; its review running.
 
 Queued, in order: none.
 
