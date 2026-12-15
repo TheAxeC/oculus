@@ -4,6 +4,7 @@ Read `orchestrator-state.md` first. This file holds what was raised and closed, 
 
 ## Closed items (the log of what was raised and how it ended, newest first)
 
+- Open item 890 (2026-12-15), O221's landing: closed in automode, (a) `docs/HELP.md:153` rewritten at the landing (Fetch All on the DEPOSITS header, the check after a pause in a code folder); (b), the line left, was the lazy option.
 - Open item 889 (2026-12-15), O221's two details of the screen list: closed in automode, (1) (a) Show drawn with the `list-filter` icon, (2) (a) the DEPOSITS header kept with its four buttons when no row is left, (3) (a) no section while the deposits are read or after a failed read, as today; built in step O221.
 - Open item 888 (2026-12-15), O221's test: closed in automode, (a) G156 widened by the check after a write in a code folder; built in step O221.
 - Open item 847 (2026-12-14), point (3): ruled (b), a new icon for reproduction, drawn on the row menu's Set HEAD as Reproduced Commit and before the word on the graph's reproduced pill; built as a fix at landing, the pill's look shown to Axel at the look.

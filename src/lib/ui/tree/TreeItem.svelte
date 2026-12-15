@@ -24,7 +24,8 @@
     // over the row or the focus is inside it and otherwise take no room, as in VS Code's lists, so
     // the name of a row in a narrow pane gives way to its controls only while they are drawn
     // (row/TreeActions.svelte). A row given `showActions` draws them always, for a section head
-    // whose one control adds to the section.
+    // whose control adds to the section, or whose controls act on the whole section and are what a
+    // reader looks for first, as the DEPOSITS head's.
     //
     // A row drawn in a ui/tree/TreeView.svelte is a treeitem, and the treeitem is what takes the
     // keyboard's focus: it spreads what the tree's `nav` hands it from zag's tree-view machine (its

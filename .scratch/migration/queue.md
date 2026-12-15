@@ -1,4 +1,4 @@
-In flight (1 of 6 slots in use): O221, building (builder on Opus 5.5, launched 2026-12-15).
+In flight (0 of 6 slots in use): none.
 
 Queued, in order: none.
 

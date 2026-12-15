@@ -183,6 +183,8 @@ icons:
     catalogue: layout-grid
     sliders: sliders-horizontal
     pages: layers
+    # the Deposits view's section header: Show
+    show_statuses: list-filter
     # the status bar's items and its notifications
     host: monitor
     server: plug

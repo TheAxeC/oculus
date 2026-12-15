@@ -58,7 +58,6 @@ text:
         set_reproduced_yes: Set
         show: Show
         show_attention: Needs attention
-        show_title: The rows the list shows, by their deposit status and whether they need attention
         tag_never_fetched: never fetched
         tag_reproduction: reproduction behind
         tag_uncommitted: changes not committed

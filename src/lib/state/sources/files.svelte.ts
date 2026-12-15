@@ -19,10 +19,9 @@
 
 import { z } from 'zod';
 import { anyNumberShape, readAs, rowsShape } from '../../data/shapes/shapes.ts';
-import { joinPath } from '../../data/helpers/files/paths.ts';
+import { foldersNamedUnder, joinPath } from '../../data/helpers/files/paths.ts';
 import type { EntitiesStore } from '../shared/stores/shapes.ts';
 import type { Queries } from '../shared/stores/shapes.ts';
-import { foldersNamedUnder } from '../shared/answers/files-named.ts';
 import { byScore, fuzzyMatches } from '../shared/words/fuzzy.ts';
 import { readAnswer } from './fs-transport.ts';
 

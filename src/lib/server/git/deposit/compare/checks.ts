@@ -22,12 +22,26 @@
 // projects whose deposit fields changed, when a later portfolio is published; for one project,
 // after its Create Deposit, Fetch, Stage, Unstage, Commit, Push, Publish to GitHub, Add Remote...,
 // Take or Set as Reproduced Commit through the deposit route and after any action of the git route
-// on its mirror (mirror-root.ts); and for every project after the automatic fetch and on Fetch
+// on its mirror (mirror-root.ts); for the projects whose code folder a file changed in, once the
+// writes have paused, with no fetch; and for every project after the automatic fetch and on Fetch
 // All, both of which fetch every made mirror with a remote first, whatever its project's coverage.
 // They never run inside the audit's rebuild: each run ends by writing the results file
 // (results.ts), publishing the results and the marks on the `deposits` channel and asking for the
 // audit to be built again over them. The marks are kept in memory only, since every run reads them
 // again.
+//
+// A write is heard on the `files` channel, which the git watcher publishes for every workspace root
+// a write lands in (root/watch/git.ts), matched as the page's Changes group of a deposit matches it
+// (data/helpers/files/paths.ts `foldersNamedUnder`), so the row's count follows the same writes as
+// that group, and no second watch of the code folders is opened. A message reaches a project when
+// it names a folder at or under the code folder of a row whose mirror is made and that
+// `hasDeposit` holds for, the rows a run reads a mark for, or names no folder and its root holds
+// that code folder, as after a window of many folders or a git action on the root, which can
+// change a code folder too. The code folders are the ones the last run read, so a message reads no
+// manifest, and before the first run none is held. The projects a message reaches wait together:
+// the run is asked `QUIET_MS` after the last message that reached a code folder, or `MOST_WAIT_MS`
+// after the first, whichever comes first, so a burst of writes gives one run and writes that go on
+// give one run per most wait and one after they stop.
 //
 // One run at a time: a run waits for the one before it, and Fetch All pressed while a run of
 // every project is in flight or waiting joins that run. A fetch or a check of a mirror holds that
@@ -48,9 +62,11 @@ import {
     REPRODUCTION_FINDINGS,
     type DepositCheck,
     type DepositMark,
+    type FilesPayload,
     type Snapshot,
     type Unchecked
 } from '../../../../data/model/index.ts';
+import { foldersNamedUnder } from '../../../../data/helpers/files/paths.ts';
 import { isMap } from '../../../../data/helpers/guards.ts';
 import { rootOf } from '../../../../data/helpers/hub-names.ts';
 import {
@@ -62,6 +78,7 @@ import { wordsWith } from '../../../../data/shapes/vocab-keys.ts';
 import { auditRules, isPersonal, type AuditRules } from '../../../content/audit/rules.ts';
 import { hubAuditSetting } from '../../../content/audit/setting.ts';
 import type { Hub } from '../../../core/channels.ts';
+import { systemClock, type Clock, type Timer } from '../../../core/files/file-poll.ts';
 import { unattendedSsh } from '../../../core/git/reads.ts';
 import {
     depositFor,
@@ -97,6 +114,19 @@ const LOCK_TRIES = 3;
 /** Milliseconds between two tries of a fetch against a held lock. */
 const LOCK_WAIT_MS = 1000;
 
+/**
+ * Milliseconds of quiet after the last `files` message that reached a code folder before its
+ * projects are checked: longer than the git watcher's window of two seconds (root/watch/git.ts
+ * `THROTTLE`), so writes that go on send a message inside the quiet and keep it open.
+ */
+const QUIET_MS = 3000;
+
+/**
+ * The most milliseconds a project waits for its check after the first message that reached its
+ * code folder, so a copy that writes for minutes is checked while it runs.
+ */
+const MOST_WAIT_MS = 10_000;
+
 /** What git says when another git holds a lock of the mirror. */
 const LOCKED = /cannot lock ref|\.lock'?: File exists/;
 
@@ -112,6 +142,12 @@ export type DepositChecksOptions = {
     now?: () => number;
     /** Milliseconds between two tries of a fetch against a held lock. */
     lockWait?: number;
+    /** The timer pair the waits after a write run on; `systemClock` when absent. */
+    clock?: Clock;
+    /** Milliseconds of quiet after a write before its check; `QUIET_MS` when absent. */
+    quiet?: number;
+    /** The most milliseconds a write waits for its check; `MOST_WAIT_MS` when absent. */
+    mostWait?: number;
     /** Where a line of the module's own is said; standard error when absent. */
     log?: (line: string) => void;
 };
@@ -219,6 +255,9 @@ export function watchDepositChecks(options: DepositChecksOptions): DepositChecks
     const now = options.now ?? Date.now;
     const log = options.log ?? ((line: string) => console.error(line));
     const lockWait = options.lockWait ?? LOCK_WAIT_MS;
+    const clock = options.clock ?? systemClock;
+    const quiet = options.quiet ?? QUIET_MS;
+    const mostWait = options.mostWait ?? MOST_WAIT_MS;
     let held = readResults(file);
     let marks: Record<string, DepositMark> = {};
     /** The failed fetches, by project id, the ones the file kept among them. */
@@ -234,6 +273,13 @@ export function watchDepositChecks(options: DepositChecksOptions): DepositChecks
     let pending: { fetch: boolean; done: Promise<void> } | null = null;
     const locks = new Map<string, Promise<void>>();
     let fields: Map<string, string> | null = null;
+    /** The code folder of each row the last run read a mark for, by project id. */
+    let codeFolders = new Map<string, string>();
+    /** The projects a write in their code folder waits to have checked. */
+    const waiting = new Set<string>();
+    /** The quiet after the last message that reached a code folder, and the most wait. */
+    let quietTimer: Timer | null = null;
+    let mostTimer: Timer | null = null;
 
     function publish(): void {
         if (closed) return;
@@ -422,6 +468,9 @@ export function watchDepositChecks(options: DepositChecksOptions): DepositChecks
         const deposits = everyDeposit(options.deposit());
         const projects = covered(deposits);
         const mirrors = new Map(deposits.filter((one) => made(one.at)).map((one) => [one.id, one]));
+        codeFolders = new Map(
+            [...mirrors.values()].filter((one) => hasDeposit(one)).map((one) => [one.id, one.code])
+        );
         const asked = ids ?? deposits.map((one) => one.id);
         if (fetch) {
             for (const id of asked) {
@@ -479,6 +528,41 @@ export function watchDepositChecks(options: DepositChecksOptions): DepositChecks
         return serial(() => run(ids, false));
     }
 
+    /** Clear both waits after a write, so neither asks a run. */
+    function clearWaits(): void {
+        if (quietTimer !== null) clock.clearTimeout(quietTimer);
+        if (mostTimer !== null) clock.clearTimeout(mostTimer);
+        quietTimer = null;
+        mostTimer = null;
+    }
+
+    /** One wait after a write ran out: the projects waiting are checked in one run. */
+    function waited(): void {
+        clearWaits();
+        const ids = [...waiting];
+        waiting.clear();
+        if (!closed && ids.length > 0) void checkProjects(ids);
+    }
+
+    /**
+     * A `files` message: the projects whose code folder it reaches join the ones waiting, the quiet
+     * starts again, and the most wait starts with the first of them. A message with the empty root
+     * names a bookmarks file or the workspaces, never a write, and is passed over.
+     */
+    function filesRead(files: FilesPayload): void {
+        if (closed || files.root === '') return;
+        let reached = false;
+        for (const [id, code] of codeFolders) {
+            if (!foldersNamedUnder(files.root, files.folders, code)) continue;
+            waiting.add(id);
+            reached = true;
+        }
+        if (!reached) return;
+        if (quietTimer !== null) clock.clearTimeout(quietTimer);
+        quietTimer = clock.setTimeout(waited, quiet);
+        mostTimer ??= clock.setTimeout(waited, mostWait);
+    }
+
     publish();
     // A portfolio is read once the publish that hands it has returned, so the first one, which the
     // server publishes while it is still being built, reads the deposits once the server is.
@@ -486,6 +570,9 @@ export function watchDepositChecks(options: DepositChecksOptions): DepositChecks
         void Promise.resolve()
             .then(() => portfolioRead(message.payload as Snapshot))
             .catch((error: unknown) => log(`deposit checks: ${reason(error)}`));
+    });
+    const unreadFiles = hub.read(['files'], (message) => {
+        filesRead(message.payload as FilesPayload);
     });
 
     return {
@@ -504,6 +591,9 @@ export function watchDepositChecks(options: DepositChecksOptions): DepositChecks
         close(): void {
             closed = true;
             unread();
+            unreadFiles();
+            clearWaits();
+            waiting.clear();
         }
     };
 }

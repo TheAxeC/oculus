@@ -56,49 +56,6 @@ export function settingsOf(paths: Partial<LintSettings['paths']> = {}): LintSett
     };
 }
 
-/**
- * A clock that runs a scheduled call only when the test moves it past the call's time. `armed(ms)`
- * settles once a call is scheduled to run `ms` from now, so a case moves the clock only after the
- * call it means to run exists.
- */
-export function steppedClock(): Clock & {
-    advance: (ms: number) => void;
-    pending: () => number;
-    armed: (ms: number) => Promise<void>;
-} {
-    let now = 0;
-    let next = 1;
-    const scheduled = new Map<number, { at: number; run: () => void }>();
-    const waiting: { ms: number; settle: () => void }[] = [];
-    return {
-        setTimeout: (run, ms) => {
-            const id = next++;
-            scheduled.set(id, { at: now + ms, run });
-            for (const one of waiting.filter((wait) => wait.ms === ms)) {
-                waiting.splice(waiting.indexOf(one), 1);
-                one.settle();
-            }
-            return id;
-        },
-        armed: (ms) =>
-            new Promise((settle) => {
-                waiting.push({ ms, settle });
-            }),
-        clearTimeout: (timer) => {
-            scheduled.delete(timer as number);
-        },
-        pending: () => scheduled.size,
-        advance: (ms) => {
-            now += ms;
-            for (const [id, one] of [...scheduled]) {
-                if (one.at > now) continue;
-                scheduled.delete(id);
-                one.run();
-            }
-        }
-    };
-}
-
 /** A scratch directory under the temporary directory, by its real path. */
 export function scratch(prefix: string): string {
     return realpathSync(scratchDir(prefix));

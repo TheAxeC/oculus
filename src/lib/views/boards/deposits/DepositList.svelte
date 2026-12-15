@@ -10,6 +10,12 @@
     // (state/system/deposit-words.ts `tagWords`), and its `...` menu. While the section is folded
     // the moving line lies under the section's name, as in the Repositories list.
     //
+    // In a tab that lists every deposit the section's head draws, after its name and the count of
+    // rows, the controls the view hands it (DepositTools.svelte beside it), always and at full
+    // strength, open or folded; in a tab limited to one project it draws none. While no row is
+    // listed, the open section draws the sentence the view hands it under its head in place of the
+    // rows, and the count reads 0.
+    //
     // A row's right-click menu and its `...` menu hold the Repositories row's items
     // (views/shared/changes/refs/repo-menu.ts `repoRowMenu`): a shell in the project's code folder
     // and Reveal in Finder (Open Containing Folder off macOS) of the code folder, both left out, as
@@ -23,6 +29,8 @@
     // Close Repository, Close Other Repositories and Create Deposit. A press shows the deposit
     // under the list.
 
+    import type { Snippet } from 'svelte';
+    import Empty from '$lib/ui/frame/Empty.svelte';
     import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import TreeView from '$lib/ui/tree/TreeView.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
@@ -54,10 +62,25 @@
         onbranch: (id: string) => void;
         /** Ask a question, then run what it is about on a yes. */
         ask: (message: string, detail: string, act: () => void) => void;
+        /** The controls of the section's head, handed the tabindex they take; none for none. */
+        tools?: Snippet<[number]>;
+        /** The sentence drawn in the open section while it lists no row, with its glyph. */
+        empty?: { message: string; glyph: string };
     };
 
-    let { rows, chosen, collapsed, ontoggle, onpick, oncreate, onmenu, onbranch, ask }: Props =
-        $props();
+    let {
+        rows,
+        chosen,
+        collapsed,
+        ontoggle,
+        onpick,
+        oncreate,
+        onmenu,
+        onbranch,
+        ask,
+        tools,
+        empty
+    }: Props = $props();
 
     const {
         deposit: { changes, mark },
@@ -152,10 +175,17 @@
                 count={rows.length}
                 open={!collapsed.includes(SECTION)}
                 ontoggle={() => ontoggle(SECTION)}
+                actions={tools}
+                showActions={tools !== undefined}
             >
                 {#snippet words()}
                     <RunningName text={t('deposits.list')} running={folded} />
                 {/snippet}
+                {#if rows.length === 0 && empty !== undefined}
+                    <li role="none">
+                        <Empty message={empty.message} glyph={empty.glyph} />
+                    </li>
+                {/if}
                 {#each rows as row (row.id)}
                     {@const git = row.made ? mirrorFor(row.mirror) : null}
                     {@const held = row.made ? mark(row.id) : undefined}

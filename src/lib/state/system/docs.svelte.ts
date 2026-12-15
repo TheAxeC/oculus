@@ -31,9 +31,9 @@
 
 import { z } from 'zod';
 import type { DocPart, Message, RenderedHeading } from '../../data/model/index.ts';
+import { filesNamed } from '../../data/helpers/files/paths.ts';
 import { mapShape, readJson, rowsShape } from '../../data/shapes/shapes.ts';
 import { failedAnswer } from '../shared/answers/answers.ts';
-import { filesNamed } from '../shared/answers/files-named.ts';
 import type { EntitiesStore, Fetcher, Fetching, Queries } from '../shared/stores/shapes.ts';
 
 export type { DocPart, RenderedHeading };

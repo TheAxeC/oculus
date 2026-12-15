@@ -40,26 +40,30 @@
     // holds none) are the instance's own state (`depositsViewOf`), so the view comes back as it was
     // left. A tab a workbench page or a project card made for a project is limited to that
     // project's row (`project`), with a line naming the project and the control that lists every
-    // deposit again, and no Toggle Filters, no Show and no filter bar.
+    // deposit again, and no New Deposit, no Toggle Filters, no Show and no filter bar.
     //
-    // The toolbar holds New Deposit..., a menu of every project whose deposit is not made, a pick
-    // choosing its row, shown whatever Show ticks, with Create Deposit; Fetch All, which fetches
-    // every deposit with a remote and reads every row's tag again, turning while it runs; Toggle
-    // Filters, which shows and hides the filter bar, drawn pressed while the bar shows and marked
-    // with a dot while any of the bar's controls is set (deposit-show.svelte.ts `set`), shown or
-    // hidden; Show (deposit-show.svelte.ts beside it), a tick per word of `deposit_statuses` and
-    // one for no status, started from the primary hub's `deposit.shown_statuses`, then Needs
-    // attention; then the end the Repositories toolbar draws
-    // (views/shared/changes/pane/ViewTools.svelte), in its order: View as List or View as Tree,
-    // Reopen Closed Repositories while a row is closed, and the `...` menu of the deposit shown,
-    // the Repositories view's but Clone (views/shared/changes/refs/stash-tag.ts `repoMenuGroups`):
-    // Pull, Push, Fetch, Sync and Publish Branch, the stashes, Create Tag and Push Tags, and Reopen
-    // Closed Repositories while a row is closed. While Toggle Filters is pressed the project
-    // boards' filter bar (views/shared/forms/bar/BoardBar.svelte) is drawn under the toolbar, its
-    // line 2 counting deposits; while it is hidden its controls narrow the list, and the sentence
-    // shown when they leave no deposit says to press Toggle Filters. Showing the bar moves no
-    // focus; `/` in a tab whose bar is hidden shows it as Toggle Filters does and puts the cursor
-    // in its search box (deposit-show.svelte.ts `revealsSearch`).
+    // The toolbar is the Repositories view's (views/shared/changes/pane/ViewTools.svelte), in its
+    // order: View as List or View as Tree, Reopen Closed Repositories while a row is closed, and
+    // the `...` menu of the deposit shown, the Repositories view's but Clone
+    // (views/shared/changes/refs/stash-tag.ts `repoMenuGroups`): Pull, Push, Fetch, Sync and
+    // Publish Branch, the stashes, Create Tag and Push Tags, and Reopen Closed Repositories while a
+    // row is closed. A tab limited to a project draws Fetch All before them. In a tab that lists
+    // every deposit, the controls over the whole list sit on the DEPOSITS section's head
+    // (DepositTools.svelte), drawn always: New Deposit, a menu of every project whose deposit is
+    // not made, a pick choosing its row, shown whatever Show ticks, with Create Deposit; Fetch All,
+    // which fetches every deposit with a remote and reads every row's tag again, turning while it
+    // runs or a run of the deposit checks is in flight; Toggle Filters, which shows and hides the
+    // filter bar, drawn pressed while the bar shows and marked with a dot while any of the bar's
+    // controls is set (deposit-show.svelte.ts `set`), shown or hidden; and Show
+    // (deposit-show.svelte.ts beside it), a tick per word of `deposit_statuses` and one for no
+    // status, started from the primary hub's `deposit.shown_statuses`, then Needs attention. Once
+    // the rows are read the section and its head are drawn whatever rows are left, the sentence
+    // of a list with no row under the head. While Toggle Filters is pressed the project boards'
+    // filter bar (views/shared/forms/bar/BoardBar.svelte) is drawn under the toolbar, its line 2
+    // counting deposits; while it is hidden its controls narrow the list, and the sentence shown
+    // when they leave no deposit says to press Toggle Filters. Showing the bar moves no focus; `/`
+    // in a tab whose bar is hidden shows it as Toggle Filters does and puts the cursor in its
+    // search box (deposit-show.svelte.ts `revealsSearch`).
     //
     // A row's menus (DepositList.svelte, their picks deposit-acts.ts beside it) open a shell in the
     // code folder, reveal the code folder, add a command over the project folder, close the row or
@@ -79,7 +83,6 @@
     } from '$lib/views/shared/changes/refs/stash-tag';
     import { REOPEN_ALL } from '$lib/views/shared/changes/refs/repo-menu';
     import Empty from '$lib/ui/frame/Empty.svelte';
-    import Menu from '$lib/ui/menu/Menu.svelte';
     import type { MenuItem } from '$lib/ui/menu/menu-items';
     import Pane from '$lib/ui/frame/Pane.svelte';
     import Toolbar from '$lib/ui/frame/toolbar/Toolbar.svelte';
@@ -90,6 +93,7 @@
     import ViewTools from '$lib/views/shared/changes/pane/ViewTools.svelte';
     import DepositList from './DepositList.svelte';
     import DepositRepo from './DepositRepo.svelte';
+    import DepositTools from './DepositTools.svelte';
     import { createShow } from './deposit-show.svelte';
     import { depositActs } from './deposit-acts';
     import { toggleExpanded } from '$lib/state/sources/fs';
@@ -276,6 +280,17 @@
         unmade.map((row): MenuItem => ({ id: row.id, label: depositName(row) }))
     );
 
+    /** The sentence the list's section draws while a tab of every deposit lists no row. */
+    const none = $derived(
+        every.length === 0
+            ? { message: t('deposits.empty'), glyph: t('deposits.empty_glyph') }
+            : open.length > 0
+              ? { message: t('repositories.all_closed'), glyph: t('repositories.empty_glyph') }
+              : view.filtersShown
+                ? { message: t('deposits.none_shown'), glyph: t('deposits.empty_glyph') }
+                : { message: t('deposits.none_shown_hidden'), glyph: t('deposits.empty_glyph') }
+    );
+
     /** The name of the project `id`, read from the snapshot, for a tab limited to a project. */
     function projectName(id: string): string {
         const project = projectOf(id);
@@ -353,51 +368,33 @@
     </div>
 {/snippet}
 
+{#snippet headTools(reach: number)}
+    <DepositTools
+        {reach}
+        unmade={newItems}
+        onnew={(id: string) => patch({ chosen: id, commit: '' })}
+        turning={pressed || checking()}
+        waiting={pressed}
+        onfetch={() => void fetchAll()}
+        filtersShown={view.filtersShown}
+        filtersSet={show.set()}
+        ontoggle={() => patch({ filtersShown: !view.filtersShown })}
+        shows={show.items()}
+        onshow={show.picked}
+    />
+{/snippet}
+
 {#snippet tools()}
     <Toolbar label={t('views.deposits')} overflow>
-        {#if view.project === ''}
-            <Menu
-                label={t('deposits.new_deposit')}
-                glyph="add"
-                compact
-                bare
-                placement="down"
-                align="right"
-                items={newItems.length > 0
-                    ? newItems
-                    : [{ id: '', label: t('deposits.new_none'), disabled: true }]}
-                onpick={(id: string) => {
-                    if (id !== '') patch({ chosen: id, commit: '' });
-                }}
-            />
-        {/if}
-        <ToolButton
-            label={t('deposits.fetch_all')}
-            title={t('deposits.fetch_all_title')}
-            glyph="fetch"
-            small
-            turning={pressed || checking()}
-            disabled={pressed}
-            onclick={() => void fetchAll()}
-        />
-        {#if view.project === ''}
+        {#if view.project !== ''}
             <ToolButton
-                label={t('deposits.toggle_filters')}
-                glyph="sliders"
-                bare
-                pressed={view.filtersShown}
-                mark={show.set() ? t('deposits.filters_set') : ''}
-                onclick={() => patch({ filtersShown: !view.filtersShown })}
-            />
-            <Menu
-                label={t('deposits.show')}
-                title={t('deposits.show_title')}
+                label={t('deposits.fetch_all')}
+                title={t('deposits.fetch_all_title')}
+                glyph="fetch"
                 small
-                bare
-                placement="down"
-                align="right"
-                items={show.items()}
-                onpick={show.picked}
+                turning={pressed || checking()}
+                disabled={pressed}
+                onclick={() => void fetchAll()}
             />
         {/if}
         <ViewTools
@@ -433,18 +430,12 @@
             </Empty>
         {:else if listed.value === null}
             <Empty message={t('deposits.loading')} />
-        {:else if open.length === 0}
+        {:else if view.project !== '' && open.length === 0}
             <Empty
-                message={view.project !== ''
-                    ? t('deposits.project_gone', projectName(view.project))
-                    : every.length === 0
-                      ? t('deposits.empty')
-                      : view.filtersShown
-                        ? t('deposits.none_shown')
-                        : t('deposits.none_shown_hidden')}
+                message={t('deposits.project_gone', projectName(view.project))}
                 glyph={t('deposits.empty_glyph')}
             />
-        {:else if rows.length === 0}
+        {:else if view.project !== '' && rows.length === 0}
             <Empty message={t('repositories.all_closed')} glyph={t('repositories.empty_glyph')} />
         {:else}
             {#if refused !== ''}
@@ -460,6 +451,8 @@
                 onmenu={acts.picked}
                 onbranch={showBranches}
                 {ask}
+                tools={view.project === '' ? headTools : undefined}
+                empty={none}
             />
             {#if shown !== undefined}
                 {#key shown.id}

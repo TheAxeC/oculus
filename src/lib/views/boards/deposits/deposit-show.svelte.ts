@@ -1,6 +1,6 @@
-// Layer 3, view partial of Deposits.svelte. Show, the toolbar menu that says which deposits the
-// list keeps by their status, the filter bar Toggle Filters shows under the toolbar, whether any of
-// its controls is set, and the rows the two leave.
+// Layer 3, view partial of Deposits.svelte. Show, the menu on the DEPOSITS section's head that says
+// which deposits the list keeps by their status, the filter bar Toggle Filters, beside it on the
+// head, shows under the toolbar, whether any of its controls is set, and the rows the two leave.
 //
 // Show holds one tick per word of `deposit_statuses` and one for no status
 // (state/system/deposit-words.ts `depositTicks`), then Needs attention, which keeps only the rows

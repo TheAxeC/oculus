@@ -49,14 +49,13 @@
 import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { str } from '../../data/helpers/guards.ts';
-import { joinPath } from '../../data/helpers/files/paths.ts';
+import { filesNamed, folderNamed, joinPath } from '../../data/helpers/files/paths.ts';
 import { placeOf } from '../../data/snapshot/place.ts';
 import { readAs } from '../../data/shapes/shapes.ts';
 import type { Deck, DeckSlide, Finding } from '../../data/model/index.ts';
 import { t } from '../shared/words/text.ts';
 import { readAnswer } from '../sources/fs-transport.ts';
 import type { FsRoot } from '../sources/fs.ts';
-import { filesNamed, folderNamed } from '../shared/answers/files-named.ts';
 import type { EntitiesStore, Queries } from '../shared/stores/shapes.ts';
 import {
     audienceAddress,

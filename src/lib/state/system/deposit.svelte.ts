@@ -43,10 +43,10 @@ import type {
     MirrorState,
     ReproductionFreshness
 } from '../../data/model/index.ts';
+import { foldersNamedUnder } from '../../data/helpers/files/paths.ts';
 import { isMap } from '../../data/helpers/guards.ts';
 import { fieldItemsShape, readAs, readJson } from '../../data/shapes/shapes.ts';
 import { failedAnswer } from '../shared/answers/answers.ts';
-import { foldersNamedUnder } from '../shared/answers/files-named.ts';
 import type { EntitiesStore, Queries, WritesStore } from '../shared/stores/shapes.ts';
 import type { RootRoute } from '../sources/repositories/changes/root-routes.svelte.ts';
 import { inBrowser } from '../shared/stores/in-browser.ts';

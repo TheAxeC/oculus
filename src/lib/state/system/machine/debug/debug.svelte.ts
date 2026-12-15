@@ -40,7 +40,7 @@ import type {
     DebugStatus,
     Terminal
 } from '../../../../data/model/index.ts';
-import { deepestHolding, joinPath } from '../../../../data/helpers/files/paths.ts';
+import { deepestHolding, filesNamed, joinPath } from '../../../../data/helpers/files/paths.ts';
 import {
     RITE_TYPE,
     type ActingDebugger,
@@ -50,7 +50,6 @@ import type { EntitiesStore, Queries, WritesStore } from '../../../shared/stores
 import type { PageStateStore } from '../../../shared/stores/page-state.svelte.ts';
 import { t } from '../../../shared/words/text.ts';
 import type { ServedRoot } from '../../../sources/repositories/file-git.ts';
-import { filesNamed } from '../../../shared/answers/files-named.ts';
 import { postDebug, readConsole, readLaunches, type DebugAnswer } from './debug-io.ts';
 import {
     addConfiguration,

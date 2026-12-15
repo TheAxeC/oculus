@@ -1,10 +1,11 @@
 // Layer 4, test helper. The inert callback a case hands to a component, a fixture or a double when
 // it asserts nothing about the call, the stand-in for the words function, the write request a page
-// sends, the entries of a hand-built folder listing, a clock the case moves by hand, a terminal
-// driver that runs no tmux, the git credentials of a server signed in nowhere, and a language
-// server channel that is open and takes what is sent. They exist once here so a case says "nothing
-// happens on this callback" in one word rather than writing an empty function at every prop, every
-// route test posts the same page request, and every listing is built from the same two entries.
+// sends, the entries of a hand-built folder listing, a clock the case ticks by hand and one whose
+// time the case moves forward (`steppedClock`), a terminal driver that runs no tmux, the git
+// credentials of a server signed in nowhere, and a language server channel that is open and takes
+// what is sent. They exist once here so a case says "nothing happens on this callback" in one word
+// rather than writing an empty function at every prop, every route test posts the same page
+// request, and every listing is built from the same two entries.
 
 import type { Clock } from '../../src/lib/server/core/files/file-poll.ts';
 import { gitCredentials, type GitCredentials } from '../../src/lib/server/core/git/credentials.ts';
@@ -63,6 +64,67 @@ export function manualClock(): Clock & { due: () => number; tick: () => void } {
             const running = [...scheduled.values()];
             scheduled.clear();
             for (const run of running) run();
+        }
+    };
+}
+
+/** A clock holding a time the test moves forward, `steppedClock`'s. */
+export type SteppedClock = Clock & {
+    /** The time, in milliseconds since the clock was made. */
+    at: () => number;
+    /** Move the time forward by `ms`, running each timer the move reaches. */
+    advance: (ms: number) => void;
+    /** How many timers are set and not yet run or cleared. */
+    held: () => number;
+    /**
+     * Settle once a timer is set to run `ms` from the time it is set, so a case moves the clock
+     * only after the call it means to run exists.
+     */
+    armed: (ms: number) => Promise<void>;
+};
+
+/**
+ * A clock holding a time the test moves forward, where `manualClock` holds none and runs every
+ * scheduled call at a tick: a timer runs once a move of the time reaches its due time, the timers
+ * a move reaches in the order they fall due, each seeing the time at its own due time.
+ */
+export function steppedClock(): SteppedClock {
+    let at = 0;
+    let next = 1;
+    const timers = new Map<number, { due: number; run: () => void }>();
+    const waiting: { ms: number; settle: () => void }[] = [];
+    return {
+        setTimeout(run, ms) {
+            const id = next++;
+            timers.set(id, { due: at + ms, run });
+            for (const one of waiting.filter((wait) => wait.ms === ms)) {
+                waiting.splice(waiting.indexOf(one), 1);
+                one.settle();
+            }
+            return id;
+        },
+        armed: (ms) =>
+            new Promise((settle) => {
+                waiting.push({ ms, settle });
+            }),
+        clearTimeout(timer) {
+            timers.delete(timer as number);
+        },
+        at: () => at,
+        held: () => timers.size,
+        advance(ms) {
+            const to = at + ms;
+            for (;;) {
+                const due = [...timers]
+                    .filter(([, one]) => one.due <= to)
+                    .sort(([, a], [, b]) => a.due - b.due)
+                    .at(0);
+                if (due === undefined) break;
+                timers.delete(due[0]);
+                at = due[1].due;
+                due[1].run();
+            }
+            at = to;
         }
     };
 }

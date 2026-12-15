@@ -59,3 +59,45 @@ none
 - The builder's first run on the unchanged tree not rerun; its quoted failure agrees with the base checks.ts, which reads only `portfolio`.
 - `git grep -n show_title` not run; plain grep instead.
 - Cases 18 to 27 are for the look.
+
+## Repair round 1, refuted
+
+Usage: a4cac787279f3e4a2, claude-opus-5-5, 219888 tokens, 49 tool uses, 9m 57s
+
+Nothing in the worktree, the snapshot or the ledger was changed by the reviewer; the case-run programs `locks.ts`, `cases.run.ts` (with `vitest.cases.config.ts`) and `case15.ts` were recreated from the report's quoted source under the worktree's `.agents/scratch/`, run and deleted with their scratch folders.
+
+### Verification lines
+
+- Item 1, over the 26 changed files and `DepositTools.svelte`: "All matched files use Prettier code style!", `prettier exit=0`, `eslint exit=0`.
+- Item 2: no output, `ascii exit=0`.
+- Item 3: `COMPLETED 4801 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS`, `check exit=0`.
+- Item 4, 18 files: `Test Files 4 failed | 14 passed (18)`, `Tests 6 failed | 155 passed | 2 skipped (163)`, every failure "Test timed out in 5000ms."; those 4 files with `--testTimeout=60000`: `Test Files 4 passed (4)`, `Tests 24 passed (24)`. `folder-check.sh`: no output, exit 0.
+- Item 5, 57 files, `--testTimeout=60000`: `Test Files 57 passed (57)`, `Tests 583 passed (583)`.
+- Item 6: 330 lines against the base's 330, `diff exit=0`.
+- Item 7: `npm run diagrams` not run (it writes); `diagrams.test.ts`: `Test Files 1 passed (1)`, `Tests 47 passed (47)`.
+- Item 8: 173 hits, as the report; `files-named\|show_title` grep exit 1.
+- `locks.ts`: without the flag "index rewritten: true", with `--no-optional-locks` "index rewritten: false".
+- `cases.run.ts`: every line matches the report (runs at 3000, 3500 and 6000, 9000, 12000; case 17 no run; case 16 run at 27000 with `hub:two: mark undefined verdict none`; `timers left: 0`; `Tests 1 passed (1)`).
+- `case15.ts`: 0 messages in start, A, B and C.
+
+### Verdicts
+
+- Items 1 to 15: holds. The cases ruling's items 1 and 3: hold. Round 1: P1, P2, St1, St2 (lines ending at 81 to 85 columns because the next token does not fit), St3, St4, St5 and B1 closed.
+- Cases 1 to 17: met (1 to 10 by the test, 11 to 17 by the reproduced runs). Cases 18 to 27: met by reading; the look must settle each as the first run's section says, 23 not guaranteed by reading, 26 also that a press on a head control does not fold the section.
+
+### Findings
+
+- Spec: none.
+- Proof: Pr1. O221-report.md lines 5-10 say "Three points" and list four; the `wrap.txt` bullet has no section of its own. Fix at landing.
+- Standards: St-a, `tests/fixtures/doubles.ts` edited by an inline `python3` program against spec.md and the brief; disclosed; the diff against the snapshot shows only the intended `armed` hunks, equal to the removed lint copy's; for the record, no repair. St-b, `wrap.txt` written in the session scratchpad against spec.md "Where you work"; disclosed, its deletion not verified; no effect on the diff; for the record. St-c, `eslint-life.test.ts` not run before its import changed; the change is the import only, the test passes on the shared clock and, by reading, depends on no timer order; no repair.
+- Behaviour: none.
+
+### Declined to judge
+
+- `npm run diagrams` not rerun; the first run of cases 1 to 10 on the unchanged tree not rerun; the deletion of `wrap.txt`; cases 18 to 27 for the look.
+
+## Closed
+
+- P1, P2, St1, St2, St3, St4, St5, B1: closed in repair round 1 (verified above).
+- Pr1: fixed at landing in O221-report.md ("Three points" to "Four points").
+- St-a, St-b, St-c: rule breaks for the record, no change to the code; named in the booking.

@@ -55,18 +55,23 @@
 //
 // The recursive watch over each root answers a second question, on the `files` channel: which
 // folders of which root a write just landed in. Every event adds the folder that holds the path it
-// names, relevant to git or not, to the root's window; the root's throttle timer publishes the
-// window as `{ root, folders }` (or `{ root }` when more than 64 folders came in it) when it fires,
-// and a read of the state is asked for when a relevant event came in the window, or when the root's
-// last read ran out of time. An event at a folder's `project.yml` or `.oculus` adds the folder
-// above that folder too, whose listing carries what the folder holds for the make controls
+// names, relevant to git or not, to the root's window, except an event inside a repository's object
+// store, a path with a segment `.git` followed by `objects` at any depth below the root: the object
+// store is git's own storage, which no listing a reader browses shows, and a pack or a loose object
+// written there is the second event of a change git's index, its refs or the work tree already
+// announce, so a fetch or a run of the deposit checks that writes into hundreds of object folders
+// sends no whole-root message. The root's throttle timer publishes the window as
+// `{ root, folders }` (or `{ root }` when more than 64 folders came in it) when it fires, and a
+// read of the state is asked for when a relevant event came in the window, or when the root's last
+// read ran out of time. An event at a folder's `project.yml` or `.oculus` adds the folder above
+// that folder too, whose listing carries what the folder holds for the make controls
 // (files/project/make.ts, `markedBy`). For the root's own, and for the root's own
 // `.oculus/settings.yml`, the timer says the workspaces may have changed, since their answer
 // carries the root's marks and that file's text (files/fs.ts); for that file it also calls
-// `settingsWritten`, so the language servers read the folder's editor record again. The message
-// is published by the timer and not by the read, so a file listing is never held behind git. It
-// is this watcher's because it already watches every root recursively and already throttles the
-// burst a save makes, so no second watcher and no second throttle are needed.
+// `settingsWritten`, so the language servers read the folder's editor record again. The message is
+// published by the timer and not by the read, so a file listing is never held behind git. It is
+// this watcher's because it already watches every root recursively and already throttles the burst
+// a save makes, so no second watcher and no second throttle are needed.
 //
 // The reads run git as child processes (server/core/git/run.ts), so the event loop serves requests
 // while they work. Each root has at most one read running and at most one waiting: a read asked for
@@ -207,6 +212,16 @@ export function rootsOf(payload: SessionsPayload): string[] {
         if (typeof key === 'string' && key !== '' && !roots.includes(key)) roots.push(key);
     }
     return roots;
+}
+
+/**
+ * Whether a path relative to a root runs through a repository's object store: a segment `.git`
+ * followed directly by `objects`, at any depth, as `.git/objects/20/ab` of the root's own
+ * repository or `deposits/dep/.git/objects/pack` of one below it.
+ */
+function inObjectStore(path: string): boolean {
+    const parts = path.split(/[/\\]/);
+    return parts.some((part, at) => part === '.git' && parts[at + 1] === 'objects');
 }
 
 function reason(error: unknown): string {
@@ -493,23 +508,27 @@ export function watchGit(hub: Hub, options: GitWatchOptions): GitWatcher {
     };
 
     /**
-     * One event under a root. The folder that holds the path joins the window whatever the path is,
-     * since a listing of it is stale for an ignored folder as for any other, and so does the folder
-     * whose listing carries the make marks the path may change; a path git reports
-     * nothing for asks for no read. An event for a change a read already saw is dropped, which the
-     * stat is spared when a window is already open.
+     * One event under a root. The folder that holds the path joins the window, since a listing of
+     * it is stale for an ignored folder as for any other, and so does the folder whose listing
+     * carries the make marks the path may change, unless the path runs through a repository's
+     * object store (`inObjectStore`), git's own storage, which no listing a reader browses shows
+     * and whose writes follow a change the index, the refs or the work tree already announce. A
+     * path git reports nothing for asks for no read. An event for a change a read already saw is
+     * dropped, which the stat is spared when a window is already open.
      */
     const heard = (root: string, path: string | null, type: string): void => {
         if (path === null || path === '') return;
         if (!timers.has(root) && seenBy(root, path)) return;
-        const span = windows.get(root) ?? { folders: new Set<string>(), whole: false };
-        windows.set(root, span);
-        span.folders.add(parentOf(path));
-        const owner = markedBy(path);
-        if (path === REPO_SETTINGS) settingsHeard.add(root);
-        if (owner === '' || path === REPO_SETTINGS) marked.add(root);
-        else if (owner !== null) span.folders.add(parentOf(owner));
-        if (span.folders.size > MOST_FOLDERS) span.whole = true;
+        if (!inObjectStore(path)) {
+            const span = windows.get(root) ?? { folders: new Set<string>(), whole: false };
+            windows.set(root, span);
+            span.folders.add(parentOf(path));
+            const owner = markedBy(path);
+            if (path === REPO_SETTINGS) settingsHeard.add(root);
+            if (owner === '' || path === REPO_SETTINGS) marked.add(root);
+            else if (owner !== null) span.folders.add(parentOf(owner));
+            if (span.folders.size > MOST_FOLDERS) span.whole = true;
+        }
         if (relevant(path)) {
             wants.add(root);
             if (type === 'rename' && inside.has(root)) {

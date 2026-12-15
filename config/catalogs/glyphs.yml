@@ -184,6 +184,8 @@ glyphs:
   catalogue: "[V]"
   sliders: "[S]"
   pages: "[G]"
+  # the Deposits view's section header: Show
+  show_statuses: "=v"
   # the status bar's items and its notifications
   host: "[h]"
   server: "(s)"

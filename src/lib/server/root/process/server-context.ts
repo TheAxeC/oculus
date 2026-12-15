@@ -215,7 +215,8 @@ export type ServerContext = {
     mirrors: MirrorsWatcher;
     /**
      * The deposit check and the reproduction check, built once for the server's life: the deposit
-     * route runs them after a write and on Fetch All, and holds a mirror while it writes.
+     * route runs them after a write and on Fetch All, and holds a mirror while it writes, and they
+     * run themselves after a pause once a file of a project's code folder changes, with no fetch.
      */
     depositChecks: DepositChecks;
     /**

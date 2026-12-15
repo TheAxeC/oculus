@@ -35,7 +35,7 @@
 // main file of a folder of a root and not per form.
 
 import type { LatexApproval, Message } from '../../../data/model/index.ts';
-import { joinPath } from '../../../data/helpers/files/paths.ts';
+import { filesNamed, folderNamed, joinPath } from '../../../data/helpers/files/paths.ts';
 import type { LatexBuilding } from '../../../data/sources/config/settings/writing/latex.ts';
 import { latexBuild } from '../../../data/sources/config/settings/writing/latex.ts';
 import {
@@ -45,7 +45,6 @@ import {
     type UnimathSymbol
 } from '../../../data/sources/config/catalog/latex-tables.ts';
 import { readAs, readJson } from '../../../data/shapes/shapes.ts';
-import { filesNamed, folderNamed } from '../../shared/answers/files-named.ts';
 import { failedAnswer } from '../../shared/answers/answers.ts';
 import type { EntitiesStore, Queries, WritesStore } from '../../shared/stores/shapes.ts';
 import type { FsStore } from '../../sources/fs.svelte.ts';

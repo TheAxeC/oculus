@@ -38,15 +38,16 @@
 // compare/deposit-compare.ts, which runs `fetchCmd` and `showCmd` for Fetch and the two texts of a
 // file, by zenodo/zenodo-copy.ts, which writes the tree of `origin/main` out through an index file
 // of its own (`treeOut`), and by the deposit checks of compare/, which the server's start, a timer
-// (the automatic fetch) and Fetch All run: they fetch a mirror (`fetchCmd`, `remoteCmd`,
-// `configValue`), which writes its remote-tracking refs and `FETCH_HEAD` as any fetch does, and
-// read it. Besides the fetch, their writes are of objects into the mirror's store (`hashText`,
-// `hashCodeFiles`, `writeTree`) and of a temporary index outside the mirror that `GIT_INDEX_FILE`
-// names (`hashCodeFiles`, `indexBlob`, `writeTree`), never of its checkout, its own index, a branch
-// or a tag. Set as Reproduced Commit (deposit-reproduced.ts) reads the mirror through the
-// reproduction check's `heldCommit` (compare/reproduction.ts) and writes nothing in it. The clone
-// of server/git/clone/ takes this module's `Outcome`, `GitRunner` and `GhRun` types and runs its
-// own commands (clone-git.ts).
+// (the automatic fetch), Fetch All and a pause after a file of a project's code folder changes run,
+// the last with no fetch: they fetch a mirror (`fetchCmd`, `remoteCmd`, `configValue`), which
+// writes its remote-tracking refs and `FETCH_HEAD` as any fetch does, and read it. Besides the
+// fetch, their writes are of objects into the mirror's store (`hashText`, `hashCodeFiles`,
+// `writeTree`) and of a temporary index outside the mirror that `GIT_INDEX_FILE` names
+// (`hashCodeFiles`, `indexBlob`, `writeTree`), never of its checkout, its own index, a branch or a
+// tag. Set as Reproduced Commit (deposit-reproduced.ts) reads the mirror through the reproduction
+// check's `heldCommit` (compare/reproduction.ts) and writes nothing in it. The clone of
+// server/git/clone/ takes this module's `Outcome`, `GitRunner` and `GhRun` types and runs its own
+// commands (clone-git.ts).
 //
 // Whether a path lies in a folder is read from server/core/paths.ts (`inside`). The status read
 // (`statusIn`) is the one command whose output grows with the mirror rather than with a request, so
@@ -382,12 +383,15 @@ export async function statusIn(at: Where, visit: RecordVisit): Promise<Outcome> 
     if (!underMirrors(at.dir, at.mirrors)) {
         return failed(words(at.text, 'server.deposit.not_a_mirror'));
     }
+    // Without optional locks, since a status read otherwise rewrites the mirror's own index
+    // whenever a file's time changed and its content did not.
+    const read = ['-C', at.dir, '--no-optional-locks', ...args];
     if (at.git !== undefined) {
-        const done = await at.git(['-C', at.dir, ...args], TIMEOUT_MS, at.signal);
+        const done = await at.git(read, TIMEOUT_MS, at.signal);
         if (done.ok) visitText(done.output, visit);
         return { ...done, output: '' };
     }
-    const child = spawn(GIT, [...at.credentials.args(), '-C', at.dir, ...args], {
+    const child = spawn(GIT, [...at.credentials.args(), ...read], {
         stdio: ['ignore', 'pipe', 'pipe']
     });
     const { error, stderr } = await readRecords(

@@ -63,6 +63,7 @@ import { SCROLLBACK_LINES } from '../../../data/model/index.ts';
 import {
     deepestHolding,
     foldedPath,
+    folderNamed,
     joinPath,
     pathUnder,
     underServedRoot
@@ -76,7 +77,6 @@ import { unreachableAnswer } from '../../shared/answers/answers.ts';
 import { terminalSentence } from '../../shared/answers/terminal-words.ts';
 import type { EntitiesStore, Fetcher, Queries, WritesStore } from '../../shared/stores/shapes.ts';
 import { t } from '../../shared/words/text.ts';
-import { folderNamed } from '../../shared/answers/files-named.ts';
 import { COLS, ROWS, postTerminal } from './pty/pty-io.ts';
 import { appTaskShape } from './terminal-payloads.ts';
 

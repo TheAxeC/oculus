@@ -40,7 +40,8 @@
         actions?: Snippet<[number]>;
         /**
          * Draw the head's controls at full strength always, rather than while the pointer is over
-         * the head: for a control that adds to the section, which a reader looks for first.
+         * the head: for a control that adds to the section, and for controls over the whole
+         * section, such as the Deposits view's, both of which a reader looks for first.
          */
         showActions?: boolean;
         /** What lets the head be dragged over the heads of the other sections of its view. */

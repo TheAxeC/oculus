@@ -6099,3 +6099,7 @@ Builds on it: O204
 Builds on it: O221
 - 2026-12-15, O221's /spec (open item 889): Show on the DEPOSITS header is drawn with a funnel-over-lines icon (`list-filter`), and the DEPOSITS header stays with its four buttons when no row is left, the sentence under it. While the deposits are being read or the read failed, no section is drawn, as today. Not chosen: the Tasks icon; the sentence alone, which leaves Show nowhere to press. Named in the next report.
 Builds on it: O221
+- 2026-12-15, O221's first run (cases ruling, case 15): the git watcher leaves writes inside a repository's object store (`.git/objects` at any depth) out of the `files` channel, so a run of the deposit checks cannot set off the next one; a folder inside `.git/objects` shown in the Files view is no longer refreshed by a write. Not chosen: the deposit checks passing over a whole-root message for the root that holds `~/.oculus`, the lazy option, which also loses the check after a Discard or a Pull on that root.
+Builds on it: O221
+- 2026-12-15, O221's landing (open item 890): `docs/HELP.md:153` rewritten: Fetch All on the DEPOSITS header in place of a Check Deposits control nothing draws, and the check a few seconds after the writes in a code folder pause. Not chosen: the line left as it is, the lazy option.
+Builds on it: O221

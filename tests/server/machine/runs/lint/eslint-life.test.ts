@@ -15,6 +15,7 @@
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect } from 'vitest';
+import { steppedClock } from '../../../../fixtures/doubles.ts';
 import { it } from '../../../../fixtures/scratch.ts';
 import {
     alive,
@@ -23,8 +24,7 @@ import {
     scratch,
     settingsOf,
     exitWatch,
-    starts,
-    steppedClock
+    starts
 } from './lint-fixture.ts';
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
