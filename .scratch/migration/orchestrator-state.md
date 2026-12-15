@@ -171,6 +171,7 @@ Lifted 2026-09-30 by Axel's green light: the two round-1 refutations are saved, 
 Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with the three slots kept filled, open items booked and reported without ending the turn, and the order below. Before that, in force from 2026-09-29, Axel: the loop paused once D13b's reviewer and Q86c's builder were done; he then asked for Q83's landing and the slow-test work (Z64) done inline, with a report of how long each part of the verify list takes a builder. Nothing else is dispatched, no D13b landing, no Q86c review and no `/spec` Q102, until he says go. On his go the order is (Axel, 2026-09-30): `/refute` Q86c; `/spec` Q102 and its Sonnet 5.5 builder, the model check right after the launch; D13b's landing while those two run; Q88b into the slot D13b frees; Q103's look while the cluster answers.
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
+- 902 (2026-12-16, step O223, /spec, Steps 2 and 3): the approved screen list puts a cost on each Timeline row ("$1.20") and on each Agents row ("$4.10"), and oculus has no source for either. The only dollar figure it reads is Claude Code's `total_cost_usd` of a live session's status payload (`src/lib/server/machine/usage/accounts.ts:242`), one total per running session; a transcript records tokens per assistant message and the model, never a price, and `grep -rln "pricing\|priceOf\|costOf" src/lib` finds no price table. A cost per turn or per agent is its tokens (input, output, cache write, cache read) times the model's prices, at API list prices, as the status payload's total is. (a) The library `@pydantic/genai-prices` 0.3.0 (MIT, maintained by the Pydantic team, released 2026-12-04, no dependencies, 4.0 MB unpacked, lists `claude-opus-5-5`, `claude-fable-5-2` and the other current models): maintained prices for every model with cache prices, read offline from the installed package; a new model or price reaches oculus with an `npm update`; one more dependency. (b) A price table oculus writes itself in a config catalog, per model family: no dependency; every price change and every new model is an edit by hand, and a stale table shows wrong costs with nothing to say so. (c) No cost: the Timeline and Agents rows show tokens only, and the screen list loses its two cost figures. Recommended (a); (c) is the lazy option, since it drops a part of the approved screen list.
 
 
 
@@ -185,6 +186,14 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
 ## Closed items
+- 901 (2026-12-16): closed, ruled (a); in step O223.
+- 900 (2026-12-16): closed, ruled (a); in step O223.
+- 899 (2026-12-15): closed, ruled yes; in step O223.
+- 898 (2026-12-15): closed, ruled yes; in step O223.
+- 897 (2026-12-15): closed, ruled yes; in step O223.
+- 896 (2026-12-15): closed, ruled (a); in step O223.
+- 895 (2026-12-15): closed, ruled yes; in step O223.
+- 894 (2026-12-15): closed, ruled yes; in step O223.
 - 882 (2026-12-14): closed, ruled (1) (a), (2) (a), (3) (a), (4) (a), (5) (a), (6) (a); in step O220.
 - 881 (2026-12-14): closed, ruled (a); O216's case runs accepted on its reviewer's rebuild and rerun.
 - 879 (2026-12-14): closed, ruled (b); in step O220.
@@ -977,6 +986,12 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-16 (O223 stopped at /spec on open item 902, the source of the cost figures). In flight: none. Next: /spec O223 again after Axel rules on 902. Open items: 902.
+- 2026-12-16 (O223's screen list approved). In flight: none. Next: /spec O223. Open items: none.
+- 2026-12-16 (901 ruled (a), in O223). In flight: none. Next: O223's screen list for Axel's yes, then /spec. Open items: none.
+- 2026-12-16 (O223 to O228 merged into one step O223 at Axel's word). In flight: none. Next: O223's screen list for Axel's yes, then /spec. Open items: none.
+- 2026-12-16 (900 ruled (a); step O228 added). In flight: none. Next: the screen lists of O223 to O228 for Axel's yes, then /spec. Open items: none.
+- 2026-12-15 (894 to 899 ruled; steps O223 to O227 added; open item 900 raised). Axel's questions in chat on the Session view and the Deposits view: rulings in `plan.md`, each step's screen list owed before /spec. In flight: none. Open items: 900.
 - 2026-12-15 (O222 landed). O222, a collection's own data file and a feed's file drawn directly under the collection's group in Changes with Group by Owner, landed with a repair round and one fix at landing; the look on 8790 passed (`agents/reviews/O222-landing.md`). Open items 892 (the Tree mode folders of the screen list) and 893 (the help-page line) closed in automode. In flight: none. Queued: none. Open items: none.
 - 2026-12-15 (O222 booked). Axel ruled 891: a collection's own data file is drawn directly under its group in the Changes section with Group by Owner; step O222 added (`plan.md`). In flight: none. Axel approved O222's screen list. Next: /spec O222. Open items: none.
 - 2026-12-15 (O221 landed). O221, the Deposits view's check after a write in a code folder and its controls on the DEPOSITS header, landed with a repair round and two fixes at landing; the look on 8790 passed (`agents/reviews/O221-landing.md`). Open item 890 (the help-page line) closed in automode. In flight: none. Queued: none. Open items: none.
