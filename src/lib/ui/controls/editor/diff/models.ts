@@ -1,6 +1,7 @@
 // Layer 3, primitive helper of diff/DiffEditor.svelte. The two models of a diff, each on its own
 // URI under the editor's name, and git's line changes handed to the page's diff provider for them
-// (diff/git-provider.ts), which draws those changes while the models hold the two texts.
+// (diff/git-provider.ts), which draws those changes while the models hold the two texts and the
+// editor shows whitespace changes at a line's start or end.
 
 import type * as Monaco from 'monaco-editor';
 import { modelUri, type EditorKit } from '../kit/load';

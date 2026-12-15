@@ -1,6 +1,7 @@
 // Layer 3, view helper of views/sources/repositories/diff/Diff.svelte. What a hunk action does
 // once a file's section asks for it: the patch is cut from the file's two texts, the drawn line
-// changes (git's own for a file the server read a git diff of) and the rows chosen
+// changes (git's own for a file the server read a git diff of while whitespace changes show,
+// Monaco's while they are hidden) and the rows chosen
 // (state/sources/repositories/diff/diff-patch.ts) and applied by git; a revert throws work away,
 // so it is held in `asking` until the reader confirms or cancels.
 
@@ -34,8 +35,10 @@ export class HunkActs {
 
     /**
      * A section asked to stage, unstage or revert a hunk, or the lines chosen in it. `drawnChanges`
-     * are the line changes its editor drew: git's for a file the server read a git diff of, so a
-     * whole block's patch is git's hunk, else Monaco's.
+     * are the line changes its editor drew: git's for a file the server read a git diff of while
+     * whitespace changes show, so a whole block's patch is git's hunk, and Monaco's while they are
+     * hidden or for a file with no git diff, so a whitespace-only change not drawn is left as it
+     * is.
      */
     acted(
         index: number,

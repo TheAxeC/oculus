@@ -20,7 +20,6 @@ text:
         kind_claude_glyph: terminal_claude
         kind_codex: Codex
         kind_codex_glyph: terminal_codex
-        kind_observed: '{0} (read-only)'
         kind_shell: Shell
         kind_shell_glyph: terminal_shell
         menu_attach: Attach to Session

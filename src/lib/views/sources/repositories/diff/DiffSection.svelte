@@ -3,11 +3,13 @@
     // header row (diff/FileHeader.svelte) above it when the diff holds several or is not a file's
     // own, and Monaco's diff editor over its two versions
     // (ui/controls/editor/diff/DiffEditor.svelte), drawing git's line changes where the file
-    // carries them. A folded file draws its header alone. The editor hides the unchanged runs, or
-    // draws them all, as the pane says. A binary file is a note, and a file whose two texts are
-    // equal (a rename or a mode change alone, a new empty file) is git's head lines for it. A file
-    // whose line endings alone changed says so at its head and shows all its lines, and a file
-    // whose type changed says which side is which type.
+    // carries them while whitespace changes show, and Monaco's own while the pane hides a change of
+    // spaces or tabs at a line's start or end alone (`whitespace`). A folded file draws its header
+    // alone. The editor hides the unchanged runs, or draws them all, as the pane says. A binary
+    // file is a note, and a file whose two texts are equal (a rename or a mode change alone, a new
+    // empty file) is git's head lines for it. A file whose line endings alone changed says so at
+    // its head and shows all its lines, and a file whose type changed says which side is which
+    // type.
     //
     // In a diff of several files the section's editor is made when the section first comes within
     // one screen of the pane's view, since each is two editors, and until then the section holds
@@ -17,25 +19,26 @@
     // changes.
     //
     // Above each hunk (the editor's line changes as git groups them, git's own hunk for a file git
-    // diffed, state/sources/repositories/diff/diff-hunks.ts) is a bar (diff/HunkBar.svelte) with
-    // its head as git writes it and the actions the file allows: Stage Block and Revert Block, or
-    // Unstage Block in a staged diff, each over the rows the selections choose in that hunk while
-    // they choose any. Where a partial patch cannot be built the bar says to act on the file whole
-    // from Changes, or, for a path in conflict, to resolve it in the merge editor. The bar draws
-    // its buttons as glyphs while the editor leaves it too little width for their words. What the
-    // actions do is the pane's: this reports presses. A diff against the original an app's source
-    // control gives (`source`) puts the actions of the app's `scm/change/title` menu in each bar
-    // (apps/change-offers.svelte.ts), and pressing one runs its command in the app's host with the
-    // file, the diff's changes and the hunk's first change as the index. Bars sit after lines of
-    // either side: the hunk bars of the modified side, and the comment box.
+    // diffed while whitespace changes show, state/sources/repositories/diff/diff-hunks.ts) is a bar
+    // (diff/HunkBar.svelte) with its head as git writes it and the actions the file allows: Stage
+    // Block and Revert Block, or Unstage Block in a staged diff, each over the rows the selections
+    // choose in that hunk while they choose any. Where a partial patch cannot be built the bar says
+    // to act on the file whole from Changes, or, for a path in conflict, to resolve it in the merge
+    // editor. The bar draws its buttons as glyphs while the editor leaves it too little width for
+    // their words. What the actions do is the pane's: this reports presses. A diff against the
+    // original an app's source control gives (`source`) puts the actions of the app's
+    // `scm/change/title` menu in each bar (apps/change-offers.svelte.ts), and pressing one runs its
+    // command in the app's host with the file, the diff's changes and the hunk's first change as
+    // the index. Bars sit after lines of either side: the hunk bars of the modified side, and the
+    // comment box.
     //
     // A file's own diff opened for a session that the sessions payload still holds takes a comment
     // on a line of either side (the editor's `+` or Add Comment on Line): the box opens after that
-    // line, holds the comment as the section's draft (comment-draft.svelte.ts), and sends it to
-    // the session through state/sources/repositories/review-comment.ts. One box per section; a
-    // second line moves it and keeps the draft, Escape closes it keeping the draft, and Cancel
-    // drops the draft. A commit, stash, worktree, compare or group diff, and a session the payload
-    // no longer holds, offer none.
+    // line, holds the comment as the section's draft (comment/section-comment.svelte.ts), and
+    // sends it to the session through state/sources/repositories/review-comment.ts. One box per
+    // section; a second line moves it and keeps the draft, Escape closes it keeping the draft, and
+    // Cancel drops the draft. A commit, stash, worktree, compare or group diff, and a session the
+    // payload no longer holds, offer none. An inline diff takes a comment on its modified lines.
     //
     // Over a wallpaper the section carries `data-surface` and paints the file's one translucent
     // layer; the editor (ui/controls/editor/kit/theme/wall.css), the hunk bars, the comment box and
@@ -48,8 +51,8 @@
         DiffSelections,
         EditorAction
     } from '$lib/ui/controls/editor/types';
-    import CommentBox from './CommentBox.svelte';
-    import { CommentDraft } from './comment-draft.svelte';
+    import CommentBox from './comment/CommentBox.svelte';
+    import { sectionComment } from './comment/section-comment.svelte';
     import FileHeader from './FileHeader.svelte';
     import HunkBar from './HunkBar.svelte';
     import { createChangeOffers } from '../apps/change-offers.svelte';
@@ -79,12 +82,7 @@
         typeChangeWords,
         type DiffMode
     } from '$lib/state/sources/repositories/diff/diff-view';
-    import {
-        COMMENT_BAR,
-        browserCopy,
-        commentBars,
-        commentTitle
-    } from '$lib/state/sources/repositories/review-comment';
+    import { COMMENT_BAR, commentBars } from '$lib/state/sources/repositories/review-comment';
     import { languageOfFile } from '$lib/state/sources/fs';
     import { useState } from '$lib/state/client/use';
     import { t } from '$lib/state/shared/words/text';
@@ -98,6 +96,8 @@
         /** A name unique to the pane instance and this file, which names the editor's models. */
         model: string;
         mode: DiffMode;
+        /** Whether a change of spaces or tabs at a line's start or end alone is drawn changed. */
+        whitespace: boolean;
         look: string;
         codeTheme: string | null;
         /** Whether the diff holds several files: the editor grows to its content and waits. */
@@ -153,6 +153,7 @@
         key,
         model,
         mode,
+        whitespace,
         look,
         codeTheme,
         several,
@@ -201,22 +202,17 @@
         terminals: { steerTerminal, terminalOfSession }
     } = client;
 
-    /** The session record the diff was opened for, while the sessions payload holds it. */
-    const record = $derived(sessionById(session));
-    /** Whether a comment is offered: a file's own diff, opened for a session still held. */
-    const commentable = $derived(record !== null && actions !== 'read');
-    const who = $derived(record === null ? '' : commentTitle(record));
-    const box = new CommentDraft({
+    const comment = sectionComment({
         file: () => file,
         staged: () => staged,
-        who: () => who,
-        allowed: (side) => commentable && !(mode === 'inline' && side === 'original'),
-        deps: () => ({
-            terminal: () => terminalOfSession(sessionById(session)),
-            steer: steerTerminal,
-            copy: browserCopy()
-        })
+        session: () => session,
+        acting: () => actions !== 'read',
+        inline: () => mode === 'inline',
+        sessionById,
+        terminalOfSession,
+        steer: steerTerminal
     });
+    const box = comment.draft;
 
     const path = $derived(file.newPath === '' ? file.oldPath : file.newPath);
     const equal = $derived(!file.binary && file.original === file.modified);
@@ -365,7 +361,7 @@
 {#snippet lineBar(id: string)}
     {#if id === COMMENT_BAR}
         <CommentBox
-            title={who}
+            title={comment.who}
             text={box.text}
             sending={box.sending}
             failure={box.failure}
@@ -447,6 +443,7 @@
                     originalPath={file.oldPath === '' ? path : file.oldPath}
                     changes={file.changes}
                     {mode}
+                    {whitespace}
                     context={CONTEXT}
                     hideUnchanged={unchanged && !endings}
                     {editable}
@@ -458,7 +455,7 @@
                     {view}
                     {bars}
                     bar={lineBar}
-                    oncomment={commentable ? box.open : undefined}
+                    oncomment={comment.commentable ? box.open : undefined}
                     commentLabel={t('sessions.comment_action')}
                     onchanges={changed}
                     onselect={(next: DiffSelections) => (selections = next)}

@@ -1,7 +1,7 @@
 // Layer 2, client-state tests. The comment box of one file section
-// (views/sources/repositories/diff/comment-draft.svelte.ts), in Svelte's client runtime since it
-// registers effects: where the box is and what it keeps when it closes. Every dependency of a send
-// is a fake, so no terminal or clipboard is reached.
+// (views/sources/repositories/diff/comment/comment-draft.svelte.ts), in Svelte's client runtime
+// since it registers effects: where the box is and what it keeps when it closes. Every dependency
+// of a send is a fake, so no terminal or clipboard is reached.
 //
 // It does not cover the markup that draws the box or the box inside Monaco's overlay, which the
 // look does.
@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { engineDir, loadConfig, textCatalog } from '../../../../../src/lib/data/sources/config.ts';
 import { setCatalog } from '../../../../../src/lib/state/shared/words/text.ts';
 import { type DiffSide } from '../../../../../src/lib/state/sources/repositories/review-comment.ts';
-import { CommentDraft } from '../../../../../src/lib/views/sources/repositories/diff/comment-draft.svelte.ts';
+import { CommentDraft } from '../../../../../src/lib/views/sources/repositories/diff/comment/comment-draft.svelte.ts';
 import { rooted } from '../../../../ui/frame/rooted.svelte.ts';
 
 setCatalog(textCatalog(loadConfig(engineDir()).config));

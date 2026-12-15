@@ -939,6 +939,16 @@ options:
         section: Source editor
         help: Whether the suggest list opens with its side panel of descriptions shown. Ctrl+Space or Cmd+I while the list shows closes or opens the panel and writes that choice to this key, for every editor of every page.
         control: toggle
+    editor.diff_side_by_side:
+        heading: editor
+        section: Source editor
+        help: Whether the diff editor draws its two sides side by side (true) or in one column (false), at every width, VS Code's diffEditor.renderSideBySide. Inline View in the ... menu of a diff writes this key, and every open diff draws the new layout at once.
+        control: toggle
+    editor.diff_show_trim_whitespace:
+        heading: editor
+        section: Source editor
+        help: Whether the diff editor draws a line whose only change is spaces or tabs at its start or end as changed (true) or as unchanged (false), VS Code's diffEditor.ignoreTrimWhitespace inverted. Stage Block, Unstage Block and Revert Block act on the blocks drawn, so with false such a change is left as it is. Show Leading/Trailing Whitespace Differences in the ... menu of a diff writes this key, and every open diff follows it at once.
+        control: toggle
     editor.autosave:
         heading: editor
         section: Source editor

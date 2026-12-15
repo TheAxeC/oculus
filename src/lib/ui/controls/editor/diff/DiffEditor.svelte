@@ -7,15 +7,18 @@
     // shell; the values it takes and hands back are types.ts's.
     //
     // It draws the diff of the two texts: git's line changes where the parent hands them
-    // (`changes`), which the page's diff provider gives Monaco while the models hold those texts
-    // (diff/git-provider.ts), else Monaco's own. The two sides are side by side or one inline, as
-    // the parent's layout says, and inline whenever the editor is narrower than `NARROW` pixels, as
-    // VS Code's is; in a narrower box still the gutters narrow, so the text keeps most of it
-    // (diff/narrow.ts). The layout drawn is read off the diff editor, since the comment sides and
-    // the sizing follow it. It shows the line numbers of both, the changed words of a changed line,
-    // whitespace changes, and the unchanged runs hidden with `context` lines kept each side, which
-    // Monaco reveals on a press, unless the parent asks for every line. The `options` (options.ts,
-    // with no minimap) are put on both sides when it is made and again whenever they change.
+    // (`changes`) and the parent shows whitespace changes at a line's start or end (`whitespace`),
+    // which the page's diff provider gives Monaco while the models hold those texts
+    // (diff/git-provider.ts), else Monaco's own, which with `whitespace` off draws a line whose
+    // only change is spaces or tabs at its start or end as unchanged. The two sides are side by
+    // side or in one column as the parent's layout says, at every width, as VS Code's are with
+    // diffEditor.useInlineViewWhenSpaceIsLimited off; in a box of 400 pixels or less the gutters
+    // narrow, so the text keeps most of it (diff/narrow.ts). The layout drawn is read off the diff
+    // editor, since the comment sides and the sizing follow it. It shows the line numbers of both,
+    // the changed words of a changed line, and the unchanged runs hidden with `context` lines kept
+    // each side, which Monaco reveals on a press, unless the parent asks for every line. The
+    // `options` (options.ts, with no minimap) are put on both sides when it is made and again
+    // whenever they change.
     //
     // Monaco's own hunk menu and revert arrows are off, since the parent's bars (bars/zones.ts,
     // after lines of either side) carry the actions, and the diff always runs to its end, so a bar
@@ -47,8 +50,8 @@
     // adds one (types.ts), and taken away with the editor or when another is given: a diff over the
     // working tree registers that model with the language server of its file through it.
     //
-    // Until Monaco has loaded the modified text is a plain block, which the unit suite's server
-    // render draws too.
+    // Until Monaco has loaded the modified text is a plain block (diff/PlainDiff.svelte), which the
+    // unit suite's server render draws too.
 
     import { onDestroy, untrack, type Snippet } from 'svelte';
     import type * as Monaco from 'monaco-editor';
@@ -84,7 +87,8 @@
         lineChangesOf,
         type DiffLayout
     } from './read';
-    import { NARROW, narrowWatch } from './narrow';
+    import { narrowWatch, type NarrowWatch } from './narrow';
+    import PlainDiff from './PlainDiff.svelte';
     import './comment-add.css';
     import '../kit/theme/wall.css';
 
@@ -103,8 +107,10 @@
         originalPath?: string;
         /** Git's line changes between the two texts; absent, the diff is Monaco's own. */
         changes?: DiffLineChange[];
-        /** Side by side, or one column. */
+        /** Side by side, or one column, at every width. */
         mode: 'side' | 'inline';
+        /** Whether a change of spaces or tabs at a line's start or end alone is drawn changed. */
+        whitespace: boolean;
         /** The unchanged lines kept each side of a change when Monaco hides the run between. */
         context: number;
         /** Word wrap, rulers, whitespace and sticky scroll; Monaco's own when absent. */
@@ -153,6 +159,7 @@
         originalPath,
         changes,
         mode,
+        whitespace,
         context,
         hideUnchanged = true,
         editable = false,
@@ -182,8 +189,10 @@
     let models: { original: Monaco.editor.ITextModel; modified: Monaco.editor.ITextModel } | null =
         $state.raw(null);
     let mounted = $state(false);
-    /** The layout Monaco draws, which is inline whenever the width is narrow. */
+    /** The layout Monaco draws, the one `mode` asks for, read off the editor once it is drawn. */
     let drawn: DiffLayout = $state('side');
+    /** The watch that gives the editor the options of its layout and its box's width. */
+    let narrow: NarrowWatch | null = null;
     let height = $state(0);
     let alive = true;
     let painted: string | null = null;
@@ -221,9 +230,8 @@
             readOnly: !editable,
             originalEditable: false,
             renderSideBySide: mode === 'side',
-            useInlineViewWhenSpaceIsLimited: true,
-            renderSideBySideInlineBreakpoint: NARROW,
-            ignoreTrimWhitespace: false,
+            useInlineViewWhenSpaceIsLimited: false,
+            ignoreTrimWhitespace: !whitespace,
             renderGutterMenu: false,
             renderMarginRevertIcon: false,
             maxComputationTime: 0,
@@ -267,9 +275,10 @@
         ] as const) {
             side.mount(on, on.getOption(monaco.editor.EditorOption.lineHeight));
         }
+        narrow = narrowWatch(box, made, mode === 'side');
         listeners.push(
             layoutWatch(box, (layout) => (drawn = layout)),
-            narrowWatch(box, made)
+            narrow
         );
         diff = made;
         models = pair;
@@ -352,14 +361,21 @@
         made.updateOptions({ hideUnchangedRegions: { enabled } });
     });
 
-    /** Side by side, as a value: a view state written again with the same mode reruns nothing. */
+    /** Side by side, as a value: a layout handed in again with the same mode reruns nothing. */
     const sideBySide = $derived(mode === 'side');
     $effect(() => {
         const side = sideBySide;
         const made = diff;
-        if (made === null) return;
-        made.updateOptions({ renderSideBySide: side });
+        if (made === null || narrow === null) return;
+        narrow.layout(side);
         untrack(() => grown(made));
+    });
+
+    // Monaco computes the diff again when the whitespace choice changes, and the diff provider
+    // answers git's changes or Monaco's own by it (diff/drawn-source.ts).
+    $effect(() => {
+        const ignoreTrimWhitespace = !whitespace;
+        if (diff !== null) diff.updateOptions({ ignoreTrimWhitespace });
     });
 
     // The sizing again when the layout drawn changes, since the original side's height counts only
@@ -471,7 +487,7 @@
 >
     <div class="monaco" bind:this={host}></div>
     {#if !mounted}
-        <pre class="plain">{modified}</pre>
+        <PlainDiff text={modified} {sized} />
     {/if}
     {#if bar !== undefined}
         <LineBars bars={modifiedBars} {bar} {placed} />
@@ -493,27 +509,6 @@
     }
 
     .monaco {
-        position: absolute;
-        inset: 0;
-    }
-
-    .plain {
-        box-sizing: border-box;
-        margin: 0;
-        overflow: hidden;
-        padding: 0 0 0 8ch;
-        background: var(--panel);
-        color: var(--ink-txt, var(--ink));
-        font-family: var(--font-mono);
-        line-height: 1.45;
-        white-space: pre;
-    }
-
-    .sized .plain {
-        position: static;
-    }
-
-    .diff-editor:not(.sized) .plain {
         position: absolute;
         inset: 0;
     }

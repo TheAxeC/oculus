@@ -21,10 +21,10 @@ text:
         f_effort: effort
         f_hook: hook
         f_id: id
-        f_kind: kind
         f_mode: mode
         f_model: model
         f_pid: pid
+        f_runs_in: runs in
         f_started: started
         f_status: status
         f_title: title
@@ -37,6 +37,7 @@ text:
         resume_glyph: goto
         resume_live: This session is still running. It can be resumed once it has ended.
         resume_unknown: The snapshot no longer holds this session.
+        runs_outside: Outside oculus
         section_details: Details
         tok_in: in {0}
         tok_out: out {0}

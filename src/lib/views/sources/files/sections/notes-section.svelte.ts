@@ -39,8 +39,7 @@ import {
     namingStarted,
     renamedFolder,
     renameGone,
-    type FolderRead,
-    type Naming
+    type FolderRead
 } from '$lib/state/sources/explorer/naming';
 import { selectOnly } from '$lib/state/sources/explorer/acts/selection';
 import { refusal } from '$lib/state/sources/explorer/acts/refusal';
@@ -61,7 +60,7 @@ import { t } from '$lib/state/shared/words/text';
 import { openRow, type Opener } from '$lib/views/shared/explorer/opening';
 import { bookmarkActions } from '$lib/views/shared/explorer/control/bookmark-actions';
 import type { RowOrder } from '$lib/views/shared/explorer/tree/control/dragging.svelte';
-import type { NamingHooks } from '$lib/views/shared/explorer/tree/menu/row-ops';
+import type { NamingHooks, NamingPlace } from '$lib/views/shared/explorer/tree/menu/row-ops';
 import { openSourceFile } from '$lib/views/shared/links/source-file';
 
 /** The folder a path sits in. */
@@ -157,7 +156,7 @@ export function createNotesSection(client: ClientState, deps: NotesSectionDeps) 
 
     /** Start the name of a new note or folder in a folder of a hub's notes. */
     function start(mode: 'file' | 'folder', folder: RowRef): void {
-        patch({ ...namingStarted(view.expanded, mode, folder), note: '' });
+        patch({ ...namingStarted(view.expanded, mode, folder, Date.now()), note: '' });
     }
 
     /** The folder the section head's New Note writes into: the primary hub's, else the first's. */
@@ -165,7 +164,7 @@ export function createNotesSection(client: ClientState, deps: NotesSectionDeps) 
 
     const naming: NamingHooks = {
         refuse: (text: string) => typedRefusal(text, t),
-        making: (at: Naming, text: string) => {
+        making: (at: NamingPlace, text: string) => {
             const group = groupOf(at.root);
             const typed = text.trim();
             const name =

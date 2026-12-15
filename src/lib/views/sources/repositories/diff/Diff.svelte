@@ -30,14 +30,19 @@
     // Change and Next Change, which Shift+Alt+F5 and Alt+F5 press while the pane holds the focus
     // and which cross from one file to the next and open a folded file they step onto, and Collapse
     // Unchanged Regions, a toggle that is on at the start; then a `...` menu holding Inline View, a
-    // checked item that switches the layout between side by side and inline, and Refresh, which
-    // reads the diff again. The layout, the toggle and the folded files are kept as the pane's own
-    // state. Each file is views/sources/repositories/diff/DiffSection.svelte under a header row
-    // (diff/FileHeader.svelte) that folds it when the diff holds several, Monaco's diff editor over
-    // the file's two versions, which the server answers whole, with git's line changes for a file
-    // it read a git diff of; the editor draws those changes. For a file's own diff each hunk can be
-    // staged, unstaged or reverted whole or for the lines the selections choose in it, the patch
-    // cut by state/sources/repositories/diff/diff-patch.ts and applied by git
+    // checked item that switches the layout between side by side and inline, Show Leading/Trailing
+    // Whitespace Differences, a checked item that draws or hides a change of spaces or tabs at a
+    // line's start or end alone, and Refresh, which reads the diff again. The layout and the
+    // whitespace choice are the `editor.diff_side_by_side` and `editor.diff_show_trim_whitespace`
+    // options, as VS Code's are its settings: each item writes its option, and every open diff tab
+    // draws the new value at once (true when no layer sets it). The toggle and the folded files are
+    // kept as the pane's own state. Each file is views/sources/repositories/diff/DiffSection.svelte
+    // under a header row (diff/FileHeader.svelte) that folds it when the diff holds several,
+    // Monaco's diff editor over the file's two versions, which the server answers whole, with git's
+    // line changes for a file it read a git diff of; the editor draws those changes while
+    // whitespace changes show, and Monaco's own while they are hidden. For a file's own diff each
+    // hunk drawn can be staged, unstaged or reverted whole or for the lines the selections choose
+    // in it, the patch cut by state/sources/repositories/diff/diff-patch.ts and applied by git
     // (diff/hunk-acts.svelte.ts). A revert throws work away, so it asks first.
     //
     // A save conflict's comparison (a source tab's Compare) holds the file as the disk has it on
@@ -52,7 +57,7 @@
     // the file's key (its path, or for a path git lists again the path and its place, from
     // `fileKeys`), so a pane drawn again while its tab stays open shows what it showed.
     // The pane lists its editor's actions for the palette as a source tab does, and runs the one
-    // asked for.
+    // asked for (diff/diff-palette.svelte.ts).
 
     import { onDestroy, untrack } from 'svelte';
     import Confirm from '$lib/ui/controls/confirm/Confirm.svelte';
@@ -63,6 +68,7 @@
     import DiffBar from './DiffBar.svelte';
     import DiffSection from './DiffSection.svelte';
     import { failureSentence } from './compare-words';
+    import { diffPalette } from './diff-palette.svelte';
     import { HunkActs } from './hunk-acts.svelte';
     import { readKeyOf, readPaneDiff } from './diff-read';
     import { untrackedChanges } from '$lib/state/sources/repositories/changes/untracked';
@@ -98,13 +104,22 @@
 
     const {
         repositories,
-        selectors: { configMap, gitFor, gitRoots },
+        selectors: { configMap, editorOptions, gitFor, gitRoots },
         writes,
         source: { diskHash, editSourceDraft, sourceDraft },
         refactor,
-        editorStatus: { asked: askedOf, forget, publish },
+        editorStatus,
         layout: { instanceView },
-        ui: { codeTheme, editorLook, instanceState, setInstanceState }
+        ui: {
+            codeTheme,
+            diffShowTrimWhitespace,
+            diffSideBySide,
+            editorLook,
+            instanceState,
+            setDiffShowTrimWhitespace,
+            setDiffSideBySide,
+            setInstanceState
+        }
     } = useState();
 
     let { instance }: ViewProps = $props();
@@ -145,7 +160,6 @@
     type Section = { reveal: (hunk: number) => void; perform: (command: DiffCommand) => void };
     const sections: (Section | undefined)[] = $state([]);
     let actions: EditorAction[] = $state([]);
-    let performed = 0;
     /** The hunk actions the sections ask for, and the revert waiting on the reader's answer. */
     const hunkActs = new HunkActs({
         files: () => files,
@@ -174,6 +188,11 @@
     const title = $derived(held.label === '' ? t('views.repositories_diff') : held.label);
     const busy = $derived(repositories.busy(held.root));
     const look = $derived(editorLook());
+    /** The layout and the whitespace choice every diff tab draws, the options' values. */
+    const sideBySide = $derived(diffSideBySide() ?? editorOptions()?.diffSideBySide ?? true);
+    const whitespace = $derived(
+        diffShowTrimWhitespace() ?? editorOptions()?.diffShowTrimWhitespace ?? true
+    );
     /** The repository's state, whose every move is a new read of a diff the pane can act on. */
     const repo = $derived(held.root === '' ? null : gitFor(held.root));
     const how = $derived(untrackedChanges(configMap()));
@@ -324,34 +343,12 @@
         !held.worktree && (held.commit ?? '') === '' && (held.stash ?? '') === ''
     );
 
-    // The palette lists the editor's actions while the pane draws a diff, as for a source tab.
-    $effect(() => {
-        const id = instance.id;
-        if (files.length === 0 || actions.length === 0) {
-            forget(id);
-            return;
-        }
-        publish(id, {
-            caret: null,
-            lines: 0,
-            indent: null,
-            ending: 'LF',
-            language: '',
-            writable: false,
-            blame: '',
-            actions,
-            file: '',
-            selection: '',
-            served: null
-        });
-    });
-
-    // A palette action asked of the pane, run once on the file the pane is at.
-    $effect(() => {
-        const ask = askedOf(instance.id);
-        if (ask === null || ask.seq === performed || ask.kind !== 'action') return;
-        performed = ask.seq;
-        untrack(() => sections[at?.file ?? 0]?.perform({ kind: 'action', id: ask.id }));
+    diffPalette({
+        id: () => instance.id,
+        drawing: () => files.length > 0,
+        actions: () => actions,
+        perform: (command) => sections[at?.file ?? 0]?.perform(command),
+        status: editorStatus
     });
 
     // Closed first: an editor torn down with the pane says its view state after this. A tab still
@@ -359,7 +356,7 @@
     onDestroy(() => {
         reader.close();
         keeper.close(() => instanceView(instance.id) !== undefined);
-        forget(instance.id);
+        editorStatus.forget(instance.id);
     });
 </script>
 
@@ -370,11 +367,13 @@
         {reading}
         {subject}
         unchanged={view.unchanged === 'folded'}
-        inline={view.mode === 'inline'}
+        inline={!sideBySide}
+        {whitespace}
         onopen={() => repositories.openFile(held.root, held.path, openLine())}
         onstep={step}
         ontoggle={() => keep({ unchanged: view.unchanged === 'folded' ? 'shown' : 'folded' })}
-        oninline={() => keep({ mode: view.mode === 'inline' ? 'side' : 'inline' })}
+        oninline={() => setDiffSideBySide(!sideBySide)}
+        onwhitespace={() => setDiffShowTrimWhitespace(!whitespace)}
         onrefresh={() => {
             if (subject && !reading) void load(held);
         }}
@@ -428,7 +427,8 @@
                         {index}
                         key={keys[index]}
                         model={`${instance.id}:${keys[index]}`}
-                        mode={view.mode}
+                        mode={sideBySide ? 'side' : 'inline'}
+                        {whitespace}
                         {look}
                         codeTheme={codeTheme()}
                         {several}

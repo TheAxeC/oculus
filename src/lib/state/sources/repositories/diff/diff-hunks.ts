@@ -1,9 +1,12 @@
 // Layer 2, client state. The diff pane's hunks and the rows a reader chooses in them, over the line
-// changes the diff editor answers: for a file a git diff was read for, git's own changes, one per
-// hunk head of the `-U0` diff (`DiffSides.changes`), which the editor draws; for a comparison no
-// git diff ran for, Monaco's. The hunks are grouped as git groups changes, so a block staged is
-// the hunk `git add -p` offers. Then the rows a selection chooses by VS Code's rule; the step from
-// hunk to hunk and from file to file; the hunk a pane opens at; and which actions a file allows.
+// changes the diff editor answers: for a file a git diff was read for, while whitespace changes
+// at a line's start or end show, git's own changes, one per hunk head of the `-U0` diff
+// (`DiffSides.changes`), which the editor draws; while they are hidden, and for a comparison no
+// git diff ran for, Monaco's. The hunks are grouped as git groups changes, so with git's changes a
+// block staged is the hunk `git add -p` offers, and with Monaco's a whitespace-only change it does
+// not draw is in no block and no patch. Then the rows a selection chooses by VS Code's rule; the
+// step from hunk to hunk and from file to file; the hunk a pane opens at; and which actions a file
+// allows.
 //
 // Line numbers are Monaco's, from 1. A change with an empty side names that side by the line
 // before where it would be, with an end of 0, as `getLineChanges()` answers it.

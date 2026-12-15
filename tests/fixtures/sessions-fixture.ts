@@ -71,7 +71,6 @@ export function record(id: string, over: Partial<GroupedSession> = {}): GroupedS
         listedUnder: '/ws',
         area: '/ws',
         secondaryAreas: [],
-        kind: 'attached',
         pinned: false,
         ...over
     };

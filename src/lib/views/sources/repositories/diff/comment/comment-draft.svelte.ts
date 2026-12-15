@@ -1,11 +1,12 @@
-// Layer 3, view helper of views/sources/repositories/diff/DiffSection.svelte. The comment box of
+// Layer 3, view helper of diff/comment/section-comment.svelte.ts beside it. The comment box of
 // one file section: the line it is after and on which side, the comment as written (kept while the
 // box is closed or moved), whether a send is in flight, what the last refused or failed send said,
 // and the line saying where the last comment went. One box per section: a second line moves it and
 // keeps the text, `close` keeps the text, `drop` clears it, and a send that ends after its box
 // closed, moved or went hands nothing back. What is sent and said is state/sources/repositories/
 // review-comment.ts; this holds the box's state and runs the send with what the section hands in.
-// The section creates one while it is made, since it registers effects.
+// The section's comment (section-comment.svelte.ts) creates one while the section is made, since
+// it registers effects.
 
 import {
     NOTICE_MS,

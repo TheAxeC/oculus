@@ -1,49 +1,53 @@
-// Layer 2, client state. The view state of a diff pane: its layout, the unchanged runs and files
-// folded, and each file's editor view state, as the instance state keeps them (`diffViewOf`), with
-// the keeping of the view states its editors say (`viewKeeper`); the key each file of a diff is
-// kept under (`fileKeys`); what a file whose type changed says above its diff and whether a file
-// the diff deletes is on disk; and whether a re-read holds the same files, so the view state stays
-// (`sameFiles`). The identity of a diff pane is subject.ts's; the reads it asks for are
-// ../repositories.ts's.
+// Layer 2, client state. The view state of a diff pane: the unchanged runs and files folded, and
+// each file's editor view state, as the instance state keeps them (`diffViewOf`), with the keeping
+// of the view states its editors say (`viewKeeper`); the key each file of a diff is kept under
+// (`fileKeys`); what a file whose type changed says above its diff and whether a file the diff
+// deletes is on disk; and whether a re-read holds the same files, so the view state stays
+// (`sameFiles`). The layout is no part of it: every diff pane draws the one the
+// `editor.diff_side_by_side` option holds. The identity of a diff pane is subject.ts's; the reads
+// it asks for are ../repositories.ts's.
 
 import type { DiffSides } from '../../../../data/model/index.ts';
 import { z } from 'zod';
 import { fieldItemsShape, mapOfShape, mapShape, readAs } from '../../../../data/shapes/shapes.ts';
 import { t } from '../../../shared/words/text.ts';
 
-/** How a diff pane lays its two sides out, kept per pane. */
+/**
+ * How a diff pane lays its two sides out: side by side, or in one column. Every pane draws the
+ * layout of the `editor.diff_side_by_side` option.
+ */
 export type DiffMode = 'side' | 'inline';
 
 /**
- * A diff pane's own remembered choices: its layout; whether the unchanged runs of every file are
- * folded; the files folded to their header, by the key `fileKeys` gives; and each file's diff
- * editor view state (the unchanged runs the reader revealed and the scroll), by the file's path,
- * as Monaco's `saveViewState` gives it and `restoreViewState` takes it back.
+ * A diff pane's own remembered choices: whether the unchanged runs of every file are folded; the
+ * files folded to their header, by the key `fileKeys` gives; and each file's diff editor view
+ * state (the unchanged runs the reader revealed and the scroll), by the file's path, as Monaco's
+ * `saveViewState` gives it and `restoreViewState` takes it back.
  */
 export type DiffView = {
-    mode: DiffMode;
     views: Record<string, object>;
     unchanged: 'folded' | 'shown';
     folded: string[];
 };
 
-/** A diff pane's remembered choices as the instance state stores them, each one repaired alone. */
+/**
+ * A diff pane's remembered choices as the instance state stores them, each one repaired alone; a
+ * key the shape does not name is dropped.
+ */
 const diffViewShape = z.object({
-    mode: z.enum(['side', 'inline']).catch('side'),
     views: mapOfShape(mapShape).catch(() => ({})),
     unchanged: z.enum(['folded', 'shown']).catch('folded'),
     folded: fieldItemsShape
 });
 
 /**
- * A diff pane's remembered choices, every field defaulted: side by side, the unchanged runs
- * folded, no file folded, no view state. A view state that is not an object is dropped, and so is
- * one keyed to a path not among `paths`, the files of the diff, when they are given; a folded file
- * not among them is dropped the same way.
+ * A diff pane's remembered choices, every field defaulted: the unchanged runs folded, no file
+ * folded, no view state. A view state that is not an object is dropped, and so is one keyed to a
+ * path not among `paths`, the files of the diff, when they are given; a folded file not among them
+ * is dropped the same way.
  */
 export function diffViewOf(state: unknown, paths?: readonly string[]): DiffView {
     const held = readAs(diffViewShape, state) ?? {
-        mode: 'side' as const,
         views: {},
         unchanged: 'folded' as const,
         folded: []

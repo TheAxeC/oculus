@@ -24,8 +24,6 @@ export type SessionsOptions = ScanOptions & {
      * absent.
      */
     roots?: readonly string[];
-    /** The sessions oculus drives itself, rather than only reading their transcripts. */
-    attachedIds?: string[];
     /** hooks.ts's HookStore to merge each record's `hook` field from. */
     hooks?: HookStore;
     /**
@@ -75,7 +73,6 @@ export function sessions(options: SessionsOptions = {}): SessionsPayload {
         records,
         folders,
         options.roots ?? [],
-        options.attachedIds ?? [],
         options.overridesPath ?? defaultOverridesPath()
     );
     if (options.terminals === null) return { records, workspaces };

@@ -177,6 +177,38 @@ describe('settingFindings', () => {
         expect(said({ ...shipped, slurm: { resource: [] } })).toEqual([]);
     });
 
+    it.each([
+        { row: 'both absent', editor: {}, side: true, whitespace: true, lines: [] },
+        {
+            row: 'both false',
+            editor: { diff_side_by_side: false, diff_show_trim_whitespace: false },
+            side: false,
+            whitespace: false,
+            lines: []
+        },
+        {
+            row: 'neither a boolean',
+            editor: { diff_side_by_side: 'yes', diff_show_trim_whitespace: 0 },
+            side: true,
+            whitespace: true,
+            lines: [
+                'editor.diff_side_by_side: editor.diff_side_by_side must be true or false, not "yes"; the default is used',
+                'editor.diff_show_trim_whitespace: editor.diff_show_trim_whitespace must be true or false, not 0; the default is used'
+            ]
+        }
+    ])(
+        "reads the diff's two settings $row, a wrong one as its default with the key named (G13)",
+        ({ editor, side, whitespace, lines }) => {
+            const config = { ...shipped, editor };
+            const read = readEditorOptions(config).options;
+            expect({
+                side: read.diffSideBySide,
+                whitespace: read.diffShowTrimWhitespace,
+                lines: said(config)
+            }).toEqual({ side, whitespace, lines });
+        }
+    );
+
     it('names the value of a block, a family and a list of records that is not of its kind (G13)', () => {
         const lines = said({
             ...shipped,

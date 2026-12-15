@@ -8,15 +8,16 @@
 //
 // The look is the options' (state/shared/words/appearance.ts, `configuredLook`): the `theme`,
 // `text_size`, `rice`, `wallpaper.show`, `crt.on`, `code_theme`, `terminal.font_px` and
-// `terminal.transcript_font_px` options of the appearance defaults and the `status_bar` and
-// `editor.suggest_details` options of the behavior defaults, as the open workspace file sets them
-// or oculus's defaults hold them, with `terminal.transcript_font_px` in the workspace file alone,
-// since it has no default. A control that changes one writes the option through the Settings write
-// path, so every page of the server shows the new value from the config push that follows the
-// write. Until that push arrives, the value written is held over the configured one (`pending`), so
-// the control answers at once; a write that does not land drops it, and the writes store says why.
-// With no workspace file open (the unsaved workspace) a control writes nothing and the page offers
-// Save Workspace instead (`noWorkspace`).
+// `terminal.transcript_font_px` options of the appearance defaults and the `status_bar`,
+// `editor.suggest_details`, `editor.diff_side_by_side` and `editor.diff_show_trim_whitespace`
+// options of the behavior defaults, as the open workspace file sets them or oculus's defaults hold
+// them, with `terminal.transcript_font_px` in the workspace file alone, since it has no default. A
+// control that changes one writes the option through the Settings write path, so every page of the
+// server shows the new value from the config push that follows the write. Until that push arrives,
+// the value written is held over the configured one (`pending`), so the control answers at once; a
+// write that does not land drops it, and the writes store says why. With no workspace file open
+// (the unsaved workspace) a control writes nothing and the page offers Save Workspace instead
+// (`noWorkspace`).
 //
 // It also writes who the user is, the key `self` of the primary hub's `.oculus/local.yml`, which
 // the Person page sets (`setSelf`): through the config key write of that file, in a saved workspace
@@ -169,6 +170,10 @@ export type UiStore = CloseHooks & {
     statusRepository: () => string | null;
     /** The suggest list's description panel as just toggled, or null to read the option. */
     suggestDetails: () => boolean | null;
+    /** The layout of the diffs as just chosen, side by side or not, or null to read the option. */
+    diffSideBySide: () => boolean | null;
+    /** The diffs' whitespace choice as just toggled, or null to read the option. */
+    diffShowTrimWhitespace: () => boolean | null;
     instanceState: (id: string) => unknown;
     requestUpdateTray: () => void;
     updateTrayRequested: () => number;
@@ -186,6 +191,10 @@ export type UiStore = CloseHooks & {
     setStatusRepository: (root: string | null) => void;
     /** Write the reader's choice of the suggest list's description panel. */
     setSuggestDetails: (shown: boolean) => void;
+    /** Write the reader's choice of the diffs' layout: side by side, else one column. */
+    setDiffSideBySide: (side: boolean) => void;
+    /** Write whether the diffs draw a change of whitespace at a line's start or end. */
+    setDiffShowTrimWhitespace: (shown: boolean) => void;
     /**
      * Write the user's own person key to `self` of the primary hub's `local.yml`, answering whether
      * the write landed; an empty key writes nothing and answers false. A refusal is said by the
@@ -402,15 +411,27 @@ export function createUi(given: Partial<UiDeps> = {}): UiStore {
     }
 
     /**
-     * The suggest list's description panel as the reader just toggled it, while the write is on its
-     * way, else null: the editors read the `editor.suggest_details` option otherwise.
+     * A toggle's value as the reader just wrote it, while the write is on its way, else null: the
+     * views read the option from the config otherwise.
      */
+    function writtenFlag(key: string): boolean | null {
+        const value = held<unknown>(key, null);
+        return value === null ? null : value === true;
+    }
+
+    /** The suggest list's description panel as just toggled; `editor.suggest_details` otherwise. */
     function suggestDetails(): boolean | null {
-        const one = pending['editor.suggest_details'];
-        if (one === undefined || (one.settled !== null && one.settled !== configGeneration())) {
-            return null;
-        }
-        return one.value === true;
+        return writtenFlag('editor.suggest_details');
+    }
+
+    /** The diffs' layout as just chosen; `editor.diff_side_by_side` otherwise. */
+    function diffSideBySide(): boolean | null {
+        return writtenFlag('editor.diff_side_by_side');
+    }
+
+    /** The whitespace choice as just toggled; `editor.diff_show_trim_whitespace` otherwise. */
+    function diffShowTrimWhitespace(): boolean | null {
+        return writtenFlag('editor.diff_show_trim_whitespace');
     }
 
     function instanceState(id: string): unknown {
@@ -500,6 +521,24 @@ export function createUi(given: Partial<UiDeps> = {}): UiStore {
     }
 
     /**
+     * Write the reader's choice of the diffs' layout, which every open diff draws; a choice already
+     * on its way writes nothing again.
+     */
+    function setDiffSideBySide(side: boolean): void {
+        if (side === diffSideBySide()) return;
+        void writeOption(BEHAVIOR, 'editor.diff_side_by_side', side);
+    }
+
+    /**
+     * Write whether the diffs draw a change of whitespace at a line's start or end, which every
+     * open diff follows; a choice already on its way writes nothing again.
+     */
+    function setDiffShowTrimWhitespace(shown: boolean): void {
+        if (shown === diffShowTrimWhitespace()) return;
+        void writeOption(BEHAVIOR, 'editor.diff_show_trim_whitespace', shown);
+    }
+
+    /**
      * Write who the user is, the key of their own person, to `self` of the primary hub's
      * `local.yml`. The file is the machine's and no layer of the workspace, so the write is sent in
      * an unsaved workspace too, with no offer to save it; the server refuses it with no primary.
@@ -584,6 +623,8 @@ export function createUi(given: Partial<UiDeps> = {}): UiStore {
         statusQuiet,
         statusRepository,
         suggestDetails,
+        diffSideBySide,
+        diffShowTrimWhitespace,
         instanceState,
         ...hooks,
         requestUpdateTray,
@@ -598,6 +639,8 @@ export function createUi(given: Partial<UiDeps> = {}): UiStore {
         setStatusQuiet,
         setStatusRepository,
         setSuggestDetails,
+        setDiffSideBySide,
+        setDiffShowTrimWhitespace,
         setSelf,
         setPaneStrip,
         setFileIcons,

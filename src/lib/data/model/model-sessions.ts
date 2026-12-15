@@ -223,8 +223,6 @@ export type GroupedSession = SessionRecord & {
     /** Absolute path of the area, or `<workspace>/(general)` when nothing scored. */
     area: string;
     secondaryAreas: SecondaryArea[];
-    /** `attached` when oculus drives the session, `observed` when it only reads its transcript. */
-    kind: string;
     /** True when an override pinned the area rather than the score choosing it. */
     pinned: boolean;
 };
@@ -266,7 +264,7 @@ export type SessionsPayload = {
 /** Where grouping filed one session: what a grouped session adds to its record, and its title. */
 type PlacedSession = Pick<
     GroupedSession,
-    'path' | 'workspace' | 'listedUnder' | 'area' | 'secondaryAreas' | 'kind' | 'pinned' | 'title'
+    'path' | 'workspace' | 'listedUnder' | 'area' | 'secondaryAreas' | 'pinned' | 'title'
 > & { top: boolean };
 
 /**
@@ -319,7 +317,6 @@ export function placedOf(workspaces: Workspace[]): PlacedWorkspace[] {
                 listedUnder: session.listedUnder,
                 area: session.area,
                 secondaryAreas: session.secondaryAreas,
-                kind: session.kind,
                 pinned: session.pinned,
                 top: session.top === true,
                 title: session.title

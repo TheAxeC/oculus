@@ -31,9 +31,15 @@ import {
 
 /**
  * What the reader is naming: a new file, a new folder, the title of a new presentation in a folder,
- * or a row that is being renamed.
+ * or a row that is being renamed. `opened` is when the name was started, in milliseconds, which
+ * tells two pending names of one kind in one folder apart.
  */
-export type Naming = { mode: 'file' | 'folder' | 'deck' | 'rename'; root: string; path: string };
+export type Naming = {
+    mode: 'file' | 'folder' | 'deck' | 'rename';
+    root: string;
+    path: string;
+    opened: number;
+};
 
 /** The path the row of a new item is drawn at: the folder's, with a `/` after it. */
 export function pendingPath(folder: string): string {
@@ -42,12 +48,14 @@ export function pendingPath(folder: string): string {
 
 /**
  * The part of the view's state that starting a name changes: the pending name itself, the filter
- * cleared, and every folder above the row open. A new item is made in `row`, a rename is of `row`.
+ * cleared, and every folder above the row open. A new item is made in `row`, a rename is of `row`,
+ * and `opened` is the time of the press that started it.
  */
 export function namingStarted(
     expanded: string[],
     mode: Naming['mode'],
-    row: RowRef
+    row: RowRef,
+    opened: number
 ): { naming: Naming; filter: string; expanded: string[] } {
     const above = mode === 'rename' ? ancestorsOf(row) : [...ancestorsOf(row), row];
     const open = above.reduce(
@@ -55,7 +63,7 @@ export function namingStarted(
         expanded
     );
     return {
-        naming: { mode, root: row.root, path: row.path },
+        naming: { mode, root: row.root, path: row.path, opened },
         filter: '',
         expanded: open
     };

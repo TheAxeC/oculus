@@ -1,12 +1,13 @@
 <script lang="ts">
     // Layer 3, partial of views/sources/repositories/diff/DiffSection.svelte. The bar above one
-    // hunk of a file's diff: git's hunk head and the actions the file allows, Stage Block and
-    // Revert Block, or Unstage Block in a staged diff, each over the lines the selections choose
-    // in that hunk while they choose any (`count`). A file with no block actions draws the
-    // sentence that says where to act on it instead, or, for a path in conflict, where to resolve
-    // it. What the buttons do is the section's: the bar reports the press. A diff against the
-    // original an app's source control gives also draws the actions of the app's `scm/change/title`
-    // menu before them.
+    // hunk the editor draws, of git's changes while whitespace changes at a line's start or end
+    // show and of Monaco's while they are hidden: the hunk's head as git writes one, and the
+    // actions the file allows, Stage Block and Revert Block, or Unstage Block in a staged diff,
+    // each over the lines the selections choose in that hunk while they choose any (`count`). A
+    // file with no block actions draws the sentence that says where to act on it instead, or, for
+    // a path in conflict, where to resolve it. What the buttons do is the section's: the bar
+    // reports the press. A diff against the original an app's source control gives also draws the
+    // actions of the app's `scm/change/title` menu before them.
     //
     // The bar sits inside the editor's own width, left of its scrollbar and overview ruler, which
     // a narrow pane makes less than the buttons' words need. The bar keeps the width its buttons

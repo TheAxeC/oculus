@@ -4,7 +4,8 @@
 // `ContextViewService`, which the editor kit extends to draw every context view in the page's node;
 // the diff editor's ranges and its own diff provider, through which
 // ui/controls/editor/diff/git-provider.ts draws git's line changes and kit/load.ts makes Monaco's
-// own provider for every other diff; and the diff editor's character diff, which the worker
+// own provider for every other diff and for one whose editor hides whitespace changes at a line's
+// start or end; and the diff editor's character diff, which the worker
 // diff/inner-changes.worker.ts runs inside git's changes; and the menu registry, the registry of
 // editor actions and the storage service, through which ui/controls/editor/keys/suggest.ts puts
 // Show Suggestions in the right-click menu and keeps the suggest list's description panel; the

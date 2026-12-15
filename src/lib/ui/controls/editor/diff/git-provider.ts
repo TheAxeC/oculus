@@ -3,10 +3,13 @@
 // page, `diffProviderFactoryService`, for the diff of its two models, and kit/load.ts hands Monaco
 // this module's service in place of its own with the first editor of the page. A diff editor whose
 // file carries git's changes holds them here under its modified model's URI (`hold`). While the two
-// models hold the texts the changes were read with, the provider answers git's changes, each
-// changed run with the character changes Monaco's own computation finds inside it; every other diff
-// is Monaco's own, computed by its worker as Monaco computes it unaided, and so is a diff whose
-// models were edited away from those texts or whose changes do not fit Monaco's lines.
+// models hold the texts the changes were read with and the editor shows whitespace changes at a
+// line's start or end (`ignoreTrimWhitespace` off, diff/drawn-source.ts), the provider answers
+// git's changes, each changed run with the character changes Monaco's own computation finds inside
+// it; every other diff is Monaco's own, computed by its worker as Monaco computes it unaided, and
+// so is a diff whose editor hides those whitespace changes, whose models were edited away from
+// those texts or whose changes do not fit Monaco's lines. Monaco computes the diff again when
+// `ignoreTrimWhitespace` changes, so a diff editor switches between the two at once.
 //
 // The character changes are found off the page's thread, by the worker inner-changes.worker.ts,
 // whose constructor kit/load.ts hands in (`start`) and this module calls at the first ask that has
@@ -37,6 +40,7 @@ import {
     RangeMapping
 } from 'monaco-editor/editor/common/diff/rangeMapping';
 import type { DiffLineChange } from '../types';
+import { diffSource } from './drawn-source';
 import type { InnerAnswer, InnerAsk } from './inner-changes.worker';
 
 /** The two texts of a file and git's line changes between them, as the pane read them. */
@@ -327,7 +331,13 @@ export function createGitDiffs(
                 const uri = modified.uri.toString();
                 asked.set(fire, { uri, model: modified, dispose });
                 const entry = held.get(uri);
-                if (entry === undefined || original.isDisposed() || modified.isDisposed()) {
+                const source = diffSource(entry !== undefined, wanted.ignoreTrimWhitespace);
+                if (
+                    entry === undefined ||
+                    source === 'monaco' ||
+                    original.isDisposed() ||
+                    modified.isDisposed()
+                ) {
                     return monaco.computeDiff(original, modified, wanted, token);
                 }
                 const lines = {

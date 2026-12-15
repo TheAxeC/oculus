@@ -1,11 +1,11 @@
-In flight (1 of 6 slots in use):
-- O220 (the Kind row of a session's details says where the session runs; Inline View in a diff drawn at any width, both diff choices kept as two settings that every open diff follows; a whitespace toggle; a rename box that saves only on Enter or a press elsewhere), prepared under rulings 873 to 882; reviewed; its repair round 1 running.
+In flight (0 of 6 slots in use): none.
 
 Queued, in order: none.
 
 Owed looks: none.
 
 Landed, newest first:
+- O220 (the "runs in" row of a session's details; Inline View drawn at any width and both diff choices kept as two settings every open diff follows; the whitespace toggle; a rename box that saves only on Enter, Tab or a press elsewhere), 2026-12-15; `agents/reviews/O220-landing.md`.
 - O216 (a task terminal never under Terminals in the Sessions view, held with its last output and exit status after it ends, ended by the server that started it), 2026-12-15; `agents/reviews/O216-landing.md`.
 - O219 (a Toggle Filters button for the Deposits filter bar), 2026-12-14; `agents/reviews/O219-landing.md`.
 - O217 (a transcript over the first-read limit folded in pieces in the background after the scan, its session filed where it sits), 2026-12-14, the landing commit of O217.

@@ -34,8 +34,10 @@
     // writing rules that ../WritingFixDialog.svelte draws, making.svelte.ts the four make items
     // whose dialogs make/MakeDialog.svelte draws, view-access.ts the tab's state. A row on the
     // clipboard as Cut is drawn faded, and a row marked `editing` by treeRows() is drawn as an
-    // input (tree/NameInput.svelte) in place of its name. What the tree takes is the type of
-    // control/tree-props.ts.
+    // input (tree/naming/NameInput.svelte) in place of its name; the input ends when its row leaves
+    // these rows, and its accept and cancel act on the pending name it was opened for, leaving a
+    // later one a press started (naming/box-naming.ts); a new pending name draws a new input. What
+    // the tree takes is the type of control/tree-props.ts.
     //
     // The Notes section draws its notes with this tree as well, handing in what only it has: the
     // order its rows keep (`rowOrder`, which a drag between rows and Alt+Up and Alt+Down write),
@@ -61,7 +63,7 @@
     import FileChooser from '$lib/ui/forms/file/FileChooser.svelte';
     import { onMac } from '$lib/ui/controls/editor/kit/load';
     import FileRow from './FileRow.svelte';
-    import NameInput from './NameInput.svelte';
+    import NameInput from './naming/NameInput.svelte';
     import Questions from '../Questions.svelte';
     import WritingFixDialog from '../WritingFixDialog.svelte';
     import MakeDialog from './make/MakeDialog.svelte';
@@ -88,7 +90,9 @@
     import { acting, type Picked } from '$lib/state/sources/explorer/acts/selection';
     import { filesKeymap, keyWords } from '$lib/state/sources/explorer/acts/keys';
     import { rememberAnswer } from '$lib/state/sources/explorer/acts/confirm';
+    import type { Naming } from '$lib/state/sources/explorer/naming';
     import { fileIconAtArrow } from '$lib/state/sources/explorer/rows/tree-rows';
+    import { namingListed } from './naming/box-naming';
     import { t } from '$lib/state/shared/words/text';
 
     let {
@@ -195,6 +199,9 @@
     /** Each row by its key and its place, for the key moves and the type-ahead. */
     const index = $derived(rowIndexOf(drawn));
     const rowOf = (id: string): TreeRow | undefined => index.rowOf(id);
+
+    /** Whether the row of a name box's pending name is among the rows drawn. */
+    const listed = (opened: Naming): boolean => namingListed(opened, drawn, held.expanded);
 
     /** A plain press moves the cursor; Cmd toggles the row in the selection, Shift extends it. */
     const pressed = createPressed({
@@ -352,15 +359,20 @@
                                     tone="muted"
                                 />
                             {/if}
-                        {:else if row.editing !== undefined}
-                            <NameInput
-                                {row}
-                                {nav}
-                                {arrowsHidden}
-                                taken={naming.takenIn(row)}
-                                onaccept={(text: string) => void naming.named(text)}
-                                oncancel={() => view.patch({ naming: null })}
-                            />
+                        {:else if row.editing !== undefined && held.naming !== null}
+                            {#key held.naming.opened}
+                                <NameInput
+                                    pending={held.naming}
+                                    {row}
+                                    {nav}
+                                    {arrowsHidden}
+                                    taken={naming.takenIn(row)}
+                                    {listed}
+                                    onaccept={(opened: Naming, text: string) =>
+                                        void naming.named(opened, text)}
+                                    oncancel={naming.cancelled}
+                                />
+                            {/key}
                         {:else}
                             <ContextMenu
                                 label={row.name}

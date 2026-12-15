@@ -135,7 +135,7 @@ export function tabActions(deps: TabActionsDeps) {
         const view = deps.view();
         const into = newItemFolder(deps.rows(), view.selected, deps.shownRoots());
         if (into === null) return;
-        patch({ ...namingStarted(view.expanded, mode, into), ...LINES_CLEARED });
+        patch({ ...namingStarted(view.expanded, mode, into, Date.now()), ...LINES_CLEARED });
     }
 
     return {

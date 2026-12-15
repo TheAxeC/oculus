@@ -48,6 +48,10 @@ export type EditorOptions = {
     stickyScroll: boolean;
     /** Whether the suggest list opens with its description panel shown, until a toggle. */
     suggestDetails: boolean;
+    /** Whether a diff draws its two sides side by side, else in one column, at every width. */
+    diffSideBySide: boolean;
+    /** Whether a diff draws a line whose only change is whitespace at its start or end changed. */
+    diffShowTrimWhitespace: boolean;
     autosave: Autosave;
     /** The milliseconds after the last edit that `after_delay` saves a tab. */
     autosaveDelay: number;

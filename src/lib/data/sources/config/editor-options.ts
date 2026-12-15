@@ -174,6 +174,8 @@ export function readEditorOptions(
         ) as EditorOptions['renderWhitespace'],
         stickyScroll: read.flag('editor.sticky_scroll'),
         suggestDetails: read.flag('editor.suggest_details'),
+        diffSideBySide: read.flag('editor.diff_side_by_side'),
+        diffShowTrimWhitespace: read.flag('editor.diff_show_trim_whitespace'),
         // The rule has checked the word against the entry's values, which are the three modes.
         autosave: read.text('editor.autosave') as Autosave,
         autosaveDelay: read.number('editor.autosave_delay_ms'),

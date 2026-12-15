@@ -4,32 +4,54 @@
     // starts where the row's name starts. A new file, whose name is not typed yet, draws its icon's
     // box empty, so the icon column stays. The input opens with the row's name selected, a file's
     // stem alone on a rename, and says what is wrong with the text as it is typed (nameMessage in
-    // row-ops.ts), after the first key. A title is any line of text, so the input of a new
+    // ../menu/row-ops.ts), after the first key. A title is any line of text, so the input of a new
     // presentation's title checks no file name and accepts the text it was opened with unchanged.
     //
-    // Enter and leaving the input accept a valid name, and Escape cancels it. An empty name and an
-    // unchanged name cancel. A name that is refused is kept by Enter, with its message under it,
-    // and is cancelled by leaving the input. The row's request is the caller's, handed the accepted
-    // text.
+    // Enter accepts a valid name, and Escape cancels it. Leaving the input for a press elsewhere on
+    // the page, an iframe's included, or by Tab accepts a valid name as well, also when that press
+    // starts another name (New File on the bar, Rename in another row's menu). Leaving it because
+    // the window lost the focus cancels it, and so does its row leaving the tree's rows: its folder
+    // closed, Collapse Folders, the file deleted, or the tree read again without it. An empty name
+    // and an unchanged name cancel. A name that is refused is kept by Enter, with its message under
+    // it, and is cancelled by leaving the input. A cancel sends no rename and no create. A leave is
+    // decided once the press that caused it has ended, or after the current task, and after the
+    // input's teardown, from whether the row is still among the tree's rows and whether the
+    // document has the focus (naming/leave.svelte.ts). A right-click on the input opens its text
+    // menu and leaves it open, and a read of the tree that keeps the row keeps the typed text.
+    //
+    // The input holds the pending name it was opened for, handed in when it is drawn, and hands it
+    // with the accepted text or the cancel to the caller, whose request acts on that name and
+    // leaves a later one a press started as it is (naming/box-naming.ts). The tree draws a new
+    // input for each pending name, so a press that starts another name in the same folder gets its
+    // own.
 
+    import { untrack } from 'svelte';
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import NameField from '$lib/ui/tree/row/NameField.svelte';
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
     import { ownOpenFolder } from '$lib/ui/display/icon-theme/held.svelte';
     import { rowKey, rowOpens, type TreeRow } from '$lib/state/sources/fs';
+    import type { Naming } from '$lib/state/sources/explorer/naming';
     import { stemLength } from '$lib/state/sources/explorer/ops.svelte';
     import { t } from '$lib/state/shared/words/text';
-    import { nameMessage } from './menu/row-ops';
+    import { nameMessage } from '../menu/row-ops';
+    import { createLeave } from './leave.svelte';
 
     type Props = {
+        /** The pending name the input is drawn for. */
+        pending: Naming;
         /** The row being named, which `treeRows()` marked `editing`; a new item's name is empty. */
         row: TreeRow;
         /** The tree's keys, which the row takes its place among. */
         nav: TreeNav;
         /** Whether the folder already holds a name, as the folder compares names. */
         taken: (name: string) => boolean;
-        onaccept: (name: string) => void;
-        oncancel: () => void;
+        /** Whether the row of this pending name is among the tree's rows. */
+        listed: (naming: Naming) => boolean;
+        /** The text accepted for the pending name the input was opened for. */
+        onaccept: (naming: Naming, name: string) => void;
+        /** The pending name the input was opened for was cancelled. */
+        oncancel: (naming: Naming) => void;
         /**
          * Whether the tree draws no arrows, where a folder draws the icon theme's folder only when
          * the theme has an open folder of its own, as the folder's row does, and the rename row of
@@ -38,7 +60,10 @@
         arrowsHidden: boolean;
     };
 
-    let { row, nav, taken, onaccept, oncancel, arrowsHidden }: Props = $props();
+    let { pending, row, nav, taken, listed, onaccept, oncancel, arrowsHidden }: Props = $props();
+
+    /** The pending name the input was opened for, which stays while the input is drawn. */
+    const opened = untrack(() => pending);
 
     /** Whether a folder draws the icon theme's folder, as tree/FileRow.svelte decides it. */
     const themed = $derived(
@@ -74,34 +99,30 @@
     let text = $derived(value);
     let typed = $state(false);
 
-    /**
-     * Whether the row has been answered, so the focus leaving a row that is going does not answer
-     * it twice.
-     */
-    let settled = false;
-
     const message = $derived(typed && !title ? nameMessage(text, taken, t) : null);
 
-    function finish(now: string, enter: boolean): void {
-        if (settled) return;
-        if (now.trim() === '' || (now === value && !title)) {
-            settled = true;
-            oncancel();
-            return;
-        }
-        if (!title && nameMessage(now, taken, t)?.error === true) {
-            if (enter) {
-                typed = true;
-                return;
-            }
-            settled = true;
-            oncancel();
-            return;
-        }
-        settled = true;
-        onaccept(now);
+    const leave = createLeave({
+        value: () => value,
+        title: () => title,
+        refused: (now) => nameMessage(now, taken, t)?.error === true,
+        listed: () => listed(opened),
+        focused: () => document.hasFocus(),
+        onaccept: (now) => onaccept(opened, now),
+        oncancel: () => oncancel(opened)
+    });
+
+    /** A context menu asked of the focused input is its own text menu, which takes the focus. */
+    function menuAsked(event: MouseEvent): void {
+        if (event.target !== null && event.target === document.activeElement) leave.menu();
     }
 </script>
+
+<svelte:window
+    onpointerdowncapture={leave.pressed}
+    onpointerupcapture={leave.released}
+    onpointercancelcapture={leave.released}
+    oncontextmenucapture={menuAsked}
+/>
 
 <TreeItem
     label=""
@@ -131,12 +152,11 @@
                 text = next;
                 typed = true;
             }}
-            onsubmit={(now: string) => finish(now, true)}
-            onleave={(now: string) => finish(now, false)}
-            oncancel={() => {
-                settled = true;
-                oncancel();
+            onsubmit={(now: string) => {
+                if (leave.submit(now)) typed = true;
             }}
+            onleave={leave.left}
+            oncancel={leave.cancel}
         />
     {/snippet}
 </TreeItem>

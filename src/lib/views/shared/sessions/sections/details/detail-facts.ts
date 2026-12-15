@@ -120,9 +120,11 @@ function joined(parts: string[]): string {
     return parts.join(` ${t('sessions.meta_sep')} `);
 }
 
-function sessionFacts(session: GroupedSession, now: number): Fact[] {
-    const kind =
-        session.kind === 'observed' ? t('sessions.kind_observed', session.kind) : session.kind;
+/**
+ * The Session group's facts. The runs-in fact names the oculus terminal the session runs in, as the
+ * Terminals list names it, and says the session runs outside oculus when no terminal holds it.
+ */
+function sessionFacts(session: GroupedSession, now: number, terminal: string | null): Fact[] {
     const hook = hookLabel(session);
     const message = session.hook?.message ?? '';
     return [
@@ -130,7 +132,7 @@ function sessionFacts(session: GroupedSession, now: number): Fact[] {
         fact('id', t('sessions.f_id'), session.id),
         fact('cwd', t('sessions.f_cwd'), session.cwd ?? ''),
         fact('branch', t('sessions.f_branch'), session.branch ?? ''),
-        fact('kind', t('sessions.f_kind'), kind),
+        fact('runs_in', t('sessions.f_runs_in'), terminal ?? t('sessions.runs_outside')),
         fact('status', t('sessions.f_status'), status(session)),
         fact(
             'pid',
@@ -189,6 +191,11 @@ type DetailsInput = {
     now: number;
     /** Whether the title row is drawn as the field, which it is with a title or without one. */
     renaming: boolean;
+    /**
+     * The name of the oculus terminal the session runs in, as the Terminals list names it, or null
+     * when it runs in none.
+     */
+    terminal: string | null;
 };
 
 /**
@@ -196,10 +203,10 @@ type DetailsInput = {
  * field is open whether or not the session has one.
  */
 export function detailFacts(input: DetailsInput): Record<DetailGroup, Fact[]> {
-    const { session, window, now, renaming } = input;
+    const { session, window, now, renaming, terminal } = input;
     const kept = (one: Fact): boolean => one.value !== '' || (renaming && one.key === TITLE_FACT);
     return {
-        session: sessionFacts(session, now).filter(kept),
+        session: sessionFacts(session, now, terminal).filter(kept),
         model: modelFacts(session).filter(kept),
         usage: usageFacts(session, window).filter(kept)
     };
@@ -214,13 +221,14 @@ export function windowFor(session: GroupedSession, fallback: number): number {
 /**
  * The section's rows under its head as the keyboard reads them: each group row and, while it is
  * open, its facts. Which facts have a value does not depend on the time the started row is
- * measured from, so the rows are read with none.
+ * measured from, nor on the terminal the session runs in, since the runs-in row says a value with
+ * a terminal and without one, so the rows are read with neither.
  */
 export function detailRows(
-    input: Omit<DetailsInput, 'now'>,
+    input: Omit<DetailsInput, 'now' | 'terminal'>,
     folded: (id: string) => boolean
 ): KeyRow[] {
-    const facts = detailFacts({ ...input, now: 0 });
+    const facts = detailFacts({ ...input, now: 0, terminal: null });
     return DETAIL_GROUPS.flatMap((group) => {
         const open = !folded(groupFold(group));
         const row: KeyRow = { id: groupRow(group), parent: 'head', open };

@@ -188,11 +188,12 @@ const selectionShape = z
 /** The open form a saved record names, and no form for a name that is none of the two. */
 const formShape = z.enum(['', 'root', 'workspace']).catch('');
 
-/** The pending name a saved record holds: a kind, a named root and a path. */
+/** The pending name a saved record holds: a kind, a named root, a path and when it was started. */
 const namingShape = z.object({
     mode: z.enum(['file', 'folder', 'deck', 'rename']),
     root: z.string().min(1),
-    path: z.string()
+    path: z.string(),
+    opened: z.number()
 }) satisfies z.ZodType<Naming>;
 
 /** A file browser's instance state with every field defaulted, so a state from any source draws. */

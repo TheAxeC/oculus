@@ -33,6 +33,7 @@ import { createTag, deleteTag, stash, stashAct } from '../../../src/lib/server/g
 import { fileSides } from '../../../src/lib/server/git/git-reads.ts';
 import { hunkRows, hunksOf } from '../../../src/lib/state/sources/repositories/diff/diff-hunks.ts';
 import { sidesPatch } from '../../../src/lib/state/sources/repositories/diff/diff-patch.ts';
+import { diffSource } from '../../../src/lib/ui/controls/editor/diff/drawn-source.ts';
 import { it, scratchDir, test } from '../../fixtures/scratch.ts';
 import { DELETED, deletionConflicts } from './deletions.ts';
 import { gitAt, isolateGit } from './refs/repo.ts';
@@ -264,6 +265,70 @@ describe('hunks and lines', () => {
         const staged = git(repo, 'diff', '--cached', '-U0', '--', 'slide.ts');
         expect(staged.slice(staged.indexOf('@@'))).toBe(hunk);
         expect(hunk).toBe('@@ -2,0 +3,2 @@ const A = 1;\n+const C = 3;\n+\n');
+    });
+
+    // With whitespace differences hidden the editor draws Monaco's own changes, which leave out
+    // the line whose only change is spaces at its start or end: here line 4 alone, `bar` to `baz`,
+    // where git's changes are lines 2 and 4. The block of that change is the one acted on.
+    const SPACED = 'alpha\n  foo\nbeta\nbar\ngamma\n';
+    const RESPACED = 'alpha\nfoo  \nbeta\nbaz\ngamma\n';
+    const DRAWN = [
+        {
+            originalStartLineNumber: 4,
+            originalEndLineNumber: 4,
+            modifiedStartLineNumber: 4,
+            modifiedEndLineNumber: 4
+        }
+    ];
+
+    it.each([
+        {
+            mode: 'stage' as const,
+            staged: false,
+            index: 'alpha\n  foo\nbeta\nbaz\ngamma\n',
+            worktree: RESPACED
+        },
+        {
+            mode: 'unstage' as const,
+            staged: true,
+            index: 'alpha\nfoo  \nbeta\nbar\ngamma\n',
+            worktree: RESPACED
+        },
+        {
+            mode: 'revert' as const,
+            staged: false,
+            index: SPACED,
+            worktree: 'alpha\nfoo  \nbeta\nbar\ngamma\n'
+        }
+    ])(
+        'acts on the block drawn with whitespace hidden by $mode, and leaves the whitespace-only change (G33)',
+        async ({ mode, staged, index, worktree }) => {
+            write(repo, 'spaced.txt', SPACED);
+            git(repo, 'add', 'spaced.txt');
+            git(repo, 'commit', '-qm', 'Spaced');
+            write(repo, 'spaced.txt', RESPACED);
+            if (staged) git(repo, 'add', 'spaced.txt');
+            const sides = await fileSides(gitAt(repo), 'spaced.txt', staged, TEXT, ROOTS);
+            if (!sides.ok) throw new Error(sides.error);
+            const [file] = sides.value.files;
+            expect(file.changes).toHaveLength(2);
+            const [block] = hunksOf(DRAWN);
+            const patch = sidesPatch(file, DRAWN, hunkRows(block), mode);
+            expect((await applyHunk(gitAt(repo), patch, mode, TEXT, ROOTS)).ok).toBe(true);
+            expect({
+                index: git(repo, 'show', ':spaced.txt'),
+                worktree: read(repo, 'spaced.txt')
+            }).toEqual({ index, worktree });
+        }
+    );
+
+    it.each([
+        { row: 'whitespace shown, git changes held', held: true, ignore: false, source: 'git' },
+        { row: 'whitespace hidden, git changes held', held: true, ignore: true, source: 'monaco' },
+        { row: 'whitespace shown, no git changes', held: false, ignore: false, source: 'monaco' },
+        { row: 'whitespace hidden, no git changes', held: false, ignore: true, source: 'monaco' }
+    ])('draws the $source diff for a file with $row (G33)', ({ held, ignore, source }) => {
+        expect(diffSource(held, ignore)).toBe(source);
     });
 
     it('reverts one hunk in the worktree and leaves the other', async () => {

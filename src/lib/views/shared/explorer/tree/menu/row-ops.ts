@@ -8,8 +8,10 @@
 // and the questions are a call that answers yes or no. A refusal is said on the tree's refusal line
 // in the sentence of the refusal word (`files.refused_*`), never as the word.
 //
-// rowNaming holds the three calls of the name input the same way: starting one, accepting the text
-// typed in it (which makes the item or renames the row), and testing a name against the folder. A
+// rowNaming holds the calls of the name input the same way: starting one, accepting the text typed
+// in it (which makes the item or renames the row), ending one, and testing a name against the
+// folder. The accept and the end act on the pending name the box was opened for, and clear the
+// view's pending name only while it is still that one, so a name a press started meanwhile stays. A
 // tree whose names mean more hands in `NamingHooks`: the Notes section refuses a typed name its
 // rule refuses, makes a typed name a note (`<name>.md`, in a notes folder made first when the hub
 // has none), lists its folders from the notes it holds, and opens the note it made. A name that
@@ -25,6 +27,7 @@ import {
     type TreeRow
 } from '$lib/state/sources/fs';
 import { namingStarted, type Naming } from '$lib/state/sources/explorer/naming';
+import { sameNaming } from '../naming/box-naming';
 import { actable } from '$lib/state/sources/explorer/acts/selection';
 import {
     MAX_UPLOAD_BYTES,
@@ -399,12 +402,15 @@ export function nameMessage(
     return checked.whitespace ? { text: t('files.name_whitespace'), error: false } : null;
 }
 
+/** What a pending name names: its kind and its place, without when it was started. */
+export type NamingPlace = Omit<Naming, 'opened'>;
+
 /** What a tree whose names mean more does with a typed name (the Notes section's notes). */
 export type NamingHooks = {
     /** The sentence refusing the text typed, and the empty string for a text the tree takes. */
     refuse?: (text: string) => string;
     /** The folder a new item is made in and the name it is made as, from the text typed. */
-    making?: (naming: Naming, text: string) => { into: Place; name: string };
+    making?: (naming: NamingPlace, text: string) => { into: Place; name: string };
     /** The names a folder holds, where the tree lists folders of its own. */
     entries?: (root: string, path: string) => { name: string }[] | null;
     /** A file the name input made. */
@@ -451,14 +457,23 @@ export function rowNaming(deps: RowNamingDeps, t: Words) {
     /** Start typing a name in a folder, or a new name for a row. */
     function start(mode: 'file' | 'folder' | 'deck' | 'rename', row: TreeRow): void {
         deps.say('');
-        deps.patch(namingStarted(deps.view().expanded, mode, row));
+        deps.patch(namingStarted(deps.view().expanded, mode, row, Date.now()));
     }
 
-    /** The reader's name was accepted: make the item, or rename the row, and say a refusal. */
-    async function named(text: string): Promise<void> {
-        const naming = deps.view().naming;
-        if (naming === null) return;
-        deps.patch({ naming: null });
+    /**
+     * The pending name a box was opened for ended: the view's pending name is cleared while it is
+     * still that one, and a later one a press started is left as it is.
+     */
+    function cancelled(naming: Naming): void {
+        if (sameNaming(deps.view().naming, naming)) deps.patch({ naming: null });
+    }
+
+    /**
+     * The reader's name was accepted in the box opened for `naming`: make the item, or rename the
+     * row, and say a refusal. The view's pending name is cleared as for a cancel.
+     */
+    async function named(naming: Naming, text: string): Promise<void> {
+        cancelled(naming);
         const place = { root: naming.root, path: naming.path };
         if (naming.mode === 'deck') {
             deps.say(await deps.deck(place, text));
@@ -522,5 +537,5 @@ export function rowNaming(deps: RowNamingDeps, t: Words) {
             );
     }
 
-    return { start, named, takenIn };
+    return { start, named, cancelled, takenIn };
 }

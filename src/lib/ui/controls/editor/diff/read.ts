@@ -1,6 +1,7 @@
 // Layer 3, primitive, partial of DiffEditor.svelte. What the diff editor reads off Monaco's: the
-// layout it draws, the line changes of the diff it drew (git's where the editor was handed them,
-// diff/git-provider.ts, else Monaco's own), the selections of its two sides and the height of its
+// layout it draws, the line changes of the diff it drew (git's where the editor was handed them
+// and shows whitespace changes at a line's start or end, Monaco's own where it hides them or was
+// handed none, diff/git-provider.ts), the selections of its two sides and the height of its
 // content. Monaco is only a type here: the editor passes in the diff editor it made.
 
 import type * as Monaco from 'monaco-editor';

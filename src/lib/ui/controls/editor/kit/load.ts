@@ -52,8 +52,9 @@
 // at its first call into a service, so the load starts by making and disposing a detached editor
 // with the overrides that draw every context view (the right-click menu, the code action list) in
 // the page's node on the document body (options.ts `pageWidgets`), and the one that gives a diff
-// editor git's line changes for a file that carries them (diff/git-provider.ts, whose providers
-// make Monaco's own for every other diff, and which starts the worker
+// editor git's line changes for a file that carries them while the editor shows whitespace changes
+// at a line's start or end (diff/git-provider.ts, whose providers make Monaco's own for every
+// other diff and for one whose editor hides those changes, and which starts the worker
 // diff/inner-changes.worker.ts at the first ask that has git's changes), and the editor progress
 // that never rejects (progress.ts); every call after it finds them in force, the editors take
 // the widgets of their boxes from the kit (`widgets`) and a diff editor holds its file's changes
@@ -224,7 +225,7 @@ export type EditorKit = {
     lsp: LspKit;
     /** Where the editors of the page draw their widgets (options.ts). */
     widgets: PageWidgets;
-    /** Git's line changes of the files the page's diff editors draw (diff/git-provider.ts). */
+    /** Git's line changes of the files the page's diff editors show (diff/git-provider.ts). */
     gitDiffs: GitDiffs;
     /** Show Suggestions and the suggest list's description panel (keys/suggest.ts). */
     suggest: SuggestKit;

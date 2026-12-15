@@ -90,6 +90,7 @@ text:
         diff_type_link: the symbolic link's target
         diff_type_submodule: the submodule's commit
         diff_unchanged: Collapse Unchanged Regions
+        diff_whitespace: Show Leading/Trailing Whitespace Differences
         diff_whole: Stage or revert this file from Changes
         diff_whole_staged: Unstage this file from Staged Changes
         fetch: Fetch

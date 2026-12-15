@@ -23,21 +23,7 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 ```
 
 ```yaml
-dispatch:           # steps in flight, up to six (Z632)
-  - step: O220
-    base: 51e1cb0e2
-    worktree: .agents/worktrees/migration-O220
-    executor: agent
-    worker: claude:opus
-    session_id: aa2dc7f47e2b7f1de (claude-opus-5-5)
-    launched: 2026-12-14
-    report: .scratch/migration/agents/reviews/O220-report.md
-    round: 1
-    brief_check: .scratch/migration/agents/reviews/O220-brief-check.md (ad542068b4bfa3229, claude-opus-5-5, 257379 tokens, 97 tool uses, 11m 22s)
-    builder_usage: 319913 tokens, 346 tool uses, 2278.4 s
-    shared_paths: docs/diagrams/* with step O216 of this plan, when either changes an import between layers; both files are written by `npm run diagrams`, so the later landing reruns it on main
-    reviewer_report: .scratch/migration/agents/reviews/O220-refuter.md (ac88cfd1ee1a96573, claude-opus-5-5, 303388 tokens, 78 tool uses, 16m 16s)
-    landing: not-started
+dispatch: []        # steps in flight, up to six (Z632)
 ```
 
 ## The standing demands (from Axel, in force)
@@ -202,7 +188,7 @@ An entry leaves this list for the closed log the moment Axel rules on it. What a
 - 881 (2026-12-14): closed, ruled (a); O216's case runs accepted on its reviewer's rebuild and rerun.
 - 879 (2026-12-14): closed, ruled (b); in step O220.
 - 880 (2026-12-14): closed, ruled (a); in step O220.
-- 885 (2026-12-15): withdrawn the same day. No settings control keeps a value in view state or anywhere else when no workspace file is open: all nine `writeOption` callers of `ui.svelte.ts` show the Save Workspace notice there; so O220's two diff items follow that rule, and options (a) and (c) were withdrawn as inventing a store nothing else uses.
+- 885 (2026-12-15): closed, (b) confirmed by Axel the same day. No settings control keeps a value in view state or anywhere else when no workspace file is open: all nine `writeOption` callers of `ui.svelte.ts` show the Save Workspace notice there; so option (b) applies, O220's two diff items as built, following that rule; options (a) and (c) were withdrawn as inventing a store nothing else uses, and (b) was not the lazy option, since it was the only option inside the settings rule.
 - 884 (2026-12-15): closed, ruled (a); `docs/HELP.md` Terminal section given the task-terminal bullet on main.
 - 883 (2026-12-15): closed; Axel: the builder's `git archive` copy and shell-redirected scratch outputs in O216's round 1 are fine; recorded as a breach of the rules file, nothing in the landed diff came from them.
 - 875 (2026-12-14): closed, ruled (a); `docs/HELP.md:150` rewritten on main.
@@ -990,6 +976,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-15 (O220 round 1 built; 885 (b) ruled). In flight (1 of 6): O220 (round 1 under review). Next: /land O220.
 - 2026-12-15 (O220 reviewed; open item 885 withdrawn). In flight (1 of 6): O220 (repair round 1). Next: the review over round 1.
 - 2026-12-15 (O220 reviewed; open item 885 raised). In flight (1 of 6): O220 (reviewed; repair round 1 waits on 885). Next: O220 repair round 1 once Axel rules on 885.
 - 2026-12-15 (O216 landed; 883 and 884 (a) ruled, 884 made on main). In flight (1 of 6): O220 (under review). Next: O220 repair round 1 on its review.

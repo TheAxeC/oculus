@@ -58,11 +58,10 @@ export function group(
     records: SessionRecord[],
     projectFolders: ProjectFolder[] = [],
     roots: readonly string[] = [],
-    attachedIds: Iterable<string> = [],
     overridesPath?: string
 ): Workspace[] {
     try {
-        return build(records, projectFolders, roots, attachedIds, overridesPath);
+        return build(records, projectFolders, roots, overridesPath);
     } catch {
         return [];
     }
@@ -72,19 +71,17 @@ function build(
     records: SessionRecord[],
     projectFolders: ProjectFolder[],
     roots: readonly string[],
-    attachedIds: Iterable<string>,
     overridesPath: string | undefined
 ): Workspace[] {
     const { folders, titles } = readFolders(projectFolders);
     const rootList = readRoots(roots);
     const pins = readOverrides(overridesPath);
-    const attached = identifiers(attachedIds);
     const workspaces = new Map<string, { workspace: Workspace; areas: Map<string, Area> }>();
     const resolved = new Map<string, string>();
     for (const record of Array.isArray(records) ? records : []) {
         if (!isMap(record)) continue;
         try {
-            place(record, workspaces, folders, titles, rootList, pins, attached, resolved);
+            place(record, workspaces, folders, titles, rootList, pins, resolved);
         } catch {
             continue;
         }
@@ -99,7 +96,6 @@ function place(
     titles: Map<string, string>,
     roots: string[],
     pins: Record<string, Override>,
-    attached: Set<string>,
     resolved: Map<string, string>
 ): void {
     const override = pins[record.id] ?? {};
@@ -129,7 +125,6 @@ function place(
         listedUnder,
         area: primary,
         secondaryAreas: secondary(scores, primary, workspace),
-        kind: attached.has(record.id) ? 'attached' : 'observed',
         pinned: Boolean(forced),
         top: override.top === true
     };
@@ -416,14 +411,6 @@ function readRoots(roots: readonly string[]): string[] {
 function byDepth(a: string, b: string): number {
     if (a.length !== b.length) return b.length - a.length;
     return a < b ? 1 : a > b ? -1 : 0;
-}
-
-function identifiers(attachedIds: Iterable<string>): Set<string> {
-    try {
-        return new Set(attachedIds);
-    } catch {
-        return new Set();
-    }
 }
 
 function clean(path: unknown): string {

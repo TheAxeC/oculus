@@ -8,6 +8,9 @@
     // a tooltip only on a row that is pressed. The context row draws its meter in the value's
     // place.
     //
+    // The Session group's runs-in row names the oculus terminal the session runs in, read from the
+    // terminals the page holds (`terminalOfSession`), so it changes as that list does.
+    //
     // While a title is typed, the title row holds the title's field (ui/tree/row/NameField.svelte)
     // in place of its value. It answers as the list's does (../title-field.ts): Enter writes the
     // title and an empty one clears it, Escape closes it with nothing written through
@@ -28,6 +31,7 @@
     import NameField from '$lib/ui/tree/row/NameField.svelte';
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
     import type { GroupedSession } from '$lib/state/client/selectors.svelte';
+    import { terminalLabel } from '$lib/state/sessions/terminals.svelte';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
     import { escapeCloses, titleToWrite, type TitleField } from '../title-field';
@@ -47,7 +51,7 @@
     const {
         selection: { select },
         selectors: { contextWindow },
-        terminals: { resumeTerminal, showTerminal },
+        terminals: { resumeTerminal, showTerminal, terminalOfSession },
         writes: { writeSession }
     } = useState();
 
@@ -82,12 +86,18 @@
     const now = Date.now();
 
     const renaming = $derived(field?.where === 'details' && field.session === record.id);
+    /** The terminal the session runs in, as the Terminals list names it, following that list. */
+    const terminal = $derived.by(() => {
+        const held = terminalOfSession(record);
+        return held === null ? null : terminalLabel(held);
+    });
     const facts = $derived(
         detailFacts({
             session: record,
             window: windowFor(record, contextWindow()),
             now,
-            renaming
+            renaming,
+            terminal
         })
     );
 
