@@ -4,6 +4,11 @@ Each entry is an open item the orchestrator closed itself with the option it jud
 
 
 
+## Open item 893 (2026-12-15, O222's landing, the orchestrator, automode): the Help line on Group by Owner
+
+- Chosen: `docs/HELP.md:223` rewritten at the landing: a project or entry holds its paths, a collection's own data file and a feed's file stand directly under the collection's group after the entry rows, a path no record holds directly under Hub, and a project or entry of another hub carries its hub's name.
+- Not chosen: the line left as it was, false for a data file; the lazy option.
+
 ## Open item 892 (2026-12-15, O222's brief check, the orchestrator, automode): how the folders of a data file read in Tree mode
 
 - Chosen: the screen list you approved kept word for word, with a note in O222's brief that Tree mode draws the folders `.oculus`, `data`, `academic` as the one row `.oculus/data/academic`, as it already draws the Hub group's files; your clause "as the Hub group's files no record holds stand under theirs" decides.

@@ -2,9 +2,10 @@
 // rows as the keyboard walks them. Without Group by Owner they are the group's files in list mode,
 // or its folders and files in tree mode (change-tree.ts beside this folder), as `changeGroupRows`
 // of change-tree.ts lists them. With it, a staged, changed or untracked group draws a row per kind
-// of record (owners.ts), under it a row per record that owns a change, and under each record its
-// files in the current List or Tree mode; the paths no record holds stand under the repository's
-// own kind with no record row. Merge Changes stays a plain list.
+// of record (owners.ts), under it a row per project or entry that owns a change, and under each
+// such row its files in the current List or Tree mode; then, directly under the kind with no record
+// row, the kind's loose files: under the repository's own kind the paths no record holds, and under
+// a collection's kind its data file or a feed's file. Merge Changes stays a plain list.
 //
 // A row's id in the tree is what the keyboard and the selection know it by, and its fold is the id
 // it opens and closes under in the caller's folds. A file row is `change:<group>:<path>` and a

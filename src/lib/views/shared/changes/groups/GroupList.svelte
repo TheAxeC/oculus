@@ -60,9 +60,12 @@
     // which reads the group uncut where the channel cut it; a session's opens the paths its group
     // lists (change-menu.ts `groupSubject`). `owners` is the repository's records while Group by
     // Owner is on: the staged, changed and untracked groups then draw their rows under a row per
-    // kind of record and a row per record (state/sources/repositories/changes/owner-rows.ts), each
-    // drawn by FolderRow.svelte with its count and its controls over its paths. A kind, a record or
-    // a folder that closes with the focus on a row it hides takes the focus.
+    // kind of record and under it a row per project or entry, and directly under a kind, with no
+    // record row, its loose files: under the repository's own kind the paths no record holds, and
+    // under a collection's kind its data file or a feed's file. The rows are laid out by
+    // state/sources/repositories/changes/owner-rows.ts, and the kind and record rows are drawn by
+    // FolderRow.svelte with their count and their controls over their paths. A kind, a record or a
+    // folder that closes with the focus on a row it hides takes the focus.
     //
     // The Deposits view draws the groups of a deposit's mirror, whose root it routes
     // (state/sources/repositories/repositories.svelte.ts `route`): there Take All into Code Folder

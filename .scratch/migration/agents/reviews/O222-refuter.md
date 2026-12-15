@@ -127,3 +127,65 @@ Name greps (`OwnerRecord|OwnedKind|groupByOwner|kindOfRecord` across src, tests,
 - The report's `git diff --numstat` figures: I counted the lines of `git diff a9ed21cb2` instead (owners.ts +59 -28, owner-rows.ts +3 -2), and they match.
 
 Reviewer usage: a338725a047d23876, claude-opus-5-5, 178876 tokens, 37 tool uses, 5m 40s.
+
+## Repair round 1, refuted
+
+```
+$ git status --short
+ M src/lib/state/sources/repositories/changes/owner-rows.ts
+ M src/lib/state/sources/repositories/changes/owners.ts
+ M src/lib/views/shared/changes/groups/GroupList.svelte
+?? .scratch/migration/agents/briefs/O222-round-1.md
+?? .scratch/migration/agents/reviews/O222-report.md
+
+$ diff -u ../migration-O222-round-1/<path> <path>, for each path of files.txt
+owners.ts: no output (unchanged in the round)
+owner-rows.ts: one hunk, head-comment lines 5-8 only (no code line)
+$ git diff a9ed21cb2 -- src/lib/views/shared/changes/groups/GroupList.svelte
+one hunk @@ -60,9 +60,12 @@, comment lines only; the base lines it changes are 63-65, inside the widened 56-66
+
+1. owner tests: Test Files  2 passed (2) / Tests  5 passed (5), exit 0
+2. prettier (three files): All matched files use Prettier code style!, exit 0
+3. eslint (three files): no output, exit 0
+4. ASCII gate (three files and the report): no output, exit 0
+5. comment-width and size: Test Files  2 passed (2) / Tests  12 passed (12), exit 0
+6. npm run check: COMPLETED 4801 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS, exit 0
+7. history-word grep over the round's added comment lines: no output, exit 1; step ids and dates: none; lines over 100 columns: none
+
+$ git diff a9ed21cb2 counts: owner-rows.ts +4 -3, owners.ts +59 -28, GroupList.svelte +6 -3
+$ wc -l: owner-rows.ts 246, owners.ts 337, GroupList.svelte 458
+```
+
+### Verdicts
+
+The round touched comment lines only (the snapshot diff of `owners.ts` is empty; every changed line of `owner-rows.ts` and `GroupList.svelte` starts with `//`), so the case verdicts rely on the first review's reruns.
+
+1. Holds (`owners.ts:66-71`, `:181`, `:202`, `:316`).
+2. Holds (cases 7 and 15).
+3. Holds (case 1).
+4. Holds. `owner-rows.ts:4-8` is true on `groupRows` (`owner-rows.ts:184-199`, records hold project and entry records alone, `owners.ts:316-319`); `GroupList.svelte:61-68` is true on `headRow` (`owner-rows.ts:144-157`) and `GroupList.svelte:347-363`; both within 100 columns, each short line stopping because the next word would pass 100; no history word. St 3.1 closed.
+5. Holds (comment changes only).
+6. Holds (the write list, `GroupList.svelte` lines 56-66 as the round widened them, and the report; `owners.ts` 337, `GroupList.svelte` 458 lines).
+
+Cases 1 to 16: met, as in the first review; case 10's dimmed folder is for the look.
+
+Closure: St 3.1 closed (`grep -rn "row per record\|a row per kind\|record row\|per record" src/lib/views/shared/changes src/lib/state/sources/repositories`: no other hit says every record draws a row). B 4.1 closed: every control, menu item and question of the report's look section checked against `FolderRow.svelte:122-136,151,169-199`, `ChangeRow.svelte:140,251-308`, `change-menu.ts:143-180,215-233,361-367`, `owner-rows.ts:153,186-189` and the text catalog lines cited.
+
+### Findings
+
+none
+
+### Declined to judge
+
+- The report's "ran its checks once each": no record of the builder's runs; the reviewer's own reruns are green.
+- `npm run diagrams` and the unused-exports rows: the round changed no code, import or export, so they cannot have changed; not rerun.
+
+Reviewer usage: a1f606603c2afd70b, claude-opus-5-5, 142082 tokens, 27 tool uses, 3m 7s.
+
+## Closed
+
+- Spec 1.1 (the brief's `ls -d ~/workspace/*/.oculus/data` premise): fixed at landing in `agents/briefs/O222.md`, "What is on the tree", which now quotes the command's one line of output; the one-hub conclusion stands.
+- Spec 1.2 (`sed -i ''` on the case-run program): no action. It touched only the deleted case-run program, whose final source the report quotes and whose output both reviews reproduced from that source; nothing in the diff comes from it. The round's brief forbade any further script edit, and the round made none.
+- Standards 3.1 (the head comment of `owner-rows.ts` and `GroupList.svelte:61-65`): closed in round 1, `owner-rows.ts:4-8` and `GroupList.svelte:61-68`; the round's review checked both true on the code.
+- Behaviour 4.1 (the controls missing from the look list): closed in round 1, the report's "Before and after, for the look"; every control checked against the code by the round's review.
+- `docs/HELP.md:223` (made false by the step, named in the report's "Doc text"): raised at landing, as `agents/spec.md` says, open item 893.

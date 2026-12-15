@@ -7,18 +7,20 @@
 // caller's `pathsOf`, which is `hubPathsOf` of state/boards/collection over its `link`, `url` and
 // `folder` and drops a web address, a path that leaves the hub and an absolute path), each against
 // the folder of the entry's hub, a path that names a file holding that file alone, since nothing
-// lies below a file; and a collection's data file, which is that collection's own record, as is
-// the file of a feed a hub's `collections:` list names (the leads and the radar). Every place is
-// read as the real path the `git` channel names repositories by.
+// lies below a file; and a collection's data file, which is that collection's own record (`own`),
+// as is the file of a feed a hub's `collections:` list names (the leads and the radar). Every place
+// is read as the real path the `git` channel names repositories by.
 //
-// A repository's index (`ownerIndex`) holds the records whose places lie in it and in no
-// repository nested deeper in it, so a record's changes show under the one repository that holds
-// them, each place by its path relative to the repository's top; where two records name one place
-// the project wins, then the record of the kind first in the catalogue's order, then the lower id.
-// A path is owned by walking up from it to the first place the index holds (`ownerOf`), so the
-// work is the depth of the path, not the count of the records. A path no record holds falls to the
-// repository's own kind (`LEFTOVER`), named Hub in a hub's repository and by the repository's
-// folder otherwise.
+// A repository's index (`ownerIndex`) holds the records whose places lie in it and in no repository
+// nested deeper in it, so a record's changes show under the one repository that holds them, each
+// place by its path relative to the repository's top; where two records name one place the project
+// wins, then the record of the kind first in the catalogue's order, then the lower id. A path is
+// owned by walking up from it to the first place the index holds (`ownerOf`), so the work is the
+// depth of the path, not the count of the records. A path no record holds falls to the repository's
+// own kind (`LEFTOVER`), named Hub in a hub's repository and by the repository's folder otherwise.
+// A kind's loose paths are drawn under it with no record row: under the repository's own kind the
+// paths no record holds, and under a collection's kind the paths its own record holds, the
+// collection's data file or a feed's file.
 //
 // The kinds are drawn in this order: Projects; then each collection that owns a change, named and
 // ordered as the view catalogue names and orders the collection views (the caller gives that
@@ -26,8 +28,10 @@
 // own; then the repository's own kind. A project record is titled as its card is (the caller's
 // `labelOf`: the short handle where the manifest has one, else the title), and carries the full
 // title for the row's hover where the two differ. The records under a kind are ordered by their
-// title, the case and the accents ignored, then by id. A record of a hub other than the
-// repository's own carries that hub's name as the workspace names it.
+// title, the case and the accents ignored, then by id, and the kind's loose paths keep the group's
+// order. A record drawn as a row, a project or an entry, of a hub other than the repository's own
+// carries that hub's name as the workspace names it; a collection's own file is drawn as a file
+// row, which carries no hub name, and its folder tells it apart.
 
 import type { Collection, GitEntry, Project } from '../../../../data/model/index.ts';
 import { deepestHolding, pathUnder, trimSlash } from '../../../../data/helpers/files/paths.ts';
@@ -40,7 +44,10 @@ const PROJECTS = 'projects';
 /** The kind of a path no record holds. */
 const LEFTOVER = '';
 
-/** One record that can own changes: where it is and how its row is named. */
+/**
+ * One record that can own changes: where it is and what it is named. A record marked `own` draws no
+ * row of its own; its file is drawn as a file row under its kind.
+ */
 type OwnerRecord = {
     /** `project:<id>`, `collection:<id>` or `entry:<collection id>:<entry id>`. */
     id: string;
@@ -56,6 +63,12 @@ type OwnerRecord = {
     hub: string;
     /** The absolute real folders and files the record owns. */
     places: string[];
+    /**
+     * Whether the record is a collection's own data file or the file of a feed a hub's
+     * `collections:` list names, whose changes are drawn as file rows under the collection's kind
+     * with no record row; absent on a project and an entry.
+     */
+    own?: true;
 };
 
 /** One kind of record, as its row names it, and where it is drawn among the kinds. */
@@ -129,15 +142,15 @@ function kindsOf(input: OwnerInput): Map<string, OwnerKind> {
     return kinds;
 }
 
-/** The last name of a path, which a collection's own record is titled by. */
+/** The last name of a path, which names a collection's own record, drawn as its file row. */
 function fileName(path: string): string {
     return path.slice(path.lastIndexOf('/') + 1);
 }
 
 /**
  * Every record of the input that can own a change, with its absolute real places: a project at its
- * folder, a collection at its data file, and an entry at each hub path it names, an entry whose
- * hub the workspace does not name owning nothing.
+ * folder, a collection at its data file and a feed at its file, each marked `own`, and an entry at
+ * each hub path it names, an entry whose hub the workspace does not name owning nothing.
  */
 export function ownerRecords(input: OwnerInput): Owners {
     const records: OwnerRecord[] = [];
@@ -164,7 +177,8 @@ export function ownerRecords(input: OwnerInput): Owners {
             title: fileName(collection.file),
             full: '',
             hub,
-            places: [input.real(collection.file)]
+            places: [input.real(collection.file)],
+            own: true
         });
         const base = hubDir.get(hub);
         if (base === undefined) continue;
@@ -184,7 +198,8 @@ export function ownerRecords(input: OwnerInput): Owners {
             title: fileName(one.file),
             full: '',
             hub: one.hub,
-            places: [input.real(`${base}/${one.file}`)]
+            places: [input.real(`${base}/${one.file}`)],
+            own: true
         });
     }
     return { records, kinds: kindsOf(input) };
@@ -257,12 +272,29 @@ function ownerOf(index: OwnerIndex, path: string): OwnerRecord | null {
 type OwnedRecord = { record: OwnerRecord; detail: string; entries: GitEntry[] };
 
 /**
- * One kind's row and what it holds: its records, each with its entries, or for the repository's
- * own kind the entries no record holds, drawn under the kind with no record row.
+ * One kind's row and what it holds: its records, each with its entries, and its loose entries,
+ * drawn under the kind with no record row: for the repository's own kind the entries no record
+ * holds, and for a collection's kind the entries its own record holds, its data file or a feed's
+ * file.
  */
 type OwnedKind = { kind: OwnerKind; records: OwnedRecord[]; loose: GitEntry[] };
 
-/** A group's entries under the kinds and records that own them, each in the order drawn. */
+/** The kind of a record as the index names it, or one named by the record's kind id. */
+function kindOfRecord(index: OwnerIndex, record: OwnerRecord): OwnerKind {
+    return (
+        index.kinds.get(record.kind) ?? {
+            id: record.kind,
+            label: record.kind,
+            rank: index.kinds.size
+        }
+    );
+}
+
+/**
+ * A group's entries under the kinds and records that own them, each in the order drawn: an entry no
+ * record holds is loose under the repository's own kind, an entry a record marked `own` holds is
+ * loose under that record's kind, and every other entry is under its record.
+ */
 export function groupByOwner(index: OwnerIndex, entries: readonly GitEntry[]): OwnedKind[] {
     const kinds = new Map<string, OwnedKind>();
     const records = new Map<string, OwnedRecord>();
@@ -281,17 +313,16 @@ export function groupByOwner(index: OwnerIndex, entries: readonly GitEntry[]): O
             kindOf(LEFTOVER, leftover).loose.push(entry);
             continue;
         }
+        if (record.own === true) {
+            kindOf(record.kind, kindOfRecord(index, record)).loose.push(entry);
+            continue;
+        }
         let owned = records.get(record.id);
         if (owned === undefined) {
-            const kind = index.kinds.get(record.kind) ?? {
-                id: record.kind,
-                label: record.kind,
-                rank: index.kinds.size
-            };
             const detail = record.hub === index.hub ? '' : record.hub;
             owned = { record, detail, entries: [] };
             records.set(record.id, owned);
-            kindOf(record.kind, kind).records.push(owned);
+            kindOf(record.kind, kindOfRecord(index, record)).records.push(owned);
         }
         owned.entries.push(entry);
     }

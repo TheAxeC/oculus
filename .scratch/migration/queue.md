@@ -1,10 +1,11 @@
 In flight (0 of 6 slots in use): none.
 
-Queued, in order: O222 (a collection's own data file drawn directly under its group in Changes with Group by Owner), its screen list approved.
+Queued, in order: none.
 
 Owed looks: none.
 
 Landed, newest first:
+- O222 (a collection's own data file and a feed's file drawn directly under the collection's group in Changes with Group by Owner, no row named after the file), 2026-12-15; `agents/reviews/O222-landing.md`.
 - O221 (a deposit checked again with no fetch a few seconds after a write in its code folder; New Deposit, Fetch All, Toggle Filters and Show on the DEPOSITS section header, the toolbar the Repositories view's), 2026-12-15; `agents/reviews/O221-landing.md`.
 - O220 (the "runs in" row of a session's details; Inline View drawn at any width and both diff choices kept as two settings every open diff follows; the whitespace toggle; a rename box that saves only on Enter, Tab or a press elsewhere), 2026-12-15; `agents/reviews/O220-landing.md`.
 - O216 (a task terminal never under Terminals in the Sessions view, held with its last output and exit status after it ends, ended by the server that started it), 2026-12-15; `agents/reviews/O216-landing.md`.

@@ -1,6 +1,6 @@
 # O222 report: a collection's own data file drawn directly under its group in Changes with Group by Owner
 
-Everything in the brief is done.
+Everything in the brief and in repair round 1 is done.
 
 ## Open items of the state file
 
@@ -430,17 +430,19 @@ Per case on the unchanged tree:
 | 1. Loose files after the entry rows | DONE | case 2 after the change: kind row, `The courses` (d1), `README.md` (d2), `education.yml` (d1) |
 | 2. Deepest place and `before` unchanged | DONE | case 7 (collection record wins, file loose) and case 15 (deeper collection place wins over the project) after the change |
 | 3. A kind whose only changed file is its data file keeps its kind row and count | DONE | case 1 after the change: `[d0 folder] Education count=1` then `[d1 file] education.yml` |
-| 4. Comments rewritten and rewrapped at 100 columns | DONE | `git diff` of the two files; `nice -n 10 npx vitest run tests/checks/source/comment-width.test.ts tests/checks/tree/size.test.ts`: `Tests  12 passed (12)` |
-| 5. `owner-rows.ts` needs no code change | DONE | `git diff --numstat`: `3 2 owner-rows.ts`, all in lines 1-8 of its head comment; cases 6, 8, 9 and 13 after the change give the brief's expected ids and parents with the code of `owner-rows.ts` unchanged |
-| 6. No other file changes; `owners.ts` under 880 lines | DONE | `git status --short`: ` M .../owner-rows.ts`, ` M .../owners.ts` (and this report); `wc -l`: `337 owners.ts` |
+| 4. Comments rewritten and rewrapped at 100 columns | DONE | `git diff` of the three files; `nice -n 10 npx vitest run tests/checks/source/comment-width.test.ts tests/checks/tree/size.test.ts`: `Test Files  2 passed (2)`, `Tests  12 passed (12)` |
+| 5. `owner-rows.ts` needs no code change | DONE | `git diff --numstat`: `4 3 src/lib/state/sources/repositories/changes/owner-rows.ts`, all in lines 1-8 of its head comment; cases 6, 8, 9 and 13 after the change give the brief's expected ids and parents with the code of `owner-rows.ts` unchanged |
+| 6. No other file changes; `owners.ts` under 880 lines | DONE | `git status --short`: ` M .../owner-rows.ts`, ` M .../owners.ts`, ` M .../GroupList.svelte` (its comment, widened by repair round 1), and this report; `wc -l`: `337 owners.ts` |
+| Round 1, St 3.1 | DONE | `git diff` of `owner-rows.ts` lines 4-8 and `GroupList.svelte` lines 61-68 (quoted under "Repair round 1") |
+| Round 1, B 4.1 | DONE | "Before and after, for the look", the controls of states 1 and 3, each read from the file and line it names |
 | Verify 1 | DONE | `nice -n 10 npx vitest run --maxWorkers 4 tests/state/sources/repositories/changes/owner-rows.test.ts tests/views/sources/repositories/owner-records.test.ts`: `Test Files  2 passed (2)`, `Tests  5 passed (5)` |
-| Verify 2 | DONE | `npx prettier --check src/lib/state/sources/repositories/changes/owners.ts src/lib/state/sources/repositories/changes/owner-rows.ts`: `All matched files use Prettier code style!`, exit 0 |
-| Verify 3 | DONE | `npx eslint src/lib/state/sources/repositories/changes/owners.ts src/lib/state/sources/repositories/changes/owner-rows.ts`: no output, exit 0 |
-| Verify 4 | DONE | `LC_ALL=C perl -ne 'print "$ARGV:$.:$_" if /[^\x20-\x7E\n]/; close ARGV if eof' src/lib/state/sources/repositories/changes/owners.ts src/lib/state/sources/repositories/changes/owner-rows.ts`: no output, exit 0 |
+| Verify 2 | DONE | `npx prettier --check src/lib/state/sources/repositories/changes/owners.ts src/lib/state/sources/repositories/changes/owner-rows.ts src/lib/views/shared/changes/groups/GroupList.svelte`: `All matched files use Prettier code style!`, exit 0 |
+| Verify 3 | DONE | `npx eslint src/lib/state/sources/repositories/changes/owners.ts src/lib/state/sources/repositories/changes/owner-rows.ts src/lib/views/shared/changes/groups/GroupList.svelte`: no output, exit 0 |
+| Verify 4 | DONE | `LC_ALL=C perl -ne 'print "$ARGV:$.:$_" if /[^\x20-\x7E\n]/; close ARGV if eof' src/lib/state/sources/repositories/changes/owners.ts src/lib/state/sources/repositories/changes/owner-rows.ts src/lib/views/shared/changes/groups/GroupList.svelte .scratch/migration/agents/reviews/O222-report.md`: no output, exit 0 (run after this report's last edit) |
 | Verify 5 | DONE | `nice -n 10 npx vitest run tests/checks/source/comment-width.test.ts tests/checks/tree/size.test.ts`: `Test Files  2 passed (2)`, `Tests  12 passed (12)` |
 | Verify 6 | DONE | `npm run check`: `COMPLETED 4801 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS` |
-| Verify 7 | DONE | `sh utils/unused-exports.sh` before any change: 330 lines; after the last change: 330 lines; `diff` of the two lists: no output, exit 0. The step adds no line. |
-| Diagrams | DONE | `npm run diagrams`: exit 0; `git status --short` after it lists only the two source files, so no diagram changed (the step changes no import) |
+| Verify 7 | DONE | `sh utils/unused-exports.sh` before any change: 330 lines; after the step's code change: 330 lines; `diff` of the two lists: no output, exit 0. The step adds no line; repair round 1 changed comments alone. |
+| Diagrams | DONE | `npm run diagrams`: exit 0; `git status --short` after it lists only the step's source files, so no diagram changed (the step changes no import) |
 
 ## The cases after the change
 
@@ -565,7 +567,8 @@ Each case against the brief's expected result: 1 to 16 hold as written. Case 6 g
 | File | Lines | Change | In the write list |
 | --- | --- | --- | --- |
 | `src/lib/state/sources/repositories/changes/owners.ts` | 337 | +59 -28 | yes |
-| `src/lib/state/sources/repositories/changes/owner-rows.ts` | 246 | +3 -2, lines 4-8 of its head comment | yes (lines 1-7 at the base; the paragraph is one line longer) |
+| `src/lib/state/sources/repositories/changes/owner-rows.ts` | 246 | +4 -3, lines 4-8 of its head comment | yes (lines 1-7 at the base; the paragraph is one line longer) |
+| `src/lib/views/shared/changes/groups/GroupList.svelte` | 458 | +6 -3, lines 61-68 of its head comment | yes, widened by repair round 1 (lines 56-66 at the base; the paragraph is three lines longer) |
 | `.scratch/migration/agents/reviews/O222-report.md` | this file | new | yes |
 
 ## Grep of the names
@@ -591,16 +594,19 @@ The grep for an existing field or helper before adding `own`: `git show HEAD:src
 - `kindOfRecord` doc (`owners.ts:282`): new.
 - `groupByOwner` doc (`owners.ts:293-297`): rewritten (the three places an entry goes).
 - `OwnerRecord.id`, `kind`, `full`, `hub`, `places` docs, `OwnerKind`, `Owners`, `OwnerInput`, `collectionKind`, `entryTitle`, `kindsOf`, `OwnerIndex`, `before`, `ownerIndex`, `ownerOf`, `OwnedRecord` docs: still true.
-- `owner-rows.ts` head comment lines 1-8: rewritten (the kind's loose files drawn directly under it with no record row). Its second paragraph (ids, folds, `ownerFoldIds`): still true. `GroupRow`, `ownerFoldIds`, `filesUnder`, `headRow`, `underOwner`, `groupRows`, `groupKeyRows`, `ownerChangeRows`, `rowsUnder` docs: still true.
+- `owner-rows.ts` head comment lines 1-8: rewritten (a row per project or entry that owns a change, and the kind's loose files drawn directly under it with no record row). Its second paragraph (ids, folds, `ownerFoldIds`): still true. `GroupRow`, `ownerFoldIds`, `filesUnder`, `headRow`, `underOwner`, `groupRows`, `groupKeyRows`, `ownerChangeRows`, `rowsUnder` docs: still true.
 - `owner-input.ts` head comment: still true (it says what the owners read; the data files are still read as records).
 - `change-tree.ts:186-191` (`prunedCollapsed`): still true.
-- `GroupList.svelte:61-65`, `FolderRow.svelte:11-16`, `Changes.svelte:12-16`, `Repo.svelte:46-50`, `owner-index.svelte.ts:1-8`, `Repositories.svelte:69-70`, `change-menu.ts:14-15`, `:212`, `:566`: still true (they describe the kind and record rows and point at `owner-rows.ts`; a kind or record row's paths still include its loose files, `owner-rows.ts:187`).
+- `GroupList.svelte:61-68`: rewritten in repair round 1 (a row per kind and under it a row per project or entry, the kind's loose files directly under it, and the kind and record rows drawn by FolderRow.svelte).
+- `FolderRow.svelte:11-16`, `Changes.svelte:12-16`, `Repo.svelte:46-50`, `owner-index.svelte.ts:1-8`, `Repositories.svelte:69-70`, `change-menu.ts:14-15`, `:212`, `:566`: still true (they describe the kind and record rows and point at `owner-rows.ts`; a kind or record row's paths still include its loose files, `owner-rows.ts:187`).
 - `config/text/views/sources/repositories.yml:114`, `:195-199` (the toggle's name, Hub, Projects and the kind row's control titles): still true.
 - `docs/HELP.md:223`: made false for a data file; not edited (the spec keeps `docs/HELP.md` out of a step); the replacement is under "Doc text".
 
 ## History-word grep
 
 `git diff -U0 -- src | grep '^+' | grep -v '^+++' | grep -E "^\+\s*(//|\*|/\*\*)" | grep -inE "before|used to|no longer|still|always has been|always had|as before|previously|the step adds|after this package lands"`: no output, exit 1. The step adds no test, so no test title.
+
+Over the comment lines repair round 1 changed, `git diff -U0 -- src/lib/state/sources/repositories/changes/owner-rows.ts src/lib/views/shared/changes/groups/GroupList.svelte | grep '^+' | grep -v '^+++' | grep -E "^\+\s*(//|\*|/\*\*)" | grep -inE "before|used to|no longer|still|always has been|always had|as before|previously|the step adds|after this package lands"`: no output, exit 1.
 
 ## Judgment calls the brief left open
 
@@ -629,6 +635,13 @@ View: Repositories, the hub's repository, Changes section, Group by Owner on.
 7. Keyboard: with the data file's row focused in list mode, Left moves to the group row (its parent is the kind row).
 8. Unchanged: Projects (a row per project with its files), the Hub group (its files with no record row), Merge Changes (a plain list), and Group by Owner off.
 
+The controls in states 1 and 3, List mode, in the Changes group, read from the code (an owner row is a FolderRow, `GroupList.svelte:348-363`; a file row is a ChangeRow, `GroupList.svelte:365-382`):
+
+- Before, the record row `education.yml` (count 1) is a FolderRow with `owner` set. Its hover controls (`FolderRow.svelte:168-200`) are Discard, titled "Throw away every change of this group of records" (`FolderRow.svelte:169-179`, `titleOf` at `:122-136`, `repositories.yml:195`), and Stage, titled "Stage every change of this group of records" (`FolderRow.svelte:190-199`, `repositories.yml:198`); in Staged it has Unstage, titled "Unstage every change of this group of records" (`FolderRow.svelte:180-189`, `repositories.yml:199`). They act on the row's paths, the data file. Its menu (`FolderRow.svelte:149-152`, `folderMenu` at `change-menu.ts:215-233` with `ignore` false) holds Stage Changes and Discard Changes, and in Staged Unstage Changes; no Add to .gitignore. Its Discard asks (`askDiscardFolder`, `change-menu.ts:568-581`, into `askDiscardParted` at `:335-369` with `named` the row's path, which for an owner row is its title, `owner-rows.ts:153`) "Throw away the change to 1 path in education.yml?" (`repositories.folder_discard_confirm`, `repositories.yml:103-105`) with the detail "Every tracked path goes back to what is staged, or to what is committed when nothing is. Untracked files are kept. There is no undo." (`git.discard_all_detail`, `changes.yml:82`). The file row `education.yml` under it had the controls listed for After.
+- After, no record row stands over the data file; only its file row acts on it. Its hover controls (`ChangeRow.svelte:241-309`) are Open File (`:251-257`), Discard, titled "Throw away the worktree change to this path" (`:268-277`, `git.discard_title`, `changes.yml:96`), and Stage, titled "Stage this path" (`:299-308`, `changes.yml:108`); in Staged, Unstage (`:279-288`). Its menu (`ChangeRow.svelte:183-203`, `changeMenu` at `change-menu.ts:143-180`) holds, in this order, for a tracked data file (status `M`): Open Changes, Open File (HEAD), Open File (Index), Open File; Stage Changes, Discard Changes, Add to .gitignore; Reveal in Explorer View; and Compare with Workspace on a linked worktree. In Staged its writes are Unstage Changes alone. Its Discard asks (`askDiscardParted` with no `named`, `change-menu.ts:361-367`) "Throw away the change to .oculus/data/academic/education.yml?" (`git.discard_confirm` with the path, `changes.yml:83`) with the detail "The worktree goes back to what is staged, or to what is committed when nothing is. There is no undo." (`git.discard_detail`, `changes.yml:84`).
+- The kind row (Education & Service) is a FolderRow too, with the same controls and menu as a record row, titled "... of this group of records". Its paths are every entry of its records and its `loose` list (`owner-rows.ts:186-189`, `headRow` at `:144-157` over `all`). Before, the data file was among them as the entries of its record row; after, as a loose entry; so in both states its Stage and Discard act on the same paths: in state 1 the data file, in state 3 the data file and the entry's file. Its Discard asks "Throw away the change to 1 path in Education & Service?" in state 1 and "Throw away the changes to 2 paths in Education & Service?" in state 3, before and after (`named` the kind's label).
+- In state 3 the entry's row and its file row keep their controls; nothing changes for them.
+
 ## Wrong or impossible in the brief
 
 Nothing. Every premise the step rests on reproduced: `owner-rows.ts` needed no code change (cases 6, 8, 9 and 13 after the change give the brief's ids and parents with its code unchanged), and the line counts of the brief (`owners.ts` 306, `owner-rows.ts` 245 at the base; 330 lines of unused exports) match the base (`git diff --numstat` against those counts; `sh utils/unused-exports.sh | wc -l` on the unchanged worktree printed 330).
@@ -653,3 +666,25 @@ Replacement:
 - `npm run diagrams` ran once, right before the last round.
 - No whole-suite command ran: no `npm run test:quick`, `npm test`, `npm run test:checks`, `npm run test:landing`, `npm run test:slow`, and no `npx vitest run` without a file named.
 - The case-run program ran three times: on the unchanged tree, once more on the unchanged tree after adding the `case 7 records naming the data file` line, and once after the change.
+- Repair round 1 ran its checks 1, 2, 3, 5, 6 and 7 once after its last code-file change, and its check 4 once after this report's last edit; each file path named as its own argument. No whole-suite command ran in the round.
+
+## Repair round 1
+
+The round's brief is `.scratch/migration/agents/briefs/O222-round-1.md`. Every file edit of the round was made with the editor's edit tool; no `sed -i` or other script changed a file.
+
+**St 3.1, two comments said every record that owns a change draws a row.** Closed by rewording both:
+
+- `src/lib/state/sources/repositories/changes/owner-rows.ts` lines 4-8 now read: "With it, a staged, changed or untracked group draws a row per kind of record (owners.ts), under it a row per project or entry that owns a change, and under each such row its files in the current List or Tree mode; then, directly under the kind with no record row, the kind's loose files: under the repository's own kind the paths no record holds, and under a collection's kind its data file or a feed's file. Merge Changes stays a plain list."
+- `src/lib/views/shared/changes/groups/GroupList.svelte` lines 61-68 now read: "`owners` is the repository's records while Group by Owner is on: the staged, changed and untracked groups then draw their rows under a row per kind of record and under it a row per project or entry, and directly under a kind, with no record row, its loose files: under the repository's own kind the paths no record holds, and under a collection's kind its data file or a feed's file. The rows are laid out by state/sources/repositories/changes/owner-rows.ts, and the kind and record rows are drawn by FolderRow.svelte with their count and their controls over their paths. A kind, a record or a folder that closes with the focus on a row it hides takes the focus."
+- Both paragraphs are wrapped greedily at 100 columns. The line of `GroupList.svelte` that ends "or a feed's file. The rows are laid out by" stops at 89 columns because the next word, the 50-character path `state/sources/repositories/changes/owner-rows.ts`, does not fit on it; `tests/checks/source/comment-width.test.ts` passes (Verify 5).
+- The grep for the same claim elsewhere: `grep -rn -i "row per record\|a row per kind\|per record that owns\|under each record\|kind or record row\|kind or a record row\|record row" src/lib/views/shared/changes src/lib/state/sources/repositories` and `grep -rn -i "kinds and records\|records that own\|under the records\|each record\|every record\|its records" src/lib/views/shared/changes src/lib/state/sources/repositories`. Each hit outside the two rewritten paragraphs, judged:
+  - `change-menu.ts:29`, `:212`, `:252`, `:309`, `:551`, `:564-566`: still true (they say what a kind or record row offers or acts on; none says every record draws one).
+  - `GroupList.svelte:49`, `:205`, `:216`, `FolderRow.svelte:11-16`, `:65`, `:121`: still true (the controls and folds of the kind and record rows that are drawn; `:205` "under the rows of their kinds and records" holds, a loose file being under its kind's row).
+  - `owner-rows.ts:13`, `:17`, `:65`: still true (the ids and paths of the record rows that are drawn).
+  - `owners.ts:21`, `:69`, `:276`: the step's own sentences, true.
+  - `repositories.ts:201` ("Whether the change groups are drawn under the records that own their paths"): still true of the toggle; a loose file is drawn under its collection's kind.
+  - `Changes.svelte:15-16` ("the groups draw their rows under the kinds and records of `owners`"): still true for the same reason.
+
+**B 4.1, the look list left out that the data file's controls change.** Closed by the controls paragraph added under "Before and after, for the look": the record row's hover Discard, Stage and Unstage, its menu (Stage Changes and Discard Changes, or Unstage Changes, with no Add to .gitignore) and its Discard question "Throw away the change to 1 path in education.yml?" before; the file row's hover Open File, Discard, Stage or Unstage, its menu with every item (Add to .gitignore among them) and its Discard question "Throw away the change to .oculus/data/academic/education.yml?" after; and the kind row, whose paths include the data file before and after, so its controls act on the same paths. Each is cited by file and line.
+
+**Not sent, with the ruling, carried here as the round's brief gives them:** Spec 1.1 (the brief's `ls -d ~/workspace/*/.oculus/data` premise) is corrected by the orchestrator at landing, and the one-hub conclusion stands; Spec 1.2 (`sed -i ''` on the deleted case-run program) needs no action.
