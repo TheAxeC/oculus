@@ -1,7 +1,6 @@
-In flight (0 of 6 slots in use): none.
+In flight (1 of 6 slots in use): O221, building (builder on Opus 5.5, launched 2026-12-15).
 
-Queued, in order:
-- O221 (the Deposits view: a project checked again a short pause after a file in its code folder changes, with no fetch; New Deposit, Fetch All, Toggle Filters and Show moved onto the DEPOSITS section header), rulings 886 and 887, screen list approved 2026-12-15.
+Queued, in order: none.
 
 Owed looks: none.
 
