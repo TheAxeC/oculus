@@ -3,7 +3,7 @@ In flight (1 of 6 slots in use):
 
 Queued, in order: none.
 
-Open items for Axel: 907 (the CV's order: by date or by hand per section, and a weight in place of a rank), 908 (findings on the Focus board), 909 (a date window for the Focus board's Tasks section).
+Open items for Axel: 909 (the Focus board's windows and filters on a bar on the board), 910 (findings grouped by project, on cards and on the Focus board), 911 (the Focus board gathers everything that needs attention), 912 (the Processes view's groups and columns). Ruled with no go for work: 907 (a), 908 (a).
 
 Owed looks: none.
 
