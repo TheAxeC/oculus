@@ -1,7 +1,9 @@
-In flight (0 of 6 slots in use): none.
+In flight (1 of 6 slots in use):
+- O226 (six flaws: a deposit renamed by its first push, the Explorer page error after a publish, Publish Branch and Push with nothing to send, feed files under Group by Owner, a deposit row's name cut to one letter, a deposit made by a push never compared by the deposit check): preparing; brief checked, builder next.
 
-Queued, in order (1 step):
-- O226 (the flaws the looks found in deposits and in Group by Owner's feed files): next, needs /spec.
+Queued, in order: none.
+
+Open items for Axel: 907 (the CV's order: by date or by hand per section, and a weight in place of a rank), 908 (findings on the Focus board), 909 (a date window for the Focus board's Tasks section).
 
 Owed looks: none.
 
