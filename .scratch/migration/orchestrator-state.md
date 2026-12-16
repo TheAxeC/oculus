@@ -37,6 +37,9 @@ dispatch:           # steps in flight, up to six (Z632)
     reviewer_report:
     brief_check: .scratch/migration/agents/reviews/O223-brief-check.md (a4c38be1cd079e7a3, claude-opus-5-5, 231843 tokens, 82 tool uses, 9 min)
     landing: not-started
+  - step: O225
+    brief_check: "running: ad713506bc377ac9f"
+    landing: preparing
 ```
 
 ## The standing demands (from Axel, in force)
@@ -189,7 +192,6 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
-- Open item 905 (2026-12-16, step O225, /spec): what a folded group head shows when its projects carry different marks. Today (`headOf`, `src/lib/state/boards/structure/cross-links.ts:173-183`) the head shows one mark: the red warning when any project in it is blocked or waiting, else the muted pause when any is parked. So a group with a blocked and a parked project shows only the red warning, the parked one named only in the tooltip, and a group whose only marked project waits on someone shows the warning, not the clock its project's button shows. (a) One mark per kind present, inside the head's button before the count, in the order blocked, waiting, parked, each in its own colour (red warning, red clock, muted pause), so a folded head shows which kinds it holds without a hover, as the projects' own buttons show them once opened; the tooltip stays one line per marked project. Pros: nothing in the group is hidden by a stronger mark, and the head uses the same three marks as the buttons. Cons: up to three glyphs on one head. (b) One mark, the strongest kind present, inside the head's button before the count: the warning when any is blocked, else the clock when any waits, else the muted pause. Pros: one glyph per head. Cons: a parked or waiting project beside a blocked one is shown only in the tooltip. Recommended (a), a judgment: a folded head exists to say what is inside without opening it, and (b) hides kinds. (b) is the lazy option, the smaller change from what landed.
 
 
 
@@ -204,6 +206,7 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
 ## Closed items
+- 905 (2026-12-16, O225 at /spec, a folded head holding several kinds of mark): ruled (a) by Axel the same day, one mark per kind present inside the head's button before the count; (b) was the lazy option; booked in `plan.md` Rulings and O225's line.
 - 904 (2026-12-16): closed, ruled (b), the blocked, waiting-on and parked marks on a project's own button in a project strip; step O224.
 - 903 (2026-12-16): closed, ruled (a), a Group by Owner button on the Session view's Changes section head; in step O223.
 - 902 (2026-12-16): closed, ruled (a), the costs of step O223 from the library `@pydantic/genai-prices`; in step O223.
