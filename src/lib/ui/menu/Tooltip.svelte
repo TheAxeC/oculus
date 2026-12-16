@@ -274,77 +274,68 @@
 <!-- The wrapper normally takes no focus because the control inside it is focused and described; the
      description is put on that control on mount and the wrapper carries none. With focusable it
      wraps non-control content such as a Chip and enters the tab order, and is described itself. -->
-{#if text === ''}
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <span
-        class="tip"
-        class:block
-        role={presentational ? 'presentation' : undefined}
-        tabindex={focusable ? 0 : undefined}
-        bind:this={box}
-    >
-        {@render children()}
-    </span>
-{:else}
-    <!-- The wrapper is bits-ui's trigger once the tooltip is built, the same element before and
-         after. It touches the tooltip after it, and the trigger touches the portal: a space
-         between them is a text node drawn after the control, which in a line of words is a space
-         before the word that follows it. -->
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <span
-        {...wrapper}
-        class="tip"
-        class:block
-        role={presentational ? 'presentation' : undefined}
-        tabindex={focusable ? 0 : undefined}
-        bind:this={box}
-        onfocusin={focused}
-        onfocusout={left}
-    >
-        {@render children()}
+<!-- The wrapper and the control it holds are drawn once, whatever the words: a control whose words
+     empty and fill again as it is pressed, a disclosure's head among them, stays the same element
+     and keeps the focus. With words, the wrapper is bits-ui's trigger once the tooltip is built,
+     the same element before and after. It touches the tooltip after it, and the trigger touches
+     the portal: a space between them is a text node drawn after the control, which in a line of
+     words is a space before the word that follows it. -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<span
+    {...text === '' ? {} : wrapper}
+    class="tip"
+    class:block
+    role={presentational ? 'presentation' : undefined}
+    tabindex={focusable ? 0 : undefined}
+    bind:this={box}
+    onfocusin={text === '' ? undefined : focused}
+    onfocusout={text === '' ? undefined : left}
+>
+    {@render children()}
+    {#if text !== ''}
         <span {id} class="words" hidden>{text}</span>
-    </span>{#if tip.built}
-        <Tooltip.Root bind:open>
-            <Tooltip.Trigger
-                onpointerenter={dragging}
-                onpointermove={dragging}
-                onfocus={passed}
-                onblur={passed}
-            >
-                {#snippet child({ props })}
-                    <TriggerProps {props} take={tip.take} />
-                {/snippet}
-            </Tooltip.Trigger><Tooltip.Portal>
-                <Tooltip.Content
-                    {side}
-                    align={placement === 'beside' ? 'center' : 'start'}
-                    sideOffset={placement === 'beside' ? 0 : GAP}
-                    collisionPadding={MARGIN}
-                    strategy="fixed"
-                >
-                    {#snippet child({ wrapperProps, props })}
-                        <div {...wrapperProps}>
-                            <div
-                                {...props}
-                                class="bubble"
-                                class:beside={placement === 'beside'}
-                                role="tooltip"
-                            >
-                                {text}
-                                {#if placement === 'beside'}
-                                    <Tooltip.Arrow>
-                                        {#snippet child({ props: arrow })}
-                                            <span {...arrow} class="arrow"></span>
-                                        {/snippet}
-                                    </Tooltip.Arrow>
-                                {/if}
-                            </div>
-                        </div>
-                    {/snippet}
-                </Tooltip.Content>
-            </Tooltip.Portal>
-        </Tooltip.Root>
     {/if}
+</span>{#if text !== '' && tip.built}
+    <Tooltip.Root bind:open>
+        <Tooltip.Trigger
+            onpointerenter={dragging}
+            onpointermove={dragging}
+            onfocus={passed}
+            onblur={passed}
+        >
+            {#snippet child({ props })}
+                <TriggerProps {props} take={tip.take} />
+            {/snippet}
+        </Tooltip.Trigger><Tooltip.Portal>
+            <Tooltip.Content
+                {side}
+                align={placement === 'beside' ? 'center' : 'start'}
+                sideOffset={placement === 'beside' ? 0 : GAP}
+                collisionPadding={MARGIN}
+                strategy="fixed"
+            >
+                {#snippet child({ wrapperProps, props })}
+                    <div {...wrapperProps}>
+                        <div
+                            {...props}
+                            class="bubble"
+                            class:beside={placement === 'beside'}
+                            role="tooltip"
+                        >
+                            {text}
+                            {#if placement === 'beside'}
+                                <Tooltip.Arrow>
+                                    {#snippet child({ props: arrow })}
+                                        <span {...arrow} class="arrow"></span>
+                                    {/snippet}
+                                </Tooltip.Arrow>
+                            {/if}
+                        </div>
+                    </div>
+                {/snippet}
+            </Tooltip.Content>
+        </Tooltip.Portal>
+    </Tooltip.Root>
 {/if}
 
 <style>

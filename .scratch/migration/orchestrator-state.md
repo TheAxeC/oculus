@@ -37,19 +37,6 @@ dispatch:           # steps in flight, up to six (Z632)
     reviewer_report:
     brief_check: .scratch/migration/agents/reviews/O223-brief-check.md (a4c38be1cd079e7a3, claude-opus-5-5, 231843 tokens, 82 tool uses, 9 min)
     landing: not-started
-  - step: O224
-    base: 78ea07c90
-    worktree: .agents/worktrees/migration-O224
-    executor: agent
-    worker: claude:opus
-    session_id: a7ba2a399b16b5b56 (claude-opus-5-5)
-    launched: 2026-12-16
-    report: .scratch/migration/agents/reviews/O224-report.md
-    builder_usage: first run stopped by the pause with no completion notice (transcript: 185 tool uses); resumed run 322350 tokens, 4 tool uses, 2 min
-    round: 1
-    reviewer_report: .scratch/migration/agents/reviews/O224-refuter.md (af7e51f1bebc9c83d, claude-opus-5-5, 224873 tokens, 72 tool uses, 13 min)
-    brief_check: .scratch/migration/agents/reviews/O224-brief-check.md (a25c61376eeb3554e, claude-opus-5-5, 205376 tokens, 65 tool uses, 6 min)
-    landing: not-started
 ```
 
 ## The standing demands (from Axel, in force)
@@ -1018,6 +1005,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-16 (O224 landed). O224, a project strip's marks on the project's own button, landed on main from base 78ea07c90 with three fixes at landing (booking in `plan.md` under the O224 line, landing report `agents/reviews/O224-landing.md`); the look on 8790 and on a scratch server on 8797 passed every item of its screen list. The app on 8790 runs the build from the gate, which holds O224 as landed. In flight (1 of 6): O223, building (a118703777ac2fe69). Next: O223's report, the whole diff read, /refute, one repair round at most, /land with the look. Open items: none.
 - 2026-12-16 (pause lifted, both builders resumed). In flight: O223 and O224, building. Next: their reports, then /refute. Open items: none.
 - 2026-12-16 (PAUSED by Axel: both builders stopped mid-build, no report). In flight: O223 and O224, builders stopped, worktrees kept. Next: PAUSED, until Axel says otherwise. Open items: none.
 - 2026-12-16 (903 ruled (a)). In flight: none. Next: /spec O223 again. Open items: none.

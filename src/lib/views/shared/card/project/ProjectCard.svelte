@@ -62,7 +62,7 @@
     import { isStale, newestDocDate, type BoardItem } from '$lib/state/boards/board';
     import { isBlocked } from '$lib/state/boards/focus';
     import { contextText } from '$lib/state/boards/project-context';
-    import { groupProjects } from '$lib/state/boards/structure/cross-links';
+    import { groupProjects, stripNames } from '$lib/state/boards/structure/cross-links';
     import { chipGlyphName, chipLabel, vocabOf } from '$lib/state/shared/words/tones';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
@@ -156,6 +156,7 @@
                 return held === undefined ? [] : [held];
             }),
             configMap(),
+            stripNames(snapshot, client.entities.reads),
             vocabOf
         )
     );

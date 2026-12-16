@@ -105,6 +105,7 @@
     import { mapPreset, withExclude, withPick, type BoardItem } from '$lib/state/boards/board';
     import {
         drawnProjects,
+        stripNames,
         stripProjects,
         unfundedBy
     } from '$lib/state/boards/structure/cross-links';
@@ -194,6 +195,7 @@
         const preset = mapped;
         const items = new Map(board(preset).map((item) => [item.id, item]));
         const people = Object.values(portfolio()?.entities.people ?? {});
+        const names = stripNames(portfolio(), client.entities.reads);
         const itemsOf = (some: Project[]): BoardItem[] =>
             some.flatMap((one) => items.get(one.id) ?? []);
         const drawn = new Map(
@@ -201,14 +203,22 @@
                 part.collection.entries.map((entry): [Entry, BoardItem[]] => [
                     entry,
                     itemsOf(
-                        stripProjects(entry, part.collection, all, people, configMap(), vocabOf)
+                        stripProjects(
+                            entry,
+                            part.collection,
+                            all,
+                            people,
+                            configMap(),
+                            names,
+                            vocabOf
+                        )
                     )
                 ])
             )
         );
         return {
             of: (entry) => drawn.get(entry) ?? [],
-            unfunded: itemsOf(drawnProjects(unfunded, configMap(), vocabOf)),
+            unfunded: itemsOf(drawnProjects(unfunded, configMap(), names, vocabOf)),
             preset
         };
     });

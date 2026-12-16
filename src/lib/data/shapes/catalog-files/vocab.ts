@@ -192,13 +192,16 @@ const formWord = z.strictObject({
 });
 
 /**
- * One chip of `chips`: the words and the glyph it is drawn with, and the one flag the code reads.
+ * One chip of `chips`: the words and the glyph it is drawn with, and the two flags the code reads.
  */
 const chipWord = z.strictObject({
     label: text.optional().describe('The words the chip is drawn with on a card and in the form.'),
     icon: text.optional().describe('The glyph name the chip is drawn with.'),
     blocked: flag(
-        "A chip the Focus board's awaiting box counts as blocked and a project board counts in the red badge of its Situation button, which the wait line of a board card and of a lane card says, and which flags the group of a card's project strip it is in; a project's chips are compared as written."
+        "A chip the Focus board's awaiting box counts as blocked and a project board counts in the red badge of its Situation button, which the wait line of a board card and of a lane card says, and which marks the project in a card's project strip with the warning icon in red; a project's chips are compared as written."
+    ),
+    parked: flag(
+        "A chip that marks the project in a card's project strip with the pause icon, muted, when the project has no chip carrying `blocked` and waits on no one; a project's chips are compared as written."
     )
 });
 
@@ -444,7 +447,7 @@ export const vocabFileShape = z.strictObject({
         .record(z.string(), chipWord)
         .optional()
         .describe(
-            "The chips a manifest's `status.chips` picks from, in the order the form offers them, each with its words, its glyph and its flag."
+            "The chips a manifest's `status.chips` picks from, in the order the form offers them, each with its words, its glyph and its flags."
         ),
     statuses: z
         .record(z.string(), statusWord)

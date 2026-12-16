@@ -88,11 +88,12 @@ forms:
   tech-report: { label: "tech report (not peer-reviewed)", icon: paper }
 
 
-# The chips a project's manifest picks for its `status.chips`, the situation of the work, in the order the project form offers them. A chip is drawn on a card after the stage and the form, with its `label` and its `icon` (a key of glyphs.yml); a chip carries no colour. A stage word or a form written as a chip is a finding of the hub check, since each has its own field. The one flag, and a chip without it is not one:
-# - `blocked`: a chip the Focus board's awaiting box counts as blocked and a project board counts in the red badge of its Situation button, which the wait line of a board card and of a lane card says, and which flags the group of a card's project strip it is in; a project's chips are compared as written (`anyWord`).
+# The chips a project's manifest picks for its `status.chips`, the situation of the work, in the order the project form offers them. A chip is drawn on a card after the stage and the form, with its `label` and its `icon` (a key of glyphs.yml); a chip carries no colour. A stage word or a form written as a chip is a finding of the hub check, since each has its own field. The two flags, and a chip without one carries neither:
+# - `blocked`: a chip the Focus board's awaiting box counts as blocked and a project board counts in the red badge of its Situation button, which the wait line of a board card and of a lane card says, and which marks the project in a card's project strip with the warning icon in red; a project's chips are compared as written (`anyWord`).
+# - `parked`: a chip that marks the project in a card's project strip with the pause icon, muted, when the project has no chip carrying `blocked` and waits on no one; a project's chips are compared as written (`anyWord`).
 chips:
   blocked:          { label: "blocked (external)", icon: purple, blocked: true }
-  parked:           { label: "parked (not being worked)", icon: black }
+  parked:           { label: "parked (not being worked)", icon: black, parked: true }
   results-in:       { label: "results in, not written up", icon: white }
   admin-prep:       { label: "admin/prep", icon: yellow }
   numbers-to-run:   { label: "numbers still to run", icon: blue }

@@ -613,10 +613,10 @@ describe("oculus's own config directory", () => {
                 .filter(([field]) => !drawn.has(field))
                 .map(([field, one]) => ({ key: `${key}.${field}`, help: one.description ?? '' }))
         );
-        // 12 stage flags, no form flag, 1 chip flag, 8 status flags, 4 lead status flags, 2 tier
-        // flags (`unmarked`, `default`), the 3 keys of a roles row and the 6 keys of a categories
-        // row.
-        expect(keys).toHaveLength(36);
+        // 12 stage flags, no form flag, 2 chip flags (`blocked`, `parked`), 8 status flags, 4 lead
+        // status flags, 2 tier flags (`unmarked`, `default`), the 3 keys of a roles row and the 6
+        // keys of a categories row.
+        expect(keys).toHaveLength(37);
         expect(keys.filter((one) => one.help.trim() === '').map((one) => one.key)).toEqual([]);
     });
 

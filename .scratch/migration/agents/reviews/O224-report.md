@@ -312,3 +312,147 @@ The paths outside the write list are the eight `docs/diagrams/` files. `npm run 
 
 - "the test G13 names for the vocabulary shape, for C17's row": G13's Test line names `tests/data/shapes/catalog-files/vocab.test.ts` for the words past the shape, and that file lists no keys of a chip row. The test that counts the described flags of a chip row is `tests/checks/config/config-folder.test.ts` 'describes every flag of stages, forms, chips, statuses, lead_statuses and tiers and every key of a roles and categories row in the schema of vocab.yml'. G13 names that file whole ("the other readers: `tests/checks/config/config.test.ts` and `config-folder.test.ts`", `guarded.md:275`), and `guarded.md:456` holds it under G12 and G13. C17's row is its count, changed from 36 to 37.
 - `record-board.ts` "where its signature changes": `recordRow` did not need a new signature (judgment call 1).
+
+## Repair round 1
+
+NOT done: three whole-tree tests of the brief's list still time out at vitest's 5000 ms limit under this machine's load (load average 6.7 to 14.7 during the run): `tests/checks/tree/boundaries.test.ts` 'holds across src/lib', `tests/checks/source/catalog-file-keys.test.ts` 'has a reader for every top-level key of every catalog file' and `tests/checks/source/history.test.ts` 'names no package id, date or session in any comment'. Run with `--testTimeout=120000` all three pass their assertions (lines below). No test timeout was changed in the tree. Every ruling of the round brief is built.
+
+Open items of the state file, verbatim: the section "## Open items (only what Axel must rule on; ...)" of `.scratch/migration/orchestrator-state.md` (line 189) holds no entry; its first non-empty line after the heading is line 201, "An entry leaves this list for the closed log the moment Axel rules on it. ...".
+
+### Ruling 1 (S1): the member's mark inside its button
+
+`src/lib/views/shared/links/CrossLinks.svelte`. Before, the mark was a sibling span outside the button:
+
+```svelte
+<span class="member">
+    <!-- eslint-disable-next-line ... -->
+    {@render markOf(member.mark)}
+    <ToolButton small label={member.label} title={memberTip(member)} onclick={...} />
+</span>
+```
+
+After, the mark and the name are the button's children; `label` stays the accessible name (`ToolButton.svelte`: `named` is true when `children` is given, and `aria-label` is then `spoken`, which is `label` when no `mark` prop is passed, as here):
+
+```svelte
+<span class="member">
+    <ToolButton small label={member.label} title={memberTip(member)} onclick={...}>
+        <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+        {@render markOf(member.mark)}{member.label}
+    </ToolButton>
+</span>
+```
+
+`ToolFace.svelte:65` draws the children inside `<span class="label">`, which the strip's existing `.member :global(.label)` rule cuts with `overflow: hidden; white-space: nowrap; text-overflow: ellipsis`. The mark is the first inline box of that span and the name the text after it, so a long name is cut at its end and the mark stays whole. The CSS:
+
+- `.member` lost `flex-wrap: nowrap` (it holds one child again, the button's tooltip wrapper).
+- `.mark` lost `flex: none` and gained `vertical-align: top`, so the 16 px glyph box sits on the button's 16 px line without a baseline gap.
+- New `.member .mark { margin-inline-end: 4px; }`, the 4 px a button's glyph has from its words (the `.tool` gap).
+- The colour stays on the scoped `.mark` (`var(--c-red-txt)`) and `.mark.muted` (`var(--muted-txt, var(--muted))`) rules. No `:global` rule was added; the snippet is this component's, so its span carries this component's scope class inside the button.
+
+The sentence at `cross-links.ts:12-17` (the head paragraph) now reads "the strip draws a project's mark inside the project's button, before its name, and the group's mark on its head while it is folded (views/shared/links/CrossLinks.svelte)".
+
+### Ruling 2 (B1): the head's tooltip
+
+Before:
+
+```svelte
+<Disclosure ... title={headTip(group)} onclick={...} />
+{#if !isOpen(groupKey(group))}{@render markOf(group.mark)}{/if}
+```
+
+with `headTip` answering `string | undefined`. After:
+
+```svelte
+<Tooltip text={headTip(group)}>
+    <Disclosure count={group.count} label={label(group)} expanded={isOpen(groupKey(group))} tone={tone(group)} onclick={() => toggle(groupKey(group))} />
+    {#if !isOpen(groupKey(group))}
+        <!-- eslint-disable-next-line ... -->
+        {@render markOf(group.mark)}
+    {/if}
+</Tooltip>
+```
+
+```ts
+function headTip(group: CrossGroup): string {
+    return group.mark === null || isOpen(groupKey(group)) ? '' : group.lines.join('\n');
+}
+```
+
+`Tooltip` is imported from `$lib/ui/menu/Tooltip.svelte`; the Disclosure's `title` prop is no longer passed. The empty string draws no bubble (`Tooltip.svelte` Props: "The empty string draws no bubble at all"). The mark now sits inside the Tooltip's wrapper, so the row's 6 px gap no longer reaches it; `.group-head .mark { margin-inline-start: 6px; }` gives it the same room. The bubble draws `white-space: pre-line` (`Tooltip.svelte:394`), so each line of `lines` is a line of its own. The head comment of `CrossLinks.svelte` (lines 2-23) is rewritten: "the disclosure and that glyph sit in one tooltip (ui/menu/Tooltip.svelte) naming each marked member with its states, one per line, shown on a pointer's rest over either and on keyboard focus. An open group draws no mark and no tooltip on its head, since its members show theirs."
+
+### Ruling 3 (St2): one rule for a chip's words
+
+`src/lib/data/shapes/project-facts.ts:103-112`: `listedWords` is exported, unchanged in body; its doc gains "A project strip's states read a chip's words through it (state/boards/structure/cross-links.ts)." `cross-links.ts` drops its local `chipWords` and the imports of `byKey`, `isMap` and `vocabWords`, imports `listedWords`, and calls `listedWords(words, 'chips', chip)` for the blocked and parked states.
+
+Reuse grep for each added helper, `grep -rnw "<name>" src tests config docs README.md` without `docs/diagrams`:
+
+- `stripNames`: defined at `cross-links.ts:65`; called at `record-board.ts:263`, `RecordCard.svelte:200`, `ArchivalCard.svelte:46`, `ProjectCard.svelte:159`, `RadarCard.svelte:142`, `EntryCard.svelte:212`, `Collection.svelte:198`. No other function reads a snapshot's person names together with its projects; the closest shapes are `peopleOf` in `state/boards/board/items.ts:191` (`{ names, self }`, no projects) and the `known` prop of `views/boards/focus/lanes/Lanes.svelte:82` (an inline prop type with `self`, `venues`, `names`, `projects`), neither exported as a type.
+- `StripNames`: `cross-links.ts:17, 58, 65, 67, 139, 195, 275, 313, 342, 360, 431` and `record-board.ts:44, 214`. No other type of the same shape is exported.
+- `StripMark`: `cross-links.ts:45, 51, 94, 150` and `CrossLinks.svelte:13, 34, 91, 111`.
+- `flaggedChips`: `cross-links.ts:120, 141, 143` only. `grep -rn "anyWord(.*'chips'" src` gives `state/boards/focus.ts:230` and `state/boards/board/stats.ts:49`, both a yes or no over all chips (`anyWord(..., project.chips)`), not the list of chips that carry the flag.
+- `memberOf`: `cross-links.ts:13, 135, 187, 199, 423, 448` only.
+- `headOf`: `cross-links.ts:14, 173, 201, 424, 465`. Other files hold their own private or exported `headOf` of an unrelated meaning: `server/content/latex/root.ts:73` (the head of a LaTeX file), `server/git/git-diffs.ts:151` (an untracked file's diff head), `state/sessions/source/draft.ts:318` (a draft's head stage, with readers in `pages.ts`, `tab-state.ts` and `open-version.test.ts`), `views/shared/changes/groups/GroupList.svelte:227` and `tests/server/git/deposit/reproduced.test.ts:57`. None computes a strip group's mark.
+- `listedWords`: `project-facts.ts:109, 120, 129, 149` and `cross-links.ts:22, 146, 148`. `chipWords` gives no hit.
+
+Signature grep for each changed signature, the same command:
+
+- `groupProjects`: called at `record-board.ts:219`, `cross-links.ts:280, 325, 363`, `RecordCard.svelte:201`, `RadarCard.svelte:139`, `ProjectCard.svelte:153`, each with `names` third. Doc mentions at `record-board.ts:205`, `cross-links.ts:265, 300, 355`, `RecordCard.svelte:26`, `CrossLinks.svelte:5` stay true.
+- `stageGroup`: called at `ArchivalCard.svelte:48` with `configMap(), names, vocabOf`. `state/boards/structure/map-bar.ts:168` is a different exported `stageGroup` (the Map's Stage group), called at `collection/bar.ts:366` and `map-bar.ts:216`; untouched.
+- `crossLinks`: called at `cross-links.ts:348` and `EntryCard.svelte:218`, each with `names` after the config.
+- `roleLinks`: called at `cross-links.ts:345` and `EntryCard.svelte:214`, each with `names`.
+- `stripProjects`: called at `Collection.svelte:206` with `names`.
+- `drawnProjects`: called at `Collection.svelte:221` with `names`.
+- `recordButtons`: called at `record-board.ts:263` with `stripNames(snapshot)`.
+- No test, config file, doc or README calls any of them.
+
+### Ruling 4 (St3): the catalog keys
+
+`config/text/views/boards/project.yml`: `project.card.waiting_head_line` is renamed `strip_head_line` and `project.card.waiting_join` is renamed `strip_join`; both moved to their alphabetical place after `stage_tip`. Their values are unchanged (`'{0}: {1}'` and `', '`). The readers are `cross-links.ts:144` (`strip_join`, joining the waited-on names), `cross-links.ts:175` (`strip_join`, joining a member's states) and `cross-links.ts:180` (`strip_head_line`). `grep -rn "waiting_head_line\|waiting_join" src tests config docs README.md` prints nothing.
+
+### Ruling 5 (St1): comments rewrapped
+
+Rewrapped as whole paragraphs at 100 columns: the head paragraph of `cross-links.ts` (lines 1-17), the `roleLinks` doc (297-306), the `groupProjects` doc (413-426), the head comment of `CrossLinks.svelte` (2-23), the `headTip` doc, and the `.mark` CSS comment. A check that no comment line of `cross-links.ts`, `CrossLinks.svelte` and `project-facts.ts` could take the next line's first word within 100 columns flags only lines the step did not edit: `cross-links.ts` 379-380 (`rowsOf` doc) and 472 (the unfunded projects' doc), `project-facts.ts` 6 and 144. The `lines` doc of `CrossGroup` in `cross-links.ts` (95-97), a one-line doc the step added at 101 columns, is now a three-line doc within 100; this edit came after the checks table below, so `npx prettier --check`, `npx eslint` and the perl ASCII line were run again on `cross-links.ts` alone after it: `All matched files use Prettier code style!`, eslint exit 0, perl exit 0. The line numbers of `cross-links.ts` in this section are those of the file after that edit. `awk 'length($0)>100'` over the three files prints only the three eslint disable comments of `CrossLinks.svelte` (63, 138, 162), one directive each; 63 is the tree's own.
+
+### Rulings 6 and 7
+
+P1 asks no run. S2: every file of this round was written with the Edit and Write tools. One command, `sed -i ''`, changed two `{@render markOf(...)}` lines of `CrossLinks.svelte` while building (spec.md:68 counts it as a script); both lines were then rewritten with the Edit tool to their final form (`{@render markOf(group.mark)}` and `{@render markOf(member.mark)}{member.label}`), so the file's final content is the Edit tool's. The case-run program and its config were written with Write into `.agents/scratch/` and removed (`ls .agents` prints `plan.yaml`).
+
+### Checks, run once after the last change
+
+| Check | Command | Output as printed |
+| --- | --- | --- |
+| diagrams | `nice -n 10 npm run diagrams` | regenerated; `git status --short docs` lists the same eight `docs/diagrams/` files as before |
+| prettier, 17 files of src, tests and config | `npx prettier --check "${F[@]}"` | `All matched files use Prettier code style!`, exit 0 |
+| eslint, the 12 `.ts` and `.svelte` files | `npx eslint "${E[@]}"` | no output, exit 0 |
+| ASCII gate of spec.md | `LC_ALL=C perl -ne '...' $(find src tests bin config -type f ! -name local.yml)` | perl printed nothing, exit 0; `bfs: error: bin: No such file or directory.` (no `bin/` in the worktree) |
+| ASCII of this report | the same perl line over the report | nothing, exit 0 |
+| svelte-check | `npm run check` | `COMPLETED 4801 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS` |
+| the brief's 83 test files (G12, G13, G126 tests of guarded.md lines 201-203 and 270-276, glyph-config, boundaries, every `*.test.ts` matching `cross-links\|CrossLinks\|glyphs.yml\|icons.yml\|vocab`) | `nice -n 10 npx vitest run "${A[@]}" --maxWorkers=4 --reporter=dot` | `Test Files  5 failed \| 78 passed (83)`, `Tests  5 failed \| 1597 passed \| 9 skipped (1611)`; all five failures `Error: Test timed out in 5000ms.`: catalog-file-keys, history, keys ('has a reader for every catalog key'), boundaries ('holds across src/lib'), `tests/server/edit/config-value.test.ts` ('adds the list under settings, then rewrites it in place, and leaves the defaults file'); load average 14.65 at the end |
+| the five timed-out files alone | `nice -n 10 npx vitest run <5 files> --maxWorkers=4 --reporter=verbose` | `Test Files  3 failed \| 2 passed (5)`, `Tests  3 failed \| 50 passed (53)`; keys.test.ts and config-value.test.ts pass; `x ... holds across src/lib 8274ms`, `x ... has a reader for every top-level key of every catalog file 13185ms`, `x ... names no package id, date or session in any comment 15082ms` |
+| the three still timed out, with a longer limit on the command line | `nice -n 10 npx vitest run <3 files> --maxWorkers=4 --testTimeout=120000 --reporter=verbose` | `holds across src/lib 6320ms`, `has a reader for every top-level key of every catalog file 10177ms`, `names no package id, date or session in any comment 11282ms`, all passed; `Test Files  3 passed (3)`, `Tests  18 passed (18)` |
+| warn grep | `grep -rn "\.warn\b\|warn:" src/lib/state/boards/structure src/lib/views/shared/links` | nothing, exit 1 |
+| unused exports | `diff <(sh utils/unused-exports.sh 2>&1) ../O224-base/unused-exports.txt` | nothing, exit 0 (exporting `listedWords` adds no unused export, since cross-links.ts reads it) |
+| history words in added lines | `git diff -U0 -- src config tests \| grep "^+" \| grep -inE "\b(O[0-9]{3}\|20[0-9]{2}-[0-9]{2}\|no longer\|used to\|anymore)\b"` | nothing, exit 1 |
+| the cases, rerun with the model of this round | the case-run program quoted above, recreated from its quoted source, `O224_MODE=new nice -n 10 npx vitest run --config .agents/scratch/vitest.config.ts --reporter=dot`, its `C` lines compared with `diff` to this report's final-run lines (37-60) | `diff exit 0`: all 22 lines identical, so the renamed keys and `listedWords` give the same states and head lines (C1: `"lines":["HCCNet FL Sweden: blocked (external), waiting on Mattias Ekstedt"]`) |
+
+While building, `tests/checks/source/keys.test.ts` and `tests/checks/config/integrity.test.ts` ran with boundaries: keys and integrity passed, and boundaries timed out at 5000 ms twice and passed with `--testTimeout=60000` (`Tests  11 passed (11)`).
+
+### Files of this round, with line counts (`wc -l`)
+
+- `src/lib/views/shared/links/CrossLinks.svelte`: 273 (cap 520).
+- `src/lib/state/boards/structure/cross-links.ts`: 517 (cap 880).
+- `src/lib/data/shapes/project-facts.ts`: 218.
+- `config/text/views/boards/project.yml`: 215.
+- `docs/diagrams/*` (eight files), regenerated.
+
+### Sentence length and list items (check 3)
+
+The rewritten head comment of `CrossLinks.svelte` holds two long sentences: the one on a member's mark (which glyph, which colour, in which order) and the one on the folded head (the glyph, its colour, and the tooltip). Each names one drawn part with its cases; splitting them would repeat the subject for each case. The `listedWords` doc gains one short sentence.
+
+### Visible changes of this round, before and after
+
+- A project's mark: before, a red or muted glyph 6 px left of the project's button, outside its border, answering neither hover nor a click; after, the glyph inside the button, before the name, 4 px from it, in the same colours; hovering or pressing it is hovering or pressing the button.
+- A long project name: before, the name was cut and the mark stood outside; after, the name is cut at its end inside the button and the mark stays whole at its start.
+- A folded marked group's head: before, the browser's own `title` on the disclosure pill only, after about a second, not on keyboard focus, and none over the mark; after, the strip's styled tooltip bubble over both the pill and the mark, after 150 ms, and on keyboard focus, one line per marked project. A screen reader gets the lines through the tooltip's `aria-describedby` copy.
+- An open group's head and an unmarked folded group's head: no tooltip, as before.
+- The drawn result (glyph alignment inside a small button, the head's spacing, the bubble) is not verified on screen: no page or server was run, as the brief forbids. It is for the look at landing.

@@ -7,22 +7,69 @@
 // one stage as one group (the Archival card's); and the live projects no funding scheme covers,
 // which the Funding tab draws as one card. Pure joins of the snapshot, like the Pillars and Domains
 // joins beside it, so they are checked without a browser. A project's category and chips, and a
-// person's roles, are read under the words of their own hub when the caller gives them
-// (`wordsOf`). A strip can be narrowed to the projects a predicate keeps (`keeps`), which a
-// collection's Projects section in More gives (state/boards/collection/bar.ts).
+// person's roles, are read under the words of their own hub when the caller gives them (`wordsOf`).
+// A strip can be narrowed to the projects a predicate keeps (`keeps`), which a collection's
+// Projects section in More gives (state/boards/collection/bar.ts). Each project of a strip carries
+// its mark and the words of its states (`memberOf`), and each group the mark of its projects and
+// one line per marked project (`headOf`): the strip draws a project's mark inside the project's
+// button, before its name, and the group's mark on its head while it is folded
+// (views/shared/links/CrossLinks.svelte). The names a project's `waiting-on:` values are read
+// against are a required argument (`StripNames`), so no caller can draw a strip whose waiting
+// states lack them.
 
 import { anyWord, hasWord, recordWords, type WordsOf } from '../../../data/shapes/vocab-keys.ts';
 import { holdersOf, resolvedId, rootOf } from '../../../data/helpers/hub-names.ts';
+import { listedWords } from '../../../data/shapes/project-facts.ts';
 import { categoriesOf, categoryOf, type Category } from '../../../data/shapes/boards/categories.ts';
 import { rolesOf } from '../../../data/shapes/boards/roles.ts';
-import type { Collection, Entry, Id, Person, Project } from '../../../data/model/index.ts';
+import type {
+    Collection,
+    Entry,
+    Id,
+    Person,
+    Project,
+    Snapshot
+} from '../../../data/model/index.ts';
 import type { ReadMemo } from '../../shared/stores/shapes.ts';
 import { t } from '../../shared/words/text.ts';
 import { teamOf } from '../board/team.ts';
 import { listWords } from '../collection/index.ts';
+import { personNames } from '../person.ts';
+import { waitedOn } from '../waiting.ts';
 
-/** One member of a cross-link group. Its project stage remains visible inside the broader group. */
-type CrossMember = { id: string; label: string; stage: string };
+/**
+ * The mark a project of a strip carries: `blocked` for a chip carrying the flag `blocked`, else
+ * `waiting` for a `waiting-on:` that names someone, else `parked` for a chip carrying the flag
+ * `parked`, and null for none of them.
+ */
+export type StripMark = 'blocked' | 'waiting' | 'parked' | null;
+
+/**
+ * One member of a cross-link group. Its project stage remains visible inside the broader group. Its
+ * mark is drawn before its name and its states, one line each, after its name in its tooltip.
+ */
+type CrossMember = { id: string; label: string; stage: string; mark: StripMark; states: string[] };
+
+/**
+ * What the words of a strip's `waiting-on:` values are read against (state/boards/waiting.ts,
+ * `waitedOn`): every person's name by id (state/boards/person.ts, `personNames`) and every project
+ * of the snapshot by id.
+ */
+export type StripNames = { people: Record<Id, string>; projects: Record<Id, Project> };
+
+/**
+ * The names of a snapshot a strip reads its `waiting-on:` values against, none before the first
+ * snapshot. With the client's memo (`reads`) they are read once per snapshot, since every card's
+ * strip reads the same ones.
+ */
+export function stripNames(snapshot: Snapshot | null, reads?: ReadMemo): StripNames {
+    if (snapshot === null) return { people: {}, projects: {} };
+    const read = (): StripNames => ({
+        people: personNames(snapshot),
+        projects: snapshot.entities.projects
+    });
+    return reads === undefined ? read() : reads.held(snapshot, 'strip names', read);
+}
 
 /**
  * The row of `categories:` a group of type `category` holds: its key, its label and the label's
@@ -40,7 +87,15 @@ export type CrossGroup = {
     type: 'category' | 'stage';
     count: number;
     members: CrossMember[];
-    warn: boolean;
+    /**
+     * The mark of the group's head: `blocked` when a member's mark is `blocked` or `waiting`, else
+     * `parked` when a member's is `parked`, else null.
+     */
+    mark: Exclude<StripMark, 'waiting'>;
+    /**
+     * The head's tooltip, one line per marked member in the members' order: its name, its states.
+     */
+    lines: string[];
     /** The row a group of type `category` holds. */
     category?: CrossCategory;
     /** The stage a group of type `stage` holds: its word, and the label and glyph drawn for it. */
@@ -59,23 +114,91 @@ export function groupKey(group: CrossGroup): string {
 }
 
 /**
+ * The chips of a project that carry `flag` in `chips` of the words `words`, compared as written
+ * (`anyWord`), each once and in the project's order.
+ */
+function flaggedChips(
+    words: Record<string, unknown>,
+    flag: 'blocked' | 'parked',
+    chips: readonly string[]
+): string[] {
+    return [...new Set(chips.filter((chip) => anyWord(words, 'chips', flag, [chip])))];
+}
+
+/**
+ * A project as a member of a strip's group, filed under `stage` and named by its short name or else
+ * its title. Its states are the words of each chip carrying `blocked`, then "waiting on" with the
+ * names of its `waiting-on:` (`waitedOn`, a value empty after trimming naming no one), then the
+ * words of each chip carrying `parked`, each once; its mark is that of the first of the three it
+ * has. The chips are read under `words`, the words of the project's own hub.
+ */
+function memberOf(
+    project: Project,
+    stage: string,
+    words: Record<string, unknown>,
+    names: StripNames
+): CrossMember {
+    const blocked = flaggedChips(words, 'blocked', project.chips);
+    const waited = waitedOn(project.waitingOn, names.people, names.projects);
+    const parked = flaggedChips(words, 'parked', project.chips);
+    const named = waited.map((one) => one.label).join(t('project.card.strip_join'));
+    const states = [
+        ...blocked.map((chip) => listedWords(words, 'chips', chip)),
+        ...(waited.length === 0 ? [] : [t('project.card.waiting_names', named)]),
+        ...parked.map((chip) => listedWords(words, 'chips', chip))
+    ];
+    const mark: StripMark =
+        blocked.length > 0
+            ? 'blocked'
+            : waited.length > 0
+              ? 'waiting'
+              : parked.length > 0
+                ? 'parked'
+                : null;
+    const short = project.short?.trim() ?? '';
+    return {
+        id: project.id,
+        label: short === '' ? project.title : short,
+        stage,
+        mark,
+        states: [...new Set(states)]
+    };
+}
+
+/**
+ * The mark of a group's head and its tooltip's lines, from its members: `blocked` when one is
+ * blocked or waiting, else `parked` when one is parked, and one line per marked member, in their
+ * order, with its name and its states.
+ */
+function headOf(members: readonly CrossMember[]): Pick<CrossGroup, 'mark' | 'lines'> {
+    const marked = members.filter((member) => member.mark !== null);
+    const join = t('project.card.strip_join');
+    const red = marked.some((member) => member.mark === 'blocked' || member.mark === 'waiting');
+    return {
+        mark: red ? 'blocked' : marked.length > 0 ? 'parked' : null,
+        lines: marked.map((member) =>
+            t('project.card.strip_head_line', member.label, member.states.join(join))
+        )
+    };
+}
+
+/**
  * The projects at one stage as one group, in the order the snapshot gives them, each named by its
- * short name or else its title; the stage's label and glyph are the caller's, read in the words it
- * draws them in.
+ * short name or else its title and marked as `memberOf` marks it, its chips read under its own
+ * hub's words when `wordsOf` gives them and under `config` otherwise; the stage's label and glyph
+ * are the caller's, read in the words it draws them in.
  */
 export function stageGroup(
     stage: { word: string; label: string; glyph: string },
-    projects: Project[]
+    projects: Project[],
+    config: Record<string, unknown>,
+    names: StripNames,
+    wordsOf?: WordsOf
 ): CrossGroup {
-    const members = projects.map((project) => {
-        const short = project.short?.trim() ?? '';
-        return {
-            id: project.id,
-            label: short === '' ? project.title : short,
-            stage: stage.word
-        };
-    });
-    return { type: 'stage', count: members.length, members, warn: false, stage };
+    const members = projects.map((project) =>
+        memberOf(project, stage.word, recordWords(config, wordsOf, project), names)
+    );
+    return { type: 'stage', count: members.length, members, ...headOf(members), stage };
 }
 
 /** The word a cross-link member is filed under: the project's own `stage:`, else the empty word. */
@@ -140,8 +263,8 @@ export function namedProjects(
 /**
  * The projects that name one entry (`namedProjects`) grouped as the strip at a card's foot draws
  * them, each project under its own hub's words when `wordsOf` gives them (`groupProjects`), the
- * dead ends a group of their own as on the entry's page, and only the projects `keeps` keeps. A
- * person's projects are drawn one strip per role (`roleLinks`).
+ * dead ends a group of their own as on the entry's page, and only the projects `keeps` keeps, each
+ * marked against `names`. A person's projects are drawn one strip per role (`roleLinks`).
  */
 export function crossLinks(
     entry: Entry,
@@ -149,11 +272,12 @@ export function crossLinks(
     projects: Project[],
     people: readonly Pick<Person, 'id' | 'affiliations'>[],
     config: Record<string, unknown>,
+    names: StripNames,
     wordsOf?: WordsOf,
     keeps: Keeps = KEEPS_ALL
 ): CrossGroup[] {
     const named = namedProjects(entry, collection, projects, people);
-    return groupProjects(named.filter(keeps), config, wordsOf, true);
+    return groupProjects(named.filter(keeps), config, names, wordsOf, true);
 }
 
 /** The lists of a manifest that hold person ids, each the `field` of a row of `roles:`. */
@@ -171,21 +295,22 @@ function roleField(field: string | undefined): RoleField | null {
 export type StripRow = { key: string; label: string; groups: CrossGroup[] };
 
 /**
- * The strips of a person's card: one per row of `roles:` whose `field` is `lead`, `supervisors`
- * or `collaborators`, in the order of `roles:`, each holding the projects whose list of that name
+ * The strips of a person's card: one per row of `roles:` whose `field` is `lead`, `supervisors` or
+ * `collaborators`, in the order of `roles:`, each holding the projects whose list of that name
  * holds the person and `keeps` keeps, grouped as `groupProjects` groups them with the dead ends a
- * group of their own, and headed by the role's `label`. The roles are read under the words of the
- * person's hub when `wordsOf` gives them. A role whose field is none of the three draws no strip,
- * since no other field of a manifest holds person ids, and a role with no project in any group
- * draws none; a person on two lists of one project is in both strips. Null for an entry of a
- * collection whose entry names no `people` registry, whose card draws the one strip of
- * `crossLinks`.
+ * group of their own, each marked against `names`, and headed by the role's `label`. The roles are
+ * read under the words of the person's hub when `wordsOf` gives them. A role whose field is none of
+ * the three draws no strip, since no other field of a manifest holds person ids, and a role with no
+ * project in any group draws none; a person on two lists of one project is in both strips. Null for
+ * an entry of a collection whose entry names no `people` registry, whose card draws the one strip
+ * of `crossLinks`.
  */
 export function roleLinks(
     entry: Entry,
     collection: Pick<Collection, 'registry'> | undefined,
     projects: Project[],
     config: Record<string, unknown>,
+    names: StripNames,
     wordsOf?: WordsOf,
     keeps: Keeps = KEEPS_ALL
 ): StripRow[] | null {
@@ -197,7 +322,7 @@ export function roleLinks(
         const named = projects.filter(
             (project) => project[field].includes(entry.id) && keeps(project)
         );
-        const groups = groupProjects(named, config, wordsOf, true);
+        const groups = groupProjects(named, config, names, wordsOf, true);
         if (groups.length > 0) rows.push({ key: role.key, label: role.label, groups });
     }
     return rows;
@@ -214,12 +339,13 @@ export function stripProjects(
     projects: Project[],
     people: readonly Pick<Person, 'id' | 'affiliations'>[],
     config: Record<string, unknown>,
+    names: StripNames,
     wordsOf?: WordsOf
 ): Project[] {
-    const rows = roleLinks(entry, collection, projects, config, wordsOf);
+    const rows = roleLinks(entry, collection, projects, config, names, wordsOf);
     const groups =
         rows === null
-            ? crossLinks(entry, collection, projects, people, config, wordsOf)
+            ? crossLinks(entry, collection, projects, people, config, names, wordsOf)
             : rows.flatMap((row) => row.groups);
     return membersOf(groups, projects);
 }
@@ -231,9 +357,10 @@ export function stripProjects(
 export function drawnProjects(
     projects: Project[],
     config: Record<string, unknown>,
+    names: StripNames,
     wordsOf?: WordsOf
 ): Project[] {
-    return membersOf(groupProjects(projects, config, wordsOf), projects);
+    return membersOf(groupProjects(projects, config, names, wordsOf), projects);
 }
 
 /** The projects of `projects` that are members of `groups`, in the order of `projects`. */
@@ -242,8 +369,8 @@ function membersOf(groups: readonly CrossGroup[], projects: readonly Project[]):
     return projects.filter((project) => drawn.has(project.id));
 }
 
-/** The projects of one group as they are drawn, and whether one of them is blocked. */
-type HeldGroup = { row: CrossCategory; members: CrossMember[]; warn: boolean };
+/** The projects of one group as they are drawn, each with its mark and its states. */
+type HeldGroup = { row: CrossCategory; members: CrossMember[] };
 
 /** The rows of `categories:` each set of words holds, read once for one grouping. */
 type RowsRead = Map<Record<string, unknown>, Category[]>;
@@ -285,21 +412,23 @@ function rowOrder(
 
 /**
  * The groups of a strip: one per row of `categories:` that holds one of `projects`, then one last
- * group, "other", for the projects in no row, as a project board's sections are. A project's row
- * is the first whose `stages:` and `forms:` blocks it meets (data/shapes/boards/categories.ts,
+ * group, "other", for the projects in no row, as a project board's sections are. A project's row is
+ * the first whose `stages:` and `forms:` blocks it meets (data/shapes/boards/categories.ts,
  * `categoryOf`), read under its own hub's words when `wordsOf` gives them and under `config`
  * otherwise; a project in a row carrying `archival: true` is no real work and is left out, unless
  * `archival` is true, which keeps that row as a group of its own (the row of count buttons of a
- * record's page, views/shared/card/record/RecordCounts.svelte). The groups stand in the rows'
- * order (`rowOrder`) and carry those rows' labels and colours; a row a project's own hub holds and
- * that order does not stands after the rows it names. The members of a group are sorted by project
- * id, and a group is flagged when one of its projects carries a chip carrying `blocked` in `chips`.
- * The rows of each set of words are read once (`rowsOf`): for the client while `reads`, its memo,
- * is given, else for this grouping.
+ * record's page, views/shared/card/record/RecordCounts.svelte). The groups stand in the rows' order
+ * (`rowOrder`) and carry those rows' labels and colours; a row a project's own hub holds and that
+ * order does not stands after the rows it names. The members of a group are sorted by project id,
+ * each marked as `memberOf` marks it under its own hub's words and against `names`, and a group
+ * carries the mark of its head and its tooltip's lines (`headOf`). The rows of each set of words
+ * are read once (`rowsOf`): for the client while `reads`, its memo, is given, else for this
+ * grouping.
  */
 export function groupProjects(
     projects: Project[],
     config: Record<string, unknown>,
+    names: StripNames,
     wordsOf?: WordsOf,
     archival = false,
     reads?: ReadMemo
@@ -314,16 +443,9 @@ export function groupProjects(
         const key = row?.key ?? '';
         const group = held.get(key) ?? {
             row: row ?? { key, label: t('board.section_other'), labels: {}, color: '' },
-            members: [],
-            warn: false
+            members: []
         };
-        const short = project.short?.trim() ?? '';
-        group.members.push({
-            id: project.id,
-            label: short === '' ? project.title : short,
-            stage: stageOf(project)
-        });
-        group.warn ||= anyWord(words, 'chips', 'blocked', project.chips);
+        group.members.push(memberOf(project, stageOf(project), words, names));
         held.set(key, group);
     }
     const order = rowOrder(projects, config, wordsOf, read);
@@ -340,7 +462,7 @@ export function groupProjects(
             type: 'category',
             count: group.members.length,
             members: group.members,
-            warn: group.warn,
+            ...headOf(group.members),
             category: { key: row.key, label: row.label, labels: row.labels, color: row.color }
         };
     });

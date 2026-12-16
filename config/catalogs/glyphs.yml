@@ -79,6 +79,7 @@ glyphs:
   overdue: "(!)"
   attention: "!"
   waiting: "(w)"
+  parked: "||"
   flag: "|>"
   pin: "[p]"
   lock: "[L]"

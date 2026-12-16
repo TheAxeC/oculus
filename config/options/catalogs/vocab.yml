@@ -76,7 +76,7 @@ options:
     chips:
         heading: boards
         section: Vocabulary
-        help: "The chips a manifest's status.chips picks from, in the order the form offers them, each with its words, its glyph and its flag."
+        help: "The chips a manifest's status.chips picks from, in the order the form offers them, each with its words, its glyph and its flags."
         fields:
             key: the word a manifest's status.chips writes
             label: the words the chip is drawn with on a card and in the form
@@ -85,6 +85,9 @@ options:
                 control: glyph
             blocked:
                 help: a chip the Focus board's awaiting box and a board's statistics count as blocked
+                control: toggle
+            parked:
+                help: a chip that marks a project in a card's project strip with the pause icon
                 control: toggle
     statuses:
         heading: boards

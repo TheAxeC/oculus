@@ -72,6 +72,7 @@
     import type { Project } from '$lib/state/boards/collection';
     import {
         groupProjects,
+        stripNames,
         type CrossGroup,
         type StripRow
     } from '$lib/state/boards/structure/cross-links';
@@ -80,7 +81,7 @@
     import { vocabOf } from '$lib/state/shared/words/tones';
 
     const {
-        entities: { reads },
+        entities: { portfolio, reads },
         selectors: { configMap }
     } = useState();
 
@@ -196,7 +197,8 @@
         if (page) return [];
         if (groups !== undefined) return groups;
         if (projects === undefined) return [];
-        return groupProjects(projects, configMap(), vocabOf, archival, reads);
+        const names = stripNames(portfolio(), reads);
+        return groupProjects(projects, configMap(), names, vocabOf, archival, reads);
     });
 
     /** Whether the card draws its page's two columns in place of its lines, text and blocks. */

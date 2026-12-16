@@ -6,24 +6,35 @@
     // its row's colour, and nesting its members under their own project stage; or grouped by one
     // stage each (the Archival card's), headed by the stage's words and glyph with its members
     // directly under it. A category's group carries no glyph, since a row names none. Each group is
-    // a disclosure with its count, a group holding a blocked project carries the warning glyph, and
-    // each member opens its tab. A strip handed `oneOpen` keeps one group open at a time. A strip
-    // handed a `label` draws it before its groups: a person's card draws one strip per role, each
-    // headed by the role's label (`roleLinks`). The card of a project, a person or an entry of a
-    // collection draws no strip on its own page: the row of count buttons under the card counts
-    // those projects (views/shared/card/record/RecordCounts.svelte).
+    // a disclosure with its count, and each member is a button that opens its tab. A member with a
+    // mark draws its glyph inside its button, before its name: the warning glyph in red for a
+    // blocked project, else the waiting glyph in red, the one the project card's waiting-on tags
+    // carry, for a project waiting on someone, else the parked glyph muted for a parked one
+    // (cross-links.ts, `StripMark`). The button's name stays the project's name, and its tooltip is
+    // that name, then each of its states on a line of its own. A folded group whose members carry a
+    // mark draws one glyph after its count, the warning glyph in red when one is blocked or
+    // waiting, else the parked glyph muted; the disclosure and that glyph sit in one tooltip
+    // (ui/menu/Tooltip.svelte) naming each marked member with its states, one per line, shown on a
+    // pointer's rest over either and on keyboard focus. An open group draws no mark and no tooltip
+    // on its head, since its members show theirs. A strip handed `oneOpen` keeps one group open at
+    // a time. A strip handed a `label` draws it before its groups: a person's card draws one strip
+    // per role, each headed by the role's label (`roleLinks`). The card of a project, a person or
+    // an entry of a collection draws no strip on its own page: the row of count buttons under the
+    // card counts those projects (views/shared/card/record/RecordCounts.svelte).
 
     import Tag from '$lib/ui/controls/Tag.svelte';
     import Disclosure from '$lib/ui/tree/Disclosure.svelte';
     import Glyph from '$lib/ui/display/Glyph.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
+    import Tooltip from '$lib/ui/menu/Tooltip.svelte';
     import {
         groupKey,
         membersByStage,
-        type CrossGroup
+        type CrossGroup,
+        type StripMark
     } from '$lib/state/boards/structure/cross-links';
     import { toneOf } from '$lib/state/shared/words/tones';
-    import { pluralOf } from '$lib/state/shared/words/text';
+    import { pluralOf, t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
     import { recordState } from '$lib/state/shared/page/records';
 
@@ -72,7 +83,38 @@
         const color = group.category?.color ?? '';
         return color === '' ? undefined : toneOf(color);
     }
+
+    /**
+     * The glyph a mark is drawn with: the warning glyph for `blocked`, the project card's waiting
+     * glyph for `waiting` and the parked glyph for `parked`.
+     */
+    function markGlyph(mark: NonNullable<StripMark>): string {
+        if (mark === 'blocked') return 'warn';
+        if (mark === 'waiting') return t('project.card.waiting_glyph');
+        return 'parked';
+    }
+
+    /** The tooltip of a member's button: its name, then each of its states on a line of its own. */
+    function memberTip(member: CrossGroup['members'][number]): string {
+        return [member.label, ...member.states].join('\n');
+    }
+
+    /**
+     * The tooltip of a group's head: its lines while it is folded and marked, else the empty
+     * string, which draws none.
+     */
+    function headTip(group: CrossGroup): string {
+        return group.mark === null || isOpen(groupKey(group)) ? '' : group.lines.join('\n');
+    }
 </script>
+
+{#snippet markOf(mark: StripMark)}
+    {#if mark !== null}
+        <span class="mark" class:muted={mark === 'parked'}>
+            <Glyph name={markGlyph(mark)} />
+        </span>
+    {/if}
+{/snippet}
 
 <div class="groups">
     {#if heading !== undefined}
@@ -84,18 +126,19 @@
                 {#if group.stage !== undefined}
                     <Glyph name={group.stage.glyph} />
                 {/if}
-                <Disclosure
-                    count={group.count}
-                    label={label(group)}
-                    expanded={isOpen(groupKey(group))}
-                    tone={tone(group)}
-                    onclick={() => toggle(groupKey(group))}
-                />
-                {#if group.warn}
-                    <span class="warn">
-                        <Glyph name="warn" />
-                    </span>
-                {/if}
+                <Tooltip text={headTip(group)}>
+                    <Disclosure
+                        count={group.count}
+                        label={label(group)}
+                        expanded={isOpen(groupKey(group))}
+                        tone={tone(group)}
+                        onclick={() => toggle(groupKey(group))}
+                    />
+                    {#if !isOpen(groupKey(group))}
+                        <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                        {@render markOf(group.mark)}
+                    {/if}
+                </Tooltip>
             </span>
             {#if isOpen(groupKey(group))}
                 <div class="members">
@@ -109,13 +152,16 @@
                                     <ToolButton
                                         small
                                         label={member.label}
-                                        title={member.label}
+                                        title={memberTip(member)}
                                         onclick={() =>
                                             openView(
                                                 'project',
                                                 recordState(member.id, member.label)
                                             )}
-                                    />
+                                    >
+                                        <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                                        {@render markOf(member.mark)}{member.label}
+                                    </ToolButton>
                                 </span>
                             {/each}
                         </div>
@@ -201,7 +247,30 @@
         text-overflow: ellipsis;
     }
 
-    .warn {
-        color: var(--c-amber-txt);
+    /* A mark's glyph in the red the project card's waiting-on tags are drawn in, or muted for a
+       parked project. On a project's button it opens the button's words, before the name, so a long
+       name is cut at its end with the mark kept whole; on a group's head it follows the disclosure
+       inside the head's tooltip, so both answer the pointer and the focus. */
+    .mark {
+        display: inline-flex;
+        vertical-align: top;
+        color: var(--c-red-txt);
+    }
+
+    .mark.muted {
+        color: var(--muted-txt, var(--muted));
+    }
+
+    /* The room between a mark and the name it opens, as a button's glyph has from its words. Its
+       16 px glyph overhangs the small button's 14 px line by 1 px above and below, as the button's
+       own glyph does, so a marked project's button keeps the height of an unmarked one. */
+    .member .mark {
+        margin-inline-end: 4px;
+        margin-block: -1px;
+    }
+
+    /* The room between the disclosure and the mark after it, the gap of the head's row. */
+    .group-head .mark {
+        margin-inline-start: 6px;
     }
 </style>

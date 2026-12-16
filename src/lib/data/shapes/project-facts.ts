@@ -103,9 +103,10 @@ export function vocabWords(row: unknown, word: string): string {
 /**
  * A word of the vocabulary list `list` of the words `words` as it is drawn (`vocabWords`): a word
  * the list holds by its row's label, and a word it lacks, one named like a key every object has
- * (`constructor`) among them, as itself.
+ * (`constructor`) among them, as itself. A project strip's states read a chip's words through it
+ * (state/boards/structure/cross-links.ts).
  */
-function listedWords(words: Record<string, unknown>, list: string, word: string): string {
+export function listedWords(words: Record<string, unknown>, list: string, word: string): string {
     const rows = byKey(words, list);
     return vocabWords(isMap(rows) ? byKey(rows, word) : undefined, word);
 }

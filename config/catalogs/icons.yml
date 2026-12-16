@@ -78,6 +78,7 @@ icons:
     overdue: ban
     attention: alert-octagon
     waiting: clock
+    parked: pause
     flag: flag
     pin: pin
     lock: lock

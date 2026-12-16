@@ -37,7 +37,12 @@ import { sliceValue, sliceWord } from './board/facets.ts';
 import { relatedTags } from './board/items.ts';
 import { entryById } from './collection/index.ts';
 import { personJoin } from './person.ts';
-import { groupProjects, namedProjects } from './structure/cross-links.ts';
+import {
+    groupProjects,
+    namedProjects,
+    stripNames,
+    type StripNames
+} from './structure/cross-links.ts';
 
 /** The record a row counts and a board is opened for: a project, a person or an entry. */
 export type RecordRef =
@@ -206,11 +211,12 @@ export type RecordButton = {
 function recordButtons(
     projects: Project[],
     config: Record<string, unknown>,
+    names: StripNames,
     wordsOf?: WordsOf
 ): RecordButton[] {
     const filed = categoriesBy(config, wordsOf);
     const byId = new Map(projects.map((one) => [one.id, one]));
-    return groupProjects(projects, config, wordsOf, true).flatMap((group) => {
+    return groupProjects(projects, config, names, wordsOf, true).flatMap((group) => {
         const slices = new Set<string>();
         let count = 0;
         for (const member of group.members) {
@@ -254,7 +260,7 @@ export function recordRow(
         snapshot === null || record.kind !== 'person'
             ? 0
             : personJoin(snapshot, record.id).waitingOn.length;
-    const buttons = recordButtons(projects, config, wordsOf);
+    const buttons = recordButtons(projects, config, stripNames(snapshot), wordsOf);
     return { record, name, buttons, total: projects.length, waiting };
 }
 

@@ -73,7 +73,12 @@
         type Project,
         type SchemaField
     } from '$lib/state/boards/collection';
-    import { crossLinks, roleLinks, type Keeps } from '$lib/state/boards/structure/cross-links';
+    import {
+        crossLinks,
+        roleLinks,
+        stripNames,
+        type Keeps
+    } from '$lib/state/boards/structure/cross-links';
     import { rootOf } from '$lib/state/shared/page/hubs';
     import { entryWords } from '$lib/state/shared/page/idents';
     import type { ViewSource } from '$lib/state/sessions/view-source';
@@ -203,11 +208,15 @@
         collectionsOfKey(collection).find((one) => rootOf(one) === rootOf(entry))
     );
     const people = $derived(Object.values(portfolio()?.entities.people ?? {}));
+    /** The names the strips' `waiting-on:` values are read against, once per snapshot. */
+    const names = $derived(stripNames(portfolio(), client.entities.reads));
     /** A person's strips at the card's foot, one per role; null for an entry of any other kind. */
-    const rows = $derived(roleLinks(entry, held, projects, configMap(), vocabOf, keeps));
+    const rows = $derived(roleLinks(entry, held, projects, configMap(), names, vocabOf, keeps));
     /** The projects that name any other entry, the one strip at the card's foot. */
     const groups = $derived(
-        rows === null ? crossLinks(entry, held, projects, people, configMap(), vocabOf, keeps) : []
+        rows === null
+            ? crossLinks(entry, held, projects, people, configMap(), names, vocabOf, keeps)
+            : []
     );
 
     /**

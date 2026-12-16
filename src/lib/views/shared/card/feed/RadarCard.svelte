@@ -56,7 +56,7 @@
         type Project,
         type RadarEntry
     } from '$lib/state/feeds/radar';
-    import { groupProjects } from '$lib/state/boards/structure/cross-links';
+    import { groupProjects, stripNames } from '$lib/state/boards/structure/cross-links';
     import { posting } from './posting';
     import { createLiteratureSave } from './literature-save.svelte';
     import { radarPaper } from '$lib/state/feeds/literature/saved';
@@ -136,7 +136,14 @@
     const links = $derived(crossLinksOf(entry, projects, client.entities.reads));
     /** The groups of the strip at the foot, which the record card draws. */
     const linkGroups = $derived(
-        groupProjects(links, configMap(), vocabOf, false, client.entities.reads)
+        groupProjects(
+            links,
+            configMap(),
+            stripNames(client.entities.portfolio(), client.entities.reads),
+            vocabOf,
+            false,
+            client.entities.reads
+        )
     );
     /** The ids of the projects the strip at the foot groups, which the menu need not list. */
     const grouped = $derived(
