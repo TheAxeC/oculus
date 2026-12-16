@@ -3,7 +3,7 @@ In flight (1 of 6 slots in use):
 
 Queued, in order: none.
 
-Open items for Axel: 909 (the Focus board's windows and filters on a bar on the board), 910 (findings grouped by project, on cards and on the Focus board), 911 (the Focus board gathers everything that needs attention), 912 (the Processes view's groups and columns). Ruled with no go for work: 907 (a), 908 (a).
+Open items for Axel: 909 (the Focus board's windows and filters on a bar on the board), 910 (findings homed on their project's card, gathered on the Focus board, the Findings view removed), 911 (the Focus board gathers everything that needs attention), 912 (the Processes view's groups and columns). Ruled with no go for work: 907 (a), 908 (a).
 
 Owed looks: none.
 
