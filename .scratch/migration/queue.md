@@ -1,7 +1,8 @@
 In flight (1 of 6 slots in use):
-- O223 (the Session view's Changes, Timeline and Agents, an agent's transcript, the Deposits row of commands): building.
+- O223 (the Session view's Changes, Timeline and Agents, an agent's transcript, the Deposits row of commands): report in, review next.
 
-Queued, in order (0 steps): none.
+Queued, in order (1 step):
+- O225 (a folded group head's marks inside its own button): waits for Axel's ruling on open item 905.
 
 Owed looks: O201's Terminal scrollback; O205 over many repositories; O206's private deposits; O209's deposit rows and messages; O211's Session picker; O215's socket reconnect and resize; O221's empty list and code-folder save; O222's entry and feed files in Changes. Each is taken before O223 lands.
 
