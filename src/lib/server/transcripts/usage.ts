@@ -9,6 +9,8 @@ export type UsageEvent = {
     output: number;
     cacheRead: number;
     cacheCreation: number;
+    /** The part of `cacheCreation` written to the cache for an hour, where the record says so. */
+    cacheCreation1h?: number;
     thinking: number;
     ttl?: '1h' | '5m' | null;
     context?: number;
@@ -48,10 +50,13 @@ const claudeCountsShape = z.object({
 });
 
 /**
- * The fields of a Claude assistant record's `message` that usage is read from: its model, and its
- * usage map when it has one. `fold.ts` reads the rest of the message beside them in one parse.
+ * The fields of a Claude assistant record's `message` that usage is read from: its id, its model,
+ * and its usage map when it has one. Claude Code writes one message on several records, each with
+ * the message's id and its whole usage, so a reader that sums usage counts one id once. `fold.ts`
+ * reads the rest of the message beside them in one parse.
  */
 export const claudeMessageFields = {
+    id: z.string().optional().catch(undefined),
     model: z.string().optional().catch(undefined),
     usage: claudeCountsShape.nullish().catch(null)
 };
@@ -59,7 +64,7 @@ export const claudeMessageFields = {
 /** The `message` of a Claude assistant record: its model, and its usage map when it has one. */
 const claudeUsageMessageShape = z
     .object(claudeMessageFields)
-    .catch(() => ({ model: undefined, usage: undefined }));
+    .catch(() => ({ id: undefined, model: undefined, usage: undefined }));
 
 /** What of a message the usage is read from, as `claudeMessageFields` parses it. */
 export type UsageMessage = z.output<typeof claudeUsageMessageShape>;
@@ -97,6 +102,7 @@ export function usageOf(stamp: UsageEvent['stamp'], message: UsageMessage): Usag
         output: trunc(usage?.output_tokens),
         cacheRead,
         cacheCreation,
+        cacheCreation1h: trunc(creation?.ephemeral_1h_input_tokens),
         thinking: trunc(usage?.output_tokens_details?.thinking_tokens),
         ttl,
         ...(usage === null ? {} : { context: input + cacheCreation + cacheRead })

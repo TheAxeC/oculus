@@ -383,6 +383,9 @@
                     agent={session.target.agent}
                     locked={session.locked}
                     chosen={session.choices}
+                    opened={session.results}
+                    aim={session.aim}
+                    onaim={session.dropAim}
                 />
             {:else if tab.row.length === 0}
                 <TerminalStart owner={instance.id} onstarted={started} />

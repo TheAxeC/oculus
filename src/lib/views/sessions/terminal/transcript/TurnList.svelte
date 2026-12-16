@@ -11,7 +11,8 @@
     //   person's words at the size of a row's main words. The row at the head of the list has no
     //   line and no gap. Off a wallpaper it takes the chip surface; over one nothing is painted
     //   behind a turn, since the box the view fills is that surface. Its words keep their own line
-    //   breaks and are never rendered.
+    //   breaks and are never rendered. A message someone else sent into the session, an agent's
+    //   brief among them, is drawn the same way under a muted head naming its sender.
     // - An answer draws as a document at full ink. It draws its head only when the minute moved
     //   since the last head (turn-rows.ts, `groupTurns`). An answer is what an agent wrote into a
     //   file on disk: shared/prose/Markdown.svelte draws it, which sanitises it once and brings the
@@ -38,7 +39,7 @@
     import type { DocState } from '$lib/state/system/docs.svelte';
     import { useState } from '$lib/state/client/use';
     import TurnRun from './TurnRun.svelte';
-    import { relativeLink } from './turn-rows';
+    import { callKey, relativeLink, typed } from './turn-rows';
     import type { TurnWindow } from './turn-window.svelte';
 
     type Props = {
@@ -50,11 +51,15 @@
         zoom: number;
         /** A press on a run, with its key and whether it stood open. */
         onpress: (key: string, open: boolean) => void;
+        /** The calls whose result row stands open, by `callKey`. */
+        opened: ReadonlySet<string>;
+        /** A press on a call's result row, with the call's key. */
+        onresult: (key: string) => void;
         /** The box of the rows drawn, which the body reads the reader's place in. */
         list?: HTMLDivElement | null;
     };
 
-    let { windowed, docOf, zoom, onpress, list = $bindable() }: Props = $props();
+    let { windowed, docOf, zoom, onpress, opened, onresult, list = $bindable() }: Props = $props();
 
     const {
         layout: { openView }
@@ -73,9 +78,13 @@
         prosePicked(pick, heard, { openView });
     }
 
-    /** The head's label: who said it. */
+    /** The head's label: who said it, a message by its sender. */
     function roleLabel(turn: Turn): string {
-        return turn.role === 'user' ? t('sessions.turn_user') : t('sessions.turn_assistant');
+        if (turn.role === 'user') return t('sessions.turn_user');
+        if (turn.role !== 'message') return t('sessions.turn_assistant');
+        if (turn.from === 'brief') return t('sessions.turn_brief');
+        if (turn.from === 'coordinator') return t('sessions.turn_coordinator');
+        return t('sessions.turn_peer', turn.from ?? '');
     }
 </script>
 
@@ -96,7 +105,11 @@
             >
                 {#if row.kind === 'said'}
                     {@const turn = row.turn}
-                    <div class="turn" class:user={turn.role === 'user'}>
+                    <div
+                        class="turn"
+                        class:user={typed(turn)}
+                        class:message={turn.role === 'message'}
+                    >
                         <div class="body">
                             {#if row.head}
                                 <div class="head">
@@ -104,7 +117,7 @@
                                     <span class="ts">{clock(turn.at)}</span>
                                 </div>
                             {/if}
-                            {#if turn.role === 'user'}
+                            {#if typed(turn)}
                                 <div class="said">{turn.text}</div>
                             {:else}
                                 <div class="answer">
@@ -127,6 +140,10 @@
                         {row}
                         onpress={() => {
                             if (row.kind === 'press') onpress(row.choice, row.open);
+                        }}
+                        opened={row.kind === 'call' && opened.has(callKey(row.call))}
+                        onresult={() => {
+                            if (row.kind === 'call') onresult(callKey(row.call));
                         }}
                     />
                 {/if}
@@ -209,6 +226,12 @@
 
     .user .who {
         color: var(--accent-txt, var(--accent));
+    }
+
+    /* A message someone other than the person sent heads itself muted, so it is told from the
+       person's own prompt. */
+    .user.message .who {
+        color: var(--muted-txt, var(--muted));
     }
 
     .ts {

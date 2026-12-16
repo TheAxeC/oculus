@@ -11,10 +11,11 @@
 // every untracked path, the Stage All of each group, or under `git.untracked_changes` hidden every
 // tracked change alone. A commit of one folder, which a tab limited to that folder makes, takes the
 // same of the paths under the folder alone, so its diff is read under the folder as a literal
-// pathspec. The untracked paths are read NUL separated from `status -z`, so a name with a space or
-// a letter outside ASCII reaches the diff as git wrote it, and each is read from the disk with no
-// link followed. A name holding a quote, a backslash or a control character is written C-quoted,
-// as git writes it.
+// pathspec; a commit of listed paths, which a Session tab makes, reads them as literal pathspecs
+// the same way. The untracked paths are read NUL separated from `status -z`, so a name with a
+// space or a letter outside ASCII reaches the diff as git wrote it, and each is read from the disk
+// with no link followed. A name holding a quote, a backslash or a control character is written
+// C-quoted, as git writes it.
 //
 // The diff with nothing staged is held to the bound a staged diff is held to (`MAX_OUTPUT`): the
 // untracked files are read one at a time, in the order git lists them, until the next one's
@@ -56,22 +57,29 @@ const UNTRACKED_TEXT_MAX = 64 * 1024;
  * (none in a repository with no commit yet, where every path is untracked), then every untracked
  * path as a new file (`untrackedDiff`), within `MAX_OUTPUT` as the head comment says. Empty when
  * nothing is staged, changed or untracked. With `folder`, a path of the repository, each of these
- * is read under that folder alone, as a commit limited to it takes them. With `untracked` false,
- * which a commit box under `git.untracked_changes` hidden asks for, no untracked path is read, as
- * that commit stages none.
+ * is read under that folder alone, as a commit limited to it takes them; with `listed`, the paths a
+ * Session tab lists, each is read of those paths alone, and an empty list reads nothing. With
+ * `untracked` false, which a commit box under `git.untracked_changes` hidden asks for, no untracked
+ * path is read, as that commit stages none.
  */
 export async function commitDiff(
     at: GitAt,
     text: Record<string, string>,
     roots: string[] = allowedRoots(),
     folder = '',
-    untracked = true
+    untracked = true,
+    listed?: readonly string[]
 ): Promise<Outcome> {
     if (!permitted(at.root, roots)) return failed(words(text, 'server.git.unknown_directory'));
-    if (folder !== '' && !pathInside(at.root, folder)) {
-        return failed(words(text, 'server.git.path_outside_workspace', folder));
+    const named = listed ?? (folder === '' ? [] : [folder]);
+    const outside = named.find((path) => !pathInside(at.root, path));
+    if (outside !== undefined) {
+        return failed(words(text, 'server.git.path_outside_workspace', outside));
     }
-    const under = folder === '' ? [] : ['--', `:(literal)${folder}`];
+    if (listed?.length === 0) return { ok: true, output: '', error: '' };
+    const under = named.length === 0 ? [] : ['--', ...named.map((path) => `:(literal)${path}`)];
+    const takes = (record: { path: string; from?: string | null }): boolean =>
+        listed === undefined ? changeUnder(folder, record) : listed.includes(record.path);
     const staged = await diff(unquoted(at), ['--cached', ...under]);
     if (!staged.ok || staged.output.trim() !== '') return staged;
     const head = await revParse(at, ['--verify', '--quiet', 'HEAD']);
@@ -80,10 +88,10 @@ export async function commitDiff(
         : { ok: true, output: '', error: '' };
     if (!tracked.ok || !untracked) return tracked;
     const paths: string[] = [];
-    const listed = await statusIn(at, (record) => {
-        if (record.code === '??' && changeUnder(folder, record)) paths.push(record.path);
+    const status = await statusIn(at, (record) => {
+        if (record.code === '??' && takes(record)) paths.push(record.path);
     });
-    if (!listed.ok) return listed;
+    if (!status.ok) return status;
     const parts = [tracked.output];
     let room = MAX_OUTPUT - Buffer.byteLength(tracked.output) - LEFT_OUT_ROOM;
     let past = false;

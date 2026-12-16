@@ -3,13 +3,15 @@
 // tab with no session to read draws no switch and its grids, whatever its `showing` says, so a
 // terminal whose agent quit, or another row pressed, needs no write to the tab.
 //
-// It holds what the presses on the runs of the transcript chose (`choices`), since the transcript
-// body goes with every switch to Live and a press outlives it. The choices are for one transcript:
-// a target of another session or agent empties them, and a tab left with no target keeps them, so
-// a tab that comes back to the same target finds them. They last as long as the tab's view is
-// mounted and are never saved.
+// It holds what the presses on the runs of the transcript chose (`choices`) and the result rows a
+// press opened (`results`), since the transcript body goes with every switch to Live and a press
+// outlives it. Both are for one transcript: a target of another session or agent empties them, and
+// a tab left with no target keeps them, so a tab that comes back to the same target finds them.
+// They last as long as the tab's view is mounted and are never saved. It also reads the prompt a
+// press on a Timeline row asked the session's transcript to open at (`aim`), which the page holds
+// rather than the tab's state.
 
-import { SvelteMap } from 'svelte/reactivity';
+import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import type { TabTranscript, TerminalTabState } from '$lib/state/sessions/terminal/terminal-tabs';
 import { useState } from '$lib/state/client/use';
 import type { RunChoice } from './turn-rows';
@@ -24,7 +26,7 @@ export function tabSession(
 ) {
     const {
         selectors: { sessionById },
-        terminals: { sessionOfTerminal, showTerminal, terminalOfSession }
+        terminals: { aimOf, dropAim, sessionOfTerminal, showTerminal, terminalOfSession }
     } = useState();
 
     const tab = $derived(state());
@@ -43,6 +45,9 @@ export function tabSession(
     /** What a press chose for each run of the transcript, by `runKey`. */
     const choices = new SvelteMap<string, RunChoice>();
 
+    /** The calls whose result row a press opened, by `callKey`. */
+    const results = new SvelteSet<string>();
+
     /**
      * The words of the target, or null for none. The target is a new object at each sessions
      * message; these change only when the session or the agent does.
@@ -58,6 +63,7 @@ export function tabSession(
         if (reads === null || reads === owner) return;
         owner = reads;
         choices.clear();
+        results.clear();
     });
 
     return {
@@ -66,6 +72,19 @@ export function tabSession(
             return target;
         },
         choices,
+        results,
+        /**
+         * The stamp of the prompt the session's own transcript is to open at, the empty text for
+         * its head, or null for its end: what a press on a Timeline row asked for, held by the
+         * page for that one opening (open-session.ts, `aimOf`).
+         */
+        get aim() {
+            return target?.agent !== '' ? null : aimOf(target.session);
+        },
+        /** Let the aim go once the reader landed on it or found nothing to land on. */
+        dropAim: (): void => {
+            if (target !== null) dropAim(target.session);
+        },
         /** Whether the transcript body is drawn in place of the row of grids. */
         get reading() {
             return tab.showing === 'transcript' && target !== null;

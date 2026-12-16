@@ -4,18 +4,19 @@
 // or several reads joined into one answer. A group of changes is one read per path (for a pane the
 // Repositories view opened, the group's paths read uncut first when the git state cut it or the tab
 // is limited to a folder, whose paths under it alone it takes; a session's pane reads the paths its
-// section lists; under `git.untracked_changes` mixed the changed group's paths include the new
-// files, each read named as new, so the server reads it from the disk with no `git diff`), and a
-// comparison of a ref with a commit is one read of the files the two differ in and then one per
-// file, each holding the file's two sides; a comparison named with a path is that one file's read.
-// Reads of the same diff run a few at a time. The comparison of a save conflict is one read of the
-// file as the disk holds it, which is the left side; the right side is the source tab's own text,
-// which the pane puts in as the tab changes. The comparison of an app's quick diff is the file as
-// the disk holds it against the original the app's source control gives, asked of the host with a
-// `scm` request of `/api/app-host`. A file of a deposit's Changes is the two texts the deposit
-// route answers for it, and a group of them one such read per file the group listed when its Open
-// Changes was pressed. `readKeyOf` is the key a pane's read is made under, which tells it when to
-// read again.
+// section lists, under the `session` scope the group's paths among the session's (`listed`), read
+// uncut first when the git state cut it; under `git.untracked_changes` mixed the changed group's
+// paths include the new files, each read named as new, so the server reads it from the disk with no
+// `git diff`), and a comparison of a ref with a commit is one read of the files the two differ in
+// and then one per file, each holding the file's two sides; a comparison named with a path is that
+// one file's read. Reads of the same diff run a few at a time. The comparison of a save conflict is
+// one read of the file as the disk holds it, which is the left side; the right side is the source
+// tab's own text, which the pane puts in as the tab changes. The comparison of an app's quick diff
+// is the file as the disk holds it against the original the app's source control gives, asked of
+// the host with a `scm` request of `/api/app-host`. A file of a deposit's Changes is the two texts
+// the deposit route answers for it, and a group of them one such read per file the group listed
+// when its Open Changes was pressed. `readKeyOf` is the key a pane's read is made under, which
+// tells it when to read again.
 
 import { mapShape, readJson, readOr } from '$lib/data/shapes/shapes';
 import { refusedAnswer } from '$lib/state/shared/answers/answers';
@@ -34,7 +35,12 @@ import {
 import { joinAnswers, refCompareUrl } from '$lib/state/sources/repositories/diff/compare';
 import { diffUrl, type DiffState } from '$lib/state/sources/repositories/diff/subject';
 import { fileDiffUrl, readAll } from '$lib/state/sources/repositories/repositories';
-import { limitedGit, readUncut, wantsUncut } from '$lib/state/sources/repositories/changes/limited';
+import {
+    limitedGit,
+    listedGit,
+    readUncut,
+    wantsUncut
+} from '$lib/state/sources/repositories/changes/limited';
 import type { GitEntry, GitState } from '$lib/state/client/selectors.svelte';
 import {
     shownChanges,
@@ -192,7 +198,13 @@ async function groupList(
     untracked: UntrackedChanges | null
 ): Promise<GitEntry[] | string> {
     if (repo === null) return [];
-    const { folder } = state;
+    const { folder, listed } = state;
+    if (listed !== undefined) {
+        const read = wantsUncut(repo) ? await readUncut(fetch, state.root, '') : null;
+        if (read !== null && read.lists === null) return read.failure;
+        const whole = limitedGit(repo, '', read?.lists ?? null);
+        return groupEntries(shownChanges(listedGit(whole, new Set(listed)), untracked), group);
+    }
     if (folder === undefined || (folder === '' && !wantsUncut(repo))) {
         return groupEntries(shownChanges(repo, untracked), group);
     }

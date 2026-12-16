@@ -1,8 +1,10 @@
 <script lang="ts">
     // Layer 3, partial of SessionSections.svelte beside it. The rows of the Agents section: the
     // subagents one session dispatched, newest first, as the rows of the section's tree (level 2,
-    // ids from rowKey). Each says what kind it was, on what model, what it was asked for, and how
-    // it went. Each is named by the session's own transcript.
+    // ids from rowKey). Each says what kind it was and what it was asked for, and at its right how
+    // it went, how long it took, on what model, and the tokens and dollars it spent, the last two
+    // summed from the agent's own transcript where it is there. Each is named by the session's own
+    // transcript.
     //
     // A press on a row opens the agent's own transcript in a Terminal tab keyed on the session and
     // the agent, or brings that tab forward. A row whose agent named no transcript (no agent id,
@@ -18,10 +20,10 @@
     import Empty from '$lib/ui/frame/Empty.svelte';
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
-    import { compactCount, modelShort, seconds, span } from '$lib/state/shared/words/format';
+    import { compactCount, modelName, seconds, span } from '$lib/state/shared/words/format';
     import type { GroupedSession, SessionAgent } from '$lib/state/client/selectors.svelte';
     import { useState } from '$lib/state/client/use';
-    import { agentTokens, anyRunning } from '$lib/state/sessions/folds';
+    import { agentCost, agentTokens, anyRunning } from '$lib/state/sessions/folds';
     import { plural, t } from '$lib/state/shared/words/text';
     import { rowKey } from './session-sections';
 
@@ -74,7 +76,10 @@
         return `--tone: var(--c-${TONES[status] ?? 'slate'})`;
     }
 
-    /** The right-hand line: how it went, how long it took, and how much it came back with. */
+    /**
+     * The right-hand line: how it went, how long it took, on what model, and what it spent in
+     * tokens and in dollars, each left out where it is not known.
+     */
     function meta(agent: SessionAgent): string {
         const parts: string[] = [statusLabel(agent.status)];
         const took =
@@ -84,15 +89,13 @@
                   ? null
                   : seconds(agent.started, agent.ended, now);
         if (took !== null) parts.push(span(took));
-        if (agent.resultChars > 0) {
-            parts.push(
-                plural('sessions.ag_chars', agent.resultChars, compactCount(agent.resultChars))
-            );
-        }
+        if ((agent.model ?? '') !== '') parts.push(modelName(agent.model));
         const spent = agentTokens(agent);
         if (spent !== null) {
             parts.push(plural('sessions.ag_tokens', spent, compactCount(spent)));
         }
+        const cost = agentCost(agent);
+        if (cost !== null) parts.push(t('sessions.ag_cost', cost.toFixed(2)));
         return parts.join(` ${t('sessions.meta_sep')} `);
     }
 
@@ -137,8 +140,7 @@
                 {#snippet words()}
                     <span class="dot" style={dotStyle(agent.status)}></span>
                     <span>{kind(agent)}</span>
-                    <span class="mo">{modelShort(agent.model)}</span>
-                    <span title={agent.description}>{agent.description}</span>
+                    <span class="desc" title={agent.description}>{agent.description}</span>
                 {/snippet}
                 {#snippet end()}
                     {meta(agent)}
@@ -159,9 +161,7 @@
         background: var(--tone);
     }
 
-    .mo {
-        margin: 0 6px;
-        color: var(--muted-txt, var(--muted));
-        font-size: var(--fs-sm);
+    .desc {
+        margin-left: 6px;
     }
 </style>

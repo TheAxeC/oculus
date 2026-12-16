@@ -14,14 +14,15 @@
     // The bar holds the repository's list while it is drawn (the commands store's `watch`), so a
     // repository nobody draws is not asked for. It draws nothing until the list is read, and a
     // repository with no commands draws only the control that adds one. A file of commands that
-    // could not be read is marked beside the buttons, with each finding in its tooltip.
+    // could not be read is marked beside the buttons, with each finding in its tooltip; a read the
+    // server did not answer says so in muted words in the mark's place (`commands.unreachable`).
 
     import Menu from '$lib/ui/menu/Menu.svelte';
     import ContextMenu from '$lib/ui/menu/ContextMenu.svelte';
     import Tag from '$lib/ui/controls/Tag.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
-    import { draftOf, entryPath } from '$lib/state/sessions/terminal/commands.svelte';
-    import type { ProjectCommand } from '$lib/state/sessions/terminal/commands.svelte';
+    import { draftOf, entryPath } from '$lib/state/sessions/terminal/commands/commands.svelte';
+    import type { ProjectCommand } from '$lib/state/sessions/terminal/commands/commands.svelte';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
     import AskConfirm from '../writes/AskConfirm.svelte';
@@ -151,7 +152,11 @@
                 onclick={() => openForm(repo, null)}
             />
         </span>
-        {#if list.findings.length > 0}
+        {#if list.unreached}
+            <span class="one unreached" data-command-unreached>
+                {t('commands.unreachable')}
+            </span>
+        {:else if list.findings.length > 0}
             <span class="one" data-command-findings title={findingLines(list.findings)}>
                 <Tag
                     label={t('commands.findings', list.findings.length)}
@@ -176,5 +181,11 @@
 
     .one {
         display: inline-flex;
+    }
+
+    .unreached {
+        align-items: center;
+        color: var(--muted);
+        font-size: var(--fs-sm);
     }
 </style>

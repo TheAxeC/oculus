@@ -36,17 +36,19 @@
     // view's switch and delete a tag through the Tags section's question. Which sections and
     // folders are closed and which commit of the graph is open are the view's instance state,
     // handed in, so both survive a tab switch. The repository's project commands are a row of
-    // buttons above the commit box (views/shared/sessions/CommandBar.svelte), drawn only for a
-    // repository with a command or a commands file that could not be read; a command is added
-    // through Add Command... of the repository row's menu (views/shared/changes/refs/repo-menu.ts).
+    // buttons above the commit box (views/shared/sessions/CommandBar.svelte), drawn by the one rule
+    // RepoBody.svelte draws it by in both panes: as soon as the repository's list of commands
+    // answered, with its commands, its findings, or Add Command... alone for a repository with
+    // none, and "Server not reachable" when the read got no answer; a command is also added through
+    // Add Command... of the repository row's menu (views/shared/changes/refs/repo-menu.ts).
     // The Branch control of a repository's row asks for the Branches section to open with the focus
     // on its head, through `reveal`.
     //
     // In a tab limited to a folder, `git` holds the changes under the folder alone and `folder`
     // names it to the commit box and the Changes section, whose writes act on those paths. Group by
     // Owner is the view's instance state (`owner`): while it is on and the repository holds a
-    // record (`records`, which the view reads through changes/owner-index.svelte.ts), the Changes
-    // section draws its kinds and records and the key rows list them
+    // record (`records`, which the view reads through shared/changes/groups/owner-index.svelte.ts),
+    // the Changes section draws its kinds and records and the key rows list them
     // (state/sources/repositories/changes/owner-rows.ts); a limited tab offers no such toggle. The
     // key rows and Cmd+Enter read the changes as `git.untracked_changes` shows them, so a new
     // file's row in Changes opens the file beside the pane.
@@ -105,7 +107,10 @@
         /** Whether Group by Owner is on, and its toggle was pressed. */
         owner: boolean;
         onowner: () => void;
-        /** The repository's records (changes/owner-index.svelte.ts), null when it holds none. */
+        /**
+         * The repository's records (shared/changes/groups/owner-index.svelte.ts), null when it
+         * holds none.
+         */
         records: OwnerIndex | null;
         /** Why the uncut change lists could not be read, or the empty string. */
         failure: string;

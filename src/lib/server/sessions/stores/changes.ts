@@ -25,8 +25,9 @@ import { readerDigest } from '../cache.ts';
 import type { ProjectFolder } from '../group.ts';
 import { sessions } from '../index.ts';
 import { hookFields, type HookStore } from './hooks.ts';
+import { createAgentUsages } from './agent-usage.ts';
 import { createStamps } from './stamps.ts';
-import { createFolds, type ScanOptions } from './transcripts.ts';
+import { createFolds, foldFrom, type ScanOptions } from './transcripts.ts';
 
 /** One scan as the worker is asked for it. */
 export type ScanAsk = Pick<
@@ -53,17 +54,19 @@ export type ScanAnswer = {
 
 /**
  * The scan of one thread, over the functions every scan is made of. The reader's digest is read
- * once, the latest record stamps of the subagents' transcripts are kept from scan to scan, and the
- * background pass is started after each scan, ending with the thread at `ended`.
+ * once, the latest record stamps of the subagents' transcripts and what those transcripts say the
+ * subagents spent are kept from scan to scan, and the background pass is started after each scan,
+ * ending with the thread at `ended`.
  */
 export function createScanner(): (ask: ScanAsk, ended: AbortSignal) => ScanAnswer {
     const stamps = createStamps();
+    const usages = createAgentUsages(foldFrom);
     const version = readerDigest();
     const folds = createFolds();
     let texts: Map<string, string> | null = null;
     let tree = '';
     return (ask, ended) => {
-        const { records, workspaces } = sessions({ ...ask, stamps, version, folds });
+        const { records, workspaces } = sessions({ ...ask, stamps, usages, version, folds });
         folds.start(ended);
         const held = texts;
         const found = new Map(records.map((record) => [record.path, JSON.stringify(record)]));

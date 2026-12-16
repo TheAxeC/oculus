@@ -3,6 +3,8 @@
 // the page lists, and the commit limited to the folder. A commit with nothing staged stages what
 // the client's `commitStage` (state/sources/repositories/changes/limited.ts) takes from the uncut
 // read before the first write, so every path of the folder past the channel's 200 is committed.
+// The commit of the listed paths, which a Session tab sends under the `session` scope, is the same
+// commit over the paths its body lists in place of a folder.
 //
 // Every repository here is made under the system temporary directory with the real git, and each
 // request goes through the route's own handler with its real operations, so what a press sends is
@@ -25,6 +27,7 @@ import { mintToken } from '../../../src/lib/server/core/auth.ts';
 import {
     commitStage,
     limitedGit,
+    listedGit,
     readUncut
 } from '../../../src/lib/state/sources/repositories/changes/limited.ts';
 import { git as fixtureGit } from '../../fixtures/sessions-fixture.ts';
@@ -272,7 +275,7 @@ describe('the commit limited to a folder', () => {
             untracked: lists?.untracked.slice(0, 199) ?? [],
             held: { staged: 0, changes: 2, untracked: 231, merge: 0 }
         });
-        const stage = commitStage(limitedGit(channel, FOLDER, lists), FOLDER, 'mixed');
+        const stage = commitStage(limitedGit(channel, FOLDER, lists), true, 'mixed');
         expect([stage.changed, stage.untracked]).toEqual([1, 230]);
         const paths = stage.paths ?? { changed: [], untracked: [] };
         const sent = [
@@ -301,6 +304,141 @@ describe('the commit limited to a folder', () => {
         expect(answer.status).toBe(400);
         expect(await answer.json()).toEqual({
             error: 'A commit of one folder waits until the merge or cherry pick in progress is finished'
+        });
+        expect(git(repo, 'rev-parse', 'HEAD')).toBe(head);
+    });
+});
+
+/** One commit through the route, as a Session tab sends it under the `session` scope, confirmed. */
+async function listedWrite(repo: string, body: Record<string, unknown>): Promise<Response> {
+    const sent = { root: repo, confirm: true, action: 'commit', message: 'Listed', ...body };
+    return handleGit(gitPost(TOKEN, sent), TOKEN, options(repo));
+}
+
+/** The repository with `a.txt` and `d.txt` staged, and `b.txt` and `c.txt` changed. */
+function sessionRepository(): string {
+    const repo = repository();
+    for (const name of ['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e f.txt']) put(repo, name, 'one\n');
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'Third');
+    for (const name of ['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e f.txt']) put(repo, name, 'two\n');
+    git(repo, 'add', 'a.txt', 'd.txt');
+    return repo;
+}
+
+describe('the commit of the listed paths', () => {
+    it('commits the listed staged paths alone and leaves a path staged by another staged', async () => {
+        const repo = sessionRepository();
+        const answer = await listedWrite(repo, { listed: ['a.txt', 'b.txt'] });
+        expect(answer.status).toBe(200);
+        expect(committed(repo)).toEqual(['a.txt']);
+        expect(porcelain(repo)).toEqual([' M b.txt', ' M c.txt', 'M  d.txt', ' M "e f.txt"']);
+    });
+
+    it.each([
+        {
+            name: 'with a folder',
+            listed: ['a.txt'],
+            folder: FOLDER,
+            error: 'A commit names a folder or a list of paths, not both'
+        },
+        {
+            name: 'naming a path outside the root',
+            listed: ['a.txt', '../out.txt'],
+            folder: '',
+            error: 'The path ../out.txt is not inside the workspace'
+        }
+    ])('refuses a list $name and commits nothing', async ({ listed, folder, error }) => {
+        const repo = sessionRepository();
+        const head = git(repo, 'rev-parse', 'HEAD');
+        const answer = await listedWrite(repo, { listed, folder });
+        expect(answer.status).toBe(400);
+        expect(await answer.json()).toEqual({ error });
+        expect(git(repo, 'rev-parse', 'HEAD')).toBe(head);
+        expect(porcelain(repo)).toEqual([
+            'M  a.txt',
+            ' M b.txt',
+            ' M c.txt',
+            'M  d.txt',
+            ' M "e f.txt"'
+        ]);
+    });
+
+    it('answers an empty list with the words of a commit with nothing staged', async () => {
+        const repo = sessionRepository();
+        const head = git(repo, 'rev-parse', 'HEAD');
+        const answer = await listedWrite(repo, { listed: [] });
+        expect(answer.status).toBe(400);
+        const { error } = (await answer.json()) as { error: string };
+        git(repo, 'reset', '-q');
+        const plain = await listedWrite(repo, {});
+        expect(await plain.json()).toEqual({ error });
+        expect(git(repo, 'rev-parse', 'HEAD')).toBe(head);
+    });
+
+    it('takes a path listed twice once, a path holding a space as one path, and leaves out a path not staged', async () => {
+        const repo = sessionRepository();
+        git(repo, 'add', 'e f.txt');
+        const listed = ['e f.txt', 'a.txt', 'e f.txt', 'c.txt'];
+        const answer = await listedWrite(repo, { listed });
+        expect(answer.status).toBe(200);
+        expect(committed(repo)).toEqual(['a.txt', 'e f.txt']);
+        expect(porcelain(repo)).toEqual([' M b.txt', ' M c.txt', 'M  d.txt']);
+    });
+
+    it('amends HEAD with the listed staged paths alone', async () => {
+        const repo = sessionRepository();
+        const answer = await listedWrite(repo, { listed: ['a.txt'], amend: true, message: '' });
+        expect(answer.status).toBe(200);
+        expect(git(repo, 'log', '-1', '--format=%s').trim()).toBe('Third');
+        expect(committed(repo)).toEqual(['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e f.txt']);
+        expect(git(repo, 'show', 'HEAD:a.txt')).toBe('two\n');
+        expect(git(repo, 'show', 'HEAD:d.txt')).toBe('one\n');
+        expect(porcelain(repo)).toEqual([' M b.txt', ' M c.txt', 'M  d.txt', ' M "e f.txt"']);
+    });
+
+    it('stages only the listed changed paths of a commit with nothing staged, then commits them', async () => {
+        const repo = sessionRepository();
+        git(repo, 'reset', '-q');
+        put(repo, 'new.txt', 'new\n');
+        const get = (url: string) =>
+            handleGitGet(new Request(`http://127.0.0.1${url}`), options(repo));
+        const { lists } = await readUncut(get, repo, '');
+        const channel = fixtureGit({
+            unstaged: lists?.unstaged ?? [],
+            untracked: lists?.untracked ?? [],
+            held: { staged: 0, changes: 5, untracked: 1, merge: 0 }
+        });
+        const listed = ['b.txt', 'new.txt', 'loose.txt'];
+        const stage = commitStage(listedGit(channel, new Set(listed)), true, 'mixed');
+        expect(stage.paths).toEqual({ changed: ['b.txt'], untracked: ['new.txt'] });
+        const paths = stage.paths ?? { changed: [], untracked: [] };
+        const sent = [
+            { action: 'stage', paths: [...paths.changed, ...paths.untracked] },
+            { action: 'commit', message: 'Listed', listed }
+        ];
+        for (const body of sent) expect((await listedWrite(repo, body)).status).toBe(200);
+        expect(committed(repo)).toEqual(['b.txt', 'new.txt']);
+        expect(porcelain(repo)).toEqual([' M a.txt', ' M c.txt', ' M d.txt', ' M "e f.txt"']);
+    });
+
+    it('refuses a commit of listed paths while a merge is in progress', async () => {
+        const repo = sessionRepository();
+        git(repo, 'commit', '-q', '-m', 'Staged');
+        git(repo, 'switch', '-q', '-c', 'other');
+        put(repo, 'outside.txt', 'theirs\n');
+        git(repo, 'commit', '-q', '-am', 'Theirs');
+        git(repo, 'switch', '-q', 'main');
+        put(repo, 'outside.txt', 'ours\n');
+        git(repo, 'commit', '-q', '-am', 'Ours');
+        expect(() => git(repo, 'merge', 'other')).toThrow();
+        put(repo, 'b.txt', 'three\n');
+        git(repo, 'add', 'b.txt');
+        const head = git(repo, 'rev-parse', 'HEAD');
+        const answer = await listedWrite(repo, { listed: ['b.txt'] });
+        expect(answer.status).toBe(400);
+        expect(await answer.json()).toEqual({
+            error: 'A commit of the listed files waits until the merge, cherry pick or rebase in progress is finished'
         });
         expect(git(repo, 'rev-parse', 'HEAD')).toBe(head);
     });

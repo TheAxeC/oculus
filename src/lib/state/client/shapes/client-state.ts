@@ -63,7 +63,7 @@ import type { AutosaveStore } from '../../sessions/source/autosave.svelte.ts';
 import type { SourceStore } from '../../sessions/source/source.svelte.ts';
 import type { WebsiteStore } from '../../sessions/source/website.svelte.ts';
 import type { TerminalsStore } from '../../sessions/terminals.svelte.ts';
-import type { CommandsStore } from '../../sessions/terminal/commands.svelte.ts';
+import type { CommandsStore } from '../../sessions/terminal/commands/commands.svelte.ts';
 import type { TranscriptsStore } from '../../sessions/transcript.svelte.ts';
 import type { UiStore } from '../../workbench/ui.svelte.ts';
 import type { DebugStore } from '../../system/machine/debug/debug.svelte.ts';

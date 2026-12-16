@@ -10,12 +10,17 @@
     // A call that came back draws no word; only `error` and `running` do, in one box that does not
     // shrink, so the summary alone is cut. A row draws the short name of a tool, and its title
     // holds the whole one.
+    //
+    // Under a call whose result is known stands its result row: how many lines it answered, or that
+    // it failed, in red, closed at first. A press opens it on the text in the code font, cut where
+    // a said turn is cut with the same mark; the tab keeps which rows stand open (`results`,
+    // tab-session.svelte.ts), so they outlive a draw of this row.
 
     import Glyph from '$lib/ui/display/Glyph.svelte';
     import RowButton from '$lib/ui/controls/RowButton.svelte';
     import Tag from '$lib/ui/controls/Tag.svelte';
     import { clock } from '$lib/state/shared/words/format';
-    import { t } from '$lib/state/shared/words/text';
+    import { plural, t } from '$lib/state/shared/words/text';
     import {
         displayName,
         runHolds,
@@ -30,9 +35,13 @@
         row: PressFlat | CallFlat;
         /** A press on the run's line. */
         onpress: () => void;
+        /** Whether a call's result row stands open. */
+        opened?: boolean;
+        /** A press on a call's result row. */
+        onresult?: () => void;
     };
 
-    let { row, onpress }: Props = $props();
+    let { row, onpress, opened = false, onresult }: Props = $props();
 
     const words = $derived(row.kind === 'press' ? runWords(row.calls, t) : '');
 </script>
@@ -71,6 +80,8 @@
         {@const call = row.call}
         {@const name = call.tool?.name ?? ''}
         {@const summary = call.tool?.summary ?? ''}
+        {@const result = call.tool?.result ?? null}
+        {@const refused = call.tool?.ok === false}
         <div class="line call">
             <span class="mark"></span>
             <span class="ts">{clock(call.at)}</span>
@@ -83,6 +94,28 @@
             <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
             {@render outcome(call.tool?.ok === false, call.tool?.ok === null)}
         </div>
+        {#if result !== null}
+            <div class="run result">
+                <RowButton expanded={opened} onclick={() => onresult?.()}>
+                    <span class="line">
+                        <span class="mark" class:open={opened}>
+                            <Glyph name="disclosure" />
+                        </span>
+                        <span class="words" class:refused>
+                            {refused
+                                ? t('sessions.turn_result_failed')
+                                : plural('sessions.turn_result', result.lines, result.lines)}
+                        </span>
+                    </span>
+                </RowButton>
+            </div>
+            {#if opened}
+                <pre class="out">{result.text}</pre>
+                {#if result.cut}
+                    <p class="cut">{t('sessions.turn_cut')}</p>
+                {/if}
+            {/if}
+        {/if}
     {/if}
 </div>
 
@@ -149,6 +182,38 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+
+    /* The result row stands one disclosure column in from its call, so it reads as the call's. */
+    .result {
+        padding-left: var(--fs-md);
+    }
+
+    .words.refused {
+        color: var(--c-red-txt, var(--c-red));
+    }
+
+    /* The result's text, in the code font the transcript's code blocks take, kept to its own lines
+       and scrolled sideways in its own box. */
+    .out {
+        margin: 2px 0 0 calc(var(--fs-md) * 2);
+        padding: 8px;
+        overflow-x: auto;
+        font-family: var(--font-mono);
+        white-space: pre;
+        color: var(--ink-txt, var(--ink));
+        background: var(--chip);
+        border-radius: var(--radius-sm);
+    }
+
+    :global(body.wall) .out {
+        background: transparent;
+    }
+
+    .cut {
+        margin: 2px 0 0 calc(var(--fs-md) * 2);
+        font-size: var(--fs-sm);
+        color: var(--muted-txt, var(--muted));
     }
 
     /* A long summary is what gives: the outcome keeps its whole words at the row's right, a failed

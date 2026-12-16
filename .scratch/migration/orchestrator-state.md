@@ -24,19 +24,6 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
-  - step: O223
-    base: e3aef37de
-    worktree: .agents/worktrees/migration-O223
-    executor: agent
-    worker: claude:opus
-    session_id: a118703777ac2fe69 (claude-opus-5-5)
-    launched: 2026-12-16
-    report: .scratch/migration/agents/reviews/O223-report.md
-    builder_usage: 321991 tokens, 690 tool uses, 96 min; round 1: 309609 tokens, 181 tool uses, 30m 56s
-    round: 1
-    reviewer_report: .scratch/migration/agents/reviews/O223-refuter.md (a2b2e53cbc3c653d2, claude-opus-5-5, 166559 tokens, 113 tool uses, 17m 52s); over round 1: a6abbc4df5436fdb1, claude-opus-5-5, 326260 tokens, 124 tool uses, 20m 44s
-    brief_check: .scratch/migration/agents/reviews/O223-brief-check.md (a4c38be1cd079e7a3, claude-opus-5-5, 231843 tokens, 82 tool uses, 9 min)
-    landing: not-started
 ```
 
 ## The standing demands (from Axel, in force)
@@ -189,21 +176,10 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
-- Open item 906 (2026-12-16, step O223, review over round 1): O223's builder wrote two scripts no brief or ruling approves: `.agents/scratch/final.sh`, which ran its last round of checks and wrote their output to a file, and the shell `cat` commands that put its report together from fragment files. The rules say nothing such a script produced is used until you rule. Nothing in O223's landing depends on them: the reviewer reran every check itself (all 82 test files passed, prettier, eslint and `npm run check` clean), and the landing runs its own gate. Options: (a) the outputs of both are not used: the booking and the landing report quote only the reviewer's runs and the landing gate, the builder's report is kept as it stands and read as a lead, and the scratch files go with the worktree; nothing is redone. (b) Approve `final.sh` and the assembled report after the fact, as if the brief had named them; nothing gains from it, since no decision rests on their output, and it waives the rule for this step. Recommended: (a), which keeps the rule and costs no work; (b) is the lazy option, since it trades the rule for not having to say which evidence counts.
-
-
-
-
-
-
-
-
-
-
-
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
 ## Closed items
+- 906 (2026-12-16, O223 at the review over round 1, the builder's unapproved scripts `final.sh` and the `cat` report assembly): closed in automode at the landing under the ruling "Unapproved builder scripts" (`plan.md` Rulings), the breach recorded in O223's booking; nothing either program produced is used.
 - 905 (2026-12-16, O225 at /spec, a folded head holding several kinds of mark): ruled (a) by Axel the same day, one mark per kind present inside the head's button before the count; (b) was the lazy option; booked in `plan.md` Rulings and O225's line.
 - 904 (2026-12-16): closed, ruled (b), the blocked, waiting-on and parked marks on a project's own button in a project strip; step O224.
 - 903 (2026-12-16): closed, ruled (a), a Group by Owner button on the Session view's Changes section head; in step O223.
@@ -1008,6 +984,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-16 (O223 landed; O226 next). O223, the Session view's Changes, Timeline and Agents sections, an agent's transcript and the Deposits view's row of commands, landed on main from base e3aef37de with nine fixes at landing, the last the sender of a message from another session named by the socket's process id (booking in `plan.md` under the O223 line, landing report `agents/reviews/O223-landing.md`); the look on 8790 and on two scratch servers passed. Open item 906 is closed in automode. `~/Applications/oculus.app` is the build of the gate with O223 and its fixes (the build before the last fix in the Trash as `oculus-before-O223-sender.app`, the build before O223 as `oculus-before-O223.app`). In flight: none. Next: /spec O226. Open items: none.
 - 2026-12-16 (O225 landed; O223 in repair round 1; O226 queued). O225, a folded group head's marks inside its own button, one per kind (ruling 905 (a)), landed on main from base 1bc07b036 with two fixes at landing (booking in `plan.md` under the O225 line, landing report `agents/reviews/O225-landing.md`); the look on 8790 and on a scratch server on 8797 passed. `~/Applications/oculus.app` is the build of the gate with O225 (the build before it in the Trash as `oculus-before-O225.app`). The eight owed looks are taken (`agents/reviews/owed-looks.md`, Taken) and their flaws booked as O226. In flight (1 of 6): O223, repair round 1 running (a118703777ac2fe69). Queued: O226, once O223 has landed. Next: O223's round report, its review over round 1, /land O223 with its look, then /spec O226. Open items: none.
 - 2026-12-16 (O225 stopped at /spec on open item 905, the marks of a folded head holding several kinds). O225, the folded head's mark inside its button (ruling O224 head mark placement), waits for Axel's ruling on 905. O223's builder has finished: report saved (`agents/reviews/O223-report.md`), usage recorded. In flight (1 of 6): O223, report in. Next: /refute O223; /spec O225 after 905 is ruled; the eight owed looks before O223 lands. Open items: 905.
 - 2026-12-16 (queue.md and the owed looks put right). `queue.md` rewritten whole: O223 in flight, building; O224 and the app built from its gate in Landed. Eight looks named as not taken in the landing reports of O201, O205, O206, O209, O211, O215, O221 and O222 were never booked; they are booked in `agents/reviews/owed-looks.md` under To take, and O209's Zenodo confirm line and O219's terminal-palette theme under Cannot be taken. In flight (1 of 6): O223, building (a118703777ac2fe69). Next: the eight owed looks, then O223's report, /refute, one repair round at most, /land with the look; O223 does not land while a look is owed. Open items: none.

@@ -1,9 +1,10 @@
 // Layer 2, client-state tests. A root that leaves the served roots takes its command diagnostics
-// (state/sessions/terminal/commands.svelte.ts) and its LaTeX states (state/sessions/latex/
-// latex.svelte.ts) with it, and a change of the roots is heard only between two reads of the
-// workspaces (state/shared/stores/served-roots.svelte.ts, wired as state/client/context.ts wires
-// it). The stores are real; the terminals, the entities and the workspaces are stubs. Each case
-// lists the rows of both sources before and after the change and prints the two lists.
+// (state/sessions/terminal/commands/commands.svelte.ts) and its LaTeX states
+// (state/sessions/latex/latex.svelte.ts) with it, and a change of the roots is heard only between
+// two reads of the workspaces (state/shared/stores/served-roots.svelte.ts, wired as
+// state/client/context.ts wires it). The stores are real; the terminals, the entities and the
+// workspaces are stubs. Each case lists the rows of both sources before and after the change and
+// prints the two lists.
 //
 // It does not cover the language-server rows, which the client of the language leaves with the
 // server's `root_gone` state, nor the server's own answer for `real`.

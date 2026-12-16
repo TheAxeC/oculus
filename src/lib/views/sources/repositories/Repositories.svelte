@@ -112,7 +112,7 @@
         untrackedChanges
     } from '$lib/state/sources/repositories/changes/untracked';
     import { UncutReads } from './changes/uncut-reads.svelte';
-    import { useOwnerIndex } from './changes/owner-index.svelte';
+    import { useOwnerIndex } from '$lib/views/shared/changes/groups/owner-index.svelte';
     import { repoAsks } from './repo/repo-asks';
     import type { GitState } from '$lib/state/client/selectors.svelte';
     import { servesRoot } from '$lib/state/sources/fs-transport';

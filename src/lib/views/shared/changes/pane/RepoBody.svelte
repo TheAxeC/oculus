@@ -6,10 +6,11 @@
     // repository whose read failed, and the muted sentence for a folder that is not there and for
     // one that is no repository, each the sentence the Changes panel draws, from the one catalog
     // key. A readable repository draws the rows over the sections (RepoTop.svelte beside it), the
-    // row of commands there being drawn for the folder the caller names (`commands`) while it
-    // holds a command or a commands file that could not be read, whose commands the pane holds
-    // while it is drawn; then Changes (Changes.svelte), the sections after it
-    // (RepoSections.svelte) and what the caller adds after them (`tail`) as one tree
+    // row of commands there being drawn for the folder the caller names (`commands`) as soon as
+    // its list answered, in every pane by this one rule: with its commands, its findings or none
+    // (Add Command... alone), or "Server not reachable" for a read that got no answer, the pane
+    // holding the folder's commands while it is drawn; then Changes (Changes.svelte), the sections
+    // after it (RepoSections.svelte) and what the caller adds after them (`tail`) as one tree
     // (ui/tree/TreeView.svelte), one stop of the focus order moved along with the arrow keys over
     // the rows the caller lists (`rows`, handed the rows the graph draws), the change rows
     // selected with Cmd and Shift (views/shared/changes/groups/change-picks.svelte.ts) and
@@ -87,19 +88,15 @@
 
     const { commands: commandStore, repositories } = useState();
 
-    // The folder's commands are held while the pane is drawn, so the row is drawn only for a
-    // folder that has some.
+    // The folder's commands are held while the pane is drawn, so the row is drawn only once the
+    // folder's list answered.
     $effect(() => (commands === '' ? undefined : commandStore.watch(commands)));
 
     /** The folder's commands, null before the first answer or with no folder. */
     const listed = $derived(commands === '' ? null : commandStore.commands(commands));
 
-    /** The folder the row of commands draws: one with a command or an unreadable commands file. */
-    const bar = $derived(
-        listed !== null && (listed.commands.length > 0 || listed.findings.length > 0)
-            ? commands
-            : ''
-    );
+    /** The folder the row of commands draws: any folder whose list answered. */
+    const bar = $derived(listed === null ? '' : commands);
 
     let graphRows: KeyRow[] = $state([]);
     const keyRows = $derived(rows(graphRows));

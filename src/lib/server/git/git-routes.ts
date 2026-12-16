@@ -81,7 +81,7 @@ import {
 } from './git-refs.ts';
 import { messageModel, suggestMessage, type MessageOptions } from './commit/git-message.ts';
 import { commitDiff } from './git-diffs.ts';
-import { commitFolder } from './commit/folder-commit.ts';
+import { commitFolder, commitListed } from './commit/folder-commit.ts';
 import type { AgentAccount } from '../../data/model/index.ts';
 import { handleGitBranches, handleGitGet, type ReadOptions } from './git-reads.ts';
 import {
@@ -221,14 +221,16 @@ export type GitOptions = {
     /** Which roots a request may name; the published workspaces and the hub when absent. */
     rootsFor?: () => string[];
     /**
-     * How a message is suggested, for the commit limited to `folder` when it is not empty, its
-     * untracked paths left out when `untracked` is false; the real `claude -p` when absent.
+     * How a message is suggested, for the commit limited to `folder` when it is not empty or to
+     * the `listed` paths when they are given, its untracked paths left out when `untracked` is
+     * false; the real `claude -p` when absent.
      */
     suggest?: (
         root: string,
         roots: string[],
         folder: string,
-        untracked: boolean
+        untracked: boolean,
+        listed?: readonly string[]
     ) => Promise<Outcome>;
     /** Overrides for the default diff reader and message subprocess. */
     message?: MessageOptions;
@@ -306,7 +308,9 @@ const textFieldShape = z.string().catch('');
  * Unstage All and Discard All take the `paths` the tab lists, and Commit and Suggest take what is
  * under the folder alone; the empty folder is the whole repository. `untracked` false, which a
  * commit box under `git.untracked_changes` hidden sends, has Suggest read no untracked path; any
- * other value, or none, reads them.
+ * other value, or none, reads them. `listed`, the paths a Session tab lists under "Only this
+ * session", has Commit and Suggest take those paths alone, the strings of a list read and anything
+ * else read as no list; with `folder` it is refused.
  */
 export const gitBodyShape = z.looseObject({
     action: z.enum(ACTIONS),
@@ -339,7 +343,15 @@ export const gitBodyShape = z.looseObject({
     untracked: z
         .unknown()
         .optional()
-        .transform((held) => held !== false)
+        .transform((held) => held !== false),
+    listed: z
+        .unknown()
+        .optional()
+        .transform((held) =>
+            Array.isArray(held)
+                ? held.filter((item): item is string => typeof item === 'string')
+                : undefined
+        )
 });
 
 type GitBody = z.output<typeof gitBodyShape>;
@@ -391,13 +403,14 @@ export function messagePrompt(config: Record<string, unknown>): string {
 
 /**
  * The real suggestion: the instruction from the catalog, the model from the merged config, under
- * the account the route read, for the commit limited to `folder` when it is not empty, from a diff
- * that reads no untracked path when `untracked` is false.
+ * the account the route read, for the commit limited to `folder` when it is not empty or to the
+ * `listed` paths when they are given, from a diff that reads no untracked path when `untracked` is
+ * false.
  */
 async function suggestFor(
     at: GitAt,
     roots: string[],
-    scope: { folder: string; untracked: boolean },
+    scope: { folder: string; untracked: boolean; listed?: readonly string[] },
     config: Record<string, unknown>,
     text: Record<string, string>,
     claudeBin: string,
@@ -405,8 +418,8 @@ async function suggestFor(
 ): Promise<Outcome> {
     const diff: MessageOptions['diff'] =
         options.diff ??
-        ((target, catalog, allowed, under) =>
-            commitDiff(target, catalog, allowed, under, scope.untracked));
+        ((target, catalog, allowed, under, paths) =>
+            commitDiff(target, catalog, allowed, under, scope.untracked, paths));
     return suggestMessage(
         at,
         messagePrompt(config),
@@ -414,7 +427,8 @@ async function suggestFor(
         claudeBin,
         { ...options, diff, model: messageModel(config) },
         roots,
-        scope.folder
+        scope.folder,
+        scope.listed
     );
 }
 
@@ -459,10 +473,14 @@ export const OPERATIONS: Record<string, GitOperation> = {
         unstageAll(at, text, roots, listedOf(fields), signal),
     discardAll: (at, fields, text, roots, _options, signal) =>
         discardAll(at, text, roots, listedOf(fields), signal),
-    commit: (at, fields, text, roots, _options, signal) =>
-        fields.folder === ''
-            ? commit(at, fields.message, text, roots, fields.amend, signal)
-            : commitFolder(at, fields.folder, fields.message, text, roots, fields.amend, signal),
+    commit: (at, fields, text, roots, _options, signal) => {
+        const { folder, listed, message, amend } = fields;
+        if (listed !== undefined)
+            return commitListed(at, listed, message, text, roots, amend, signal);
+        return folder === ''
+            ? commit(at, message, text, roots, amend, signal)
+            : commitFolder(at, folder, message, text, roots, amend, signal);
+    },
     push: (at, _fields, text, roots, _options, signal) => push(at, text, roots, signal),
     pull: (at, _fields, text, roots, _options, signal) => pull(at, text, roots, signal),
     fetch: (at, _fields, text, roots) => fetchAll(at, text, roots),
@@ -557,19 +575,26 @@ export async function handleGit(
     if (refused !== null) return refused;
     const barred = mirrorRefusal(options.mirrors, root, action, text);
     if (barred !== null) return json({ error: barred }, { status: 400, headers: NO_STORE });
+    const { folder, untracked, listed } = shaped.read;
+    if (listed !== undefined && folder !== '' && (action === 'commit' || action === 'suggest')) {
+        return json(
+            { error: words(text, 'server.git.listed_with_folder') },
+            { status: 400, headers: NO_STORE }
+        );
+    }
 
     if (action === 'suggest') {
         const answer = await (
             options.suggest ??
-            ((selected, allowed, folder, untracked) => {
+            ((selected, allowed, under, unread, paths) => {
                 const at: GitAt = { root: selected, credentials: options.credentials };
-                const scope = { folder, untracked };
+                const scope = { folder: under, untracked: unread, listed: paths };
                 return suggestFor(at, allowed, scope, options.config, text, options.claudeBin, {
                     ...options.message,
                     account: options.account ?? null
                 });
             })
-        )(root, roots, shaped.read.folder, shaped.read.untracked);
+        )(root, roots, folder, untracked, listed);
         return suggestAnswer(answer);
     }
 

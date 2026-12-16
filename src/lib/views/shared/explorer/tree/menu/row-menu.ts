@@ -44,7 +44,10 @@ import {
     type KeyPlan,
     type KeyWords
 } from '$lib/state/sources/explorer/acts/keys';
-import type { CommandSource, ProjectCommand } from '$lib/state/sessions/terminal/commands.svelte';
+import type {
+    CommandSource,
+    ProjectCommand
+} from '$lib/state/sessions/terminal/commands/commands.svelte';
 import { commandKey, commandLabel, commandTip, keyOf } from '../../../sessions/commands';
 import type { ClientState } from '$lib/state/client/context';
 import type { ExplorerStore } from '$lib/state/sources/explorer/ops.svelte';

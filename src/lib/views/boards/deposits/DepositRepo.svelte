@@ -11,14 +11,18 @@
     // parts the Repositories pane draws (views/shared/changes/pane/RepoBody.svelte): the rows over
     // the sections (RepoTop.svelte there), the row of the project's commands
     // (views/shared/sessions/CommandBar.svelte) over the project folder, the folder that holds the
-    // manifest, so its commands file is never one of the files a deposit ships, drawn for a folder
-    // with a command or a commands file that could not be read, the commit box, the line saying the
-    // last fetch failed and the line of a merge, a rebase or a cherry pick in progress with Abort
-    // and, for a rebase, Continue; then Changes (Changes.svelte), Graph, Stashes, Tags, Branches
-    // and Worktrees (RepoSections.svelte) and Zenodo (DepositZenodo.svelte, the part this pane
-    // adds) as one tree, moved over with the keys of the Repositories tree, the change rows
-    // selected with Cmd and Shift as there. A write in flight with its Cancel and what the last
-    // write answered are said on the message line over the foot of the pane (RepoMessage.svelte).
+    // manifest, so its commands file is never one of the files a deposit ships: the commands of
+    // that folder's own `.oculus/commands.yml`, also for a project inside the hub's repository,
+    // drawn, by the one rule RepoBody.svelte draws it by in both panes, once the folder's list
+    // answered, with its commands, its findings or Add Command... alone for a folder with none, and
+    // "Server not reachable" in place of the mark of files not read when the read got no answer;
+    // then the commit box, the line saying the last fetch failed and the line of a merge, a rebase
+    // or a cherry pick in progress with Abort and, for a rebase, Continue; then Changes
+    // (Changes.svelte), Graph, Stashes, Tags, Branches and Worktrees (RepoSections.svelte) and
+    // Zenodo (DepositZenodo.svelte, the part this pane adds) as one tree, moved over with the keys
+    // of the Repositories tree, the change rows selected with Cmd and Shift as there. A write in
+    // flight with its Cancel and what the last write answered are said on the message line over
+    // the foot of the pane (RepoMessage.svelte).
     //
     // Changes lists the deposit's groups: Staged is the mirror's index against its HEAD, Changed
     // and Untracked the files where the code folder's tree differs from the index, a file only the

@@ -14,7 +14,13 @@
 import { existsSync, statSync } from 'node:fs';
 import { json } from '@sveltejs/kit';
 import { agentFile } from './stores/background.ts';
-import { readTurns, renderTurns, type TurnsAnswer, type TurnsRead } from './stores/turns.ts';
+import {
+    readTurns,
+    renderTurns,
+    type TurnsAnswer,
+    type TurnsAsk,
+    type TurnsRead
+} from './stores/turns.ts';
 import { words } from '../core/words.ts';
 import type { SessionAgent, SessionRecord, SessionTool, Turn } from '../../data/model/index.ts';
 
@@ -45,6 +51,8 @@ export type TranscriptOptions = {
      * Tests and the route pass the source they own.
      */
     recordFor?: (id: string) => SessionRecord | null;
+    /** The live session whose process has this id, from the same payload, or null for none. */
+    recordOfPid?: (pid: number) => SessionRecord | null;
     /** The text catalog the export's headings are worded from; an export without one is refused. */
     catalogFor?: () => Record<string, string>;
 };
@@ -55,8 +63,60 @@ const NO_STORE = { 'cache-control': 'no-store' };
 /** The characters of an agent id Claude Code names a subagent's transcript file with. */
 const CLAUDE_AGENT_ID = /^[A-Za-z0-9_-]+$/;
 
-/** The transcript one request reads: its file and the tool that wrote it. */
-type Source = { path: string; tool: SessionTool };
+/**
+ * The address another Claude session on this machine sends a message from: its socket, which
+ * Claude Code names by the sending process's id.
+ */
+const PEER_SOCKET = /^uds:.*\/(\d+)\.sock$/;
+
+/** How a read finds the records it names: a session by its id, a live session by its process. */
+type Lookup = {
+    recordFor: (id: string) => SessionRecord | null;
+    recordOfPid: (pid: number) => SessionRecord | null;
+};
+
+/**
+ * The record of the session a message came from: the one of that id, or for a socket address the
+ * live session of that process that had started by the message's time, so a process id a later
+ * session took over names no sender.
+ */
+function senderRecord(lookup: Lookup, from: string, at: string | null): SessionRecord | null {
+    const held = lookup.recordFor(from);
+    if (held !== null) return held;
+    const pid = PEER_SOCKET.exec(from)?.[1];
+    if (pid === undefined) return null;
+    const live = lookup.recordOfPid(Number(pid));
+    const started = live?.started == null ? Number.NaN : Date.parse(live.started);
+    const sent = at === null ? Number.NaN : Date.parse(at);
+    return live !== null && started <= sent ? live : null;
+}
+
+/**
+ * The transcript one request reads: its file, the tool that wrote it, and what its messages are
+ * read by: whether it is a subagent's own, which opens with its brief, the agent ids of the
+ * session's subagents, whose messages are hand-backs, and the title of the session a message came
+ * from.
+ */
+type Source = Required<Pick<TurnsAsk, 'agent' | 'agents' | 'titleOf'>> & {
+    path: string;
+    tool: SessionTool;
+};
+
+/** The read of a transcript that `record` is about: its file, or the file of one of its agents. */
+function sourceOf(
+    record: SessionRecord,
+    path: string,
+    tool: SessionTool,
+    agent: boolean,
+    lookup: Lookup
+): Source {
+    const agents = new Set(record.agents.flatMap((one) => (one.agentId ? [one.agentId] : [])));
+    const titleOf = (from: string, at: string | null): string | null => {
+        const title = senderRecord(lookup, from, at)?.title ?? '';
+        return title === '' ? null : title;
+    };
+    return { path, tool, agent, agents, titleOf };
+}
 
 /**
  * The transcript of the agent `agent` of `record`, or null when the record lists no such agent,
@@ -66,16 +126,21 @@ type Source = { path: string; tool: SessionTool };
 function agentSource(
     record: SessionRecord,
     agent: SessionAgent | undefined,
-    recordFor: (id: string) => SessionRecord | null
+    lookup: Lookup
 ): Source | null {
     if (agent === undefined || agent.agentId === '') return null;
     if (record.tool === 'codex') {
-        const own = recordFor(agent.agentId);
-        return own?.tool === 'codex' ? { path: own.path, tool: own.tool } : null;
+        const own = lookup.recordFor(agent.agentId);
+        return own?.tool === 'codex' ? sourceOf(own, own.path, own.tool, true, lookup) : null;
     }
     if (!CLAUDE_AGENT_ID.test(agent.agentId)) return null;
     const path = agentFile(record.path, record.id, agent.agentId);
-    return existsSync(path) ? { path, tool: record.tool } : null;
+    return existsSync(path) ? sourceOf(record, path, record.tool, true, lookup) : null;
+}
+
+/** What a read of `source` asks for beside its bytes. */
+function askOf(source: Source): TurnsAsk {
+    return { agent: source.agent, agents: source.agents, titleOf: source.titleOf };
 }
 
 /** A file's size, or 0 for one that cannot be read, whose read answers nothing. */
@@ -104,7 +169,7 @@ async function endPass(source: Source, before?: number): Promise<EndPass> {
     const end = Math.min(sizeOf(source.path), before ?? Number.POSITIVE_INFINITY);
     for (let distance = FIRST_READ_BYTES; ; distance *= 2) {
         const start = Math.max(0, end - distance - 1);
-        const how = { insideLine: start > 0, until: before };
+        const how = { ...askOf(source), insideLine: start > 0, until: before };
         const read = await readTurns(source.path, source.tool, start, how);
         if (start === 0 || read.turns.length > 0) return { read, start };
     }
@@ -127,7 +192,9 @@ function kept({ read, start }: EndPass): EndKept {
     while (cut > 0 && lines[cut - 1] === lines[cut]) cut -= 1;
     const results = { ...read.results };
     for (const { tool } of turns.slice(0, cut)) {
-        if (tool !== null && tool.id !== '' && tool.ok !== null) results[tool.id] = tool.ok;
+        if (tool !== null && tool.id !== '' && tool.ok !== null) {
+            results[tool.id] = { ok: tool.ok, result: tool.result };
+        }
     }
     const whole = start === 0 && cut === 0;
     return { turns: turns.slice(cut), head: whole ? 0 : lines[cut], results };
@@ -168,6 +235,7 @@ export async function handleTranscript(
     }
     const id = url.searchParams.get('id') ?? '';
     const recordFor = options.recordFor ?? (() => null);
+    const lookup = { recordFor, recordOfPid: options.recordOfPid ?? (() => null) };
     const record = recordFor(id);
     if (record === null)
         return json({ error: `no session with the id ${id}` }, { status: 404, headers: NO_STORE });
@@ -175,8 +243,8 @@ export async function handleTranscript(
     const agent = named === null ? undefined : record.agents.find((one) => one.id === named);
     const source =
         named === null
-            ? { path: record.path, tool: record.tool }
-            : agentSource(record, agent, recordFor);
+            ? sourceOf(record, record.path, record.tool, false, lookup)
+            : agentSource(record, agent, lookup);
     if (source === null) {
         return json(
             { error: `no agent transcript of the session ${id}` },
@@ -192,7 +260,8 @@ export async function handleTranscript(
         return json(answer, { headers: NO_STORE });
     }
     if (from > 0) {
-        const { turns, offset, results } = await readTurns(source.path, source.tool, from);
+        const read = await readTurns(source.path, source.tool, from, askOf(source));
+        const { turns, offset, results } = read;
         const rendered = await renderTurns(turns);
         return json({ turns: rendered, offset, results }, { headers: NO_STORE });
     }
@@ -219,7 +288,8 @@ export function exportName(record: SessionRecord, agent?: SessionAgent): string 
 /**
  * One session's whole conversation as Markdown, in pieces: a heading with the session's facts, then
  * each turn under who said it and when, an assistant turn as the Markdown it was written in, a user
- * turn as a quoted block so its own line breaks stand, and a tool call as one line naming the tool.
+ * turn and a message as a quoted block so its own line breaks stand, a message headed by its
+ * sender, and a tool call as one line naming the tool, its result left out.
  * Every heading is worded by the server's one `words` of server/core/words.ts, which throws on a
  * key the catalog lacks. The pieces joined are the text `lines.join('\n')` of the whole file, and
  * the file is those pieces with every run of three or more line feeds cut to two and the end
@@ -258,16 +328,22 @@ async function* transcriptPieces(
             yield `\n- ${line}`;
             continue;
         }
-        const who =
-            turn.role === 'user'
-                ? words(catalog, 'server.export.user')
-                : words(catalog, 'server.export.assistant');
+        const who = speaker(turn, catalog);
         const body =
-            turn.role === 'user'
-                ? turn.text.split('\n').map((line) => `> ${line}`.trimEnd())
-                : [turn.text];
+            turn.role === 'assistant'
+                ? [turn.text]
+                : turn.text.split('\n').map((line) => `> ${line}`.trimEnd());
         yield ['', '', `## ${who} ${turn.at ?? ''}`.trimEnd(), '', ...body, ''].join('\n');
     }
+}
+
+/** Who said a turn, as its export heading names it, a message by its sender. */
+function speaker(turn: Turn, catalog: Record<string, string>): string {
+    if (turn.role === 'user') return words(catalog, 'server.export.user');
+    if (turn.role !== 'message') return words(catalog, 'server.export.assistant');
+    if (turn.from === 'brief') return words(catalog, 'server.export.brief');
+    if (turn.from === 'coordinator') return words(catalog, 'server.export.coordinator');
+    return words(catalog, 'server.export.peer', turn.from ?? '');
 }
 
 /**
@@ -303,7 +379,12 @@ function exported(
     catalog: Record<string, string>
 ): Response {
     const left = new AbortController();
-    const whole = { cap: Number.POSITIVE_INFINITY, signal: left.signal };
+    const whole = {
+        ...askOf(source),
+        cap: Number.POSITIVE_INFINITY,
+        texts: false,
+        signal: left.signal
+    };
     const read = async (): Promise<Turn[]> =>
         (await readTurns(source.path, source.tool, 0, whole)).turns;
     const pieces = markdownStream(transcriptPieces(record, read, catalog));

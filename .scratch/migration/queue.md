@@ -1,12 +1,13 @@
-In flight (1 of 6 slots in use):
-- O223 (the Session view's Changes, Timeline and Agents, an agent's transcript, the Deposits row of commands): repair round 1 built and reviewed; landing next, with the review's findings fixed at landing.
+In flight (0 of 6 slots in use): none.
 
 Queued, in order (1 step):
-- O226 (the flaws the looks found in deposits and in Group by Owner's feed files): once O223 has landed.
+- O226 (the flaws the looks found in deposits and in Group by Owner's feed files): next, needs /spec.
 
 Owed looks: none.
 
 Landed, newest first:
+- `~/Applications/oculus.app` replaced by the build of the O223 gate (035736b8c with O223 and its nine landing fixes), 2026-12-16, no release; the builds before it in the Trash as `oculus-before-O223-sender.app` (O223 without the sender fix) and `oculus-before-O223.app` (before O223).
+- O223 (the Session view's Changes, Timeline and Agents sections, an agent's transcript, the Deposits view's row of commands), 2026-12-16; `agents/reviews/O223-landing.md`.
 - `~/Applications/oculus.app` replaced by the build of the O225 gate (b9b9fc329 with O225 and its landing fixes), 2026-12-16, no release; the build before it in the Trash as `oculus-before-O225.app`.
 - O225 (a folded group head's marks inside its own button, one per kind: blocked, waiting, parked), 2026-12-16; `agents/reviews/O225-landing.md`.
 - `~/Applications/oculus.app` replaced by the build of the O224 gate (02bfa39cb with O224 and its landing fixes), 2026-12-16, no release; the build before it in the Trash as `oculus-before-O224.app`.

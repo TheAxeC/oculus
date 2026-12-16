@@ -9,29 +9,47 @@
 // The caps below are what stops a long session growing without bound: they are applied when the
 // accumulator is pruned, so the cache entry stays small, and again when the record is finished.
 
+import { basename, dirname, isAbsolute, join } from 'node:path';
 import { z } from 'zod';
 import { byKey } from '../../data/helpers/guards.ts';
 import type {
     SizedAgent,
     SessionCache,
-    SessionEvent,
     SessionFile,
     SessionRecord,
     SessionTokens,
-    SessionTool
+    SessionTool,
+    SessionTurn,
+    TurnUsage
 } from '../../data/model/index.ts';
+import { messagePrice, type MessageTokens } from './stores/prices.ts';
+import { realFolder } from './folders.ts';
 
 /** A file untouched for this long is idle, whatever its last record looks like. */
 export const IDLE_AFTER_SECONDS = 30 * 60;
 /** A cache creation above this, straight after a read above it, is a bust. */
 export const CACHE_BUST_TOKENS = 10000;
 export const MAX_FILES = 200;
-export const MAX_TIMELINE = 200;
+/** The newest turns of the Timeline a record keeps, each whole. */
+export const MAX_TURNS = 200;
 export const MAX_AGENTS = 100;
-/** The prefix of a prompt that goes on the timeline. */
-export const PROMPT_CHARS = 200;
+/** The longest prompt text a Timeline turn keeps, the cap a said turn of a transcript has. */
+const PROMPT_CHARS = 20000;
+/** The message ids last counted, against which a message written on several lines counts once. */
+const COUNTED_IDS = 64;
 /** The length the fallback title is cut to. */
 export const TITLE_CHARS = 60;
+
+/**
+ * One turn of the Timeline as a fold builds it: the record's turn with the stamp of its last
+ * record, the summed durations it carries, the sum of its messages' prices, and whether each of
+ * those messages had a price.
+ */
+export type AccTurn = Omit<SessionTurn, 'cost'> & {
+    last: string | null;
+    cost: number;
+    priced: boolean;
+};
 
 /** The running state of one fold. Everything in it survives JSON.stringify and JSON.parse. */
 export type Acc = {
@@ -74,7 +92,10 @@ export type Acc = {
      * so such an agent stays running until its completion notice or its own transcript says more.
      */
     background: Record<string, string>;
-    timeline: SessionEvent[];
+    /** The turns of the Timeline, oldest first; the last is the one records fold into. */
+    turns: AccTurn[];
+    /** The ids of the messages last counted, so a message written on several lines counts once. */
+    counted: string[];
     /** Tool-use ids with no result yet, which is what makes a Claude session look busy. */
     pending: Record<string, number>;
     lastKind: string | null;
@@ -120,7 +141,8 @@ export function newAcc(id: string, path: string, slug: string, tool: SessionTool
         files: {},
         agents: {},
         background: {},
-        timeline: [],
+        turns: [],
+        counted: [],
         pending: {},
         lastKind: null,
         lastToolIds: [],
@@ -187,7 +209,9 @@ export const accShape = z.object({
                 path: z.string(),
                 tool: z.string(),
                 count: z.number(),
-                last: nullableTextShape
+                last: nullableTextShape,
+                edited: z.boolean(),
+                real: z.string()
             })
         )
         .optional(),
@@ -202,16 +226,38 @@ export const accShape = z.object({
                 started: nullableTextShape,
                 ended: nullableTextShape,
                 status: z.string(),
-                resultChars: z.number(),
                 agentId: z.string(),
                 tokens: z.number().optional()
             })
         )
         .optional(),
     background: z.record(z.string(), z.string()).optional(),
-    timeline: z
-        .array(z.object({ ts: nullableTextShape, kind: z.string(), text: z.string() }))
+    turns: z
+        .array(
+            z.object({
+                prompt: nullableTextShape,
+                start: nullableTextShape,
+                last: nullableTextShape,
+                ms: z.number(),
+                tools: z.number(),
+                files: z.array(z.string()),
+                usage: z.array(
+                    z.object({
+                        model: z.string(),
+                        input: z.number(),
+                        output: z.number(),
+                        cacheRead: z.number(),
+                        cacheWrite: z.number(),
+                        cacheWrite1h: z.number()
+                    })
+                ),
+                rewrites: z.object({ count: z.number(), tokens: z.number() }),
+                cost: z.number(),
+                priced: z.boolean()
+            })
+        )
         .optional(),
+    counted: z.array(z.string()).optional(),
     pending: countsShape.optional(),
     lastKind: nullableTextShape.optional(),
     lastToolIds: z.array(z.string()).optional(),
@@ -244,12 +290,116 @@ export function workIn(acc: Acc, cwd: string): void {
     acc.cwd = cwd;
 }
 
-export function addEvent(acc: Acc, ts: string | null, kind: string, text: string): void {
-    acc.timeline.push({ ts, kind, text });
+/** A turn of the Timeline that holds nothing yet, opened by `prompt` (null before the first). */
+function emptyTurn(prompt: string | null, stamp: string | null): AccTurn {
+    return {
+        prompt,
+        start: stamp,
+        last: stamp,
+        ms: 0,
+        tools: 0,
+        files: [],
+        usage: [],
+        rewrites: { count: 0, tokens: 0 },
+        cost: 0,
+        priced: true
+    };
+}
+
+/** Open the turn of a prompt a person wrote, which the records after it fold into. */
+export function openTurn(acc: Acc, prompt: string, stamp: string | null): void {
+    acc.turns.push(emptyTurn(prompt.slice(0, PROMPT_CHARS), stamp));
     // Trimmed at twice the cap rather than every push, so a long fold does not copy the list often.
-    if (acc.timeline.length > 2 * MAX_TIMELINE) {
-        acc.timeline = acc.timeline.slice(-MAX_TIMELINE);
+    if (acc.turns.length > 2 * MAX_TURNS) acc.turns = acc.turns.slice(-MAX_TURNS);
+}
+
+/**
+ * The turn records fold into now, its last record moved to `stamp`: the turn of the latest prompt,
+ * or before the first prompt the turn of the records before it, opened here.
+ */
+export function turnNow(acc: Acc, stamp: string | null): AccTurn {
+    let turn = acc.turns.at(-1);
+    if (turn === undefined) {
+        turn = emptyTurn(null, stamp);
+        acc.turns.push(turn);
     }
+    if (stamp !== null) turn.last = stamp;
+    return turn;
+}
+
+/** Note a record of the turn at `stamp`, which moves its last record and opens nothing. */
+export function turnSeen(acc: Acc, stamp: string | null): void {
+    const turn = acc.turns.at(-1);
+    if (turn !== undefined && stamp !== null) turn.last = stamp;
+}
+
+/** Count a file the turn edited, each path once. */
+export function turnFile(acc: Acc, path: string, stamp: string | null): void {
+    const turn = turnNow(acc, stamp);
+    if (!turn.files.includes(path)) turn.files.push(path);
+}
+
+/**
+ * Whether the message `id` was counted already; one not counted yet is counted now. A message
+ * Claude Code writes on several lines carries the same id and the same usage on each, so its usage
+ * and its cache rewrite count at its first line. An empty id is never counted.
+ */
+export function countedBefore(acc: Acc, id: string): boolean {
+    if (id === '') return false;
+    if (acc.counted.includes(id)) return true;
+    acc.counted.push(id);
+    if (acc.counted.length > COUNTED_IDS) acc.counted = acc.counted.slice(-COUNTED_IDS);
+    return false;
+}
+
+/** Add one message's tokens on `model` to the turn, with their price. */
+export function turnUsage(
+    acc: Acc,
+    model: string,
+    tokens: MessageTokens,
+    stamp: string | null
+): void {
+    const turn = turnNow(acc, stamp);
+    let held = turn.usage.find((one) => one.model === model);
+    if (held === undefined) {
+        held = { model, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cacheWrite1h: 0 };
+        turn.usage.push(held);
+    }
+    held.input += tokens.input;
+    held.output += tokens.output;
+    held.cacheRead += tokens.cacheRead;
+    held.cacheWrite += tokens.cacheWrite;
+    held.cacheWrite1h += tokens.cacheWrite1h;
+    const price = messagePrice(model, tokens);
+    if (price === null) turn.priced = false;
+    else turn.cost += price;
+}
+
+/** The record's turns: the newest kept, each with its length and its cost settled. */
+function finishedTurns(turns: readonly AccTurn[]): SessionTurn[] {
+    return turns
+        .slice(-MAX_TURNS)
+        .filter(
+            (turn) =>
+                turn.prompt !== null ||
+                turn.tools > 0 ||
+                turn.files.length > 0 ||
+                turn.usage.length > 0
+        )
+        .map(({ last, cost, priced, ...turn }) => ({
+            ...turn,
+            files: [...turn.files],
+            usage: turn.usage.map((one): TurnUsage => ({ ...one })),
+            rewrites: { ...turn.rewrites },
+            ms: turn.ms > 0 ? turn.ms : spanOf(turn.start, last),
+            cost: priced && turn.usage.length > 0 ? cost : null
+        }));
+}
+
+/** The milliseconds from one stamp to another, 0 when either is missing or out of order. */
+function spanOf(start: string | null, end: string | null): number {
+    const span = Date.parse(end ?? '') - Date.parse(start ?? '');
+    return Number.isNaN(span) || span < 0 ? 0 : span;
 }
 
 export function countTool(acc: Acc, name: string): void {
@@ -257,12 +407,25 @@ export function countTool(acc: Acc, name: string): void {
     acc.tools[name] = (acc.tools[name] ?? 0) + 1;
 }
 
-/** Count one touched file under the tool that touched it, and return the entry that was updated. */
-export function countFile(acc: Acc, path: string, tool: string, stamp: string | null): void {
-    const entry = acc.files[path] ?? { path, tool, count: 0, last: null };
+/**
+ * Count one touched file under the tool that touched it. The first write by an edit tool (`edited`)
+ * marks the file edited and reads its real path once, so a later scan reads nothing of the disk.
+ */
+export function countFile(
+    acc: Acc,
+    path: string,
+    tool: string,
+    stamp: string | null,
+    edited = false
+): void {
+    const entry = acc.files[path] ?? { path, tool, count: 0, last: null, edited: false, real: '' };
     entry.tool = tool;
     entry.count += 1;
     entry.last = stamp;
+    if (edited && !entry.edited) {
+        entry.edited = true;
+        entry.real = isAbsolute(path) ? join(realFolder(dirname(path)), basename(path)) : path;
+    }
     acc.files[path] = entry;
 }
 
@@ -278,7 +441,6 @@ export function agentEntry(acc: Acc, id: string, stamp: string | null): SizedAge
         started: stamp,
         ended: null,
         status: 'running',
-        resultChars: 0,
         agentId: ''
     };
     acc.agents[id] = agent;
@@ -311,7 +473,7 @@ export function prune(acc: Acc): void {
         // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- the accumulator is plain JSON the cache stores
         if (!(id in acc.agents)) delete acc.background[id];
     }
-    if (acc.timeline.length > MAX_TIMELINE) acc.timeline = acc.timeline.slice(-MAX_TIMELINE);
+    if (acc.turns.length > MAX_TURNS) acc.turns = acc.turns.slice(-MAX_TURNS);
 }
 
 /**
@@ -385,7 +547,7 @@ export function finish(acc: Acc, state: string): SessionRecord {
         tools: { ...acc.tools },
         files: files.map((entry) => ({ ...entry })),
         agents: agents.map((agent) => ({ ...agent })),
-        timeline: acc.timeline.slice(-MAX_TIMELINE).map((event) => ({ ...event })),
+        turns: finishedTurns(acc.turns),
         truncated: false,
         hook: null
     };

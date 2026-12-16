@@ -38,6 +38,9 @@ text:
         commit_folder_detail: Only the paths under {0} are committed; a path staged outside it stays staged.
         commit_folder_sequence: A commit of one folder waits until the merge or cherry pick in progress is finished.
         commit_label: Commit message
+        commit_listed:
+            one: Commit {0} file
+            other: Commit {0} files
         commit_more: More ways to commit
         commit_none: Nothing is changed, so there is nothing to commit.
         commit_placeholder: Message (Ctrl+Enter to commit on "{0}")
@@ -126,18 +129,22 @@ text:
         ch_deleted: -{0}
         ch_detached: detached
         ch_failed: 'Git could not read this repository: {0}'
+        ch_hidden:
+            one: '{0} other changed file not shown'
+            other: '{0} other changed files not shown'
         ch_insync: in step with the upstream
         ch_nofolder: This workspace folder is not there.
         ch_norepo: This workspace is not a git repository.
         ch_noworkspace: This session names no workspace folder.
         ch_reading: git has not read this workspace yet.
         ch_repo: The repository
+        ch_scope_all: All changes
+        ch_scope_session: Only this session
         ch_shared: also open
         ch_shared_tip: also touched by {0}
         ch_staged: Staged
         ch_times: '{0}x'
-        ch_touched: Touched by this session
-        ch_touched_empty: No file touched yet.
+        ch_unchanged: Touched, no change now
         ch_untracked: Untracked
         comment_action: Add Comment on Line
         comment_cancel: Cancel

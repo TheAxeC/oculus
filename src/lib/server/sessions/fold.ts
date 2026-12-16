@@ -10,20 +10,28 @@
 // is false on every record of the store and says nothing, so nothing here reads it. A subagent
 // started in the background is not ended by that result, which is only its launch notice
 // (stores/background.ts).
+//
+// The Timeline's turns run from one prompt a person wrote to the next (record.ts, `openTurn`). An
+// assistant message is written on as many records as it has content blocks, each with the
+// message's id and its whole usage, so its usage and its cache rewrite count at its first record.
 
 import { z } from 'zod';
 import { claudeMessageFields, usageOf, type UsageEvent } from '../transcripts/usage.ts';
 import {
     CACHE_BUST_TOKENS,
     IDLE_AFTER_SECONDS,
-    PROMPT_CHARS,
-    addEvent,
     agentEntry,
     countFile,
     countTool,
+    countedBefore,
+    openTurn,
     stampShape,
     textShape,
     touch,
+    turnFile,
+    turnNow,
+    turnSeen,
+    turnUsage,
     workIn,
     type Acc
 } from './record.ts';
@@ -178,6 +186,7 @@ const assistantShape = quickly(
                 effort: z.unknown().optional()
             })
             .catch(() => ({
+                id: undefined,
                 model: undefined,
                 usage: undefined,
                 content: undefined,
@@ -208,7 +217,7 @@ export function foldClaude(acc: Acc, record: Record<string, unknown>): void {
         if (found.subtype !== 'turn_duration') return;
         acc.seen += 1;
         acc.lastKind = 'turn';
-        addEvent(acc, found.timestamp, 'turn', String(found.durationMs ?? 0));
+        turnNow(acc, found.timestamp).ms += found.durationMs ?? 0;
     } else if (kind === 'attachment') {
         const found = attachmentShape.parse(record);
         if (found.attachment !== undefined) {
@@ -235,6 +244,7 @@ function foldContext(acc: Acc, found: UserRecord | AssistantRecord): void {
     if (found.permissionMode) acc.permissionMode = found.permissionMode;
     if (found.entrypoint) acc.entrypoint = found.entrypoint;
     touch(acc, found.timestamp);
+    turnSeen(acc, found.timestamp);
 }
 
 /** The entrypoint a headless Claude session (`claude -p`, the SDK) writes on its records. */
@@ -261,10 +271,8 @@ function foldUser(acc: Acc, record: UserRecord): void {
     acc.lastToolIds = [];
     if (saidByHuman(record, prompt)) {
         acc.prompts += 1;
-        if (prompt) {
-            acc.firstPrompt ??= prompt;
-            addEvent(acc, stamp, 'prompt', prompt.slice(0, PROMPT_CHARS));
-        }
+        if (prompt) acc.firstPrompt ??= prompt;
+        openTurn(acc, prompt || text, stamp);
     }
     for (const block of blocks) {
         if (block.type !== 'tool_result') continue;
@@ -280,7 +288,6 @@ function foldUser(acc: Acc, record: UserRecord): void {
         }
         agent.ended = stamp;
         agent.status = block.is_error === true ? 'error' : 'done';
-        agent.resultChars = resultLength(block.content);
         agent.agentId = answer?.agentId ?? '';
         const spent = spentTokens(record.toolUseResult);
         if (spent !== null) agent.tokens = spent;
@@ -306,7 +313,9 @@ function foldAssistant(acc: Acc, parsed: AssistantRecord): void {
     if (usage.model) acc.model = usage.model;
     const effort = filledTextShape.parse(parsed.effort ?? parsed.message.effort);
     if (effort) acc.effort = effort;
-    if (usage.context !== undefined) foldUsage(acc, usage, stamp);
+    if (usage.context !== undefined && !countedBefore(acc, parsed.message.id ?? '')) {
+        foldUsage(acc, usage, stamp);
+    }
     const ids: string[] = [];
     for (const block of parsed.message.content ?? []) {
         if (block.type !== 'tool_use') continue;
@@ -332,15 +341,34 @@ function foldUsage(acc: Acc, usage: UsageEvent, stamp: string | null): void {
     if (usage.ttl !== null && usage.ttl !== undefined) acc.cache.ttl = usage.ttl;
     if (usage.cacheCreation) acc.cache.lastCreation = stamp;
     if (usage.cacheRead) acc.cache.lastRead = stamp;
+    if (usage.model !== SYNTHETIC_MODEL) {
+        turnUsage(
+            acc,
+            usage.model,
+            {
+                input: usage.input,
+                output: usage.output,
+                cacheRead: usage.cacheRead,
+                cacheWrite: usage.cacheCreation,
+                cacheWrite1h: usage.cacheCreation1h ?? 0
+            },
+            stamp
+        );
+    }
     // A large fresh write straight after a large read means the cached prefix was thrown away. It
-    // is the most expensive thing that happens in a session, so it goes on the timeline as well,
-    // carrying the number of tokens that had to be written again.
+    // is the most expensive thing that happens in a session, so its turn counts it as well, with
+    // the number of tokens that had to be written again.
     if (usage.cacheCreation > CACHE_BUST_TOKENS && acc.prevCacheRead > CACHE_BUST_TOKENS) {
         acc.cache.busts += 1;
-        addEvent(acc, stamp, 'bust', String(usage.cacheCreation));
+        const rewrites = turnNow(acc, stamp).rewrites;
+        rewrites.count += 1;
+        rewrites.tokens += usage.cacheCreation;
     }
     acc.prevCacheRead = usage.cacheRead;
 }
+
+/** The model Claude Code names on a message it wrote itself, which no model answered. */
+export const SYNTHETIC_MODEL = '<synthetic>';
 
 function foldToolUse(acc: Acc, block: ToolUse, stamp: string | null): void {
     const name = block.name;
@@ -354,30 +382,13 @@ function foldToolUse(acc: Acc, block: ToolUse, stamp: string | null): void {
         agent.model = args?.model ?? null;
         if (args?.run_in_background === true) acc.background[block.id] = '';
     }
-    const kind = EDIT_TOOLS.includes(name) ? 'edit' : 'tool';
+    turnNow(acc, stamp).tools += 1;
     const path = filledTextShape.parse(args?.file_path ?? args?.notebook_path);
     if (FILE_TOOLS.includes(name) && path) {
-        countFile(acc, path, name, stamp);
-        addEvent(acc, stamp, kind, path);
-    } else {
-        addEvent(acc, stamp, kind, name);
+        const edited = EDIT_TOOLS.includes(name);
+        countFile(acc, path, name, stamp, edited);
+        if (edited) turnFile(acc, path, stamp);
     }
-}
-
-/** The length of a tool result, whether it came back as text or as a list of blocks. */
-const resultLengthShape = z
-    .union([
-        z
-            .array(z.object({ text: textShape }).catch(() => ({ text: undefined })))
-            .transform((blocks) =>
-                blocks.reduce((total, block) => total + (block.text ?? '').length, 0)
-            ),
-        z.string().transform((text) => text.length)
-    ])
-    .catch(0);
-
-function resultLength(content: unknown): number {
-    return resultLengthShape.parse(content);
 }
 
 /**

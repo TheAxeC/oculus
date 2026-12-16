@@ -1,18 +1,27 @@
 // Layer 2, server. The turns of one session: the conversation itself, read from the transcript on
 // demand rather than folded into the snapshot.
 //
-// The sessions channel folds a transcript into counts, a timeline, the agents and the touched
-// files, and the turn text never reaches the page through that path. It is read here instead, by
-// the line reading the incremental cache uses, in foldYielding() so a read gives the server's
-// thread back between pieces, and a session already read is followed by asking for the bytes
-// appended since the last read rather than parsing the file again.
+// The sessions channel folds a transcript into counts, the Timeline's turns with each prompt, the
+// agents and the touched files, and the rest of the turn text never reaches the page through that
+// path. It is read here instead, by the line reading the incremental cache uses, in foldYielding()
+// so a read gives the server's thread back between pieces, and a session already read is followed
+// by asking for the bytes appended since the last read rather than parsing the file again.
 //
 // A record becomes at most one said turn plus one turn per tool call. A thinking block is dropped:
 // it is the model talking to itself and is not part of the conversation. A tool call and its result
 // are one turn, paired by `tool_use_id`; a result whose call is not among the turns of its read
 // cannot reach that turn from here, since the call was read in an earlier batch or lies in older
 // bytes not read yet, so it travels in `results`. The client patches the turn it holds, and keeps
-// the outcome for a turn it does not hold yet, which a later read of older turns brings.
+// the outcome for a turn it does not hold yet, which a later read of older turns brings. A result
+// carries its text, cut as a said turn is cut, with the line count of the whole of it; a call
+// answered twice keeps its last answer.
+//
+// A user line a person did not write is a turn only as a `message`: a line the coordinator sent
+// (`origin.kind` `coordinator`), a line another session sent (`peer`) whose sender is no subagent
+// of the session the transcript is, since a subagent's hand-back is the result of its Agent call,
+// and an agent's brief, the first user line of its own transcript that answers no call, which only
+// a read from the file's head sees. A message from another session is named by that session's
+// title.
 //
 // The Markdown of an assistant turn is rendered here, by renderTurns() once a read has settled
 // which turns it answers, and filtered on the page, the way server/content/docs.ts renders a
@@ -30,7 +39,7 @@ import { mapShape, quickly } from '../../../data/shapes/shapes.ts';
 import { stampShape, textShape } from '../record.ts';
 import { foldYielding, type YieldingRead } from './transcripts.ts';
 import { promptFields, saidByHuman } from '../fold.ts';
-import type { SessionTool, Turn, TurnTool } from '../../../data/model/index.ts';
+import type { SessionTool, Turn, TurnResult, TurnTool } from '../../../data/model/index.ts';
 
 /** The longest text one turn carries. A longer one is cut and says so. */
 export const TURN_CHARS = 20000;
@@ -49,8 +58,28 @@ const CODEX_SILENT = ['Reasoning'];
 export type TurnsAnswer = {
     turns: Turn[];
     offset: number;
-    /** `tool_use_id` to whether the call ended well, for a call not in `turns`. */
-    results: Record<string, boolean>;
+    /** `tool_use_id` to how the call ended, for a call not in `turns`. */
+    results: Record<string, CallOutcome>;
+};
+
+/** How a call ended: whether it ended well, and what it answered. */
+type CallOutcome = { ok: boolean; result: TurnResult | null };
+
+/** What a read is asked for beside the bytes it reads. */
+export type TurnsAsk = YieldingRead & {
+    /** The longest text a said turn and a result keep. */
+    cap?: number;
+    /** The read is of a subagent's own transcript, whose first user line is its brief. */
+    agent?: boolean;
+    /** The agent ids of the session's subagents, whose messages are their hand-backs. */
+    agents?: ReadonlySet<string>;
+    /**
+     * The title of the session a message came from, by the sender its line names and the line's
+     * time, or null for one the reader does not know.
+     */
+    titleOf?: (from: string, at: string | null) => string | null;
+    /** Whether a result keeps its text; the export, which writes none, reads without. */
+    texts?: boolean;
 };
 
 /**
@@ -63,8 +92,26 @@ export type TurnsRead = TurnsAnswer & { lines: number[] };
 type Content = {
     said: string;
     calls: { id: string; name: string; summary: string }[];
-    results: { id: string; ok: boolean }[];
+    results: { id: string; ok: boolean; text: string }[];
 };
+
+/**
+ * The text of a result's content: a string whole, and the text blocks of a list joined by new
+ * lines, an image or any other block left out.
+ */
+const resultTextShape = z
+    .union([
+        z.string(),
+        z
+            .array(
+                z
+                    .object({ type: z.literal('text'), text: z.string() })
+                    .transform((block): string | null => block.text)
+                    .catch(null)
+            )
+            .transform((texts) => texts.filter((text) => text !== null).join('\n'))
+    ])
+    .catch('');
 
 const noContent = (): Content => ({ said: '', calls: [], results: [] });
 
@@ -113,7 +160,8 @@ const blockShape = z.discriminatedUnion('type', [
     z.object({
         type: z.literal('tool_result'),
         tool_use_id: z.string().catch(''),
-        is_error: z.boolean().optional().catch(undefined)
+        is_error: z.boolean().optional().catch(undefined),
+        content: resultTextShape
     }),
     z.object({
         type: z.literal('tool_use'),
@@ -133,7 +181,8 @@ const contentShape = z
                 if (block === undefined) continue;
                 if (block.type === 'tool_result') {
                     if (block.tool_use_id !== '') {
-                        content.results.push({ id: block.tool_use_id, ok: !block.is_error });
+                        const ok = block.is_error !== true;
+                        content.results.push({ id: block.tool_use_id, ok, text: block.content });
                     }
                 } else if (block.type === 'tool_use') {
                     content.calls.push({ id: block.id, name: block.name, summary: block.input });
@@ -152,7 +201,15 @@ const contentShape = z
 const claudeHeadShape = z.object({
     timestamp: stampShape,
     message: z.unknown().optional(),
-    ...promptFields
+    ...promptFields,
+    origin: z
+        .object({
+            kind: z.string(),
+            from: z.string().optional().catch(undefined),
+            handback: z.boolean().optional().catch(undefined)
+        })
+        .optional()
+        .catch(undefined)
 });
 
 /** The `message` of a Claude turn record, read for its content; usage.ts reads its usage. */
@@ -176,42 +233,91 @@ export async function readTurns(
     path: string,
     tool: SessionTool,
     from = 0,
-    { cap = TURN_CHARS, ...how }: YieldingRead & { cap?: number } = {}
+    { cap = TURN_CHARS, agent = false, agents, titleOf, texts = true, ...how }: TurnsAsk = {}
 ): Promise<TurnsRead> {
     const answer: TurnsRead = { turns: [], offset: from, results: {}, lines: [] };
-    /** The tool turns of this read, by call id, so a result in the same read fills its own turn. */
-    const calls = new Map<string, Turn>();
+    const read: ClaudeRead = {
+        answer,
+        calls: new Map(),
+        cap,
+        texts,
+        brief: agent && from === 0 && how.insideLine !== true,
+        agents: agents ?? new Set(),
+        titleOf: titleOf ?? (() => null)
+    };
     const apply = (record: Record<string, unknown>, at: number): void => {
-        if (tool === 'codex') codexRecord(answer, record, cap);
-        else claudeRecord(answer, calls, record, cap);
+        if (tool === 'codex') codexRecord(answer, record, cap, texts);
+        else claudeRecord(read, record);
         while (answer.lines.length < answer.turns.length) answer.lines.push(at);
     };
     answer.offset = from + (await foldYielding(path, from, apply, how));
     return answer;
 }
 
+/** One read of a Claude transcript as its lines are folded. */
+type ClaudeRead = {
+    answer: TurnsAnswer;
+    /** The tool turns of this read, by call id, so a result in the same read fills its own turn. */
+    calls: Map<string, Turn>;
+    cap: number;
+    texts: boolean;
+    /** Whether the next user line that answers no call is an agent's brief. */
+    brief: boolean;
+    agents: ReadonlySet<string>;
+    titleOf: (from: string, at: string | null) => string | null;
+};
+
+/** The result a tool turn carries: the text cut at `cap`, the lines counted on the whole of it. */
+function resultOf(text: string, cap: number): TurnResult {
+    const cut = text.length > cap;
+    const lines = text === '' ? 0 : text.replace(/\n$/, '').split('\n').length;
+    return { text: cut ? text.slice(0, cap) : text, lines, cut };
+}
+
 /**
- * One line of a Claude transcript: a said turn, its tool calls, or the results of earlier calls.
+ * Who sent a user line no person wrote, as its `message` turn names the sender: `coordinator` or
+ * another session's title; null for a line that is no message. A hand-back is no message: its
+ * sender is a subagent the session's record lists, or the line marks itself one (`handback`), which
+ * covers a subagent the record no longer lists or whose transcript is gone.
  */
-function claudeRecord(
-    answer: TurnsAnswer,
-    calls: Map<string, Turn>,
-    record: Record<string, unknown>,
-    cap: number
-): void {
+function senderOf(read: ClaudeRead, head: z.output<typeof claudeHeadShape>): string | null {
+    const origin = head.origin;
+    if (origin?.kind === 'coordinator') return 'coordinator';
+    if (origin?.kind === 'peer') {
+        const from = origin.from ?? '';
+        if (from === '' || origin.handback === true || read.agents.has(from)) return null;
+        return read.titleOf(from, head.timestamp ?? null) ?? from;
+    }
+    return null;
+}
+
+/**
+ * One line of a Claude transcript: a said turn, a message, its tool calls, or the results of
+ * earlier calls.
+ */
+function claudeRecord(read: ClaudeRead, record: Record<string, unknown>): void {
+    const { answer, calls, cap } = read;
     const type = record.type;
     if (type !== 'user' && type !== 'assistant') return;
     const head = claudeHeadShape.parse(record);
     const at = head.timestamp;
     const content = claudeTurnMessageShape.parse(head.message).content ?? noContent();
     if (type === 'user') {
-        if (content.said !== '' && saidByHuman(head, content.said)) {
+        let sender = senderOf(read, head);
+        if (read.brief && content.results.length === 0) {
+            read.brief = false;
+            sender ??= 'brief';
+        }
+        if (content.said !== '' && sender !== null) {
+            answer.turns.push(saidTurn(at, 'message', content.said, cap, sender));
+        } else if (content.said !== '' && saidByHuman(head, content.said)) {
             answer.turns.push(saidTurn(at, 'user', content.said, cap));
         }
-        for (const { id, ok } of content.results) {
+        for (const { id, ok, text } of content.results) {
+            const outcome = { ok, result: read.texts ? resultOf(text, cap) : null };
             const held = calls.get(id);
-            if (held?.tool === null || held?.tool === undefined) answer.results[id] = ok;
-            else held.tool.ok = ok;
+            if (held?.tool === null || held?.tool === undefined) answer.results[id] = outcome;
+            else Object.assign(held.tool, outcome);
         }
         return;
     }
@@ -256,7 +362,8 @@ const codexItemShape = quickly(
         server: textShape,
         tool: textShape,
         status: textShape,
-        exit_code: z.number().nullish().catch(null)
+        exit_code: z.number().nullish().catch(null),
+        aggregated_output: z.string().optional().catch(undefined)
     })
 );
 
@@ -275,9 +382,15 @@ const codexItemPayloadShape = quickly(
 
 /**
  * One line of a Codex rollout. Only a completed item says anything: the two message items are the
- * conversation, everything else the model did is a tool turn under its own type name.
+ * conversation, everything else the model did is a tool turn under its own type name, and a
+ * command's output is its result.
  */
-function codexRecord(answer: TurnsAnswer, record: Record<string, unknown>, cap: number): void {
+function codexRecord(
+    answer: TurnsAnswer,
+    record: Record<string, unknown>,
+    cap: number,
+    texts: boolean
+): void {
     if (record.type !== 'event_msg') return;
     const head = codexHeadShape.parse(record);
     const payload = codexItemPayloadShape.parse(head.payload);
@@ -294,13 +407,25 @@ function codexRecord(answer: TurnsAnswer, record: Record<string, unknown>, cap: 
         return;
     }
     if (type === '' || CODEX_SILENT.includes(type)) return;
-    answer.turns.push(toolTurn(at, '', type, codexSummary(item), codexOk(item)));
+    const output = item.aggregated_output;
+    const result = output === undefined || !texts ? null : resultOf(output, cap);
+    answer.turns.push(toolTurn(at, '', type, codexSummary(item), codexOk(item), result));
 }
 
-/** A said turn, cut at the cap, with no HTML until `renderTurns` gives it its own. */
-function saidTurn(at: string | null, role: 'user' | 'assistant', said: string, cap: number): Turn {
+/**
+ * A said turn, cut at the cap, with no HTML until `renderTurns` gives it its own; `from` names the
+ * sender of a message.
+ */
+function saidTurn(
+    at: string | null,
+    role: 'user' | 'assistant' | 'message',
+    said: string,
+    cap: number,
+    from: string | null = null
+): Turn {
     const cut = said.length > cap;
-    return { at, role, text: cut ? said.slice(0, cap) : said, html: '', cut, tool: null };
+    const text = cut ? said.slice(0, cap) : said;
+    return { at, role, text, html: '', cut, tool: null, from };
 }
 
 /**
@@ -330,10 +455,11 @@ function toolTurn(
     id: string,
     name: string,
     summary: string,
-    ok: boolean | null = null
+    ok: boolean | null = null,
+    result: TurnResult | null = null
 ): Turn {
-    const tool: TurnTool = { id, name, summary, ok };
-    return { at, role: 'tool', text: '', html: '', cut: false, tool };
+    const tool: TurnTool = { id, name, summary, ok, result };
+    return { at, role: 'tool', text: '', html: '', cut: false, tool, from: null };
 }
 
 /**

@@ -1356,7 +1356,7 @@ languages:
 
 ## commands.yml
 
-Named commands of one repository, run from the Repositories view, a project card or Run Command. Add Command... on a project card's command bar, on the Repositories view's command bar of a repository with commands, or on the menu of the repository's row in that view adds an entry at the end of the list, and makes the file from this template when the repository has none; Edit and Delete on an entry with a `run` change only that entry and keep its other keys and your comments.
+Named commands of one repository, run from the Repositories view, a project card or Run Command. Add Command... on a project card's command bar, on the command bar the Repositories view draws for each repository and the Deposits view for each project folder, or on the menu of the repository's row in the Repositories view adds an entry at the end of the list, and makes the file from this template when the folder has none; Edit and Delete on an entry with a `run` change only that entry and keep its other keys and your comments.
 
 ```yaml
 commands:

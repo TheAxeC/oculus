@@ -11,7 +11,10 @@
 // opened on, which the pick the menu hands back acts on.
 
 import type { ClientState } from '$lib/state/client/context';
-import type { CommandSource, ProjectCommand } from '$lib/state/sessions/terminal/commands.svelte';
+import type {
+    CommandSource,
+    ProjectCommand
+} from '$lib/state/sessions/terminal/commands/commands.svelte';
 import {
     languageOf,
     nameOf,

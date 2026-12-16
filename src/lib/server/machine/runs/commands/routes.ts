@@ -11,10 +11,12 @@
 // will run as the written file lists it, so the reader's own command runs without a question and a
 // later change of its text, by hand or by a pull, asks again; the approval is written first, so a
 // file that holds the entry always holds an approved one. The GET and the POST both name a
-// repository, and a `repo` that is relative, does not exist or lies under no root the file browser
-// serves is refused with 400 before any file under it is read. The POST carries the write token
-// and runs behind the process's write chain, and every write of the file is recorded in the change
-// log. Nothing here starts a process: a run is the terminal route's `command` action.
+// repository, or a project folder under a served root, whose own file they read and write
+// (repo.ts `commandFolderOf`), and a `repo` that is relative, does not exist, lies under no root
+// the file browser serves or is neither is refused with 400 before any file under it is read. The
+// POST carries the write token and runs behind the process's write chain, and every write of the
+// file is recorded in the change log. Nothing here starts a process: a run is the terminal route's
+// `command` action.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -30,7 +32,7 @@ import { words } from '../../../core/words.ts';
 import { approveTexts, chainLines, chainText } from '../../approvals/approvals.ts';
 import { checkEntry, commandsFile, entryShape, type Entry } from './files.ts';
 import { listAll, listCommands, listWithText, type CommandTasks } from './list.ts';
-import { repositoryOf } from './repo.ts';
+import { commandFolderOf } from './repo.ts';
 import { commitCommands, planCommand, type CommandChange, type CommandRefusal } from './write.ts';
 
 /** What the routes need of the process: the roots, the approvals file, the chain and the log. */
@@ -188,7 +190,7 @@ export async function handleCommandsGet(
 ): Promise<Response> {
     const asked = new URL(request.url).searchParams.getAll('repo');
     if (asked.length !== 1) return refuse('repo must be given once');
-    const found = repositoryOf(asked[0], options.rootsFor());
+    const found = commandFolderOf(asked[0], options.rootsFor());
     if ('error' in found) return refuse(found.error);
     return json(await listAll(found.repo, options.tasks), { headers: NO_STORE });
 }
@@ -227,7 +229,7 @@ export async function handleCommandsPost(
             'action must be approve, save, edit or remove, with the fields that action takes'
         );
     }
-    const found = repositoryOf(body.data.repo, options.rootsFor());
+    const found = commandFolderOf(body.data.repo, options.rootsFor());
     if ('error' in found) return refuse(found.error);
     const repo = found.repo;
     const action = body.data;

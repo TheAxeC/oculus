@@ -18,7 +18,7 @@ import {
     entryPath,
     type CommandSource,
     type ProjectCommand
-} from '$lib/state/sessions/terminal/commands.svelte';
+} from '$lib/state/sessions/terminal/commands/commands.svelte';
 import { t } from '$lib/state/shared/words/text';
 
 /** The most buttons a bar draws; the commands after them are in its overflow menu. */

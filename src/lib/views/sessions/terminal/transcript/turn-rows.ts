@@ -100,7 +100,7 @@ export function flatRows(
     for (const row of rows) {
         const at = row.first;
         if (row.kind === 'said') {
-            const opens = row.turn.role === 'user' ? 'exchange' : 'gap';
+            const opens = typed(row.turn) ? 'exchange' : 'gap';
             const lead = leadAt(flat.length, opens);
             flat.push({ kind: 'said', key: String(at), at, lead, turn: row.turn, head: row.head });
             continue;
@@ -174,6 +174,36 @@ export function rowOfId(rows: readonly FlatRow[], ids: readonly string[]): strin
     return null;
 }
 
+/**
+ * Where a reader opened at one prompt goes. `aim` is the prompt's stamp, or the empty text for the
+ * head of the transcript; `head` is where the turns held start in the file, 0 at its start. While
+ * the turns held start after the aim and older ones remain the answer is `older`; then it is the
+ * key of the person's turn stamped at the aim's moment, or of the first row for the head, or null
+ * for a prompt the transcript does not hold.
+ */
+export function aimedRow(
+    rows: readonly FlatRow[],
+    turns: readonly Turn[],
+    head: number,
+    aim: string
+): { key: string } | 'older' | null {
+    const time = Date.parse(aim);
+    const first = turns[0]?.at ?? null;
+    const firstTime = first === null ? Number.NaN : Date.parse(first);
+    if (head > 0 && (aim === '' || !(firstTime <= time))) return 'older';
+    const found =
+        aim === ''
+            ? rows.at(0)
+            : rows.find(
+                  (row) =>
+                      row.kind === 'said' &&
+                      row.turn.role === 'user' &&
+                      row.turn.at !== null &&
+                      Date.parse(row.turn.at) === time
+              );
+    return found === undefined ? null : { key: found.key };
+}
+
 /** The turns of a list and how many of them reads of older turns added. */
 type HeldList = { turns: readonly Turn[]; above: number };
 
@@ -220,7 +250,15 @@ function minuteOf(stamp: string | null): number | null {
 }
 
 /**
- * The rows of a list of turns, the top `above` of which reads of older turns added. A person's turn
+ * Whether a turn is drawn as a typed prompt: a person's turn, and a message someone else sent into
+ * the session, an agent's brief among them.
+ */
+export function typed(turn: Turn): boolean {
+    return turn.role === 'user' || turn.role === 'message';
+}
+
+/**
+ * The rows of a list of turns, the top `above` of which reads of older turns added. A typed turn
  * always draws its head. An answer draws its head unless the last head drawn has the same stamp to
  * the minute, so an agent that answers in pieces reads as one voice; the rows of a run between them
  * draw no head and do not count, and a turn with no stamp always draws its head.
@@ -241,7 +279,7 @@ export function groupTurns(turns: readonly Turn[], above: number): TurnRow[] {
         }
         run = null;
         const minute = minuteOf(turn.at);
-        const head = turn.role === 'user' || minute === null || minute !== headMinute;
+        const head = typed(turn) || minute === null || minute !== headMinute;
         if (head) headMinute = minute;
         rows.push({ kind: 'said', first, turn, head });
     }
@@ -290,7 +328,7 @@ export function runHolds(calls: readonly Turn[], ok: boolean | null): boolean {
  * What names a call in every read: its id, or, for an empty id, its stamp, name and summary,
  * written as a list so no two of them read as one.
  */
-function callKey(call: Turn): string {
+export function callKey(call: Turn): string {
     const tool = call.tool;
     if (tool?.id) return tool.id;
     return JSON.stringify([call.at, tool?.name, tool?.summary]);

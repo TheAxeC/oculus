@@ -38,7 +38,6 @@ const NOTICE = /<task-notification>[\s\S]*?<\/task-notification>/g;
 const TASK_ID = /<task-id>\s*([^<\s]+)\s*<\/task-id>/;
 const TOOL_USE_ID = /<tool-use-id>\s*([^<\s]+)\s*<\/tool-use-id>/;
 const STATUS = /<status>\s*([^<\s]+)\s*<\/status>/;
-const RESULT = /<result>([\s\S]*?)<\/result>/;
 
 /** The row status each notice status reads as; one not named here reads `error`. */
 const ENDED_AS: Record<string, string> = { completed: 'done', killed: 'stopped' };
@@ -105,7 +104,6 @@ export function takeNotices(acc: Acc, text: string, stamp: string | null): void 
         const status = STATUS.exec(notice)?.[1] ?? '';
         agent.status = ENDED_AS[status] ?? 'error';
         agent.ended = stamp;
-        agent.resultChars = (RESULT.exec(notice)?.[1] ?? '').trim().length;
     }
 }
 
@@ -149,9 +147,14 @@ export function settleBackground(
     }
 }
 
-/** The file of a Claude subagent's own transcript, beside the session's file. */
+/** The folder of a Claude session's subagent transcripts, beside the session's file. */
+export function agentsFolder(sessionPath: string, sessionId: string): string {
+    return join(dirname(sessionPath), sessionId, 'subagents');
+}
+
+/** The file of a Claude subagent's own transcript, in its session's `agentsFolder`. */
 export function agentFile(sessionPath: string, sessionId: string, agentId: string): string {
-    return join(dirname(sessionPath), sessionId, 'subagents', `agent-${agentId}.jsonl`);
+    return join(agentsFolder(sessionPath, sessionId), `agent-${agentId}.jsonl`);
 }
 
 /**

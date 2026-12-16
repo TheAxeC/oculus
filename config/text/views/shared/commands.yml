@@ -2,7 +2,7 @@
 text:
     commands:
         add: Add Command...
-        add_tip: Add a command to this repository's .oculus/commands.yml
+        add_tip: Add a command to this folder's .oculus/commands.yml
         approve_ask: Run {0}?
         approve_in: '{0} (in {1})'
         approve_yes: Approve and Run
@@ -47,6 +47,7 @@ text:
         source_file: from .oculus/commands.yml
         source_found: found in the repository
         tip: '{0} ({1})'
+        unreachable: Server not reachable
         unreadable: The server's answer could not be read.
         word_app: app
         word_file: file

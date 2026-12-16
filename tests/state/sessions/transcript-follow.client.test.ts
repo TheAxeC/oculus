@@ -32,7 +32,8 @@ const TURN = {
     text: 'hi',
     html: '',
     cut: false,
-    tool: null
+    tool: null,
+    from: null
 };
 
 /** Past this many requests the stub never answers, so a chain of requests that never ends stops. */
@@ -183,8 +184,11 @@ describe('the reads of older turns', () => {
         ...TURN,
         role: 'tool',
         text: '',
-        tool: { id, name: 'Bash', summary: '', ok: null }
+        tool: { id, name: 'Bash', summary: '', ok: null, result: null }
     });
+
+    /** The result of a call that failed. */
+    const FAILED = { text: 'boom', lines: 1, cut: false };
 
     /** One request the stub of `fetch` holds until a case answers it. */
     type Asked = { query: URLSearchParams; answer: (body: unknown, status?: number) => void };
@@ -237,7 +241,7 @@ describe('the reads of older turns', () => {
             turns: [said('kept')],
             offset: 500,
             head: 100,
-            results: { toolu_far: false }
+            results: { toolu_far: { ok: false, result: FAILED } }
         });
         store.readOlder('s1');
         await settle(count);
@@ -245,7 +249,12 @@ describe('the reads of older turns', () => {
         await settle(count);
         const state = store.turnsFor('s1');
         stop();
-        expect(state.turns.map((turn) => turn.tool?.ok ?? null)).toEqual([false, null]);
+        expect(
+            state.turns.map((turn) => [turn.tool?.ok ?? null, turn.tool?.result ?? null])
+        ).toEqual([
+            [false, FAILED],
+            [null, null]
+        ]);
         expect(state.above).toBe(1);
     });
 

@@ -1,9 +1,9 @@
 // Layer 2, client state. The folds the session views draw from: the session rows of the tree the
 // selectors group, the tree cut to the rows a list keeps, how many rows a workspace or a list
 // holds, where a terminal may start, a session's agents newest first, the list's filter, search
-// and order, a timeline cut into turns, and the rows of the Terminal view's list. The relative time
-// a row says it last moved is data/helpers/dates.ts's ago, handed on from here to the views.
-// Pure over the payloads they are handed, so every one is checked without a browser.
+// and order, the rows of the Timeline section, and the rows of the Terminal view's list. The
+// relative time a row says it last moved is data/helpers/dates.ts's ago, handed on from here to the
+// views. Pure over the payloads they are handed, so every one is checked without a browser.
 
 import { z } from 'zod';
 import { readAs } from '../../data/shapes/shapes.ts';
@@ -12,12 +12,13 @@ import type {
     GroupedSession,
     ListedSession,
     SessionAgent,
-    SessionEvent,
+    SessionTurn,
     SizedAgent,
     Terminal,
     Workspace
 } from '../../data/model/index.ts';
 import { terminalSession } from '../../data/model/index.ts';
+import { localDay } from '../shared/words/format.ts';
 import { terminalKindWord, terminalTabTitle } from './terminal/terminal-lists.ts';
 
 export { ago } from '../../data/helpers/dates.ts';
@@ -139,7 +140,7 @@ export function rowState(row: GroupedSession, archived: boolean): ListStateKey {
 export function matchesSearch(row: GroupedSession, query: string): boolean {
     const wanted = query.trim().toLowerCase();
     if (wanted === '') return true;
-    const prompts = row.timeline.filter((one) => one.kind === 'prompt').map((one) => one.text);
+    const prompts = row.turns.flatMap((one) => (one.prompt === null ? [] : [one.prompt]));
     const haystack = [row.title, row.lastPrompt, ...prompts, row.workspace, row.branch ?? ''];
     return haystack.some((one) => one.toLowerCase().includes(wanted));
 }
@@ -255,28 +256,31 @@ export function listGroups(
     return listedGroups(tree, (row) => keptByFilter(row, archived(row), filter), top, folders);
 }
 
-/** One turn of a timeline: the prompt that opened it, when, and what followed. */
-export type TimelineTurn = {
-    at: string | null;
-    prompt: SessionEvent | null;
-    events: SessionEvent[];
-};
+/**
+ * One row of the Timeline section: a turn, the first line of its prompt (empty for the turn before
+ * the first prompt), and whether a date line stands above it.
+ */
+export type TimelineRow = { turn: SessionTurn; line: string; dated: boolean };
 
 /**
- * The timeline cut into turns, one per prompt, each carrying the prompt's time. What came before
- * the first prompt (a resumed session's tail) is a turn with no prompt, timed by its first event.
+ * The rows of a session's turns, oldest first. A date line stands above the first row whose start
+ * is known and above every row whose local day differs from the last day drawn; a row with no start
+ * draws none and leaves the last day as it was.
  */
-export function timelineTurns(events: readonly SessionEvent[]): TimelineTurn[] {
-    const turns: TimelineTurn[] = [];
-    for (const event of events) {
-        if (event.kind === 'prompt') {
-            turns.push({ at: event.ts, prompt: event, events: [] });
-            continue;
-        }
-        if (turns.length === 0) turns.push({ at: event.ts, prompt: null, events: [] });
-        turns[turns.length - 1].events.push(event);
-    }
-    return turns;
+export function timelineRows(turns: readonly SessionTurn[]): TimelineRow[] {
+    let last = '';
+    return turns.map((turn) => {
+        const day = localDay(turn.start);
+        const dated = day !== '' && day !== last;
+        if (day !== '') last = day;
+        const line = (turn.prompt ?? '').trimStart().split('\n', 1)[0] ?? '';
+        return { turn, line, dated };
+    });
+}
+
+/** A turn's length in whole minutes, rounded up, so a turn of any length reads at least 1. */
+export function turnMinutes(ms: number): number {
+    return Math.max(1, Math.ceil((Number.isFinite(ms) ? ms : 0) / 60000));
 }
 
 /** The tokens an agent reports spending: a finite count, zero or more. */
@@ -285,6 +289,11 @@ const tokensShape = z.number().min(0);
 /** The tokens an agent spent where its result reports them, else null. */
 export function agentTokens(agent: SizedAgent): number | null {
     return readAs(tokensShape, agent.tokens);
+}
+
+/** The list price of an agent's tokens in dollars where it is known, else null. */
+export function agentCost(agent: SizedAgent): number | null {
+    return readAs(tokensShape, agent.cost);
 }
 
 /** Whether the reader pinned a session to the top of its group, from the overrides file. */

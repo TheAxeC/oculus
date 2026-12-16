@@ -18,7 +18,7 @@
 // (terminal-list.ts `linkHandler`); a plain click is left to the program.
 
 import type { IBufferRange, ILink, ILinkProvider, Terminal } from '@xterm/xterm';
-import { errorMatch } from '$lib/state/sessions/terminal/commands.svelte';
+import { errorMatch } from '$lib/state/sessions/terminal/commands/commands.svelte';
 import { pathsIn, type Located, type PathRun } from '$lib/state/sessions/source/locate';
 import { errorLinks, type ErrorLinkDeps } from './grid-links';
 

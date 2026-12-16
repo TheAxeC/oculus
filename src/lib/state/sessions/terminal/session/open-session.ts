@@ -2,8 +2,11 @@
 // session with a terminal shows that terminal, and a session with none is read in a Terminal tab
 // that holds it in its own state. The tab-writing rule is `openSessionIn`, over what it is handed;
 // `createSessionOpening` hands it the store's terminals and session records and keeps, per
-// `sessions` message, the session of each terminal, which an ended terminal no longer says.
+// `sessions` message, the session of each terminal, which an ended terminal no longer says. An
+// opening at one prompt (a press on a Timeline row) leaves its stamp for the tab that reads the
+// session (`aimOf`), held until that reader drops it and never saved in the tab's state.
 
+import { SvelteMap } from 'svelte/reactivity';
 import type { SessionRecord, Terminal } from '../../../../data/model/index.ts';
 import { sessionTerminal, terminalSession } from '../../../../data/model/index.ts';
 import { emptyTab, ownerOf, readTab, type TabTranscript } from '../terminal-tabs.ts';
@@ -20,6 +23,11 @@ type SessionAsk = {
     press?: boolean;
     /** Open a tab a page with no Terminal tab needs in its documents pane, off the list. */
     documents?: boolean;
+    /**
+     * The stamp of the prompt the session's transcript opens at, its row at the top of the reader;
+     * the end of the transcript when absent.
+     */
+    at?: string;
 };
 
 /** Whether a tab reads one transcript. */
@@ -112,11 +120,18 @@ export type SessionOpening = {
     linkTerminals: (terminals: readonly Terminal[], records: readonly SessionRecord[]) => void;
     /** The session a terminal ran at the last message that was noted, or null. */
     linkedSession: (terminal: string) => string | null;
+    /** The stamp of the prompt a session's transcript is to open at, or null for its end. */
+    aimOf: (session: string) => string | null;
+    /** Let the ask go once a reader used it or found nothing to show. */
+    dropAim: (session: string) => void;
 };
 
 /** The link calls over the store's terminals and records. */
 export function createSessionOpening(host: SessionHost): SessionOpening {
     let links = new Map<string, string>();
+    // The prompt each session's transcript is to open at, by session id: reactive, so a tab
+    // already reading the session sees the ask.
+    const aims = new SvelteMap<string, string>();
 
     function terminalOfSession(record: SessionRecord | null): Terminal | null {
         return sessionTerminal(host.terminals(), record, host.records());
@@ -126,6 +141,7 @@ export function createSessionOpening(host: SessionHost): SessionOpening {
         if (host.workbench === undefined) return;
         const record = host.records().find((one) => one.id === ask.session) ?? null;
         const terminal = terminalOfSession(record)?.id ?? null;
+        if (ask.at !== undefined && (ask.agent ?? '') === '') aims.set(ask.session, ask.at);
         openSessionIn(host.workbench, host.terminalTabs, ask, terminal, host.show);
     }
 
@@ -145,6 +161,10 @@ export function createSessionOpening(host: SessionHost): SessionOpening {
                 })
             );
         },
-        linkedSession: (terminal) => links.get(terminal) ?? null
+        linkedSession: (terminal) => links.get(terminal) ?? null,
+        aimOf: (session) => aims.get(session) ?? null,
+        dropAim: (session) => {
+            aims.delete(session);
+        }
     };
 }

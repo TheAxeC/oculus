@@ -130,7 +130,7 @@ import { loadSource, type SourceDraft } from '../sessions/source/draft.ts';
 import { createSource, type SaveRules } from '../sessions/source/source.svelte.ts';
 import { manifestOfProject } from '../sessions/source/write-files.ts';
 import { createTerminals, terminalLabel } from '../sessions/terminals.svelte.ts';
-import { createCommands } from '../sessions/terminal/commands.svelte.ts';
+import { createCommands } from '../sessions/terminal/commands/commands.svelte.ts';
 import { createTranscripts } from '../sessions/transcript.svelte.ts';
 import { createUi } from '../workbench/ui.svelte.ts';
 import {

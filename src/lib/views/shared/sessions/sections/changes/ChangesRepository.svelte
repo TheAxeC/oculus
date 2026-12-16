@@ -1,16 +1,19 @@
 <script lang="ts">
     // Layer 3, partial of ChangesSection.svelte beside it. The repository the session works in, as
-    // the second group row of the Changes section: The repository, a row of the section's tree that
+    // the first group row of the Changes section: The repository, a row of the section's tree that
     // folds, with the number of files in its change groups as a badge whenever git has read it, "0"
-    // for a clean repository as the Repositories view's groups say, and no badge while it is not
-    // readable; the new files count only where `git.untracked_changes` lists them in a group. Under
-    // it while it is open whichever of its six shapes the repository is in. Five say why there is
-    // nothing to draw (no workspace, no folder, no repository, a failed read, not read yet) in one
-    // row; a readable one is ChangesRepo.svelte. It asks before a write and presses through
-    // state/sources/repositories/repositories.svelte.ts, the store the Repositories view presses
-    // through, so which repository has a write in flight and what the last write answered are the
-    // same in both. The branches are listed while the section is open, once when it opens and again
-    // whenever the repository's state changes, and not at all while it is closed.
+    // when they list none, and no badge while it is not readable or a cut list is being read; the
+    // new files count only where `git.untracked_changes` lists them in a group. At its right, drawn
+    // at full strength, the switch between the words of `sessions.ch_scope_session` and
+    // `sessions.ch_scope_all` (the tab's `scope`), which says which changes the groups list
+    // (session-changes.svelte.ts). Under it while it is open whichever of its six shapes the
+    // repository is in. Five say why there is nothing to draw (no workspace, no folder, no
+    // repository, a failed read, not read yet) in one row; a readable one is ChangesRepo.svelte. It
+    // asks before a write and presses through state/sources/repositories/repositories.svelte.ts,
+    // the store the Repositories view presses through, so which repository has a write in flight
+    // and what the last write answered are the same in both. The branches are listed while the
+    // section is open, once when it opens and again whenever the repository's state changes, and
+    // not at all while it is closed.
 
     import AskConfirm from '$lib/views/shared/writes/AskConfirm.svelte';
     import type { Ask } from '$lib/views/shared/writes/ask';
@@ -21,23 +24,26 @@
     import { t } from '$lib/state/shared/words/text';
     import { branchesOf } from '$lib/state/sources/repositories/answers';
     import type { GroupFolds } from '$lib/state/sources/repositories/change-tree';
-    import { changeCount, repoShape } from '$lib/state/sources/repositories/repositories';
-    import {
-        shownChanges,
-        untrackedChanges
-    } from '$lib/state/sources/repositories/changes/untracked';
+    import Segment from '$lib/ui/controls/segment/Segment.svelte';
+    import { repoShape } from '$lib/state/sources/repositories/repositories';
     import ChangesRepo from './ChangesRepo.svelte';
     import { REPOSITORY_ROW } from './changes-folds';
+    import type { SessionChanges } from './session-changes.svelte';
     import type { GroupedSession } from '$lib/state/client/selectors.svelte';
     import { shownGate, useShown, useState } from '$lib/state/client/use';
 
     const {
         repositories,
-        selectors: { configMap, gitFor, touchers }
+        selectors: { gitFor, touchers }
     } = useState();
 
     type Props = {
         record: GroupedSession;
+        /** The repository as the section lists it: its changes, counts and records. */
+        changes: SessionChanges;
+        /** Which changes the groups list, and the switch's press. */
+        scope: 'session' | 'all';
+        onscope: (scope: 'session' | 'all') => void;
         nav: TreeNav;
         /** Whether the group row is open. */
         open: boolean;
@@ -54,7 +60,20 @@
         onpress: (id: string, event: MouseEvent) => boolean;
     };
 
-    let { record, nav, open, ontoggle, mode, folds, onfold, picked, onpress }: Props = $props();
+    let {
+        record,
+        changes,
+        scope,
+        onscope,
+        nav,
+        open,
+        ontoggle,
+        mode,
+        folds,
+        onfold,
+        picked,
+        onpress
+    }: Props = $props();
     const gate = shownGate(useShown());
     type Branch = { name: string; upstream: string; current: boolean };
 
@@ -62,12 +81,11 @@
     const repo = $derived(workspace === '' ? null : gitFor(workspace));
     const shape = $derived(repoShape(workspace, repo));
     const readable = $derived(shape === 'readable' ? repo : null);
-    /** The files of the change groups while git has read the repository, else nothing to count. */
-    const count = $derived(
-        readable === null
-            ? undefined
-            : changeCount(shownChanges(readable, untrackedChanges(configMap())))
-    );
+    /** The switch's two settings, in the order drawn. */
+    const scopes = $derived([
+        { id: 'session', label: t('sessions.ch_scope_session') },
+        { id: 'all', label: t('sessions.ch_scope_all') }
+    ]);
     let branchName = $state('');
     let asking: Ask | null = $state(null);
     let branches: Branch[] = $state([]);
@@ -148,6 +166,17 @@
     });
 </script>
 
+{#snippet switcher(reach: number)}
+    <Segment
+        items={scopes}
+        value={scope}
+        label={t('sessions.section_changes')}
+        tabindex={reach}
+        small
+        onchange={(id: string) => onscope(id === 'all' ? 'all' : 'session')}
+    />
+{/snippet}
+
 <li role="none" data-repository>
     <TreeItem
         label={t('sessions.ch_repo')}
@@ -155,17 +184,24 @@
         {nav}
         level={2}
         depth={1}
-        {count}
+        count={changes.count}
         badge
         expanded={open}
         title={workspace === '' ? undefined : workspace}
         onclick={ontoggle}
+        actions={switcher}
+        showActions
     />
 </li>
-{#if open && readable !== null}
+{#if open && readable !== null && changes.listed !== null}
     <ChangesRepo
         root={workspace}
-        state={readable}
+        state={changes.listed}
+        commitPaths={changes.commitPaths}
+        hidden={changes.hidden}
+        hiddenStaged={changes.hiddenStaged}
+        held={changes.held}
+        owners={changes.owners}
         session={record.id}
         {nav}
         {mode}

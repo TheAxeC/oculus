@@ -48,6 +48,7 @@ import { isMap } from '../../core/json.ts';
 import { claudeTranscripts, codexRollouts, isRollout } from '../../transcripts/stores.ts';
 import { claudeState, foldClaude } from '../fold.ts';
 import { settleAgentFiles, settleBackground } from './background.ts';
+import { createAgentUsages, settleAgentUsage, type AgentUsages } from './agent-usage.ts';
 import { createStamps, type Stamps } from './stamps.ts';
 import { distinctFolders } from '../folders.ts';
 import { defaultOverridesPath, hiddenIds } from '../overrides.ts';
@@ -97,6 +98,11 @@ export type ScanOptions = {
      * an unchanged file is not read again; a scan without them reads each file once.
      */
     stamps?: Stamps;
+    /**
+     * What the subagents' transcripts say they spent, kept across the scans of one watch so a file
+     * is read only as far as it grew; a scan without them reads each file whole.
+     */
+    usages?: AgentUsages;
     /** The digest of the reader (cache.ts, `readerDigest`), for a caller that scans again. */
     version?: string;
 };
@@ -303,6 +309,27 @@ function foldRange(acc: Acc, path: string, from: number, until: number, insideLi
     drain(foldPieces(path, from, foldOf(acc), PIECE_BYTES, limit, insideLine, until));
 }
 
+/** What a scan reads of the subagents' own transcripts: their newest stamps and their usage. */
+type AgentReads = { stamps: Stamps; usages: AgentUsages };
+
+/** The reads of one scan, or of one read, kept for a watch where the caller gives them. */
+function agentReads(options: Pick<ScanOptions, 'stamps' | 'usages'> = {}): AgentReads {
+    return {
+        stamps: options.stamps ?? createStamps(),
+        usages: options.usages ?? createAgentUsages(foldFrom)
+    };
+}
+
+/**
+ * Settle a finished record's subagents from what their own transcripts say: the background ones'
+ * status, the transcripts that are there, and what each agent spent.
+ */
+function settleAgents(acc: Acc, record: SessionRecord, now: number, reads: AgentReads): void {
+    settleBackground(acc, record, now, reads.stamps);
+    settleAgentFiles(acc, record);
+    settleAgentUsage(acc, record, reads.usages);
+}
+
 function stateOf(acc: Acc, mtimeMs: number | null, now: number): string {
     if (acc.tool === 'codex') return codexState(acc);
     return claudeState(acc, mtimeMs === null ? null : mtimeMs / 1000, now);
@@ -325,8 +352,7 @@ export function readSession(path: string, store: string | null = null): SessionR
     }
     const now = Date.now();
     const record = finish(acc, stateOf(acc, mtimeMs, now));
-    settleBackground(acc, record, now, createStamps());
-    settleAgentFiles(acc, record);
+    settleAgents(acc, record, now, agentReads());
     return record;
 }
 
@@ -401,7 +427,7 @@ function takeNow(head: Acc, tail: Acc): void {
  * model, the effort, the branch, the permission mode, the last prompt, the context use and window,
  * and the state of the turn, so the state is judged by the tail. From the head come the first
  * folder, the start, the first prompt, the title and the agent name, and the counts over the file
- * (prompts, messages, tokens, cache, tools, files, agents and the timeline) stay the head's until
+ * (prompts, messages, tokens, cache, tools, files, agents and the turns) stay the head's until
  * the pass has folded the whole file. So the list files the session by the head's first folder and
  * the tree places it by the tail's folder. Nothing is cached: the background pass writes the entry
  * once it has folded the whole file.
@@ -411,7 +437,7 @@ function standIn(
     store: string | null,
     { acc: head, offset, cached }: Resumed,
     now: number,
-    stamps: Stamps
+    reads: AgentReads
 ): Folded {
     if (!cached) foldRange(head, found.path, 0, PIECE_BYTES, false);
     const tail = accFor(found.path, store, head.tool);
@@ -421,8 +447,7 @@ function standIn(
     prune(head);
     const record = finish(head, stateOf(head, found.mtimeMs, now));
     record.truncated = true;
-    settleBackground(head, record, now, stamps);
-    settleAgentFiles(head, record);
+    settleAgents(head, record, now, reads);
     return { record, entry: null, usage: startedByUsage(head), left: true };
 }
 
@@ -437,10 +462,10 @@ function session(
     cached: CacheEntry | undefined,
     limit: number,
     now: number,
-    stamps: Stamps
+    reads: AgentReads
 ): Folded {
     const resume = resumed(found, store, cached);
-    if (found.size - resume.offset > limit) return standIn(found, store, resume, now, stamps);
+    if (found.size - resume.offset > limit) return standIn(found, store, resume, now, reads);
     const { acc, offset } = resume;
     const consumed = foldInto(acc, found.path, offset);
     prune(acc);
@@ -453,8 +478,7 @@ function session(
         acc
     };
     const record = finish(acc, stateOf(acc, found.mtimeMs, now));
-    settleBackground(acc, record, now, stamps);
-    settleAgentFiles(acc, record);
+    settleAgents(acc, record, now, reads);
     return { record, entry, usage: startedByUsage(acc), left: false };
 }
 
@@ -485,7 +509,7 @@ export function scan(options: ScanOptions = {}): SessionRecord[] {
     const cachePath = options.cachePath ?? defaultCachePath();
     const limit = options.maxFirstReadBytes ?? MAX_FIRST_READ_BYTES;
     const now = options.now ?? Date.now();
-    const stamps = options.stamps ?? createStamps();
+    const reads = agentReads(options);
 
     const version = options.version ?? readerDigest();
     const previous = loadCache(cachePath, version);
@@ -509,7 +533,7 @@ export function scan(options: ScanOptions = {}): SessionRecord[] {
             previous[file.path],
             limit,
             now,
-            stamps
+            reads
         );
         if (folded === null) return false;
         if (folded.entry !== null) fresh[file.path] = folded.entry;
@@ -569,10 +593,10 @@ function fold(
     cached: CacheEntry | undefined,
     limit: number,
     now: number,
-    stamps: Stamps
+    reads: AgentReads
 ): Folded | null {
     try {
-        return session(file, store, cached, limit, now, stamps);
+        return session(file, store, cached, limit, now, reads);
     } catch {
         return null;
     }

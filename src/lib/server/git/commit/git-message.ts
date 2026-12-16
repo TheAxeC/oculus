@@ -1,9 +1,10 @@
 // Layer 2, server. The suggested commit message: the diff of what a commit made now would take
 // (git-diffs.ts's `commitDiff`: what is staged, or with nothing staged every tracked change and
 // every untracked path, which the commit box stages first, each under one folder for a tab limited
-// to it) read by `claude -p` once, and the text it answers with handed to the page for the user to
-// edit. Nothing here commits anything. The program is the `claude_bin` of local.yml, which the
-// route passes in, so one key names the Claude CLI for every caller.
+// to it, or of the listed paths for a Session tab) read by `claude -p` once, and the text it
+// answers with handed to the page for the user to edit. Nothing here commits anything. The program
+// is the `claude_bin` of local.yml, which the route passes in, so one key names the Claude CLI for
+// every caller.
 //
 // The instruction is the catalog's `git.message_prompt`, so the shape of a hub commit message (a
 // capitalised imperative subject, a blank line, `- Verb ...` bullets, no attribution of any kind)
@@ -39,14 +40,15 @@ export type Ask = (prompt: string, model: string, input: string) => Promise<Outc
 
 export type MessageOptions = {
     /**
-     * What a commit made now would take, under `folder` when it is not empty;
-     * server/git/git-diffs.ts's own reader when absent.
+     * What a commit made now would take, under `folder` when it is not empty, of the `listed` paths
+     * alone when they are given; server/git/git-diffs.ts's own reader when absent.
      */
     diff?: (
         at: GitAt,
         text: Record<string, string>,
         roots: string[],
-        folder: string
+        folder: string,
+        listed?: readonly string[]
     ) => Promise<Outcome>;
     /** How the CLI is asked; the real subprocess when absent. */
     ask?: Ask;
@@ -90,7 +92,8 @@ export function messageModel(config: Record<string, unknown>): string {
  * the commit box stages before it commits. A repository with nothing staged, changed or untracked
  * is refused before the CLI is started, since there is nothing for it to read and a minute of
  * waiting would say so. With `folder`, a path of the repository, the message is for the commit
- * limited to that folder, read from what is under it alone.
+ * limited to that folder, read from what is under it alone; with `listed`, for the commit of
+ * those paths, read from them alone.
  */
 export async function suggestMessage(
     at: GitAt,
@@ -99,13 +102,17 @@ export async function suggestMessage(
     claudeBin: string,
     options: MessageOptions = {},
     roots: string[] = allowedRoots(),
-    folder = ''
+    folder = '',
+    listed?: readonly string[]
 ): Promise<Outcome> {
-    const read = options.diff ?? commitDiff;
+    const read =
+        options.diff ??
+        ((target, catalog, allowed, under, paths) =>
+            commitDiff(target, catalog, allowed, under, true, paths));
     const account = options.account ?? null;
     const asked =
         options.ask ?? ((one, model, input) => run(claudeBin, account, one, model, input, text));
-    const diff = await read(at, text, roots, folder);
+    const diff = await read(at, text, roots, folder, listed);
     if (!diff.ok) return diff;
     if (diff.output.trim() === '') {
         return {

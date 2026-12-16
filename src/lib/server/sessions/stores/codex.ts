@@ -24,14 +24,17 @@ import {
 import { mapShape, quickly, wholeShape } from '../../../data/shapes/shapes.ts';
 import type { Acc } from '../record.ts';
 import {
-    PROMPT_CHARS,
-    addEvent,
     agentEntry,
     countFile,
     countTool,
+    openTurn,
     stampShape,
     textShape,
     touch,
+    turnFile,
+    turnNow,
+    turnSeen,
+    turnUsage,
     workIn
 } from '../record.ts';
 import { filledTextShape } from '../../../data/shapes/shapes.ts';
@@ -193,11 +196,13 @@ export function foldCodex(acc: Acc, record: Record<string, unknown>): void {
         const { timestamp: stamp, payload } = eventRecordShape.parse(record);
         acc.seen += 1;
         touch(acc, stamp);
+        turnSeen(acc, stamp);
         foldEvent(acc, eventPayloadShape.parse(payload), stamp);
     } else if (kind === 'response_item') {
         const { timestamp: stamp, payload } = responseRecordShape.parse(record);
         acc.seen += 1;
         touch(acc, stamp);
+        turnSeen(acc, stamp);
         foldResponseItem(acc, payload, stamp);
     } else if (kind === 'turn_context') {
         const { timestamp: stamp, payload } = contextRecordShape.parse(record);
@@ -247,7 +252,7 @@ function foldEvent(acc: Acc, payload: EventPayload, stamp: string | null): void 
     }
     if (type === 'task_complete') {
         acc.turnOpen = false;
-        addEvent(acc, stamp, 'turn', String(payload.duration_ms ?? 0));
+        turnNow(acc, stamp).ms += payload.duration_ms ?? 0;
         return;
     }
     if (type === 'turn_aborted') {
@@ -256,7 +261,9 @@ function foldEvent(acc: Acc, payload: EventPayload, stamp: string | null): void 
     }
     if (type === 'token_count') {
         const totals: UsageTotals = { ...acc.tokens };
-        foldTokens(acc, codexUsageOf(stamp, tokenInfoShape.parse(payload.info), totals), totals);
+        const usage = codexUsageOf(stamp, tokenInfoShape.parse(payload.info), totals);
+        foldTokens(acc, usage, totals);
+        turnTokens(acc, usage, stamp);
         return;
     }
     if (type === 'item_completed') foldItem(acc, itemShape.parse(payload.item), stamp);
@@ -274,18 +281,40 @@ function foldTokens(acc: Acc, usage: UsageEvent, totals: UsageTotals): void {
     if (usage.contextWindow !== undefined) acc.contextWindow = usage.contextWindow;
 }
 
+/**
+ * A token count's step, onto the turn it falls in under the model the latest `turn_context` named.
+ * Codex counts the input read from the cache inside its input, so the input read neither from nor
+ * into the cache is what is left of it. A count that moved nothing adds nothing.
+ */
+function turnTokens(acc: Acc, usage: UsageEvent, stamp: string | null): void {
+    const counted = usage.input + usage.output + usage.cacheRead + usage.cacheCreation;
+    if (counted === 0) return;
+    turnUsage(
+        acc,
+        acc.model ?? '',
+        {
+            input: Math.max(0, usage.input - usage.cacheRead - usage.cacheCreation),
+            output: usage.output,
+            cacheRead: usage.cacheRead,
+            cacheWrite: usage.cacheCreation,
+            cacheWrite1h: 0
+        },
+        stamp
+    );
+}
+
 function foldItem(acc: Acc, item: Item | undefined, stamp: string | null): void {
     if (item === undefined) return;
     const type = item.type ?? '';
     if (type === 'UserMessage') {
         acc.prompts += 1;
         acc.messages += 1;
-        const said = item.content;
+        const said = item.content ?? '';
         if (said) {
             acc.firstPrompt ??= said;
             acc.lastPrompt = said;
-            addEvent(acc, stamp, 'prompt', said.slice(0, PROMPT_CHARS));
         }
+        openTurn(acc, said, stamp);
         return;
     }
     if (type === 'AgentMessage') {
@@ -294,13 +323,9 @@ function foldItem(acc: Acc, item: Item | undefined, stamp: string | null): void 
     }
     if (type === 'FileChange') {
         for (const path of changedPathsShape.parse(item.changes)) {
-            countFile(acc, path, type, stamp);
-            addEvent(acc, stamp, 'edit', path);
+            countFile(acc, path, type, stamp, true);
+            turnFile(acc, path, stamp);
         }
-        return;
-    }
-    if (type === 'ContextCompaction') {
-        addEvent(acc, stamp, 'compaction', '');
         return;
     }
     if (type === 'SubAgentActivity') {
@@ -313,7 +338,7 @@ function foldItem(acc: Acc, item: Item | undefined, stamp: string | null): void 
     }
     if (CODEX_TOOL_ITEMS.includes(type)) {
         countTool(acc, type);
-        addEvent(acc, stamp, 'tool', type);
+        turnNow(acc, stamp).tools += 1;
     }
     // Reasoning is the model thinking aloud and touches nothing the record holds.
 }

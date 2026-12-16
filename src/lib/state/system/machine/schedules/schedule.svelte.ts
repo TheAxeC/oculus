@@ -236,9 +236,9 @@ export type ScheduleStore = {
 };
 
 /**
- * What the dialog's chain reads of the commands store (state/sessions/terminal/commands.svelte.ts,
- * which this folder may not import): a repository's list while it is held, and the lines a save of
- * a draft approves.
+ * What the dialog's chain reads of the commands store
+ * (state/sessions/terminal/commands/commands.svelte.ts, which this folder may not import): a
+ * repository's list while it is held, and the lines a save of a draft approves.
  */
 type HeldCommands = {
     commands: (repo: string) => CommandsAnswer | null;

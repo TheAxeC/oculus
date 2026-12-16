@@ -5,9 +5,10 @@
     // right-click menu over the rows, are TurnList.svelte's; this component holds the column they
     // scroll in, what fetches the turns, and where the reader stands.
     //
-    // A press on a run chooses open or closed, and the tab holds that choice (`chosen`,
-    // tab-session.svelte.ts), since this component goes with every switch to Live and a press
-    // outlives it.
+    // A press on a run chooses open or closed, and a press on a call's result row opens or closes
+    // it; the tab holds both (`chosen`, `opened`, tab-session.svelte.ts), since this component goes
+    // with every switch to Live and a press outlives it. A tab opened at one prompt (`aim`) lands
+    // with that prompt at the top of the reader.
     //
     // The turns are not in the snapshot. state/sessions/transcript.svelte.ts fetches them for the
     // session on screen, holds them in the client's query client and follows the file from an
@@ -59,9 +60,10 @@
     import { onShown } from '$lib/ui/shown';
     import { fragmentIds, named, scrollToFragment } from '$lib/views/shared/prose/jump';
     import { transcriptZoom } from '../terminal-list';
-    import { readerPlace } from './reader-place';
+    import { readerPlace, rowBox } from './reader-place';
     import TurnList from './TurnList.svelte';
     import {
+        aimedRow,
         carryChoices,
         flatRows,
         groupTurns,
@@ -82,9 +84,15 @@
         locked: boolean;
         /** What a press chose for each run, by `runKey`, which the tab holds. */
         chosen: Map<string, RunChoice>;
+        /** The calls whose result row stands open, by `callKey`, which the tab holds. */
+        opened: Set<string>;
+        /** The prompt to open at, the empty text for the head, null for the end (tab-session). */
+        aim: string | null;
+        /** Let the aim go once used. */
+        onaim: () => void;
     };
 
-    let { session, agent, locked, chosen }: Props = $props();
+    let { session, agent, locked, chosen, opened, aim, onaim }: Props = $props();
 
     const {
         selectors: { sessionById },
@@ -297,6 +305,39 @@
         };
     });
 
+    // A tab opened at one prompt reads back until the turns held reach it, then puts its row at the
+    // top of the reader and lets the aim go; with no such prompt the aim goes and the reader stays
+    // at the end. It waits while a read is out, and after a failed read it lets the aim go.
+    $effect(() => {
+        const stamp = aim;
+        const box = column;
+        const now = flat;
+        if (stamp === null || !box || held.pending || held.older || turns.length === 0) return;
+        untrack(() => {
+            goToAim(box, stamp, now);
+        });
+    });
+
+    function goToAim(box: HTMLDivElement, stamp: string, now: readonly FlatRow[]): void {
+        const found = aimedRow(now, turns, held.head, stamp);
+        if (found === 'older' && held.olderError === '' && held.error === '') {
+            readOlder(sessionId, agentId);
+            return;
+        }
+        onaim();
+        if (found === null || found === 'older') return;
+        following = false;
+        stuck = false;
+        place.leave();
+        void windowed.showRow(found.key, () => {
+            const row = list ? rowBox(list, found.key) : undefined;
+            if (row !== undefined)
+                box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top;
+            place.land(box, list, flat);
+            windowed.sync();
+        });
+    }
+
     /** Put the words back, and tell the window at once, so the rows under them draw this frame. */
     function holdWords(box: HTMLDivElement): void {
         place.hold(box, list, flat);
@@ -351,6 +392,14 @@
     function pressRun(key: string, open: boolean): void {
         following = false;
         chosen.set(key, open ? 'closed' : 'opened');
+        void tick().then(scrolled);
+    }
+
+    /** A press on a call's result row opens or closes it, read again as a press on a run is. */
+    function pressResult(key: string): void {
+        following = false;
+        if (opened.has(key)) opened.delete(key);
+        else opened.add(key);
         void tick().then(scrolled);
     }
 
@@ -412,7 +461,15 @@
                     />
                 </div>
             {/if}
-            <TurnList {windowed} docOf={docs.of} {zoom} onpress={pressRun} bind:list />
+            <TurnList
+                {windowed}
+                docOf={docs.of}
+                {zoom}
+                onpress={pressRun}
+                {opened}
+                onresult={pressResult}
+                bind:list
+            />
         {/if}
     </div>
     {#if record !== null && agent === ''}

@@ -399,9 +399,12 @@ text:
         export:
             agent: 'Agent: {0}'
             assistant: Agent
+            brief: Brief
+            coordinator: From the coordinator
             error: error
             folder: 'Folder: {0}'
             ok: ok
+            peer: From session {0}
             running: running
             session: 'Session: {0}'
             started: 'Started: {0}'
@@ -463,6 +466,9 @@ text:
             kind_merge: merge
             kind_rebase: rebase
             left_in_progress: '{0}; the {1} is left in progress'
+            listed_commit_in_progress: A commit of the listed files waits until the merge, cherry pick or rebase in progress is finished
+            listed_conflicted: The path {0} is in conflict, so nothing was committed
+            listed_with_folder: A commit names a folder or a list of paths, not both
             main_worktree_unknown: The main worktree is not a workspace oculus knows
             merge_no_branch: This repository has no branch checked out, so there is nothing to merge into
             merge_not_text: The merge result is not text

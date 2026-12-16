@@ -112,7 +112,6 @@ export type {
     GitState,
     GroupedSession,
     SessionAgent,
-    SessionEvent,
     SessionFile,
     Subtask,
     Workspace

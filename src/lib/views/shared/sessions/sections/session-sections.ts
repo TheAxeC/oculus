@@ -58,21 +58,40 @@ export function sectionsOrdered(state: unknown, order: string[]): Record<string,
     return { ...instanceMap(state), sections: order.filter(isSection) };
 }
 
-/** How a tab draws a session's change groups: as lists or folders, and the change rows selected. */
-export type ChangesView = { mode: 'list' | 'tree'; picked: string[] };
+/**
+ * How a tab draws a session's change groups: as lists or folders, the change rows selected, the
+ * changes listed (`session`, the paths the session edited, or `all`, every change of the
+ * repository), and whether Group by Owner is on.
+ */
+export type ChangesView = {
+    mode: 'list' | 'tree';
+    picked: string[];
+    scope: 'session' | 'all';
+    owner: boolean;
+};
 
 const changesViewShape = z.object({
     mode: z.enum(['list', 'tree']).catch('list'),
-    picked: fieldItemsShape
+    picked: fieldItemsShape,
+    scope: z.enum(['session', 'all']).catch('session'),
+    owner: z.boolean().catch(false)
 });
 
-/** The tab's mode and selected change rows, each id once; the list and none for any other state. */
+/**
+ * The tab's mode, selected change rows (each id once), scope and Group by Owner; for a key that is
+ * absent or holds no value of its own, the list, none, `session` and off.
+ */
 export function changesViewOf(state: unknown): ChangesView {
     const read = readAs(changesViewShape, state);
-    return { mode: read?.mode ?? 'list', picked: [...new Set(read?.picked ?? [])] };
+    return {
+        mode: read?.mode ?? 'list',
+        picked: [...new Set(read?.picked ?? [])],
+        scope: read?.scope ?? 'session',
+        owner: read?.owner ?? false
+    };
 }
 
-/** The tab's view state with its mode or its selected change rows changed. */
+/** The tab's view state with its mode, selected change rows, scope or Group by Owner changed. */
 export function withChangesView(
     state: unknown,
     part: Partial<ChangesView>

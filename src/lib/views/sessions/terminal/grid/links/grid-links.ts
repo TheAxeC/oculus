@@ -4,7 +4,7 @@
 // is handed, and a line of a terminal that is not a task is no link.
 
 import type { ILink, ILinkProvider, Terminal } from '@xterm/xterm';
-import { errorMatch } from '$lib/state/sessions/terminal/commands.svelte';
+import { errorMatch } from '$lib/state/sessions/terminal/commands/commands.svelte';
 
 /** What the provider reads and calls, handed in by the grid from the commands store. */
 export type ErrorLinkDeps = {

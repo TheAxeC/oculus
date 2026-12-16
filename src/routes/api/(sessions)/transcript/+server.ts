@@ -4,11 +4,12 @@
 
 import { textCatalog } from '$lib/data/sources/config';
 import { handleTranscript } from '$lib/server/sessions/transcript-routes';
-import { sessionRecord } from '$lib/server/sessions/stores/hooks';
+import { sessionRecord, sessionRecordOfPid } from '$lib/server/sessions/stores/hooks';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = ({ request, locals }) =>
     handleTranscript(request, {
         recordFor: (id) => sessionRecord(locals.server.hub, id),
+        recordOfPid: (pid) => sessionRecordOfPid(locals.server.hub, pid),
         catalogFor: () => textCatalog(locals.config().config)
     });

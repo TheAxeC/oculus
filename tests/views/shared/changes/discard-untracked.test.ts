@@ -110,6 +110,7 @@ describe('Discard All Untracked Changes in a tab limited to a folder', () => {
                     },
                     discardAll: answered,
                     discardListed: answered,
+                    discardPaths: answered,
                     trash: (_root, paths) => {
                         handed.push([...paths]);
                         const write = answered();

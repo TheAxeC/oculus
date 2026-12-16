@@ -163,7 +163,7 @@ describe('the plan of a commit with nothing staged under each value of git.untra
         }
     ];
     it.each(rows)('$row', ({ value, folder, plan }) => {
-        const stage = commitStage(folder === '' ? CHANNEL : LIMITED, folder, value);
+        const stage = commitStage(folder === '' ? CHANNEL : LIMITED, folder !== '', value);
         const staged =
             stage.paths === null ? [] : [...stage.paths.changed, ...stage.paths.untracked];
         expect({

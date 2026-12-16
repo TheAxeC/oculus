@@ -213,6 +213,17 @@ export function sessionRecord(hub: HubLike, session: string): SessionRecord | nu
 }
 
 /**
+ * The record of the live session whose process has this id in the last published payload, for a
+ * message another session sent from the socket Claude Code names by that id.
+ */
+export function sessionRecordOfPid(hub: HubLike, pid: number): SessionRecord | null {
+    const message = hub.latest('sessions');
+    if (message === undefined) return null;
+    const payload = message.payload as SessionsPayload;
+    return payload.records.find((record) => record.live && record.pid === pid) ?? null;
+}
+
+/**
  * The workspace roots the last published `git` payload names. They are what a git write may
  * address: server/git/git-write.ts refuses any other root, so the panel can only ever act on a
  * checkout the sessions views are already showing. An empty list is a process that has published

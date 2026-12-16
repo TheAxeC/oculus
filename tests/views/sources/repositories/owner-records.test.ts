@@ -1,6 +1,6 @@
 // Layer 3, view tests. The records Group by Owner groups a repository's changes under, read from
-// the client's records as the view reads them (views/sources/repositories/changes/owner-input.ts
-// into state/sources/repositories/changes/owners.ts): a project's row is named and ordered as its
+// the client's records as the view reads them (views/shared/changes/groups/owner-input.ts into
+// state/sources/repositories/changes/owners.ts): a project's row is named and ordered as its
 // card is, and a collection keyed `projects` is a kind of its own beside Projects.
 //
 // A project row titled otherwise than its card would make the reader look for a name the boards
@@ -16,7 +16,7 @@ import {
     ownerIndex,
     ownerRecords
 } from '../../../../src/lib/state/sources/repositories/changes/owners.ts';
-import { ownerInput } from '../../../../src/lib/views/sources/repositories/changes/owner-input.ts';
+import { ownerInput } from '../../../../src/lib/views/shared/changes/groups/owner-input.ts';
 import { fixtureProject } from '../../../fixtures/entities-fixture.ts';
 
 setCatalog(textCatalog(loadConfig(engineDir()).config));

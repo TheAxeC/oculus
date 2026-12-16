@@ -12,8 +12,13 @@
     // Changes or Publish Branch where there is nothing to commit, which is how this section pushes.
     //
     // The branch line, the field and the commit box are no rows of the tree: Tab reaches them and
-    // the arrows pass them by. `state` is the repository's state as git split it; the change groups
-    // and the commit box each show it as `git.untracked_changes` says.
+    // the arrows pass them by. `state` is the repository's state as git split it, under "Only this
+    // session" the session's changes alone (session-changes.svelte.ts); the change groups and the
+    // commit box each show it as `git.untracked_changes` says. Under the `session` scope the commit
+    // box commits the listed paths alone (`commitPaths`), and a muted line under the groups, no
+    // row either, counts the changes the filter hides (`hidden`, `sessions.ch_hidden`), drawn only
+    // when there is one. With Group by Owner on, the groups list their changes under the kinds and
+    // records of `owners`, as the Repositories view's do.
 
     import Menu from '$lib/ui/menu/Menu.svelte';
     import type { MenuItem } from '$lib/ui/menu/menu-items';
@@ -25,13 +30,23 @@
     import GroupList from '$lib/views/shared/changes/groups/GroupList.svelte';
     import { branchState } from '$lib/views/shared/changes/branch-state';
     import type { GroupFolds } from '$lib/state/sources/repositories/change-tree';
+    import type { OwnerIndex } from '$lib/state/sources/repositories/changes/owners';
     import type { GitEntry, GitState } from '$lib/state/client/selectors.svelte';
-    import { t } from '$lib/state/shared/words/text';
+    import { plural, t } from '$lib/state/shared/words/text';
     import SharedMark from './SharedMark.svelte';
 
     type Props = {
         root: string;
         state: GitState;
+        /** The paths the commit box commits under the `session` scope; absent under "All". */
+        commitPaths: string[] | undefined;
+        /** How many changes the filter hides, and how many of them are staged. */
+        hidden: number;
+        hiddenStaged: number;
+        /** Why the commit box waits, or the empty string. */
+        held: string;
+        /** The repository's records while Group by Owner is on, else null. */
+        owners: OwnerIndex | null;
         /** The session whose repository this is, whose diffs the rows open as its own. */
         session: string;
         nav: TreeNav;
@@ -59,6 +74,11 @@
     let {
         root,
         state,
+        commitPaths,
+        hidden,
+        hiddenStaged,
+        held,
+        owners,
         session,
         nav,
         mode,
@@ -96,7 +116,7 @@
         <ToolButton label={t('git.branch_new_create')} disabled={busy} onclick={onbranch} />
     </div>
     <div class="commit">
-        <CommitBox {root} git={state} />
+        <CommitBox {root} git={state} {held} listed={commitPaths} hidden={hiddenStaged} />
     </div>
 </li>
 <GroupList
@@ -113,7 +133,14 @@
     {onpress}
     {session}
     {mark}
+    {owners}
+    listed={commitPaths !== undefined}
 />
+{#if hidden > 0}
+    <li role="none" data-changes-hidden>
+        <TreeItem label={plural('sessions.ch_hidden', hidden, hidden)} tone="muted" depth={2} />
+    </li>
+{/if}
 {#if busy}
     <li role="none" class="lines busy">
         <span class="none">{busyWords}</span>

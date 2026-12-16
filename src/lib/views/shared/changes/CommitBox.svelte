@@ -47,6 +47,15 @@
     // stays staged. Such a commit waits while a merge or a cherry pick is in progress, and while a
     // change list of the folder is cut and no full read of it has landed.
     //
+    // In a Session tab under the `session` scope (`listed`, the paths of the session's changes;
+    // `git` then holds those changes alone) the counts and the stage-first rule are those of the
+    // listed changes in the same way: the stage takes the listed changed and untracked paths
+    // through the store's `stagePaths`, the commit is the store's commit of the listed paths, which
+    // takes the staged ones among them alone and leaves every other staged path staged, and Suggest
+    // describes those. While the filter hides a staged path (`hidden`), Commit says how many files
+    // it takes (`git.commit_listed`). The server refuses such a commit while a merge, a cherry pick
+    // or a rebase is in progress, and the tab holds it (`held`) while a cut list is read uncut.
+    //
     // The button, its counts and its blocks read the state as `git.untracked_changes` shows it
     // (state/sources/repositories/changes/untracked.ts `shownChanges`); the stage of a commit with
     // nothing staged reads git's split of changed and untracked paths. Under hidden that stage
@@ -97,9 +106,16 @@
         folder?: string;
         /** Why nothing can be pressed now, which disables every button of the box; else empty. */
         held?: string;
+        /**
+         * The paths a Session tab under the `session` scope lists (`git` then holds their changes
+         * alone): the commit and Suggest take the staged ones among them alone. Absent elsewhere.
+         */
+        listed?: readonly string[];
+        /** How many staged paths the tab's filter hides, which the commit leaves staged. */
+        hidden?: number;
     };
 
-    let { root, git, folder = '', held = '' }: Props = $props();
+    let { root, git, folder = '', held = '', listed, hidden = 0 }: Props = $props();
 
     const { repositories, selectors } = useState();
 
@@ -138,6 +154,17 @@
     const unstaged = $derived(git.staged.length === 0);
     /** How many changed and untracked paths a commit with nothing staged stages. */
     const pending = $derived(shown.held.changes + shown.held.untracked);
+    /** Whether the box commits a part of the repository: a folder's paths, or the listed ones. */
+    const limited = $derived(folder !== '' || listed !== undefined);
+    /** How many paths a commit made now takes: those staged, else those it stages first. */
+    const taken = $derived(unstaged ? pending : git.staged.length);
+    /**
+     * The Commit button's words: how many files it takes while the filter hides a staged one and
+     * it takes any, else the plain word.
+     */
+    const commitWords = $derived(
+        hidden > 0 && taken > 0 ? plural('git.commit_listed', taken, taken) : t('git.commit')
+    );
 
     /** Why a commit made this way cannot be made now, or the empty string when it can. */
     function blocked(how: CommitHow): string {
@@ -176,7 +203,7 @@
         if (blocked(how) !== '') return;
         const count = git.staged.length;
         const staging = unstaged && how !== 'amend';
-        const plan = commitStage(git, folder, listing);
+        const plan = commitStage(git, limited, listing);
         const changed = staging ? plan.changed : 0;
         const untracked = staging ? plan.untracked : 0;
         let question = plural('git.commit_confirm', count, count, git.branch);
@@ -195,7 +222,7 @@
         asking = {
             message: question,
             detail: folder === '' ? detail : `${detail} ${t('git.commit_folder_detail', folder)}`,
-            act: () => void stageAndCommit(repositories, { root, folder }, how, stage)
+            act: () => void stageAndCommit(repositories, { root, folder, listed }, how, stage)
         };
     }
 
@@ -223,7 +250,8 @@
     /** Suggest a message for what a commit made now would take, new files left out under hidden. */
     function suggest(): void {
         const untracked = listing !== 'hidden';
-        if (folder === '') void repositories.suggest(root, untracked);
+        if (listed !== undefined) void repositories.suggestListed(root, listed, untracked);
+        else if (folder === '') void repositories.suggest(root, untracked);
         else void repositories.suggestFolder(root, folder, untracked);
     }
 
@@ -313,7 +341,7 @@
             />
         {:else}
             <ToolButton
-                label={t('git.commit')}
+                label={commitWords}
                 title={blocked('commit') === '' ? t('git.commit_title') : blocked('commit')}
                 glyph="check"
                 primary

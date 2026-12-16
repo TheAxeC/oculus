@@ -51,21 +51,24 @@
     // the split (change-menu.ts `stageHead`, `discardHead`); Discard All reads the lists uncut
     // first when the channel cut the untracked one.
     //
-    // The Repositories view hands two more things a session's section leaves out. `folder` is the
-    // folder of the repository a tab limited to it lists the changes of (`git` then holds those
-    // alone): the group heads' Stage All, Stage All Untracked, Unstage All and Discard All write
-    // the paths the groups list, through the store's listed writes, Discard All Untracked trashes
-    // them, the questions count them, and a group the channel cut and the tab has not yet read
-    // uncut draws no count. Open Changes of the Repositories view names the folder to the pane,
-    // which reads the group uncut where the channel cut it; a session's opens the paths its group
-    // lists (change-menu.ts `groupSubject`). `owners` is the repository's records while Group by
-    // Owner is on: the staged, changed and untracked groups then draw their rows under a row per
-    // kind of record and under it a row per project or entry, and directly under a kind, with no
-    // record row, its loose files: under the repository's own kind the paths no record holds, and
-    // under a collection's kind its data file or a feed's file. The rows are laid out by
-    // state/sources/repositories/changes/owner-rows.ts, and the kind and record rows are drawn by
-    // FolderRow.svelte with their count and their controls over their paths. A kind, a record or a
-    // folder that closes with the focus on a row it hides takes the focus.
+    // The Repositories view hands `folder`, which a session's section leaves out: the folder of the
+    // repository a tab limited to it lists the changes of (`git` then holds those alone). The group
+    // heads' Stage All, Stage All Untracked, Unstage All and Discard All then write the paths the
+    // groups list, through the store's listed writes, Discard All Untracked trashes them, the
+    // questions count them, and a group the channel cut and the tab has not yet read uncut draws no
+    // count. Open Changes of the Repositories view names the folder to the pane, which reads the
+    // group uncut where the channel cut it; a session's opens the paths its group lists
+    // (change-menu.ts `groupSubject`). A session's section under the `session` scope hands `listed`
+    // (`git` then holds the session's changes alone): the group heads write the paths the groups
+    // list one by one, through the store's path writes, wait while a group is cut, and Open
+    // Changes names those paths to the pane. `owners`, which both hand, is the repository's records
+    // while Group by Owner is on: the staged, changed and untracked groups then draw their rows
+    // under a row per kind of record and under it a row per project or entry, and directly under a
+    // kind, with no record row, its loose files: under the repository's own kind the paths no
+    // record holds, and under a collection's kind its data file or a feed's file. The rows are laid
+    // out by state/sources/repositories/changes/owner-rows.ts, and the kind and record rows are
+    // drawn by FolderRow.svelte with their count and their controls over their paths. A kind, a
+    // record or a folder that closes with the focus on a row it hides takes the focus.
     //
     // The Deposits view draws the groups of a deposit's mirror, whose root it routes
     // (state/sources/repositories/repositories.svelte.ts `route`): there Take All into Code Folder
@@ -140,6 +143,11 @@
         mark?: Snippet<[GitEntry]>;
         /** The folder of the repository a limited tab lists; empty for the whole repository. */
         folder?: string;
+        /**
+         * Whether `git` holds chosen paths of the repository with no folder over them, a Session
+         * tab's under the `session` scope, so the group heads write those paths alone.
+         */
+        listed?: boolean;
         /** The repository's records while Group by Owner is on, else null. */
         owners?: OwnerIndex | null;
     };
@@ -159,8 +167,12 @@
         session,
         mark,
         folder = '',
+        listed = false,
         owners = null
     }: Props = $props();
+
+    /** Whether the groups list a part of the repository: a folder's changes, or chosen paths. */
+    const part = $derived(folder !== '' || listed);
 
     const { repositories, selectors } = useState();
 
@@ -184,10 +196,10 @@
     const cut = $derived(cutGroups(shownGit));
     /**
      * Whether a group's head writes wait: while a write runs on the repository, and in a limited
-     * tab while the group is cut, since the paths it lists are not yet all of the folder's.
+     * tab while the group is cut, since the paths it lists are not yet all of the part's.
      */
     function stuck(group: string): boolean {
-        return busy || (folder !== '' && cut.includes(group));
+        return busy || (part && cut.includes(group));
     }
     /** Whether the repository is a linked worktree, whose rows compare with the main one. */
     const linked = $derived(git.worktrees.some((one) => one.path === root && !one.main));
@@ -225,12 +237,16 @@
 
     /** What a group head's Stage All or Discard All acts on, from the state as git split it. */
     function headOf(group: 'changed' | 'untracked'): HeadTarget {
-        return { root, folder, git, group, untracked: how };
+        return { root, folder, git, group, untracked: how, listed };
     }
 
     /** Stage every path a group lists: all of the group, or in a limited tab the listed ones. */
     function stageAll(group: 'changed' | 'untracked'): void {
-        void stageHead(headOf(group), repositories);
+        void stageHead(headOf(group), {
+            stageAll: repositories.stageAll,
+            stageListed: repositories.stageListed,
+            stageNamed: repositories.stagePaths
+        });
     }
 
     /** Whether the section was closed, after which a read in flight asks and says nothing. */
@@ -270,6 +286,7 @@
                 ask,
                 discardAll: repositories.discardAll,
                 discardListed: repositories.discardListed,
+                discardPaths: repositories.discardPaths,
                 trash: repositories.trashUntracked,
                 uncut: uncutFor,
                 fail: (sentence: string) => repositories.say(root, sentence)
@@ -278,9 +295,16 @@
         );
     }
 
+    /** Every path the groups list, each change's and the one a rename came from. */
+    function listedPaths(): string[] {
+        const { staged, unstaged, untracked, conflicted } = git;
+        return [...new Set(entryPaths([...staged, ...unstaged, ...untracked, ...conflicted]))];
+    }
+
     /** Unstage every path Staged lists: all of it, or in a limited tab the listed ones. */
     function unstageAll(): void {
-        if (folder === '') void repositories.unstageAll(root);
+        if (listed) void repositories.unstagePaths(root, entryPaths(git.staged));
+        else if (folder === '') void repositories.unstageAll(root);
         else void repositories.unstageListed(root, folder, entryPaths(git.staged));
     }
 
@@ -300,7 +324,8 @@
     function openGroup(id: 'staged' | 'changed'): void {
         const paths = (groups.find((one) => one.id === id)?.entries ?? []).map((one) => one.path);
         repositories.openDiff(
-            repositories.routedSubject(root, id, paths) ?? groupSubject(root, id, folder, session),
+            repositories.routedSubject(root, id, paths) ??
+                groupSubject(root, id, folder, session, listed ? listedPaths() : undefined),
             id === 'staged'
                 ? t('repositories.group_diff_staged')
                 : t('repositories.group_diff_changed')
@@ -393,7 +418,7 @@
         {nav}
         {level}
         {depth}
-        count={folder !== '' && cut.includes(group.id) ? undefined : group.entries.length}
+        count={part && cut.includes(group.id) ? undefined : group.entries.length}
         badge
         expanded={open}
         tone={group.id === 'merge' ? 'error' : undefined}

@@ -371,7 +371,9 @@ export function askDiscardParted(
 /**
  * The group a head's Stage All or Discard All acts on, in the repository `root`: the state as the
  * view lists it before the setting joins or hides the new files (`git`, git's split), the folder of
- * a tab limited to it (empty for the whole repository), and `git.untracked_changes` (`untracked`).
+ * a tab limited to it (empty for the whole repository), `git.untracked_changes` (`untracked`), and
+ * whether `git` holds chosen paths of the repository with no folder over them (`listed`, a Session
+ * tab under the `session` scope), whose writes then name those paths one by one.
  */
 export type HeadTarget = {
     root: string;
@@ -379,6 +381,7 @@ export type HeadTarget = {
     git: GitState;
     group: 'changed' | 'untracked';
     untracked: UntrackedChanges | null;
+    listed?: boolean;
 };
 
 /** The writes of a head's Stage All, each answering whether git took it. */
@@ -390,12 +393,24 @@ export type StageHeadDeps = {
         folder: string,
         paths: readonly string[]
     ) => Promise<boolean>;
+    /** Stage the paths named, as one write, answering whether git took it. */
+    stageNamed: (root: string, paths: readonly string[]) => Promise<boolean>;
 };
+
+/** A head's write of the paths `git` lists: by its folder, by the paths alone, or all of git's. */
+function headWrite<T>(
+    target: HeadTarget,
+    writes: { all: () => T; folder: () => T; paths: () => T }
+): T {
+    if (target.listed === true) return writes.paths();
+    return target.folder === '' ? writes.all() : writes.folder();
+}
 
 /**
  * Stage All of a group head: the group's kind of path, or under mixed on Changes both kinds, the
  * changed paths first and the new ones once git took those, each kind only while git holds one of
- * it, so no stage meets an empty group. A tab limited to a folder stages the paths it lists.
+ * it, so no stage meets an empty group. A tab limited to a folder or to chosen paths stages the
+ * paths it lists.
  */
 export async function stageHead(target: HeadTarget, deps: StageHeadDeps): Promise<void> {
     const { root, folder, git, group, untracked } = target;
@@ -409,10 +424,11 @@ export async function stageHead(target: HeadTarget, deps: StageHeadDeps): Promis
         const held = kind === 'changed' ? git.held.changes : git.held.untracked;
         if (held === 0) continue;
         const listed = entryPaths(kind === 'changed' ? git.unstaged : git.untracked);
-        const took =
-            folder === ''
-                ? await deps.stageAll(root, kind)
-                : await deps.stageListed(root, kind, folder, listed);
+        const took = await headWrite(target, {
+            all: () => deps.stageAll(root, kind),
+            folder: () => deps.stageListed(root, kind, folder, listed),
+            paths: () => deps.stageNamed(root, listed)
+        });
         if (!took) return;
     }
 }
@@ -422,6 +438,7 @@ export type DiscardHeadDeps = {
     ask: Ask;
     discardAll: (root: string) => Promise<boolean>;
     discardListed: (root: string, folder: string, paths: readonly string[]) => Promise<boolean>;
+    discardPaths: (root: string, paths: readonly string[]) => Promise<boolean>;
     trash: PathsWrite;
     /**
      * The repository's change lists uncut under the folder, the sentence of a failed read, or null
@@ -450,9 +467,11 @@ export async function discardHead(
     const { root, folder, git, group, untracked } = target;
     const mixed = group === 'changed' && untracked === 'mixed';
     const revert = (lists: ChangeLists): Promise<boolean> =>
-        folder === ''
-            ? deps.discardAll(root)
-            : deps.discardListed(root, folder, entryPaths(lists.unstaged));
+        headWrite(target, {
+            all: () => deps.discardAll(root),
+            folder: () => deps.discardListed(root, folder, entryPaths(lists.unstaged)),
+            paths: () => deps.discardPaths(root, entryPaths(lists.unstaged))
+        });
     const restore = (count: number, detail: string, lists: ChangeLists): void => {
         const question = plural('git.discard_all_confirm', count, count);
         deps.ask(question, detail, () => void revert(lists));
@@ -536,16 +555,19 @@ function askTrash(
  * group of `root`. In the Repositories view (no `session`) it names the folder the tab lists, the
  * empty folder for the whole repository, so the pane reads the group uncut where the channel cut
  * it (views/sources/repositories/diff/diff-read.ts); a session's names no folder, and its pane
- * reads the paths the section lists.
+ * reads the paths the section lists, under the `session` scope those among the session's paths
+ * (`listed`), the pane then one per session.
  */
 export function groupSubject(
     root: string,
     group: 'staged' | 'changed',
     folder: string,
-    session: string | undefined
+    session: string | undefined,
+    listed?: string[]
 ): DiffSubject {
     const subject = { root, path: '', staged: group === 'staged', worktree: false, group };
-    return session === undefined ? { ...subject, folder } : subject;
+    if (session === undefined) return { ...subject, folder };
+    return listed === undefined ? subject : { ...subject, listed, session };
 }
 
 /** A folder row, or a kind or a record row, and the entries of the group it stands in. */

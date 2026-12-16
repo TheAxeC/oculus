@@ -5,10 +5,17 @@ text:
         transcript_open: Open the transcript
         transcript_open_tip: read the turns of this session in a Terminal tab
         turn_assistant: Agent
+        turn_brief: Brief
+        turn_coordinator: From the coordinator
         turn_cut: (cut at 20000 characters)
         turn_end: Jump to the last turn
         turn_end_glyph: disclosure
         turn_error: error
+        turn_peer: From session {0}
+        turn_result:
+            one: Result, {0} line
+            other: Result, {0} lines
+        turn_result_failed: Result, failed
         turn_run: '{0} tools: {1}'
         turn_run_count: '{0} {1}'
         turn_run_separator: ', '

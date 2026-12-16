@@ -18,6 +18,13 @@ export type SessionFile = {
     tool: string;
     count: number;
     last: string | null;
+    /** Whether an edit tool wrote it (Claude's edit tools, Codex's `FileChange`), not a read. */
+    edited: boolean;
+    /**
+     * The path with every link of its folder resolved, as git's top is written, read when an edit
+     * tool first wrote it; the empty text for a file only read.
+     */
+    real: string;
 };
 
 /** One subagent the session dispatched. */
@@ -41,46 +48,77 @@ export type SessionAgent = {
      * `running`, `done`, `stopped` (a background subagent killed before it finished) or `error`.
      */
     status: string;
-    /** Length of the result the agent came back with, in characters. */
-    resultChars: number;
 };
 
 /**
- * One thing that happened, for the timeline: `prompt`, `tool`, `edit`, `turn`, `bust`,
- * `compaction`.
+ * The tokens one model spent in a turn of the Timeline, by kind. `input` is the input read neither
+ * from nor into the prompt cache; `cacheWrite` is every token written to the cache and
+ * `cacheWrite1h` the part of it written for an hour.
  */
-export type SessionEvent = {
-    ts: string | null;
-    kind: string;
-    text: string;
+export type TurnUsage = {
+    model: string;
+    input: number;
+    output: number;
+    cacheRead: number;
+    cacheWrite: number;
+    cacheWrite1h: number;
 };
+
+/**
+ * One turn of a session for the Timeline: from a prompt a person wrote to the next one, or the
+ * records before the first prompt (`prompt` null). `ms` is the length: the sum of the turn's own
+ * durations, or from its start to its last record while it has none. `files` are the paths it
+ * edited, each once. `rewrites` counts the prompt cache rewritten and the tokens written again.
+ * `cost` is the list price in dollars of its tokens, null while a model with usage in it is one
+ * the price list does not know, or while it has no usage.
+ */
+export type SessionTurn = {
+    prompt: string | null;
+    start: string | null;
+    ms: number;
+    tools: number;
+    files: string[];
+    usage: TurnUsage[];
+    rewrites: { count: number; tokens: number };
+    cost: number | null;
+};
+
+/**
+ * What one tool call answered: its text (the text blocks of a list joined, an image left out), cut
+ * at the cap a said turn is cut at with `cut` saying so, and the line count of the whole text.
+ */
+export type TurnResult = { text: string; lines: number; cut: boolean };
 
 /**
  * The call one `tool` turn is about. `id` is the transcript's own `tool_use_id`, which is what
  * pairs the call with its result; the result may be read in a later tail read, so the id travels
- * with the turn rather than being resolved away on the server. `ok` is null while the call is still
- * out.
+ * with the turn rather than being resolved away on the server. `ok` and `result` are null while
+ * the call is still out.
  */
 export type TurnTool = {
     id: string;
     name: string;
     summary: string;
     ok: boolean | null;
+    result: TurnResult | null;
 };
 
 /**
  * One turn of a session's conversation, as a Terminal tab's transcript body draws it. `html` is the
  * rendered Markdown of an assistant turn the route answers, and the empty string on every other
  * role and in an export, which writes `text`; `text` is capped and `cut` says the cap applied. A
- * `tool` turn carries `tool` and nothing in `text`.
+ * `tool` turn carries `tool` and nothing in `text`. A `message` turn is what someone other than the
+ * person sent into the session: `from` is `brief` for an agent's brief, `coordinator`, or the name
+ * of the session that sent it; `from` is null on every other role.
  */
 export type Turn = {
     at: string | null;
-    role: 'user' | 'assistant' | 'tool';
+    role: 'user' | 'assistant' | 'tool' | 'message';
     text: string;
     html: string;
     cut: boolean;
     tool: TurnTool | null;
+    from: string | null;
 };
 
 /** Lifetime token sums over the whole transcript. Never the context occupancy. */
@@ -169,7 +207,8 @@ export type SessionRecord = {
     tools: Record<string, number>;
     files: SessionFile[];
     agents: SessionAgent[];
-    timeline: SessionEvent[];
+    /** The newest turns for the Timeline, oldest first, each kept whole. */
+    turns: SessionTurn[];
     /**
      * True while the record stands in for a file still being folded: one too large for the scan,
      * read from its first and last piece until the background pass has folded it whole.

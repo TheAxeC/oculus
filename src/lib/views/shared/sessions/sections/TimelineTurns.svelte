@@ -1,25 +1,28 @@
 <script lang="ts">
-    // Layer 3, partial of SessionSections.svelte beside it. The body of the Timeline section: what
-    // the session did, newest last, one group per turn under the prompt that opened it and that
-    // prompt's time; each event a clock, what kind of thing it was, and the thing itself. A path is
-    // shown as its last name with the whole of it in the tooltip; a prompt keeps its words, because
-    // a slash in a prompt is not a path.
+    // Layer 3, partial of SessionSections.svelte beside it. The body of the Timeline section: an
+    // index of the session's turns, oldest first, one row per prompt a person wrote and one row for
+    // what came before the first prompt, with a date line wherever the local day changes. A row
+    // says when the turn started, the first line of its prompt, and at its right how long the turn
+    // took in minutes, its tool calls, the files it edited and what it cost, each figure the server
+    // keeps per turn (server/sessions/record.ts); a turn with no cost the library could price draws
+    // none. The tooltip holds the whole prompt and, for a turn that rewrote the prompt cache, how
+    // often and how many tokens. A press opens the session's transcript in a Terminal tab with that
+    // turn's prompt at the top of the reader (open-session.ts, `at`); the row before the first
+    // prompt opens it at its head.
     //
     // The turns scroll in a box of their own, at most 40vh tall, so the section under it stays
     // reachable, and where the box stands is the one piece of behaviour here. A fresh session, or a
-    // section just opened, starts at the newest event, since that is what a timeline is read for.
+    // section just opened, starts at the newest turn, since that is what a timeline is read for.
     // After that the reader is left where they are: a push arriving while somebody is reading
     // upwards must not yank the box back down.
 
-    import Tag from '$lib/ui/controls/Tag.svelte';
+    import RowButton from '$lib/ui/controls/RowButton.svelte';
     import Empty from '$lib/ui/frame/Empty.svelte';
-    import { clock, compactCount } from '$lib/state/shared/words/format';
-    import { nameOf } from '$lib/state/sources/explorer/file-type';
-    import { timelineTurns } from '$lib/state/sessions/folds';
-    import type { GroupedSession, SessionEvent } from '$lib/state/client/selectors.svelte';
-    import { asText } from '$lib/state/forms/schema';
+    import { clock, compactCount, dayLine } from '$lib/state/shared/words/format';
+    import { timelineRows, turnMinutes, type TimelineRow } from '$lib/state/sessions/folds';
+    import type { GroupedSession } from '$lib/state/client/selectors.svelte';
     import { plural, t } from '$lib/state/shared/words/text';
-    import { useShown } from '$lib/state/client/use';
+    import { useShown, useState } from '$lib/state/client/use';
 
     type Props = {
         record: GroupedSession;
@@ -33,18 +36,13 @@
 
     let { record, place }: Props = $props();
 
+    const {
+        terminals: { openSession }
+    } = useState();
+
     const tabShown = useShown();
 
-    /** The kinds with a hue of their own; anything else prints itself muted. */
-    const TONES: Record<string, string> = {
-        prompt: 'blue',
-        tool: 'teal',
-        edit: 'amber',
-        turn: 'green',
-        bust: 'red'
-    };
-
-    const turns = $derived(timelineTurns(record.timeline));
+    const rows = $derived(timelineRows(record.turns));
 
     let box: HTMLDivElement | undefined = $state();
 
@@ -61,7 +59,7 @@
     /** Where the reader left the box the last time it scrolled. */
     let offset = 0;
 
-    /** Pixels from the foot that still count as reading the newest event. */
+    /** Pixels from the foot that still count as reading the newest turn. */
     const SLACK = 24;
 
     function scrolled(): void {
@@ -72,9 +70,10 @@
 
     $effect(() => {
         const id = record.id;
-        // The count is read here as well as the id, so a push on the session already shown re-runs
-        // this too; then the box follows the newest event only if the reader was at the foot.
-        const count = record.timeline.length;
+        // The count is read here as well as the id, so a new turn on the session already shown
+        // re-runs this too; then the box follows the newest turn only if the reader was at the
+        // foot.
+        const count = record.turns.length;
         const held = box;
         if (held === undefined) return;
         if (id !== shown) stuck = true;
@@ -92,64 +91,64 @@
         box.scrollTop = stuck ? box.scrollHeight : offset;
     });
 
-    /** The tag's word. The five known kinds have one; anything else says what it calls itself. */
-    function kindLabel(kind: string): string {
-        if (kind === 'prompt') return t('sessions.ev_k_prompt');
-        if (kind === 'tool') return t('sessions.ev_k_tool');
-        if (kind === 'edit') return t('sessions.ev_k_edit');
-        if (kind === 'turn') return t('sessions.ev_k_turn');
-        if (kind === 'bust') return t('sessions.ev_k_bust');
-        return kind;
+    /** The figures at a row's right: minutes, tool calls, files, and the cost where it is known. */
+    function figures(row: TimelineRow): string {
+        const { turn } = row;
+        const minutes = turnMinutes(turn.ms);
+        const parts = [
+            plural('sessions.tl_minutes', minutes, minutes),
+            plural('sessions.tl_tools', turn.tools, turn.tools),
+            plural('sessions.tl_files', turn.files.length, turn.files.length)
+        ];
+        if (turn.cost !== null) parts.push(t('sessions.tl_cost', turn.cost.toFixed(2)));
+        return parts.join(` ${t('sessions.meta_sep')} `);
     }
 
-    /** What the row reads: a turn as its length, a bust as its size, a path as its last name. */
-    function text(event: SessionEvent): string {
-        const held = asText(event.text);
-        if (event.kind === 'turn') {
-            return t('sessions.ev_turn', String(Math.round((Number(held) || 0) / 1000)));
-        }
-        if (event.kind === 'bust') {
-            const tokens = Number(held) || 0;
-            return plural('sessions.ev_bust', tokens, compactCount(tokens));
-        }
-        if (event.kind === 'tool' || event.kind === 'edit') return nameOf(held);
-        return held;
+    /** How often the turn rewrote the prompt cache, in words, with the tokens it wrote. */
+    function rewritten(row: TimelineRow): string {
+        const { count, tokens } = row.turn.rewrites;
+        const times =
+            count === 1
+                ? t('sessions.tl_rewritten_once')
+                : count === 2
+                  ? t('sessions.tl_rewritten_twice')
+                  : t('sessions.tl_rewritten_times', count);
+        return plural('sessions.tl_rewritten_tokens', tokens, times, compactCount(tokens));
     }
 
-    /** The tooltip: the whole path, and nothing where the row already says everything it has. */
-    function tip(event: SessionEvent): string | undefined {
-        const held = asText(event.text);
-        if (event.kind === 'turn' || event.kind === 'bust') return undefined;
-        if (event.kind === 'tool' || event.kind === 'edit') {
-            return nameOf(held) === held ? undefined : held;
-        }
-        return held;
+    /** The tooltip: the whole prompt, then the cache rewrites when there were any. */
+    function tip(row: TimelineRow): string | undefined {
+        const lines = row.turn.prompt === null ? [] : [row.turn.prompt];
+        if (row.turn.rewrites.count > 0) lines.push(rewritten(row));
+        return lines.length === 0 ? undefined : lines.join('\n');
+    }
+
+    /** Open the transcript at the row's prompt, at its head for the row before the first prompt. */
+    function open(row: TimelineRow): void {
+        const at = row.turn.prompt === null ? '' : (row.turn.start ?? undefined);
+        openSession({ session: record.id, label: record.title, at });
     }
 </script>
 
 <div class="turns" bind:this={box} onscroll={scrolled}>
-    {#if turns.length === 0}
+    {#if rows.length === 0}
         <Empty message={t('sessions.tl_empty')} glyph={t('sessions.empty_glyph')} />
     {:else}
-        {#each turns as turn, index (`${index}:${turn.at ?? ''}`)}
-            <section class="turn">
-                <h4 class="turn-h">
-                    <span class="ts">{clock(turn.at)}</span>
-                    {#if turn.prompt !== null}
-                        <Tag label={kindLabel('prompt')} tone="blue" />
-                        <span class="tx" title={tip(turn.prompt)}>{text(turn.prompt)}</span>
-                    {:else}
-                        <span class="tx">{t('sessions.tl_before')}</span>
-                    {/if}
-                </h4>
-                {#each turn.events as event, at (`${at}:${event.ts ?? ''}`)}
-                    <div class="event">
-                        <span class="ts">{clock(event.ts)}</span>
-                        <Tag label={kindLabel(event.kind)} tone={TONES[event.kind]} />
-                        <span class="tx" title={tip(event)}>{text(event)}</span>
-                    </div>
-                {/each}
-            </section>
+        {#each rows as row, index (`${index}:${row.turn.start ?? ''}`)}
+            {#if row.dated}
+                <h4 class="day">{dayLine(row.turn.start)}</h4>
+            {/if}
+            <div class="turn">
+                <RowButton title={tip(row)} onclick={() => open(row)}>
+                    <span class="line">
+                        <span class="ts">{clock(row.turn.start)}</span>
+                        <span class="tx">
+                            {row.turn.prompt === null ? t('sessions.tl_before') : row.line}
+                        </span>
+                        <span class="fig">{figures(row)}</span>
+                    </span>
+                </RowButton>
+            </div>
         {/each}
     {/if}
 </div>
@@ -162,18 +161,28 @@
         overflow: auto;
     }
 
-    .turn {
-        display: flex;
-        flex-direction: column;
-        padding-bottom: 4px;
+    /* The date line: muted and small, a rule under it, over the rows of its day. */
+    .day {
+        margin: 4px 0 0;
+        padding: 0 6px 2px;
         border-bottom: 1px solid var(--line);
+        font-size: var(--fs-xs);
+        font-weight: 400;
+        color: var(--muted-txt, var(--muted));
     }
 
-    /* A prompt and an event are each one line of the tree's row height, the event indented one
-       level under its prompt; the words are the view's size, inherited from `.session`, and the
-       clock stands one step under them. */
-    .turn-h,
-    .event {
+    /* A row is one line of the tree's row height; the words are the view's size, inherited from
+       `.session`, and the clock and the figures stand one step under them. */
+    .turn {
+        display: flex;
+        min-width: 0;
+    }
+
+    .turn:hover {
+        background: var(--chip);
+    }
+
+    .line {
         display: flex;
         align-items: center;
         gap: 6px;
@@ -181,16 +190,8 @@
         min-height: calc(var(--tree-row) * var(--text-scale, 1));
     }
 
-    .turn-h {
-        margin: 0;
-        font-weight: 700;
-    }
-
-    .turn .event {
-        padding-left: calc(var(--tree-indent) * var(--text-scale, 1));
-    }
-
-    .ts {
+    .ts,
+    .fig {
         flex: 0 0 auto;
         color: var(--muted-txt, var(--muted));
         font-family: var(--font-num);
@@ -198,6 +199,7 @@
     }
 
     .tx {
+        flex: 1 1 auto;
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;

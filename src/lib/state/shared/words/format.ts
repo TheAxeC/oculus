@@ -1,14 +1,16 @@
 // Layer 2, client state. The small conversions the views share: a count in three digits, a stamp a
-// rail row has room for, a time ahead with its weekday, a span in seconds, a model's short name,
-// and a path relative to a workspace. No runes here, so every one of them is a pure function over
-// its arguments.
+// rail row has room for, a time ahead with its weekday, a date line, a span in seconds, a model's
+// short name and its family and version, and a path relative to a workspace. No runes here, so
+// every one of them is a pure function over its arguments.
 //
 // The words come from the catalog like every other word: the count suffixes (`sessions.n_millions`,
-// `sessions.n_thousands`), the day names (`app.schedules.day_sun` to `app.schedules.day_sat`) and
-// the templates that join a stamp's or a span's parts (`sessions.stamp_day`, `app.schedules.ahead`,
-// `sessions.ag_secs`, `sessions.ag_mins`). Two characters are written by the functions themselves:
-// the `:` between the hours and the minutes of `stamp` and `clock`, and the `-` between the month
-// and the day of `stamp`. What is left in a function is arithmetic, padding and slicing.
+// `sessions.n_thousands`), the day names (`app.schedules.day_sun` to `app.schedules.day_sat`), the
+// month names (`sessions.tl_months`) and the templates that join a stamp's, a date line's, a span's
+// or a model's parts (`sessions.stamp_day`, `app.schedules.ahead`, `sessions.tl_day`,
+// `sessions.ag_secs`, `sessions.ag_mins`, `sessions.model_name`). The functions write a few
+// characters themselves: the `:` between the hours and the minutes of `stamp` and `clock`, the `-`
+// between the parts of a day in `stamp` and `localDay`, and the `.` of a model's version. What is
+// left in a function is arithmetic, padding and slicing.
 
 import { scalar } from '../../../data/helpers/guards.ts';
 import { t } from './text.ts';
@@ -69,6 +71,11 @@ export function stamp(iso: string | null | undefined, now: number = Date.now()):
 export function ahead(iso: string | null | undefined): string {
     const date = dateOf(iso);
     if (date === null) return '';
+    return t('app.schedules.ahead', weekday(date), stamp(iso, 0));
+}
+
+/** The short word of a date's weekday, from the catalog. */
+function weekday(date: Date): string {
     const days = [
         () => t('app.schedules.day_sun'),
         () => t('app.schedules.day_mon'),
@@ -78,7 +85,22 @@ export function ahead(iso: string | null | undefined): string {
         () => t('app.schedules.day_fri'),
         () => t('app.schedules.day_sat')
     ];
-    return t('app.schedules.ahead', days[date.getDay()](), stamp(iso, 0));
+    return days[date.getDay()]();
+}
+
+/** The local day of a stamp, which two stamps of one day share; empty when there is none. */
+export function localDay(iso: string | null | undefined): string {
+    const date = dateOf(iso);
+    if (date === null) return '';
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** A stamp's local day as a date line reads it ("Tue 15 Dec"); empty when there is none. */
+export function dayLine(iso: string | null | undefined): string {
+    const date = dateOf(iso);
+    if (date === null) return '';
+    const month = t('sessions.tl_months').split(',')[date.getMonth()] ?? '';
+    return t('sessions.tl_day', weekday(date), String(date.getDate()), month);
 }
 
 /** The clock alone, whatever day the stamp is from: what a timeline row carries. */
@@ -116,6 +138,21 @@ export function span(total: number): string {
 /** `claude-opus-5` reads as `opus-5`, which is what a narrow rail has room for. */
 export function modelShort(name: unknown): string {
     return scalar(name).replace(/^claude-/, '');
+}
+
+/** A model id of the shape `claude-<family>-<major>-<minor>`, with or without a date after it. */
+const VERSIONED = /^claude-([a-z]+)-(\d{1,2})-(\d{1,2})(?:-\d{8})?$/;
+
+/**
+ * A model as a family and a version, `claude-opus-5-5` read as `Opus 5.5` and a date suffix
+ * dropped; an id of any other shape reads as `modelShort` gives it.
+ */
+export function modelName(name: unknown): string {
+    const found = VERSIONED.exec(scalar(name));
+    if (found === null) return modelShort(name);
+    const [, family, major, minor] = found;
+    const word = family.slice(0, 1).toUpperCase() + family.slice(1);
+    return t('sessions.model_name', word, `${major}.${minor}`);
 }
 
 /** A path inside a workspace, written relative to it; anything else is left as it is. */

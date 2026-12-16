@@ -3,7 +3,7 @@
     // are (SessionSection.svelte): Details, what the session is in three groups of one-line rows,
     // with the controls that rename, pin and resume it on its head (details/DetailsSection.svelte);
     // Changes, the files it touched and the repository it works in, each a group row of the tree
-    // (changes/ChangesSection.svelte); Timeline, the turns it took and what happened in each
+    // (changes/ChangesSection.svelte); Timeline, the turns it took with what each took and cost
     // (TimelineTurns.svelte); and Agents, the subagents it dispatched (AgentRows.svelte). The
     // Sessions tab of the Explorer and a Session tab both draw it, each for the session it shows.
     //
@@ -19,7 +19,7 @@
 
     import { createListDrag } from '$lib/views/shared/explorer/sections/list-drag.svelte';
     import type { GroupedSession } from '$lib/state/client/selectors.svelte';
-    import { newestFirst, timelineTurns } from '$lib/state/sessions/folds';
+    import { newestFirst } from '$lib/state/sessions/folds';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
     import AgentRows from './AgentRows.svelte';
@@ -56,7 +56,6 @@
 
     const saved = $derived(instanceLayoutState(owner));
     const order = $derived(sectionOrder(saved));
-    const turns = $derived(timelineTurns(record.timeline));
     /** Newest first by the moment each started, an agent with no stamp last. */
     const agents = $derived(newestFirst(record.agents));
 
@@ -106,7 +105,7 @@
             <SessionSection
                 {id}
                 label={t('sessions.section_timeline')}
-                count={turns.length}
+                count={record.turns.length}
                 rows={[]}
                 open={sectionIsOpen(saved, id)}
                 ontoggle={() => toggle(id)}

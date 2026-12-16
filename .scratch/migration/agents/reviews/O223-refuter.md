@@ -379,3 +379,12 @@ Times of the tests that failed in the builder's last run, worktree against base:
 - The orchestrator's landing fixes: `docs/templates.md:1359` and the G69 and G94 Code lines.
 
 Usage: a6abbc4df5436fdb1, claude-opus-5-5, 326260 tokens, 124 tool uses, 20m 44s
+
+## Closed
+
+- S1, S2, S3, P1, P2, P3, B1, B2 (the first run): sent in repair round 1 (`agents/briefs/O223-round1.md`, items 5, 1, 4, 7, 6, 8, 3 and 2), each closed by the round: the review over round 1 gives round items 1 to 8 "holds" and reproduces R1 B1, R1 B2 and R1 S3. The test half of items 2 and 3 was withdrawn by the orchestrator's ruling in the round brief, under spec.md's test rule.
+- The first run's declined point on G69 and G94: fixed at landing (the Code lines of `agents/guarded.md`).
+- S-r1 (the review over round 1): closed in automode under the ruling "Unapproved builder scripts" (`plan.md` Rulings); the breach is recorded in the booking, no file of the step outside the ledger was written by either program, and the landing uses nothing `final.sh` or the assembled report produced as evidence, only the reviewer's runs and the landing gate. Open item 906, raised for it, is closed.
+- P-r1: taken at the look on landing, where the Changes section is drawn by the module itself in the cut state.
+- St-r1, St-r2, St-r3, St-r4, St-r5, St-r6 and B-r1: fixed at landing.
+- St-r7: no change; the three hits the reviewer found are acceptable as written.

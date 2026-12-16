@@ -612,15 +612,17 @@ export type {
     SecondaryArea,
     SessionAgent,
     SessionCache,
-    SessionEvent,
     SessionFile,
     SessionRecord,
     SessionsDifference,
     SessionsPayload,
     SessionTokens,
     SessionTool,
+    SessionTurn,
     Turn,
+    TurnResult,
     TurnTool,
+    TurnUsage,
     Workspace
 } from './model-sessions.ts';
 export { BRANCH_NOT_MERGED, joinSessions, newestActivity, placedOf } from './model-sessions.ts';

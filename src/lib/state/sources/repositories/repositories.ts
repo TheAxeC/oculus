@@ -572,11 +572,6 @@ export function workspaceCount(git: Record<string, GitState> | null | undefined)
     return Object.keys(git ?? {}).length;
 }
 
-/** How many files a repository's state lists as conflicted, staged, changed or untracked. */
-export function changeCount(git: GitState): number {
-    return git.conflicted.length + git.staged.length + git.unstaged.length + git.untracked.length;
-}
-
 /** The upstream the checked-out branch tracks, by name, or the empty string. */
 export function upstreamOf(git: GitState): string {
     return git.branches.find((branch) => branch.current)?.upstream ?? '';

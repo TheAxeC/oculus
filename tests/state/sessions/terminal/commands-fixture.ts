@@ -3,7 +3,7 @@
 
 import { vi } from 'vitest';
 import type { AppProblemMatcher } from '../../../../src/lib/data/model/index.ts';
-import { createCommands } from '../../../../src/lib/state/sessions/terminal/commands.svelte.ts';
+import { createCommands } from '../../../../src/lib/state/sessions/terminal/commands/commands.svelte.ts';
 
 /** One request the stubbed `fetch` was handed. */
 export type Asked = { url: string; method: string; body: Record<string, unknown> | null };

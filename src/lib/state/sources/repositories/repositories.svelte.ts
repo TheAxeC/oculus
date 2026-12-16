@@ -47,6 +47,18 @@ export const MERGE_VIEW = 'repositories-merge';
 /** What the Commit button's list offers: a commit, an amend, and a commit then push or sync. */
 export type CommitHow = 'commit' | 'amend' | 'push' | 'sync';
 
+/**
+ * The part of the index a commit or a suggestion takes: the staged paths under `folder`, or the
+ * `listed` paths that are staged; the whole index when neither is given.
+ */
+type CommitPart = { folder?: string; listed?: readonly string[] };
+
+/** The fields of the git route's body that name a commit's part, none for the whole index. */
+function partFields(part: CommitPart): Record<string, unknown> {
+    if (part.listed !== undefined) return { listed: [...part.listed] };
+    return part.folder === undefined || part.folder === '' ? {} : { folder: part.folder };
+}
+
 /** What a stash takes: the tracked changes, those and the untracked files, or what is staged. */
 export type StashMode = 'tracked' | 'untracked' | 'staged';
 
@@ -165,8 +177,11 @@ export type RepositoriesStore = {
     stage: (root: string, path: string) => Promise<void>;
     unstage: (root: string, path: string) => Promise<void>;
     discard: (root: string, path: string) => Promise<void>;
-    /** Stage, unstage or throw away several paths in one write, a folder's worth at a time. */
-    stagePaths: (root: string, paths: readonly string[]) => Promise<void>;
+    /**
+     * Stage, unstage or throw away several paths in one write, a folder's worth at a time; a stage
+     * answers whether it took.
+     */
+    stagePaths: (root: string, paths: readonly string[]) => Promise<boolean>;
     unstagePaths: (root: string, paths: readonly string[]) => Promise<void>;
     /**
      * Throw away the changes to several tracked paths, answering whether git did; the view asks
@@ -206,6 +221,18 @@ export type RepositoriesStore = {
      * paths left out when `untracked` is false.
      */
     suggestFolder: (root: string, folder: string, untracked?: boolean) => Promise<void>;
+    /**
+     * Commit the `listed` paths that are staged alone, as a Session tab under the `session` scope
+     * does; a path staged and not listed stays staged. Clears the message as `commit` does.
+     */
+    commitListed: (
+        root: string,
+        listed: readonly string[],
+        how: CommitHow,
+        message: string
+    ) => Promise<boolean>;
+    /** Fill this root's message from the diff a commit of the `listed` paths would take. */
+    suggestListed: (root: string, listed: readonly string[], untracked?: boolean) => Promise<void>;
     /**
      * Send untracked paths to the Trash, answering whether they went; the view asks first. A
      * folder path ends in `/`.
@@ -584,17 +611,20 @@ export function createRepositories(
             return true;
         }
 
-        /** A commit of the whole index, or with `folder` of the staged paths under it alone. */
+        /**
+         * A commit of the whole index, or with `part` of the staged paths under its folder or of
+         * its listed paths alone.
+         */
         async function commit(
             root: string,
             how: CommitHow,
             message: string,
-            folder = ''
+            part: CommitPart = {}
         ): Promise<boolean> {
             const fields = {
                 message,
                 ...(how === 'amend' ? { amend: true } : {}),
-                ...(folder === '' ? {} : { folder })
+                ...partFields(part)
             };
             if (!(await act(root, 'commit', fields, true))) return false;
             setMessage(root, '');
@@ -622,17 +652,15 @@ export function createRepositories(
         }
 
         /**
-         * Suggest a message for the whole repository, or with `folder` for what is under it, from a
-         * diff that leaves the untracked paths out when `untracked` is false.
+         * Suggest a message for the whole repository, or with `part` for what is under its folder
+         * or of its listed paths, from a diff that leaves the untracked paths out when `untracked`
+         * is false.
          */
-        async function suggest(root: string, folder = '', untracked = true): Promise<void> {
+        async function suggest(root: string, part: CommitPart, untracked = true): Promise<void> {
             if (busy(root) || state.suggesting.includes(root)) return;
             state.suggesting = [...state.suggesting, root];
             try {
-                const fields = {
-                    ...(folder === '' ? {} : { folder }),
-                    ...(untracked ? {} : { untracked: false })
-                };
+                const fields = { ...partFields(part), ...(untracked ? {} : { untracked: false }) };
                 const answer = await send(root, 'suggest', fields);
                 if (answer.ok && answer.output !== '') setMessage(root, answer.output);
             } finally {
@@ -640,8 +668,8 @@ export function createRepositories(
             }
         }
 
-        async function stagePaths(root: string, paths: readonly string[]): Promise<void> {
-            await act(root, 'stage', { paths: [...paths] });
+        function stagePaths(root: string, paths: readonly string[]): Promise<boolean> {
+            return act(root, 'stage', { paths: [...paths] });
         }
 
         async function unstagePaths(root: string, paths: readonly string[]): Promise<void> {
@@ -673,7 +701,7 @@ export function createRepositories(
             message: (root) => state.messages[root] ?? '',
             setMessage,
             suggesting: (root) => state.suggesting.includes(root),
-            suggest: (root, untracked) => suggest(root, '', untracked),
+            suggest: (root, untracked) => suggest(root, {}, untracked),
             commit: (root, how, message) => commit(root, how, message),
             stageListed: (root, group, folder, paths) =>
                 act(root, 'stageAll', { group, folder, paths: [...paths] }),
@@ -682,9 +710,13 @@ export function createRepositories(
             },
             discardListed: (root, folder, paths) =>
                 act(root, 'discardAll', { folder, paths: [...paths] }, true),
-            commitFolder: (root, folder, how, message) => commit(root, how, message, folder),
-            suggestFolder: (root, folder, untracked) => suggest(root, folder, untracked),
-            stage: (root, path) => stagePaths(root, [path]),
+            commitFolder: (root, folder, how, message) => commit(root, how, message, { folder }),
+            suggestFolder: (root, folder, untracked) => suggest(root, { folder }, untracked),
+            commitListed: (root, listed, how, message) => commit(root, how, message, { listed }),
+            suggestListed: (root, listed, untracked) => suggest(root, { listed }, untracked),
+            async stage(root, path) {
+                await stagePaths(root, [path]);
+            },
             unstage: (root, path) => unstagePaths(root, [path]),
             async discard(root, path) {
                 await discardPaths(root, [path]);

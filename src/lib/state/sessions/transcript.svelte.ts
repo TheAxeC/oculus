@@ -17,8 +17,8 @@
 // held beside the query rather than as its fetch, through queries.peek and queries.hold, since
 // queries.refetch would replace the fetcher a mark asks with. So a tail read and a read of older
 // turns can be out together, and each merges into what is held when it lands, never into what was
-// held when it started. Every outcome a read gives is kept in `results`, so a call read later than
-// its result still draws it.
+// held when it started. Every outcome a read gives is kept in `results`, whether the call ended
+// well and what it answered, so a call read later than its result still draws both.
 //
 // A subagent's own transcript is held the same way, under its session and the agent's id in the
 // session's record (`agent`, empty for the session's own transcript), and asked for with that
@@ -30,7 +30,7 @@
 
 import { z } from 'zod';
 import { byKey } from '../../data/helpers/guards.ts';
-import type { SessionAgent, Turn } from '../../data/model/index.ts';
+import type { SessionAgent, Turn, TurnResult } from '../../data/model/index.ts';
 import {
     anyNumberShape,
     mapOfShape,
@@ -47,6 +47,9 @@ import { inBrowser } from '../shared/stores/in-browser.ts';
 // `data/`.
 export type { Turn, TurnTool } from '../../data/model/index.ts';
 
+/** How a call ended, as a read gives it: whether it ended well, and what it answered. */
+type CallOutcome = { ok: boolean; result: TurnResult | null };
+
 /** One session's turns as the view reads them. */
 export type TurnsState = {
     turns: Turn[];
@@ -58,7 +61,7 @@ export type TurnsState = {
     /** The byte to ask before for older turns, 0 when there is nothing older. */
     head: number;
     /** Every outcome the reads gave, by call id, whichever read saw it. */
-    results: Record<string, boolean>;
+    results: Record<string, CallOutcome>;
     /** How many turns reads of older turns have added at the top. */
     above: number;
     /** Whether a read of older turns is out. */
@@ -88,10 +91,19 @@ const PENDING: TurnsState = Object.freeze({
 /** What no session at all reads as: an empty id asks nothing and waits for nothing. */
 const NOTHING: TurnsState = Object.freeze({ ...PENDING, pending: false });
 
-/** One turn as the server writes it: a turn missing a field the view draws is left out. */
+/** What a call answered, as the server writes it; anything else reads as nothing known. */
+const resultShape = z
+    .object({ text: z.string(), lines: z.number(), cut: z.boolean() })
+    .nullable()
+    .catch(null);
+
+/**
+ * One turn as the server writes it: a turn missing a field the view draws is left out. A call's
+ * result and a message's sender read as null where the answer has none.
+ */
 const turnShape = z.object({
     at: z.string().nullable(),
-    role: z.enum(['user', 'assistant', 'tool']),
+    role: z.enum(['user', 'assistant', 'tool', 'message']),
     text: z.string(),
     html: z.string(),
     cut: z.boolean(),
@@ -100,10 +112,15 @@ const turnShape = z.object({
             id: z.string(),
             name: z.string(),
             summary: z.string(),
-            ok: z.boolean().nullable()
+            ok: z.boolean().nullable(),
+            result: resultShape
         })
-        .nullable()
+        .nullable(),
+    from: z.string().nullable().catch(null)
 }) satisfies z.ZodType<Turn>;
+
+/** How a call ended, as an answer's `results` carries it. */
+const outcomeShape = z.object({ ok: z.boolean(), result: resultShape });
 
 /**
  * An answer of the transcript route, each field as typed or absent: the turns that read as turns,
@@ -114,7 +131,7 @@ const bodyShape = z.object({
     turns: survivorsShape(turnShape).catch([]),
     offset: anyNumberShape.optional().catch(undefined),
     head: anyNumberShape.optional().catch(undefined),
-    results: mapOfShape(z.boolean()).catch({})
+    results: mapOfShape(outcomeShape).catch({})
 });
 
 /** An answer of the transcript route as the store reads it. */
@@ -182,12 +199,14 @@ function slotOf(id: string, agent: string): string {
 }
 
 /** Each turn of `turns`, a tool call `results` names patched on a copy with its outcome. */
-function withOutcomes(turns: Turn[], results: Record<string, boolean>): Turn[] {
+function withOutcomes(turns: Turn[], results: Record<string, CallOutcome>): Turn[] {
     return turns.map((turn) => {
         const tool = turn.tool;
         if (tool === null || tool.id === '') return turn;
-        const ok = byKey(results, tool.id);
-        return ok === undefined || ok === tool.ok ? turn : { ...turn, tool: { ...tool, ok } };
+        const outcome = byKey(results, tool.id);
+        if (outcome === undefined) return turn;
+        if (outcome.ok === tool.ok && outcome.result === tool.result) return turn;
+        return { ...turn, tool: { ...tool, ...outcome } };
     });
 }
 

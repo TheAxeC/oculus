@@ -119,6 +119,10 @@ function recorder(fail: { discard?: boolean; stage?: boolean } = {}) {
             log.push(`stageListed ${group} ${paths.join(' ')}`);
             return answered(true);
         },
+        stageNamed: (_root: string, paths: readonly string[]) => {
+            log.push(`stageNamed ${paths.join(' ')}`);
+            return answered(true);
+        },
         discardAll: () => {
             log.push('discardAll');
             return answered(true);

@@ -16,9 +16,16 @@
         onchange: (id: string) => void;
         /** The group's accessible name, already translated by the view. */
         label: string;
+        /**
+         * The tab order of the group's one stop, as a row of a tree hands its controls theirs: -1
+         * while the focus is outside the row. A Tab stop when absent.
+         */
+        tabindex?: number;
+        /** Drawn with the small text buttons, for a row of a tree, which is 22 px high. */
+        small?: boolean;
     };
 
-    let { items, value, onchange, label }: Props = $props();
+    let { items, value, onchange, label, tabindex = 0, small = false }: Props = $props();
 
     let group: HTMLDivElement | undefined = $state();
 
@@ -43,7 +50,8 @@
             glyph={item.glyph}
             active={item.id === value}
             checked={item.id === value}
-            tabindex={at === stop ? 0 : -1}
+            {small}
+            tabindex={at === stop ? tabindex : -1}
             onkeydown={(event: KeyboardEvent) => moved(event, at)}
             onclick={() => onchange(item.id)}
         />

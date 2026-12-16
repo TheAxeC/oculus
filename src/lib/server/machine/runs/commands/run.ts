@@ -61,7 +61,7 @@ import {
 import { chainLine } from './chain.ts';
 import { listAll, type CommandTasks } from './list.ts';
 import { fillPlaceholders } from './placeholders.ts';
-import { repositoryOf } from './repo.ts';
+import { commandFolderOf } from './repo.ts';
 
 /** What a command run needs besides the tmux options: the roots it may run under, the approvals. */
 export type CommandRunOptions = StartOptions & {
@@ -106,10 +106,11 @@ export type CommandStart =
     | { refused: TerminalRefusal; names: string[] };
 
 /**
- * Run the command of that name and source in the repository, with the context's values, in a
- * terminal of the given grid. The arguments are as a request carries them, each checked here, so
- * the route and a schedule's run refuse the same things in the same order. A chain not yet
- * approved answers its lines and starts nothing.
+ * Run the command of that name and source in the repository, or the project folder under a served
+ * root (repo.ts `commandFolderOf`), with the context's values, in a terminal of the given grid,
+ * behind the same approval either way. The arguments are as a request carries them, each checked
+ * here, so the route and a schedule's run refuse the same things in the same order. A chain not
+ * yet approved answers its lines and starts nothing.
  */
 export async function runCommand(
     folder: unknown,
@@ -119,7 +120,7 @@ export async function runCommand(
     size: { cols: unknown; rows: unknown },
     options: CommandRunOptions
 ): Promise<CommandStart> {
-    const found = repositoryOf(folder, options.rootsFor?.() ?? []);
+    const found = commandFolderOf(folder, options.rootsFor?.() ?? []);
     if ('error' in found) return { refused: 'bad-repo', names: [] };
     const repo = found.repo;
     if (typeof name !== 'string' || name === '') return { refused: 'bad-terminal', names: [] };

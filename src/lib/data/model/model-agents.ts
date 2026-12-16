@@ -138,10 +138,12 @@ export type CustomizationsAnswer = {
 export type ListedSession = GroupedSession & { top?: boolean };
 
 /**
- * A subagent with the tokens its tool result reports it spent, where the transcript says so;
- * Claude Code writes `totalTokens` on the result of an Agent call.
+ * A subagent with the tokens it spent and their list price in dollars. Where its own transcript is
+ * there, both are summed from that transcript's usage; where it is not, `tokens` is the
+ * `totalTokens` Claude Code writes on the result of an Agent call and `cost` is absent, as it is
+ * for a model the price list does not know.
  */
-export type SizedAgent = SessionAgent & { tokens?: number };
+export type SizedAgent = SessionAgent & { tokens?: number; cost?: number };
 
 // Which values of a start ask the reader first are the ones that carry `confirm: true` in
 // config/catalogs/agents.yml. The server refuses a start that skips the question, and the composer

@@ -3,11 +3,12 @@
 // entry of the repository's `.oculus/commands.yml`, Rerun and Restart for a task terminal,
 // the errors a task terminal printed kept as diagnostics, and the two default keys.
 //
-// A repository's list is held under the key `['commands', repo]` while a view watches it. A `files`
-// message that names the repository's folder or its `.oculus` folder, or names no folder, marks it,
-// and the next read asks again with any read still out cancelled, so the later read is the one
-// held. A write of the form reads it again at once. A view that stops watching the last repository
-// forgets the key, and an answer still out for it is never held.
+// A repository's list, or a project folder's, is read by command-list.ts beside this file and held
+// under the key `['commands', repo]` while a view watches it. A `files` message that names the
+// repository's folder or its `.oculus` folder, or names no folder, marks it, and the next read asks
+// again with any read still out cancelled, so the later read is the one held. A write of the form
+// reads it again at once. A view that stops watching the last repository forgets the key, and an
+// answer still out for it is never held.
 //
 // A press that needs a decision is held here as the question (`asking`): the lines of the chain a
 // press would run and the reader has not approved, or the process a Restart would stop. A button
@@ -45,7 +46,6 @@
 // output is not read here.
 
 import { untrack } from 'svelte';
-import { z } from 'zod';
 import type {
     ChainLine,
     CommandContext,
@@ -58,8 +58,8 @@ import type {
     ProjectCommand,
     Terminal,
     TerminalJob
-} from '../../../data/model/index.ts';
-import { SCROLLBACK_LINES } from '../../../data/model/index.ts';
+} from '../../../../data/model/index.ts';
+import { SCROLLBACK_LINES } from '../../../../data/model/index.ts';
 import {
     deepestHolding,
     foldedPath,
@@ -67,18 +67,23 @@ import {
     joinPath,
     pathUnder,
     underServedRoot
-} from '../../../data/helpers/files/paths.ts';
-import { draftChain, draftOf, type DraftCommand } from '../../../data/helpers/run/chain.ts';
-import { chainMarker } from '../../../data/helpers/run/marker.ts';
-import { ESCAPES, FRESH, errorMatch, stepMatcher, type MatcherRun } from './pty/matchers.ts';
-import { readAs, readJson, rowsShape } from '../../../data/shapes/shapes.ts';
-import { tabOfFile, type ServedRoot } from '../../sources/repositories/file-git.ts';
-import { unreachableAnswer } from '../../shared/answers/answers.ts';
-import { terminalSentence } from '../../shared/answers/terminal-words.ts';
-import type { EntitiesStore, Fetcher, Queries, WritesStore } from '../../shared/stores/shapes.ts';
-import { t } from '../../shared/words/text.ts';
-import { COLS, ROWS, postTerminal } from './pty/pty-io.ts';
-import { appTaskShape } from './terminal-payloads.ts';
+} from '../../../../data/helpers/files/paths.ts';
+import { draftChain, draftOf, type DraftCommand } from '../../../../data/helpers/run/chain.ts';
+import { chainMarker } from '../../../../data/helpers/run/marker.ts';
+import { ESCAPES, FRESH, errorMatch, stepMatcher, type MatcherRun } from '../pty/matchers.ts';
+import { readAs } from '../../../../data/shapes/shapes.ts';
+import { tabOfFile, type ServedRoot } from '../../../sources/repositories/file-git.ts';
+import { unreachableAnswer } from '../../../shared/answers/answers.ts';
+import { terminalSentence } from '../../../shared/answers/terminal-words.ts';
+import type {
+    EntitiesStore,
+    Fetcher,
+    Queries,
+    WritesStore
+} from '../../../shared/stores/shapes.ts';
+import { t } from '../../../shared/words/text.ts';
+import { COLS, ROWS, postTerminal } from '../pty/pty-io.ts';
+import { errorShape, heldList, readCommandList, type CommandList } from './command-list.ts';
 
 export type {
     ChainLine,
@@ -88,7 +93,7 @@ export type {
     CommandSource,
     CommandsAnswer,
     ProjectCommand
-} from '../../../data/model/index.ts';
+} from '../../../../data/model/index.ts';
 
 export { draftOf, errorMatch };
 
@@ -150,10 +155,13 @@ export type CommandForming = { repo: string; edit: CommandDraft | null };
 export type CommandsStore = {
     /** Hold a repository's list for a view; the call returned lets it go. */
     watch: (repo: string) => () => void;
-    /** The list of a repository while a view watches it, null before the first answer. */
-    commands: (repo: string) => CommandsAnswer | null;
+    /**
+     * The list of a repository while a view watches it, null before the first answer; `unreached`
+     * when the read got no answer.
+     */
+    commands: (repo: string) => CommandList | null;
     /** Read a repository's list now, for a caller that holds it only as long as it needs it. */
-    load: (repo: string) => Promise<CommandsAnswer>;
+    load: (repo: string) => Promise<CommandList>;
     /** Put an answer in as though it had been read. */
     seed: (repo: string, answer: CommandsAnswer) => void;
     /** Add an entry to the end of the repository's `.oculus/commands.yml`. */
@@ -219,27 +227,6 @@ export type CommandsStore = {
     /** Run the default build or test of the repository holding the file on screen. */
     runDefault: (which: CommandDefault) => Promise<boolean>;
 };
-
-const commandShape = z.object({
-    name: z.string(),
-    run: z.string(),
-    cwd: z.string(),
-    depends_on: z.array(z.string()).catch([]),
-    default: z.enum(['build', 'test']).optional().catch(undefined),
-    source: z.enum(['file', 'found', 'app']),
-    entry: z.object({ file: z.string(), line: z.number() }).optional().catch(undefined),
-    task: appTaskShape.optional().catch(undefined),
-    matchers: z.array(z.string()).optional().catch(undefined)
-}) satisfies z.ZodType<ProjectCommand>;
-
-const findingShape = z.object({ file: z.string(), field: z.string(), message: z.string() });
-
-const answerShape = z.object({
-    commands: rowsShape(commandShape).catch([]),
-    findings: rowsShape(findingShape).catch([])
-}) satisfies z.ZodType<CommandsAnswer>;
-
-const errorShape = z.object({ error: z.string().optional().catch(undefined) });
 
 /** A source tab, as far as a run's placeholders read it. */
 type SourceOnScreen = {
@@ -323,23 +310,8 @@ export function createCommands(deps: CommandsDeps): CommandsStore {
 
     const keyOf = (repo: string): [string, string] => [KIND, repo];
 
-    function fetcherOf(repo: string): Fetcher<CommandsAnswer> {
-        return async () => {
-            const words = (message: string): CommandsAnswer => ({
-                commands: [],
-                findings: [{ file: repo, field: '', message }]
-            });
-            try {
-                const response = await fetch(`/api/commands?repo=${encodeURIComponent(repo)}`);
-                const raw = await readJson(response);
-                if (!response.ok) {
-                    return words(readAs(errorShape, raw)?.error ?? String(response.status));
-                }
-                return readAs(answerShape, raw) ?? words(t('commands.unreadable'));
-            } catch {
-                return words(unreachableAnswer());
-            }
-        };
+    function fetcherOf(repo: string): Fetcher<CommandList> {
+        return () => readCommandList(repo);
     }
 
     entities.afterReceive((message) => {
@@ -349,7 +321,7 @@ export function createCommands(deps: CommandsDeps): CommandsStore {
             heard = message.version;
             const payload = entities.payloadOf(message, 'files');
             const root = payload?.root ?? '';
-            for (const one of queries.entries<CommandsAnswer>([KIND])) {
+            for (const one of queries.entries<CommandList>([KIND])) {
                 const repo = String(one.key[1]);
                 // The commands are read from the repository's own top and its `.oculus` folder.
                 const named =
@@ -393,18 +365,18 @@ export function createCommands(deps: CommandsDeps): CommandsStore {
         };
     }
 
-    function commands(repo: string): CommandsAnswer | null {
+    function commands(repo: string): CommandList | null {
         const { data } = queries.read(keyOf(repo), fetcherOf(repo), {
             enabled: (watching[repo] ?? 0) > 0 && typeof fetch === 'function'
         });
         return data ?? null;
     }
 
-    const load = (repo: string): Promise<CommandsAnswer> =>
+    const load = (repo: string): Promise<CommandList> =>
         queries.fetch(keyOf(repo), fetcherOf(repo));
 
     function seed(repo: string, answer: CommandsAnswer): void {
-        queries.hold(keyOf(repo), answer);
+        queries.hold(keyOf(repo), heldList(answer));
     }
 
     /** Read a repository's list again after a write, or let it go when no view holds it. */

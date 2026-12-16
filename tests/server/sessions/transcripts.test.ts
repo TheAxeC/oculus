@@ -141,6 +141,120 @@ describe('readTurns', () => {
         expect(second.turns.map((turn) => turn.text)).toEqual(['seven']);
         expect(second.offset).toBe(Buffer.byteLength(WHOLE + line(6, 'seven') + '\n'));
     });
+
+    /** One Claude user record at `second`, with the fields given laid over it. */
+    function user(second: number, content: unknown, fields: Record<string, unknown> = {}): string {
+        return JSON.stringify({
+            type: 'user',
+            timestamp: new Date(1760000000000 + second * 1000).toISOString(),
+            entrypoint: 'cli',
+            message: { role: 'user', content },
+            ...fields
+        });
+    }
+
+    /** One assistant record at `second` calling the tool `id`. */
+    function call(second: number, id: string): string {
+        return JSON.stringify({
+            type: 'assistant',
+            timestamp: new Date(1760000000000 + second * 1000).toISOString(),
+            message: {
+                role: 'assistant',
+                content: [{ type: 'tool_use', id, name: 'Bash', input: { command: 'ls' } }]
+            }
+        });
+    }
+
+    /** One user record at `second` answering the call `id` with `content`. */
+    function result(second: number, id: string, content: unknown, failed = false): string {
+        return user(second, [{ type: 'tool_result', tool_use_id: id, content, is_error: failed }]);
+    }
+
+    it('reads a coordinator line and a peer line of another session as message turns, and leaves out a hand-back and a notification', async () => {
+        const path = join(DIR, 'messages.jsonl');
+        const peer = (from: string) => ({ isMeta: true, origin: { kind: 'peer', from } });
+        writeFileSync(
+            path,
+            [
+                user(0, 'the prompt', { origin: { kind: 'human' } }),
+                user(1, 'keep going', { isMeta: true, origin: { kind: 'coordinator' } }),
+                user(2, '[Subagent hand-back] done', peer('aagent1')),
+                user(3, 'from the titled session', peer('session-two')),
+                user(4, 'from the untitled session', peer('session-three')),
+                user(5, '<task-notification>ended</task-notification>', {
+                    isMeta: true,
+                    origin: { kind: 'task-notification' }
+                })
+            ].join('\n') + '\n'
+        );
+        const titles: Record<string, string> = { 'session-two': 'The other session' };
+        const { turns } = await readTurns(path, 'claude', 0, {
+            agents: new Set(['aagent1']),
+            titleOf: (id) => titles[id] ?? null
+        });
+        expect(turns.map(({ role, from, text }) => ({ role, from, text }))).toEqual([
+            { role: 'user', from: null, text: 'the prompt' },
+            { role: 'message', from: 'coordinator', text: 'keep going' },
+            { role: 'message', from: 'The other session', text: 'from the titled session' },
+            { role: 'message', from: 'session-three', text: 'from the untitled session' }
+        ]);
+    });
+
+    it('reads the first said line of an agent read from its head as its brief, and only there', async () => {
+        const path = join(DIR, 'agent-brief.jsonl');
+        const head = `${user(0, 'You are the builder.')}\n`;
+        writeFileSync(
+            path,
+            head + [call(1, 'tb'), result(2, 'tb', 'ok'), user(3, 'a later line')].join('\n') + '\n'
+        );
+        const whole = await readTurns(path, 'claude', 0, { agent: true });
+        expect(whole.turns.map(({ role, from, text }) => ({ role, from, text }))).toEqual([
+            { role: 'message', from: 'brief', text: 'You are the builder.' },
+            { role: 'tool', from: null, text: '' }
+        ]);
+        const later = await readTurns(path, 'claude', Buffer.byteLength(head), { agent: true });
+        expect(later.turns.map((turn) => turn.role)).toEqual(['tool']);
+        const session = await readTurns(path, 'claude', 0);
+        expect(session.turns.map((turn) => turn.role)).toEqual(['tool']);
+    });
+
+    it('keeps the text of each result on its tool turn, and a result of a later read in results', async () => {
+        const path = join(DIR, 'results.jsonl');
+        const many = Array.from({ length: 42 }, (_, at) => `line ${String(at)}`).join('\n');
+        const image = { type: 'image', source: { type: 'base64', media_type: 'image/png' } };
+        const first = [
+            call(1, 'tmany'),
+            result(2, 'tmany', many),
+            call(3, 'tfail'),
+            result(4, 'tfail', 'boom', true),
+            call(5, 'timage'),
+            result(6, 'timage', [{ type: 'text', text: 'seen\ntwice' }, image]),
+            call(7, 'tempty'),
+            result(8, 'tempty', ''),
+            call(9, 'ttwice'),
+            result(10, 'ttwice', 'first'),
+            result(11, 'ttwice', 'second'),
+            call(12, 'tlate')
+        ];
+        writeFileSync(path, first.join('\n') + '\n');
+        const read = await readTurns(path, 'claude', 0, { cap: 20 });
+        expect(read.turns.map((turn) => [turn.tool?.id, turn.tool?.ok, turn.tool?.result])).toEqual(
+            [
+                ['tmany', true, { text: many.slice(0, 20), lines: 42, cut: true }],
+                ['tfail', false, { text: 'boom', lines: 1, cut: false }],
+                ['timage', true, { text: 'seen\ntwice', lines: 2, cut: false }],
+                ['tempty', true, { text: '', lines: 0, cut: false }],
+                ['ttwice', true, { text: 'second', lines: 1, cut: false }],
+                ['tlate', null, null]
+            ]
+        );
+        appendFileSync(path, `${result(13, 'tlate', 'at last')}\n`);
+        const next = await readTurns(path, 'claude', read.offset);
+        expect([next.turns, next.results]).toEqual([
+            [],
+            { tlate: { ok: true, result: { text: 'at last', lines: 1, cut: false } } }
+        ]);
+    });
 });
 
 /** Transcript lines, one record to a line. */
@@ -235,8 +349,8 @@ describe('a headless session', () => {
         mkdirSync(join(store, 'project'), { recursive: true });
         writeFileSync(path, HEADLESS);
         const [record] = scanned(store, join(DIR, 'headless-cache.json'));
-        const prompts = record.timeline.filter((one) => one.kind === 'prompt');
-        expect([record.title, record.prompts, prompts.map((one) => one.text)]).toEqual([
+        const prompts = record.turns.flatMap((one) => (one.prompt === null ? [] : [one.prompt]));
+        expect([record.title, record.prompts, prompts]).toEqual([
             'Summarise the build log',
             1,
             ['Summarise the build log']
@@ -256,8 +370,8 @@ describe('an interactive session', () => {
         mkdirSync(join(store, 'project'), { recursive: true });
         writeFileSync(path, INTERACTIVE);
         const [record] = scanned(store, join(DIR, 'interactive-cache.json'));
-        const prompts = record.timeline.filter((one) => one.kind === 'prompt');
-        expect([record.title, record.prompts, prompts.map((one) => one.text)]).toEqual([
+        const prompts = record.turns.flatMap((one) => (one.prompt === null ? [] : [one.prompt]));
+        expect([record.title, record.prompts, prompts]).toEqual([
             'Rename the helper',
             1,
             ['Rename the helper']

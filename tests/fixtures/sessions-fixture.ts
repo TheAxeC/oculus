@@ -64,7 +64,7 @@ export function record(id: string, over: Partial<GroupedSession> = {}): GroupedS
         tools: {},
         files: [],
         agents: [],
-        timeline: [],
+        turns: [],
         truncated: false,
         hook: null,
         workspace: '/ws',

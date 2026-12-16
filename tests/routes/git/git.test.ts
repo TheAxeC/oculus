@@ -23,6 +23,9 @@ import { gitPost } from './request.ts';
 const SERVER = contextFixture({ token: mintToken() });
 const TOKEN = SERVER.token;
 
+/** The engine's config, read once for the file: no case changes it, and each read takes a while. */
+const CONFIG = loadConfig(engineDir()).config;
+
 /** The one root every case is allowed to name. It is a name: nothing opens it. */
 const ROOT = '/hub';
 
@@ -32,7 +35,7 @@ let ran: { action: string; root: string; fields: Record<string, unknown> }[] = [
 function options(extra: Partial<GitOptions> = {}): GitOptions {
     ran = [];
     return {
-        config: loadConfig(engineDir()).config,
+        config: CONFIG,
         claudeBin: 'claude',
         rootsFor: () => [ROOT],
         run: (action, root, fields) => {
@@ -187,6 +190,7 @@ describe('a deposit mirror as the root (G30)', () => {
     it.each([
         ['commit', { message: 'Add a thing' }],
         ['commit', { message: 'Add a thing', amend: true }],
+        ['commit', { message: 'Add a thing', listed: ['a.txt'] }],
         ['cherryPick', { ref: 'abc1234' }],
         ['merge', { branch: 'other' }],
         ['continueRebase', {}],
@@ -197,7 +201,7 @@ describe('a deposit mirror as the root (G30)', () => {
     ])(
         'refuses %s with %o on a mirror root and on a worktree of it, and runs nothing',
         async (action, fields) => {
-            const text = textCatalog(loadConfig(engineDir()).config);
+            const text = textCatalog(CONFIG);
             const refusal = { error: text['server.git.mirror_commit'] };
             for (const root of [MIRROR, `${MIRROR}/.agents/worktrees/one`]) {
                 const into = options(mirrored());

@@ -35,6 +35,16 @@ import { agentFile } from '../../../src/lib/server/sessions/stores/background.ts
 import { readSession } from '../../../src/lib/server/sessions/stores/transcripts.ts';
 import { readTurns, type TurnsAnswer } from '../../../src/lib/server/sessions/stores/turns.ts';
 import type { SessionRecord } from '../../../src/lib/data/model/index.ts';
+import {
+    answered,
+    assistant,
+    calls,
+    item,
+    meta,
+    said,
+    sent,
+    spoken
+} from './transcript-fixture.ts';
 
 const SESSION = 'b2c4a7e0-0000-4000-8000-000000000001';
 const PARENT = '01a0be4f-0cf4-7a62-9172-5e1a0d9c6f0b';
@@ -50,87 +60,6 @@ const ABOVE = 40 * MIB;
 
 /** Where a first read of a file of `ABOVE` bytes starts. */
 const START = ABOVE - TAIL_BYTES;
-
-/** One Claude record of a human turn holding `text`. */
-function said(text: string, second: number): string {
-    return JSON.stringify({
-        type: 'user',
-        timestamp: new Date(1760000000000 + second * 1000).toISOString(),
-        origin: { kind: 'human' },
-        message: { role: 'user', content: text }
-    });
-}
-
-/** The answer of one Agent call, with the result Claude Code writes beside it. */
-function answered(id: string, result: Record<string, unknown>, second: number): string {
-    return JSON.stringify({
-        type: 'user',
-        timestamp: new Date(1760000000000 + second * 1000).toISOString(),
-        message: {
-            role: 'user',
-            content: [{ type: 'tool_result', tool_use_id: id, content: 'answered' }]
-        },
-        toolUseResult: result
-    });
-}
-
-/** An assistant turn calling the Agent tool once for each id. */
-function calls(ids: string[], second: number): string {
-    return JSON.stringify({
-        type: 'assistant',
-        timestamp: new Date(1760000000000 + second * 1000).toISOString(),
-        message: {
-            role: 'assistant',
-            content: ids.map((id) => ({
-                type: 'tool_use',
-                id,
-                name: 'Agent',
-                input: {
-                    description: id,
-                    subagent_type: 'general-purpose',
-                    run_in_background: id === 'toolu_bg'
-                }
-            }))
-        }
-    });
-}
-
-/** An assistant turn saying `text`. */
-function assistant(text: string, second: number): string {
-    return JSON.stringify({
-        type: 'assistant',
-        timestamp: new Date(1760000000000 + second * 1000).toISOString(),
-        message: { role: 'assistant', content: [{ type: 'text', text }] }
-    });
-}
-
-/** An assistant turn saying `text` and calling one tool for each id, all on one line. */
-function spoken(text: string, ids: string[], second: number): string {
-    const content = ids.map((id) => ({ type: 'tool_use', id, name: 'Bash', input: {} }));
-    return JSON.stringify({
-        type: 'assistant',
-        timestamp: new Date(1760000000000 + second * 1000).toISOString(),
-        message: { role: 'assistant', content: [{ type: 'text', text }, ...content] }
-    });
-}
-
-/** One record of a Codex rollout: a completed item of `thread`, at `second`. */
-function item(thread: string, value: Record<string, unknown>, second: number): string {
-    return JSON.stringify({
-        timestamp: new Date(1760000000000 + second * 1000).toISOString(),
-        type: 'event_msg',
-        payload: { type: 'item_completed', thread_id: thread, item: value }
-    });
-}
-
-/** The opening `session_meta` of a Codex rollout, with the fields a subagent's carries. */
-function meta(id: string, extra: Record<string, unknown>): string {
-    return JSON.stringify({
-        timestamp: new Date(1760000000000).toISOString(),
-        type: 'session_meta',
-        payload: { id, cwd: '/w', ...extra }
-    });
-}
 
 /** A sparse file of `size` bytes holding each text at its position. */
 function planted(path: string, size: number, parts: [number, string][]): void {
@@ -260,6 +189,9 @@ async function asked(
 const CATALOG: Record<string, string> = {
     'server.export.agent': 'Agent: {0}',
     'server.export.assistant': 'Agent',
+    'server.export.brief': 'Brief',
+    'server.export.coordinator': 'From the coordinator',
+    'server.export.peer': 'From session {0}',
     'server.export.error': 'error',
     'server.export.folder': 'Folder: {0}',
     'server.export.ok': 'ok',
@@ -580,6 +512,51 @@ describe('a read of a file of several pieces', () => {
         );
     });
 
+    it("heads a message and an agent's brief in the export, and writes no result text", async () => {
+        const path = fresh();
+        writeFileSync(
+            path,
+            [
+                said('the prompt', 1),
+                sent('keep going', { kind: 'coordinator' }, 2),
+                sent('from elsewhere', { kind: 'peer', from: PARENT }, 3),
+                calls(['toolu_x'], 4),
+                answered('toolu_x', { status: 'completed' }, 5)
+            ].join('\n') + '\n'
+        );
+        const record = { ...held(SESSION), path, title: 'A title', cwd: '/w', started: 's' };
+        const response = await handleTranscript(
+            new Request(`http://oculus.test/api/transcript?id=${SESSION}&format=markdown`),
+            {
+                recordFor: (id) => (id === SESSION ? record : (records.get(id) ?? null)),
+                catalogFor: () => CATALOG
+            }
+        );
+        const text = await response.text();
+        expect(text.slice(text.indexOf('## '))).toBe(
+            [
+                '## You 2025-10-09T08:53:21.000Z',
+                '',
+                '> the prompt',
+                '',
+                '## From the coordinator 2025-10-09T08:53:22.000Z',
+                '',
+                '> keep going',
+                '',
+                `## From session ${held(PARENT).title} 2025-10-09T08:53:23.000Z`,
+                '',
+                '> from elsewhere',
+                '',
+                '- Agent: toolu_x (ok)',
+                ''
+            ].join('\n')
+        );
+        const agent = await (
+            await request(held(SESSION), '&agent=toolu_done&format=markdown')
+        ).text();
+        expect(agent).toContain('## Brief 2025-10-09T08:53:20.000Z\n\n> the finished agent\n');
+    });
+
     it('sends the heading of an export and only then reads the file', async () => {
         const path = fresh();
         writeFileSync(path, `${said('in the file', 1)}\n`);
@@ -663,7 +640,9 @@ describe('the reads of older turns', () => {
         const rest = Array.from({ length: 250 }, (_, at) => said(`turn ${at}`, at + 1));
         const result = answered('toolu_far', { status: 'completed' }, 300);
         writeFileSync(path, `${[calls(['toolu_far'], 0), ...rest, result].join('\n')}\n`);
-        expect((await endOf(path)).results).toEqual({ toolu_far: true });
+        expect((await endOf(path)).results).toEqual({
+            toolu_far: { ok: true, result: { text: 'answered', lines: 1, cut: false } }
+        });
     });
 
     it('answers no turn and head 0 at byte 0', async () => {
@@ -834,5 +813,54 @@ describe('the transcript route', () => {
         expect(answer.status).toBe(status);
         expect(answer.text).not.toContain('a planted file');
         if (turn !== '') expect(answer.text).toContain(turn);
+    });
+
+    it("answers an agent's brief, a coordinator's message and another session's under its title, by its id or its socket, and no hand-back", async () => {
+        const path = fresh();
+        writeFileSync(
+            path,
+            [
+                said('the prompt', 1),
+                sent('keep going', { kind: 'coordinator' }, 2),
+                sent('[Subagent hand-back] done', { kind: 'peer', from: 'adone1' }, 3),
+                sent('from elsewhere', { kind: 'peer', from: PARENT }, 4),
+                sent('from nowhere', { kind: 'peer', from: 'unheld-session' }, 5),
+                sent('from a live session', { kind: 'peer', from: 'uds:/s/4242.sock' }, 6),
+                sent('from a later process', { kind: 'peer', from: 'uds:/s/4343.sock' }, 7)
+            ].join('\n') + '\n'
+        );
+        const record = { ...held(SESSION), path };
+        const live = (pid: number, started: number): SessionRecord => ({
+            ...held(PARENT),
+            live: true,
+            pid,
+            started: new Date(1760000000000 + started * 1000).toISOString()
+        });
+        const byPid = new Map([
+            [4242, live(4242, 0)],
+            [4343, live(4343, 60)]
+        ]);
+        const response = await handleTranscript(
+            new Request(`http://oculus.test/api/transcript?id=${SESSION}`),
+            {
+                recordFor: (id) => (id === SESSION ? record : (records.get(id) ?? null)),
+                recordOfPid: (pid) => byPid.get(pid) ?? null
+            }
+        );
+        const { turns } = (await response.json()) as TurnsAnswer;
+        expect(turns.map(({ role, from, text }) => ({ role, from, text }))).toEqual([
+            { role: 'user', from: null, text: 'the prompt' },
+            { role: 'message', from: 'coordinator', text: 'keep going' },
+            { role: 'message', from: held(PARENT).title, text: 'from elsewhere' },
+            { role: 'message', from: 'unheld-session', text: 'from nowhere' },
+            { role: 'message', from: held(PARENT).title, text: 'from a live session' },
+            { role: 'message', from: 'uds:/s/4343.sock', text: 'from a later process' }
+        ]);
+        const agent = (await (await request(held(SESSION), '&agent=toolu_done')).json()) as {
+            turns: { role: string; from: string | null; text: string }[];
+        };
+        expect(agent.turns.map(({ role, from, text }) => ({ role, from, text }))).toEqual([
+            { role: 'message', from: 'brief', text: 'the finished agent' }
+        ]);
     });
 });

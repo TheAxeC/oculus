@@ -1,28 +1,30 @@
 <script lang="ts">
-    // Layer 3, partial of ChangesSection.svelte beside it. The files one session touched, as the
-    // first group row of the Changes section, headed with the words of `sessions.ch_touched`: a row
-    // of the section's tree that folds, with the number of files as a badge, and under it while it
-    // is open one row per file one step further in, or the line that says none was touched. They
-    // change independently of the repository's status and controls, which ChangesRepository.svelte
-    // draws under them.
+    // Layer 3, partial of ChangesSection.svelte beside it. The files the session edited that hold
+    // no change in its repository now (committed since, outside the repository, or changed and
+    // undone), as the last group row of the Changes section, headed with the words of
+    // `sessions.ch_unchanged`: a row of the section's tree that folds, closed at first, with the
+    // number of files as a badge, and under it while it is open one row per file one step further
+    // in. The section draws none of it when there is no such file.
     //
     // A file's row (ids from rowKey) says the file's name first with the mark of a file another
     // live session holds open before it, then the file's folder after it, muted and cut at its end
     // before the name is, and at the right edge the tool's verb and the count. The whole path is
-    // the tooltip of the name.
+    // the tooltip of the name, and a press opens the file in the view its kind needs.
 
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
     import { relativeTo } from '$lib/state/shared/words/format';
+    import { pathUnder } from '$lib/state/sources/fs';
     import { dirOf, leafOf } from '$lib/state/sources/repositories/change-tree';
     import type { SessionFile } from '$lib/state/client/selectors.svelte';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
     import SharedMark from './SharedMark.svelte';
     import { rowKey } from '../session-sections';
-    import { TOUCHED_ROW } from './changes-folds';
+    import { UNCHANGED_ROW } from './changes-folds';
 
     const {
+        repositories,
         selectors: { touchers }
     } = useState();
 
@@ -47,26 +49,32 @@
     function shared(path: string): string[] {
         return path === '' ? [] : touchers(path, recordId).map((session) => session.title);
     }
+
+    /**
+     * Open the file through the served root that holds it, named under the workspace when it is in
+     * it, so a file no served root holds is said on the workspace's line of answers.
+     */
+    function openFile(path: string): void {
+        const inside = workspace === '' ? null : pathUnder(workspace, path);
+        if (inside !== null && inside !== '') repositories.openFile(workspace, inside);
+        else repositories.openFile(dirOf(path), leafOf(path));
+    }
 </script>
 
-<li role="none" data-touched>
+<li role="none" data-unchanged>
     <TreeItem
-        label={t('sessions.ch_touched')}
-        id={TOUCHED_ROW}
+        label={t('sessions.ch_unchanged')}
+        id={UNCHANGED_ROW}
         {nav}
         level={2}
         depth={1}
-        count={files.length > 0 ? files.length : undefined}
+        count={files.length}
         badge
         expanded={open}
         onclick={ontoggle}
     />
 </li>
-{#if open && files.length === 0}
-    <li role="none">
-        <TreeItem label={t('sessions.ch_touched_empty')} tone="muted" depth={2} />
-    </li>
-{:else if open}
+{#if open}
     {#each files as file (file.path)}
         {@const also = shared(file.path)}
         {@const parts = split(file.path)}
@@ -78,10 +86,13 @@
                 {nav}
                 level={3}
                 depth={2}
+                onclick={() => openFile(file.path)}
             >
                 {#snippet words()}
                     {#if also.length > 0}
-                        <span class="lead"><SharedMark {also} /></span>
+                        <span class="lead">
+                            <SharedMark {also} />
+                        </span>
                     {/if}
                     <span title={file.path}>{parts.name}</span>
                 {/snippet}

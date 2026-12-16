@@ -1,9 +1,7 @@
 # Oculus text owned by the Agents section of the Session view (session-detail).
 text:
     sessions:
-        ag_chars:
-            one: '{0} char'
-            other: '{0} chars'
+        ag_cost: '${0}'
         ag_done: done
         ag_empty: This session dispatched no agents.
         ag_error: error
@@ -16,4 +14,5 @@ text:
             one: '{0} token'
             other: '{0} tokens'
         ag_type: agent
+        model_name: '{0} {1}'
         section_agents: Agents
