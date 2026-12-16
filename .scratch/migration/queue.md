@@ -1,10 +1,11 @@
 In flight (2 of 6 slots in use):
-- O223 (the Session view's Changes, Timeline and Agents, an agent's transcript, the Deposits row of commands): under review.
-- O225 (a folded group head's marks inside its own button, one per kind): building.
+- O223 (the Session view's Changes, Timeline and Agents, an agent's transcript, the Deposits row of commands): repair round 1 running.
+- O225 (a folded group head's marks inside its own button, one per kind): under review.
 
-Queued, in order (0 steps): none.
+Queued, in order (1 step):
+- O226 (the flaws the looks found in deposits and in Group by Owner's feed files): once O223 has landed.
 
-Owed looks: O201's Terminal scrollback; O209's deposit rows and messages; O211's Session picker; O215's socket reconnect and resize; O221's empty list and code-folder save; O222's entry and feed files in Changes. Each is taken before O223 lands.
+Owed looks: none.
 
 Landed, newest first:
 - `~/Applications/oculus.app` replaced by the build of the O224 gate (02bfa39cb with O224 and its landing fixes), 2026-12-16, no release; the build before it in the Trash as `oculus-before-O224.app`.
