@@ -45,9 +45,9 @@ dispatch:           # steps in flight, up to six (Z632)
     session_id: a7ba2a399b16b5b56 (claude-opus-5-5)
     launched: 2026-12-16
     report: .scratch/migration/agents/reviews/O224-report.md
-    builder_usage:
-    round: 0
-    reviewer_report:
+    builder_usage: first run stopped by the pause with no completion notice (transcript: 185 tool uses); resumed run 322350 tokens, 4 tool uses, 2 min
+    round: 1
+    reviewer_report: .scratch/migration/agents/reviews/O224-refuter.md (af7e51f1bebc9c83d, claude-opus-5-5, 224873 tokens, 72 tool uses, 13 min)
     brief_check: .scratch/migration/agents/reviews/O224-brief-check.md (a25c61376eeb3554e, claude-opus-5-5, 205376 tokens, 65 tool uses, 6 min)
     landing: not-started
 ```
