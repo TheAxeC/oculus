@@ -1,5 +1,5 @@
 In flight (1 of 6 slots in use):
-- O226 (six flaws: a deposit renamed by its first push, the Explorer page error after a publish, Publish Branch and Push with nothing to send, feed files under Group by Owner, a deposit row's name cut to one letter, a deposit made by a push never compared by the deposit check): building, builder launched 2026-12-16 at base cc4eb6481.
+- O226 (six flaws: a deposit renamed by its first push, the Explorer page error after a publish, Publish Branch and Push with nothing to send, feed files under Group by Owner, a deposit row's name cut to one letter, a deposit made by a push never compared by the deposit check): PAUSED at Axel's word, until he says otherwise; builder launched 2026-12-16 at base cc4eb6481, stopped with its work in the worktree.
 
 Queued, in order: none.
 

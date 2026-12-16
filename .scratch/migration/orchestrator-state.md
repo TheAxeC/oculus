@@ -34,6 +34,7 @@ dispatch:           # steps in flight, up to six (Z632)
     launched: 2026-12-16
     report: .scratch/migration/agents/reviews/O226-report.md
     round: 0
+    paused: 2026-12-16, at Axel's word; the builder is stopped with its work left in the worktree, and is resumed on the same agent id by a message when he lifts the pause
     landing: not-started
 ```
 
