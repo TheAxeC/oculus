@@ -3,7 +3,7 @@ In flight (1 of 6 slots in use):
 
 Queued, in order: none.
 
-Open items for Axel: 909 (the settings once the Focus bar holds the windows), 910 (where each kind of finding lives), 911 (the Focus board gathers every source), 912 (the Processes view), 913 (the Pages view in groups), 914 (subagents' changes in a session's Changes), 915 (the Session view's repository section), 916 (the Timeline's rows), 917 (what in a hub can move). Ruled with no go for work: 907 (a), 908 (a), 909 (a).
+Open items for Axel: 910 (each finding homed on its subject, gathered on the Focus board), 911 (the Focus board gathers every source of attention), 912 (the Processes view), 913 (the window settings once the bar shows them), 914 (the Pages view grouped by kind), 915 (a session's Changes with its agents' changes), 916 (the repository part of a session's Changes), 917 (the Timeline's rows), 918 (entry folders that move), 919 (folders linked to nothing). Ruled with no go for work: 907 (a), 908 (a), 909 (a).
 
 Owed looks: none.
 
