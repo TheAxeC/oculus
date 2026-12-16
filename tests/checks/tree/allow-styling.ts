@@ -22,15 +22,15 @@ export const HELD: Styling[] = [
     },
     {
         line: 'views/shared/links/CrossLinks.svelte styles .label of ui/controls/Chip.svelte, ui/controls/Tag.svelte, ui/tabs/TabFace.svelte through .member :global(.label)',
-        why: 'the rule at src/lib/views/shared/links/CrossLinks.svelte:169 reaches into the primitive rather than asking it for the difference'
+        why: 'the rule at src/lib/views/shared/links/CrossLinks.svelte:255 reaches into the primitive rather than asking it for the difference'
     },
     {
         line: 'views/shared/links/CrossLinks.svelte styles .tip of ui/menu/Tooltip.svelte through .member :global(.tip), .member :global(.tool)',
-        why: 'the rule at src/lib/views/shared/links/CrossLinks.svelte:163 reaches into the primitive rather than asking it for the difference'
+        why: 'the rule at src/lib/views/shared/links/CrossLinks.svelte:249 reaches into the primitive rather than asking it for the difference'
     },
     {
         line: 'views/shared/links/CrossLinks.svelte styles .tool of ui/controls/tool-button/ToolButton.svelte through .member :global(.tip), .member :global(.tool)',
-        why: 'the rule at src/lib/views/shared/links/CrossLinks.svelte:163 reaches into the primitive rather than asking it for the difference'
+        why: 'the rule at src/lib/views/shared/links/CrossLinks.svelte:249 reaches into the primitive rather than asking it for the difference'
     },
     {
         line: 'views/shared/forms/NewIdeaForm.svelte styles .text of ui/display/meters/Meter.svelte, ui/forms/TextInput.svelte, ui/tree/TreeItem.svelte through .form :global(.text)',

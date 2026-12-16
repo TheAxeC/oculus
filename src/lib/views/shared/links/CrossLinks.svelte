@@ -12,15 +12,16 @@
     // carry, for a project waiting on someone, else the parked glyph muted for a parked one
     // (cross-links.ts, `StripMark`). The button's name stays the project's name, and its tooltip is
     // that name, then each of its states on a line of its own. A folded group whose members carry a
-    // mark draws one glyph after its count, the warning glyph in red when one is blocked or
-    // waiting, else the parked glyph muted; the disclosure and that glyph sit in one tooltip
+    // mark draws, inside its disclosure button and before the count, one glyph per kind of mark its
+    // members carry (`CrossGroup.marks`), in the order blocked, waiting, parked, each drawn as a
+    // member's mark of that kind is, so the head is one control; the disclosure sits in a tooltip
     // (ui/menu/Tooltip.svelte) naming each marked member with its states, one per line, shown on a
-    // pointer's rest over either and on keyboard focus. An open group draws no mark and no tooltip
-    // on its head, since its members show theirs. A strip handed `oneOpen` keeps one group open at
-    // a time. A strip handed a `label` draws it before its groups: a person's card draws one strip
-    // per role, each headed by the role's label (`roleLinks`). The card of a project, a person or
-    // an entry of a collection draws no strip on its own page: the row of count buttons under the
-    // card counts those projects (views/shared/card/record/RecordCounts.svelte).
+    // pointer's rest and on keyboard focus. An open group draws no mark and no tooltip on its head,
+    // since its members show theirs. A strip handed `oneOpen` keeps one group open at a time. A
+    // strip handed a `label` draws it before its groups: a person's card draws one strip per role,
+    // each headed by the role's label (`roleLinks`). The card of a project, a person or an entry of
+    // a collection draws no strip on its own page: the row of count buttons under the card counts
+    // those projects (views/shared/card/record/RecordCounts.svelte).
 
     import Tag from '$lib/ui/controls/Tag.svelte';
     import Disclosure from '$lib/ui/tree/Disclosure.svelte';
@@ -100,17 +101,25 @@
     }
 
     /**
-     * The tooltip of a group's head: its lines while it is folded and marked, else the empty
-     * string, which draws none.
+     * Whether a group's head shows its marks and its tooltip: while it is folded and one of its
+     * projects is marked.
+     */
+    function showsMarks(group: CrossGroup): boolean {
+        return group.marks.length > 0 && !isOpen(groupKey(group));
+    }
+
+    /**
+     * The tooltip of a group's head: its lines while it shows its marks, else the empty string,
+     * which draws none.
      */
     function headTip(group: CrossGroup): string {
-        return group.mark === null || isOpen(groupKey(group)) ? '' : group.lines.join('\n');
+        return showsMarks(group) ? group.lines.join('\n') : '';
     }
 </script>
 
-{#snippet markOf(mark: StripMark)}
+{#snippet markOf(mark: StripMark, onHead = false)}
     {#if mark !== null}
-        <span class="mark" class:muted={mark === 'parked'}>
+        <span class="mark" class:head-mark={onHead} class:muted={mark === 'parked'}>
             <Glyph name={markGlyph(mark)} />
         </span>
     {/if}
@@ -121,6 +130,13 @@
         <span class="heading">{heading}</span>
     {/if}
     {#each groups as group (groupKey(group))}
+        <!-- The folded head's marks, which its button draws before its count. -->
+        {#snippet headMarks()}
+            {#each group.marks as mark (mark)}
+                <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                {@render markOf(mark, true)}
+            {/each}
+        {/snippet}
         <div class="group" data-project-group={groupKey(group)}>
             <span class="group-head">
                 {#if group.stage !== undefined}
@@ -133,11 +149,8 @@
                         expanded={isOpen(groupKey(group))}
                         tone={tone(group)}
                         onclick={() => toggle(groupKey(group))}
+                        lead={showsMarks(group) ? headMarks : undefined}
                     />
-                    {#if !isOpen(groupKey(group))}
-                        <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                        {@render markOf(group.mark)}
-                    {/if}
                 </Tooltip>
             </span>
             {#if isOpen(groupKey(group))}
@@ -248,9 +261,10 @@
     }
 
     /* A mark's glyph in the red the project card's waiting-on tags are drawn in, or muted for a
-       parked project. On a project's button it opens the button's words, before the name, so a long
-       name is cut at its end with the mark kept whole; on a group's head it follows the disclosure
-       inside the head's tooltip, so both answer the pointer and the focus. */
+       parked project, whatever hue the button around it is drawn in. On a project's button it opens
+       the button's words, before the name, so a long name is cut at its end with the mark kept
+       whole; on a folded group's head it opens the disclosure's words, before the count, one mark
+       per kind, so the head is one control. */
     .mark {
         display: inline-flex;
         vertical-align: top;
@@ -269,8 +283,11 @@
         margin-block: -1px;
     }
 
-    /* The room between the disclosure and the mark after it, the gap of the head's row. */
-    .group-head .mark {
-        margin-inline-start: 6px;
+    /* A head's mark is an item of the disclosure's row, whose 4 px gap is the room to the next
+       mark and to the count. Its 16 px glyph is taller than the disclosure's 11 px line, and its
+       margin gives the room back, as the disclosure's own marker does, so a marked head is as high
+       as an unmarked one at every text scale. */
+    .head-mark {
+        margin-block: calc(-3px * var(--text-scale, 1));
     }
 </style>

@@ -11,7 +11,15 @@
     // no `expanded`, and it is a plain press in the same pill with no marker and no open state, as
     // the row of count buttons of a record's page is
     // (views/shared/card/record/RecordCounts.svelte).
+    //
+    // A caller that has more to say on the control than its count hands it `lead`, drawn inside the
+    // button before the count: a folded group's marks on a project strip's head. Each element it
+    // draws is an item of the button's row, so the row's 4 px gap spaces it from the next, and its
+    // colour and height are the caller's to set. The lead's place is inside the one button whether
+    // a lead is given or not, so a lead that comes and goes leaves the button, and the focus on it,
+    // in place; a caller that hands none gets nothing drawn before the count.
 
+    import type { Snippet } from 'svelte';
     import Glyph from '../display/Glyph.svelte';
 
     type Props = {
@@ -24,9 +32,11 @@
         tone?: string;
         /** The hover words, or nothing for none. */
         title?: string;
+        /** What is drawn inside the button before the count, or nothing for nothing. */
+        lead?: Snippet;
     };
 
-    let { count, label, expanded, onclick, tone, title }: Props = $props();
+    let { count, label, expanded, onclick, tone, title, lead }: Props = $props();
 </script>
 
 <button
@@ -38,7 +48,7 @@
     style={tone === undefined ? undefined : `--disclosure-tone: var(--c-${tone}-txt)`}
     {onclick}
 >
-    <strong class="count">{count}</strong>
+    {@render lead?.()}<strong class="count">{count}</strong>
     <span class="label">{label}</span>
     {#if expanded !== undefined}
         <span class="marker">

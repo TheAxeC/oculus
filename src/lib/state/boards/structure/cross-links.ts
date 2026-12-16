@@ -10,12 +10,12 @@
 // person's roles, are read under the words of their own hub when the caller gives them (`wordsOf`).
 // A strip can be narrowed to the projects a predicate keeps (`keeps`), which a collection's
 // Projects section in More gives (state/boards/collection/bar.ts). Each project of a strip carries
-// its mark and the words of its states (`memberOf`), and each group the mark of its projects and
-// one line per marked project (`headOf`): the strip draws a project's mark inside the project's
-// button, before its name, and the group's mark on its head while it is folded
-// (views/shared/links/CrossLinks.svelte). The names a project's `waiting-on:` values are read
-// against are a required argument (`StripNames`), so no caller can draw a strip whose waiting
-// states lack them.
+// its mark and the words of its states (`memberOf`), and each group the kinds of mark its projects
+// carry, each once, and one line per marked project (`headOf`): the strip draws a project's mark
+// inside the project's button, before its name, and a group's kinds of mark inside its head's
+// button, before its count, while it is folded (views/shared/links/CrossLinks.svelte). The names a
+// project's `waiting-on:` values are read against are a required argument (`StripNames`), so no
+// caller can draw a strip whose waiting states lack them.
 
 import { anyWord, hasWord, recordWords, type WordsOf } from '../../../data/shapes/vocab-keys.ts';
 import { holdersOf, resolvedId, rootOf } from '../../../data/helpers/hub-names.ts';
@@ -88,10 +88,10 @@ export type CrossGroup = {
     count: number;
     members: CrossMember[];
     /**
-     * The mark of the group's head: `blocked` when a member's mark is `blocked` or `waiting`, else
-     * `parked` when a member's is `parked`, else null.
+     * The marks of the group's head: each kind of mark its members carry, once, in the order
+     * `blocked`, `waiting`, `parked`, and none when no member is marked.
      */
-    mark: Exclude<StripMark, 'waiting'>;
+    marks: NonNullable<StripMark>[];
     /**
      * The head's tooltip, one line per marked member in the members' order: its name, its states.
      */
@@ -165,17 +165,19 @@ function memberOf(
     };
 }
 
+/** The order a group's head draws its kinds of mark in, the order `memberOf` ranks them in. */
+const HEAD_MARKS: readonly NonNullable<StripMark>[] = ['blocked', 'waiting', 'parked'];
+
 /**
- * The mark of a group's head and its tooltip's lines, from its members: `blocked` when one is
- * blocked or waiting, else `parked` when one is parked, and one line per marked member, in their
- * order, with its name and its states.
+ * The marks of a group's head and its tooltip's lines, from its members: each kind of mark the
+ * members carry, once, in the order of `HEAD_MARKS`, so the head shows only marks its members'
+ * buttons show, and one line per marked member, in their order, with its name and its states.
  */
-function headOf(members: readonly CrossMember[]): Pick<CrossGroup, 'mark' | 'lines'> {
+function headOf(members: readonly CrossMember[]): Pick<CrossGroup, 'marks' | 'lines'> {
     const marked = members.filter((member) => member.mark !== null);
     const join = t('project.card.strip_join');
-    const red = marked.some((member) => member.mark === 'blocked' || member.mark === 'waiting');
     return {
-        mark: red ? 'blocked' : marked.length > 0 ? 'parked' : null,
+        marks: HEAD_MARKS.filter((kind) => marked.some((member) => member.mark === kind)),
         lines: marked.map((member) =>
             t('project.card.strip_head_line', member.label, member.states.join(join))
         )
@@ -421,7 +423,7 @@ function rowOrder(
  * (`rowOrder`) and carry those rows' labels and colours; a row a project's own hub holds and that
  * order does not stands after the rows it names. The members of a group are sorted by project id,
  * each marked as `memberOf` marks it under its own hub's words and against `names`, and a group
- * carries the mark of its head and its tooltip's lines (`headOf`). The rows of each set of words
+ * carries the marks of its head and its tooltip's lines (`headOf`). The rows of each set of words
  * are read once (`rowsOf`): for the client while `reads`, its memo, is given, else for this
  * grouping.
  */

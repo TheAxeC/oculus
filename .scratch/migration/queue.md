@@ -1,6 +1,5 @@
-In flight (2 of 6 slots in use):
+In flight (1 of 6 slots in use):
 - O223 (the Session view's Changes, Timeline and Agents, an agent's transcript, the Deposits row of commands): repair round 1 running.
-- O225 (a folded group head's marks inside its own button, one per kind): under review.
 
 Queued, in order (1 step):
 - O226 (the flaws the looks found in deposits and in Group by Owner's feed files): once O223 has landed.
@@ -8,6 +7,8 @@ Queued, in order (1 step):
 Owed looks: none.
 
 Landed, newest first:
+- `~/Applications/oculus.app` replaced by the build of the O225 gate (b9b9fc329 with O225 and its landing fixes), 2026-12-16, no release; the build before it in the Trash as `oculus-before-O225.app`.
+- O225 (a folded group head's marks inside its own button, one per kind: blocked, waiting, parked), 2026-12-16; `agents/reviews/O225-landing.md`.
 - `~/Applications/oculus.app` replaced by the build of the O224 gate (02bfa39cb with O224 and its landing fixes), 2026-12-16, no release; the build before it in the Trash as `oculus-before-O224.app`.
 - O224 (a project strip's marks on the project's own button: red for a blocked chip and for waiting-on, muted for a chip flagged parked, each with a tooltip; the group head marked only while folded), 2026-12-16, f2b97bab4; `agents/reviews/O224-landing.md`.
 - O222 (a collection's own data file and a feed's file drawn directly under the collection's group in Changes with Group by Owner, no row named after the file), 2026-12-15; `agents/reviews/O222-landing.md`.

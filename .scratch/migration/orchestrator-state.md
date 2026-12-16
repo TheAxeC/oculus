@@ -37,19 +37,6 @@ dispatch:           # steps in flight, up to six (Z632)
     reviewer_report: .scratch/migration/agents/reviews/O223-refuter.md (a2b2e53cbc3c653d2, claude-opus-5-5, 166559 tokens, 113 tool uses, 17m 52s)
     brief_check: .scratch/migration/agents/reviews/O223-brief-check.md (a4c38be1cd079e7a3, claude-opus-5-5, 231843 tokens, 82 tool uses, 9 min)
     landing: not-started
-  - step: O225
-    base: 1bc07b036
-    worktree: .agents/worktrees/migration-O225
-    executor: agent
-    worker: claude:opus
-    session_id: a29a91fd2d4ac918e (claude-opus-5-5)
-    launched: 2026-12-16
-    report: .scratch/migration/agents/reviews/O225-report.md
-    builder_usage: 267111 tokens, 117 tool uses, 16m 17s
-    round: 0
-    reviewer_report: "running: a0d43000d8554d361 (claude-opus-5-5)"
-    brief_check: .scratch/migration/agents/reviews/O225-brief-check.md (ad713506bc377ac9f, claude-opus-5-5, 168810 tokens, 44 tool uses, 5 min)
-    landing: not-started
 ```
 
 ## The standing demands (from Axel, in force)
@@ -1020,6 +1007,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-16 (O225 landed; O223 in repair round 1; O226 queued). O225, a folded group head's marks inside its own button, one per kind (ruling 905 (a)), landed on main from base 1bc07b036 with two fixes at landing (booking in `plan.md` under the O225 line, landing report `agents/reviews/O225-landing.md`); the look on 8790 and on a scratch server on 8797 passed. `~/Applications/oculus.app` is the build of the gate with O225 (the build before it in the Trash as `oculus-before-O225.app`). The eight owed looks are taken (`agents/reviews/owed-looks.md`, Taken) and their flaws booked as O226. In flight (1 of 6): O223, repair round 1 running (a118703777ac2fe69). Queued: O226, once O223 has landed. Next: O223's round report, its review over round 1, /land O223 with its look, then /spec O226. Open items: none.
 - 2026-12-16 (O225 stopped at /spec on open item 905, the marks of a folded head holding several kinds). O225, the folded head's mark inside its button (ruling O224 head mark placement), waits for Axel's ruling on 905. O223's builder has finished: report saved (`agents/reviews/O223-report.md`), usage recorded. In flight (1 of 6): O223, report in. Next: /refute O223; /spec O225 after 905 is ruled; the eight owed looks before O223 lands. Open items: 905.
 - 2026-12-16 (queue.md and the owed looks put right). `queue.md` rewritten whole: O223 in flight, building; O224 and the app built from its gate in Landed. Eight looks named as not taken in the landing reports of O201, O205, O206, O209, O211, O215, O221 and O222 were never booked; they are booked in `agents/reviews/owed-looks.md` under To take, and O209's Zenodo confirm line and O219's terminal-palette theme under Cannot be taken. In flight (1 of 6): O223, building (a118703777ac2fe69). Next: the eight owed looks, then O223's report, /refute, one repair round at most, /land with the look; O223 does not land while a look is owed. Open items: none.
 - 2026-12-16 (O224 landed). O224, a project strip's marks on the project's own button, landed on main from base 78ea07c90 with three fixes at landing (booking in `plan.md` under the O224 line, landing report `agents/reviews/O224-landing.md`); the look on 8790 and on a scratch server on 8797 passed every item of its screen list. The app on 8790 runs the build from the gate, which holds O224 as landed. In flight (1 of 6): O223, building (a118703777ac2fe69). Next: O223's report, the whole diff read, /refute, one repair round at most, /land with the look. Open items: none.
