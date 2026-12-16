@@ -32,9 +32,9 @@ dispatch:           # steps in flight, up to six (Z632)
     session_id: a118703777ac2fe69 (claude-opus-5-5)
     launched: 2026-12-16
     report: .scratch/migration/agents/reviews/O223-report.md
-    builder_usage: 321991 tokens, 690 tool uses, 96 min
+    builder_usage: 321991 tokens, 690 tool uses, 96 min; round 1: 309609 tokens, 181 tool uses, 30m 56s
     round: 1
-    reviewer_report: .scratch/migration/agents/reviews/O223-refuter.md (a2b2e53cbc3c653d2, claude-opus-5-5, 166559 tokens, 113 tool uses, 17m 52s)
+    reviewer_report: .scratch/migration/agents/reviews/O223-refuter.md (a2b2e53cbc3c653d2, claude-opus-5-5, 166559 tokens, 113 tool uses, 17m 52s); over round 1: a6abbc4df5436fdb1, claude-opus-5-5, 326260 tokens, 124 tool uses, 20m 44s
     brief_check: .scratch/migration/agents/reviews/O223-brief-check.md (a4c38be1cd079e7a3, claude-opus-5-5, 231843 tokens, 82 tool uses, 9 min)
     landing: not-started
 ```
@@ -189,6 +189,7 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
+- Open item 906 (2026-12-16, step O223, review over round 1): O223's builder wrote two scripts no brief or ruling approves: `.agents/scratch/final.sh`, which ran its last round of checks and wrote their output to a file, and the shell `cat` commands that put its report together from fragment files. The rules say nothing such a script produced is used until you rule. Nothing in O223's landing depends on them: the reviewer reran every check itself (all 82 test files passed, prettier, eslint and `npm run check` clean), and the landing runs its own gate. Options: (a) the outputs of both are not used: the booking and the landing report quote only the reviewer's runs and the landing gate, the builder's report is kept as it stands and read as a lead, and the scratch files go with the worktree; nothing is redone. (b) Approve `final.sh` and the assembled report after the fact, as if the brief had named them; nothing gains from it, since no decision rests on their output, and it waives the rule for this step. Recommended: (a), which keeps the rule and costs no work; (b) is the lazy option, since it trades the rule for not having to say which evidence counts.
 
 
 

@@ -1,5 +1,5 @@
 In flight (1 of 6 slots in use):
-- O223 (the Session view's Changes, Timeline and Agents, an agent's transcript, the Deposits row of commands): repair round 1 running.
+- O223 (the Session view's Changes, Timeline and Agents, an agent's transcript, the Deposits row of commands): repair round 1 built and reviewed; landing next, with the review's findings fixed at landing.
 
 Queued, in order (1 step):
 - O226 (the flaws the looks found in deposits and in Group by Owner's feed files): once O223 has landed.

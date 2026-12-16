@@ -12,3 +12,9 @@ The review (`agents/reviews/O223-refuter.md`) found the eight items below. Each 
 8. **P3, the price library's reading.** Quote the lines of `node_modules/@pydantic/genai-prices/dist/index.js` that define `cache_write_1h_tokens` and its `price_key` (about lines 58864-58872), with the `sed -n` that prints them, in the report's section on prices.
 
 Report: rewrite `agents/reviews/O223-report.md` as the whole report, with a section "Repair round 1" that gives, per item above, the change, its file and line, and the run or the reading that shows it holds. Run every check of the brief's "Verify before you report" again over the files you change.
+
+## The orchestrator's ruling on the round's hand-back
+
+- The test half of items 2 and 3 is withdrawn. `spec.md` allows a test only as the test of an entry of `agents/guarded.md`, and no entry names `changes-folds.ts`, `session-changes.svelte.ts` or `agent-usage.ts` (`grep -c` over `guarded.md` prints 0); the rules allow a test only for behaviour whose failure costs something (lost work, a broken installation, a wrong configuration accepted), and a file drawn under "Touched, no change now" too early or a running agent's figures drawn late cost none of those, so no new entry is proposed. The proof of both fixes is the case runs R1 B2 and R1 B1, each run on the pre-fix tree and on the built tree.
+- `docs/templates.md` line 1359 and the Code lines of G69 and G94 in `guarded.md` are fixed at landing.
+

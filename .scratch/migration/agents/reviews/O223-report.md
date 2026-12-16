@@ -1,8 +1,10 @@
-# O223 builder report
+# O223 builder report, with repair round 1
 
-Everything in the brief is done. Two lines of the last round are red, and neither is caused by this step: (1) vitest: `tests/routes/git/git.test.ts` 'refuses each asking action unconfirmed, and takes it confirmed with its fields' (tagged slow) passed its 5000 ms limit; the same test, unchanged by this step, also times out on a copy of the unchanged tree (6145 ms), and alone it passes; (2) `prettier --check .` flags `.oculus/project.yml`, a file this step does not change and that fails prettier as committed at HEAD. One count is not verified by a command in this turn: that the last round ran twice (see "The final round").
+NOT done: (1) the vitest row of the last round is red. Its last run (the second run of the round, at load 22) ended `Test Files  4 failed | 78 passed (82)`, `Tests  8 failed | 924 passed (932)`: six tests passed their 5000 ms limit, and two more tests of `deposit-commit.test.ts` failed on an assertion in the run where a test of that file timed out. Every failing test is tagged slow and starts git or a shell; no file the four failing files test was changed by this round, and of them the step changes only `folder.test.ts`. The first run of the round failed only one of these tests; run together at 13:32 the four files failed only the two cancelled-merge tests of `git-write.test.ts`, and on the unchanged tree at the same load those two failed too, with two more (see "The last round"). No limit was raised. (2) Items 2 and 3 of the round ask for a case in "the step's test" of `changes-folds`/`session-changes` and of `agent-usage`; no such test exists, and `spec.md:60` forbids a builder writing a test that `guarded.md` does not name, so neither test was written (see "Repair round 1", items 2 and 3, and "Wrong or impossible"). Each of the two fixes is checked by a case run quoted below, first on the pre-fix tree, where it fails.
 
 ## Open items of the state file, verbatim
+
+`sed -n 176,188p .scratch/migration/orchestrator-state.md` (`cat -n` showed lines 177 to 187 empty):
 
 ```
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
@@ -20,23 +22,55 @@ Everything in the brief is done. Two lines of the last round are red, and neithe
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 ```
 
-(`sed -n 176,189p .scratch/migration/orchestrator-state.md`; the list holds no entry.)
+The list holds no entry.
+
+## Repair round 1
+
+1. **S2, the row of commands in every view.**
+   - Change: `RepoBody.svelte` has no `adding` prop, default or branch; the row's folder is `const bar = $derived(listed === null ? '' : commands);` (`RepoBody.svelte:99`), any folder whose list answered. `DepositRepo.svelte:218` passes `commands={folder}` and no `adding`. The head comments say the one rule: `RepoBody.svelte:9-12`, `DepositRepo.svelte:16-18`, and `Repo.svelte:39-43`, whose comment said the old Repositories rule.
+   - Proof: `grep -rn "\badding\b" src/lib/views/shared/changes/pane src/lib/views/boards/deposits/DepositRepo.svelte src/lib/views/sources/repositories` printed nothing (the run of `grep -rn "\badding\b" src/lib/views` lists only other components' own `adding` state). `npm run check` ends `0 ERRORS 0 WARNINGS` (last round). `grep -rn "<CommandBar" src` lists `ProjectCard.svelte:449` and `RepoTop.svelte:71`; `grep -rn "RepoBody" src --include=*.svelte` lists two drawers, `Repo.svelte:188` and `DepositRepo.svelte:205`.
+   - The views that draw `RepoBody` with a commands folder, and their bar:
+     - Repositories view (`Repo.svelte`, `commands={root}`): before, a bar only for a repository whose list holds a command or a finding, or whose read got no answer; a repository with neither drew no bar. After, a bar as soon as the list answered: its commands, its findings, Add Command... alone for a repository with none, or "Server not reachable".
+     - Deposits view (`DepositRepo.svelte`, `commands={folder}`): unchanged by this round, a bar once the project folder's list answered, with Add Command... alone for a folder with none.
+   - No test: the bar is a derived value inside a component, and no `guarded.md` entry names `RepoBody` (`grep -n "RepoBody\|RepoTop\|DepositRepo\|repo/Repo.svelte\|CommandBar" .scratch/migration/agents/guarded.md` printed nothing).
+2. **B2, the unchanged list while a cut list is out.**
+   - Change: `unchangedFiles` returns no file while `wantsUncut(git)` holds (`changes-folds.ts:112`, import at `:28`, doc at `:103-108`), which is `reading` of `session-changes.svelte.ts` exactly (`reading = whole !== null && wantsUncut(whole)`), so `get unchanged()` (`session-changes.svelte.ts:158`, doc at `:154-157`) gives none while the read is out and for good once it failed, as `count` and `hidden` do. The head comment of `session-changes.svelte.ts:16-18` says so.
+   - Proof: case R1 B2 below. On the pre-fix tree, while the read is out: `unchanged: ["/r/f240.txt"]`, and once the read failed the same; on the built tree `[]` in all three states, `[]` once it landed.
+   - Test: not written. `grep -c "agent-usage\|changes-folds\|session-changes" .scratch/migration/agents/guarded.md` printed `0` and `grep -rln "agent-usage\|changes-folds\|session-changes" tests` printed nothing (exit 1): there is no step's test of `changes-folds` or `session-changes`, and `spec.md:60` reads "A builder writes no other test. ... A step that needs a new entry stops and asks Axel for it, and writes no test until he has ruled."
+3. **B1, a running foreground agent's figures.**
+   - Change: `settleAgentUsage` (`agent-usage.ts:216-232`) looks up an agent with an empty `agentId` by `usages.links(agentsFolder(acc.path, acc.id))`, read once per record scan (`links ??=`, `:221`), by the agent's call id (`:222`); the record keeps `agentId` empty. `links` (`:159-181`) lists the folder, reads each `agent-<id>.meta.json` (`META_NAME`, `:77`) not read before, keeps per folder what each named, and rereads one that did not link only once its size or time changed (`stale`, `:99`). `readMeta` (`:86`) links nothing for a file that does not parse or has no `toolUseId` (`metaShape`, `z.string().min(1)`). The map lives in `createAgentUsages`, the object the watch keeps (`changes.ts:63`), as the usages do. `agentsFolder` is new in `background.ts:151`, and `agentFile` uses it.
+   - Proof: case R1 B1 below. Pre-fix tree: `"tfg":{"agentId":"","model":null}`. Built tree: `"tfg":{"agentId":"","model":"claude-opus-5-5","tokens":3180,"cost":0.007240000000000001}`, equal to the expected line computed from the two messages (m1 counted once though written on two lines); `tbad` (meta not JSON) and `tnoid` (no toolUseId) link nothing; with one reader kept over two scans and the meta file overwritten with `not json` in between, a fresh reader links nothing (`"model":null`) and the kept reader still links, so the second scan did not reread the file.
+   - Test: not written, for the reason of item 2. The real meta file shape was read from the file the round brief names: `{"agentType":"ordo-high",...,"toolUseId":"toolu_01UxEBC4CyHrz5PdrTBy2ta7",...}` (its `toolUseId` is not the one the brief quotes; the file has been written again since).
+4. **S3, the session totals in Details.** Under "Visible changes, before and after" below, with case R1 S3: on the first 8,999,873 bytes of session 12d0cdec, tokens in 810 / out 445,853 / thinking 62,315 and 15 cache rewrites before, in 434 / out 192,082 / thinking 28,739 and 7 cache rewrites after. Those bytes hold 321 assistant lines with usage for 175 distinct message ids.
+5. **S1, the first line and the red rows.** prettier and eslint ran over the 89 changed files only (`.agents/scratch/changed.txt`, from `git status --porcelain --untracked-files=all` less deleted files and `.scratch/`; eslint over the 81 `.ts`, `.js` and `.svelte` among them, `changed-code.txt`): `All matched files use Prettier code style!`, `prettier exit=0`; `eslint exit=0`, and the 8 others, given to eslint apart, gave `0 errors, 8 warnings` ("File ignored because no matching configuration was supplied"). `tests/routes/git/git.test.ts` ran with the step's other test files in both runs of the last round and passed in both (no line of it among the failures). Its slow test timed out before this round's change to the file; see item 6. The red vitest row is named in the first line.
+6. **P2, the timeout of "refuses each asking action".**
+   - Before the change, at load 18.84: `Tests  1 failed | 16 passed (17)`, `tests 20.87s` (`env -u TMPDIR nice -n 10 npx vitest run tests/routes/git/git.test.ts`, `uptime` before `13:16 ... load averages: 18.84 15.28 12.24`, after `17.64 15.50 12.49`).
+   - The cause: each of the file's `options()` calls read the engine's config anew (`loadConfig(engineDir()).config`), 18 times in that test. Change: `git.test.ts:27` reads it once for the file (`const CONFIG = loadConfig(engineDir()).config;`), used at `:38` and `:204`. No limit and no assertion changed.
+   - After, at load 16.52: `Test Files  1 passed (1)`, `Tests  17 passed (17)`, `tests 187ms` (`uptime` before `13:17 ... load averages: 16.52 15.34 12.47`, after `16.76 15.51 12.63`).
+   - On the unchanged tree (the file copied into the base copy), at load 19.57: `Test Files  1 passed (1)`, `Tests  17 passed (17)`, `tests 175ms` (`uptime` before `19.57 16.70 13.32`, after `17.54 16.44 13.32`).
+   - In the last round's two runs the file passed at loads 13.35 and 22.35 (the `uptime` lines of the round).
+7. **P1, the case runs.** The program is `.agents/scratch/O223-cases.ts` in the worktree, with `.agents/scratch/register.mjs` and `.agents/scratch/loader.mjs`; its source and its three runs are quoted below. The command is under "The case program".
+8. **P3, the price library's reading.** Under "The library's 1-hour cache-write key".
 
 ## The cases' first run, on the unchanged tree
 
-The unchanged tree is a copy of `../O223-base` (its `config`, `src`, `tests`, `utils`), made at `.agents/scratch/base` so nothing is written into `O223-base`, with the root files the tree needs to run (`git show HEAD:package.json`, and `.npmrc`, `.prettierrc`, `tsconfig.json`, `vite.config.ts`, `assets`, `docs`, `.svelte-kit` copied from the worktree, none of which the step changes except `package.json`) and `node_modules` linked to the worktree's. That `node_modules` holds `@pydantic/genai-prices`, so on the copy the library itself resolves while the module that prices with it (`prices.ts`) does not exist. `git show HEAD:src/lib/server/sessions/record.ts | cmp -s - .agents/scratch/base/src/lib/server/sessions/record.ts` (and the same for `repo.ts` and `folder.test.ts`) printed "same", and `git show -s --format=%H HEAD` printed `e3aef37de14904586800ffbbe514a146ba733e2d`, the step's base.
+Three trees, all under the worktree's `.agents/scratch/`:
+
+- `base`: a copy of `../O223-base` (`config`, `src`, `tests`, `utils`) with `git show HEAD:package.json`, `.npmrc`, `.prettierrc`, `tsconfig.json`, `vite.config.ts`, `assets`, `docs` and `.svelte-kit` copied from the worktree and `node_modules` linked to the worktree's. The unchanged tree of the step.
+- `prefix`: a copy of the worktree's `src`, `config`, `package.json` and `tsconfig.json` made before the code changes of items 2 and 3, `node_modules` linked. The unchanged tree of this round's cases R1 B1 and R1 B2. It holds no `docs/`, so its C17 Add Command... answers 500 for a missing template; that case is not judged on it.
+- the worktree itself, after every change.
 
 ### The case program
 
-One program runs every case, on whichever tree it is started in (its current directory); a case whose code the tree lacks prints what it threw.
-
-Commands:
+Command, from the worktree's root (the same with `cd $S/base` or `cd $S/prefix` and the output file named after the tree):
 
 ```
-cd /Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O223 && S=$PWD/.agents/scratch && (cd $S/base && TMPDIR=$S/tmp GIT_CEILING_DIRECTORIES=$S TZ=Europe/Amsterdam node --no-warnings --import $S/register.mjs $S/cases.ts > $S/cases-first.txt 2>&1; echo base exit=$?) && TMPDIR=$S/tmp GIT_CEILING_DIRECTORIES=$S TZ=Europe/Amsterdam node --no-warnings --import $S/register.mjs $S/cases.ts > $S/cases-final.txt 2>&1; echo worktree exit=$?
+S=$PWD/.agents/scratch && TMPDIR=$S/tmp GIT_CEILING_DIRECTORIES=$S TZ=Europe/Amsterdam node --no-warnings --import $S/register.mjs $S/O223-cases.ts > $S/cases-final.txt 2>&1; echo worktree exit=$?
 ```
 
-They printed `base exit=0` and `worktree exit=0`.
+The three runs printed `base exit=0`, `prefix exit=0` and `worktree exit=0`. The program reads, under `~/.claude`, only the session and the agent transcript the brief's cases name; case R1 S3 copies the session's first 9,000,000 bytes under `TMPDIR`, so both trees read the same bytes of a file that is still being written, and that copy was removed after the runs (`rm -rf .agents/scratch/tmp`).
+
+The quoted source and outputs below are the files themselves, put into this report with `cat`; `LC_ALL=C grep -c '[^ -~]'` counted 0 characters outside printable ASCII in each of the four files.
 
 `.agents/scratch/register.mjs`:
 
@@ -79,7 +113,7 @@ export async function load(url, context, next) {
 }
 ```
 
-`.agents/scratch/cases.ts`:
+`.agents/scratch/O223-cases.ts` (the cases of the brief, then the round's cases R1 B2, R1 B1 and R1 S3 at its end):
 
 ```ts
 // Case run of O223 on the tree it is started in (the current directory). Prints results only;
@@ -679,15 +713,120 @@ await run('C6', () => {
     out('C6 saved owner true, scope all', changesViewOf({ owner: true, scope: 'all' }));
     out('C6 nothing saved', changesViewOf(undefined));
 });
+
+// Repair round 1.
+
+await run('R1 B2', () => {
+    // A repository of 250 changed paths; the channel cut the list at 200. The session edited
+    // three of them, f240.txt past the cut.
+    const entry = (n: number) => ({ path: `f${String(n).padStart(3, '0')}.txt`, status: 'M' });
+    const all = Array.from({ length: 250 }, (_, n) => entry(n));
+    const held = { staged: 0, changes: 250, untracked: 0, merge: 0 };
+    const channel = {
+        branch: 'main', ahead: 0, behind: 0, detached: false,
+        staged: [], unstaged: all.slice(0, 200), untracked: [], conflicted: [], held,
+        untrackedByFolder: [], sequence: '', mergeMessage: '', remotes: [], stashes: [], tags: [],
+        log: [], branches: [], worktrees: [], worktreesDir: 'trees', ignoresWorktrees: true,
+        top: '/r', inWorkspace: true, upstream: false, present: true, repository: true, error: null
+    };
+    const edited = ['f010.txt', 'f150.txt', 'f240.txt'].map((name) => file(`/r/${name}`));
+    const names = (list: { path: string }[]) => list.map((one) => one.path);
+    const reading = limited.limitedGit(channel, '', null);
+    out('R1 B2 while the uncut read is out: wantsUncut', limited.wantsUncut(reading));
+    out('R1 B2 while the uncut read is out: unchanged', names(folds.unchangedFiles(edited, reading)));
+    const lists = { staged: [], unstaged: all, untracked: [], conflicted: [], held };
+    const landed = limited.limitedGit(channel, '', lists);
+    out('R1 B2 once the read landed: wantsUncut', limited.wantsUncut(landed));
+    out('R1 B2 once the read landed: unchanged', names(folds.unchangedFiles(edited, landed)));
+    const failed = limited.limitedGit(
+        channel,
+        '',
+        limited.uncutLanded(limited.uncutStarted(undefined, ''), '', { lists: null, failure: 'x' }).lists
+    );
+    out('R1 B2 once the read failed: unchanged', names(folds.unchangedFiles(edited, failed)));
+});
+
+await run('R1 B1', async () => {
+    const { createAgentUsages, settleAgentUsage } = await import(
+        join(WT, 'src/lib/server/sessions/stores/agent-usage.ts')
+    );
+    const { foldFrom } = await import(join(WT, 'src/lib/server/sessions/stores/transcripts.ts'));
+    const { messagePrice } = await import(join(WT, 'src/lib/server/sessions/stores/prices.ts'));
+    const store = scratch('o223-fg-');
+    const id = 'dddddddd-0000-4000-8000-000000000004';
+    const path = join(store, `${id}.jsonl`);
+    const sub = join(store, id, 'subagents');
+    mkdirSync(sub, { recursive: true });
+    const call = (tool: string) =>
+        JSON.stringify({ type: 'assistant', timestamp: stamp(1), message: { role: 'assistant', content: [{ type: 'tool_use', id: tool, name: 'Agent', input: { description: tool, subagent_type: 'general-purpose' } }] } });
+    const said = JSON.stringify({ type: 'user', timestamp: stamp(0), origin: { kind: 'human' }, message: { role: 'user', content: 'go' } });
+    // Three foreground agents still working: no result of their call yet.
+    writeFileSync(path, [said, call('tfg'), call('tbad'), call('tnoid')].join('\n') + '\n');
+    const u1 = { input_tokens: 100, output_tokens: 50, cache_read_input_tokens: 2000, cache_creation_input_tokens: 1000 };
+    const u2 = { input_tokens: 10, output_tokens: 20 };
+    const line = (mid: string, usage: unknown, text: string) =>
+        JSON.stringify({ type: 'assistant', timestamp: stamp(3), message: { id: mid, role: 'assistant', model: 'claude-opus-5-5', content: [{ type: 'text', text }], usage } });
+    // Message m1 is written on two lines, as Claude Code writes one line per content block.
+    writeFileSync(join(sub, 'agent-afg.jsonl'), [line('m1', u1, 'a'), line('m1', u1, 'b'), line('m2', u2, 'c')].join('\n') + '\n');
+    writeFileSync(join(sub, 'agent-afg.meta.json'), JSON.stringify({ agentType: 'general-purpose', toolUseId: 'tfg' }));
+    writeFileSync(join(sub, 'agent-abad.jsonl'), line('m3', u2, 'd') + '\n');
+    writeFileSync(join(sub, 'agent-abad.meta.json'), '{"toolUseId": "tbad"');
+    writeFileSync(join(sub, 'agent-anoid.jsonl'), line('m4', u2, 'e') + '\n');
+    writeFileSync(join(sub, 'agent-anoid.meta.json'), JSON.stringify({ agentType: 'general-purpose' }));
+    const figures = (record: any) =>
+        Object.fromEntries(record.agents.map((a: any) => [a.id, { agentId: a.agentId, model: a.model, tokens: a.tokens, cost: a.cost }]));
+    out('R1 B1 readSession, the three running agents', figures(readSession(path)));
+    const price = (u: any) => messagePrice('claude-opus-5-5', { input: u.input_tokens, output: u.output_tokens, cacheRead: u.cache_read_input_tokens ?? 0, cacheWrite: u.cache_creation_input_tokens ?? 0, cacheWrite1h: 0 });
+    out('R1 B1 expected tokens and cost of afg (m1 once, m2)', { tokens: 100 + 50 + 2000 + 1000 + 10 + 20, cost: price(u1) + price(u2) });
+    // One reader kept across two scans, as a sessions watch keeps it: the meta file is overwritten
+    // between them, and the second scan still links by what the first read.
+    const usages = createAgentUsages(foldFrom);
+    const acc = { tool: 'claude', path, id };
+    const first = readSession(path);
+    settleAgentUsage(acc, first, usages);
+    out('R1 B1 first scan with a kept reader', figures(first).tfg);
+    writeFileSync(join(sub, 'agent-afg.meta.json'), 'not json');
+    const second = readSession(path);
+    out('R1 B1 second scan, a fresh reader of its own (readSession)', figures(second).tfg);
+    settleAgentUsage(acc, second, usages);
+    out('R1 B1 second scan, meta file overwritten in between', figures(second).tfg);
+});
+
+await run('R1 S3 Details', () => {
+    // The session is still being written, so both trees read the same first 9,000,000 bytes of it,
+    // cut at the last whole line, from a copy under TMPDIR.
+    const bytes = readFileSync(PARENT).subarray(0, 9_000_000);
+    const frozen = join(scratch('o223-details-'), '12d0cdec-45cd-4920-b6c9-132aad2c914f.jsonl');
+    writeFileSync(frozen, bytes.subarray(0, bytes.lastIndexOf(10) + 1));
+    out('R1 S3 bytes read', bytes.lastIndexOf(10) + 1);
+    const ids: string[] = [];
+    for (const line of readFileSync(frozen, 'utf8').split('\n')) {
+        if (!line.includes('"assistant"')) continue;
+        const r = JSON.parse(line);
+        if (r.type === 'assistant' && r.message?.usage !== undefined) ids.push(r.message.id);
+    }
+    out('R1 S3 assistant lines with usage, and distinct message ids', [ids.length, new Set(ids).size]);
+    const record = readSession(frozen);
+    out('R1 S3 Details tokens of session 12d0cdec', record.tokens);
+    out('R1 S3 Details cache rewrites of session 12d0cdec', record.cache.busts);
+    out('R1 S3 Details as drawn', [
+        t('sessions.tok_in', compactCount(record.tokens.input)),
+        t('sessions.tok_out', compactCount(record.tokens.output)),
+        t('sessions.tok_think', compactCount(record.tokens.thinking)),
+        plural('sessions.cache_busts', record.cache.busts, record.cache.busts)
+    ]);
+});
 ```
 
-Output on the unchanged tree (`.agents/scratch/cases-first.txt`):
+### First run on the unchanged tree (`base`), `.agents/scratch/cases-base.txt`
+
+A case whose code the step adds prints what it threw; that run is its proof that the tree lacked the behaviour. Every case of the brief is in it: C1 to C21 (C1 with C1 all, C2 to C4 with C20, C2 rows, C12 with C21, C14 with C14 another session).
 
 ```
 C7 record keys holding timeline or turns: ["timeline"]
 C7: threw timelineRows is not a function
 C8 library: /Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O223/node_modules/@pydantic/genai-prices/dist/index.cjs
-C8: threw Cannot find module '/Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O223/.agents/scratch/base/src/lib/server/sessions/stores/prices.ts' imported from /Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O223/.agents/scratch/cases.ts
+C8: threw Cannot find module '/Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O223/.agents/scratch/base/src/lib/server/sessions/stores/prices.ts' imported from /Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O223/.agents/scratch/O223-cases.ts
 C11 agent transcript messages: 132
 C11 agent sums by kind, once per message.id: {"input":266,"output":126811,"cacheRead":25359833,"cacheWrite5m":491798,"cacheWrite1h":0}
 C11 sum of all kinds: 25978708
@@ -695,7 +834,7 @@ C11 agent row record: {"model":null,"status":"done","resultChars":147}
 C11: threw modelName is not a function
 C13 first two turns: [{"role":"tool","text":""},{"role":"tool","text":""}]
 C13 turns holding "The coordinator sent": []
-C14 peer senders that are agents of the session: 17
+C14 peer senders that are agents of the session: 18
 C14 parent turns that are messages or hold a peer line, by role and sender: []
 C14 peers of other sessions, turns: []
 C15 tool turns (id, ok, lines, cut, text length): [["t42",true,null,null,null],["terr",false,null,null,null],["timg",true,null,null,null],["tempty",true,null,null,null],["thuge",true,null,null,null],["tlate",null,null,null,null]]
@@ -722,7 +861,7 @@ C17 the file it wrote: no file
 C17 the repository file after it: commands:|  - name: repo-build|    run: make|
 C17 the folder now: 400 "repo is not a served root or a git repository"
 C17 add tip: Add a command to this repository's .oculus/commands.yml
-C18: threw Cannot find module '/Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O223/.agents/scratch/base/src/lib/state/sessions/terminal/commands/command-list.ts' imported from /Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O223/.agents/scratch/cases.ts
+C18: threw Cannot find module '/Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O223/.agents/scratch/base/src/lib/state/sessions/terminal/commands/command-list.ts' imported from /Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O223/.agents/scratch/O223-cases.ts
 C1: threw folds.sessionPaths is not a function
 C1 all: threw folds.sessionPaths is not a function
 C2 to C4, C20: threw folds.sessionPaths is not a function
@@ -732,118 +871,51 @@ C5 listed []: 200 {"ok":true,"output":"[main <hash>] M\n 2 files changed, 2 inse
 C5 listed, b.txt not staged: 200 {"ok":true,"output":"[main <hash>] M\n 2 files changed, 2 insertions(+), 2 deletions(-)\n"} | committed: a.txt,d.txt | status: M b.txt; M c.txt; M "e f.txt"
 C5 listed outside the root: 200 {"ok":true,"output":"[main <hash>] M\n 2 files changed, 2 insertions(+), 2 deletions(-)\n"} | committed: a.txt,d.txt | status: M b.txt; M c.txt; M "e f.txt"
 C5 listed twice: 200 {"ok":true,"output":"[main <hash>] M\n 2 files changed, 2 insertions(+), 2 deletions(-)\n"} | committed: a.txt,d.txt | status: M b.txt; M c.txt; M "e f.txt"
-C5 listed and amend: 200 {"ok":true,"output":"[main <hash>] M\n Date: Wed Dec 16 12:19:29 2026 +0100\n 5 files changed, 5 insertions(+)\n create  | committed: a.txt,b.txt,c.txt,d.txt,e f.txt | status: M b.txt; M c.txt; M "e f.txt"
+C5 listed and amend: 200 {"ok":true,"output":"[main <hash>] M\n Date: Wed Dec 16 13:21:08 2026 +0100\n 5 files changed, 5 insertions(+)\n create  | committed: a.txt,b.txt,c.txt,d.txt,e f.txt | status: M b.txt; M c.txt; M "e f.txt"
 C5 listed with a space: 200 {"ok":true,"output":"[main <hash>] M\n 3 files changed, 3 insertions(+), 3 deletions(-)\n"} | committed: a.txt,d.txt,e f.txt | status: M b.txt; M c.txt
 C5 listed during a merge: 400 {"error":"Exiting because of an unresolved conflict."} | committed: a.txt | status: UU a.txt;M  b.txt;M  c.txt;M  "e f.txt"
 C5 stage-and-commit: threw limited.listedGit is not a function
 C6 saved owner "yes", scope 3: {"mode":"tree","picked":[]}
 C6 saved owner true, scope all: {"mode":"list","picked":[]}
 C6 nothing saved: {"mode":"list","picked":[]}
+R1 B2 while the uncut read is out: wantsUncut: true
+R1 B2: threw folds.unchangedFiles is not a function
+R1 B1: threw Cannot find module '/Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O223/.agents/scratch/base/src/lib/server/sessions/stores/agent-usage.ts' imported from /Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O223/.agents/scratch/O223-cases.ts
+R1 S3 bytes read: 8999873
+R1 S3 assistant lines with usage, and distinct message ids: [321,175]
+R1 S3 Details tokens of session 12d0cdec: {"input":810,"output":445853,"cacheRead":76216747,"cacheCreation":2463139,"thinking":62315}
+R1 S3 Details cache rewrites of session 12d0cdec: 15
+R1 S3 Details as drawn: ["in 810","out 446k","thinking 62k","15 busts"]
 ```
 
-The unchanged tree has no code for the filter, the scope, the unchanged row, the aim, the turn rows or the unreachable state: the cases on them throw or answer the old shapes above. For C18 the unchanged read of a thrown fetch is `../O223-base/src/lib/state/sessions/terminal/commands.svelte.ts:340`, `return words(unreachableAnswer());`, one finding. For C2 the unchanged `ChangesTouched.svelte` draws each file row (lines 70 to 95) with no press handler; its one `onclick` (line 62) is the group row's toggle.
-
-### The tests, first run on the unchanged tree
-
-Every changed test file, copied over the base copy (`cp` of each path `git status --short -- tests` lists), run there:
+### First run of the round's cases on the pre-fix tree (`prefix`), its R1 lines (`grep "^R1" .agents/scratch/cases-prefix.txt`)
 
 ```
-cd /Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O223/.agents/scratch/base && env -u TMPDIR GIT_CEILING_DIRECTORIES=/Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O223/.agents/scratch nice -n 10 npx vitest run --maxWorkers=4 tests/server/git/folder.test.ts tests/routes/git/git.test.ts tests/server/sessions/transcripts.test.ts tests/server/sessions/transcript-routes.test.ts tests/state/sessions/transcript-follow.client.test.ts tests/views/sources/repositories/owner-records.test.ts tests/state/sources/repositories/changes/limited.test.ts tests/views/shared/changes/discard-untracked.test.ts tests/views/shared/changes/untracked-writes.test.ts tests/state/sessions/served-roots.client.test.ts tests/state/sessions/terminal/chain-marker.client.test.ts > ../tests-unchanged.txt 2>&1; echo exit=$?
+R1 B2 while the uncut read is out: wantsUncut: true
+R1 B2 while the uncut read is out: unchanged: ["/r/f240.txt"]
+R1 B2 once the read landed: wantsUncut: false
+R1 B2 once the read landed: unchanged: []
+R1 B2 once the read failed: unchanged: ["/r/f240.txt"]
+R1 B1 readSession, the three running agents: {"tnoid":{"agentId":"","model":null},"tbad":{"agentId":"","model":null},"tfg":{"agentId":"","model":null}}
+R1 B1 expected tokens and cost of afg (m1 once, m2): {"tokens":3180,"cost":0.007240000000000001}
+R1 B1 first scan with a kept reader: {"agentId":"","model":null}
+R1 B1 second scan, a fresh reader of its own (readSession): {"agentId":"","model":null}
+R1 B1 second scan, meta file overwritten in between: {"agentId":"","model":null}
+R1 S3 bytes read: 8999873
+R1 S3 assistant lines with usage, and distinct message ids: [321,175]
+R1 S3 Details tokens of session 12d0cdec: {"input":434,"output":192082,"cacheRead":40702038,"cacheCreation":1291333,"thinking":28739}
+R1 S3 Details cache rewrites of session 12d0cdec: 7
+R1 S3 Details as drawn: ["in 434","out 192k","thinking 29k","7 busts"]
 ```
 
-It printed `exit=1`. Its failure lines, with the stack and source-location lines and the "(0 test)" lines of the three files that failed to load left out (the reporter's marks and the ellipsis written by name):
+### The run on the built tree, `.agents/scratch/cases-final.txt`
 
-```
- <heavy right-pointing angle quotation mark> |client| tests/state/sessions/transcript-follow.client.test.ts (17 tests | 1 failed) 938ms
-     <multiplication sign> gives a call the outcome an earlier read saw, its turn arriving in an older read 68ms
- <heavy right-pointing angle quotation mark> |unit| tests/server/sessions/transcript-routes.test.ts (47 tests | 3 failed) 1726ms
-     <multiplication sign> heads a message and an agent's brief in the export, and writes no result text 14ms
-     <multiplication sign> answers the outcome of a call among the turns it drops 10ms
-     <multiplication sign> answers an agent's brief, a coordinator's message and another session's under its title, and no hand-back 7ms
- <heavy right-pointing angle quotation mark> |unit| tests/server/sessions/transcripts.test.ts (18 tests | 5 failed) 1429ms
-     <multiplication sign> reads a coordinator line and a peer line of another session as message turns, and leaves out a hand-back and a notification 14ms
-     <multiplication sign> reads the first said line of an agent read from its head as its brief, and only there 11ms
-     <multiplication sign> keeps the text of each result on its tool turn, and a result of a later read in results 20ms
-     <multiplication sign> is listed with its prompt and the title it opens with, and its prompt is a turn 97ms
-     <multiplication sign> takes neither a compaction summary nor a command record for a prompt or a title 91ms
- <heavy right-pointing angle quotation mark> |unit| tests/state/sources/repositories/changes/limited.test.ts (13 tests | 4 failed) 16ms
-     <multiplication sign> 'mixed stages the changed and the new <horizontal ellipsis>' 7ms
-     <multiplication sign> 'separate stages the changed and the n<horizontal ellipsis>' 1ms
-     <multiplication sign> 'hidden stages the changed files of th<horizontal ellipsis>' 0ms
-     <multiplication sign> 'no value yet stages both, as the stat<horizontal ellipsis>' 0ms
- <heavy right-pointing angle quotation mark> |unit| tests/server/git/folder.test.ts (18 tests | 8 failed) 20727ms
-     <multiplication sign> commits the listed staged paths alone and leaves a path staged by another staged 560ms
-     <multiplication sign> refuses a list 'with a folder' and commits nothing 596ms
-     <multiplication sign> refuses a list 'naming a path outside the root' and commits nothing 545ms
-     <multiplication sign> answers an empty list with the words of a commit with nothing staged 557ms
-     <multiplication sign> takes a path listed twice once, a path holding a space as one path, and leaves out a path not staged 588ms
-     <multiplication sign> amends HEAD with the listed staged paths alone 586ms
-     <multiplication sign> stages only the listed changed paths of a commit with nothing staged, then commits them 475ms
-     <multiplication sign> refuses a commit of listed paths while a merge is in progress 790ms
- <heavy right-pointing angle quotation mark> |unit| tests/routes/git/git.test.ts (17 tests | 1 failed) 17464ms
-     <multiplication sign> refuses each asking action unconfirmed, and takes it confirmed with its fields 6145ms
- FAIL  |unit| tests/views/sources/repositories/owner-records.test.ts [ tests/views/sources/repositories/owner-records.test.ts ]
-Error: Cannot find module '../../../../src/lib/views/shared/changes/groups/owner-input.ts' imported from /Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O223/.agents/scratch/base/tests/views/sources/repositories/owner-records.test.ts
- FAIL  |client| tests/state/sessions/served-roots.client.test.ts [ tests/state/sessions/served-roots.client.test.ts ]
-Error: Failed to resolve import "../../../../src/lib/state/sessions/terminal/commands/commands.svelte.ts" from "tests/state/sessions/terminal/commands-fixture.ts". Does the file exist?
- FAIL  |client| tests/state/sessions/terminal/chain-marker.client.test.ts [ tests/state/sessions/terminal/chain-marker.client.test.ts ]
-Error: Failed to resolve import "../../../../src/lib/state/sessions/terminal/commands/commands.svelte.ts" from "tests/state/sessions/terminal/commands-fixture.ts". Does the file exist?
- FAIL  |unit| tests/server/git/folder.test.ts > the commit of the listed paths > commits the listed staged paths alone and leaves a path staged by another staged
-AssertionError: expected [ 'a.txt', 'd.txt' ] to deeply equal [ 'a.txt' ]
- FAIL  |unit| tests/server/git/folder.test.ts > the commit of the listed paths > refuses a list 'with a folder' and commits nothing
-AssertionError: expected { Object (error) } to deeply equal { Object (error) }
- FAIL  |unit| tests/server/git/folder.test.ts > the commit of the listed paths > refuses a list 'naming a path outside the root' and commits nothing
-AssertionError: expected 200 to be 400 // Object.is equality
- FAIL  |unit| tests/server/git/folder.test.ts > the commit of the listed paths > answers an empty list with the words of a commit with nothing staged
-AssertionError: expected 200 to be 400 // Object.is equality
- FAIL  |unit| tests/server/git/folder.test.ts > the commit of the listed paths > takes a path listed twice once, a path holding a space as one path, and leaves out a path not staged
-AssertionError: expected [ 'a.txt', 'd.txt', 'e f.txt' ] to deeply equal [ 'a.txt', 'e f.txt' ]
- FAIL  |unit| tests/server/git/folder.test.ts > the commit of the listed paths > amends HEAD with the listed staged paths alone
-AssertionError: expected 'two\n' to be 'one\n' // Object.is equality
- FAIL  |unit| tests/server/git/folder.test.ts > the commit of the listed paths > stages only the listed changed paths of a commit with nothing staged, then commits them
-TypeError: listedGit is not a function
- FAIL  |unit| tests/server/git/folder.test.ts > the commit of the listed paths > refuses a commit of listed paths while a merge is in progress
-AssertionError: expected { Object (error) } to deeply equal { Object (error) }
- FAIL  |unit| tests/server/sessions/transcript-routes.test.ts > a read of a file of several pieces > heads a message and an agent's brief in the export, and writes no result text
-AssertionError: expected '## You 2025-10-09T08:53:21.000Z\n\n> <horizontal ellipsis>' to be '## You 2025-10-09T08:53:21.000Z\n\n> <horizontal ellipsis>' // Object.is equality
- FAIL  |unit| tests/server/sessions/transcript-routes.test.ts > the reads of older turns > answers the outcome of a call among the turns it drops
-AssertionError: expected { toolu_far: true } to deeply equal { toolu_far: { ok: true, <horizontal ellipsis>(1) } }
- FAIL  |unit| tests/server/sessions/transcript-routes.test.ts > the transcript route > answers an agent's brief, a coordinator's message and another session's under its title, and no hand-back
-AssertionError: expected [ { role: 'user', <horizontal ellipsis>(2) } ] to deeply equal [ <horizontal ellipsis>(4) ]
- FAIL  |unit| tests/server/sessions/transcripts.test.ts > readTurns > reads a coordinator line and a peer line of another session as message turns, and leaves out a hand-back and a notification
-AssertionError: expected [ { role: 'user', <horizontal ellipsis>(2) } ] to deeply equal [ <horizontal ellipsis>(4) ]
- FAIL  |unit| tests/server/sessions/transcripts.test.ts > readTurns > reads the first said line of an agent read from its head as its brief, and only there
-AssertionError: expected [ { role: 'tool', <horizontal ellipsis>(2) } ] to deeply equal [ { role: 'message', <horizontal ellipsis>(2) }, <horizontal ellipsis>(1) ]
- FAIL  |unit| tests/server/sessions/transcripts.test.ts > readTurns > keeps the text of each result on its tool turn, and a result of a later read in results
-AssertionError: expected [ [ 'tmany', true, undefined ], <horizontal ellipsis>(5) ] to deeply equal [ [ 'tmany', true, { <horizontal ellipsis>(3) } ], <horizontal ellipsis>(5) ]
- FAIL  |unit| tests/server/sessions/transcripts.test.ts > a headless session > is listed with its prompt and the title it opens with, and its prompt is a turn
-TypeError: Cannot read properties of undefined (reading 'flatMap')
- FAIL  |unit| tests/server/sessions/transcripts.test.ts > an interactive session > takes neither a compaction summary nor a command record for a prompt or a title
-TypeError: Cannot read properties of undefined (reading 'flatMap')
- FAIL  |unit| tests/routes/git/git.test.ts > the Source Control actions > refuses each asking action unconfirmed, and takes it confirmed with its fields
-Error: Test timed out in 5000ms.
- FAIL  |unit| tests/state/sources/repositories/changes/limited.test.ts > the plan of a commit with nothing staged under each value of git.untracked_changes > 'mixed stages the changed and the new <horizontal ellipsis>'
- FAIL  |unit| tests/state/sources/repositories/changes/limited.test.ts > the plan of a commit with nothing staged under each value of git.untracked_changes > 'separate stages the changed and the n<horizontal ellipsis>'
- FAIL  |unit| tests/state/sources/repositories/changes/limited.test.ts > the plan of a commit with nothing staged under each value of git.untracked_changes > 'no value yet stages both, as the stat<horizontal ellipsis>'
-AssertionError: expected { changed: 200, untracked: 50, <horizontal ellipsis>(2) } to deeply equal { changed: 409, untracked: 50, <horizontal ellipsis>(2) }
- FAIL  |unit| tests/state/sources/repositories/changes/limited.test.ts > the plan of a commit with nothing staged under each value of git.untracked_changes > 'hidden stages the changed files of th<horizontal ellipsis>'
-AssertionError: expected { changed: 200, untracked: +0, <horizontal ellipsis>(2) } to deeply equal { changed: 409, untracked: +0, <horizontal ellipsis>(2) }
- FAIL  |client| tests/state/sessions/transcript-follow.client.test.ts > the reads of older turns > gives a call the outcome an earlier read saw, its turn arriving in an older read
-AssertionError: expected [ [ null, null ], [ null, null ] ] to deeply equal [ <horizontal ellipsis>(2) ]
- Test Files  9 failed | 2 passed (11)
-      Tests  22 failed | 146 passed (168)
-```
-
-How the files read: the new rows of the guarded tests fail on the unchanged code, each on the behaviour the step adds. `limited.test.ts` changes one call, `commitStage(..., folder !== '', value)` in place of `commitStage(..., folder, value)` (`git diff tests/state/sources/repositories/changes/limited.test.ts`), to the boolean the built `commitStage` takes; on the unchanged `commitStage` that boolean fails 4 rows, and on the built tree all 13 pass (final round). `served-roots.client.test.ts` and `chain-marker.client.test.ts` change only the moved module's path, which the unchanged tree lacks. `discard-untracked.test.ts` and `untracked-writes.test.ts` add a stub member each (`discardPaths`, `stageNamed`) and pass on both trees (the 2 passed files). The `git.test.ts` test that timed out is not a row of this step: the step adds one row in the hunk `@@ -187,6 +187,7 @@ describe('a deposit mirror as the root (G30)'` (`git diff tests/routes/git/git.test.ts`), and the timed-out test is the unchanged one at line 140.
-
-### The case program on the built tree
-
-Output (`.agents/scratch/cases-final.txt`, the second command above):
+Every case meets the brief. The numbers of C7, C11 and C14 come from session 12d0cdec, which is still being written, so they differ from run to run; C7's rows run to 16 Dec 11:29 for that reason.
 
 ```
 C7 record keys holding timeline or turns: ["turns"]
 C7 turns: 15
-C7 rows (date line, clock, minutes, tools, files, cost, first line): ["[Tue 15 Dec] 15:50 1 min, 4 tools, 0 files, $0.63 | Can you check:","15:52 1 min, 5 tools, 0 files, $0.30 | See: file:///Users/axelfaes/Downloads/JN","16:32 6 min, 23 tools, 2 files, $2.14 | Lets try B","16:40 1 min, 4 tools, 0 files, $0.78 | 1. (a)","16:40 4 min, 15 tools, 2 files, $1.69 | Confirm","18:34 1 min, 2 tools, 0 files, $2.66 | Dude, yes approved","18:35 1 min, 0 tools, 0 files, $0.08 | Are you kidding me!","18:35 15 min, 66 tools, 4 files, $7.36 | I TOLD YOU TO GET STARTED. GO","20:58 1 min, 1 tools, 0 files, $0.13 | Can you pause the builder","20:58 1 min, 2 tools, 0 files, $0.20 | Can you pause the agent","21:35 2 min, 6 tools, 0 files, $0.69 | Please resume","21:40 5 min, 19 tools, 0 files, $3.43 | How are the results so far?","[Wed 16 Dec] 00:57 202 min, 3 tools, 0 files, $0.16 | Please pause the agent","10:55 2 min, 6 tools, 0 files, $1.54 | please resume","11:29 10 min, 9 tools, 0 files, $0.86 | How long would a full run take?"]
+C7 rows (date line, clock, minutes, tools, files, cost, first line): ["[Tue 15 Dec] 15:50 1 min, 4 tools, 0 files, $0.63 | Can you check:","15:52 1 min, 5 tools, 0 files, $0.30 | See: file:///Users/axelfaes/Downloads/JN","16:32 6 min, 23 tools, 2 files, $2.14 | Lets try B","16:40 1 min, 4 tools, 0 files, $0.78 | 1. (a)","16:40 4 min, 15 tools, 2 files, $1.69 | Confirm","18:34 1 min, 2 tools, 0 files, $2.66 | Dude, yes approved","18:35 1 min, 0 tools, 0 files, $0.08 | Are you kidding me!","18:35 15 min, 66 tools, 4 files, $7.36 | I TOLD YOU TO GET STARTED. GO","20:58 1 min, 1 tools, 0 files, $0.13 | Can you pause the builder","20:58 1 min, 2 tools, 0 files, $0.20 | Can you pause the agent","21:35 2 min, 6 tools, 0 files, $0.69 | Please resume","21:40 5 min, 19 tools, 0 files, $3.43 | How are the results so far?","[Wed 16 Dec] 00:57 202 min, 3 tools, 0 files, $0.16 | Please pause the agent","10:55 2 min, 6 tools, 0 files, $1.54 | please resume","11:29 53 min, 20 tools, 0 files, $1.86 | How long would a full run take?"]
 C7 rewrite tooltips: ["16:32: prompt cache rewritten twice, 58k tokens","16:40: prompt cache rewritten once, 45k tokens","18:34: prompt cache rewritten once, 303k tokens","18:35: prompt cache rewritten once, 124k tokens","21:40: prompt cache rewritten once, 128k tokens","10:55: prompt cache rewritten once, 137k tokens"]
 C7 the 16:32 turn usage, one entry per model: [{"model":"claude-opus-5-5","input":48,"output":15944,"cacheRead":4064726,"cacheWrite":125535,"cacheWrite1h":125535}]
 C7 the 16:32 turn rewrites: {"count":2,"tokens":57679}
@@ -859,7 +931,7 @@ C11 agent row record: {"model":"claude-opus-5-5","tokens":25978708,"cost":10.068
 C11 agent row meta as AgentRows draws it: ["Opus 5.5","26M tokens","$10.07"]
 C13 first two turns: [{"role":"message","from":"brief","text":"You are the builder of a piece of research code. First read "},{"role":"tool","from":null,"text":""}]
 C13 turns holding "The coordinator sent": [{"role":"message","from":"coordinator"}]
-C14 peer senders that are agents of the session: 17
+C14 peer senders that are agents of the session: 18
 C14 parent turns that are messages or hold a peer line, by role and sender: []
 C14 peers of other sessions, turns: [{"role":"message","from":"aaaaaaaa-0000-4000-8000-000000000001"},{"role":"message","from":"The other session"}]
 C15 tool turns (id, ok, lines, cut, text length): [["t42",true,42,false,325],["terr",false,1,false,4],["timg",true,1,false,4],["tempty",true,0,false,0],["thuge",true,5000,true,20000],["tlate",null,null,null,null]]
@@ -907,7 +979,7 @@ C5 listed []: 400 {"error":"no changes added to commit (use \"git add\" and/or \
 C5 listed, b.txt not staged: 200 {"ok":true,"output":"[main <hash>] M\n 1 file changed, 1 insertion(+), 1 deletion(-)\n"} | committed: a.txt | status: M b.txt; M c.txt;M  d.txt; M "e f.txt"
 C5 listed outside the root: 400 {"error":"The path ../x.txt is not inside the workspace"} | committed: a.txt,b.txt,c.txt,d.txt,e f.txt | status: M  a.txt; M b.txt; M c.txt;M  d.txt; M "e f.txt"
 C5 listed twice: 200 {"ok":true,"output":"[main <hash>] M\n 1 file changed, 1 insertion(+), 1 deletion(-)\n"} | committed: a.txt | status: M b.txt; M c.txt;M  d.txt; M "e f.txt"
-C5 listed and amend: 200 {"ok":true,"output":"[main <hash>] M\n Date: Wed Dec 16 12:19:35 2026 +0100\n 5 files changed, 5 insertions(+)\n create  | committed: a.txt,b.txt,c.txt,d.txt,e f.txt | status: M b.txt; M c.txt;M  d.txt; M "e f.txt"
+C5 listed and amend: 200 {"ok":true,"output":"[main <hash>] M\n Date: Wed Dec 16 13:21:26 2026 +0100\n 5 files changed, 5 insertions(+)\n create  | committed: a.txt,b.txt,c.txt,d.txt,e f.txt | status: M b.txt; M c.txt;M  d.txt; M "e f.txt"
 C5 listed with a space: 200 {"ok":true,"output":"[main <hash>] M\n 1 file changed, 1 insertion(+), 1 deletion(-)\n"} | committed: e f.txt | status: M  a.txt; M b.txt; M c.txt;M  d.txt
 C5 listed during a merge: 400 {"error":"A commit of the listed files waits until the merge, cherry pick or rebase in progress is finished"} | committed: a.txt | status: UU a.txt;M  b.txt;M  c.txt;M  "e f.txt"
 C5 listed, nothing staged: what stage-and-commit stages: {"changed":2,"untracked":0,"paths":{"changed":["a.txt","b.txt"],"untracked":[]}}
@@ -915,135 +987,288 @@ C5 listed, nothing staged: stage-and-commit: {"went":true,"calls":["stagePaths a
 C6 saved owner "yes", scope 3: {"mode":"tree","picked":[],"scope":"session","owner":false}
 C6 saved owner true, scope all: {"mode":"list","picked":[],"scope":"all","owner":true}
 C6 nothing saved: {"mode":"list","picked":[],"scope":"session","owner":false}
+R1 B2 while the uncut read is out: wantsUncut: true
+R1 B2 while the uncut read is out: unchanged: []
+R1 B2 once the read landed: wantsUncut: false
+R1 B2 once the read landed: unchanged: []
+R1 B2 once the read failed: unchanged: []
+R1 B1 readSession, the three running agents: {"tnoid":{"agentId":"","model":null},"tbad":{"agentId":"","model":null},"tfg":{"agentId":"","model":"claude-opus-5-5","tokens":3180,"cost":0.007240000000000001}}
+R1 B1 expected tokens and cost of afg (m1 once, m2): {"tokens":3180,"cost":0.007240000000000001}
+R1 B1 first scan with a kept reader: {"agentId":"","model":"claude-opus-5-5","tokens":3180,"cost":0.007240000000000001}
+R1 B1 second scan, a fresh reader of its own (readSession): {"agentId":"","model":null}
+R1 B1 second scan, meta file overwritten in between: {"agentId":"","model":"claude-opus-5-5","tokens":3180,"cost":0.007240000000000001}
+R1 S3 bytes read: 8999873
+R1 S3 assistant lines with usage, and distinct message ids: [321,175]
+R1 S3 Details tokens of session 12d0cdec: {"input":434,"output":192082,"cacheRead":40702038,"cacheCreation":1291333,"thinking":28739}
+R1 S3 Details cache rewrites of session 12d0cdec: 7
+R1 S3 Details as drawn: ["in 434","out 192k","thinking 29k","7 busts"]
 ```
-
-(The 16 Dec 11:29 turn and the C14 count come from a session file that is still being written; they change from run to run.)
-
-How each case reads against the output:
-
-- C1: met. Under "Only this session" the groups list a.txt and b.txt, the head counts 2, the button reads "Commit 1 file", and Commit commits a.txt alone with d.txt still staged (`M  d.txt`) and c.txt untouched; under "All changes" all five are listed and Commit commits a.txt and d.txt. The line reads "3 other changed files not shown" because the fixture also changes `e f.txt` (c.txt, d.txt, e f.txt), one file more than the brief's example.
-- C2: met (the groups are empty, the line counts the other 4, "Touched, no change now" lists a.txt; the row is closed until opened).
-- C3: met (the outside file is under the unchanged row and not in the groups).
-- C4: met (the groups are empty and the unchanged list is empty). The section draws the unchanged row only when its list is not empty (`ChangesSection.svelte:161`, `{#if unchanged.length > 0}`), read, not run.
-- C5: met for every listed shape, the stage-and-commit included (only a.txt and b.txt staged and committed).
-- C6: met for the saved shapes; per-tab flags and a reload keeping them rest on the tab's instance state, read, not run (no page).
-- C7: met for the rows, the date lines and the tooltip "prompt cache rewritten twice, 58k tokens" of the 16:32 turn. The session file now holds prompts on 16 Dec, so a "Wed 16 Dec" date line is drawn at 00:57; the brief's "last at 21:40, no 16 Dec line" no longer matches the file.
-- C8: met (costs from the library; an unknown model has no cost; 1-hour writes priced higher).
-- C9: met (200 turns, the newest kept).
-- C10: met for the aim's answers; the read back that follows `older` is `TranscriptBody.svelte`'s, read, not run.
-- C11: met ("Opus 5.5", 25978708 tokens, the sum of the per-message.id kinds, $10.07, no `resultChars`).
-- C12: met (no cost, the model from the call, the tokens from the result).
-- C13: met (the first turn is a `message` from `brief`; the coordinator line a `message` from `coordinator`).
-- C14: met (no turn for a peer line from an agent of the session; another session's line is named by its title, else by its id).
-- C15: met ("Result, 42 lines", "Result, failed", the text blocks only of the image result, "Result, 0 lines", the long result cut at 20000 characters (`TURN_CHARS`, `turns.ts:44`) with `cut` true and `lines` the whole count, a later read filling `tlate`).
-- C16: met (Brief and From the coordinator heads, no result text).
-- C17: met on the server; the Deposits row drawing Add Command... alone follows from `RepoBody.svelte:111` (`if (adding) return commands;`) with `adding` set at `DepositRepo.svelte:218`, read, not run.
-- C18: met on the read (`unreached` with no finding; a 400 is a finding); the muted words are `CommandBar.svelte:156` (`data-command-unreached`) with `color: var(--muted)` at line 188, read, not run.
-- C19: met (prompt, length, tools, files, cost from the record's model and tokens).
-- C20: met (no groups, no line, every edited file unchanged).
-- C21: met (a message on two lines counted once; the second read adds g2). The read from the last offset is `agent-usage.ts:122`, `held.offset += read(path, held.offset, (record) => take(sums, record));`.
 
 ## DONE / NOT DONE
 
 | Item | State | Proof |
 | --- | --- | --- |
-| Part 1, Changes filtered to the session's files | done | cases C1 to C6, C20 |
+| Part 1, Changes filtered to the session's files | done | cases C1 to C6, C20; R1 B2 |
 | Part 2, Timeline as turns | done | cases C7 to C10 |
-| Part 3, Agents right-hand line | done | cases C11, C12, C21 |
+| Part 3, Agents right-hand line | done | cases C11, C12, C21; R1 B1 |
 | Part 4, transcripts | done | cases C13 to C16, C19 |
-| Part 5, Deposits commands | done | cases C17, C18 |
-| `commands.svelte.ts` moved into `terminal/commands/` and split | done | the line counts below list `command-list.ts` and `commands/commands.svelte.ts` |
-| Test files of the round (82) | 1 red, not caused by the step | final round below |
-| prettier --check | 1 red, not caused by the step | final round below |
-| eslint | green | final round below |
-| ASCII gate | prints nothing | final round below |
-| npm run check | green | final round below |
+| Part 5, commands of a project folder, in every view drawing `RepoBody` | done | cases C17, C18; round item 1 |
+| `commands.svelte.ts` moved into `terminal/commands/` and split | done | line counts below |
+| Round items 1, 4 to 8 | done | "Repair round 1" |
+| Round items 2 and 3, the fix | done | cases R1 B2, R1 B1 |
+| Round items 2 and 3, the test | NOT DONE | no step's test exists and `spec.md:60` forbids a new one; "Wrong or impossible" |
+| vitest over the 82 test files of the round | NOT DONE, red | last run: 4 files, 8 tests failed |
+| prettier --check over the changed files | green | `prettier exit=0` |
+| eslint over the changed files | green | `eslint exit=0` |
+| ASCII gate | prints nothing | `ascii exit=0` |
+| npm run check | green | `0 ERRORS 0 WARNINGS` |
 | Unused exports compared with the base | done | below |
+| Name grep of the brief | prints nothing | below |
 
-### The final round
+### The last round
 
-How many times the last round ran: twice, by my working record; that count is not verified by a command in this turn, since the first run's output file was in the scratch folder. The second run's output was read in this turn before the scratch folder was removed, and is quoted below; the script that ran it is not quoted, so its exact flags are not verified beyond what its output shows (the five checks the dispatch names, in the order the output shows, vitest over the 82 files below).
+`.agents/scratch/final.sh`, run from the worktree's root as `sh .agents/scratch/final.sh > .agents/scratch/final-out.txt 2>&1`:
 
-The test files (`final-tests.txt`, read in this turn): the test files of the guarded entries the brief names and every changed test file, 82 files:
+```sh
+#!/bin/sh
+# The last round of O223's repair round 1, from the worktree's root: vitest over the round's test
+# files (at most 4 workers), prettier and eslint over the files the step changes, the ASCII gate of
+# spec.md and npm run check, each with its exit status, the machine's load before each.
+S=.agents/scratch
+echo "== vitest"
+uptime
+env -u TMPDIR nice -n 10 npx vitest run --maxWorkers=4 $(cat $S/final-tests.txt) 2>&1
+echo "vitest exit=$?"
+uptime
+echo "== prettier --check"
+uptime
+xargs nice -n 10 npx prettier --check < $S/changed.txt 2>&1
+echo "prettier exit=$?"
+echo "== eslint"
+uptime
+xargs nice -n 10 npx eslint < $S/changed-code.txt 2>&1
+echo "eslint exit=$?"
+echo "== ASCII gate"
+LC_ALL=C perl -ne 'my $l = $_; $l =~ s/\xC3[\x80-\xBF]//g if $ARGV =~ m{^config/}; print "$ARGV:$.:$_" if $l =~ /[^\x20-\x7E\n]/; close ARGV if eof' $(find src tests bin config -type f ! -name local.yml) 2>&1
+echo "ascii exit=$?"
+echo "== npm run check"
+uptime
+nice -n 10 npm run check 2>&1
+echo "check exit=$?"
+```
+
+The test files (`.agents/scratch/final-tests.txt`, 82 files: the test files of the guarded entries the brief names and every changed test file; `background-agents.test.ts`, G87's test, covers `background.ts`, which this round changed, and no `guarded.md` entry names `agent-usage.ts`, `changes-folds.ts`, `session-changes.svelte.ts` or the three panes):
 
 ```
-tests/data/helpers/hub-names.test.ts tests/routes/apps/app-manage.test.ts tests/routes/apps/approve.test.ts tests/routes/docs/literature.test.ts tests/routes/docs/memories.test.ts tests/routes/docs/primary-key.test.ts tests/routes/edit/write.test.ts tests/routes/files/fs.test.ts tests/routes/files/open-program.test.ts tests/routes/files/open.test.ts tests/routes/files/search.test.ts tests/routes/files/source.test.ts tests/routes/git/deposit.test.ts tests/routes/git/git.test.ts tests/routes/git/untracked.test.ts tests/routes/hubs/make.test.ts tests/routes/machine/commands.test.ts tests/routes/machine/cpp.test.ts tests/routes/machine/recover.test.ts tests/routes/replace/writing-fix.test.ts tests/routes/sessions/latex-approvals.test.ts tests/routes/sessions/latex.test.ts tests/routes/sessions/terminal.test.ts tests/server/accounts/connect/accounts.test.ts tests/server/accounts/connect/git/routes.test.ts tests/server/accounts/connect/oauth.test.ts tests/server/accounts/mail/routes.test.ts tests/server/files/ops.test.ts tests/server/files/picker.test.ts tests/server/git/deposit/deposit-commit.test.ts tests/server/git/deposit/deposit-index.test.ts tests/server/git/deposit/deposit-remote.test.ts tests/server/git/folder.test.ts tests/server/git/git-ops.test.ts tests/server/git/git-write.test.ts tests/server/git/refs/cherry-pick.test.ts tests/server/git/refs/delete-branch.test.ts tests/server/git/refs/detached.test.ts tests/server/git/untracked/ignore.test.ts tests/server/git/untracked/trash.test.ts tests/server/machine/approvals/approvals.test.ts tests/server/machine/apps/host-manager.test.ts tests/server/machine/hpc/actions.test.ts tests/server/machine/hpc/clusters/setup.test.ts tests/server/machine/hpc/connection-args.test.ts tests/server/machine/lsp/relay.test.ts tests/server/machine/lsp/servers.test.ts tests/server/machine/lsp/svelte-trust.test.ts tests/server/machine/pty/channel.test.ts tests/server/machine/runs/commands/placeholders.test.ts tests/server/machine/runs/lint/eslint-trust.test.ts tests/server/machine/runs/lint/lint-route.test.ts tests/server/machine/usage/refresh.test.ts tests/server/root/hooks-server.test.ts tests/server/sessions/background-agents.test.ts tests/server/sessions/hooks.test.ts tests/server/sessions/transcript-routes.test.ts tests/server/sessions/transcripts.test.ts tests/shell/panes/strip/app-editor-close.test.ts tests/shell/panes/strip/tab-menu.test.ts tests/state/client/held-unsaved.test.ts tests/state/client/terminal/terminal-close.test.ts tests/state/forms/form-draft.test.ts tests/state/forms/page-entry.test.ts tests/state/sessions/autosave.client.test.ts tests/state/sessions/list-order.test.ts tests/state/sessions/served-roots.client.test.ts tests/state/sessions/source/source-disk.client.test.ts tests/state/sessions/source/source.test.ts tests/state/sessions/terminal/chain-marker.client.test.ts tests/state/sessions/transcript-follow.client.test.ts tests/state/sources/repositories/changes/limited.test.ts tests/state/sources/repositories/diff/comment-draft.client.test.ts tests/state/sources/workspaces-real.test.ts tests/state/system/deposit-route.test.ts tests/state/workbench/navigation/pages.test.ts tests/views/sessions/terminal/transcript/turn-window.test.ts tests/views/shared/changes/discard-untracked.test.ts tests/views/shared/changes/prepared-message.test.ts tests/views/shared/changes/untracked-writes.test.ts tests/views/sources/repositories/open-version.test.ts tests/views/sources/repositories/owner-records.test.ts
+tests/data/helpers/hub-names.test.ts
+tests/routes/apps/app-manage.test.ts
+tests/routes/apps/approve.test.ts
+tests/routes/docs/literature.test.ts
+tests/routes/docs/memories.test.ts
+tests/routes/docs/primary-key.test.ts
+tests/routes/edit/write.test.ts
+tests/routes/files/fs.test.ts
+tests/routes/files/open-program.test.ts
+tests/routes/files/open.test.ts
+tests/routes/files/search.test.ts
+tests/routes/files/source.test.ts
+tests/routes/git/deposit.test.ts
+tests/routes/git/git.test.ts
+tests/routes/git/untracked.test.ts
+tests/routes/hubs/make.test.ts
+tests/routes/machine/commands.test.ts
+tests/routes/machine/cpp.test.ts
+tests/routes/machine/recover.test.ts
+tests/routes/replace/writing-fix.test.ts
+tests/routes/sessions/latex-approvals.test.ts
+tests/routes/sessions/latex.test.ts
+tests/routes/sessions/terminal.test.ts
+tests/server/accounts/connect/accounts.test.ts
+tests/server/accounts/connect/git/routes.test.ts
+tests/server/accounts/connect/oauth.test.ts
+tests/server/accounts/mail/routes.test.ts
+tests/server/files/ops.test.ts
+tests/server/files/picker.test.ts
+tests/server/git/deposit/deposit-commit.test.ts
+tests/server/git/deposit/deposit-index.test.ts
+tests/server/git/deposit/deposit-remote.test.ts
+tests/server/git/folder.test.ts
+tests/server/git/git-ops.test.ts
+tests/server/git/git-write.test.ts
+tests/server/git/refs/cherry-pick.test.ts
+tests/server/git/refs/delete-branch.test.ts
+tests/server/git/refs/detached.test.ts
+tests/server/git/untracked/ignore.test.ts
+tests/server/git/untracked/trash.test.ts
+tests/server/machine/approvals/approvals.test.ts
+tests/server/machine/apps/host-manager.test.ts
+tests/server/machine/hpc/actions.test.ts
+tests/server/machine/hpc/clusters/setup.test.ts
+tests/server/machine/hpc/connection-args.test.ts
+tests/server/machine/lsp/relay.test.ts
+tests/server/machine/lsp/servers.test.ts
+tests/server/machine/lsp/svelte-trust.test.ts
+tests/server/machine/pty/channel.test.ts
+tests/server/machine/runs/commands/placeholders.test.ts
+tests/server/machine/runs/lint/eslint-trust.test.ts
+tests/server/machine/runs/lint/lint-route.test.ts
+tests/server/machine/usage/refresh.test.ts
+tests/server/root/hooks-server.test.ts
+tests/server/sessions/background-agents.test.ts
+tests/server/sessions/hooks.test.ts
+tests/server/sessions/transcript-routes.test.ts
+tests/server/sessions/transcripts.test.ts
+tests/shell/panes/strip/app-editor-close.test.ts
+tests/shell/panes/strip/tab-menu.test.ts
+tests/state/client/held-unsaved.test.ts
+tests/state/client/terminal/terminal-close.test.ts
+tests/state/forms/form-draft.test.ts
+tests/state/forms/page-entry.test.ts
+tests/state/sessions/autosave.client.test.ts
+tests/state/sessions/list-order.test.ts
+tests/state/sessions/served-roots.client.test.ts
+tests/state/sessions/source/source-disk.client.test.ts
+tests/state/sessions/source/source.test.ts
+tests/state/sessions/terminal/chain-marker.client.test.ts
+tests/state/sessions/transcript-follow.client.test.ts
+tests/state/sources/repositories/changes/limited.test.ts
+tests/state/sources/repositories/diff/comment-draft.client.test.ts
+tests/state/sources/workspaces-real.test.ts
+tests/state/system/deposit-route.test.ts
+tests/state/workbench/navigation/pages.test.ts
+tests/views/sessions/terminal/transcript/turn-window.test.ts
+tests/views/shared/changes/discard-untracked.test.ts
+tests/views/shared/changes/prepared-message.test.ts
+tests/views/shared/changes/untracked-writes.test.ts
+tests/views/sources/repositories/open-version.test.ts
+tests/views/sources/repositories/owner-records.test.ts
 ```
 
-The output (`.agents/scratch/final-out2.txt`), with the passing test lines, the plugin timing notes and the git hint lines the fixtures print left out, and the reporter's marks written by name:
+The round ran twice after the last change to the code, both runs from that script. The lines below are each run's lines that carry a check's name, an exit status, the load, a failed test, an error head or a summary (`grep -E` over the output), with the reporter's glyphs written by name; the passing test lines are left out.
+
+First run, `.agents/scratch/final-out-run1.txt`:
 
 ```
 == vitest
- RUN  v4.1.11 /Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O223
- <heavy right-pointing angle quotation mark> |unit| tests/routes/git/git.test.ts (17 tests | 1 failed) 26007ms
-     <multiplication sign> refuses each asking action unconfirmed, and takes it confirmed with its fields 8739ms
- FAIL  |unit| tests/routes/git/git.test.ts > the Source Control actions > refuses each asking action unconfirmed, and takes it confirmed with its fields
+13:21  up 11 days, 2 hrs, 1 user, load averages: 13.35 15.56 13.38
+ <heavy right-pointing angle quotation mark> |unit| tests/server/git/git-write.test.ts (17 tests | 1 failed) 24630ms
+     <multiplication sign> names the merge a cancelled merge left in progress, and Abort Merge takes it back 5172ms
+ FAIL  |unit| tests/server/git/git-write.test.ts > the merge back > names the merge a cancelled merge left in progress, and Abort Merge takes it back
 Error: Test timed out in 5000ms.
-If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
- <heavy right-pointing angle quotation mark> tests/routes/git/git.test.ts:140:5
  Test Files  1 failed | 81 passed (82)
       Tests  1 failed | 931 passed (932)
-   Start at  11:58:39
-   Duration  126.06s (transform 36.17s, setup 0ms, import 209.45s, tests 276.31s, environment 162ms)
+   Start at  13:21:54
+   Duration  184.62s (transform 64.43s, setup 0ms, import 402.08s, tests 307.65s, environment 135ms)
 vitest exit=1
+13:24  up 11 days,  2:03, 1 user, load averages: 21.70 18.90 15.27
 == prettier --check
-prettier exit=1
+13:24  up 11 days,  2:03, 1 user, load averages: 21.70 18.90 15.27
 Checking formatting...
-[warn] .oculus/project.yml
-[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+All matched files use Prettier code style!
+prettier exit=0
 == eslint
+13:25  up 11 days,  2:03, 1 user, load averages: 21.48 18.90 15.30
 eslint exit=0
 == ASCII gate
 find: bin: No such file or directory
 ascii exit=0
 == npm run check
-> oculus@1.1.0 check
-> svelte-kit sync && svelte-check --tsconfig ./tsconfig.json
-1797419164035 START "/Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O223"
-1797419164052 COMPLETED 4806 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
+13:26  up 11 days,  2:05, 1 user, load averages: 29.81 21.45 16.53
+1797424065386 COMPLETED 4806 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
 check exit=0
 ```
 
-The ASCII gate printed no line of its own (the `find: bin` line is `find` saying the gate's `bin` folder does not exist in this tree; the exit is 0).
-
-Evidence on the two red lines:
-
-- The timed-out test. On the copy of the unchanged tree it also timed out (`6145ms`, `Error: Test timed out in 5000ms.`, in the first run above). Alone in the built tree with a longer limit (`env -u TMPDIR nice -n 10 npx vitest run tests/routes/git/git.test.ts -t "refuses each asking action" --testTimeout=120000`) it passed: `Tests  1 passed | 16 skipped (17)`, `tests 4.42s`. It loops over 18 actions (`sed -n '/const ASKING/,/^    \];/p' tests/routes/git/git.test.ts | grep -c "^ *\['"` printed 18), and each iteration calls `options()`, which calls `loadConfig(engineDir())` (`git.test.ts:32-35`). Timing 18 `loadConfig` calls on each tree (`.agents/scratch/config-time.ts`, run with `node --no-warnings --import .agents/scratch/register.mjs`) printed:
+Second run, the last one, `.agents/scratch/final-out.txt`:
 
 ```
-round 1, built tree: 4215 ms for 18 reads
-round 1, base tree: 4119 ms for 18 reads
-round 2, built tree: 4013 ms for 18 reads
-round 2, base tree: 4108 ms for 18 reads
+== vitest
+13:28  up 11 days,  2:07, 1 user, load averages: 22.94 21.61 17.27
+ <heavy right-pointing angle quotation mark> |unit| tests/server/git/folder.test.ts (18 tests | 1 failed) 39093ms
+     <multiplication sign> holds with a post-commit hook that amends the commit 5021ms
+ <heavy right-pointing angle quotation mark> |unit| tests/server/machine/runs/commands/placeholders.test.ts (3 tests | 2 failed) 17968ms
+       <multiplication sign> under /bin/bash 6477ms
+       <multiplication sign> under /bin/zsh 8032ms
+ <heavy right-pointing angle quotation mark> |unit| tests/server/git/deposit/deposit-commit.test.ts (9 tests | 3 failed) 17315ms
+     <multiplication sign> replaces the one commit with Commit (Amend), holding the files staged, and keeps its message for an empty field 5017ms
+     <multiplication sign> commits the three files of Changes, an added, a changed and a removed one, once each is staged 1956ms
+     <multiplication sign> refuses Commit (Amend) of a commit the remote already holds, and runs nothing 788ms
+ <heavy right-pointing angle quotation mark> |unit| tests/server/git/git-write.test.ts (17 tests | 2 failed) 27981ms
+     <multiplication sign> names the merge a cancelled merge left in progress, and Abort Merge takes it back 7364ms
+     <multiplication sign> names the merge a cancelled pull left in progress, and Abort Merge takes it back 5004ms
+ FAIL  |unit| tests/server/git/folder.test.ts > the commit limited to a folder > holds with a post-commit hook that amends the commit
+Error: Test timed out in 5000ms.
+ FAIL  |unit| tests/server/git/git-write.test.ts > the merge back > names the merge a cancelled merge left in progress, and Abort Merge takes it back
+ FAIL  |unit| tests/server/git/git-write.test.ts > the merge back > names the merge a cancelled pull left in progress, and Abort Merge takes it back
+Error: Test timed out in 5000ms.
+ FAIL  |unit| tests/server/git/deposit/deposit-commit.test.ts > a commit of the files of Changes and Commit (Amend) through the deposit route (G157, G30) > replaces the one commit with Commit (Amend), holding the files staged, and keeps its message for an empty field
+Error: Test timed out in 5000ms.
+ FAIL  |unit| tests/server/git/deposit/deposit-commit.test.ts > a commit of the files of Changes and Commit (Amend) through the deposit route (G157, G30) > commits the three files of Changes, an added, a changed and a removed one, once each is staged
+AssertionError: expected [ 'A a.py', 'D d.py', 'M m.py', <horizontal ellipsis>(1) ] to deeply equal [ 'A a.py', 'D d.py', 'M m.py' ]
+ FAIL  |unit| tests/server/git/deposit/deposit-commit.test.ts > Push Tags of a deposit (G6, G161) > refuses Commit (Amend) of a commit the remote already holds, and runs nothing
+AssertionError: expected undefined to be 'The upstream already holds this commi<horizontal ellipsis>' // Object.is equality
+ FAIL  |unit| tests/server/machine/runs/commands/placeholders.test.ts > a selection run through a real shell > creates nothing, for each line, each selection and each shell > under /bin/bash
+ FAIL  |unit| tests/server/machine/runs/commands/placeholders.test.ts > a selection run through a real shell > creates nothing, for each line, each selection and each shell > under /bin/zsh
+Error: Test timed out in 5000ms.
+ Test Files  4 failed | 78 passed (82)
+      Tests  8 failed | 924 passed (932)
+   Start at  13:28:43
+   Duration  133.24s (transform 39.64s, setup 0ms, import 218.54s, tests 297.11s, environment 202ms)
+vitest exit=1
+13:30  up 11 days,  2:09, 1 user, load averages: 22.35 22.62 18.41
+== prettier --check
+13:30  up 11 days,  2:09, 1 user, load averages: 22.35 22.62 18.41
+Checking formatting...
+All matched files use Prettier code style!
+prettier exit=0
+== eslint
+13:30  up 11 days,  2:09, 1 user, load averages: 21.60 22.46 18.38
+eslint exit=0
+== ASCII gate
+find: bin: No such file or directory
+ascii exit=0
+== npm run check
+13:31  up 11 days,  2:10, 1 user, load averages: 18.16 21.65 18.18
+1797424317416 COMPLETED 4806 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
+check exit=0
 ```
 
-  with `uptime` at `load averages: 8.85 12.44 13.98` and `ps -Ao pcpu,comm -r` listing `wdavdaemon` at 60.2 % right after. The config reads take about 4.1 s of the test's 5 s in both trees at that load. Its source:
+The ASCII gate printed no line of its own; `find: bin: No such file or directory` is `find` saying this tree has no `bin` folder, and the gate's exit is 0.
 
-```ts
-// Times loadConfig over the built tree's config and the base tree's, 18 reads each, the count of
-// reads the slow git route test makes (one per iteration, through its options()).
-import { join } from 'node:path';
-const WT = process.cwd();
-const { loadConfig } = await import(join(WT, 'src/lib/data/sources/config.ts'));
-const base = join(WT, '../O223-base');
-for (const round of [1, 2]) {
-    for (const [name, dir] of [
-        ['built tree', WT],
-        ['base tree', base]
-    ]) {
-        const start = performance.now();
-        for (let i = 0; i < 18; i += 1) loadConfig(dir);
-        console.log(`round ${round}, ${name}: ${(performance.now() - start).toFixed(0)} ms for 18 reads`);
-    }
-}
+Evidence on the red vitest row:
+
+- Right after the second run, `ps -Ao pcpu,comm -r | head -8` listed a Python program at 182.1 % and `cathedra/bin/asan/monastery_tests` at 78.0 %, neither started by this agent.
+- `tests/server/git/git-write.test.ts` alone, at load 24.80 (`uptime` 13:27): `Test Files  1 passed (1)`, `Tests  17 passed (17)`, `tests 10.90s`.
+- The four failing files together on the built tree, `env -u TMPDIR nice -n 10 npx vitest run --maxWorkers=4 tests/server/git/deposit/deposit-commit.test.ts tests/server/git/folder.test.ts tests/server/git/git-write.test.ts tests/server/machine/runs/commands/placeholders.test.ts`, at load 13.51 before and 19.01 after:
+
+```
+ <heavy right-pointing angle quotation mark> |unit| tests/server/git/git-write.test.ts (17 tests | 2 failed) 30501ms
+     <multiplication sign> names the merge a cancelled merge left in progress, and Abort Merge takes it back 5007ms
+     <multiplication sign> names the merge a cancelled pull left in progress, and Abort Merge takes it back 5001ms
+Error: Test timed out in 5000ms.
+ Test Files  1 failed | 3 passed (4)
+      Tests  2 failed | 45 passed (47)
 ```
 
-  The test is tagged slow (`{ tags: ['slow'] }`, `git.test.ts:142`). No limit was raised in any file.
-- `.oculus/project.yml`: `git diff --quiet -- .oculus/project.yml` exits 0 (the file is as committed), and `git show HEAD:.oculus/project.yml | npx prettier --check --stdin-filepath .oculus/project.yml` exits 1.
+- The same command in the `base` copy (the unchanged tree, its own test files), at load 19.25 before and 18.96 after:
+
+```
+ <heavy right-pointing angle quotation mark> |unit| tests/server/machine/runs/commands/placeholders.test.ts (3 tests | 1 failed) 14379ms
+       <multiplication sign> under /bin/sh 5071ms
+ <heavy right-pointing angle quotation mark> |unit| tests/server/git/git-write.test.ts (17 tests | 2 failed) 31144ms
+     <multiplication sign> names the merge a cancelled merge left in progress, and Abort Merge takes it back 5003ms
+     <multiplication sign> names the merge a cancelled pull left in progress, and Abort Merge takes it back 5003ms
+ <heavy right-pointing angle quotation mark> |unit| tests/server/git/folder.test.ts (10 tests | 1 failed) 34859ms
+     <multiplication sign> reads every change under the folder past 200 a group, and none of another folder's 5004ms
+Error: Test timed out in 5000ms.
+ Test Files  3 failed | 1 passed (4)
+      Tests  4 failed | 35 passed (39)
+```
+
+- The cancelled-merge test waits for a `pre-merge-commit` hook to start (`vi.waitUntil(..., { timeout: 10000 })`) after building two repositories with 17 git calls (`sed -n 311,345p tests/server/git/git-write.test.ts | grep -c "git(\|execFileSync('git'"` printed 17), so its time rises with the machine's load. Its code, `merge` and `pull` of `git-write.ts`, is not changed by the step.
 
 ### Unused exports
 
-`sh utils/unused-exports.sh > .agents/scratch/unused-now.txt` (exit 0), then `diff ../O223-base/unused-exports.txt .agents/scratch/unused-now.txt`:
+`sh utils/unused-exports.sh` (with `TMPDIR` and `GIT_CEILING_DIRECTORIES` at `.agents/scratch`), exit 0, compared with `../O223-base/unused-exports.txt` by `diff`:
 
 ```
 1c1
@@ -1066,19 +1291,18 @@ for (const round of [1, 2]) {
 > src/lib/state/sessions/terminal/commands/commands.svelte.ts: ChainLine, CommandDefault, CommandDiagnostic, CommandFinding, CommandsAnswer, CommandWrite, RunAnswer, CommandAsking, CommandForming
 ```
 
-Every difference is a rename (`MAX_TIMELINE` to `MAX_TURNS`), the moved file's path, or an export the step now uses (`realFolder`, `foldFrom`). The step adds no unused export.
+The count falls from 223 to 222. The other lines are the `MAX_TIMELINE` to `MAX_TURNS` rename, the moved `commands.svelte.ts`, and `realFolder` and `foldFrom`, which the step now uses. The round's new export `agentsFolder` (`background.ts:151`) is used by `agent-usage.ts:221` and is not listed.
 
 ### The other checks
 
-- History words: the added lines and the new files, grepped for `used to|previously|no longer|formerly|was renamed|the old |legacy|this step|this package|O223|migrat`, gave four hits, each in its runtime sense: "refused too" (the letters of "used to"), "the path it was renamed from" (a git rename), "a subagent the record no longer lists", "which an ended terminal no longer says".
-- Size caps: `awk '($2 ~ /\.svelte$/ && $1>520) || ($2 ~ /^src\/.*\.ts$/ && $1>880)'` over the line counts below printed nothing. At the cap exactly: `src/lib/data/model/index.ts` 880, `TranscriptBody.svelte` 520.
-- Folder counts: `ls -A <folder> | wc -l` over every folder of a changed `src` file: the highest is 10 (six folders, among them `src/lib/views/shared/changes/groups` and `src/lib/views/sessions/terminal`).
-- Changed names: `grep -rn "ChangesTouched\|TOUCHED_ROW\|touchedOpen\|ch_touched\|sources/repositories/changes/owner-index\|sources/repositories/changes/owner-input\|terminal/commands\.svelte\|ev_bust\|ev_k_\|ag_chars\|ev_turn\|MAX_TIMELINE" src tests config docs README.md` printed nothing.
-- `.agents/scratch/` is removed before the hand-back.
+- Line caps, over every changed file under `src` (a `.svelte` file above 520 lines or another file above 880 printed): nothing printed. `src/lib/data/model/index.ts` is at 880 and `TranscriptBody.svelte` at 520.
+- Folders, every folder of a changed file under `src` holding more than 10 items printed: nothing printed.
+- Lines over 100 columns in the eight files this round changed (`awk 'length($0) > 100'`): nothing printed.
+- `grep -rn "ch_touched\|TOUCHED_ROW\|ag_chars\|changes/owner-index\|changes/owner-input" src config docs tests README.md`: nothing printed (exit 1).
 
 ## Files and line counts
 
-`wc -l` of every file the step changed or added (`git diff --name-only` and the untracked files, `package-lock.json` left out, 88 files):
+`xargs wc -l < .agents/scratch/changed.txt`, the 89 files the step changes or adds:
 
 ```
 694 config/text/server.yml
@@ -1087,6 +1311,7 @@ Every difference is a rename (`MAX_TIMELINE` to `MAX_TURNS`), the moved file's p
 24 config/text/views/sessions/timeline.yml
 29 config/text/views/sessions/transcript.yml
 54 config/text/views/shared/commands.yml
+10341 package-lock.json
 134 package.json
 880 src/lib/data/model/index.ts
 168 src/lib/data/model/model-agents.ts
@@ -1100,11 +1325,9 @@ Every difference is a rename (`MAX_TIMELINE` to `MAX_TURNS`), the moved file's p
 276 src/lib/server/machine/runs/commands/run.ts
 411 src/lib/server/sessions/fold.ts
 554 src/lib/server/sessions/record.ts
-151 src/lib/server/sessions/stores/agent-usage.ts
-166 src/lib/server/sessions/stores/background.ts
+171 src/lib/server/sessions/stores/background.ts
 200 src/lib/server/sessions/stores/changes.ts
 463 src/lib/server/sessions/stores/codex.ts
-44 src/lib/server/sessions/stores/prices.ts
 701 src/lib/server/sessions/stores/transcripts.ts
 487 src/lib/server/sessions/stores/turns.ts
 382 src/lib/server/sessions/transcript-routes.ts
@@ -1113,8 +1336,6 @@ Every difference is a rename (`MAX_TIMELINE` to `MAX_TURNS`), the moved file's p
 874 src/lib/state/client/selectors.svelte.ts
 199 src/lib/state/client/shapes/client-state.ts
 413 src/lib/state/sessions/folds.ts
-59 src/lib/state/sessions/terminal/commands/command-list.ts
-848 src/lib/state/sessions/terminal/commands/commands.svelte.ts
 170 src/lib/state/sessions/terminal/session/open-session.ts
 412 src/lib/state/sessions/transcript.svelte.ts
 163 src/lib/state/shared/words/format.ts
@@ -1125,39 +1346,35 @@ Every difference is a rename (`MAX_TIMELINE` to `MAX_TURNS`), the moved file's p
 845 src/lib/state/system/machine/schedules/schedule.svelte.ts
 68 src/lib/ui/controls/segment/Segment.svelte
 283 src/lib/views/boards/deposits/DepositRepo.svelte
+493 src/lib/views/sessions/terminal/Terminal.svelte
 45 src/lib/views/sessions/terminal/grid/links/grid-links.ts
 209 src/lib/views/sessions/terminal/grid/links/path-links.ts
-493 src/lib/views/sessions/terminal/Terminal.svelte
-120 src/lib/views/sessions/terminal/transcript/tab-session.svelte.ts
 520 src/lib/views/sessions/terminal/transcript/TranscriptBody.svelte
-391 src/lib/views/sessions/terminal/transcript/turn-rows.ts
 283 src/lib/views/sessions/terminal/transcript/TurnList.svelte
 227 src/lib/views/sessions/terminal/transcript/TurnRun.svelte
+120 src/lib/views/sessions/terminal/transcript/tab-session.svelte.ts
+391 src/lib/views/sessions/terminal/transcript/turn-rows.ts
 440 src/lib/views/shared/changes/CommitBox.svelte
-666 src/lib/views/shared/changes/groups/change-menu.ts
 483 src/lib/views/shared/changes/groups/GroupList.svelte
-57 src/lib/views/shared/changes/groups/owner-index.svelte.ts
-84 src/lib/views/shared/changes/groups/owner-input.ts
-190 src/lib/views/shared/changes/pane/RepoBody.svelte
+666 src/lib/views/shared/changes/groups/change-menu.ts
+175 src/lib/views/shared/changes/pane/RepoBody.svelte
 344 src/lib/views/shared/explorer/tree/control/picks.svelte.ts
 695 src/lib/views/shared/explorer/tree/menu/row-menu.ts
 191 src/lib/views/shared/sessions/CommandBar.svelte
 149 src/lib/views/shared/sessions/commands.ts
 167 src/lib/views/shared/sessions/sections/AgentRows.svelte
-165 src/lib/views/shared/sessions/sections/changes/changes-folds.ts
+160 src/lib/views/shared/sessions/sections/SessionSections.svelte
+207 src/lib/views/shared/sessions/sections/TimelineTurns.svelte
 203 src/lib/views/shared/sessions/sections/changes/ChangesRepo.svelte
 238 src/lib/views/shared/sessions/sections/changes/ChangesRepository.svelte
 172 src/lib/views/shared/sessions/sections/changes/ChangesSection.svelte
-114 src/lib/views/shared/sessions/sections/changes/ChangesUnchanged.svelte
-167 src/lib/views/shared/sessions/sections/changes/session-changes.svelte.ts
+169 src/lib/views/shared/sessions/sections/changes/changes-folds.ts
 105 src/lib/views/shared/sessions/sections/session-sections.ts
-160 src/lib/views/shared/sessions/sections/SessionSections.svelte
-207 src/lib/views/shared/sessions/sections/TimelineTurns.svelte
-301 src/lib/views/sources/repositories/diff/diff-read.ts
-242 src/lib/views/sources/repositories/repo/Repo.svelte
 451 src/lib/views/sources/repositories/Repositories.svelte
+301 src/lib/views/sources/repositories/diff/diff-read.ts
+243 src/lib/views/sources/repositories/repo/Repo.svelte
 171 tests/fixtures/sessions-fixture.ts
-236 tests/routes/git/git.test.ts
+239 tests/routes/git/git.test.ts
 445 tests/server/git/folder.test.ts
 931 tests/server/sessions/transcript-routes.test.ts
 408 tests/server/sessions/transcripts.test.ts
@@ -1169,78 +1386,94 @@ Every difference is a rename (`MAX_TIMELINE` to `MAX_TURNS`), the moved file's p
 136 tests/views/shared/changes/discard-untracked.test.ts
 599 tests/views/shared/changes/untracked-writes.test.ts
 102 tests/views/sources/repositories/owner-records.test.ts
+232 src/lib/server/sessions/stores/agent-usage.ts
+44 src/lib/server/sessions/stores/prices.ts
+59 src/lib/state/sessions/terminal/commands/command-list.ts
+848 src/lib/state/sessions/terminal/commands/commands.svelte.ts
+57 src/lib/views/shared/changes/groups/owner-index.svelte.ts
+84 src/lib/views/shared/changes/groups/owner-input.ts
+114 src/lib/views/shared/sessions/sections/changes/ChangesUnchanged.svelte
+170 src/lib/views/shared/sessions/sections/changes/session-changes.svelte.ts
+38799 total
 ```
 
-`package-lock.json` is changed too (genai-prices 0.3.0; `git diff package.json` adds `"@pydantic/genai-prices": "0.3.0"`). Deleted at their old paths (`git status --short`, ` D`): `src/lib/state/sessions/terminal/commands.svelte.ts` (now `terminal/commands/commands.svelte.ts`), `src/lib/views/shared/sessions/sections/changes/ChangesTouched.svelte` (now `ChangesUnchanged.svelte`), `src/lib/views/sources/repositories/changes/owner-index.svelte.ts` and `owner-input.ts` (now under `src/lib/views/shared/changes/groups/`).
-
-Paths written that the brief's list does not name, each with its reason:
-
-- `config/text/server.yml`: the export heads (`brief: Brief`, `coordinator: From the coordinator`, `peer: From session {0}`) and the three refusal sentences of the listed commit.
-- `src/lib/server/sessions/stores/changes.ts`, `src/lib/server/sessions/stores/transcripts.ts`: the watch keeps the agents' usage reads across scans (`createAgentUsages(foldFrom)`), so an agent transcript is read only as far as it grew (C21).
-- `src/lib/server/transcripts/usage.ts`: the usage reader carries the message `id` and `cacheCreation1h`, which the dedupe and the 1-hour price need.
-- `src/lib/state/sources/repositories/diff/subject.ts`, `src/lib/views/sources/repositories/diff/diff-read.ts`: Open Changes on a group under "Only this session" names the listed paths to the diff (`listed?: string[]`, `subject.ts:57`).
-- `src/lib/views/shared/changes/groups/change-menu.ts`: a group head's writes under "Only this session" act on the listed paths alone, through per-path writes (`discardPaths`, line 246).
-- `src/lib/ui/controls/segment/Segment.svelte`: the switch "Only this session" / "All changes" sits in a tree row's actions, which needs the row's tab stop (`tabindex`) and the small size (`small`).
-- `src/lib/views/sessions/terminal/Terminal.svelte`: hands the transcript body `opened={session.results}`, `aim={session.aim}`, `onaim={session.dropAim}`.
-- `src/lib/state/sources/repositories/repositories.ts`: `changeCount` removed, its one user gone.
-- `src/lib/views/shared/sessions/sections/changes/session-changes.svelte.ts` (new) and `ChangesUnchanged.svelte` (the renamed `ChangesTouched.svelte`): the section's derived state kept out of `ChangesSection.svelte`.
-- `src/lib/state/system/machine/schedules/schedule.svelte.ts`, `tests/state/sessions/served-roots.client.test.ts`, `tests/state/sessions/terminal/chain-marker.client.test.ts`: a comment or an import naming the moved file's path.
+Deleted (`git status --porcelain`, ` D`): `src/lib/state/sessions/terminal/commands.svelte.ts` (moved to `terminal/commands/commands.svelte.ts`), `src/lib/views/shared/sessions/sections/changes/ChangesTouched.svelte` (replaced by `ChangesUnchanged.svelte`), `src/lib/views/sources/repositories/changes/owner-index.svelte.ts` and `owner-input.ts` (moved to `views/shared/changes/groups/`).
 
 ## Docs
 
 - `README.md:29` ("The Sessions tab follows every Claude Code or Codex session on the machine, with its terminal, transcript, timeline and changes, and an agent's worktree is listed under its repository."): still true.
-- `README.md:30` ("A repository's build and test commands come from its `.oculus/commands.yml` and from what oculus finds: CMake presets, `package.json` scripts and `Makefile` targets."): still true; it does not say that a project folder holding a `project.yml` now answers with its own `.oculus/commands.yml`.
+- `README.md:30` ("A repository's build and test commands come from its `.oculus/commands.yml` and from what oculus finds: CMake presets, `package.json` scripts and `Makefile` targets."): still true; it does not say that a project folder holding a `project.yml` answers with its own `.oculus/commands.yml`.
 - `docs/HELP.md:304` ("The Details, Changes, Timeline and Agents of one agent session, in a tab of its own."): still true.
-- `docs/HELP.md:37` ("A schedule runs a task, a command of a repository's `.oculus/commands.yml` or a prompt on a cron pattern ..."): still true; the schedules keep `repositoryOf` (`grep -rn "repositoryOf(" src` lists `schedules/watch.ts:222`, `schedules/routes.ts:184`, `schedules/file.ts:184`).
+- `docs/HELP.md:37` ("A schedule runs a task, a command of a repository's `.oculus/commands.yml` or a prompt on a cron pattern, in local time. ..."): still true; the schedules keep `repositoryOf` (`grep -rn "repositoryOf(" src` lists `schedules/watch.ts:222`, `schedules/routes.ts:184`, `schedules/file.ts:184`).
+- `docs/templates.md:1359`, outside the brief's list: "Add Command... on a project card's command bar, on the Repositories view's command bar of a repository with commands, or on the menu of the repository's row in that view ..." stays true and leaves out that the Repositories bar now shows Add Command... for a repository with none. The file is not in the step's write list, so it is not edited.
 
 ## The guarded.md Code lines the move makes false
 
-- G69, `guarded.md:289`: `` Code: `src/lib/state/shared/stores/served-roots.svelte.ts`, `forgetOutside` in `src/lib/state/sessions/terminal/commands.svelte.ts` and `src/lib/state/sessions/latex/latex.svelte.ts`, ... `` names the old path; the file is now `src/lib/state/sessions/terminal/commands/commands.svelte.ts`.
+- G69, `guarded.md:289`: `` Code: `src/lib/state/shared/stores/served-roots.svelte.ts`, `forgetOutside` in `src/lib/state/sessions/terminal/commands.svelte.ts` and `src/lib/state/sessions/latex/latex.svelte.ts`, `readRoots` in ... `` names the old path; the file is `src/lib/state/sessions/terminal/commands/commands.svelte.ts`.
 - G94, `guarded.md:351`: `` Code: `src/lib/state/sessions/terminal/commands.svelte.ts`; `MARKER_FORMAT` in `src/lib/data/helpers/run/marker.ts`. `` names the old path; the same new path.
 
 ## The library's 1-hour cache-write key
 
-genai-prices 0.3.0 (exact pin) takes `input_tokens` as the whole input, `cache_write_tokens` as every cache write, and `cache_write_1h_tokens` as the part of those writes made for an hour, which it takes out of the 5-minute writes and prices at the 1-hour rate. `messagePrice` in `src/lib/server/sessions/stores/prices.ts` sends `input_tokens: input + cacheWrite + cacheRead`, `cache_write_tokens: cacheWrite`, `cache_write_1h_tokens: cacheWrite1h`. The case run shows the effect: 46352 tokens written at 5 minutes cost $0.234, and at one hour $0.373056 (C8). The real session's 16:32 turn holds only 1-hour writes (`cacheWrite: 125535`, `cacheWrite1h: 125535`, C7).
+genai-prices is at `"version": "0.3.0"` (`grep -n '"version"' node_modules/@pydantic/genai-prices/package.json`). `sed -n '58864,58872p' node_modules/@pydantic/genai-prices/dist/index.js` prints:
+
+```js
+  cache_write_1h_tokens: {
+    dimensions: {
+      cache_ttl: "1h",
+      direction: "input",
+      family: "tokens",
+      token_type: "cache_write"
+    },
+    per: 1e6,
+    price_key: "cache_write_1h_mtok"
+```
+
+`messagePrice` in `src/lib/server/sessions/stores/prices.ts` sends `input_tokens: tokens.input + tokens.cacheWrite + tokens.cacheRead` (`:33`), `cache_write_tokens: tokens.cacheWrite` (`:36`) and `cache_write_1h_tokens: tokens.cacheWrite1h` (`:37`). The library's prices of `claude-opus-5-5` (`sed -n '1019,1060p' ... | grep -n "mtok"`) are `input_mtok: 4`, `cache_write_mtok: 5`, `cache_read_mtok: 0.2`, `output_mtok: 20`, `cache_write_1h_mtok: 8`. Case C8 prices 10 input, 100 output, 1000 cache-read and 46352 cache-write tokens at $0.234 when the writes are 5-minute ones (10 x 4 + 100 x 20 + 1000 x 0.2 + 46352 x 5, per million) and at $0.373056 when all of them are 1-hour ones (the same with 46352 x 8): the 1-hour writes are priced at the 1-hour rate in place of the 5-minute rate, not on top of it. The 16:32 turn of session 12d0cdec holds only 1-hour writes (`"cacheWrite":125535,"cacheWrite1h":125535`, C7).
 
 ## Judgment calls
 
 - A turn's cost is computed on the server from its usage (`record.ts`, `prices.ts`), each message counted once by its `message.id`, so the page needs no price list.
 - A turn opens with the prompt's text, else the record's text (`fold.ts:275`, `openTurn(acc, prompt || text, stamp)`).
-- The turn before the first prompt is dropped when it holds no prompt, no tool, no file and no usage (`record.ts:379-387`).
+- The turn before the first prompt is dropped when it holds no prompt, no tool, no file and no usage (`finishedTurns`, `record.ts:379`).
 - A Codex turn's uncached input is the input less the cache reads and the cache writes (`codex.ts:296`).
 - A peer line marked as a hand-back (`origin.handback === true`) stays out, as a line whose sender is a listed agent does (`turns.ts:284`).
 - An agent's tokens are the sum of every kind (input, output, cache reads, cache writes), as C11's sum shows; the agent usage reader is kept by the watch, so each file is read only as far as it grew.
+- A running foreground agent found through its meta file shows its figures, and its record keeps `agentId` empty, so the transcript route and the page's press on the agent stay as they are while it runs (`agent-usage.ts:220-222`). A meta file that did not link is read again only when its size or its time changed, so a file caught half written links at a later scan.
+- The rule "no unchanged file while a cut list is out" sits in `unchangedFiles` (`changes-folds.ts:112`), whose test of `wantsUncut(git)` is the section's `reading`, so the case program reaches it with the code the page runs.
+- The git route test reads the engine's config once for the file (`git.test.ts:27`).
 - The Markdown export reads turns with `texts: false` (`transcript-routes.ts:353`), so no result text is read for it.
 - `SessionFile` gained `edited` and `real` (`model-sessions.ts:22`, `:27`), the real path for matching git's paths through links.
-- The press target of a Timeline row is held in `open-session.ts` (`aimOf`, line 124), never saved in the tab's state.
+- The press target of a Timeline row is held in `open-session.ts` (`aimOf`), never saved in the tab's state.
 - The listed commit refuses a path outside the root and refuses while a merge, a cherry pick or a rebase is in progress, on the server (C5).
 - "Commit n files" counts the staged files, else what a commit with nothing staged would stage, and is drawn only while the filter hides a staged file and the commit takes at least one; otherwise the button keeps "Commit" (C1 to C4).
 - When the channel cut a change list, the Session tab reads the lists uncut, and its commit waits with the existing words `workbench.list_loading` (`session-changes.svelte.ts:152`) or the read's failure sentence; no new word.
 - The switch's accessible name reuses `sessions.section_changes` (`ChangesRepository.svelte:172`).
 - The commands store keeps a `CommandList` (the answer plus `unreached`); a thrown fetch answers no finding and `unreached: true`; a refusal stays a finding (C18).
-- The row of commands draws Add Command... alone for an answered empty list only in the Deposits view (`RepoBody.svelte`'s new `adding` prop, set at `DepositRepo.svelte:218`); the Repositories view keeps drawing the row only for a repository with a command, a finding, or a read the server did not answer, since the screen list covers only the Deposits view. The orchestrator may rule the Repositories view in too, which is one prop passed by `Repo.svelte`.
 - A folder answers with its own commands only when it is under a served root and its `project.yml` is a regular file (`repo.ts:54`, `lstatSync(join(folder, 'project.yml')).isFile()`), checked before `repositoryOf`; a folder that is neither is refused with the existing sentence (C17).
 - The commands store and its read are split: `command-list.ts` holds the answer's shapes and the read; `commands.svelte.ts` keeps the runs, the questions and the output.
+- This report's quoted program, outputs and line counts were put in with `cat` from the files that hold them, so each quote is the file byte for byte; the prose was written with Write.
 
 ## Visible changes, before and after
 
 - Changes group rows: a switch "Only this session" / "All changes" (`sessions.ch_scope_session`, `sessions.ch_scope_all`), starting on "Only this session"; under it only the session's files.
-- New muted line under the groups while the filter hides changes: "3 other changed files not shown" (`sessions.ch_hidden`, C1).
+- A muted line under the groups while the filter hides changes: "3 other changed files not shown" (`sessions.ch_hidden`, C1).
 - Commit button: "Commit 1 file" / "Commit n files" (`git.commit_listed`) while the filter hides a staged file and the commit takes one or more; "Commit" otherwise.
-- The last row: before, "Touched by this session" (`sessions.ch_touched`), with "No file touched yet." when empty and names not pressable; after, "Touched, no change now" (`sessions.ch_unchanged`), folded closed, drawn only when it lists a file, a press on a name opening the file.
+- The last row: before, "Touched by this session" (`sessions.ch_touched`), with "No file touched yet." when empty and names not pressable; after, "Touched, no change now" (`sessions.ch_unchanged`), folded closed, drawn only when it lists a file, a press on a name opening the file. While a list the channel cut is being read uncut, and after that read failed, the row is not drawn (R1 B2).
 - Timeline: before, event rows with "prompt cache rewritten, n tokens" (`ev_bust`) and "finished in n s" (`ev_turn`); after, a date line where the day changes, one row per prompt with the time, the first line, minutes, tools, files and cost, "Before the first prompt" (`sessions.tl_before`), the cache rewrites in the row's tooltip ("prompt cache rewritten twice, 58k tokens"), a press opening the transcript at that prompt.
-- Agents: before, the right-hand line ended with "n chars" (`ag_chars`); after, the model ("Opus 5.5"), the tokens ("26M tokens") and the cost ("$10.07").
+- Agents: before, the right-hand line ended with "n chars" (`ag_chars`); after, the model ("Opus 5.5"), the tokens ("26M tokens") and the cost ("$10.07"). A foreground agent still running shows them as its transcript grows; before this round it showed none until its call's result came (R1 B1).
+- Details, the session's totals: each assistant message's usage counts once by its `message.id` (`fold.ts:316`). Claude Code writes a message on one line per content block, each line with the message's whole usage, and the fold counted every line. On the first 8,999,873 bytes of session 12d0cdec (321 assistant lines with usage, 175 message ids), case R1 S3: before, tokens `{"input":810,"output":445853,"cacheRead":76216747,"cacheCreation":2463139,"thinking":62315}`, cache rewrites 15, drawn "in 810", "out 446k", "thinking 62k", "15 busts"; after, `{"input":434,"output":192082,"cacheRead":40702038,"cacheCreation":1291333,"thinking":28739}`, cache rewrites 7, drawn "in 434", "out 192k", "thinking 29k", "7 busts".
 - Transcript: an agent's first turn headed as its brief; a coordinator's message and another session's message as message turns; a folded "Result, n lines" / "Result, failed" row under each tool call (`sessions.turn_result`, `sessions.turn_result_failed`).
 - Markdown export: "## Brief", "## From the coordinator", "## From session <name>" heads.
-- Deposits row of commands: before, "1 not read" for a project inside the hub (`commands.findings: '{0} not read'`); after, the project folder's own commands, or Add Command... alone.
+- Repositories view, row of commands: before, drawn only for a repository with a command or a finding (and, in the step's first build, a read with no answer); after, drawn as soon as the repository's list answered, with Add Command... alone for a repository with none.
+- Deposits view, row of commands: before the step, "1 not read" for a project inside the hub (`commands.findings: '{0} not read'`); after, the project folder's own commands, or Add Command... alone.
 - The commands bar everywhere it is drawn: a read the server did not answer shows "Server not reachable" (`commands.unreachable`) in muted words in place of "1 not read".
 - Add Command... tooltip: before "Add a command to this repository's .oculus/commands.yml"; after "Add a command to this folder's .oculus/commands.yml" (C17 on both trees).
 - New refusal sentences the page shows when the server refuses a listed commit: "A commit names a folder or a list of paths, not both", "A commit of the listed files waits until the merge, cherry pick or rebase in progress is finished", "The path {0} is in conflict, so nothing was committed" (`config/text/server.yml:469-471`). The brief does not name these words; they are worded as the route's other refusals are.
 
 ## Wrong or impossible
 
-- The red vitest line and the red prettier line of the final round, with their evidence above. The vitest timeout is a test this step does not change, timing out on the unchanged tree too.
-- The count of final rounds (two) is from my working record, not from a command in this turn.
+- Items 2 and 3 ask for a case in "the step's test" of `session-changes`/`changes-folds` and of `agent-usage`. No such test exists (`grep -rln "agent-usage\|changes-folds\|session-changes" tests` printed nothing), no `guarded.md` entry names those files (`grep -c` printed 0), and `spec.md:60` says "A builder writes no other test. ... A step that needs a new entry stops and asks Axel for it, and writes no test until he has ruled." So the round brief and the rules file clash, and the tests wait for a ruling on two entries. Two entries that would carry them: one for the session Changes section's unchanged files (Code: `unchangedFiles` in `changes-folds.ts`; the rows of R1 B2: while the read is out, once it landed, once it failed), and one for an agent's figures from its own transcript (Code: `agent-usage.ts`; the rows of C21 and R1 B1: a growing transcript, a message on two lines, a foreground agent with no result, a meta file that does not parse, one with no `toolUseId`). The fixes are in place and their case runs are quoted.
+- The vitest row is red in its last run, with the evidence above; the failing tests time out on the unchanged tree at the same load.
 - The brief's C7 expects the last prompt at 21:40 on 15 Dec and no 16 Dec date line; the session file has grown since (prompts at 00:57, 10:55 and 11:29 on 16 Dec), so the 16 Dec date line is right for the file as it is now.
-- Outside this step: the machine usage view counts a Claude message once per line (`src/lib/server/machine/usage/transcripts.ts:140-143` adds every line's `claudeUsage(value)` with no message-id check), while Claude Code writes one message on several lines with its whole usage on each (the agent transcript of C11 holds 227 assistant lines with usage, `grep '"type":"assistant"' <file> | grep -c '"usage"'`, for 132 messages), so that view overcounts; the session records of this step count each `message.id` once.
+- Outside this step: the machine usage view adds every line's `claudeUsage(value)` with no message-id check (`src/lib/server/machine/usage/transcripts.ts:140`), while Claude Code writes one message on several lines with its whole usage on each (the agent transcript of C11 holds 227 assistant lines with usage, `grep '"type":"assistant"' <file> | grep -c '"usage"'`, for 132 messages), so that view overcounts.
 - The ASCII gate's `find src tests bin config` names a `bin` folder this tree does not have; `find` says so and the gate still reads the other three.
