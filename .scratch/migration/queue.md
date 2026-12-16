@@ -1,6 +1,6 @@
 In flight (2 of 6 slots in use):
 - O223 (the Session view's Changes, Timeline and Agents, an agent's transcript, the Deposits row of commands): under review.
-- O225 (a folded group head's marks inside its own button, one per kind): brief checked, builder next.
+- O225 (a folded group head's marks inside its own button, one per kind): building.
 
 Queued, in order (0 steps): none.
 
