@@ -8,11 +8,19 @@ Found with `grep -n -i "not seen in the look\|not seen at the look\|not looked a
 
 Every look below is owed from a landed step and taken while O37 builds, on TEST or on a scratch oculus with a scratch hub, and recorded under "Taken" with what was seen (plan.md, O37, Step 0, the looks). Found by the triage of 2026-10-16 over every landing report, plan.md, the state file and the history, each checked against "Taken".
 
-None.
+- O201 (landed 2026-11-29): a Terminal grid whose scrollback is no longer resent, read and not looked at (`O201-landing.md:47`). Taken on a scratch server with a Terminal pane open.
+- O205 (landed 2026-12-07): the pane strip's one `...` and the Repositories menu's groups over a workspace with many repositories; the look ran on a scratch workspace with one (`O205-landing.md:15`). Taken on 8790, Axel's workspace.
+- O206 (landed 2026-12-12): the deposit and reproduction checks of the private deposits btfno and sandpile-operator on real results; the scratch HOME had no git credentials (`O206-landing.md:15`). Taken on 8790, read only.
+- O209 (landed 2026-12-13): a deposit row with no remote and its Publish to GitHub and Add Remote..., and the messages of Create Deposit, a refused Stage and a Push with nothing to push (`O209-landing.md:15`). Taken on a scratch server with scratch repositories.
+- O211 (landed 2026-12-14): the Session view's picker (`O211-landing.md:15`). Taken on 8790 in a Session view tab opened for the look and closed after.
+- O215 (landed 2026-12-14): a terminal socket's reconnect and a resize through the terminal route (`O215-landing.md:15`). Taken on a scratch server, restarted and with the socket cut.
+- O221 (landed 2026-12-15): the empty-list sentence with no row chosen, and a save in a deposited code folder (case 27) (`O221-landing.md:15`). Taken on a scratch server with a scratch deposit.
+- O222 (landed 2026-12-15): a collection's data file beside a changed file of one of its entries, and a changed feed file, in Changes with Group by Owner (`O222-landing.md:15`). Taken on a scratch server with a scratch hub holding both.
 
 ## Cannot be taken on this hub (each held by its test, named in its landing report)
 
-None.
+- O209 (landed 2026-12-13): Publish's confirm line, which needs a Zenodo token this machine does not hold (`O209-landing.md:15`); held by the G160 and G161 test rows.
+- O219 (landed 2026-12-14): the terminal-palette theme the brief named, which the theme list does not hold (`O219-landing.md:16`); Dark Modern and Light were looked at.
 
 ## Taken
 

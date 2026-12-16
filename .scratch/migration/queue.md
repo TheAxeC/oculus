@@ -1,10 +1,13 @@
-In flight (0 of 6 slots in use): none.
+In flight (1 of 6 slots in use):
+- O223 (the Session view's Changes, Timeline and Agents, an agent's transcript, the Deposits row of commands): building.
 
-Queued, in order: none.
+Queued, in order (0 steps): none.
 
-Owed looks: none.
+Owed looks: O201's Terminal scrollback; O205 over many repositories; O206's private deposits; O209's deposit rows and messages; O211's Session picker; O215's socket reconnect and resize; O221's empty list and code-folder save; O222's entry and feed files in Changes. Each is taken before O223 lands.
 
 Landed, newest first:
+- `~/Applications/oculus.app` replaced by the build of the O224 gate (02bfa39cb with O224 and its landing fixes), 2026-12-16, no release; the build before it in the Trash as `oculus-before-O224.app`.
+- O224 (a project strip's marks on the project's own button: red for a blocked chip and for waiting-on, muted for a chip flagged parked, each with a tooltip; the group head marked only while folded), 2026-12-16, f2b97bab4; `agents/reviews/O224-landing.md`.
 - O222 (a collection's own data file and a feed's file drawn directly under the collection's group in Changes with Group by Owner, no row named after the file), 2026-12-15; `agents/reviews/O222-landing.md`.
 - O221 (a deposit checked again with no fetch a few seconds after a write in its code folder; New Deposit, Fetch All, Toggle Filters and Show on the DEPOSITS section header, the toolbar the Repositories view's), 2026-12-15; `agents/reviews/O221-landing.md`.
 - O220 (the "runs in" row of a session's details; Inline View drawn at any width and both diff choices kept as two settings every open diff follows; the whitespace toggle; a rename box that saves only on Enter, Tab or a press elsewhere), 2026-12-15; `agents/reviews/O220-landing.md`.
