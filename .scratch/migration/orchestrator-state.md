@@ -166,6 +166,8 @@ dispatch:           # steps in flight, up to six (Z632)
 
 ## The pause
 
+In force from 2026-12-16 by Axel: "please pause both agents". The builders of O223 (a118703777ac2fe69) and O224 (a7ba2a399b16b5b56) were stopped through the runner before writing a report; their worktrees keep the partial work (O223: 27 changed paths, O224: 24, `git status --short | wc -l`). Nothing is dispatched until Axel lifts the pause; on the lift, each builder is resumed by message with its context.
+
 Lifted 2026-11-07 by Axel: "I want you to indeed continue with O168 spec, after that comes the queued steps. Please do O151 WITHOUT breaking rules. You have a worktree, so USE THE FUCKING WORKTREE ... A builder IS NEVER allowed to edit anything outside the worktree unless I (THE HUMAN, NOT YOU) give EXPLICIT (not interpreter, but explicit) permission". O168's /spec, then O151 and O170 in queue order; every write of every builder stays inside its worktree, O151's decks included.
 
 In force for O151 from 2026-11-07, Axel: "I once again demand you DELETE the entirety of O151 ... I will not yet give greenlight for actual implementation". O151 is deleted (`plan.md` Rulings, "O151 deleted again"); it is not prepared, briefed, dispatched or built until he says go.
@@ -1014,6 +1016,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-16 (PAUSED by Axel: both builders stopped mid-build, no report). In flight: O223 and O224, builders stopped, worktrees kept. Next: PAUSED, until Axel says otherwise. Open items: none.
 - 2026-12-16 (903 ruled (a)). In flight: none. Next: /spec O223 again. Open items: none.
 - 2026-12-16 (O223 stopped at /spec a second time, on open item 903, the control of Group by Owner in the Session view). In flight: none. Next: /spec O223 again after Axel rules on 903. Open items: 903.
 - 2026-12-16 (902 ruled (a)). In flight: none. Next: /spec O223 again. Open items: none.
