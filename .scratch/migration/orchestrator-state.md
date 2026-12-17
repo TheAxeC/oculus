@@ -34,10 +34,21 @@ dispatch:           # steps in flight, up to six (Z632)
   report: .scratch/migration/agents/reviews/O233-report.md
   builder_usage: 326621 tokens, 148 tool uses, 25 min 0 s
   round: 0
+  reviewer_report: "running: af323e690925c7ad1 (claude-opus-5-5)"
   brief_check: .scratch/migration/agents/reviews/O233-brief-check.md (a07d0526190fec80f, claude-opus-5-5, 175337 tokens, 52 tool uses, 5 min 3 s)
   landing: not-started
 - step: O229
-  landing: preparing
+  base: 16f162022
+  worktree: .agents/worktrees/migration-O229
+  executor: agent
+  worker: claude:opus (ordo-high)
+  session_id: af976bc3ef345c484 (claude-opus-5-5)
+  launched: 2026-12-17
+  report: .scratch/migration/agents/reviews/O229-report.md
+  round: 0
+  brief_check: .scratch/migration/agents/reviews/O229-brief-check.md (a33c6d1a6ad1c6444, claude-opus-5-5, 240451 tokens, 66 tool uses, 7 min 55 s)
+  shared_paths: docs/diagrams/layer-views.dot, layer-views.svg, layers.dot and layers.svg, with step O233 of this plan; generated files, rebuilt by the diagram generator at the later landing
+  landing: not-started
 ```
 
 ## The standing demands (from Axel, in force)
