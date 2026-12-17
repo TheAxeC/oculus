@@ -6,23 +6,26 @@
 // lists as running: the rows its table draws and the app hosts that are running or starting. That
 // count is the one the view's tab carries.
 
-import type { AppHostRow, ProcessesPayload, Terminal } from '../../../../data/model/index.ts';
+import type { AppHostRow, ProcessesPayload } from '../../../../data/model/index.ts';
 import { t } from '../../../shared/words/text.ts';
 import type { EntitiesStore } from '../../../shared/stores/shapes.ts';
-import { arrange, headLine, readRows, type Arranged, type ProcessGroup } from './processes.ts';
+import {
+    arrange,
+    headLine,
+    readRows,
+    type Arranged,
+    type ProcessGroup,
+    type TerminalNames
+} from './processes.ts';
 
 /** The question before a terminal ends: the words, the line under them and what a yes runs. */
 type StopAsk = { message: string; detail: string; act: () => void };
 
 /**
  * What the store asks of the terminals store: a terminal's record, the name the terminals store
- * calls a terminal by, and the end of terminals.
+ * calls a terminal by, the session that runs in a terminal, and the end of terminals.
  */
-type TerminalEnding = {
-    terminalById: (id: string | null) => Terminal | null;
-    label: (held: Pick<Terminal, 'name' | 'title'>) => string;
-    endTerminals: (ids: string[]) => void;
-};
+type TerminalEnding = TerminalNames & { endTerminals: (ids: string[]) => void };
 
 /** One client's reader of the Processes read, and its one question. */
 export type ProcessesStore = {
@@ -36,13 +39,17 @@ export type ProcessesStore = {
     hosts: () => AppHostRow[];
     /**
      * How many programs the view lists as running: the process rows its table draws, each process
-     * one row (a group's pane process when it has a pid, the group's other processes and the
-     * matched ones), and each app host of `hosts` that is running or starting, the hosts the view
-     * draws with Stop. The table's rows of the last good read count after a failed one, and none
-     * count before the first read; a host that ended or waits is not counted.
+     * one row (a group's head when it has a pid, the group's other processes, those in its fold of
+     * shells whether the fold is open or not, and the matched ones), and each app host of `hosts`
+     * that is running or starting, the hosts the view draws with Stop. The table's rows of the last
+     * good read count after a failed one, and none count before the first read; a host that ended
+     * or waits is not counted.
      */
     count: () => number;
-    /** The question that ends a group's terminal; its yes ends the terminal and nothing else. */
+    /**
+     * The question that ends a group's terminal, naming the group and its head; its yes ends the
+     * terminal and nothing else.
+     */
     stopAsk: (group: ProcessGroup) => StopAsk;
 };
 
@@ -65,7 +72,7 @@ export function createProcesses(
     }
 
     function arranged(): Arranged {
-        return arrange(read()?.rows ?? [], terminals.terminalById, terminals.label);
+        return arrange(read()?.rows ?? [], terminals);
     }
 
     function hosts(): AppHostRow[] {
@@ -77,7 +84,8 @@ export function createProcesses(
         if ((read()?.rows.length ?? 0) === 0) return 0;
         const { groups, matched } = arranged();
         return groups.reduce(
-            (sum, group) => sum + (group.head.pid > 0 ? 1 : 0) + group.rows.length,
+            (sum, group) =>
+                sum + (group.head.pid > 0 ? 1 : 0) + group.rows.length + group.fold.length,
             matched.length
         );
     }

@@ -1,15 +1,18 @@
 <script lang="ts">
     // Layer 3, view partial. The Processes table: one body per oculus terminal, the terminal's name
-    // over its pane process (the group's row, with Stop), the terminal's other processes under it,
-    // and then one body of the matched processes. A press on a column head sorts within each group
-    // and within the matched rows, the groups keeping their place. The table primitive draws one
-    // sorted body, so this draws its own bodies and takes its ordering from the primitive's
-    // `order`.
+    // over the program it runs (the group's head, with Stop), the terminal's other processes under
+    // it, and its shells with what they started in a fold under them, closed until opened, its row
+    // saying how many processes it holds; then one body of the matched processes. A press on a
+    // column head sorts within each group's rows and within its fold, and within the matched rows,
+    // the groups keeping their place. The command is the first column and takes the width the
+    // others leave, the folder is last. The table primitive draws one sorted body, so this draws
+    // its own bodies and takes its ordering from the primitive's `order`.
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
+    import FoldControl from '$lib/ui/controls/heads/FoldControl.svelte';
     import { order } from '$lib/ui/display/table/table-rows';
     import { humanSize } from '$lib/state/boards/board';
     import { stamp } from '$lib/state/shared/words/format';
-    import { t } from '$lib/state/shared/words/text';
+    import { plural, t } from '$lib/state/shared/words/text';
     import type {
         Arranged,
         ProcessGroup,
@@ -22,17 +25,20 @@
         sort: ProcessesSort;
         onsort: (key: ProcessesSort['key']) => void;
         onstop: (group: ProcessGroup) => void;
+        /** Whether a group's fold of shells is open, and the press on its fold row. */
+        open: (group: ProcessGroup) => boolean;
+        ontoggle: (group: ProcessGroup) => void;
     };
-    let { arranged, sort, onsort, onstop }: Props = $props();
+    let { arranged, sort, onsort, onstop, open, ontoggle }: Props = $props();
 
     const columns: { key: ProcessesSort['key']; label: string; numeric?: boolean }[] = [
+        { key: 'command', label: t('processes.col_command') },
         { key: 'pid', label: t('processes.col_pid'), numeric: true },
         { key: 'ppid', label: t('processes.col_parent'), numeric: true },
         { key: 'user', label: t('processes.col_user') },
         { key: 'started', label: t('processes.col_started') },
         { key: 'cpu', label: t('processes.col_cpu'), numeric: true },
         { key: 'memory', label: t('processes.col_memory'), numeric: true },
-        { key: 'command', label: t('processes.col_command') },
         { key: 'folder', label: t('processes.col_folder') }
     ];
 
@@ -47,16 +53,18 @@
     }
 </script>
 
-{#snippet line(row: ProcessRow, listed: boolean, group: ProcessGroup | null)}
+{#snippet line(row: ProcessRow, listed: boolean, group: ProcessGroup | null, inFold: boolean)}
     <tr class:head={group !== null} data-pid={row.pid}>
+        <td class="command-cell" class:folded={inFold}>
+            <span class="command" title={row.command}>{row.command}</span>
+        </td>
         <td class="numeric">{row.pid}</td>
         <td class="numeric">{listed && row.ppid > 0 ? row.ppid : ''}</td>
         <td>{row.user}</td>
         <td>{stamp(row.started)}</td>
         <td class="numeric">{listed ? `${row.cpu.toFixed(1)}%` : ''}</td>
         <td class="numeric">{listed && row.memory > 0 ? humanSize(row.memory) : ''}</td>
-        <td class="wide"><span class="command" title={row.command}>{row.command}</span></td>
-        <td class="wide"><span class="command" title={row.folder}>{row.folder}</span></td>
+        <td class="folder"><span class="command" title={row.folder}>{row.folder}</span></td>
         <td class="actions">
             {#if group?.stoppable === true}
                 <ToolButton small label={t('processes.stop')} onclick={() => onstop(group)} />
@@ -72,6 +80,7 @@
                 <th
                     scope="col"
                     class:numeric={column.numeric === true}
+                    class:command-cell={column.key === 'command'}
                     aria-sort={ariaSort(column.key)}
                 >
                     <ToolButton plain label={column.label} onclick={() => onsort(column.key)} />
@@ -81,25 +90,47 @@
         </tr>
     </thead>
     {#each arranged.groups as group (group.terminal)}
+        {@const shells = plural('processes.shells', group.fold.length, group.fold.length)}
         <tbody data-terminal={group.terminal}>
             <tr class="name">
                 <th scope="rowgroup" colspan="9">{group.name}</th>
             </tr>
             {#if group.head.pid > 0}
                 <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                {@render line(group.head, group.listed, group)}
+                {@render line(group.head, group.listed, group, false)}
             {/if}
             {#each sorted(group.rows) as row (row.pid)}
                 <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                {@render line(row, true, null)}
+                {@render line(row, true, null, false)}
             {/each}
+            {#if group.fold.length > 0}
+                <tr class="fold" data-fold={group.terminal}>
+                    <td colspan="9">
+                        <span class="fold-line">
+                            <FoldControl
+                                name={shells}
+                                open={open(group)}
+                                ontoggle={() => ontoggle(group)}
+                                chevron
+                            />
+                            <span>{shells}</span>
+                        </span>
+                    </td>
+                </tr>
+                {#if open(group)}
+                    {#each sorted(group.fold) as row (row.pid)}
+                        <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                        {@render line(row, true, null, true)}
+                    {/each}
+                {/if}
+            {/if}
         </tbody>
     {/each}
     {#if arranged.matched.length > 0}
         <tbody>
             {#each sorted(arranged.matched) as row (row.pid)}
                 <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                {@render line(row, true, null)}
+                {@render line(row, true, null, false)}
             {/each}
         </tbody>
     {/if}
@@ -157,7 +188,7 @@
         border-bottom-style: dotted;
     }
 
-    /* The terminal's name over its pane process. */
+    /* The terminal's name over its head. */
     .name th {
         padding: 6px 8px 2px;
         text-align: left;
@@ -168,17 +199,42 @@
         font-weight: 700;
     }
 
+    /* The fold's row: its control and its count, in the muted text colour. */
+    .fold td {
+        color: var(--muted-txt, var(--muted));
+    }
+
+    .fold-line {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
     .numeric {
         text-align: right;
         font-family: var(--font-num);
         font-variant-numeric: tabular-nums;
     }
 
-    /* A long command line or folder is cut with an ellipsis; its title holds it whole. */
-    .wide {
+    /* The command takes the width the other columns leave, and no less than 12em, below which the
+       table scrolls sideways; the other columns are as wide as their values. A command in the fold
+       stands one step in, under the fold's control. */
+    .command-cell {
+        width: 100%;
+        min-width: 12em;
+        max-width: 0;
+    }
+
+    .command-cell.folded {
+        padding-left: calc(8px + 1.25em);
+    }
+
+    /* A long folder is cut with an ellipsis at a width of its own; its title holds it whole. */
+    .folder {
         max-width: 28em;
     }
 
+    /* A long command line or folder is cut with an ellipsis; its title holds it whole. */
     .command {
         display: block;
         overflow: hidden;

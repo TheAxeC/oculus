@@ -3,7 +3,8 @@
 // question of each tab holding unsaved text (resetAfterAsking), each held for a dialog to draw
 // through questionFor. The shell's pane menus, page leaves and rail, and the Pages view on the
 // System page all name a page, close one and reset one, so the rules live here, where
-// each of them may read them.
+// each of them may read them. The Pages view's groups (`pageGroups`) and the words of when a page
+// was last shown (`shownText`) are here beside the page's name.
 //
 // The file a tab shows is defined here too, once, for the shell and the Files view alike: which
 // file a tab shows, the file whose icon its face draws, the segments of its path, its absolute
@@ -38,6 +39,7 @@ import { filledTextShape, readAs } from '../../../data/shapes/shapes.ts';
 import { engineHubPath } from './catalogue.ts';
 import { registrationLabel, type Registration } from './registry.ts';
 import { plural, t } from '../../shared/words/text.ts';
+import { clock, localDay, monthWord } from '../../shared/words/format.ts';
 import { parseArrangement } from './arrangement.ts';
 import type { BusyTerminal } from '../ui.svelte.ts';
 import type { TabFile } from './status.ts';
@@ -248,6 +250,64 @@ export function pageUnsaved(page: Page, unsaved: (id: string) => boolean): boole
 export function pageAt(pages: readonly Page[], id: string): { page: Page; at: number } | null {
     const at = pages.findIndex((page) => page.id === id);
     return at < 0 ? null : { page: pages[at], at };
+}
+
+/** A page as the Pages view lists it: the page, its place in the page list, and its name. */
+type ListedPage = { page: Page; at: number; name: string };
+
+/** The groups of the Pages view, in their order. */
+const PAGE_GROUPS = ['rail', 'workbenches', 'own'] as const;
+
+/** One group of the Pages view: its key and its pages in the group's order. */
+type PageGroup = { key: (typeof PAGE_GROUPS)[number]; pages: ListedPage[] };
+
+/** Two listed pages by name. */
+function byName(left: ListedPage, right: ListedPage): number {
+    return left.name.localeCompare(right.name);
+}
+
+/**
+ * The Pages view's groups, a group with no page left out: the rail pages in the order of the rail's
+ * buttons (`rail`, the buttons' arrangement keys in order), a page whose button is gone after them
+ * by name; the workbenches, the pages of a folder, by name; and the reader's own pages by name.
+ */
+export function pageGroups(pages: readonly Page[], rail: readonly string[]): PageGroup[] {
+    const listed = pages.map((page, at) => ({ page, at, name: pageName(page, at) }));
+    const place = (one: ListedPage): number => {
+        const at = rail.indexOf(one.page.rail ?? '');
+        return at < 0 ? rail.length : at;
+    };
+    const held: Record<PageGroup['key'], ListedPage[]> = {
+        rail: listed
+            .filter((one) => one.page.rail !== undefined)
+            .sort((left, right) => place(left) - place(right) || byName(left, right)),
+        workbenches: listed
+            .filter((one) => one.page.rail === undefined && one.page.folder !== undefined)
+            .sort(byName),
+        own: listed
+            .filter((one) => one.page.rail === undefined && one.page.folder === undefined)
+            .sort(byName)
+    };
+    return PAGE_GROUPS.flatMap((key) =>
+        held[key].length === 0 ? [] : [{ key, pages: held[key] }]
+    );
+}
+
+/**
+ * When a page was last shown, as its row draws it: the clock time for a time of today, the day
+ * and the month for an earlier day of this year, the day, the month and the year for another year;
+ * the empty text for no time and for a text that is no time. `now` is the time it is drawn at, a
+ * minute clock that may lag the stamp, so a stamp later than `now` is read as of its own day.
+ */
+export function shownText(shown: string | undefined, now: Date): string {
+    const date = shown === undefined || shown === '' ? null : new Date(shown);
+    if (date === null || Number.isNaN(date.getTime())) return '';
+    const at = date.getTime() > now.getTime() ? date : now;
+    if (localDay(shown) === localDay(at.toISOString())) return clock(shown);
+    const day = String(date.getDate());
+    const month = monthWord(date);
+    if (date.getFullYear() === at.getFullYear()) return t('workbench.pages_shown_day', day, month);
+    return t('workbench.pages_shown_year', day, month, String(date.getFullYear()));
 }
 
 /** One rail button as a reset reads it: its arrangement key, its words and its arrangement. */

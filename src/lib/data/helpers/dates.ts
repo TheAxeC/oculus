@@ -110,9 +110,12 @@ export function readPeriod(value: unknown): Period | null {
     return { start, end };
 }
 
+/** The day an open end stands at in a comparison of days: later than every day a period holds. */
+export const OPEN_END = '9999-99-99';
+
 /** The last day an end covers, an open end later than every day. */
 function lastDay(period: Period): string {
-    return period.end === null ? '9999-99-99' : period.end.last;
+    return period.end === null ? OPEN_END : period.end.last;
 }
 
 /**

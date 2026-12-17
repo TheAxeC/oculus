@@ -134,7 +134,9 @@ export type FolderItem = { view: ViewId; state: unknown };
  * later is given once. A page saved with no record has none, and is given every document of its
  * group and of its arrangement it lacks. `views` is the same record for the views of the page's
  * arrangement (saved/views.ts): a view added to the arrangement later is given once, and a page
- * saved with no record is given every view of it the page lacks.
+ * saved with no record is given every view of it the page lacks. `shown` is when the page was last
+ * the current page, an ISO time set each time it becomes the current page; a page never shown since
+ * the record began has none.
  */
 export type Page = {
     id: string;
@@ -145,6 +147,7 @@ export type Page = {
     views?: string[];
     folder?: FolderRef;
     item?: FolderItem;
+    shown?: string;
 };
 
 /**
@@ -296,6 +299,14 @@ export function settleHidden(before: Pages, after: Pages): Pages {
         }
     }
     return settled;
+}
+
+/** The pages with the current page's `shown` set to `at`, an ISO time. */
+export function stampShown(held: Pages, at: string): Pages {
+    const pages = held.pages.map((page) =>
+        page.id === held.current ? { ...page, shown: at } : page
+    );
+    return { ...held, pages };
 }
 
 /** Every page and every float as a host, pages first. */

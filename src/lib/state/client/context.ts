@@ -429,6 +429,7 @@ export function createClientState(
     const processes = createProcesses(entities, {
         terminalById: terminals.terminalById,
         label: terminalLabel,
+        sessionOf: terminals.sessionOfTerminal,
         endTerminals: terminals.endTerminals
     });
     const schedule = createSchedule(entities, { terminalById: terminals.terminalById, writes });

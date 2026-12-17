@@ -4,8 +4,10 @@
 // rows. Pure, like normalise. Each of the two records holds every key of the map whose value is
 // not null as the file gives it, since which keys the website is written with are the hub's
 // settings `website.paper_fields` and `website.cv_sections`, and reads the keys oculus itself works
-// with in their shapes: `program`, `links` and `rank` of a `publication:`, `title` and `rank` of a
-// `cv:`. A key held but of the wrong shape for the website is named by the manifest schema check.
+// with in their shapes: `program`, `links` and `rank` of a `publication:`, and `title` of a `cv:`.
+// A `cv:` record's `weight` is held as written, so the CV that reads it names a weight that is no
+// whole number. A key held but of the wrong shape for the website is named by the manifest schema
+// check.
 
 import { z } from 'zod';
 import { isMap } from '../../helpers/guards.ts';
@@ -71,14 +73,13 @@ export function publication(value: unknown): Publication | undefined {
 
 /**
  * A manifest's `cv:` record, absent when the manifest carries none: every key of the map as
- * `heldKeys` keeps it, and `title` and `rank` read in their shapes, each left out when it is not of
- * its shape.
+ * `heldKeys` keeps it, its `weight` among them, and `title` read in its shape, left out when it is
+ * not of its shape.
  */
 export function projectCv(value: unknown): ProjectCv | undefined {
     return record<ProjectCv>(value, (map) => ({
         ...heldKeys(map),
-        title: field(textShape, map.title),
-        rank: field(rankShape, map.rank)
+        title: field(textShape, map.title)
     }));
 }
 

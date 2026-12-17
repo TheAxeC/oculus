@@ -33,11 +33,11 @@ export type ProcessesWatcher = {
     close(): void;
 };
 
-type Held = Pick<ProcessesPayload, 'rows' | 'agents' | 'projects' | 'updated'>;
+type Held = Pick<ProcessesPayload, 'rows' | 'agents' | 'projects' | 'panes' | 'updated'>;
 
 /** What is held before a first good read; built per use, so no read shares its rows. */
 function nothing(): Held {
-    return { rows: [], agents: 0, projects: 0, updated: '' };
+    return { rows: [], agents: 0, projects: 0, panes: false, updated: '' };
 }
 
 export function watchProcesses(hub: Hub, options: ProcessesOptions): ProcessesWatcher {

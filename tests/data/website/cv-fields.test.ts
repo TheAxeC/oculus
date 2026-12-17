@@ -4,7 +4,9 @@
 // `website.code_statuses`, the DOI address `website.doi_origin` and the key of the website's own
 // file `website.site_programs`, and the record a manifest's `cv:` reads as. The rows run over the
 // copy of the demo hub tests/fixtures/hubs/website-hub.ts builds, with every word changed to
-// another, so a name left in the code reads or writes the old field.
+// another, so a name left in the code reads or writes the old field. The rows of the order of a
+// section (`order` of a row of `website.cv_sections`, `by_date` or `by_hand`) and of a row's weight
+// run over the copy under the hub's own words.
 
 import { beforeAll, describe, expect } from 'vitest';
 import { parse } from 'yaml';
@@ -27,6 +29,7 @@ import {
     INDUSTRY_PATH,
     PAPERS_PATH,
     saying,
+    TEN,
     websiteWorld,
     type Built
 } from '../../fixtures/hubs/website-hub.ts';
@@ -101,10 +104,10 @@ const SECTIONS_OF_CAREER = {
             'x-title': 'A job',
             'x-location': 'A place',
             'x-when': '2020',
-            'x-cv_rank': 2
+            'x-cv_weight': 2
         },
         { 'x-title': 'Moved', 'x-cv_section': 'talks' },
-        { 'x-title': 'First', 'x-cv_rank': 0 }
+        { 'x-title': 'First', 'x-cv_weight': 0 }
     ],
     won: [{ 'x-funding': 'grant-one', 'x-when': '2018-01-01' }],
     'x-profiles': {
@@ -207,8 +210,8 @@ const ROWS: { rule: string; check: () => void }[] = [
                 }
             ]);
             expect(rowsOf('jobs')).toEqual([
-                { 'x-title': 'First' },
-                { 'x-title': 'A job', 'x-location': 'A place', 'x-duration': '2020' }
+                { 'x-title': 'A job', 'x-location': 'A place', 'x-duration': '2020' },
+                { 'x-title': 'First' }
             ]);
         }
     },
@@ -216,9 +219,9 @@ const ROWS: { rule: string; check: () => void }[] = [
         rule: 'the rows of cv_entry_fields write the from field as the key, and own: false leaves the own field out',
         check: () => {
             expect(rowsOf('talks')).toEqual([
-                { 'x-title': 'Moved' },
                 { heading: 'The heading shown', link: 'its-own-link', 'x-duration': '2021' },
-                { state: 'shown' }
+                { state: 'shown' },
+                { 'x-title': 'Moved' }
             ]);
         }
     },
@@ -333,8 +336,8 @@ const ROWS: { rule: string; check: () => void }[] = [
                 cvFields: { ...OTHER, period: '' }
             }).files[CV_PATH].jobs as Record<string, unknown>;
             expect(noPeriod['x-content']).toEqual([
-                { 'x-title': 'First' },
-                { 'x-title': 'A job', 'x-location': 'A place' }
+                { 'x-title': 'A job', 'x-location': 'A place' },
+                { 'x-title': 'First' }
             ]);
             const noRows = build({ ...renamedInput(), cvFields: { ...OTHER, rows: '' } });
             expect(noRows.files[CV_PATH].jobs).toEqual({});
@@ -361,21 +364,24 @@ const ROWS: { rule: string; check: () => void }[] = [
                     nothing: null,
                     when: '2019',
                     title: 'A title',
-                    rank: '2'
+                    weight: '2'
                 })
             ).toEqual({
                 cv_hide: true,
                 venue_note: 'A note',
                 when: '2019',
                 title: 'A title',
-                rank: 2
+                weight: '2'
             });
         }
     },
     {
-        rule: 'a title and a rank not of their shape are left out of the record',
+        rule: 'a title not of its shape is left out of the record, and a weight is held as written for the CV to read',
         check: () => {
-            expect(projectCv({ title: 4, rank: 'first', about: 5 })).toEqual({ about: 5 });
+            expect(projectCv({ title: 4, weight: 'first', about: 5 })).toEqual({
+                weight: 'first',
+                about: 5
+            });
         }
     },
     {
@@ -510,4 +516,184 @@ const ROWS: { rule: string; check: () => void }[] = [
 
 describe('the field names of the website CV come from the settings', () => {
     for (const { rule, check } of ROWS) it(rule, check);
+});
+
+/** The rows of the CV's section `key` in the files `from`. */
+function contentOf(from: Built, key: string): Record<string, unknown>[] {
+    return (from.files[CV_PATH][key] as { content: Record<string, unknown>[] }).content;
+}
+
+/**
+ * The entries of a collection the rows read, each its fields under its key, in the order given, as
+ * the first collection's only entries; with the place each is named by.
+ */
+function withEntries(byKey: Record<string, Record<string, unknown>>): {
+    collections: Collection[];
+    places: string[];
+} {
+    const [first, ...others] = input.collections;
+    const keys = Object.keys(byKey);
+    const entries = keys.map((key) => ({
+        ...first.entries[0],
+        id: `hub:${key}`,
+        title: 'An entry',
+        fields: byKey[key]
+    }));
+    return {
+        collections: [{ ...first, entries }, ...others],
+        places: keys.map((key) => `${bareId(first)}.${key}`)
+    };
+}
+
+/** The titles of the CV's section `academic` the entries `byKey` give under its row `row`. */
+function academicTitles(
+    byKey: Record<string, Record<string, unknown>>,
+    row: Partial<CvSection>
+): { titles: unknown[]; out: Built; places: string[] } {
+    const { collections, places } = withEntries(byKey);
+    const cvSections = TEN.map((one) => (one.key === 'academic' ? { ...one, ...row } : one));
+    const out = build({ ...input, collections, cvSections });
+    return { titles: contentOf(out, 'academic').map((one) => one.title), out, places };
+}
+
+/** An entry of the section `academic` titled `title`, with its other fields. */
+function academic(title: string, more: Record<string, unknown> = {}): Record<string, unknown> {
+    return { cv_section: 'academic', title, ...more };
+}
+
+/**
+ * The order of a CV section's rows and the weight of a row, over the hub's own words
+ * (`website.cv_fields.weight` is `cv_weight`, `period` is `when`).
+ */
+const ORDER_ROWS: { rule: string; check: () => void }[] = [
+    {
+        rule: 'under order by_hand the rows with a weight come highest first, 0 and below included, then the rows with none newest first',
+        check: () => {
+            const { titles } = academicTitles(
+                {
+                    a: academic('2025', { when: 2025 }),
+                    b: academic('-1', { cv_weight: -1 }),
+                    c: academic('3', { cv_weight: 3 }),
+                    d: academic('2026', { when: 2026 }),
+                    e: academic('0', { cv_weight: '0' }),
+                    f: academic('1', { cv_weight: 1 })
+                },
+                { order: 'by_hand' }
+            );
+            expect(titles).toEqual(['3', '1', '0', '-1', '2026', '2025']);
+        }
+    },
+    {
+        rule: "under order by_date the rows go newest first by their period's end, an open end newest and a year or a month its last day, and their weights are not read",
+        check: () => {
+            const { titles } = academicTitles(
+                {
+                    a: academic('2022-12/2023-01', { when: '2022-12/2023-01', cv_weight: 9 }),
+                    b: academic('2023-05', { when: '2023-05', cv_weight: 1 }),
+                    c: academic('2022/2024', { when: '2022/2024', cv_weight: 5 }),
+                    d: academic('2025/..', { when: '2025/..', cv_weight: 2 })
+                },
+                { order: 'by_date' }
+            );
+            expect(titles).toEqual(['2025/..', '2022/2024', '2023-05', '2022-12/2023-01']);
+        }
+    },
+    {
+        rule: 'under order by_date rows of one end go by their start, latest first, the rows with no period after the dated ones and rows the dates leave equal in the order read',
+        check: () => {
+            const { titles } = academicTitles(
+                {
+                    a: academic('none'),
+                    b: academic('2020/2024', { when: '2020/2024' }),
+                    c: academic('2023/2024', { when: '2023/2024' }),
+                    d: academic('2024 first', { when: 2024 }),
+                    e: academic('2024 second', { when: 2024 })
+                },
+                { order: 'by_date' }
+            );
+            expect(titles).toEqual(['2024 first', '2024 second', '2023/2024', '2020/2024', 'none']);
+        }
+    },
+    {
+        rule: 'a row of cv_sections with no order is by_hand',
+        check: () => {
+            const { titles } = academicTitles(
+                { a: academic('1', { cv_weight: 1 }), b: academic('2', { cv_weight: 2 }) },
+                {}
+            );
+            expect(titles).toEqual(['2', '1']);
+            const { read } = readWith({ cv_sections: [{ key: 'news', fields: ['title'] }] });
+            expect(read.cvSections).toEqual([{ key: 'news', fields: ['title'] }]);
+        }
+    },
+    {
+        rule: 'an order that is neither by_date nor by_hand is a field problem naming the row, and the row is read as by_hand and written',
+        check: () => {
+            const { read, problems } = readWith({
+                cv_sections: [{ key: 'academic', fields: ['title'], order: 'newest' }]
+            });
+            expect(read.cvSections).toEqual([{ key: 'academic', fields: ['title'] }]);
+            expect(problems.map((one) => [one.key, one.where])).toEqual([
+                ['website.cv_sections[0].order', 'field']
+            ]);
+            const { collections } = withEntries({
+                a: academic('1', { cv_weight: 1 }),
+                b: academic('2', { cv_weight: 2 })
+            });
+            const out = build({ ...input, collections, cvSections: read.cvSections });
+            expect(contentOf(out, 'academic')).toEqual([{ title: '2' }, { title: '1' }]);
+        }
+    },
+    {
+        rule: 'a weight that is no whole number is a finding naming the entry and the field, and the row is read as having none',
+        check: () => {
+            const { titles, out, places } = academicTitles(
+                {
+                    a: academic('2.5', { cv_weight: '2.5', when: 2020 }),
+                    b: academic('high', { cv_weight: 'high', when: 2021 }),
+                    c: academic('1', { cv_weight: 1 })
+                },
+                { order: 'by_hand' }
+            );
+            expect(titles).toEqual(['1', 'high', '2.5']);
+            expect(saying(out, 'audit.msg_cv_weight')).toEqual([
+                [places[0], 'cv_weight'],
+                [places[1], 'cv_weight']
+            ]);
+        }
+    },
+    {
+        rule: 'a supervision entry with students puts them in the students section without naming a section, and an entry with neither is on no section',
+        check: () => {
+            const { collections } = withEntries({
+                supervised: { students: [{ person: 'rivera-lab', degree: 'MSc' }] },
+                off: { title: 'Off the CV' }
+            });
+            const out = build({ ...input, collections });
+            expect(contentOf(out, 'students')).toEqual([{ title: 'Ana Rivera', duration: 'MSc' }]);
+            const titles = TEN.flatMap((one) => contentOf(out, one.key).map((row) => row.title));
+            expect(titles).not.toContain('Off the CV');
+            expect(saying(out, 'audit.msg_cv_unknown_section')).toEqual([]);
+        }
+    },
+    {
+        rule: "a career row's weight places it, highest first, against its place in the file and its date",
+        check: () => {
+            const career = input.career;
+            if (career === null) throw new Error('the copy holds a career file');
+            const positions = [
+                { title: 'First in the file, newer', when: '2024', cv_weight: 1 },
+                { title: 'Second in the file, older', when: '2019', cv_weight: 4 }
+            ];
+            const sections = { ...career.sections, positions };
+            const out = build({ ...input, career: { ...career, sections } });
+            const titles = contentOf(out, 'experience').map((one) => one.title);
+            const mine = titles.filter((title) => positions.some((one) => one.title === title));
+            expect(mine).toEqual(['Second in the file, older', 'First in the file, newer']);
+        }
+    }
+];
+
+describe("the order of a CV section's rows and the weight of a row", () => {
+    for (const { rule, check } of ORDER_ROWS) it(rule, check);
 });

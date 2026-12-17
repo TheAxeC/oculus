@@ -26,7 +26,7 @@ schema:
       - { field: about, type: textarea, help: "What the CV prints under it." }
       - { field: hide, type: checkbox, help: "Kept off the CV." }
       - { field: cv_section, type: text, help: "Another CV section the row goes to." }
-      - { field: cv_rank, type: text, help: "The row's place in its section, a whole number." }
+      - { field: cv_weight, type: text, help: "The row's weight in its section, a whole number; higher comes first." }
   - field: degrees
     type: records
     section: Degrees
@@ -40,7 +40,7 @@ schema:
       - { field: about, type: textarea, help: "What the CV prints under it." }
       - { field: hide, type: checkbox, help: "Kept off the CV." }
       - { field: cv_section, type: text, help: "Another CV section the row goes to." }
-      - { field: cv_rank, type: text, help: "The row's place in its section, a whole number." }
+      - { field: cv_weight, type: text, help: "The row's weight in its section, a whole number; higher comes first." }
   - field: awards
     type: records
     section: Awards
@@ -54,7 +54,7 @@ schema:
       - { field: content, type: textarea, help: "What the CV prints under it." }
       - { field: funding, type: text, help: "A funding entry, by key, whose title, place and text the award takes." }
       - { field: hide, type: checkbox, help: "Kept off the CV." }
-      - { field: cv_rank, type: text, help: "The row's place in its section, a whole number." }
+      - { field: cv_weight, type: text, help: "The row's weight in its section, a whole number; higher comes first." }
   - field: references
     type: records
     section: References

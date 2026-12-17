@@ -37,6 +37,7 @@ type ProblemKey =
     | 'audit.msg_cv_key_twice'
     | 'audit.msg_cv_empty_key'
     | 'audit.msg_cv_unknown_section'
+    | 'audit.msg_cv_weight'
     | 'audit.msg_cv_no_word';
 
 /**

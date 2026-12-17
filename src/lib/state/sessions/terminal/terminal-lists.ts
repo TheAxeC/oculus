@@ -11,8 +11,8 @@
 // `terminalTabTitle` names a task terminal and an app terminal, and `terminalKindWord` says what an
 // agent terminal or a shell runs; state/sessions/folds.ts `terminalChoices` reads both for the
 // one name a Terminal tab's rows, its bar and its label show, and for the word its tooltip and
-// accessible name carry. The Sessions tab's rows and the Processes view keep `terminalLabel`
-// (title, else name).
+// accessible name carry. The Sessions tab's rows keep `terminalLabel` (title, else name), and the
+// Processes view names a terminal by it when no session runs there.
 
 import { isTerminalId, type DebugPayload, type Terminal } from '../../../data/model/index.ts';
 import type { AppEnding } from '../../system/apps/flows.ts';

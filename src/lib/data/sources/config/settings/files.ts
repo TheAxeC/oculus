@@ -375,15 +375,23 @@ const websiteRowKey = z.string().regex(/^[a-z][a-z0-9_-]*$/);
 /**
  * One row of `website.cv_sections`: the key of a CV section, the fields its rows print in that
  * order, how its rows print their period (`timestamp`, else the empty text or none for the period
- * text), and the fields an employer CV's row of that section takes from the record it names. A row
- * must print at least one field.
+ * text), the fields an employer CV's row of that section takes from the record it names, and the
+ * order of its rows, `by_date` or `by_hand`, none read as `by_hand`. A row must print at least one
+ * field.
  */
 const cvSectionShape = z.object({
     key: websiteRowKey,
     fields: z.array(z.string()).min(1),
     period: z.union([z.literal('timestamp'), z.literal('').transform(() => undefined)]).optional(),
-    record_fields: z.array(z.string()).optional()
+    record_fields: z.array(z.string()).optional(),
+    order: z.enum(['by_date', 'by_hand']).optional()
 });
+
+/**
+ * The fields of a row of `website.cv_sections` whose refusal costs the field alone: an order that
+ * is neither word is a problem at the row's field and the row is read as `by_hand`.
+ */
+const CV_SECTION_LENIENT = ['order'];
 
 /** One row of `website.cv_sections`, as read. */
 export type CvSection = z.infer<typeof cvSectionShape>;
@@ -590,17 +598,19 @@ function textList(value: unknown): string[] | null {
 /**
  * The rows of the setting `key` that `shape` takes, each name (`nameOf`) once, the first standing;
  * a row the shape refuses is left out with a `shape` problem at the row, and a repeated name with a
- * `repeat` problem naming it.
+ * `repeat` problem naming it. A field `lenient` names that the entry's rule refuses is left out of
+ * its row with its problem, the row read without it (`checkedRows`).
  */
 function namedRows<T>(
     config: Record<string, unknown>,
     key: string,
     shape: z.ZodType<T>,
     problems: SettingProblem[],
-    nameOf: (row: T) => string
+    nameOf: (row: T) => string,
+    lenient: readonly string[] = []
 ): T[] {
     const rows: T[] = [];
-    for (const { at, row } of checkedRows(config, key, problems)) {
+    for (const { at, row } of checkedRows(config, key, problems, lenient)) {
         const read = shape.safeParse(row);
         if (!read.success) {
             const issue = { kind: 'shape' as const, row: at, at: '' };
@@ -670,7 +680,8 @@ export function websiteSettings(
             CV_SECTIONS_KEY,
             cvSectionOf(cvFields.person_block),
             problems,
-            keyOf
+            keyOf,
+            CV_SECTION_LENIENT
         ),
         cvLists: namedRows(config, 'website.cv_lists', cvListShape, problems, (row) => row.list),
         cvEntryFields: namedRows(

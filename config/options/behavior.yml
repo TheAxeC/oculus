@@ -266,6 +266,11 @@ options:
                 help: what an employer CV's row of the section takes from the record it names when it holds none of its own; left out, the fields website.cv_fields.record_place and website.cv_fields.period name; an empty list takes nothing
                 control: list
                 empty: true
+            order:
+                help: "the order of the section's rows. by_date puts the newest first, by the end of the row's period, an open end newest, then by its start. by_hand puts the rows with a weight in the field website.cv_fields.weight names first, highest first, then the rows with none, newest first. Left out, by_hand; another value is a finding and reads as by_hand. Rows the order leaves equal keep the order they are read in"
+                control: choice
+                options: [by_date, by_hand]
+                empty: true
     website.cv_lists:
         heading: sources
         section: Website
@@ -308,10 +313,10 @@ options:
         help: 'The field a collection entry or a career row names its CV section in. Empty reads none, and the audit has a finding. This is a setting of the primary hub, kept in its .oculus/config.yml.'
         control: text
         empty: true
-    website.cv_fields.rank:
+    website.cv_fields.weight:
         heading: sources
         section: Website
-        help: 'The field a collection entry or a career row holds its place in its section in, lowest first. Empty reads none, and the audit has a finding. This is a setting of the primary hub, kept in its .oculus/config.yml.'
+        help: 'The field a collection entry or a career row holds its weight in its CV section in, a whole number; in a section ordered by_hand, higher comes first. A value that is no whole number is a finding of the audit and reads as none. Empty reads none, and the audit has a finding. This is a setting of the primary hub, kept in its .oculus/config.yml.'
         control: text
         empty: true
     website.cv_fields.record_key:

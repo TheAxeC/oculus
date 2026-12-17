@@ -108,7 +108,7 @@ const FIELD_SETTINGS = `  cv_lists:
   cv_fields:
     period: when
     section: cv_section
-    rank: cv_rank
+    weight: cv_weight
     record_key: key
     students: students
     student_person: person

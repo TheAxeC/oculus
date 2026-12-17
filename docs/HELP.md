@@ -525,7 +525,7 @@ The views and documents by group, each with its key.
 
 ### Pages
 
-The pages, the rail's and your own. A press on a page's row shows that page.
+The pages in three groups, Rail pages, Workbenches and Your pages, each row with the time the page was last shown. A press on a page's row shows that page.
 
 ### Status
 

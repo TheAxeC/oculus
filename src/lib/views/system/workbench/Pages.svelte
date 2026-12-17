@@ -13,16 +13,23 @@
 
 <script lang="ts">
     // Layer 3, view. Every page there is, the rail's and the reader's own, which is how a page no
-    // rail button shows is reached. Each page is one explorer row (ui/tree/TreeItem.svelte in a
-    // TreeView), so the list reads at the tree's size like the other explorers: a press on the row
-    // shows its page (a drag the row started and released over it shows nothing, by row-press.ts's
-    // rule), the page on screen is the row in force (bold, with a check), a rail page names its key
-    // after its name, and a page holding unsaved text carries the dirty mark at the row's end. The
-    // row's controls, shown under the pointer and with the focus inside the row, rename it, reset a
-    // rail page to its button's arrangement after a confirm naming it (a workbench is made again
-    // from the workbench arrangement, with its Reset layout), and close it; New page, an icon in
-    // the pane header, makes one. A row carried out of the list onto a pane's edge shows its page
-    // there, which is the pointer's way to a page inside a page; the pane menu is the keyboard's.
+    // rail button shows is reached. The pages stand in three folding sections with their counts
+    // (ui/tree/TreeSection.svelte, folded through the pane's state by
+    // views/shared/card/pane-fold.ts): Rail pages in the order of the rail's buttons, a page whose
+    // button is gone after them by name, then Workbenches and Your pages, each by name
+    // (`pageGroups`); a section with no page is not drawn. Each page is one explorer row
+    // (ui/tree/TreeItem.svelte in a TreeView), so the list reads at the tree's size like the other
+    // explorers: a press on the row shows its page (a drag the row started and released over it
+    // shows nothing, by row-press.ts's rule), the page on screen is the row in force (bold, with a
+    // check), a rail page names its key after its name, the time the page was last shown stands
+    // muted at the row's right (`shownText`), read against the minute clock
+    // (state/client/clock.svelte.ts) so a page shown yesterday reads as yesterday after midnight,
+    // and a page holding unsaved text carries the dirty mark at the row's end. The row's controls,
+    // shown under the pointer and with the focus inside the row, rename it, reset a rail page to
+    // its button's arrangement after a confirm naming it (a workbench is made again from the
+    // workbench arrangement, with its Reset layout), and close it; New page, an icon in the pane
+    // header, makes one. A row carried out of the list onto a pane's edge shows its page there,
+    // which is the pointer's way to a page inside a page; the pane menu is the keyboard's.
 
     import CloseQuestions from '$lib/ui/tabs/CloseQuestions.svelte';
     import Pane from '$lib/ui/frame/Pane.svelte';
@@ -32,17 +39,22 @@
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import Tooltip from '$lib/ui/menu/Tooltip.svelte';
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
+    import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import TreeView from '$lib/ui/tree/TreeView.svelte';
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
+    import type { Page } from '$lib/state/workbench/layout';
     import {
         createPageFlows,
         pageAt,
+        pageGroups,
         pageName,
         pageUnsaved,
         questionFor,
+        shownText,
         type HeldClose,
         type Question
     } from '$lib/state/workbench/navigation/pages';
+    import { usePaneFold } from '$lib/views/shared/card/pane-fold';
     import { railPages, type RailPage } from '$lib/state/workbench/navigation/rail';
     import { t } from '$lib/state/shared/words/text';
     import type { ViewProps } from '$lib/state/workbench/navigation/registry';
@@ -51,6 +63,7 @@
     import { rowPresses } from './row-press';
 
     const {
+        clock: { minuteNow, startMinuteClock },
         drag: { startPage },
         entities: { config },
         folders,
@@ -70,11 +83,44 @@
 
     let { instance }: ViewProps = $props();
 
+    $effect(startMinuteClock);
+    /** The moment the last-shown times are read against, to the minute, moving while it is open. */
+    const now = $derived(new Date(minuteNow()));
+
     const shown = $derived(pages());
     const current = $derived(currentPage().id);
-    /** The rows as the keyboard walks them: one per page, none opening. */
-    const keyRows = $derived(shown.map((page) => ({ id: page.id, parent: null })));
     const rail = $derived(railPages(config()?.config));
+
+    /** The sections the pages stand in, in their order, each folded or not in the pane's state. */
+    const groups = $derived(
+        pageGroups(
+            shown,
+            rail.map((entry) => entry.page)
+        )
+    );
+    const fold = usePaneFold();
+
+    /** The words a section is headed by. */
+    function groupLabel(key: (typeof groups)[number]['key']): string {
+        if (key === 'rail') return t('workbench.pages_group_rail');
+        if (key === 'workbenches') return t('workbench.pages_group_workbenches');
+        return t('workbench.pages_group_own');
+    }
+
+    /** The id of a section's head in the tree. */
+    function headId(key: string): string {
+        return `group:${key}`;
+    }
+
+    /** The rows as the keyboard walks them: each section's head, then its pages while open. */
+    const keyRows = $derived(
+        groups.flatMap((group) => {
+            const open = fold.open(group.key);
+            const head = { id: headId(group.key), parent: null, open };
+            const rows = group.pages.map((one) => ({ id: one.page.id, parent: headId(group.key) }));
+            return [head, ...(open ? rows : [])];
+        })
+    );
 
     /** The rail button a page is tied to, or null for a page no button of the rail carries. */
     function buttonOf(key: string | undefined): RailPage | null {
@@ -209,113 +255,130 @@
     </Toolbar>
 {/snippet}
 
+<!-- One page's row in its section: the page at its place `at` in the page list. -->
+{#snippet pageRow(page: Page, at: number, nav: TreeNav)}
+    {@const name = pageName(page, at)}
+    {@const editing = renaming !== null && renaming.id === page.id}
+    {@const when = shownText(page.shown, now)}
+    {@const dirty = pageUnsaved(page, unsaved)}
+    {#snippet railKey()}
+        {t('workbench.pages_on_rail', page.rail ?? '')}
+    {/snippet}
+    <!-- The time the page was last shown, then, for a page holding text no save has taken, the mark
+         that says closing it loses that text, before the close is pressed. -->
+    {#snippet rowEnd()}
+        {#if when !== ''}
+            <span class="shown" data-page-shown>{when}</span>
+        {/if}
+        {#if dirty}
+            <Tooltip text={t('workbench.pages_unsaved')}>
+                <span
+                    class="dirty"
+                    role="img"
+                    aria-label={t('workbench.pages_unsaved')}
+                    data-page-unsaved
+                >
+                    <Glyph name={t('ui.dirty_glyph')} />
+                </span>
+            </Tooltip>
+        {/if}
+    {/snippet}
+    <!-- The wrapper reads Enter and Escape out of the box inside it, which has no keys of its own
+         to report; the box is the one thing that takes focus. -->
+    {#snippet renameBox()}
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <span class="rename" data-page-control use:takesFocus onkeydown={renameKeys}>
+            <TextInput
+                value={renaming?.draft ?? name}
+                label={t('workbench.pages_rename_label', name)}
+                oninput={(value: string) => {
+                    if (renaming !== null) renaming = { ...renaming, draft: value };
+                }}
+            />
+        </span>
+    {/snippet}
+    <!-- The row is where a drag starts; a press on it that never crosses the threshold is the row's
+         own press, which shows the page. -->
+    <li
+        class="page"
+        role="none"
+        data-page-row={name}
+        onpointerdown={(event) => press(page.id, event)}
+    >
+        <TreeItem
+            label={name}
+            id={page.id}
+            {nav}
+            level={2}
+            current={page.id === current}
+            title={t('workbench.pages_drag', name)}
+            onclick={editing ? undefined : (event: MouseEvent) => rowClick.click(page.id, event)}
+            detail={page.rail === undefined ? undefined : railKey}
+            end={when !== '' || dirty ? rowEnd : undefined}
+            field={editing ? renameBox : undefined}
+        >
+            {#snippet actions(reach: number)}
+                <span class="controls" data-page-control>
+                    <ToolButton
+                        label={t('workbench.pages_rename')}
+                        title={name}
+                        glyph="edit"
+                        compact
+                        tabindex={reach}
+                        onclick={() => (renaming = { id: page.id, draft: name })}
+                    />
+                    {#if buttonOf(page.rail) !== null}
+                        <ToolButton
+                            label={t('workbench.pages_reset')}
+                            title={name}
+                            glyph="refresh"
+                            compact
+                            tabindex={reach}
+                            onclick={() => reset(page.id)}
+                        />
+                    {:else if page.folder !== undefined}
+                        <ToolButton
+                            label={t('workbench.pages_reset_layout')}
+                            title={name}
+                            glyph="refresh"
+                            compact
+                            tabindex={reach}
+                            onclick={() => resetLayout(page.id)}
+                        />
+                    {/if}
+                    <ToolButton
+                        label={t('workbench.pages_close')}
+                        title={name}
+                        glyph="dismiss"
+                        compact
+                        tabindex={reach}
+                        onclick={() => close(page.id)}
+                    />
+                </span>
+            {/snippet}
+        </TreeItem>
+    </li>
+{/snippet}
+
 <!-- The box every view has; this one draws its rows straight into it, so it asks for the tint. -->
 <Pane title={t('views.pages')} toolbar={tools} tinted>
     <div class="view" data-instance={instance.id} data-pages>
         <TreeView label={t('views.pages')} rows={keyRows}>
             {#snippet children(nav: TreeNav)}
-                {#each shown as page, at (page.id)}
-                    {@const name = pageName(page, at)}
-                    {@const editing = renaming !== null && renaming.id === page.id}
-                    {#snippet railKey()}
-                        {t('workbench.pages_on_rail', page.rail ?? '')}
-                    {/snippet}
-                    <!-- Closing a page holding text no save has taken loses that text, so the row
-                         says so before the close is pressed. -->
-                    {#snippet unsavedMark()}
-                        <Tooltip text={t('workbench.pages_unsaved')}>
-                            <span
-                                class="dirty"
-                                role="img"
-                                aria-label={t('workbench.pages_unsaved')}
-                                data-page-unsaved
-                            >
-                                <Glyph name={t('ui.dirty_glyph')} />
-                            </span>
-                        </Tooltip>
-                    {/snippet}
-                    <!-- The wrapper reads Enter and Escape out of the box inside it, which has no
-                         keys of its own to report; the box is the one thing that takes focus. -->
-                    {#snippet renameBox()}
-                        <!-- svelte-ignore a11y_no_static_element_interactions -->
-                        <span
-                            class="rename"
-                            data-page-control
-                            use:takesFocus
-                            onkeydown={renameKeys}
-                        >
-                            <TextInput
-                                value={renaming?.draft ?? name}
-                                label={t('workbench.pages_rename_label', name)}
-                                oninput={(value: string) => {
-                                    if (renaming !== null) renaming = { ...renaming, draft: value };
-                                }}
-                            />
-                        </span>
-                    {/snippet}
-                    <!-- The row is where a drag starts; a press on it that never crosses the
-                         threshold is the row's own press, which shows the page. -->
-                    <div
-                        class="page"
-                        role="none"
-                        data-page-row={name}
-                        onpointerdown={(event) => press(page.id, event)}
+                {#each groups as group (group.key)}
+                    <TreeSection
+                        label={groupLabel(group.key)}
+                        id={headId(group.key)}
+                        {nav}
+                        count={group.pages.length}
+                        open={fold.open(group.key)}
+                        ontoggle={() => fold.toggle(group.key)}
                     >
-                        <TreeItem
-                            label={name}
-                            id={page.id}
-                            {nav}
-                            level={1}
-                            current={page.id === current}
-                            title={t('workbench.pages_drag', name)}
-                            onclick={editing
-                                ? undefined
-                                : (event: MouseEvent) => rowClick.click(page.id, event)}
-                            detail={page.rail === undefined ? undefined : railKey}
-                            end={pageUnsaved(page, unsaved) ? unsavedMark : undefined}
-                            field={editing ? renameBox : undefined}
-                        >
-                            {#snippet actions(reach: number)}
-                                <span class="controls" data-page-control>
-                                    <ToolButton
-                                        label={t('workbench.pages_rename')}
-                                        title={name}
-                                        glyph="edit"
-                                        compact
-                                        tabindex={reach}
-                                        onclick={() => (renaming = { id: page.id, draft: name })}
-                                    />
-                                    {#if buttonOf(page.rail) !== null}
-                                        <ToolButton
-                                            label={t('workbench.pages_reset')}
-                                            title={name}
-                                            glyph="refresh"
-                                            compact
-                                            tabindex={reach}
-                                            onclick={() => reset(page.id)}
-                                        />
-                                    {:else if page.folder !== undefined}
-                                        <ToolButton
-                                            label={t('workbench.pages_reset_layout')}
-                                            title={name}
-                                            glyph="refresh"
-                                            compact
-                                            tabindex={reach}
-                                            onclick={() => resetLayout(page.id)}
-                                        />
-                                    {/if}
-                                    <ToolButton
-                                        label={t('workbench.pages_close')}
-                                        title={name}
-                                        glyph="dismiss"
-                                        compact
-                                        tabindex={reach}
-                                        onclick={() => close(page.id)}
-                                    />
-                                </span>
-                            {/snippet}
-                        </TreeItem>
-                    </div>
+                        {#each group.pages as one (one.page.id)}
+                            <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                            {@render pageRow(one.page, one.at, nav)}
+                        {/each}
+                    </TreeSection>
                 {/each}
             {/snippet}
         </TreeView>
@@ -358,5 +421,13 @@
 
     .dirty {
         display: inline-flex;
+    }
+
+    /* When the page was last shown, at the row's right, muted like a row's detail. */
+    .shown {
+        color: var(--muted-txt, var(--muted));
+        font-family: var(--font-num);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
     }
 </style>

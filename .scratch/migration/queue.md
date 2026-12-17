@@ -1,6 +1,5 @@
-In flight (3 of 6 slots in use):
-- O227 (the Session view repairs: agents' changes, the repository block, the Timeline row, Resume in one press from the menu, update tasks in their own group): built, sent back once and finished, reviewed; repair round 1 sent.
-- O228 (Processes named and folded, Pages in three groups with a last-shown time, the CV ordered by date or by weight, the two schema findings): built, reviewed, repair round 1 built; its review is running.
+In flight (2 of 6 slots in use):
+- O227 (the Session view repairs: agents' changes, the repository block, the Timeline row, Resume in one press from the menu, update tasks in their own group): built, sent back once and finished, reviewed; repair round 1 built, its review next.
 - O231 (Focus's filter line with its five windows, the attention lines each view hands it, one usage button per Claude account): built and reviewed; repair round 1 sent.
 
 Queued, in order:
@@ -13,6 +12,8 @@ Open items for Axel: none.
 Owed looks: none.
 
 Landed, newest first:
+- `~/Applications/oculus.app` replaced by the build of main with O228 staged, 2026-12-17, no release; the build before it in the Trash as `oculus-before-O228.app`.
+- O228 (Processes named and folded, Pages in three groups with a last-shown time, the CV ordered by date or by weight, the two schema findings), 2026-12-17; `agents/reviews/O228-landing.md`. The research hub's CV data, rewritten to weights, is uncommitted in the hub.
 - `~/Applications/oculus.app` replaced by the build of main with O226 staged, 2026-12-17, no release; the build before it in the Trash as `oculus-before-O226.app`.
 - O226 (six flaws: a deposit renamed by its first push, the Explorer page error after a publish, Publish Branch and Push with nothing to send, feed files under Group by Owner, a deposit row's name cut to one letter, a deposit made by a push never compared by the deposit check), 2026-12-17; `agents/reviews/O226-landing.md`.
 - `~/Applications/oculus.app` replaced by the build of the O223 gate (035736b8c with O223 and its nine landing fixes), 2026-12-16, no release; the builds before it in the Trash as `oculus-before-O223-sender.app` (O223 without the sender fix) and `oculus-before-O223.app` (before O223).

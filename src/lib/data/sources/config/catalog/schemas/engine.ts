@@ -213,12 +213,33 @@ function groupsOf(lines: Record<string, string>, key: string): Record<string, st
 }
 
 /**
+ * The options of `file` under the hub key `key`, a group whose options its defaults file describes
+ * one by one (`literature.prefer` holds `literature.prefer.fields` and the rest), each with the
+ * help lines of the groups on its way.
+ */
+function groupEntries(
+    ofFile: Partial<Record<string, CatalogEntry>>,
+    fileGroups: Record<string, string>,
+    key: string
+): { entries: Record<string, CatalogEntry>; lines: Record<string, string> } {
+    const entries: Record<string, CatalogEntry> = {};
+    let lines: Record<string, string> = {};
+    for (const [name, entry] of Object.entries(ofFile)) {
+        if (entry === undefined || !name.startsWith(`${key}.`)) continue;
+        entries[name] = entry;
+        lines = { ...lines, ...groupsOf(fileGroups, name) };
+    }
+    return { entries, lines };
+}
+
+/**
  * The schema of a hub's `.oculus/config.yml`: each key of the hub list as its option describes it
- * in its defaults file, under the groups that file describes, `app_settings` as the apps declare
- * it, and a key of a catalog file as that file's shape gives it.
+ * in its defaults file, or as the options under it describe it where the key is a group of them,
+ * under the groups that file describes, `app_settings` as the apps declare it, and a key of a
+ * catalog file as that file's shape gives it.
  */
 function hubConfigSchema(catalog: Catalog, groups: Groups, lists: OptionLists): JsonSchema {
-    const entries: Record<string, CatalogEntry> = {};
+    let entries: Record<string, CatalogEntry> = {};
     const extra: Record<string, JsonSchema> = {};
     let lines: Record<string, string> = {};
     for (const key of hubKeys()) {
@@ -232,6 +253,11 @@ function hubConfigSchema(catalog: Catalog, groups: Groups, lists: OptionLists): 
         } else {
             const schema = catalogKeySchema(file, key);
             if (schema !== undefined) extra[key] = schema;
+            else {
+                const group = groupEntries(ofFile, groups[file] ?? {}, key);
+                entries = { ...entries, ...group.entries };
+                lines = { ...lines, ...group.lines };
+            }
         }
     }
     return withShapes(optionsSchema(entries, lists, extra, lines));

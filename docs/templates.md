@@ -461,34 +461,40 @@ The hub's own settings. A key of oculus's `config/catalogs/vocab.yml` set here i
 # is drawn.
 # `site_programs` is the key of the website's own file whose map holds the research lines a paper
 # may name; left empty it reads none, and a paper that names a line is one finding of the audit.
-# `cv_sections` are the sections of the CV's file in order, each row writing a section `key` with the
-# fields `fields` (at least one): a row's period goes in the field `cv_fields.timestamp` names as a
-# timestamp under `period: timestamp` and in the field `cv_fields.period_text` names otherwise; in
-# an employer CV the period is the period text, in the same field the row's `period` picks, and a
+# `cv_sections` are the sections of the CV's file in order, each row writing a section `key` with
+# the fields `fields` (at least one): a row's period goes in the field `cv_fields.timestamp` names
+# as a timestamp under `period: timestamp` and in the field `cv_fields.period_text` names otherwise;
+# in an employer CV the period is the period text, in the same field the row's `period` picks, and a
 # supervision entry's student is always in the field `cv_fields.period_text` names. `record_fields`
 # are what an employer CV's row of the section takes from the record it names when it holds none of
 # its own, the fields `cv_fields.record_place` and `cv_fields.period` name when left out, and
-# nothing for an empty list. A key must start with a lower-case letter, hold only lower-case
-# letters, digits, `_` and `-`, and not be the word of `cv_fields.person_block`; a key that breaks
-# this, a row with no field and a key an earlier row holds are findings of Settings; a CV row whose
-# section no row lists is written nowhere and is a finding of the audit, and a hub with no row
-# stops Write the website. `cv_lists` are the career file's lists the CV reads, each row a `list`,
-# the `section` its rows go to unless one names its own, and `reference: true` where the rows are
-# built from the person each names. `cv_entry_fields` are the fields a collection entry writes on
-# the CV under another name: the entry's field `from`, where it holds one, is written as `key`, and
-# `own: false` leaves the entry's own field of that key out. `cv_fields` holds one word per role,
-# each the name of a field the CV reads from the hub's records or writes in its files: the record's
-# `period`, `section`, `rank` and `record_key`; a supervision entry's `students` with
-# `student_person`, `student_topic` and `student_degree`; a reference's `reference_person` and
-# `reference_reason` with the CV's `reference_name` and `reference_email`; a career row's `funding`
-# with the funding entry's `funding_title`, `funding_place` and `funding_about` and the CV's
-# `award_title`, `award_place` and `award_content`; an employer CV's `records` and `record_place`;
-# the CV's `period_text`, `timestamp`, `row_title`, `row_place` and `rows`; the person block
-# `person_block` with `first_name`, `last_name`, `person_links`, `link_email`, `link_orcid` and
-# `link_place`; the career file's `profiles` and `profile_shared` with `shared_place`,
-# `shared_email` and `shared_links`; and the sections `students_section` and `projects_section`. A
-# role left empty reads nothing and writes nothing, and while `cv_sections` holds a row it is one
-# finding of the audit.
+# nothing for an empty list. `order` is the order of the section's rows: `by_date` puts the newest
+# first, by the end of a row's period, an open end newest, then by its start, the rows with no
+# period last; `by_hand`, which a row with no `order` is, puts the rows with a weight in the field
+# `cv_fields.weight` names first, highest first, then the rows with none, newest first. Rows the
+# order leaves equal keep the order they are read in: the collections' entries, the manifests, then
+# the career file's lists. Another `order` is a finding of Settings and reads as `by_hand`, and a
+# weight that is no whole number is a finding of the audit and reads as none. A key must start with
+# a lower-case letter, hold only lower-case letters, digits, `_` and `-`, and not be the word of
+# `cv_fields.person_block`; a key that breaks this, a row with no field and a key an earlier row
+# holds are findings of Settings; a CV row whose section no row lists is written nowhere and is a
+# finding of the audit, and a hub with no row stops Write the website. `cv_lists` are the career
+# file's lists the CV reads, each row a `list`, the `section` its rows go to unless one names its
+# own, and `reference: true` where the rows are built from the person each names. `cv_entry_fields`
+# are the fields a collection entry writes on the CV under another name: the entry's field `from`,
+# where it holds one, is written as `key`, and `own: false` leaves the entry's own field of that key
+# out. `cv_fields` holds one word per role, each the name of a field the CV reads from the hub's
+# records or writes in its files: the record's `period`, `section`, `weight` and `record_key`; a
+# supervision entry's `students` with `student_person`, `student_topic` and `student_degree`; a
+# reference's `reference_person` and `reference_reason` with the CV's `reference_name` and
+# `reference_email`; a career row's `funding` with the funding entry's `funding_title`,
+# `funding_place` and `funding_about` and the CV's `award_title`, `award_place` and `award_content`;
+# an employer CV's `records` and `record_place`; the CV's `period_text`, `timestamp`, `row_title`,
+# `row_place` and `rows`; the person block `person_block` with `first_name`, `last_name`,
+# `person_links`, `link_email`, `link_orcid` and `link_place`; the career file's `profiles` and
+# `profile_shared` with `shared_place`, `shared_email` and `shared_links`; and the sections
+# `students_section` and `projects_section`. A role left empty reads nothing and writes nothing, and
+# while `cv_sections` holds a row it is one finding of the audit.
 # `cv_words` are the words a period prints, each a key of its own: twelve `months`, January first,
 # `open_end` for a period with no end and `award_time` after the day of a timestamp. A period
 # needing a word the setting lacks prints without it and is a finding of the audit; an empty
@@ -521,7 +527,7 @@ The hub's own settings. A key of oculus's `config/catalogs/vocab.yml` set here i
 #   cv_fields:
 #     period: ''
 #     section: ''
-#     rank: ''
+#     weight: ''
 #     record_key: ''
 #     students: ''
 #     student_person: ''
@@ -585,7 +591,7 @@ The hub's own settings. A key of oculus's `config/catalogs/vocab.yml` set here i
 #       - { key: order, from: author_place }
 #       - { key: links, from: links_with_code }
 #     cv_sections:
-#       - { key: experience, fields: [title, location, duration, url, about, hide] }
+#       - { key: experience, fields: [title, location, duration, url, about, hide], order: by_date }
 #       - { key: awards, fields: [award, event, date, location, content, hide], period: timestamp }
 #     cv_lists:
 #       - { list: references, section: references, reference: true }
@@ -593,7 +599,7 @@ The hub's own settings. A key of oculus's `config/catalogs/vocab.yml` set here i
 #     cv_entry_fields:
 #       - { key: title, from: cv_title }
 #       - { key: status, from: cv_status, own: false }
-#     cv_fields: { period: when, section: cv_section, rank: cv_rank, period_text: duration, rows: content, person_block: personal }
+#     cv_fields: { period: when, section: cv_section, weight: cv_weight, period_text: duration, rows: content, person_block: personal }
 #     code_statuses: { deposited: deposited, review_copy: review-anon }
 #     site_programs: programs
 #     cv_words:
@@ -1336,7 +1342,7 @@ stage: nascent          # nascent, scoping, umbrella, de-risking, exploring, in-
 #   role: ""
 #   hide: false         # kept off the CV
 #   cv_hide: false      # kept off the CV while it stays on the website
-#   rank: 1             # the place in the CV's projects, lowest first
+#   weight: 1           # the row's weight in the CV's projects, a whole number; higher comes first
 
 # --- Rare
 # paths: {}             # code_dir, deck_dir, cluster and a project_docs label, each when not the hub's
@@ -1759,7 +1765,7 @@ schema:
   - { field: collaborators, type: tags,     foreign_key: people, section: Connections, help: "Who works on it with the lead." }
   - { field: supervisors,   type: tags,     foreign_key: people, section: Connections, help: "Who supervises it." }
   - { field: cv_section, type: text,     label: "CV section", section: Website, help: "The CV section the grant is listed in, such as grants; none keeps it off the CV." }
-  - { field: cv_rank,    type: text,     label: "CV place", section: Website, help: "The grant's place in its CV section, a whole number." }
+  - { field: cv_weight,  type: text,     label: "CV weight", section: Website, help: "The entry's weight in its CV section, a whole number; higher comes first." }
   - { field: cv_title,   type: text,     label: "CV title", section: Website, help: "The title the CV prints, when it is not the title." }
   - { field: cv_url,     type: text,     label: "CV address", section: Website, help: "The address the CV links, when it is not the url." }
   - { field: cv_status,  type: text,     label: "CV status", section: Website, help: "The status the CV prints for the grant." }
@@ -1812,7 +1818,7 @@ schema:
   - { field: collaborators, type: tags,     foreign_key: people, section: Connections, help: "Who works on it with the lead." }
   - { field: supervisors,   type: tags,     foreign_key: people, section: Connections, help: "Who supervises it." }
   - { field: cv_section, type: text,     label: "CV section", section: Website, help: "The CV section the event is listed in, such as news; none keeps it off the CV." }
-  - { field: cv_rank,    type: text,     label: "CV place", section: Website, help: "The event's place in its CV section, a whole number." }
+  - { field: cv_weight,  type: text,     label: "CV weight", section: Website, help: "The entry's weight in its CV section, a whole number; higher comes first." }
   - { field: cv_title,   type: text,     label: "CV title", section: Website, help: "The title the CV prints, when it is not the title." }
   - { field: cv_url,     type: text,     label: "CV address", section: Website, help: "The address the CV links." }
   - { field: location,   type: text,     label: "Location", section: Website, help: "Where, as the CV prints it." }
@@ -1859,7 +1865,7 @@ schema:
   - { field: collaborators, type: tags,     foreign_key: people, section: Connections, help: "Who works on it with the lead." }
   - { field: supervisors,   type: tags,     foreign_key: people, section: Connections, help: "Who supervises it." }
   - { field: cv_section, type: text,     label: "CV section", section: Website, help: "The CV section the entry is listed in, such as academic; none keeps it off the CV." }
-  - { field: cv_rank,    type: text,     label: "CV place", section: Website, help: "The entry's place in its CV section, a whole number." }
+  - { field: cv_weight,  type: text,     label: "CV weight", section: Website, help: "The entry's weight in its CV section, a whole number; higher comes first." }
   - { field: cv_title,   type: text,     label: "CV title", section: Website, help: "The title the CV prints, when it is not the title." }
   - { field: cv_url,     type: text,     label: "CV address", section: Website, help: "The address the CV links." }
   - { field: location,   type: text,     label: "Location", section: Website, help: "Where, as the CV prints it." }
@@ -2078,7 +2084,7 @@ entries:
 
 ### .oculus/data/academic/career.yml
 
-One record of sections, shown in the Career view and edited in its editor: the strategy (the goal, the next milestone with its day, the order of work and its note) and the career record the website's CV is written from. A row of `positions` goes to the CV's experience, of `degrees` to its education, of `awards` to its awards and of `references` to its references, unless it names another section in `cv_section`; `cv_rank` orders the rows of a section, and `key` names the row for a profile row's `records`. A reference names a person of `people.yml` by key, whose name and email the CV prints. An award that names a funding entry by key (`funding`) takes its title, place and text from the entry where it prints none of its own. `profiles` holds the employer CVs: `shared`, the place, email, website parts (`parts`) and links (`links`, by name) they all print, and one map per profile whose rows may name the records they stand for (`records`), taking from the first record what the row's section of the employer CV prints and the row does not: the place and the period in `awards`, the period and the address in `projects`, the place and the period in the others. A row's period is its `when`, which the CV prints in one form, such as Sep. 2025 - Sep. 2026, and an open end as Current.
+One record of sections, shown in the Career view and edited in its editor: the strategy (the goal, the next milestone with its day, the order of work and its note) and the career record the website's CV is written from. A row of `positions` goes to the CV's experience, of `degrees` to its education, of `awards` to its awards and of `references` to its references, unless it names another section in `cv_section`; `cv_weight` is the row's weight in its section, a whole number, higher first in a section ordered by hand, and `key` names the row for a profile row's `records`. A reference names a person of `people.yml` by key, whose name and email the CV prints. An award that names a funding entry by key (`funding`) takes its title, place and text from the entry where it prints none of its own. `profiles` holds the employer CVs: `shared`, the place, email, website parts (`parts`) and links (`links`, by name) they all print, and one map per profile whose rows may name the records they stand for (`records`), taking from the first record what the row's section of the employer CV prints and the row does not: the place and the period in `awards`, the period and the address in `projects`, the place and the period in the others. A row's period is its `when`, which the CV prints in one form, such as Sep. 2025 - Sep. 2026, and an open end as Current.
 
 ```yaml
 schema:
@@ -2108,7 +2114,7 @@ schema:
       - { field: about, type: textarea, help: "What the CV prints under it." }
       - { field: hide, type: checkbox, help: "Kept off the CV." }
       - { field: cv_section, type: text, help: "Another CV section the row goes to." }
-      - { field: cv_rank, type: text, help: "The row's place in its section, a whole number." }
+      - { field: cv_weight, type: text, help: "The row's weight in its section, a whole number; higher comes first." }
   - field: degrees
     type: records
     section: Degrees
@@ -2122,7 +2128,7 @@ schema:
       - { field: about, type: textarea, help: "What the CV prints under it." }
       - { field: hide, type: checkbox, help: "Kept off the CV." }
       - { field: cv_section, type: text, help: "Another CV section the row goes to." }
-      - { field: cv_rank, type: text, help: "The row's place in its section, a whole number." }
+      - { field: cv_weight, type: text, help: "The row's weight in its section, a whole number; higher comes first." }
   - field: awards
     type: records
     section: Awards
@@ -2136,7 +2142,7 @@ schema:
       - { field: content, type: textarea, help: "What the CV prints under it." }
       - { field: funding, type: text, help: "A funding entry, by key, whose title, place and text the award takes." }
       - { field: hide, type: checkbox, help: "Kept off the CV." }
-      - { field: cv_rank, type: text, help: "The row's place in its section, a whole number." }
+      - { field: cv_weight, type: text, help: "The row's weight in its section, a whole number; higher comes first." }
   - field: references
     type: records
     section: References

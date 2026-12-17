@@ -1,6 +1,16 @@
 // Layer 2, client state. The Processes view's pure parts: the rows read out of a kept payload, the
 // arrangement of those rows into one group per oculus terminal and the matched processes, the head
-// line, and the sort a column head sets. No runes and no store here, so each is tested directly.
+// line, the sort a column head sets, and the groups whose shells a pane shows. No runes and no
+// store here, so each is tested directly.
+//
+// A group is named as the Sessions view names its terminal: the title of the session that runs in
+// it, else the terminal's label, else its id. Its head is the program it runs: the pane process
+// when that is no shell, else the pane shell's oldest child that is no shell (by start, then the
+// lower pid), else the pane process. Its fold holds its shells other than the head and every other
+// process whose nearest ancestor in the group that is a shell or the head is a shell other than the
+// pane process; the walk up stops at the head, so what the head started stays outside the fold
+// unless a shell between it and the head is folded, as does a process the pane shell started that
+// is no shell, with what it started.
 
 import { z } from 'zod';
 import { isMap, text } from '../../../../data/helpers/guards.ts';
@@ -28,7 +38,8 @@ function readRow(raw: unknown): ProcessRow | null {
         cpu: figure(raw.cpu),
         memory: figure(raw.memory),
         command: raw.command,
-        folder: text(raw.folder)
+        folder: text(raw.folder),
+        shell: raw.shell === true
     };
     if (typeof raw.terminal === 'string' && raw.terminal !== '') row.terminal = raw.terminal;
     return row;
@@ -42,14 +53,22 @@ export function readRows(raw: unknown): ProcessRow[] {
 /** One oculus terminal with the processes under it. */
 export type ProcessGroup = {
     terminal: string;
-    /** The terminal as the terminals store draws it: its title, else its name, else its id. */
+    /**
+     * The terminal as the Sessions view names it: the title of the session that runs in it, else
+     * its title, else its name, else its id.
+     */
     name: string;
-    /** The terminal's pane process: the table's row of it, else one drawn from the record. */
+    /**
+     * The program the terminal runs, read from the table's row of its pane process (see the head
+     * comment); a row drawn from the terminal's record when the table has none for the pane.
+     */
     head: ProcessRow;
     /** Whether `head` is the table's row and not drawn from the terminal's record. */
     listed: boolean;
-    /** The other processes of the terminal, by pid. */
+    /** The processes of the terminal drawn under the head outside the fold, by pid. */
     rows: ProcessRow[];
+    /** The shells of the terminal and what they started, by pid (see the head comment). */
+    fold: ProcessRow[];
     /**
      * Whether the page may end the terminal: oculus minted its id, which the row's own `terminal`
      * names, and the record, when the page holds one, does not mark it foreign. A page with no
@@ -72,16 +91,77 @@ function drawnHead(terminal: string, record: Terminal | null): ProcessRow {
         memory: 0,
         command: record?.command ?? '',
         folder: '',
+        shell: false,
         terminal
     };
 }
 
+/**
+ * What the arrangement reads of the terminals the page holds: a terminal's record, the label the
+ * terminals store calls it by, and the session that runs in it (`terminalSession`'s rule).
+ */
+export type TerminalNames = {
+    terminalById: (id: string) => Terminal | null;
+    label: (held: Pick<Terminal, 'name' | 'title'>) => string;
+    sessionOf: (id: string) => { title: string } | null;
+};
+
+/** A group's name: the title of its session, else the terminal's label, else its id. */
+function groupName(terminal: string, record: Terminal | null, names: TerminalNames): string {
+    const session = names.sessionOf(terminal)?.title ?? '';
+    if (session !== '') return session;
+    const label = record === null ? '' : names.label(record);
+    return label === '' ? terminal : label;
+}
+
+/** A group's rows told apart: the head, the rows under it outside the fold, and the fold. */
+type Parts = { head: ProcessRow; rows: ProcessRow[]; fold: ProcessRow[] };
+
+/** The program a group runs: the pane when it is no shell, else its oldest child that is none. */
+function headOf(pane: ProcessRow, held: readonly ProcessRow[]): ProcessRow {
+    if (!pane.shell) return pane;
+    const programs = held
+        .filter((row) => row.ppid === pane.pid && row !== pane && !row.shell)
+        .sort((a, b) => a.started.localeCompare(b.started) || a.pid - b.pid);
+    return programs.at(0) ?? pane;
+}
+
+/**
+ * Whether a row is folded: a shell other than the head, or a row whose nearest ancestor in the
+ * group that is a shell or the head is a shell other than the pane process.
+ */
+function folded(
+    row: ProcessRow,
+    parts: { pane: ProcessRow; head: ProcessRow },
+    byPid: Map<number, ProcessRow>
+): boolean {
+    if (row.shell) return true;
+    const seen = new Set<number>([row.pid]);
+    for (let up = byPid.get(row.ppid); up !== undefined; up = byPid.get(up.ppid)) {
+        if (up === parts.head) return false;
+        if (up.shell) return up !== parts.pane;
+        if (seen.has(up.pid)) return false;
+        seen.add(up.pid);
+    }
+    return false;
+}
+
+/** A group's rows under its pane process, told apart into the head, the rows and the fold. */
+function split(pane: ProcessRow, held: readonly ProcessRow[]): Parts {
+    const head = headOf(pane, held);
+    const byPid = new Map(held.map((row) => [row.pid, row]));
+    const rows: ProcessRow[] = [];
+    const fold: ProcessRow[] = [];
+    for (const row of [...held].sort((a, b) => a.pid - b.pid)) {
+        if (row === head) continue;
+        if (folded(row, { pane, head }, byPid)) fold.push(row);
+        else rows.push(row);
+    }
+    return { head, rows, fold };
+}
+
 /** Arrange the rows of a payload over the terminals the page holds. */
-export function arrange(
-    rows: readonly ProcessRow[],
-    terminalById: (id: string) => Terminal | null,
-    label: (held: Pick<Terminal, 'name' | 'title'>) => string
-): Arranged {
+export function arrange(rows: readonly ProcessRow[], names: TerminalNames): Arranged {
     const owned = new Map<string, ProcessRow[]>();
     const matched: ProcessRow[] = [];
     for (const row of rows) {
@@ -95,15 +175,21 @@ export function arrange(
     }
     const groups: ProcessGroup[] = [];
     for (const [terminal, held] of owned) {
-        const record = terminalById(terminal);
-        const found = record === null ? undefined : held.find((row) => row.pid === record.pid);
-        const others = held.filter((row) => row !== found).sort((a, b) => a.pid - b.pid);
+        const record = names.terminalById(terminal);
+        const pane = record === null ? undefined : held.find((row) => row.pid === record.pid);
+        const parts: Parts =
+            pane === undefined
+                ? {
+                      head: drawnHead(terminal, record),
+                      rows: [...held].sort((a, b) => a.pid - b.pid),
+                      fold: []
+                  }
+                : split(pane, held);
         groups.push({
             terminal,
-            name: record === null ? terminal : label(record),
-            head: found ?? drawnHead(terminal, record),
-            listed: found !== undefined,
-            rows: others,
+            name: groupName(terminal, record, names),
+            ...parts,
+            listed: pane !== undefined,
             stoppable: isOwnTerminal(terminal) && record?.foreign !== true
         });
     }
@@ -125,21 +211,46 @@ const SORT_KEYS = ['pid', 'ppid', 'user', 'started', 'cpu', 'memory', 'command',
 /** Which column the rows are sorted by, and which way. */
 export type ProcessesSort = { key: (typeof SORT_KEYS)[number]; direction: 'asc' | 'desc' };
 
-/** What one Processes pane holds. */
-type ProcessesViewState = { sort: ProcessesSort };
+/**
+ * What one Processes pane holds: the sort, and the names of the groups whose fold of shells is
+ * open, every fold being closed until its group is named here.
+ */
+type ProcessesViewState = { sort: ProcessesSort; shells: string[] };
 
 /** The sort a pane starts with, the busiest process first; a new object for each pane. */
 function defaultSort(): ProcessesSort {
     return { key: 'cpu', direction: 'desc' };
 }
 
-const stateShape = z.object({
-    sort: z.object({ key: z.enum(SORT_KEYS), direction: z.enum(['asc', 'desc']) })
-}) satisfies z.ZodType<ProcessesViewState>;
+const sortShape = z.object({ key: z.enum(SORT_KEYS), direction: z.enum(['asc', 'desc']) });
 
-/** The state a pane holds, or the default sort for anything that does not read. */
+const shellsShape = z.array(z.string());
+
+/**
+ * The state a pane holds, each part read on its own: the default sort for a sort that does not
+ * read, and no open fold for a list that does not.
+ */
 export function parseProcessesState(raw: unknown): ProcessesViewState {
-    return readOr(stateShape, raw, { sort: defaultSort() });
+    const held = isMap(raw) ? raw : {};
+    return {
+        sort: readOr(sortShape, held.sort, defaultSort()),
+        shells: readOr(shellsShape, held.shells, [])
+    };
+}
+
+/** The names of the groups whose fold is open after a press on the fold of `name`. */
+export function toggledShells(open: readonly string[], name: string): string[] {
+    return open.includes(name) ? open.filter((one) => one !== name) : [...open, name];
+}
+
+/**
+ * The open folds a read of `groups` leaves: the names of `open` some group of the read is called,
+ * so a fold whose group is gone is not kept. Two groups of one name share a fold, and a group whose
+ * name changes starts closed.
+ */
+export function keptShells(open: readonly string[], groups: readonly ProcessGroup[]): string[] {
+    const names = new Set(groups.map((group) => group.name));
+    return open.filter((name) => names.has(name));
 }
 
 /** The sort after a press on a column head: a new column sorts up, the column in force turns. */

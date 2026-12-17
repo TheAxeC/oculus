@@ -263,8 +263,11 @@ export type Publication = {
  */
 export type ProjectCv = {
     title?: string;
-    /** The place of the row in the CV's projects, lowest first. */
-    rank?: number;
+    /**
+     * The row's weight in the CV's projects as the manifest writes it, which the CV reads as a
+     * whole number, higher first; a value that is none is the CV's finding.
+     */
+    weight?: unknown;
     [key: string]: unknown;
 };
 
@@ -275,7 +278,7 @@ export type ProjectCv = {
 export const CV_FIELD_ROLES = [
     'period',
     'section',
-    'rank',
+    'weight',
     'record_key',
     'students',
     'student_person',

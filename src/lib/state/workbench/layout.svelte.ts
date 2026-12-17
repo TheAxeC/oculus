@@ -13,7 +13,8 @@
 // Every operation that names a path names the page it addresses, and the page on screen is what it
 // means when it names none, so a caller that knows nothing of pages reads and writes the one on
 // screen. Every change reaches the store through apply() or savePages(), which are also what save,
-// so neither an arrangement nor a page is changed without being written down.
+// so neither an arrangement nor a page is changed without being written down. A page made current
+// is stamped with the time (`shown`), by a save or a load, whose stamp the next save writes.
 //
 // What the factory keeps is the reactive page list and the write path over it. Everything a caller
 // does to the instances in that list is built beside the factory, one module per concern under
@@ -31,6 +32,7 @@ import {
     edgeHidden,
     settleHidden,
     shownFloats,
+    stampShown,
     withHidden,
     type DockEdge
 } from './layout/model.ts';
@@ -350,7 +352,7 @@ export function createLayout(
         return held.pages.find((page) => page.id === held.current) ?? held.pages[0];
     }
 
-    /** Every page, in the order the Pages view lists them. */
+    /** Every page, in the order the page list holds them; the Pages view groups them. */
     function pages(): Page[] {
         return store.current.pages;
     }
@@ -487,6 +489,7 @@ export function createLayout(
         clearAttention: attention.clear,
         setLoaded: () => {
             loaded = true;
+            store.current = stampShown(store.current, new Date().toISOString());
         },
         again: () => runs.again()
     });
@@ -592,9 +595,12 @@ export function createLayout(
      * or moved to another tab is shown again first.
      */
     function savePages(given: Pages): void {
-        const next = settleHidden(store.current, given);
+        let next = settleHidden(store.current, given);
         fresh = false;
-        if (next.current !== store.current.current) previous = store.current.current;
+        if (next.current !== store.current.current) {
+            previous = store.current.current;
+            next = stampShown(next, new Date().toISOString());
+        }
         store.current = next;
         const call = runs.writing();
         runs.saved(() => storage.write(store.current, call));

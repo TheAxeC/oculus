@@ -186,12 +186,15 @@ function parsePanes(text: string): Pane[] {
     return panes;
 }
 
-/** Every pane of every terminal and usage session; none when tmux is not running. */
-export async function listPanes(options: RunOptions = {}): Promise<Pane[]> {
+/**
+ * Every pane of every terminal and usage session; null when the list does not run, tmux not
+ * running among the causes, so a reader tells a failed list from a list with no pane.
+ */
+export async function listPanes(options: RunOptions = {}): Promise<Pane[] | null> {
     try {
         return parsePanes(await (options.run ?? run)(paneArgs(), options));
     } catch {
-        return [];
+        return null;
     }
 }
 

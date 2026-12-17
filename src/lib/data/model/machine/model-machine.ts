@@ -29,6 +29,8 @@ export type ProcessRow = {
     command: string;
     /** The process's working folder; empty when `lsof` did not answer for it. */
     folder: string;
+    /** Whether the process runs a shell the machine's `/etc/shells` lists. */
+    shell: boolean;
     /** The id of the oculus terminal whose tree holds the process; absent for a matched process. */
     terminal?: string;
 };
@@ -44,6 +46,11 @@ export type ProcessesPayload = {
     agents: number;
     /** The projects an oculus terminal or an agent works in. */
     projects: number;
+    /**
+     * Whether the read listed the panes of the terminal sessions; when it did not, the rows hold
+     * no process of oculus's own whatever terminals run.
+     */
+    panes: boolean;
     /** The sentence of the failure while `status` is `failed`. */
     error?: string;
 };

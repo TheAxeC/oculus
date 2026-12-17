@@ -158,7 +158,7 @@ website.doi_origin:       # the address a DOI resolves at
 website.schema_section:   # the section word of a collection schema's fields that feed the website
 website.file_header:      # the comment line each generated file opens with
 website.site_programs:    # the key of the website's own file whose map holds the research lines
-website.cv_sections:      # the CV's sections in order, each with its fields, period and record fields
+website.cv_sections:      # the CV's sections in order, each with its row order, fields, period and record fields
 website.cv_lists:         # the lists of the career file the CV prints, each with its section
 website.cv_entry_fields:  # the fields of a collection entry the CV takes
 website.cv_fields.<role>: # the field each role of the CV reads, one key per role
@@ -416,7 +416,7 @@ The keys of `project.yml` are the fields of `config/schemas/manifest-schema.yml`
 | `outcome`, `doi` | how the project ended, and the published paper's DOI |
 | `paths` | where a document is kept away from its usual place, and `cluster`, the project's folder on the cluster |
 | `publication.*` | the website's publications entry, every key of the record whose value is not null held as the file gives it; the rows of `website.paper_fields` say which are written |
-| `cv.*` | the CV's projects row: `title`, `url`, `when`, `about`, `role`, `hide`, `cv_hide`, `rank`; any other key is held as written |
+| `cv.*` | the CV's projects row: `title`, `url`, `when`, `about`, `role`, `hide`, `cv_hide`, `weight` (a whole number, higher first in its section); any other key is held as written |
 
 A `followup:` note is `{ do, after, done, lead, supervisors, collaborators }`: its `after` hides it until that date, and `done: true` keeps it on its card, struck through, and takes it off the Focus board. The three people fields of a note each hold a person key or a list of keys, which Mine only and the Role list read in place of the project's own people. A `subtasks:` line takes the same three fields.
 

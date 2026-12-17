@@ -1,7 +1,7 @@
 // Layer 2, client state. The small conversions the views share: a count in three digits, a stamp a
-// rail row has room for, a time ahead with its weekday, a date line, a span in seconds, a model's
-// short name and its family and version, and a path relative to a workspace. No runes here, so
-// every one of them is a pure function over its arguments.
+// rail row has room for, a time ahead with its weekday, a month's word, a date line, a span in
+// seconds, a model's short name and its family and version, and a path relative to a workspace. No
+// runes here, so every one of them is a pure function over its arguments.
 //
 // The words come from the catalog like every other word: the count suffixes (`sessions.n_millions`,
 // `sessions.n_thousands`), the day names (`app.schedules.day_sun` to `app.schedules.day_sat`), the
@@ -95,12 +95,16 @@ export function localDay(iso: string | null | undefined): string {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/** The short word of a date's month in the catalog's words ("Dec"); empty when it has none. */
+export function monthWord(date: Date): string {
+    return t('sessions.tl_months').split(',')[date.getMonth()] ?? '';
+}
+
 /** A stamp's local day as a date line reads it ("Tue 15 Dec"); empty when there is none. */
 export function dayLine(iso: string | null | undefined): string {
     const date = dateOf(iso);
     if (date === null) return '';
-    const month = t('sessions.tl_months').split(',')[date.getMonth()] ?? '';
-    return t('sessions.tl_day', weekday(date), String(date.getDate()), month);
+    return t('sessions.tl_day', weekday(date), String(date.getDate()), monthWord(date));
 }
 
 /** The clock alone, whatever day the stamp is from: what a timeline row carries. */

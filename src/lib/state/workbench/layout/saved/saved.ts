@@ -8,11 +8,12 @@
 //
 // The envelope is `{ version, pages, current, floats, kept, hidden }`, each float `{ id, pane,
 // place, from }`, `from` read as absent when it is missing or does not fit its shape; a page may
-// carry `folder` (`{ root, path }`) and `item` (`{ view, state }`), `kept` lists the layouts of the
-// folder pages that were closed (kept.ts reads them), and `hidden` the edges whose docked float the
-// window strip's toggles hide, read with an edge no float docks on and an edge named twice dropped
-// and absent when none is. Only an envelope of LAYOUT_VERSION is read; any other version is not,
-// and the text of one is kept under UNREAD_KEY by the load (load.ts) while the default pages show.
+// carry `folder` (`{ root, path }`), `item` (`{ view, state }`) and `shown` (when it was last the
+// current page), `kept` lists the layouts of the folder pages that were closed (kept.ts reads
+// them), and `hidden` the edges whose docked float the window strip's toggles hide, read with an
+// edge no float docks on and an edge named twice dropped and absent when none is. Only an envelope
+// of LAYOUT_VERSION is read; any other version is not, and the text of one is kept under UNREAD_KEY
+// by the load (load.ts) while the default pages show.
 // A float that does not add up (no tab, a place past the window, an id a page or another float
 // already uses, a tab id held twice, a second float docked on one edge, a window place with a size
 // that is not finite or is under 200) is dropped on reading and the rest kept, and so is a kept
@@ -113,7 +114,8 @@ const savedPageShape = z.object({
     docs: z.unknown().optional(),
     views: z.unknown().optional(),
     folder: z.unknown().optional(),
-    item: z.unknown().optional()
+    item: z.unknown().optional(),
+    shown: z.unknown().optional()
 });
 
 /** The pages envelope's own fields: the saved pages, the id of the current one and the floats. */
@@ -522,12 +524,13 @@ function keptField(pages: Pages): { kept?: KeptWorkbench[] } {
 
 /**
  * Read valid pages from an envelope of LAYOUT_VERSION; any other version, or text that is no
- * envelope, is null. A page is read as its id, label, tree, rail key, folder and the item it was
- * opened for; any other field a saved page carries is dropped, so the next save writes it no more.
- * A leaf naming a page this envelope does not hold, or one that would make a page show itself,
- * becomes an empty added pane: the rest of the arrangement is still the one the viewer left. The
- * layouts kept of closed folder pages are read apart, and one that does not add up is dropped with
- * the rest kept.
+ * envelope, is null. A page is read as its id, label, tree, rail key, folder, the item it was
+ * opened for and when it was last shown (a text, read as it is; the page's row draws none for a
+ * text that is no time); any other field a saved page carries is dropped, so the next save writes
+ * it no more. A leaf naming a page this envelope does not hold, or one that would make a page show
+ * itself, becomes an empty added pane: the rest of the arrangement is still the one the viewer
+ * left. The layouts kept of closed folder pages are read apart, and one that does not add up is
+ * dropped with the rest kept.
  */
 export function parseLayout(value: unknown): Pages | null {
     const envelope = asEnvelope(value);
@@ -542,6 +545,7 @@ export function parseLayout(value: unknown): Pages | null {
         const workbench = readWorkbench(entry.workbench);
         if (workbench === null) return null;
         const page: Page = { id: entry.id, label: entry.label, workbench };
+        if (typeof entry.shown === 'string' && entry.shown !== '') page.shown = entry.shown;
         const rail = railKey(entry.rail, pages);
         if (rail !== null) {
             page.rail = rail;

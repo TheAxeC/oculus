@@ -30,13 +30,13 @@ cv:
     when: '2026/..'
     role: 'Lead Developer'
     about: 'An open-source desktop workbench that brings the projects, manuscripts, grants, data and code of a research hub into one VS Code-like app.'
-    rank: 9
+    weight: 13
 code_availability:
-  status: deposited
-  visibility: public
-  url: "https://github.com/TheAxeC/oculus"
-  repo: oculus
-  description: "A local research workbench: the projects, manuscripts, grants, data and code of a research hub in one VS Code-like app."
-  topics: [academic, electron, latex, research, research-management, sveltekit, vscode, workbench]
+    status: deposited
+    visibility: public
+    url: 'https://github.com/TheAxeC/oculus'
+    repo: oculus
+    description: 'A local research workbench: the projects, manuscripts, grants, data and code of a research hub in one VS Code-like app.'
+    topics: [academic, electron, latex, research, research-management, sveltekit, vscode, workbench]
 reproduced:
-  status: none
+    status: none

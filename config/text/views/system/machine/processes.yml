@@ -53,5 +53,8 @@ text:
             other: '{0} projects in flight'
         read_at: Read at {0}
         reading: Reading the processes...
+        shells:
+            one: '{0} shell process'
+            other: '{0} shell processes'
         stop: Stop
         stop_question: "End the terminal '{0}' ({1}, pid {2})? Every process under it ends with it, including any started there by hand."

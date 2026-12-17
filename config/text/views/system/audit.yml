@@ -84,6 +84,7 @@ text:
         msg_cv_key_twice: 'the row {3} of the career file names {0}, which both {1} and {2} hold, so it takes nothing from either: give one of them another key'
         msg_cv_empty_key: 'the row {0} of the career file has an empty key: give it a key or take the key out'
         msg_cv_unknown_section: "the row {0} names the CV section {1}, which website.cv_sections does not list, so the row is written nowhere: add it to website.cv_sections or correct the row's section"
+        msg_cv_weight: 'the row {0} holds in {1} a weight that is no whole number, so its section places it as a row with no weight: write a whole number such as 2 or -1, or take the field out'
         msg_cv_no_word: 'the CV needs a word the setting {0} does not hold, so it is written without it: set it'
         write_website: Write the website
         write_website_glyph: publish

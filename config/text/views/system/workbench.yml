@@ -145,6 +145,11 @@ text:
         pages_rename_label: Name of {0}
         pages_toolbar: Pages actions
         pages_unsaved: unsaved
+        pages_group_rail: Rail pages
+        pages_group_workbenches: Workbenches
+        pages_group_own: Your pages
+        pages_shown_day: '{0} {1}'
+        pages_shown_year: '{0} {1} {2}'
         rail_about: "Each row is a button on the rail: its words, its icon, the page it shows, and the chord and heading icon of the page's group in the view catalogue, which is headed by the button's words. The one row with Unplaced collections ticked holds the collection views whose entry names no group, and the one row with Project boards ticked holds the project boards."
         rail_chord: Chord of button {0}
         rail_chord_empty: No chord

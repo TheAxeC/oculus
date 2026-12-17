@@ -55,7 +55,7 @@ website:
   cv_fields:
     period: ''
     section: ''
-    rank: ''
+    weight: ''
     record_key: ''
     students: ''
     student_person: ''

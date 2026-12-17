@@ -5,15 +5,20 @@
 // `website.cv_fields`, which this comment names them by. A role whose word is empty reads nothing
 // and writes nothing, and while `website.cv_sections` holds a row it is one problem naming it.
 //
-// The CV's person block (`person_block`) is the user's people entry: its given and family names
-// and its links. Its sections are the rows of the career lists, the entries of the hub's
-// collections that name a CV section (`section`), each supervision entry's students (`students`),
-// and the manifests that carry a CV record, each section's rows by their rank and then in the
-// order they are read in. The employer CVs are the career file's profiles (`profiles`), whose rows
-// name the records they stand for (`records`) and take from the first one the fields their
-// section's row of `website.cv_sections` says, or the place and the period where the row says none,
-// where they hold none of their own. A section's title and the person's other details are the
-// website's, which its templates read from its own file.
+// The CV's person block (`person_block`) is the user's people entry: its given and family names and
+// its links. Its sections are the rows of the career lists, the entries of the hub's collections
+// that name a CV section (`section`), each supervision entry's students (`students`), whether or
+// not the entry names a section, and the manifests that carry a CV record. A section's rows go by
+// its row's `order`: under `by_date` newest first, by the end of the period, an open end newest,
+// and then by its start; under `by_hand`, which a row with no order is, the rows with a weight
+// (`weight`, a whole number) highest first and then the rows with none, each run newest first. Rows
+// the order leaves equal keep the order they are read in: the collections' entries, the manifests,
+// then the career lists. A weight that is no whole number is a problem naming the row and its
+// field, and the row is read as having none. The employer CVs are the career file's profiles
+// (`profiles`), whose rows name the records they stand for (`records`) and take from the first one
+// the fields their section's row of `website.cv_sections` says, or the place and the period where
+// the row says none, where they hold none of their own. A section's title and the person's other
+// details are the website's, which its templates read from its own file.
 //
 // The sections are the rows of the hub's `website.cv_sections`, in the rows' order, each writing
 // the fields its row names; a row naming a section the setting does not list is a problem naming
@@ -34,7 +39,7 @@
 // either and is a problem naming the key, both places and the row.
 
 import { z } from 'zod';
-import { readPeriod, type PeriodPoint } from '../../../../data/helpers/dates.ts';
+import { OPEN_END, readPeriod, type PeriodPoint } from '../../../../data/helpers/dates.ts';
 import { bareId } from '../../../../data/helpers/hub-names.ts';
 import { byKey, isMap } from '../../../../data/helpers/guards.ts';
 import type {
@@ -133,17 +138,51 @@ function rowsOf(value: unknown): Record<string, unknown>[] {
     return read.success ? read.data : [];
 }
 
-/** A row of the CV being built: its section, its rank, its place among its sources, its fields. */
-type Row = { section: string; rank: number; at: number; fields: Record<string, unknown> };
+/**
+ * A row of the CV being built: its section, its weight (null for none), the period its order reads
+ * (`when`), its place among its sources, its fields.
+ */
+type Row = {
+    section: string;
+    weight: number | null;
+    when: unknown;
+    at: number;
+    fields: Record<string, unknown>;
+};
+
+/** What decides a row's place: its weight and its period, beside its place among its sources. */
+type Placed = Pick<Row, 'weight' | 'when'>;
+
+/** A weight the source writes: a whole number, or a text of one, which the entry form writes. */
+const WHOLE = /^-?\d+$/;
+
+/** The key of a manifest's `cv:` record its weight is in, which the manifest schema declares. */
+const MANIFEST_WEIGHT = 'weight';
 
 /**
- * A rank the source writes, a whole number or a text of one, which the entry form writes; the
- * fallback when it writes none.
+ * How two rows compare by date, newest first: by the last day of the period's end, an open end
+ * newest, then by the first day of its start, latest first; a row with no period after every row
+ * with one. 0 for two rows the dates leave equal.
  */
-function rankOf(value: unknown, fallback: number): number {
-    if (typeof value === 'number' && Number.isInteger(value)) return value;
-    if (typeof value === 'string' && /^-?\d+$/.test(value)) return Number(value);
-    return fallback;
+function byDate(left: unknown, right: unknown): number {
+    const one = readPeriod(left);
+    const other = readPeriod(right);
+    if (one === null || other === null) return (one === null ? 1 : 0) - (other === null ? 1 : 0);
+    const end = (read: NonNullable<typeof one>): string => read.end?.last ?? OPEN_END;
+    return end(other).localeCompare(end(one)) || other.start.first.localeCompare(one.start.first);
+}
+
+/**
+ * How two rows compare by hand: the rows with a weight first, highest first, then the rows with
+ * none; rows of one weight, and the rows with none, newest first (`byDate`).
+ */
+function byHand(left: Placed, right: Placed): number {
+    if (left.weight !== right.weight) {
+        if (left.weight === null) return 1;
+        if (right.weight === null) return -1;
+        return right.weight - left.weight;
+    }
+    return byDate(left.when, right.when);
 }
 
 /**
@@ -341,11 +380,29 @@ class Cv {
     }
 
     /**
+     * The weight a source at `where` writes in its field `field`: a whole number, or a text of one;
+     * null for none, and null with a problem naming the place and the field for a value that is no
+     * whole number. The empty text the entry form writes for a cleared field is none.
+     */
+    weightOf(value: unknown, where: string, field: string): number | null {
+        if (value === undefined || value === null || value === '') return null;
+        if (typeof value === 'number' && Number.isInteger(value)) return value;
+        if (typeof value === 'string' && WHOLE.test(value)) return Number(value);
+        this.problems.push({ about: null, key: 'audit.msg_cv_weight', args: [where, field] });
+        return null;
+    }
+
+    /**
      * A row of the CV at `where`: one row of `section` when the setting lists the section, its
      * fields made only then, so a section written nowhere needs no period word; a problem naming
      * the row and the section otherwise.
      */
-    add(section: string, rank: number, where: string, fields: () => Record<string, unknown>): void {
+    add(
+        section: string,
+        placed: Placed,
+        where: string,
+        fields: () => Record<string, unknown>
+    ): void {
         if (!this.sections.has(section)) {
             this.problems.push({
                 about: null,
@@ -354,12 +411,12 @@ class Cv {
             });
             return;
         }
-        this.rows.push({ section, rank, at: this.at++, fields: fields() });
+        this.rows.push({ section, ...placed, at: this.at++, fields: fields() });
     }
 
     /**
      * The rows of the collections' entries that name a CV section; a supervision entry gives a row
-     * per student in place of its own.
+     * per student in place of its own, whether or not it names a section.
      */
     collections(): void {
         const { words } = this;
@@ -369,24 +426,28 @@ class Cv {
                 const place = `${bareId(collection)}.${bareId(entry)}`;
                 this.hold(bareId(entry), place, fields);
                 const section = held(entry.fields, words.section);
-                if (typeof section !== 'string') continue;
-                const rank = rankOf(held(entry.fields, words.rank), Number.POSITIVE_INFINITY);
                 const students = held(entry.fields, words.students);
+                if (typeof section !== 'string' && !Array.isArray(students)) continue;
+                const weighed = held(entry.fields, words.weight);
+                const weight = this.weightOf(weighed, place, words.weight);
                 if (Array.isArray(students)) {
                     const where = `${bareId(entry)}.${words.students}`;
-                    this.students(students, where, rank, held(entry.fields, words.period));
-                } else {
-                    this.add(section, rank, place, () => this.withPeriod(section, fields, true));
+                    this.students(students, where, weight, held(entry.fields, words.period));
+                } else if (typeof section === 'string') {
+                    const when = held(fields, words.period);
+                    this.add(section, { weight, when }, place, () =>
+                        this.withPeriod(section, fields, true)
+                    );
                 }
             }
         }
     }
 
     /**
-     * One row per student of a supervision entry, in the entry's order, its period the student's
-     * own, else the entry's (`when`).
+     * One row per student of a supervision entry, in the entry's order, with the entry's weight,
+     * its period the student's own, else the entry's (`when`).
      */
-    students(list: unknown[], where: string, rank: number, when: unknown): void {
+    students(list: unknown[], where: string, weight: number | null, when: unknown): void {
         const { words } = this;
         const section = words.students_section;
         if (section === '') return;
@@ -396,7 +457,8 @@ class Cv {
             const place = `${where}.${index}`;
             const person = this.person(student.student_person, place);
             if (person === undefined) return;
-            this.add(section, rank, place, () =>
+            const own = readPeriod(student.period) === null ? when : student.period;
+            this.add(section, { weight, when: own }, place, () =>
                 written([
                     [words.row_title, person.name],
                     [words.row_place, student.student_topic],
@@ -434,9 +496,9 @@ class Cv {
                 } else if (typeof key === 'string') this.hold(key, where, fields);
                 const own = held(row, words.section);
                 const named = typeof own === 'string' ? own : section;
-                this.add(named, rankOf(held(row, words.rank), index), where, () =>
-                    this.withPeriod(named, fields, true)
-                );
+                const weight = this.weightOf(held(row, words.weight), where, words.weight);
+                const placed = { weight, when: held(fields, words.period) };
+                this.add(named, placed, where, () => this.withPeriod(named, fields, true));
             });
         }
     }
@@ -483,16 +545,23 @@ class Cv {
             const place = `${section}.${bareId(project)}`;
             this.hold(bareId(project), place, fields);
             if (section === '') continue;
-            const rank = rankOf(record.rank, Number.POSITIVE_INFINITY);
-            this.add(section, rank, place, () => this.withPeriod(section, fields, true));
+            const weight = this.weightOf(record.weight, place, MANIFEST_WEIGHT);
+            const placed = { weight, when: held(fields, words.period) };
+            this.add(section, placed, place, () => this.withPeriod(section, fields, true));
         }
     }
 
-    /** The rows of one section, by rank and then by the order they were read in. */
+    /**
+     * The rows of one section in its row's order (`by_date`, else `by_hand`), rows the order leaves
+     * equal in the order they were read in.
+     */
     section(key: string, fields: readonly string[]): Record<string, unknown>[] {
+        const byDated = this.sections.get(key)?.order === 'by_date';
+        const order = (left: Row, right: Row): number =>
+            byDated ? byDate(left.when, right.when) : byHand(left, right);
         return this.rows
             .filter((row) => row.section === key)
-            .sort((left, right) => left.rank - right.rank || left.at - right.at)
+            .sort((left, right) => order(left, right) || left.at - right.at)
             .map((row) => printed(row.fields, fields));
     }
 }

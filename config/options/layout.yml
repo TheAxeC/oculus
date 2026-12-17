@@ -344,6 +344,7 @@ descriptions:
                                 control: toggle
                             id: the id a document tab is kept under
                             path: the path of the document a doc tab shows
+                            root: the workspace folder a document tab's file is read from
                             label: the words of a doc tab
                             engine:
                                 help: the document is one of oculus's own, read from its folder
