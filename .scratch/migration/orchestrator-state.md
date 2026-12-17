@@ -25,7 +25,16 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
 - step: O233
-  landing: preparing
+  base: 1e28f0770
+  worktree: .agents/worktrees/migration-O233
+  executor: agent
+  worker: claude:opus (ordo-high)
+  session_id: a8c8e4176af29050e (claude-opus-5-5)
+  launched: 2026-12-17
+  report: .scratch/migration/agents/reviews/O233-report.md
+  round: 0
+  brief_check: .scratch/migration/agents/reviews/O233-brief-check.md (a07d0526190fec80f, claude-opus-5-5, 175337 tokens, 52 tool uses, 5 min 3 s)
+  landing: not-started
 ```
 
 ## The standing demands (from Axel, in force)
@@ -180,6 +189,8 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
+## Closed items
+
 - Open item 934 (2026-12-17, step O229 at /spec, the words and behaviour of O229's new visible parts; ruled by Axel the same day: (1) (a), (2) (a), (4) (a), (5) yes, the before and after lines yes; (3) (c), the label is the owning record's collection name only, as "Education", or "Project" for a project, and a field naming the folder's path does not count; nothing open): rulings 918, 919, 932 and 933 decide what O229 builds; five parts a reader sees have no words or behaviour ruled yet. O229 waits on this item; O230 and O232 wait on O229; O233 is prepared beside it.
   - (1) Processes view, the group of the processes matched by name. Before: they follow the last terminal's rows with no heading. After, a group strip of its own titled: (a) "Other processes"; (b) "Matched processes"; (c) "Processes by name". Recommended: (a), the words say the rows belong to no terminal and use no term the view does not explain.
   - (2) Settings view, Sources. Before: the section "Project scan" with the rows `scan` and `new_project_dir` ("The folder a new project is made in, for each tier."). After: the section titled (a) "New entries" or (b) "Folders of new entries", holding one row per collection, and per tier for projects: the collection's name, its Folder (a workspace folder and a path inside it) and the box "Give it a folder", ticked or not. Recommended: (a), shorter, and the rows under it say what is set.
@@ -211,9 +222,6 @@ An entry leaves this list for the closed log the moment Axel rules on it. What a
     - The ssh sentence in a narrow pane: before, wrapped anywhere over several lines; after, one line cut with "...", its whole text on hover and when focused.
     - A pane 40em wide or wider: unchanged.
   - Closed in the brief by the session, with no change to what a reader sees: the width figure (40em is 520 px, not 640 px); no new test, since a lost fold costs nothing and the look at landing proves the layout; the folds kept in the component and not in the saved pane state, so no key is added to a saved record; a new file for the shared row put in a new subfolder, since the view's folder holds ten items; the controls kept disabled while the cluster does not answer; the empty queue's sentence unchanged.
-
-## Closed items
-
 - Open item 932 (2026-12-17, step O229 at /spec, records and folders): the choices O229 needs. O229 waits on it; O230 and O232 wait on O229. Ruled by Axel the same day: D1 yes, (1) (a), (2) (a), D3 yes, (4), (5) and (6) as recommended, (7) (a), (8) (a), (9) (a), (10) (a). (3) ruled (a) the same day, every place written `{ root, path }`, 920 decision 7 reopened and replaced for that point. Nothing open. (2) split ruled the same day: to 2024-2025 `Bio-informatica.pptx`, `HC 10 ... leerdoelstelling ....docx`, `groepswerk-beoordeling/` and a copy of the rubric PDF; to 2025-2026 `groepswerk-2026/` with its rubric PDF, `lecture.md` and `lecture-10.md`; to both `HC10 - Gebruik van artificiele intelligentie in bio-informatica.pptx`, used in both years.
   - D1, ruled yes: `people.yml` links five folders to people, all into thesis work; the `folder` field leaves the people schema and the five entries, and the folders on disk stay as they are.
   - (1), ruled (a). May a record's folder lie inside another record's folder? Every record with a folder has a `project.yml` there, a project's with no `collection:` key and any other record's with its `collection:` (918 decision 4), so the search reads the file before it decides. (a) No: the search stops at every record's `project.yml`; a record filed inside another record's folder is not read and no finding says so. (b) Yes, except inside a project's folder: the search stops at a `project.yml` with no `collection:` and walks on through the folder of a record of any other collection; records then relate by key and also by folder. (c) Yes, everywhere: as (b), and the test fixtures and copied repositories inside a project's folder become records. Recommended: (a).
@@ -1058,7 +1066,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
-- 2026-12-17 (O229 and O233 stopped at /spec). O229 waits on open item 934, O233 on open item 935, its brief check done (`agents/reviews/O233-brief-check.md`). O230 and O232 wait on O229. In flight: none. Open items: 934, 935.
+- 2026-12-17 (O233 launched). Open items 934 and 935 ruled by Axel and closed. O233 is being built in `.agents/worktrees/migration-O233` from base 1e28f0770. O229 is next for /spec; O230 and O232 wait on O229. In flight: O233. Open items: none.
 - 2026-12-17 (O229 stopped at /spec on open item 934). O229's /spec found five visible parts with no words or behaviour ruled (open item 934). O233, Live HPC in a narrow pane, is prepared beside it. O230 and O232 wait on O229. In flight: none. Open items: 934.
 - 2026-12-17 (932 and 933 ruled; O229 and O233 next). Axel ruled every point of open item 932 and open item 933 (its work inside O229), and added O233, Live HPC in a narrow pane. O229 goes to /spec again; O233 is prepared beside it when the briefs share no file. O230 and O232 wait on O229. In flight: none. Open items: none.
 - 2026-12-17 (O229 stopped at /spec). O229 waits on open item 932, six choices on records and folders the rulings leave open; O230 and O232 wait on O229. In flight: none. Open items: 932 ((1), (2), (3) open).
