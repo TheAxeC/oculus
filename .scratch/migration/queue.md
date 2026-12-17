@@ -4,12 +4,13 @@ In flight (3 of 6 slots in use):
 - O228 (Processes named and folded, Pages in three groups with a last-shown time, the CV ordered by date or by weight, the two schema findings): building; builder launched 2026-12-17 at base da8f9c651.
 
 Queued, in order:
-- O231 (Focus's filter bar with its five windows, the attention lines each view hands it, the usage pill): stopped for open item 926, brief checked.
-- O229 (records and folders: the project id in project.yml, folder files, one Add, schemas, the walk that replaces scan:, the Files view's labels), screen list approved in advance, to be written at its /spec.
+- O231 (Focus's filter row with its five windows, the attention lines each view hands it, one usage button per Claude account): open item 926 ruled, to be prepared again.
+- O229 (records and folders: the project id in project.yml, folder files, one Add, schemas, the walk that replaces scan:, the Files view's labels).
 - O230 (hubs as records, research-hub's hub moved to hubs/main, settings places as folder and path, the status bar's repository), after O229.
-- O232 (findings on their records, Settings and the website, grouped on Focus), after O230 and O231, screen list approved in advance, to be written at its /spec.
+- O232 (findings on their records, Settings and the website, grouped on Focus), after O230 and O231.
+- O233 (an update task's session in its own folded group of the Sessions list), from open item 927.
 
-Open items for Axel: 926 (five visible parts of Focus for O231: the windows' choices, the filter buttons' words and press, the two rows of Focus's own, the usage pill, the groups' order).
+Open items for Axel: none.
 
 Owed looks: none.
 
