@@ -5,20 +5,24 @@
 //
 // Push is plain git to the mirror's `origin` on any host, as the Repositories view pushes: the
 // current branch, with `-u origin <branch>` while it has no upstream (a remote just added), refused
-// on a detached HEAD. No `gh` command runs. Push Tags is `git push --tags origin`, refused with no
-// remote, and writes nothing into the manifest. Publish to GitHub is the one action that makes the
-// remote: `gh repo create` with the manifest's visibility and `--push`, then the About. Update
-// GitHub Details sends the manifest's description, homepage and topics with `gh repo edit`, for a
-// remote whose web address has the host github.com alone. Add Remote... sets `origin` on a mirror
-// that has none and pushes nothing; an address that is empty or starts with `-` is refused before
-// git runs, so no address is read as an option.
+// on a detached HEAD and on a branch with no commit. No `gh` command runs. Push Tags is
+// `git push --tags origin`, refused with no remote, and writes nothing into the manifest. Publish
+// to GitHub is the one action that makes the remote: `gh repo create` with the manifest's
+// visibility and `--push`, then the About, refused before `gh` runs on a branch with no commit.
+// Update GitHub Details sends the manifest's description, homepage and topics with `gh repo edit`,
+// for a remote whose web address has the host github.com alone. Add Remote... sets `origin` on a
+// mirror that has none and pushes nothing; an address that is empty or starts with `-` is refused
+// before git runs, so no address is read as an option.
 //
 // Every push of a branch, by Push or by Publish to GitHub, writes the GitHub keys of
-// `code_availability` (`status`, `url`, `date`) field by field through the one manifest writer
-// and no other, so the Zenodo keys stand as the Zenodo actions wrote them: `url` is the remote's
-// address as a web address (`webAddress`), `date` today's, and `status` the one word of the hub's
-// `deposit_statuses` whose `push` names the repository's visibility, written over any other word;
-// with no such word, or two, `url` and `date` alone are written.
+// `code_availability` (`status`, `url`, `date`, and `repo` where it is needed) field by field
+// through the one manifest writer and no other, so the Zenodo keys stand as the Zenodo actions
+// wrote them: `url` is the remote's address as a web address (`webAddress`), `date` today's, and
+// `status` the one word of the hub's `deposit_statuses` whose `push` names the repository's
+// visibility, written over any other word; with no such word, or two, no `status` is written.
+// `repo` is written, as the mirror's name, when the url's last segment (`repoNameOf`, the name a
+// manifest with no `repo` reads its mirror by) is another name, so the row reads the same mirror
+// after its first push.
 
 import { writeManifest } from '../../edit/writes.ts';
 import { words } from '../../core/words.ts';
@@ -41,7 +45,9 @@ import {
     done,
     failed,
     ghRunner,
+    holdsCommit,
     remoteUrl,
+    repoNameOf,
     today,
     upstreamName,
     type Deposit,
@@ -54,15 +60,20 @@ const DETACHED = 'HEAD';
 
 /**
  * Write the GitHub keys of the project's `code_availability` after a push to the web address
- * `url`: the status, the url and today's date, through the one manifest writer.
+ * `url`: the status, the url, today's date and, when the url's last segment is not the mirror's
+ * name, the mirror's name as `repo`, through the one manifest writer.
  */
 function recordPush(deposit: Deposit, url: string, text: Record<string, string>): Outcome {
     const { into: at, id: inner } = deposit.home;
     // The status is the one word of the hub's `deposit_statuses` whose `push` is the repository's
     // visibility; with none, or two (a finding of the vocabulary), no status is written.
     const status = oneWordValued(at.config.merged, DEPOSIT_STATUSES, 'push', deposit.visibility);
+    // A deposit whose manifest names no `repo` reads its mirror's name off the url, so a url whose
+    // last segment names another repository would turn the row to a mirror never made.
+    const renamed = repoNameOf(url) !== deposit.repo;
     const outcome = writeManifest(at.hub, at.config, inner, {
         ...(status === undefined ? {} : { 'code_availability.status': status }),
+        ...(renamed ? { 'code_availability.repo': deposit.repo } : {}),
         'code_availability.url': url,
         'code_availability.date': today()
     });
@@ -73,7 +84,8 @@ function recordPush(deposit: Deposit, url: string, text: Record<string, string>)
 
 /**
  * Push the mirror's current branch to its remote, with `-u` when the branch has no upstream, then
- * write the GitHub keys of the manifest. Refused with no remote and on a detached HEAD.
+ * write the GitHub keys of the manifest. Refused with no remote, on a detached HEAD and on a branch
+ * with no commit.
  */
 export async function push(
     id: string,
@@ -87,6 +99,9 @@ export async function push(
     const branch = await currentBranch(deposit.at);
     if (branch === '' || branch === DETACHED) {
         return failed(words(text, 'server.deposit.push_detached'));
+    }
+    if (!(await holdsCommit(deposit.at))) {
+        return failed(words(text, 'server.deposit.push_no_commit'));
     }
     const upstream = await upstreamName(deposit.at);
     const sent = await pushBranch(deposit.at, upstream === '' ? branch : null);
@@ -113,7 +128,8 @@ export async function pushTags(
 
 /**
  * Publish a mirror with no remote to GitHub: `gh repo create` with the manifest's visibility and
- * `--push`, then the About, then the GitHub keys of the manifest.
+ * `--push`, then the About, then the GitHub keys of the manifest. Refused before `gh` runs on a
+ * branch with no commit, which `--push` would leave a repository with nothing in it.
  */
 export async function createGithub(
     id: string,
@@ -124,6 +140,9 @@ export async function createGithub(
     if (!isDeposit(deposit)) return deposit;
     if ((await remoteUrl(deposit.at)) !== '') {
         return failed(words(text, 'server.deposit.remote_present'));
+    }
+    if (!(await holdsCommit(deposit.at))) {
+        return failed(words(text, 'server.deposit.push_no_commit'));
     }
     const run = ghRunner(options);
     const created = await run(

@@ -24,21 +24,6 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
-  - step: O226
-    base: cc4eb6481
-    worktree: .agents/worktrees/migration-O226
-    brief_check: "agents/reviews/O226-brief-check.md (a39b2e12b0a9c16b2, claude-opus-5-5, 250177 tokens, 92 tool uses, 10 min)"
-    executor: agent
-    worker: claude:opus
-    session_id: ad69a7c977ad599a8 (claude-opus-5-5)
-    launched: 2026-12-16
-    report: .scratch/migration/agents/reviews/O226-report.md
-    builder_usage: "359243 tokens, 375 tool uses, 6324 s (across the pause and the resume)"
-    reviewer_report: "agents/reviews/O226-refuter.md (a9e2d67e7e170aa88, claude-opus-5-5, 250843 tokens, 86 tool uses, 1135 s)"
-    round: 1
-    round_brief: agents/briefs/O226-round-1.md
-    resumed: 2026-12-17, pause lifted at Axel's word; the same builder resumed by message
-    landing: not-started
   - step: O228
     base: da8f9c651
     worktree: .agents/worktrees/migration-O228
@@ -49,9 +34,10 @@ dispatch:           # steps in flight, up to six (Z632)
     session_id: a02ab2b057e11b6b2 (claude-opus-5-5)
     launched: 2026-12-17
     report: .scratch/migration/agents/reviews/O228-report.md
-    builder_usage: "first report, a hand-back of case C4b: 341106 tokens, 116 tool uses, 1081 s"
+    builder_usage: "first report, a hand-back of case C4b: 341106 tokens, 116 tool uses, 1081 s; after the cases ruling: 258658 tokens, 359 tool uses, 4074 s"
     round: 0
     cases_ruling: agents/briefs/O228-cases.md
+    reviewer_report: "agents/reviews/O228-refuter.md (a43494951f84cd46c, claude-opus-5-5, 302331 tokens, 92 tool uses, 1433 s)"
     landing: not-started
   - step: O227
     base: 1c5a6c236
@@ -63,7 +49,8 @@ dispatch:           # steps in flight, up to six (Z632)
     session_id: a5486b74746b736d5 (claude-opus-5-5)
     launched: 2026-12-17
     report: .scratch/migration/agents/reviews/O227-report.md
-    builder_usage: "first report: 248538 tokens, 750 tool uses, 6937 s"
+    builder_usage: "first report: 248538 tokens, 750 tool uses, 6937 s; send-back: 301152 tokens, 57 tool uses, 441 s"
+    reviewer_report: "agents/reviews/O227-refuter.md (a09aea9ce6fbd953f, claude-opus-5-5, 285684 tokens, 71 tool uses, 1001 s)"
     send_back: agents/briefs/O227-send-back.md
     round: 0
     added: agents/briefs/O227-added.md (item 6, ruling 929)
@@ -78,7 +65,7 @@ dispatch:           # steps in flight, up to six (Z632)
     session_id: a566d1490d1a8eb28 (claude-opus-5-5)
     launched: 2026-12-17
     report: .scratch/migration/agents/reviews/O231-report.md
-    builder_usage: "first report, a hand-back of case C14: 339568 tokens, 92 tool uses, 575 s"
+    builder_usage: "first report, a hand-back of case C14: 339568 tokens, 92 tool uses, 575 s; after the cases ruling: 195080 tokens, 475 tool uses, 3918 s"
     round: 0
     cases_ruling: agents/briefs/O231-cases.md
     landing: not-started
@@ -1066,6 +1053,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-17 (O226 landed; O227 and O228 reviewed, their repair rounds next; O231 built, its review next). O226, the flaws the looks of 2026-12-16 found in O209 and O222, landed on main from base cc4eb6481 with four fixes at landing, among them the `refresh` git action that round item 2 asked for (booking in `plan.md` under the O226 line, landing report `agents/reviews/O226-landing.md`); the look on 8790 and on a scratch server on 8797 passed C4, C9 and C10. `~/Applications/oculus.app` is the build of main with O226 staged (the build before it in the Trash as `oculus-before-O226.app`). In flight (3 of 6): O227, reviewed (`agents/reviews/O227-refuter.md`), repair round 1 next; O228, reviewed (`agents/reviews/O228-refuter.md`), repair round 1 next; O231, report in, /refute next. Next: /refute O231; the round-1 briefs of O227 and O228 and their builders resumed; then /spec O229, O230 after O229, O232 after O230 and O231. Open items: none.
 - 2026-12-17 (O226 building; O227 waits for O226; O228 in its brief check). O226's builder was resumed at Axel's word and is building. O227's brief check ran (`agents/reviews/O227-brief-check.md`): O227 shares `RepoBody.svelte` and `Repo.svelte` with O226, whose diff there is a comment and a keyed `{#each}` around the body, a hand merge of named parts (Axel: simple merges are allowed), so O227 is prepared beside O226; its next /spec writes the brief again, which closes the report's findings without a second check (among them: the spec's test rule allows a test only under an entry of `agents/guarded.md`, so the cases become quoted runs; the Codex join premise is false; `Repo.svelte`, `repo-asks.ts`, `change-tree.ts`, the head comments of the shared pane parts and two orphaned text keys join its paths). O228's brief check runs (ad7cc3973bebf323e); O231's brief check runs (a9df13ae175594031). In flight (3 of 6): O226 building, O228 and O231 preparing. Queued: O227, O229, O230 after O229, O232 after O230 and O231. Open items: none.
 - 2026-12-16 (O223 landed; O226 next). O223, the Session view's Changes, Timeline and Agents sections, an agent's transcript and the Deposits view's row of commands, landed on main from base e3aef37de with nine fixes at landing, the last the sender of a message from another session named by the socket's process id (booking in `plan.md` under the O223 line, landing report `agents/reviews/O223-landing.md`); the look on 8790 and on two scratch servers passed. Open item 906 is closed in automode. `~/Applications/oculus.app` is the build of the gate with O223 and its fixes (the build before the last fix in the Trash as `oculus-before-O223-sender.app`, the build before O223 as `oculus-before-O223.app`). In flight: none. Next: /spec O226. Open items: none.
 - 2026-12-16 (O225 landed; O223 in repair round 1; O226 queued). O225, a folded group head's marks inside its own button, one per kind (ruling 905 (a)), landed on main from base 1bc07b036 with two fixes at landing (booking in `plan.md` under the O225 line, landing report `agents/reviews/O225-landing.md`); the look on 8790 and on a scratch server on 8797 passed. `~/Applications/oculus.app` is the build of the gate with O225 (the build before it in the Trash as `oculus-before-O225.app`). The eight owed looks are taken (`agents/reviews/owed-looks.md`, Taken) and their flaws booked as O226. In flight (1 of 6): O223, repair round 1 running (a118703777ac2fe69). Queued: O226, once O223 has landed. Next: O223's round report, its review over round 1, /land O223 with its look, then /spec O226. Open items: none.

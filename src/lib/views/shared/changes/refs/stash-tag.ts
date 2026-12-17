@@ -1,12 +1,13 @@
 // Layer 3, shared view part. The groups of a repository view's `...` menu, in VS Code's order, and
 // what a pick of one does on the repository `root`: the remote group's Fetch at once and Pull,
-// Push, Sync and Publish Branch behind their questions; a stash asks for its message in a form,
-// Create Tag asks for the tag's name and message, and Push Tags asks first. The Repositories view's
-// menu (views/sources/repositories/menus/view-menu.ts, which adds Clone) and the Deposits view's
-// (views/boards/deposits/Deposits.svelte) hold these groups; the writes go through the Source
-// Control store, which posts them to the git route, and on a deposit's mirror sends Push, Sync,
-// Publish Branch and Push Tags through the deposit route (state/system/deposit.svelte.ts
-// `depositRoute`).
+// Push, Sync and Publish Branch behind their questions, Push at 0 commits ahead reading the count
+// again first (`askPush`, which the Graph section's Push runs too); a stash asks for its message
+// in a form, Create Tag asks for the tag's name and message, and Push Tags asks first. The
+// Repositories view's menu (views/sources/repositories/menus/view-menu.ts, which adds Clone) and
+// the Deposits view's (views/boards/deposits/Deposits.svelte) hold these groups; the writes go
+// through the Source Control store, which posts them to the git route, and on a deposit's mirror
+// sends Push, Sync, Publish Branch and Push Tags through the deposit route
+// (state/system/deposit.svelte.ts `depositRoute`).
 
 import type { MenuGroup, MenuItem } from '$lib/ui/menu/menu-items';
 import type { PromptRequest } from '$lib/ui/forms/prompt';
@@ -23,6 +24,7 @@ import {
     syncWords,
     upstreamOf
 } from '$lib/state/sources/repositories/repositories';
+import { readGraphPage } from '$lib/state/sources/repositories/answers';
 import { t } from '$lib/state/shared/words/text';
 
 /**
@@ -83,7 +85,7 @@ export function pickedRemote(
     id: string,
     git: GitState,
     host: Pick<StashTagHost, 'ask'> & {
-        repositories: Pick<RepositoriesStore, 'fetch' | 'pull' | 'push' | 'sync' | 'publish'>;
+        repositories: Pick<RepositoriesStore, 'fetch' | 'pull' | 'sync' | 'publish'> & PushHost;
     }
 ): boolean {
     const question = (words: { message: string; detail: string }, act: () => void): void => {
@@ -92,13 +94,66 @@ export function pickedRemote(
     const { repositories } = host;
     if (id === 'fetch') void repositories.fetch(root);
     else if (id === 'pull') question(pullWords(git), () => void repositories.pull(root));
-    else if (id === 'push') question(pushWords(git), () => void repositories.push(root));
+    else if (id === 'push') void askPush(root, git, host);
     else if (id === 'sync') question(syncWords(git), () => void repositories.sync(root));
     else if (id.startsWith('publish:')) {
         const remote = id.slice('publish:'.length);
         question(publishWords(git, remote), () => void repositories.publish(root, remote));
     } else return false;
     return true;
+}
+
+/**
+ * What Push needs of the Source Control store: the write, a read held as a write, the server's read
+ * of the root again, a sentence.
+ */
+type PushHost = Pick<RepositoriesStore, 'push' | 'holding' | 'reread' | 'say'>;
+
+/**
+ * The commits the checked-out branch of `root` holds that its upstream lacks, read again from the
+ * first page of the graph (the read the Graph section draws Outgoing Changes from), a list cut at
+ * the graph's most entries; or the sentence the read failed with.
+ */
+async function aheadNow(
+    root: string,
+    signal: AbortSignal
+): Promise<{ count: number } | { failure: string }> {
+    const read = await readGraphPage(root, 0, signal);
+    return read.page === null ? { failure: read.failure } : { count: read.page.outgoing.length };
+}
+
+/**
+ * Push the checked-out branch of `root`, whose state is `git`, behind its question. A count of 0
+ * commits ahead is read again first, with the root held as a write holds it, since a commit made
+ * outside oculus reaches the state only at its next read: none read, no question is asked, no
+ * write is sent and the view says there is nothing to push where it says a write's answer; some,
+ * the server reads the root's state again inside the same hold, so the counts the views draw agree
+ * with the question, and the question names the count read. A count of 1 or more is asked at once.
+ * A read that failed is said in the same place; one another action or a Cancel ended says nothing.
+ */
+export async function askPush(
+    root: string,
+    git: GitState,
+    host: Pick<StashTagHost, 'ask'> & { repositories: PushHost }
+): Promise<void> {
+    const { repositories } = host;
+    const question = (ahead: number): void => {
+        const words = pushWords(git, ahead);
+        host.ask(words.message, words.detail, () => void repositories.push(root));
+    };
+    if (git.ahead > 0) {
+        question(git.ahead);
+        return;
+    }
+    const read = await repositories.holding(root, async (signal) => {
+        const ahead = await aheadNow(root, signal);
+        if ('count' in ahead && ahead.count > 0) await repositories.reread(root);
+        return ahead;
+    });
+    if (read === null) return;
+    if ('failure' in read) repositories.say(root, read.failure);
+    else if (read.count > 0) question(read.count);
+    else repositories.say(root, t('git.push_nothing', git.branch, upstreamOf(git)));
 }
 
 /** The stash group and the tags group of the menu. */

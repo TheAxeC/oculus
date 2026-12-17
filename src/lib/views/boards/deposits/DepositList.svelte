@@ -4,11 +4,16 @@
     // row a project whose folder holds its code folder, drawn by the row the Repositories list
     // draws (views/shared/changes/refs/RepoRow.svelte) over the deposit's mirror: the repositories
     // glyph, the project's name, its short name else its title, the full title on hover where the
-    // name is another (deposit-names.ts beside it), the moving line of an action running on it,
-    // the Branch control, the Sync control or Publish Branch, the number of files its Changes lists
-    // as a badge, then the one tag the last run of the deposit checks read for it, when one applies
-    // (state/system/deposit-words.ts `tagWords`), and its `...` menu. While the section is folded
-    // the moving line lies under the section's name, as in the Repositories list.
+    // name is another (deposit-names.ts beside it), the moving line of an action running on it, the
+    // Branch control, the Sync control or Publish Branch, the number of files its Changes lists as
+    // a badge, then the one tag the last run of the deposit checks read for it, when one applies
+    // (state/system/deposit-words.ts `tagWords`), and its `...` menu. In a narrow side bar the tag
+    // gives way before the name: it is cut with an ellipsis down to the width of 3 characters while
+    // the name is drawn whole, and the name is cut only once the tag is at that least
+    // (RepoRow.svelte `gives`). The tag's whole words are a line of the row's hover words, under
+    // the full title where the row shows one, so a pointer on the tag opens the row's one tooltip
+    // and no second one. While the section is folded the moving line lies under the section's name,
+    // as in the Repositories list.
     //
     // In a tab that lists every deposit the section's head draws, after its name and the count of
     // rows, the controls the view hands it (DepositTools.svelte beside it), always and at full
@@ -25,9 +30,9 @@
     // unknown; Close Repository and, while more than one row is listed, Close Other Repositories;
     // then Set HEAD as Reproduced Commit, disabled while the mirror is on no commit, Update GitHub
     // Details for a remote on github.com, and, with no remote, Publish to GitHub and Add Remote....
-    // A row with no mirror draws Create Deposit in place of the tag, and its right-click menu holds
-    // Close Repository, Close Other Repositories and Create Deposit. A press shows the deposit
-    // under the list.
+    // A row with no mirror draws Create Deposit whole in place of the tag, the name keeping the
+    // same least as a made row's, and its right-click menu holds Close Repository, Close Other
+    // Repositories and Create Deposit. A press shows the deposit under the list.
 
     import type { Snippet } from 'svelte';
     import Empty from '$lib/ui/frame/Empty.svelte';
@@ -191,11 +196,20 @@
                     {@const held = row.made ? mark(row.id) : undefined}
                     {@const count = held?.changes ?? 0}
                     {@const menu = row.made ? madeMenu(row) : unmadeMenu()}
+                    {@const tag = held?.tag ?? null}
+                    {@const hover = [depositHover(row), tag === null ? '' : tagWords(tag)]
+                        .filter((line) => line !== '')
+                        .join('\n')}
+                    {#snippet tagged()}
+                        {#if tag !== null}
+                            <span class="tag" data-deposit-tag={tag}>{tagWords(tag)}</span>
+                        {/if}
+                    {/snippet}
                     <RepoRow
                         root={row.mirror}
                         id={`deposit:${row.id}`}
                         label={depositName(row)}
-                        title={depositHover(row)}
+                        title={hover}
                         {nav}
                         {git}
                         shape={row.made ? repoShape(row.mirror, git) : null}
@@ -209,6 +223,7 @@
                         onmenu={(pick: string) => picked(row, pick)}
                         onbranch={() => onbranch(row.id)}
                         {ask}
+                        gives={row.made && tag !== null ? tagged : undefined}
                     >
                         {#snippet tail(reach: number)}
                             {#if !row.made}
@@ -221,10 +236,6 @@
                                     disabled={repositories.busy(row.mirror)}
                                     onclick={() => oncreate(row.id)}
                                 />
-                            {:else if held !== undefined && held.tag !== null}
-                                <span class="tag" data-deposit-tag={held.tag}>
-                                    {tagWords(held.tag)}
-                                </span>
                             {/if}
                         {/snippet}
                     </RepoRow>

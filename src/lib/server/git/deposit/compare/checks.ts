@@ -11,8 +11,7 @@
 // The mark (`DepositMark`) is read for every row whose mirror is made, a row being a project whose
 // folder holds its code folder, whatever its status, tier or hub switch: the number of files its
 // Changes would list (index/stage.ts `changeCount`) and the first tag that applies, in the order
-// of `DepositTag`. Never fetched is a mirror with a remote that has neither `.git/FETCH_HEAD` nor
-// a remote-tracking ref of `origin`, so a fresh clone counts as fetched; changes not committed is a
+// of `DepositTag`. Never fetched is a mirror never fetched, as below; changes not committed is a
 // count above 0, the code folder's tree or the index differing from HEAD; commits not pushed is a
 // HEAD with commits that `origin/main` lacks, or commits and no remote, a remote with no `main`
 // reading so; reproduction behind is a reproduction verdict of `REPRODUCTION_FINDINGS`, read where
@@ -49,12 +48,19 @@
 // one mirror and no route write over a fetch run at once. A fetch is unattended, as the automatic
 // fetch of the workspace's repositories is, with the server's git credentials; a fetch another git
 // of this machine holds the mirror's lock against is tried again, and one still held reads as a
-// busy mirror, never as a fetch that failed. A mirror never fetched, a fetch that failed or was
-// held off, a code folder that is not there and a comparison that failed (a git command, or a read
-// of the code folder that threw) each read as not checked, never as up to date, and a comparison
-// that failed ends the check of its project only, never the run. A failed or held-off fetch is kept
-// until a fetch of the mirror goes through: the checks' own fetch, or a Fetch through the deposit
-// route (`fetched`).
+// busy mirror, never as a fetch that failed.
+//
+// A mirror never fetched is a mirror with a remote that has neither `.git/FETCH_HEAD` nor a
+// remote-tracking ref of `origin` (`readRemote`), one rule for the deposit check and the row's tag,
+// read once per mirror in a run and handed to both (`remoteFacts`), so a fresh clone counts as
+// fetched and is compared with the `origin/main` it holds, and a mirror with no remote is compared
+// too, which with no `origin/main` is a comparison that failed. A check keeps the time of
+// `.git/FETCH_HEAD` as `fetched`, none for a mirror that holds none. A mirror never fetched, a
+// fetch that failed or was held off, a code folder that is not there and a comparison that failed
+// (a git command, or a read of the code folder that threw) each read as not checked, never as up to
+// date, and a comparison that failed ends the check of its project only, never the run. A failed or
+// held-off fetch is kept until a fetch of the mirror goes through: the checks' own fetch, or a
+// Fetch through the deposit route (`fetched`).
 
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -207,6 +213,15 @@ async function readRemote(at: Where): Promise<boolean> {
     if (lastFetch(at.dir) !== undefined) return true;
     const refs = await revParse(at, ['--remotes=origin']);
     return refs.ok && refs.output.trim() !== '';
+}
+
+/** Whether a mirror has a remote, and whether it is a mirror with one that never read it. */
+type RemoteFacts = { remote: boolean; never: boolean };
+
+/** The remote facts of the mirror at `at`, `readRemote` run only for a mirror with a remote. */
+async function remoteFacts(at: Where): Promise<RemoteFacts> {
+    const remote = (await remoteUrl(at)) !== '';
+    return { remote, never: remote && !(await readRemote(at)) };
 }
 
 /**
@@ -397,9 +412,9 @@ export function watchDepositChecks(options: DepositChecksOptions): DepositChecks
      * listing and its read) is a comparison that failed, for both checks, so the run goes on to
      * the next project. A mirror never fetched, a failed fetch and a failed comparison leave both
      * unchecked, except the reproduction's verdict on a value that is no commit hash or is empty,
-     * which needs no mirror.
+     * which needs no mirror. `facts` are the mirror's remote facts of this run.
      */
-    async function checkOne(id: string, one: Covered): Promise<DepositCheck> {
+    async function checkOne(id: string, one: Covered, facts: RemoteFacts): Promise<DepositCheck> {
         const at = one.deposit.at;
         const fetched = lastFetch(at.dir);
         const { commit, text } = commitOf(one.deposit.manifest);
@@ -415,7 +430,7 @@ export function watchDepositChecks(options: DepositChecksOptions): DepositChecks
         });
         const unchecked: Unchecked | undefined =
             failures.get(id) ??
-            (fetched === undefined ? { state: 'unchecked', reason: 'never_fetched' } : undefined);
+            (facts.never ? { state: 'unchecked', reason: 'never_fetched' } : undefined);
         if (unchecked !== undefined) return unread(unchecked);
         try {
             const deposit = await depositFreshness(one.deposit.code, one.deposit.ignored, at);
@@ -429,9 +444,14 @@ export function watchDepositChecks(options: DepositChecksOptions): DepositChecks
 
     /**
      * The mark of one row whose mirror is made, with the reproduction check `check` read for its
-     * reproduction behind tag. A count that could not be read is said and counts no change.
+     * reproduction behind tag and `facts`, the mirror's remote facts of this run. A count that
+     * could not be read is said and counts no change.
      */
-    async function markOf(one: Deposit, check: DepositCheck | undefined): Promise<DepositMark> {
+    async function markOf(
+        one: Deposit,
+        check: DepositCheck | undefined,
+        facts: RemoteFacts
+    ): Promise<DepositMark> {
         const { at } = one;
         let changes = 0;
         try {
@@ -441,10 +461,9 @@ export function watchDepositChecks(options: DepositChecksOptions): DepositChecks
         } catch (error) {
             log(`deposit checks: ${one.id}: ${reason(error)}`);
         }
-        const remote = (await remoteUrl(at)) !== '';
-        if (remote && !(await readRemote(at))) return { tag: 'never_fetched', changes };
+        if (facts.never) return { tag: 'never_fetched', changes };
         if (changes > 0) return { tag: 'uncommitted', changes };
-        if (await unpushed(at, remote)) return { tag: 'unpushed', changes };
+        if (await unpushed(at, facts.remote)) return { tag: 'unpushed', changes };
         const verdict = check?.reproduction?.state ?? '';
         if (REPRODUCTION_FINDINGS.includes(verdict)) return { tag: 'reproduction', changes };
         return { tag: null, changes };
@@ -485,15 +504,20 @@ export function watchDepositChecks(options: DepositChecksOptions): DepositChecks
         const read: Record<string, DepositMark> = ids === null ? {} : { ...marks };
         for (const id of asked) {
             if (closed) return;
+            // The check and the mark of one project read one mirror, under one hold of it, so both
+            // see the remote facts of one read.
             const one = projects.get(id);
-            if (one === undefined) Reflect.deleteProperty(next, id);
-            else next[id] = await holding(one.deposit.at.dir, () => checkOne(id, one));
             const row = mirrors.get(id);
-            if (row === undefined || !hasDeposit(row)) {
-                Reflect.deleteProperty(read, id);
-                continue;
-            }
-            read[id] = await holding(row.at.dir, () => markOf(row, next[id]));
+            const marked = row !== undefined && hasDeposit(row) ? row : undefined;
+            if (one === undefined) Reflect.deleteProperty(next, id);
+            if (marked === undefined) Reflect.deleteProperty(read, id);
+            const at = one?.deposit.at ?? marked?.at;
+            if (at === undefined) continue;
+            await holding(at.dir, async () => {
+                const facts = await remoteFacts(at);
+                if (one !== undefined) next[id] = await checkOne(id, one, facts);
+                if (marked !== undefined) read[id] = await markOf(marked, next[id], facts);
+            });
         }
         if (!closed) keep(next, read);
     }

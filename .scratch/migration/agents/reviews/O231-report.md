@@ -1,6 +1,6 @@
-# O231 builder report: stopped at the first run, before any change
+# O231 builder report: the Focus filter line with its five windows, the attention lines each view hands Focus, and one usage button per account
 
-NOT done: nothing of "What to build" is built, and no file under `src`, `tests`, `config` or `docs` is changed. The first run of the cases on the unchanged tree shows that case C14, and the brief's "What changes on screen" lines for Needs attention, contradict the brief's own rule "its two own rows first, as today" (brief line 65), Axel's ruling on open item 926 ("Needs attention stays one list that looks as now", orchestrator-state.md:225) and each other. Under the spec I stop before changing code and hand back the case, the rule and the result. The orchestrator's ruling is needed on the order of Needs attention before the build starts.
+Everything in the brief is done, under the orchestrator's ruling on C14 (`.scratch/migration/agents/briefs/O231-cases.md`). Left to the look, since they need the DOM: how the filter line, its single-choice lists, Clear all, the folds of Needs attention and the usage buttons are drawn.
 
 ## Open items of the state file, verbatim
 
@@ -12,59 +12,27 @@ NOT done: nothing of "What to build" is built, and no file under `src`, `tests`,
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 ```
 
-## The case the brief's rules get wrong
+## The ruling carried
 
-### C14, Needs attention's order
+The first run found C14 and item 4 wrong: "its two own rows first, as today" (brief line 65) described an order the tree does not draw; today the group draws the inbox, LinkedIn and venue lines first and the two Focus rows after them (`CommandCenterView.svelte:201,204` and `src/lib/ui/display/ticker/TickerGroup.svelte:85-95` of the base copy). The orchestrator ruled (O231-cases.md):
 
-The case: "C14. Needs attention's order: the two Focus rows first, then the views' lines in the view catalogue's order." (brief line 87)
+- Needs attention is drawn in today's order, unchanged: the inbox line (with its fold to the threads), the LinkedIn line, the venue-load line, then "manifests behind their docs" and "projects no lane shows". The new lines come below all of them, in this order: Repositories, Deposits, Sessions, Calendar. No catalogue order is used; the hooks are read in that fixed order.
+- C14 reads: the inbox, LinkedIn and venue lines, then the two Focus rows, then the Repositories, Deposits, Sessions and Calendar lines.
+- Path corrections: `src/lib/views/shared/forms/bar/filter-menu.ts` is `src/lib/state/boards/board/filter-menu.ts`; `src/lib/state/life/calendar.ts` and `calendar.svelte.ts` are added; the client's deposit store is added. That store is `src/lib/state/system/deposit.svelte.ts` (its `rows()` reads `/api/deposit?list`).
 
-The rules it is held against:
+Built as ruled: `src/lib/views/boards/focus/command-lines.ts` holds `BEFORE = ['inbox', 'linkedin', 'venues']` and `AFTER = ['repositories', 'deposits', 'session-list', 'calendar']`; `CommandCenterView.svelte:235` hands the `BEFORE` rows as the group's run, and its `after` snippet (`:182-188`) draws `behind()` (the two Focus rows) and then the `AFTER` rows (`laterRows`).
 
-- Brief line 65 (item 4): "draws Needs attention as one list: its two own rows first, as today, then each view's lines in the view catalogue's order".
-- Brief line 38-39 (screen list, built exactly): "Focus, Needs attention (one list, as now): Before: manifests behind their docs; projects no lane shows; unread emails (folding open to the threads); LinkedIn; venue load. After: the same lines with the same words and the same fold, then the new lines below."
-- Ruling 926 (orchestrator-state.md:225): "(3) and (5): Needs attention stays one list that looks as now".
+## The cases: first run on the unchanged tree, and run on the built tree
 
-The result on the unchanged tree (reading of the markup):
+Both runs are case-run programs under `.agents/scratch/` (`first.cases.ts` on the unchanged tree, `built.cases.ts` on the built tree), run with the vitest config `.agents/scratch/cases.config.ts` (the worktree's `vite.config.ts` with its file list replaced by `.agents/scratch/*.cases.ts`). They print and assert nothing; the folder is removed before this report (`ls .agents` prints only `plan.yaml`). Their source is quoted at the end of this section.
 
-- `src/lib/views/boards/focus/CommandCenterView.svelte:201` hands the group its rows as `runs={attentionRows.length > 0 ? [{ key: 'attention', rows: attentionRows }] : []}` and `:204` hands the two Focus rows as `after={behind}`.
-- `src/lib/ui/display/ticker/TickerGroup.svelte:85-95`, the `body` snippet, draws the runs first (`:88`, `{@render run(one)}`), then the note, then `after` (`:94`, `{@render after()}`).
-- So today the list reads: unread emails (with its fold), LinkedIn, venue load, then manifests behind their docs, then projects no lane shows. The two Focus rows are drawn last, not first. The brief's "Before" line and its "as today" describe an order the tree does not have.
-
-The view catalogue's order of the seven views that hand lines, read from their registrations and the rail of `config/defaults/layout.yml:10-21` (Incoming before Explorer before Registries; `arrange` in `src/lib/state/workbench/navigation/catalogue.ts` sorts by `order` inside a group):
-
-```
-inbox        group incoming   order 0
-linkedin     group incoming   order 3
-calendar     group incoming   order 4
-repositories group explorer   order 1
-deposits     group explorer   order 2
-session-list group explorer   order 3
-venues       group registries order 0
-```
-
-So "each view's lines in the view catalogue's order" gives: emails, LinkedIn, Calendar, Repositories, Deposits, Sessions, venue load. That contradicts the screen line "the same lines ... then the new lines below" twice: the Calendar line falls between LinkedIn and the Repositories line, and venue load falls after the Sessions line instead of above the new lines.
-
-The orders the brief's sentences ask for, side by side:
-
-| Source | Order of Needs attention |
-| --- | --- |
-| Today, and ruling 926 "looks as now" | emails, LinkedIn, venue load, manifests behind, projects no lane shows |
-| Brief item 4 and C14 | manifests behind, projects no lane shows, emails, LinkedIn, Calendar, Repositories, Deposits, Sessions, venue load |
-| Brief screen line 39 | manifests behind, projects no lane shows, emails, LinkedIn, venue load, then the new lines |
-
-Any of the three moves a line a reader sees, and the brief says a visible change not among its lines is a finding, so the choice is the orchestrator's (or Axel's) and not the builder's. The ruling the build needs: which of these orders Needs attention is drawn in, and where the four new kinds of line go.
-
-## The cases' first run
-
-The runs are a case-run program, `.agents/scratch/first.cases.ts`, run with a vitest config of its own, `.agents/scratch/cases.config.ts` (the worktree's `vite.config.ts` with its file list replaced by `.agents/scratch/*.cases.ts`), so the state modules compile as the suite compiles them. Both files print and assert nothing and are removed before this report; their source is quoted below so the reviewer can run them again.
-
-Command:
+Command, both runs:
 
 ```
 nice -n 10 npx vitest run --config .agents/scratch/cases.config.ts --maxWorkers 1 --silent=false --reporter=verbose
 ```
 
-Output as printed (the test-name lines and the timing lines left out):
+First run, output as printed (the test-name and timing lines left out):
 
 ```
 C1 focusFilter(undefined): {"mine":true,"roles":[],"tiers":[],"pillars":[],"hubs":[]}
@@ -89,26 +57,569 @@ C13 attention over the kept records: [{"kind":"inbox","count":3},{"kind":"linked
       Tests  8 passed (8)
 ```
 
-Each case:
+Built run, output as printed (the test-name and timing lines left out):
 
-- C1. Run: a new tab's filter is `{"mine":true,"roles":[],"tiers":[],"pillars":[],"hubs":[]}`; the tree holds no window picks (the windows are the settings, `ticker.ts:202-203,365`). Reading: `grep -rn "filter_clear\|usage()" src/lib/views/boards/focus/` prints nothing, so the Focus view draws no Clear all.
-- C2. Run: an older tab's state `{ filter: { mine: false, roles: ['lead'], tiers: ['software'], pillars: [], hubs: [] } }` reads back as itself, `{"mine":false,"roles":["lead"],"tiers":["software"],...}`; it is the current shape on this tree, and no window picks exist.
-- C3. Run: with `focus.deadline_horizon_days` at 30 the project deadline and the conference call 45 days ahead are both left out (`deadlines: []`) and `hidden.command` is 0; at 90 both are lines (`[["p45",45],["Conf",45]]`) and `hidden.command` is 0. The window is a setting, and a row it hides is never counted.
-- C4. Run: a call with only a usual month two months ahead is left out at `conf_horizon_months` 1 and listed at 3 (`[["Conf",2]]`). There is no "any".
-- C5. Run: no Overdue tasks window exists; the follow-ups overdue by 10 and by 3 days and the undated one are all lines; the snoozed subtask is in `snoozed`, not in `tasks`; `hidden.tasks` is 0.
-- C6. Run: no Tasks ahead window exists; the subtask 20 days ahead is a line (`["f: ahead20",20]`).
-- C7. Run: the filter is saved under `filter` beside `closed` and reads back unchanged; the awaiting tab carries `filter`. No windows exist to save.
-- C8. Reading: no Clear all on the Focus view (the grep under C1 prints nothing); the filter has no include picks and no windows to set back.
-- C9. Run: the old Tier list excludes only (`tiers: ['software']` unticked): the kept projects are `["r"]` and the deadlines `["r"]`. Including a tier (Tier including research) has no form on this tree.
-- C10. Run: `grep -rn "deadline_horizon_days\|leads_horizon_days\|conf_horizon_months" src config --exclude=local.yml` prints 10 lines: `src/lib/state/boards/ticker.ts:189,202,203,365`, `config/options/behavior.yml:595,600,605`, `config/defaults/behavior.yml:114,115,116`; `grep -n "Thresholds and horizons" config/options/behavior.yml` prints lines 597, 602, 607, 612, 617, 622, the first three of which are the three keys.
-- C11. Reading: `grep -n "attention\b\|attention?:" src/lib/state/workbench/navigation/registry.ts` prints nothing; no registration carries an attention hook, so Repositories, Deposits, Sessions and Calendar hand no line.
-- C12. Reading: as C11, no view hands a line in any state.
-- C13. Run: `attention()` gives the inbox line (count 3), the LinkedIn line (40 days, the cadence being 30) and the venue line; over the whole snapshot the venue counts 5 projects at BSPC, over the records the filter keeps with software unticked it counts 4. The words and presses are `CommandCenter.svelte:208-244` and `:299-310`.
-- C14. Reading: the order today is the views' lines, then the two Focus rows (the section above). This is the case the brief's rules get wrong.
-- C15. Reading: `CommandCenterView.svelte:132-139`, the `end` snippet, draws the hidden count and the HPC button only; no usage button exists.
-- C16. Reading: no Repositories line exists on this tree, so no line names a branch with no upstream. The Repositories view's words for such a branch are `repositories.publish`, "Publish Branch" (`src/lib/views/shared/changes/refs/RepoRow.svelte:193-200`, drawn where `canPublish` holds, `src/lib/state/sources/repositories/repositories.ts:592-600`).
+```
+C1 focusFilter(undefined): {"mine":true,"filters":{},"excluded":{}}
+C1 windows: ["Deadlines: 90 days","Leads: 21 days","Calls: 1 month","Overdue tasks: any","Tasks ahead: any"]
+C1 Clear all drawn: false
+C2 focusFilter(old): {"mine":true,"filters":{},"excluded":{}}
+C2 windows: ["Deadlines: 90 days","Leads: 21 days","Calls: 1 month","Overdue tasks: any","Tasks ahead: any"]
+C2 Clear all drawn: false
+C3 deadlines 30 lines: []
+C3 deadlines 30 hidden.command: 2
+C3 deadlines 90 lines: [["p45",45],["Conf",45]]
+C3 deadlines 90 hidden.command: 0
+C4 calls 1 lines: []
+C4 calls 1 hidden.command: 0
+C4 calls 3 lines: [["Conf",2]]
+C4 calls 3 hidden.command: 0
+C4 calls null lines: [["Conf",2]]
+C4 calls null hidden.command: 0
+C5 overdue null tasks: [["f - ten",-10],["f - three",-3],["f - undated",null],["f: ahead20",20]]
+C5 overdue null snoozed: ["f: asleep"]
+C5 overdue null hidden.tasks: 0
+C5 overdue 7 tasks: [["f - three",-3],["f - undated",null],["f: ahead20",20]]
+C5 overdue 7 snoozed: ["f: asleep"]
+C5 overdue 7 hidden.tasks: 1
+C6 ahead 14 tasks: [["f - ten",-10],["f - three",-3],["f - undated",null]]
+C6 ahead 14 hidden.tasks: 1
+C6 ahead null tasks: [["f - ten",-10],["f - three",-3],["f - undated",null],["f: ahead20",20]]
+C6 ahead null hidden.tasks: 0
+C7 saved: {"closed":["tasks"],"picks":{"mine":false,"filters":{},"excluded":{"tier":["software"]}},"windows":{"deadlines":30,"leads":21,"calls":1,"overdue":null,"ahead":null}}
+C7 read picks: {"mine":false,"filters":{},"excluded":{"tier":["software"]}}
+C7 read windows: {"deadlines":30,"leads":21,"calls":1,"overdue":null,"ahead":null}
+C7 awaiting: {"id":"review:BSPC","row":"review","name":"BSPC","label":"x","picks":{"mine":false,"filters":{},"excluded":{"tier":["software"]}}}
+C7 awaiting read back: {"id":"review:BSPC","row":"review","name":"BSPC","label":"x","picks":{"mine":false,"filters":{},"excluded":{"tier":["software"]}}}
+C8 before: [{"mine":true,"filters":{},"excluded":{"tier":["software"]}},["Deadlines: 30 days","Leads: 21 days","Calls: 1 month","Overdue tasks: any","Tasks ahead: any"]]
+C8 Clear all drawn before: true
+C8 after: {"closed":["tasks"],"picks":{"mine":true,"filters":{},"excluded":{}},"windows":{"deadlines":90,"leads":21,"calls":1,"overdue":null,"ahead":null}}
+C8 after buttons: ["Deadlines: 90 days","Leads: 21 days","Calls: 1 month","Overdue tasks: any","Tasks ahead: any"]
+C8 Clear all drawn after: false
+C9 including research, kept projects: ["r"]
+C9 including research, deadlines: ["r"]
+C9 including research, tasks: ["r - r-task"]
+C9 including research, lanes: {"run":["r"],"push":[],"revise":[],"review":[],"blocked":[],"backburner":[],"scope":[],"derisk":[],"build":[],"umbrella":[],"idea":[]}
+C9 including research, hidden: {"command":2,"tasks":2,"awaiting":0,"lanes":{"run":2,"push":0,"revise":0,"review":0,"blocked":0,"backburner":0,"scope":0,"derisk":0,"build":0,"umbrella":0,"idea":0},"band":{"funding":0,"jobs":0,"teaching":0}}
+C9 excluding software, kept projects: ["r","a"]
+C9 excluding software, deadlines: ["r","a"]
+C9 excluding software, tasks: ["r - r-task","a - a-task"]
+C9 excluding software, lanes: {"run":["r","a"],"push":[],"revise":[],"review":[],"blocked":[],"backburner":[],"scope":[],"derisk":[],"build":[],"umbrella":[],"idea":[]}
+C9 excluding software, hidden: {"command":1,"tasks":1,"awaiting":0,"lanes":{"run":1,"push":0,"revise":0,"review":0,"blocked":0,"backburner":0,"scope":0,"derisk":0,"build":0,"umbrella":0,"idea":0},"band":{"funding":0,"jobs":0,"teaching":0}}
+C9 the line buttons: ["Role","Tier: not Software"]
+C11 before rows: []
+C11 after rows, folds closed: [["attention:repositories:all","2 repositories with work not pushed","",false,false],["attention:deposits:linfoot-estimator","linfoot-estimator: 1 commit not pushed","",null,false],["attention:session-list:s1","Session \"Fix deposits\" waits for your answer","",null,false],["attention:calendar:all","2 events left today","",false,false]]
+C11 after rows, folds open: [["attention:repositories:all","2 repositories with work not pushed","",true,false],["attention:repositories:all:/w/oculus","oculus: 3 changed files, 2 commits not pushed","",null,true],["attention:repositories:all:/w/hub","hub: 1 commit not pushed","",null,true],["attention:deposits:linfoot-estimator","linfoot-estimator: 1 commit not pushed","",null,false],["attention:session-list:s1","Session \"Fix deposits\" waits for your answer","",null,false],["attention:calendar:all","2 events left today","",true,false],["attention:calendar:all:e1","15:00 Group meeting","",null,true],["attention:calendar:all:e3","All day: Conference","",null,true]]
+C11 presses: [["attention:repositories:all",{"view":"repositories"}],["attention:deposits:linfoot-estimator",{"view":"deposits","set":{"chosen":"linfoot-estimator"}}],["attention:session-list:s1",{"session":"s1","label":"Fix deposits"}],["attention:calendar:all",{"view":"calendar"}]]
+C12 rows: {"before":[],"after":[],"presses":[]}
+C13 whole, folds closed: {"before":[["attention:inbox:emails","3","emails to reply / act on",false,false],["attention:linkedin:linkedin","40 days","since your last LinkedIn post",null,false],["attention:venues:bspc","BSPC x5","(>=4 in flight; consider spreading)",null,false]],"after":[],"presses":[["attention:inbox:emails",{"view":"inbox"}],["attention:linkedin:linkedin",{"view":"linkedin"}],["attention:venues:bspc",{"view":"venues","set":{"reveal":{"hub":"","key":"bspc"},"search":""}}]]}
+C13 whole, folds open: [["attention:inbox:emails","3","emails to reply / act on",true,false],["attention:inbox:emails:t3","Plain","1h",null,true],["attention:inbox:emails:t1","Ann","5h",null,true],["attention:inbox:emails:t2","bob@x.org","1d",null,true],["attention:linkedin:linkedin","40 days","since your last LinkedIn post",null,false],["attention:venues:bspc","BSPC x5","(>=4 in flight; consider spreading)",null,false]]
+C13 over the kept records: [["attention:inbox:emails","3","emails to reply / act on",false,false],["attention:linkedin:linkedin","40 days","since your last LinkedIn post",null,false],["attention:venues:bspc","BSPC x4","(>=4 in flight; consider spreading)",null,false]]
+C14 BEFORE then the two rows then AFTER: [["inbox","linkedin","venues"],"behind, unplaced",["repositories","deposits","session-list","calendar"]]
+C15 one account: [{"id":"claude:University","label":"University: 5h 34%, week 82%"}]
+C15 two accounts: [{"id":"claude:University","label":"University: 5h 34%, week 82%"},{"id":"claude:Personal","label":"Personal: 5h 10%, week 40%"}]
+C15 codex: [{"id":"codex:Codex","label":"Codex: primary 12%, secondary 3%"}]
+C15 no window read: []
+C16 rows: [["attention:repositories:/w/new","new: Publish Branch","",null,false]]
+ Test Files  1 passed (1)
+      Tests  15 passed (15)
+```
 
-The case-run program's source, `.agents/scratch/first.cases.ts`:
+A row in C11 to C13 is printed as `[row id, words, tail, fold (true open, false closed, null none), drawn under its line]`.
+
+Each case, first run beside built run:
+
+- C1. First: a new tab's filter is `{"mine":true,"roles":[],...}`; no window picks exist and the Focus view draws no Clear all (`grep -rn "filter_clear\|usage()" src/lib/views/boards/focus/` printed nothing). Built: the picks are Mine only and nothing else, the five buttons read "Deadlines: 90 days", "Leads: 21 days", "Calls: 1 month", "Overdue tasks: any", "Tasks ahead: any", and `tabSet` (the rule Clear all is drawn by, `FocusBar.svelte`) is false. Held.
+- C2. First: an older tab's `filter` reads back as itself; no windows exist. Built: the same older state (`filter` key, old field names) reads as a new tab's picks and windows, Clear all not drawn. The reader reads the key `picks` field by field (`tab.ts` `focusFilter`); nothing reads `filter`. Held.
+- C3. First: the window is the setting; at 30 both lines are left out and `hidden.command` is 0. Built: Deadlines at 30 days leaves out the project deadline and the exact-date call 45 days ahead and counts both hidden (`hidden.command: 2`); at 90 both are lines and nothing is counted. Held.
+- C4. First: the month-only call is left out at 1 month and listed at 3; no "any". Built: hidden at 1 month, shown at 3 months and at "any" (`null`). At 1 month nothing is counted, since the window is at its start (the brief's rule that a row a window hides counts only while that window differs from its start). Held.
+- C5. First: no Overdue tasks window; every task is a line. Built: at 7 days the follow-up overdue by 10 days is gone and counted (`hidden.tasks: 1`), the one overdue by 3 days and the undated one stay, the snoozed subtask stays out of the lines (in `snoozed`). Held.
+- C6. First: no Tasks ahead window. Built: at 14 days the subtask 20 days ahead is gone and counted (`hidden.tasks: 1`); at "any" it is a line and nothing is counted. Held.
+- C7. First: the filter was saved under `filter` and the awaiting tab carried it. Built: the picks are saved under `picks` and the windows under `windows`, beside `closed`, and read back unchanged after a JSON round trip; the awaiting tab carries `picks` and no window, and `awaitingTabOf` reads it back the same. Held.
+- C8. First: no Clear all. Built: after Tier excluding software and Deadlines at 30 days, Clear all is drawn; `clearedTab` keeps the folds (`closed: ["tasks"]`) and sets the picks and windows to a new tab's start, after which Clear all is not drawn. Held.
+- C9. First: only exclusion existed (`["r"]` kept). Built: Tier including research keeps only `r` in the command center, the tasks and the lanes; Tier excluding software keeps `r` and `a`; the hidden counts on the headings follow. The line's buttons read "Role" and "Tier: not Software" (the boards' `groupWords`; the tier's word in the fixture is "Software"). Held.
+- C10. First: the grep printed 10 lines (`ticker.ts:189,202,203,365`, `config/options/behavior.yml:595,600,605`, `config/defaults/behavior.yml:114,115,116`). Built: `grep -rn "deadline_horizon_days\|leads_horizon_days\|conf_horizon_months" src config --exclude=local.yml` prints nothing (exit 1); the section "Thresholds and horizons" holds `focus.venue_conc_warn`, `focus.venue_card_warn` and `focus.linkedin_cadence_days` only (`grep -n -B2 "section: Thresholds and horizons" config/options/behavior.yml | grep "^[0-9]*-    [a-z]"` printed lines 595, 600, 605 with those three keys). Held.
+- C11. First: no hook existed (reading of `registry.ts`). Built: over the stub stores the case names, the views hand one Repositories line "2 repositories with work not pushed" folding open to "oculus: 3 changed files, 2 commits not pushed" and "hub: 1 commit not pushed", one Deposits line "linfoot-estimator: 1 commit not pushed", one Sessions line naming "Fix deposits", one Calendar line "2 events left today" folding open to "15:00 Group meeting" and "All day: Conference". The deposit mirror `/m/linfoot` is in the repository list (5 commits ahead there) and gives no Repositories line; the hidden session and the ended event give none. The event's time is drawn in the machine's time zone (12:00Z plus 2 hours printed as 15:00). Held.
+- C12. First: no hook existed. Built: a clean repository, a clean mirror, a session not waiting and no event give no line in either list. Held.
+- C13. First: `attention()` gave inbox 3, LinkedIn 40 days and BSPC 5 over the whole snapshot, 4 over the kept records. Built: the Inbox, LinkedIn and Venues hooks give "3" with "emails to reply / act on", "40 days" with "since your last LinkedIn post" in red, and "BSPC x5" with "(>=4 in flight; consider spreading)" in amber; over the records the filter keeps with software excluded the venue reads "BSPC x4". The words are the base catalog's (`focus.command.emails`, `days`, `since_linkedin`, `venue_count`, `venue_load_tail` of `config/text/views/boards/focus.yml:18,28,72,81,82` in the base copy), now under each view's catalog. The presses are today's: the inbox line opens the Inbox, LinkedIn the LinkedIn view, the venue line the venue's page or, with no registry venue of that id (as in the fixture), the Venues view with the venue revealed and the search cleared, as the base `reveal` did (`CommandCenter.svelte:273-281,299-310` of the base copy). The inbox line folds open to its threads, newest first, each with the base row's words (name, subject when it differs, age; base `threadRow`, `:176-187`), a thread opening the Inbox at its card. Held.
+- C14. First: the order was the views' lines, then the two Focus rows (the case handed back). Built, under the ruling: a run of the constants prints `["inbox","linkedin","venues"]`, then the two rows, then `["repositories","deposits","session-list","calendar"]`; reading `CommandCenterView.svelte:235` (the `BEFORE` rows as the group's run) and `:182-188` (the `after` snippet: `behind()`, then the `AFTER` rows), with `TickerGroup.svelte` drawing runs before `after`. Held as ruled.
+- C15. First: no usage button (`CommandCenterView.svelte:132-139` of the base drew the hidden count and the HPC button only). Built: "University: 5h 34%, week 82%" with no model window named; two accounts give two buttons; a Codex account reads "Codex: primary 12%, secondary 3%"; an account with no window read gives none. Drawn before the HPC button (`CommandCenterView.svelte:150-164`); the `end` snippet is handed over while a usage button, the HPC words or hidden rows are there (`:112`, `:222`). Held.
+- C16. First: no Repositories line existed; the view's words for a branch with no upstream are `repositories.publish`, "Publish Branch" (`RepoRow.svelte:193-200`, under `canPublish`, `repositories.ts:592-600`). Built: a branch with no upstream and 2 local commits gives "new: Publish Branch" and counts no commits not pushed. Held.
+
+The built-run program, `.agents/scratch/built.cases.ts`:
+
+```ts
+// Case-run program, run on the built tree: prints what each case of the brief reads there. It
+// asserts nothing and writes nothing.
+import { it } from 'vitest';
+import type {
+    CalendarEvent,
+    DepositRow,
+    GitEntry,
+    GitState,
+    Project,
+    Snapshot,
+    Venue
+} from '../../src/lib/data/model/index.ts';
+import { hubVocabs } from '../../src/lib/data/index.ts';
+import { groupWords } from '../../src/lib/state/boards/board/filter-menu.ts';
+import {
+    awaitingTab,
+    awaitingTabOf,
+    focusGroups,
+    focusPage
+} from '../../src/lib/state/boards/focus/filter.ts';
+import {
+    START_WINDOWS,
+    clearedTab,
+    focusFilter,
+    focusWindows,
+    tabSet,
+    windowGroups,
+    withFocusFilter,
+    withWindow,
+    withWindows,
+    type FocusFilter,
+    type FocusWindows
+} from '../../src/lib/state/boards/focus/tab.ts';
+import { leftToday } from '../../src/lib/state/life/calendar.ts';
+import { setCatalog } from '../../src/lib/state/shared/words/text.ts';
+import { createRailBadges } from '../../src/lib/state/workbench/rail-badges/rail-badges.svelte.ts';
+import { AFTER, BEFORE, attentionRun, usageButtons } from '../../src/lib/views/boards/focus/command-lines.ts';
+import { registration as inboxView } from '../../src/lib/views/feeds/inbox/Inbox.svelte';
+import { registration as linkedinView } from '../../src/lib/views/feeds/linkedin/Linkedin.svelte';
+import { registration as venuesView } from '../../src/lib/views/sources/venues/Venues.svelte';
+import { registration as repositoriesView } from '../../src/lib/views/sources/repositories/Repositories.svelte';
+import { registration as depositsView } from '../../src/lib/views/boards/deposits/Deposits.svelte';
+import { registration as sessionsView } from '../../src/lib/views/sessions/session-list/SessionList.svelte';
+import { registration as calendarView } from '../../src/lib/views/personal/calendar/Calendar.svelte';
+import {
+    CATALOG,
+    CONFIG,
+    MINE,
+    SELF,
+    project,
+    snapshotOf
+} from '../../tests/state/boards/board/board-fixture.ts';
+
+setCatalog(CATALOG);
+
+const NOW = Date.parse('2026-10-27T12:00:00Z');
+const DAY = 86_400_000;
+const iso = (days: number): string => new Date(NOW + days * DAY).toISOString().slice(0, 10);
+const LISTS = hubVocabs({ primary: null, folders: [], own: CONFIG }, null, []);
+const scope = { self: MINE, hubs: [], wordsOf: () => CONFIG, lists: LISTS };
+const EVERY: FocusFilter = { mine: false, filters: {}, excluded: {} };
+const show = (name: string, value: unknown): void =>
+    console.log(`${name}: ${JSON.stringify(value)}`);
+const at = (over: Partial<FocusWindows>): FocusWindows => ({ ...START_WINDOWS, ...over });
+
+function withVenues(snapshot: Snapshot, venues: Venue[]): Snapshot {
+    return {
+        ...snapshot,
+        entities: { ...snapshot.entities, venues: Object.fromEntries(venues.map((v) => [v.id, v])) }
+    };
+}
+
+const lead = (id: string, over: Partial<Project>): Project =>
+    project(id, { tier: 'research', lead: [SELF], stage: 'exploring', ...over });
+
+/** The words of the five window buttons, as the line draws them. */
+const buttons = (windows: FocusWindows): string[] => windowGroups(windows).map(groupWords);
+
+it('C1 a new Focus tab', () => {
+    show('C1 focusFilter(undefined)', focusFilter(undefined));
+    show('C1 windows', buttons(focusWindows(undefined)));
+    const filter = focusFilter(undefined);
+    show('C1 Clear all drawn', tabSet(filter, focusWindows(undefined), true, ['role', 'tier']));
+});
+
+it('C2 an older saved tab', () => {
+    const old = {
+        closed: ['tasks'],
+        filter: { mine: false, roles: ['lead'], tiers: ['software'], pillars: [], hubs: [] }
+    };
+    show('C2 focusFilter(old)', focusFilter(old));
+    show('C2 windows', buttons(focusWindows(old)));
+    show('C2 Clear all drawn', tabSet(focusFilter(old), focusWindows(old), true, ['tier']));
+});
+
+it('C3 Deadlines', () => {
+    const base = snapshotOf([lead('p45', { deadline: iso(45) })]);
+    const snap = withVenues(base, [{ id: 'conf', name: 'Conf', deadline: iso(45) } as Venue]);
+    for (const days of [30, 90]) {
+        const page = focusPage(snap, CONFIG, NOW, EVERY, scope, at({ deadlines: days }));
+        const lines = page.sections.week.deadlines.map((l) => [l.label, l.days]);
+        show(`C3 deadlines ${days} lines`, lines);
+        show(`C3 deadlines ${days} hidden.command`, page.hidden.command);
+    }
+});
+
+it('C4 Calls', () => {
+    const month = new Date(NOW + 62 * DAY).toLocaleString('en', { month: 'short' });
+    const venue = { id: 'conf', name: 'Conf', deadlineMonth: month } as Venue;
+    const snap = withVenues(snapshotOf([]), [venue]);
+    for (const months of [1, 3, null]) {
+        const page = focusPage(snap, CONFIG, NOW, EVERY, scope, at({ calls: months }));
+        const lines = page.sections.week.deadlines.map((l) => [l.label, l.months]);
+        show(`C4 calls ${String(months)} lines`, lines);
+        show(`C4 calls ${String(months)} hidden.command`, page.hidden.command);
+    }
+});
+
+const TASKS = snapshotOf([
+    lead('f', {
+        followups: [
+            { key: 'a', do: 'ten', after: iso(-10), done: false },
+            { key: 'b', do: 'three', after: iso(-3), done: false },
+            { key: 'c', do: 'undated', done: false }
+        ],
+        subtasks: [
+            { key: '1', do: 'ahead20', deadline: iso(20), done: false },
+            { key: '2', do: 'asleep', deadline: iso(2), done: false, snooze: iso(5) }
+        ]
+    })
+]);
+
+it('C5 Overdue tasks', () => {
+    for (const overdue of [null, 7]) {
+        const page = focusPage(TASKS, CONFIG, NOW, EVERY, scope, at({ overdue }));
+        show(`C5 overdue ${String(overdue)} tasks`, page.sections.week.tasks.map((l) => [l.label, l.days]));
+        show(`C5 overdue ${String(overdue)} snoozed`, page.sections.week.snoozed.map((l) => l.label));
+        show(`C5 overdue ${String(overdue)} hidden.tasks`, page.hidden.tasks);
+    }
+});
+
+it('C6 Tasks ahead', () => {
+    for (const ahead of [14, null]) {
+        const page = focusPage(TASKS, CONFIG, NOW, EVERY, scope, at({ ahead }));
+        show(`C6 ahead ${String(ahead)} tasks`, page.sections.week.tasks.map((l) => [l.label, l.days]));
+        show(`C6 ahead ${String(ahead)} hidden.tasks`, page.hidden.tasks);
+    }
+});
+
+it('C7 save and read, the awaiting tab', () => {
+    const filter = { ...EVERY, excluded: { tier: ['software'] } };
+    const saved = withWindows(withFocusFilter({ closed: ['tasks'] }, filter), at({ deadlines: 30 }));
+    const read = JSON.parse(JSON.stringify(saved)) as unknown;
+    show('C7 saved', saved);
+    show('C7 read picks', focusFilter(read));
+    show('C7 read windows', focusWindows(read));
+    const tab = awaitingTab('review', 'BSPC', 'x', focusFilter(read));
+    show('C7 awaiting', tab);
+    show('C7 awaiting read back', awaitingTabOf(JSON.parse(JSON.stringify(tab))));
+});
+
+it('C8 Clear all', () => {
+    const state = withWindow(START_WINDOWS, 'deadlines', '30');
+    const set = withWindows(
+        withFocusFilter({ closed: ['tasks'] }, { ...EVERY, mine: true, excluded: { tier: ['software'] } }),
+        state
+    );
+    show('C8 before', [focusFilter(set), buttons(focusWindows(set))]);
+    show('C8 Clear all drawn before', tabSet(focusFilter(set), focusWindows(set), true, ['tier']));
+    const cleared = clearedTab(set);
+    show('C8 after', cleared);
+    show('C8 after buttons', buttons(focusWindows(cleared)));
+    show('C8 Clear all drawn after', tabSet(focusFilter(cleared), focusWindows(cleared), true, ['tier']));
+});
+
+it('C9 the filter', () => {
+    const followup = (key: string) => [{ key, do: key, after: iso(-1), done: false }];
+    const snap = snapshotOf([
+        lead('r', { tier: 'research', deadline: iso(5), followups: followup('r-task') }),
+        lead('s', { tier: 'software', deadline: iso(6), followups: followup('s-task') }),
+        lead('a', { tier: 'applied', deadline: iso(7), followups: followup('a-task') })
+    ]);
+    const cases: [string, FocusFilter][] = [
+        ['including research', { ...EVERY, filters: { tier: ['research'] } }],
+        ['excluding software', { ...EVERY, excluded: { tier: ['software'] } }]
+    ];
+    for (const [name, filter] of cases) {
+        const page = focusPage(snap, CONFIG, NOW, filter, scope);
+        show(`C9 ${name}, kept projects`, Object.keys(page.snapshot.entities.projects));
+        show(`C9 ${name}, deadlines`, page.sections.week.deadlines.map((l) => l.label));
+        show(`C9 ${name}, tasks`, page.sections.week.tasks.map((l) => l.label));
+        show(`C9 ${name}, lanes`, Object.fromEntries(Object.entries(page.sections.lanes).map(([k, v]) => [k, v.map((i) => i.id)])));
+        show(`C9 ${name}, hidden`, page.hidden);
+    }
+    const groups = focusGroups(snap, { ...EVERY, excluded: { tier: ['software'] } }, scope);
+    show('C9 the line buttons', groups.map(groupWords));
+});
+
+/** A git state with the lists given, every other field empty. */
+function git(over: Partial<GitState>): GitState {
+    const lists = {
+        staged: [] as GitEntry[],
+        unstaged: [] as GitEntry[],
+        untracked: [] as GitEntry[],
+        conflicted: [] as GitEntry[],
+        ...over
+    };
+    return {
+        branch: 'main',
+        ahead: 0,
+        behind: 0,
+        upstream: true,
+        detached: false,
+        held: {
+            staged: lists.staged.length,
+            changes: lists.unstaged.length,
+            untracked: lists.untracked.length,
+            merge: lists.conflicted.length
+        },
+        untrackedByFolder: [],
+        sequence: { kind: 'none' } as never,
+        mergeMessage: '',
+        remotes: ['origin'],
+        stashes: [],
+        tags: [],
+        log: [],
+        branches: [],
+        top: '',
+        inWorkspace: true,
+        worktrees: [],
+        worktreesDir: '',
+        ignoresWorktrees: false,
+        present: true,
+        repository: true,
+        error: null,
+        ...lists,
+        ...over
+    } as GitState;
+}
+
+const entry = (path: string, status = 'M'): GitEntry => ({ path, status, added: 1, deleted: 0 });
+
+type World = {
+    git: Record<string, GitState>;
+    mirrors: Record<string, GitState>;
+    sessions: unknown[];
+    events: CalendarEvent[];
+    threads: unknown[];
+};
+
+/** The client a registration's attention hook reads, over stub stores holding `world`. */
+function clientOf(world: World, rows: DepositRow[]) {
+    const entities = {
+        mirrors: () => world.mirrors,
+        sessions: () => ({ workspaces: [{ areas: [{ sessions: world.sessions }] }] }),
+        portfolio: () => null
+    };
+    const calendar = { left: () => leftToday(world.events, new Date(NOW)) };
+    const inbox = {
+        actionable: () => world.threads.length,
+        split: () => ({ replies: world.threads, actions: [], unsorted: [] })
+    };
+    const selectors = {
+        configMap: () => CONFIG,
+        catalog: () => undefined,
+        vocabOf: () => CONFIG,
+        registryKey: () => '',
+        collectionsOfKey: () => [],
+        repositories: () =>
+            Object.keys(world.git).map((root) => ({ shown: root, top: world.git[root].top || root })),
+        gitFor: (root: string) => world.git[root] ?? null
+    };
+    const railBadges = createRailBadges(
+        entities as never,
+        {} as never,
+        {} as never,
+        calendar as never,
+        inbox as never,
+        {} as never,
+        { total: () => 0 } as never,
+        selectors as never,
+        { refused: () => [] } as never,
+        { findings: () => [] } as never
+    );
+    return { railBadges, deposit: { rows: () => ({ value: rows, error: '', loading: false }) } };
+}
+
+const VIEWS = [
+    inboxView,
+    linkedinView,
+    venuesView,
+    repositoriesView,
+    depositsView,
+    sessionsView,
+    calendarView
+];
+const registry = { viewFor: (id: string) => VIEWS.find((one) => one.id === id) };
+
+/** What Needs attention draws from the views' hooks, folds open or closed. */
+function drawn(world: World, rows: DepositRow[], snapshot: Snapshot, open: boolean) {
+    const client = clientOf(world, rows) as never;
+    const scope = { snapshot, now: NOW };
+    const before = attentionRun(BEFORE, registry, client, scope, () => open);
+    const after = attentionRun(AFTER, registry, client, scope, () => open);
+    const row = (one: { id: string; label: string; tail?: string; fold?: boolean; under?: boolean }) =>
+        [one.id, one.label, one.tail ?? '', one.fold ?? null, one.under === true];
+    return {
+        before: before.rows.map(row),
+        after: after.rows.map(row),
+        presses: [...before.presses, ...after.presses]
+    };
+}
+
+const session = (id: string, title: string, over: Record<string, unknown>) => ({
+    id,
+    title,
+    live: true,
+    hook: { event: 'notification' },
+    hidden: false,
+    ...over
+});
+
+const event = (id: string, title: string, start: string, end: string, allDay = false): CalendarEvent => ({
+    id,
+    account: 'a',
+    calendar: 'c',
+    title,
+    start,
+    end,
+    allDay
+});
+
+const ROW: DepositRow = {
+    id: 'linfoot-estimator',
+    hub: '',
+    title: '',
+    short: 'linfoot-estimator',
+    repo: '',
+    status: '',
+    mirror: '/m/linfoot',
+    made: true,
+    remote: true,
+    github: true,
+    code: ''
+};
+
+const local = (hours: number): string => new Date(NOW + hours * 3_600_000).toISOString();
+
+it('C11 the hooks over a busy page', () => {
+    const world: World = {
+        git: {
+            '/w/oculus': git({
+                top: '/w/oculus',
+                ahead: 2,
+                staged: [entry('a.ts')],
+                unstaged: [entry('a.ts'), entry('b.ts')],
+                untracked: [entry('c.ts', '?')]
+            }),
+            '/w/hub': git({ top: '/w/hub', ahead: 1 }),
+            '/m/linfoot': git({ top: '/m/linfoot', ahead: 5 })
+        },
+        mirrors: { '/m/linfoot': git({ top: '/m/linfoot', ahead: 1 }) },
+        sessions: [
+            session('s1', 'Fix deposits', {}),
+            session('s2', 'Hidden one', { hidden: true })
+        ],
+        events: [
+            event('e1', 'Group meeting', local(2), local(3)),
+            event('e2', 'Ended call', local(-3), local(-2)),
+            event('e3', 'Conference', new Date(NOW).toISOString().slice(0, 10), '', true)
+        ],
+        threads: []
+    };
+    const out = drawn(world, [ROW], snapshotOf([]), false);
+    show('C11 before rows', out.before);
+    show('C11 after rows, folds closed', out.after);
+    show('C11 after rows, folds open', drawn(world, [ROW], snapshotOf([]), true).after);
+    show('C11 presses', out.presses);
+});
+
+it('C12 a quiet page', () => {
+    const world: World = {
+        git: { '/w/oculus': git({ top: '/w/oculus' }) },
+        mirrors: { '/m/linfoot': git({ top: '/m/linfoot' }) },
+        sessions: [session('s1', 'Idle', { hook: { event: 'stop' } })],
+        events: [],
+        threads: []
+    };
+    show('C12 rows', drawn(world, [ROW], snapshotOf([]), true));
+});
+
+it('C13 the inbox, LinkedIn and venue lines', () => {
+    const projects = ['a', 'b', 'c', 'd', 's'].map((id) =>
+        lead(id, { stage: 'in-prep', venueId: 'bspc', tier: id === 's' ? 'software' : 'research' })
+    );
+    const base = withVenues(snapshotOf(projects), [{ id: 'bspc', name: 'BSPC' } as Venue]);
+    const snap: Snapshot = {
+        ...base,
+        entities: {
+            ...base.entities,
+            feeds: { ...base.entities.feeds, linkedin: { lastPost: iso(-40) } as never }
+        }
+    };
+    const threads = [
+        { id: 't1', sender: 'Ann <ann@x.org>', subject: 'Review', received: local(-5) },
+        { id: 't2', sender: 'bob@x.org', subject: 'Grant', received: local(-30) },
+        { id: 't3', sender: '', subject: 'Plain', received: local(-1) }
+    ];
+    const world: World = { git: {}, mirrors: {}, sessions: [], events: [], threads };
+    show('C13 whole, folds closed', drawn(world, [], snap, false));
+    show('C13 whole, folds open', drawn(world, [], snap, true).before);
+    const kept = focusPage(snap, CONFIG, NOW, { ...EVERY, excluded: { tier: ['software'] } }, scope).snapshot;
+    show('C13 over the kept records', drawn(world, [], kept, false).before);
+});
+
+it('C14 the order of Needs attention', () => {
+    show('C14 BEFORE then the two rows then AFTER', [BEFORE, 'behind, unplaced', AFTER]);
+});
+
+it('C15 usage buttons', () => {
+    const window = (name: string, usedPercent: number, extra: Record<string, unknown> = {}) => ({
+        name,
+        usedPercent,
+        resetsAt: 1,
+        windowMinutes: 300,
+        observedAt: 'x',
+        ...extra
+    });
+    const university = {
+        tool: 'claude',
+        label: 'University',
+        windows: [
+            window('weekly_model', 50, { model: 'opus' }),
+            window('seven_day', 82.4),
+            window('five_hour', 33.6)
+        ]
+    };
+    const personal = {
+        tool: 'claude',
+        label: 'Personal',
+        windows: [window('five_hour', 10), window('seven_day', 40)]
+    };
+    const codex = {
+        tool: 'codex',
+        label: 'Codex',
+        windows: [window('primary', 12), window('secondary', 3)]
+    };
+    const none = {
+        tool: 'claude',
+        label: 'Empty',
+        windows: [window('five_hour', 0, { observedAt: '', resetsAt: 0 })]
+    };
+    show('C15 one account', usageButtons([university] as never));
+    show('C15 two accounts', usageButtons([university, personal] as never));
+    show('C15 codex', usageButtons([codex] as never));
+    show('C15 no window read', usageButtons([none] as never));
+});
+
+it('C16 a branch with no upstream', () => {
+    const world: World = {
+        git: { '/w/new': git({ top: '/w/new', branch: 'feature', ahead: 2, upstream: false }) },
+        mirrors: {},
+        sessions: [],
+        events: [],
+        threads: []
+    };
+    show('C16 rows', drawn(world, [], snapshotOf([]), false).after);
+});
+```
+
+The first-run program, `.agents/scratch/first.cases.ts`:
 
 ```ts
 // Case-run program, first run on the unchanged tree: prints what each case of the brief reads
@@ -238,7 +749,7 @@ it('C13 the attention lines', () => {
 });
 ```
 
-The config, `.agents/scratch/cases.config.ts`:
+The config, `.agents/scratch/cases.config.ts`, both runs:
 
 ```ts
 // The case-run program's vitest config: the worktree's own config, its file list replaced by the
@@ -265,30 +776,148 @@ export default (env: { mode: string; command: string }) => {
 
 | Deliverable | State | Proof |
 | --- | --- | --- |
-| First run of C1 to C16 on the unchanged tree | DONE | the command and output above, each case's reading above |
-| C14 against the brief's rules | stopped | `CommandCenterView.svelte:201,204`, `TickerGroup.svelte:85-95` |
-| Items 1 to 7 of "What to build" | NOT DONE | stopped before any change, as the spec asks for a wrong case |
-| Verify list (prettier, eslint, ASCII gate, check, unused exports, the test files, diagrams) | NOT DONE | no file changed; nothing run |
-| Runs of the last round of checks | 0 | no whole-suite command and no last round was run |
+| 1. The filter line (FilterBar under the header, picks rule, FocusFilter.svelte and its keys removed, awaiting board carries the picks, older tab read as new) | DONE | C1, C2, C7, C9 built run; `ls src/lib/views/boards/focus` prints no `FocusFilter.svelte` |
+| 2. The five windows (single-choice buttons, START_WINDOWS, kept apart from the picks, ticker and tasks read them, counted only off start, Clear all) | DONE | C1, C3 to C8 built run |
+| 3. The settings removed, sentences made true | DONE | C10 built run |
+| 4. The attention hook, seven registrations, fixed order as ruled, `attention()` removed | DONE | C11 to C14 built run; `grep -n "export function attention" src/lib/state/feeds/feeds.ts` prints nothing |
+| 5. The usage buttons | DONE | C15 built run |
+| 6. Head comments, catalog sentences, option help made true; HELP.md sentences named | DONE | the sections below |
+| 7. No file over its limit, folder limits kept | DONE | `wc -l`: `focus.ts` 823, `filter.ts` 799, `ticker.ts` 751, `rail-badges.svelte.ts` 744 (limit 880); `Deposits.svelte` 514, `SessionList.svelte` 512 (limit 520); `ls src/lib/views/boards/focus | wc -l` 10, `ls src/lib/state/boards/focus | wc -l` 3 |
+| `npm run diagrams` | DONE, exit 0 | changes 8 files, listed under Files |
+| `npx prettier --check` over the changed files | DONE | `All matched files use Prettier code style!` |
+| `npx eslint` over the changed code files | DONE | prints nothing, `eslint exit 0` |
+| ASCII gate of spec.md over the changed files | DONE | prints nothing, `ascii exit 0` |
+| `npm run check` | DONE | `COMPLETED 4809 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS` |
+| `sh utils/unused-exports.sh` against the base's list | DONE, no new line | `diff` prints one change only, `< src/lib/state/boards/board/filter-menu.ts: facetHeading, valueLabel` / `> src/lib/state/boards/board/filter-menu.ts: valueLabel` (`facetHeading` is now used by the Focus line) |
+| The brief's test files and the existing tests importing a changed file | DONE | see "The test runs" below |
+| Runs of the last round | 2 | see "The test runs" below |
+| Whole-suite commands | 0 | no `npm run test:quick`, `npm test` or `npx vitest run` with no file named was run |
+
+### The test runs
+
+The test files of the round: the brief's list, plus the existing tests that import a changed file, found by `grep -rlE` of each changed module's path under `tests/`: `tests/checks/source/html-sites.test.ts`, `tests/server/desktop/app-theme-start.test.ts`, `tests/server/git/deposit/compare/checks.test.ts`, `tests/state/workbench/layout/saved/layout-unread.test.ts` (`data/helpers/guards`), `tests/data/sources/collections.test.ts` (`config/sections/focus`, `ticker`), `tests/state/boards/board/board-rules.test.ts`, `tests/data/shapes/catalog-files/vocab.test.ts` (`state/boards/focus.ts`), `tests/state/boards/board/board-new-project.test.ts` (`focus.ts`, `focus/filter`), `tests/views/boards/focus/rows.test.ts` (`ticker`), `tests/state/system/deposit-route.test.ts` (`deposit.svelte`), `tests/state/workbench/navigation/registry-glyphs.test.ts`, `tests/views/system/workbench/app-badges.test.ts` (`registry`), `tests/state/workbench/count-row.test.ts` (`rail-badges.svelte`). `tests/shell/rail/rail-fixture.ts` also imports `registry.ts`; no test file imports it (`grep -rl "rail-fixture" tests` prints nothing).
+
+Run 1, all 28 files, `nice -n 10 npx vitest run <the files> --maxWorkers 4`:
+
+```
+ Test Files  10 failed | 18 passed (28)
+      Tests  18 failed | 509 passed | 9 skipped (536)
+```
+
+One failure was an assertion, in a file the step changed: `comment-width.test.ts` found `src/lib/state/boards/focus/tab.ts:97`, a comment of 102 columns, now rewritten to fit. The other 17 were `Error: Test timed out in 5000ms.` in `glyph-config`, `augments`, `cycles`, `order` (7), `catalog-file-keys`, `keys`, `boundaries` (2), `size` (2) and `deposit/compare/checks`, with the machine's load average at 15.49 (`uptime` printed `load averages: 10.11 15.49 17.75`).
+
+Run 2, the 10 files with a failure, at 2 workers and with the per-test timeout raised for the load, `nice -n 10 npx vitest run tests/checks/config/glyph-config.test.ts tests/checks/imports/ tests/checks/source/catalog-file-keys.test.ts tests/checks/source/comment-width.test.ts tests/checks/source/keys.test.ts tests/checks/tree/boundaries.test.ts tests/checks/tree/size.test.ts tests/server/git/deposit/compare/checks.test.ts --maxWorkers 2 --testTimeout 180000`:
+
+```
+ Test Files  10 passed (10)
+      Tests  80 passed (80)
+```
+
+`--testTimeout 180000` is a command-line flag for that run only; no config or test file was changed. The 18 files that passed in run 1 were not run again; the change between the runs is the one comment line of `tab.ts:97`. After it, prettier, eslint, the ASCII gate, `npm run check` and the unused-exports comparison were run again over every changed file, with the outputs quoted in the table. The landing's `npm run test:quick` runs these files at the default timeout.
 
 ## Files
 
-`git status --short` after the case-run folder's removal prints only `?? .scratch/migration/agents/reviews/O231-report.md`. No file under `src`, `tests`, `utils` or `config` differs from the base copy.
+`diff -rq ../O231-base .` (src, tests, config; `docs` from `git diff --numstat`), with base and built line counts from `wc -l`:
+
+| File | Base | Built |
+| --- | --- | --- |
+| config/defaults/behavior.yml | 1049 | 1044 |
+| config/options/behavior.yml | 2205 | 2190 |
+| config/text/views/boards/deposits.yml | 94 | 98 |
+| config/text/views/boards/focus.yml | 149 | 146 |
+| config/text/views/feeds/inbox.yml | 58 | 60 |
+| config/text/views/feeds/linkedin.yml | 38 | 41 |
+| config/text/views/personal/calendar.yml | 48 | 54 |
+| config/text/views/sessions/session-list.yml | 76 | 81 |
+| config/text/views/sources/repositories.yml | 369 | 381 |
+| config/text/views/sources/venues.yml | 87 | 90 |
+| config/text/views/system/machine/usage.yml | 54 | 60 |
+| config/text/views/system/workbench.yml | 322 | 322 |
+| src/lib/data/helpers/guards.ts | 107 | 107 |
+| src/lib/data/sources/config/sections/focus.ts | 158 | 158 |
+| src/lib/state/boards/focus.ts | 875 | 823 |
+| src/lib/state/boards/focus/filter.ts | 729 | 799 |
+| src/lib/state/boards/focus/tab.ts (new) | 0 | 282 |
+| src/lib/state/boards/ticker.ts | 738 | 751 |
+| src/lib/state/feeds/feeds.ts | 150 | 96 |
+| src/lib/state/life/calendar.svelte.ts | 91 | 96 |
+| src/lib/state/life/calendar.ts | 255 | 270 |
+| src/lib/state/shared/lists/lists.ts | 9 | 9 |
+| src/lib/state/system/deposit.svelte.ts | 536 | 538 |
+| src/lib/state/workbench/navigation/registry.ts | 331 | 382 |
+| src/lib/state/workbench/rail-badges/rail-badges.svelte.ts | 440 | 744 |
+| src/lib/views/boards/deposits/Deposits.svelte | 511 | 514 |
+| src/lib/views/boards/focus/CommandCenter.svelte | 338 | 282 |
+| src/lib/views/boards/focus/CommandCenterView.svelte | 288 | 322 |
+| src/lib/views/boards/focus/Focus.svelte | 475 | 473 |
+| src/lib/views/boards/focus/FocusBar.svelte (new) | 0 | 73 |
+| src/lib/views/boards/focus/FocusFilter.svelte (deleted) | 322 | 0 |
+| src/lib/views/boards/focus/Tasks.svelte | 230 | 232 |
+| src/lib/views/boards/focus/command-lines.ts (new) | 0 | 133 |
+| src/lib/views/feeds/inbox/Inbox.svelte | 316 | 318 |
+| src/lib/views/feeds/linkedin/Linkedin.svelte | 359 | 361 |
+| src/lib/views/personal/calendar/Calendar.svelte | 425 | 426 |
+| src/lib/views/sessions/session-list/SessionList.svelte | 511 | 512 |
+| src/lib/views/shared/forms/bar/FilterBar.svelte | 238 | 276 |
+| src/lib/views/shared/forms/bar/PickMenu.svelte | 452 | 467 |
+| src/lib/views/sources/repositories/Repositories.svelte | 451 | 453 |
+| src/lib/views/sources/venues/Venues.svelte | 193 | 196 |
+| tests/checks/tree/layer-rows.ts | 380 | 380 |
+| tests/state/boards/board/board-new-project.test.ts | 349 | 349 |
+| docs/diagrams/channels.dot, .svg; layer-state.dot, .svg; layer-views.dot, .svg; layers.dot, .svg | | `npm run diagrams` (+313/-311, +712/-700, +11/-11 each, +3/-3 each) |
+
+Not changed, though on the write list: `src/lib/views/boards/projects/Projects.svelte` (it reads the awaiting tab through `awaitingTabOf` and `awaitingTake`, whose type follows `FocusFilter`; nothing in it names a field), `src/lib/state/boards/board/filter-menu.ts` (its `groupWords`, `facetHeading` and shapes serve the line as they are), and `tests/checks/source/keys.test.ts` (the three pinned lookups stand where they stood: `grep -n` prints `CommandCenter.svelte:95` `t(key)`, `:145` `t(one.category.label ??` and `ticker.ts:107` `lookup(glyphWord)`; the keys test passed in run 2).
+
+Outside the write list: `src/lib/state/shared/lists/lists.ts`, a head comment of 9 lines that named "the Focus filter's checklists", which no longer exist; it now names the Focus filter line. `board-new-project.test.ts` changes only `EVERY` to `{ mine: false, filters: {}, excluded: {} }` and the two literals at `:313` and `:335` to `{ ...EVERY, excluded: { tier: ['software'] } }`; its assertions are unchanged.
 
 ## Judgment calls the brief left open
 
-None taken; no code was written.
+- Each group keeps a record by the boards' rule (`facetKeeps` of `state/boards/board/state.ts`) and keeps every record that does not carry its fact: Tier reads a project's tier only, so a collection entry is never hidden by Tier; Role, Pillar and Hub read the facts the old checklists read (`filter.ts:6-23`). The counts beside each value of a group's list are counted over the page's projects (`filter.ts:181`).
+- Clear all is drawn while Mine only is off (only while Mine only is drawn, that is, while a person is marked as the user), while any drawn group holds a pick, or while any window is off its start (`tab.ts` `tabSet`). A pick in a group the line does not draw (a Hub pick once the workspace has one hub) does not draw Clear all; Clear all sets it back with the rest.
+- "Mine only hides something" (the dot beside Mine only, `mineHides`) is read over the page with the windows applied, so it says what the reader sees.
+- The fold of a line of Needs attention is kept in the tab's `opened` list under `attention:<view>:<line key>`, starting closed. The old fold key `emails` is not read (no code reads an older stored form), so a tab that had the emails fold open shows it closed once after the change.
+- The section of the Settings page "Thresholds and horizons" keeps its name; it now holds the venue and LinkedIn thresholds only.
+- A repository's changed files are counted from its `held` counts (each path counted once across staged, changes, untracked and merge, from the lists where present); a branch is "not published" by the Repositories view's own `canPublish` rule, and its line uses that view's words "Publish Branch" (C16).
+- A repository press sets the Repositories tab's `root`, as `openCommit` does (`repositories.svelte.ts:857-870`). A repository the landing tab has closed, or that lies outside that tab's folder limit, is not shown there; the tab shows its first repository.
+- The deposit line's words are the Repositories catalog's change words (`repositories.attention_changed`, `attention_unpushed`), so one phrase serves both views; the deposit name is `depositName` of `Deposits.svelte`'s own naming file. A press opens the Deposits view with `chosen` set to the deposit's id, which the view shows whatever its Show and bar keep (`Deposits.svelte:145-153`).
+- The usage button carries the Usage view's glyph (`views.usage_glyph`) and the HPC button's `ToolButton` style; a Codex account's windows read "primary" and "secondary" (`usage.button_primary`, `button_secondary`). An account whose only window is the placeholder five-hour window the server writes before a read (`observedAt` empty, `resetsAt` 0) gives no button.
+- The single-choice lists of the windows have no search box and draw no count or dot beside a choice; the picked choice is shown on the button.
+- The items a gathered line folds open to are drawn without a glyph, under their line, as the threads under the emails line were.
+- `remainingToday` of `calendar.ts` had no other reader (`grep -rn remainingToday src tests` printed nothing after the change) and is replaced by `leftToday`, which lists the events; the store's `remaining()` counts `left()`, so the Calendar badge is unchanged.
 
-## Visible changes
+## Visible changes, before and after
 
-None made. The order of Needs attention above is the one visible point the build cannot settle without a ruling.
+Focus, under the header:
+- Before: a Filter glyph in the header opening one list (Mine only, Role, Tier, Pillar, Hub as tick lists). After: the glyph and its list are gone; under the header the filter line, drawn by the boards' `FilterBar`: Mine only, then Role, Tier, Pillar and Hub with the boards' words and lists (Role while a person is marked as the user, Pillar while a pillar exists, Hub while the workspace has more than one hub). As built; the drawing is left to the look.
+- After them, five window buttons, "Deadlines: 90 days", "Leads: 21 days", "Calls: 1 month", "Overdue tasks: any", "Tasks ahead: any", each with the brief's choices, one pick closing the list (C1). As built.
+- At the line's end, Clear all, the boards' icon button "Clear all" (`board.filter_clear`), drawn while any pick differs from a new tab's start (C1, C8). As built.
+- A section heading reads "N hidden" for what the line hides (C3, C5, C6, C9). As built.
+
+Focus, Needs attention:
+- Before: unread emails (folding open to the threads); LinkedIn; venue load; manifests behind their docs; projects no lane shows. After: the same lines, words, fold and order, then the new lines (C13, C14), as ruled.
+- New: "oculus: 3 changed files, 2 commits not pushed"; with several, "2 repositories with work not pushed" folding open (C11). A press opens the Repositories view showing the repository.
+- New: "linfoot-estimator: 1 commit not pushed"; with several, "2 deposits with work not pushed" folding open (C11). A press opens the Deposits view at that deposit.
+- New: `Session "Fix deposits" waits for your answer`; with several, "3 sessions wait for your answer" folding open (C11). A press opens that session.
+- New: "14:00 Group meeting", "All day: Conference"; with several, "3 events left today" folding open (C11). A press opens the Calendar.
+- A view with nothing to hand draws no line (C12).
+
+Focus, the heading row:
+- Before: "[3 running, 2 pending]". After: one button per account with a window read, "University: 5h 34%, week 82%", then the HPC button (C15). The usage buttons carry the Usage view's glyph; whether that glyph matches the brief's "in the HPC button's style" is for the look.
+
+Settings:
+- Before: Deadline horizon, Leads horizon and Conference horizon under "Thresholds and horizons". After: not listed (C10).
+- Before: the Behavior settings page's description read "the `focus:` settings (the Focus horizons, the Command Center's categories and sources, ...)". After: "the `focus:` settings (the Command Center's categories and sources, ...)" (`config/text/views/system/workbench.yml:15`). This is a visible change not among the brief's lines, made under item 3 (the sentence named the horizons); it is a finding by the brief's rule.
 
 ## Sentences of docs/HELP.md the change makes false
 
-Not assessed; nothing changed.
+- `docs/HELP.md:104`: "The command center, at the top, lists the dates of the records while they lie within `deadline_horizon_days` of `focus:`, ...". The key is gone; the window is the Deadlines button of the filter line.
+- `docs/HELP.md:105`: "Mine only, in the Filter list, keeps what names you ... A feed line stays whatever the filter." There is no Filter list; Mine only is the first button of the filter line. The venue-load line follows the filter, as it did before the step.
+- `docs/HELP.md:112`: "It holds the projects the name counts under the Focus filter in force at the press." Still true (the awaiting board carries the picks).
+- No sentence of `docs/HELP.md` names Needs attention's lines, the email fold or the HPC button (`grep -n "Needs attention\|emails\|HPC pill" docs/HELP.md` prints no Focus line), so the new lines and the usage buttons are not described there.
 
 ## What in the brief was wrong or impossible, with the evidence
 
-- The order of Needs attention, as above: "its two own rows first, as today" (brief line 65) and the Before line of the screen list (line 39) describe an order the tree does not draw; the tree draws the feed lines first and the two Focus rows after them (`CommandCenterView.svelte:201,204`, `TickerGroup.svelte:88,94`). "The view catalogue's order" (item 4, C14) and "then the new lines below" (line 39) give different orders under the shipped catalogue (the table of registrations above).
-- The write list names `src/lib/views/shared/forms/bar/filter-menu.ts`, which does not exist: `ls src/lib/views/shared/forms/bar` prints `BoardBar.svelte FilterBar.svelte ModeButtons.svelte PickMenu.svelte SliceLine.svelte`. The file holding `groupWords` is `src/lib/state/boards/board/filter-menu.ts` (`find src -name filter-menu.ts`).
-- Found while reading for the build, for the orchestrator to weigh with the ruling: the Calendar line needs `remainingToday`'s rule to list the events (it only counts them, `src/lib/state/life/calendar.ts:250-255`, with `ahead` private at `:100-104`), and the Deposits line needs the deposit rows to name a mirror (`DepositRow.mirror` of `src/lib/data/model/machine/model-deposits.ts:48-49`, held by `src/lib/state/system/deposit.svelte.ts` `rows`, asked of `/api/deposit?list` on first read). Neither file is on the write list; the build would widen it to `src/lib/state/life/calendar.ts` and `calendar.svelte.ts`, and read the deposit store through `BadgeClient`.
+- The order of Needs attention (item 4, C14, the decision "The views' lines follow the view catalogue's order"): wrong, ruled in O231-cases.md, carried above.
+- `src/lib/views/shared/forms/bar/filter-menu.ts` does not exist; the file is `src/lib/state/boards/board/filter-menu.ts` (ruled).
+- The Calendar line needs the events listed, not counted (`remainingToday`), and the Deposits line needs the deposit rows: `src/lib/state/life/calendar.ts`, `calendar.svelte.ts` and `src/lib/state/system/deposit.svelte.ts` were added to the paths by the ruling. `deposit.svelte.ts` changes only its head comment (its rows are now also read by the Deposits hook on Focus); the hook reads them through `BadgeClient.deposit`.
+- `config/text/views/system/workbench.yml:15` is on the write list, and the sentence it holds is drawn on the Settings page, which "What changes on screen" does not list (above).

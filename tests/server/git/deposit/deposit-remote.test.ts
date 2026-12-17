@@ -1,8 +1,11 @@
 // Layer 4, server test. The remote actions of a deposit's row
 // (server/git/deposit/deposit-remote.ts), one row per input that gives a different outcome (G161):
 // Push is plain git to the mirror's remote on any host, with `-u` while the branch has no
-// upstream, refused on a detached HEAD, and writes `code_availability.url`, `date` and `status`
-// into the manifest with no `gh` command run; the url is the remote's address as a web address;
+// upstream, refused on a detached HEAD and on a branch with no commit, and writes
+// `code_availability.url`, `date` and `status` into the manifest with no `gh` command run, and
+// `repo` when the remote's last segment names another repository than the mirror, so the row
+// reads the same mirror after the push; the url is the remote's address as a web address; Publish
+// to GitHub is refused on a branch with no commit before `gh` runs;
 // Update GitHub Details runs `gh repo edit` for a remote on github.com alone; Add Remote... sets
 // `origin` on a mirror with none and pushes nothing. Through the deposit route, Publish to GitHub
 // and Update GitHub Details are refused without their confirm and run nothing, and Add Remote...
@@ -21,6 +24,7 @@ import { parse } from 'yaml';
 import { mintToken } from '../../../../src/lib/server/core/auth.ts';
 import {
     addRemote,
+    createGithub,
     push,
     updateGithub
 } from '../../../../src/lib/server/git/deposit/deposit-remote.ts';
@@ -72,8 +76,11 @@ function manifestFile(name: string): string {
     return join(hub, 'projects', name, 'project.yml');
 }
 
-/** A project `name` whose code folder holds one file, its manifest at the status `status`. */
-function plant(name: string, status: string): void {
+/**
+ * A project `name` whose code folder holds one file, its manifest at the status `status`, naming
+ * its repository `name` unless `named` is false.
+ */
+function plant(name: string, status: string, named = true): void {
     const lines = [
         `id: ${name}`,
         'tier: research',
@@ -83,7 +90,7 @@ function plant(name: string, status: string): void {
         '  line: "the line"',
         'code_availability:',
         `  status: ${status}`,
-        `  repo: ${name}`,
+        ...(named ? [`  repo: ${name}`] : []),
         '  description: "One line about the repository."',
         '  homepage: "https://example.org/home"',
         '  topics: [tensors, eeg]',
@@ -108,14 +115,27 @@ function bare(name: string): string {
     return made;
 }
 
-/** A mirror of `name` with one commit and no remote. */
-function mirrorOf(name: string): string {
+/** A mirror of `name` with one commit, or none when `commit` is false, and no remote. */
+function mirrorOf(name: string, commit = true): string {
     const mirror = join(mirrors, name);
     execFileSync('git', ['init', '-q', '-b', 'main', mirror]);
+    if (!commit) return mirror;
     writeInside(dir, mirror, 'run.py', 'print(1)\n');
     gitIn(mirror, 'add', '-A');
     gitIn(mirror, 'commit', '-q', '-m', 'First');
     return mirror;
+}
+
+/**
+ * A mirror of `name` with one commit whose `origin` reads as `address`, its pushes sent to a bare
+ * repository of its own through the mirror's `url.<bare>.pushInsteadOf`; answers the bare one.
+ */
+function mirrorPushingAs(name: string, address: string): string {
+    const remote = bare(name);
+    const mirror = mirrorOf(name);
+    gitIn(mirror, 'remote', 'add', 'origin', address);
+    gitIn(mirror, 'config', `url.${remote}.pushInsteadOf`, address);
+    return remote;
 }
 
 /** A POST of the deposit route with the body `body`, whose project the portfolio holds. */
@@ -207,6 +227,68 @@ describe('Push (G161)', () => {
         gitIn(mirror, 'remote', 'add', 'origin', remote);
         expect((await push('hub:was-legacy', TEXT, options())).error).toBe('');
         expect(block('was-legacy').status).toBe('deposited');
+    });
+
+    it.each([
+        { input: 'an https remote', address: 'https://github.com/u/other.git' },
+        { input: 'an SSH remote', address: 'git@github.com:u/other.git' }
+    ])(
+        'writes repo when $input names another repository, and the rows read the mirror as made',
+        async ({ address }) => {
+            const name = `renamed-${address.startsWith('git@') ? 'ssh' : 'https'}`;
+            plant(name, 'pending', false);
+            const remote = mirrorPushingAs(name, address);
+            const sent = await push(`hub:${name}`, TEXT, options());
+            expect(sent.error).toBe('');
+            expect(gitIn(remote, 'rev-parse', 'main').trim()).toBe(
+                gitIn(join(mirrors, name), 'rev-parse', 'HEAD').trim()
+            );
+            expect(block(name)).toMatchObject({
+                repo: name,
+                url: 'https://github.com/u/other',
+                date: today(),
+                status: 'deposited'
+            });
+            const row = (await depositRows(options())).find((one) => one.id === `hub:${name}`);
+            expect(row).toMatchObject({ repo: name, made: true });
+        }
+    );
+
+    it.each([
+        { input: 'with .git', address: 'https://github.com/u/same-git.git', name: 'same-git' },
+        {
+            input: 'with a trailing slash',
+            address: 'https://github.com/u/same-slash/',
+            name: 'same-slash'
+        }
+    ])('writes no repo when the remote $input names the mirror', async ({ address, name }) => {
+        plant(name, 'pending', false);
+        mirrorPushingAs(name, address);
+        expect((await push(`hub:${name}`, TEXT, options())).error).toBe('');
+        const written = block(name);
+        expect(written).toMatchObject({ status: 'deposited', date: today() });
+        expect(Object.hasOwn(written, 'repo')).toBe(false);
+    });
+
+    it('is refused in plain words on a branch with no commit, and pushes nothing', async () => {
+        plant('no-commit', 'pending');
+        const remote = bare('no-commit');
+        gitIn(mirrorOf('no-commit', false), 'remote', 'add', 'origin', remote);
+        const sent = await push('hub:no-commit', TEXT, options());
+        expect(sent.ok).toBe(false);
+        expect(sent.error).toBe(TEXT['server.deposit.push_no_commit']);
+        expect(gitIn(remote, 'for-each-ref').trim()).toBe('');
+        expect(block('no-commit').url).toBeUndefined();
+    });
+
+    it('refuses Publish to GitHub in plain words on a branch with no commit before gh runs', async () => {
+        plant('no-commit-gh', 'pending');
+        mirrorOf('no-commit-gh', false);
+        const sent = await createGithub('hub:no-commit-gh', TEXT, options());
+        expect(sent.ok).toBe(false);
+        expect(sent.error).toBe(TEXT['server.deposit.push_no_commit']);
+        expect(calls).toEqual([]);
+        expect(block('no-commit-gh').status).toBe('pending');
     });
 });
 

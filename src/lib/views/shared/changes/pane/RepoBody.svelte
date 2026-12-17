@@ -12,9 +12,12 @@
     // holding the folder's commands while it is drawn; then Changes (Changes.svelte), the sections
     // after it (RepoSections.svelte) and what the caller adds after them (`tail`) as one tree
     // (ui/tree/TreeView.svelte), one stop of the focus order moved along with the arrow keys over
-    // the rows the caller lists (`rows`, handed the rows the graph draws), the change rows
-    // selected with Cmd and Shift (views/shared/changes/groups/change-picks.svelte.ts) and
-    // Cmd+Enter opening a change beside the pane, a new file's row the file itself.
+    // the rows `rows` lists when handed the rows the graph draws, the change rows selected with Cmd
+    // and Shift (views/shared/changes/groups/change-picks.svelte.ts) and Cmd+Enter opening a change
+    // beside the pane, a new file's row the file itself. `git`, `shown` and what `rows` reads are
+    // one state that is never null while the body is mounted: both callers draw the body in a keyed
+    // `{#each}` over that one state, whose item keeps its value through the body's teardown, where
+    // the tree reads its rows once more.
 
     import type { ComponentProps, Snippet } from 'svelte';
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';

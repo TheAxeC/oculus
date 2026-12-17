@@ -9,17 +9,20 @@
     // when the row is narrow, the whole name as its hover words), then the Sync control (the sync
     // glyph, the behind count and the ahead count, each with its arrow when above 0, and the
     // distance as its hover words) or, for a branch with no upstream that can be published, Publish
-    // Branch, then the number of changed paths as a badge, then what the caller adds (`tail`, the
-    // Deposits view's tag or Create Deposit), and last the `...` menu of the row (`more`). The
-    // branch name and the sync counts are drawn at 0.9 of the row's text size and the three
-    // controls' icons at 14 px, each control in its 20 px box. In a narrow row the name gives way
-    // first, down to the least a row's name keeps; then the branch name is cut with an ellipsis,
-    // down to its first letters; then Sync or Publish drops whole. The badge, the caller's part and
-    // the `...` keep their room. Sync and Publish ask the question the view's `...` menu asks and
-    // press through the same store call, which sends a deposit's through the deposit route; the
-    // Branch control asks the view to show the repository and open its Branches section. Branch,
-    // Sync and Publish are disabled while a write runs on the repository, and say what runs as
-    // their hover words: the words of the action, or Working for an action that says none.
+    // Branch, then the number of changed paths as a badge, then the words the caller gives that
+    // give way (`gives`, the Deposits view's tag), then what the caller adds that keeps its room
+    // (`tail`, the Deposits view's Create Deposit), and last the `...` menu of the row (`more`).
+    // The branch name and the sync counts are drawn at 0.9 of the row's text size and the three
+    // controls' icons at 14 px, each control in its 20 px box. In a narrow row the caller's words
+    // that give way are cut first, with an ellipsis, down to the width of 3 characters, while the
+    // name is drawn whole; then the name gives way, down to the least a row's name keeps; then the
+    // branch name is cut with an ellipsis, down to its first letters; then Sync or Publish drops
+    // whole. The badge, `tail` and the `...` keep their room (ui/tree/TreeItem.svelte `gives` and
+    // `after`). Sync and Publish ask the question the view's `...` menu asks and press through the
+    // same store call, which sends a deposit's through the deposit route; the Branch control asks
+    // the view to show the repository and open its Branches section. Branch, Sync and Publish are
+    // disabled while a write runs on the repository, and say what runs as their hover words: the
+    // words of the action, or Working for an action that says none.
     //
     // While an action that says words of its own runs on the repository (`running`), a moving line
     // lies along the foot of the row under its name (RunningName.svelte beside it), drawn still
@@ -89,7 +92,9 @@
         onbranch: () => void;
         /** Ask a question, then run what it is about on a yes. */
         ask: (message: string, detail: string, act: () => void) => void;
-        /** Drawn after the badge and before the `...`, always shown. */
+        /** Words drawn after the badge that give way before the name, always shown. */
+        gives?: Snippet;
+        /** Drawn after the badge and `gives` and before the `...`, always shown. */
         tail?: Snippet<[number]>;
     };
 
@@ -111,6 +116,7 @@
         onmenu,
         onbranch,
         ask,
+        gives,
         tail
     }: Props = $props();
 
@@ -150,8 +156,9 @@
             badge
             {countTitle}
             nameStyle="font-weight: 400"
-            showActions={readable || tail !== undefined}
+            showActions={readable || tail !== undefined || gives !== undefined}
             yielding={readable}
+            {gives}
             onclick={onpick}
         >
             {#snippet words()}

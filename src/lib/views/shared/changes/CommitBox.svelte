@@ -4,8 +4,9 @@
     // button that says what the repository needs next. That button is Commit while anything is
     // staged, changed, untracked or unmerged, or a merge or a rebase is in progress; Sync Changes,
     // with the behind and ahead counts, when nothing is to commit and the branch is ahead of or
-    // behind its upstream; and Publish Branch when nothing is to commit and the branch has no
-    // upstream (state/sources/repositories/repositories.ts's actionButton()). Commit carries the
+    // behind its upstream; and Publish Branch when nothing is to commit and the branch holds a
+    // commit and has no upstream (state/sources/repositories/repositories.ts's actionButton()), so
+    // a branch with no commit, an orphan branch among them, offers none. Commit carries the
     // list of Commit, Commit (Amend), Commit and Push and Commit and Sync at its right end, and
     // where it cannot be pressed its hover words say why. The Repositories view and the sessions
     // Changes panel both draw this one component, so there is one commit and one message per

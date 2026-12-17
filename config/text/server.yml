@@ -304,6 +304,7 @@ text:
             portfolio_no_project: The portfolio holds no project with that id
             pull_conflict: The pull would end in conflicts, so it was taken back and the deposit is as it was
             push_detached: The deposit is on no branch, so there is nothing to push; switch to a branch first
+            push_no_commit: The deposit's branch has no commit yet, so there is nothing to push; commit first
             pushed: Pushed to {0}
             remote_added: Added the remote; Push sends the deposit to it
             remote_empty: Type the address of the repository to add as the remote
@@ -521,6 +522,7 @@ text:
             program_gh: The gh command
             program_git: Git
             publish_no_branch: This repository has no branch checked out, so there is nothing to publish
+            publish_no_commit: This branch has no commit yet, so there is nothing to publish; commit first
             pull_no_upstream: This branch has no upstream, so there is nothing to pull from
             push_no_upstream: This branch has no upstream, so there is nowhere to push it
             repository_not_found: The repository could not be found

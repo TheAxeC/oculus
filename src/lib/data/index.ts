@@ -738,7 +738,8 @@ function hubWords(merged: Readonly<Record<string, unknown>>): Record<string, unk
  * word carries its file's `title:`. Its `list` is the merged `collections:` as written, with the
  * file its findings are on (`listFileOf`). Its `words` are those of the hub's merged config
  * (`hubWords`). Its `new_project_dir` is the config's `newProjectDir`, the folders the server's
- * write of a new project in this hub reads (`newProjectDirs`).
+ * write of a new project in this hub reads (`newProjectDirs`). Its `feeds` are the words of its
+ * `feed_registries` (`feedRegistries`), which tell the page which entries of `list` are feeds.
  */
 export function hubVocabOf(hub: string, config: PortfolioConfig): HubVocab {
     const unnamed = heldUnnamed(hub, config.unnamed);
@@ -752,7 +753,8 @@ export function hubVocabOf(hub: string, config: PortfolioConfig): HubVocab {
         collections: held.map((file) => listedCollection(hub, file, config.text)),
         list: { file: listFileOf(hub, config), value: config.merged.collections },
         words: hubWords(config.merged),
-        new_project_dir: config.newProjectDir
+        new_project_dir: config.newProjectDir,
+        feeds: feedRegistries(config.merged)
     };
 }
 

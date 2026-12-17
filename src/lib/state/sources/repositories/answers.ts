@@ -1,9 +1,11 @@
 // Layer 2, client state. What the views read out of the bodies of the git endpoints they fetch: the
 // branches the Changes section lists, a commit's files, a diff, a page of the graph, the three
-// sides of a conflict and the gutter's marks and blame. The views keep the `fetch` and its failure;
-// each function here takes the status and the body `readJson` (data/shapes/shapes.ts) read, and
-// answers what the view draws, so a body that is no JSON, a field of the wrong type or an item a
-// list should not hold never reaches a view as the type the model declares for it.
+// sides of a conflict and the gutter's marks and blame. Each function here takes the status and the
+// body `readJson` (data/shapes/shapes.ts) read, and answers what the view draws, so a body that is
+// no JSON, a field of the wrong type or an item a list should not hold never reaches a view as the
+// type the model declares for it. The views keep the `fetch` and its failure, except for a page of
+// the graph, which is fetched here too (`readGraphPage`), since the Graph section, Push's count of
+// the commits ahead and the reproduced commit's dialog each ask for one the same way.
 //
 // A list is read item by item: the list itself when every item passes, a new list of the items
 // that pass otherwise. An item that passes is answered as it came. An `error` that is not text is
@@ -33,12 +35,14 @@ import {
     anyValueShape,
     optionalTextShape,
     readAs,
+    readJson,
     readOr,
     survivorsShape,
     unchanged
 } from '../../../data/shapes/shapes.ts';
 import { t } from '../../shared/words/text.ts';
 import { diffUrl, type DiffState, type DiffSubject } from './diff/subject.ts';
+import { graphUrl } from './repositories.ts';
 
 /** One branch row, as the server sent it. */
 const branchShape = unchanged(
@@ -318,16 +322,31 @@ export function diffReader(
 }
 
 /** The page of the graph an answer carries, or the sentence it failed with. */
-export function graphPageOf(
-    ok: boolean,
-    body: unknown
-): { page: GitGraphPage | null; failure: string } {
+function graphPageOf(ok: boolean, body: unknown): { page: GitGraphPage | null; failure: string } {
     const failed = t('repositories.graph_failed');
     if (!wasRead(body)) return { page: null, failure: failed };
     const held = readOr(graphBodyShape, body, { page: undefined, error: undefined });
     if (!ok || held.page === undefined) return { page: null, failure: held.error ?? failed };
     const page = readAs(graphPageShape, held.page);
     return page === null ? { page: null, failure: failed } : { page, failure: '' };
+}
+
+/**
+ * The page of the graph of the repository at `root` that starts `skip` commits in, fetched and
+ * read as `graphPageOf` reads it; a request that got no answer, `signal` aborting it among them,
+ * answers the graph's own failure sentence.
+ */
+export async function readGraphPage(
+    root: string,
+    skip: number,
+    signal?: AbortSignal
+): Promise<{ page: GitGraphPage | null; failure: string }> {
+    try {
+        const response = await fetch(graphUrl(root, skip), { signal });
+        return graphPageOf(response.ok, await readJson(response));
+    } catch {
+        return { page: null, failure: t('repositories.graph_failed') };
+    }
 }
 
 /** The names of the refs an answer lists, or null when it was refused or not read. */

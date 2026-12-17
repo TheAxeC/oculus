@@ -57,7 +57,10 @@
     // group); `countTitle` says what it counts. A `trailing` row draws its `end` before its
     // controls, both at the right edge, for the pills of a graph row. A `yielding` row's controls
     // lay themselves out (row/TreeActions.svelte), and the controls given as `after` keep their
-    // room; in every row the name gives way to the controls before any control does.
+    // room; in every row the name gives way to the controls before any control does. Words given
+    // as `gives`, drawn after the count and before `after`, give way before the name: they are cut
+    // with an ellipsis down to the width of 3 characters while the name is drawn whole, and the
+    // name is cut only once they are at that least.
     //
     // The row sets `--row-bg` to its own background in each state (rest, hover, selected). A holder
     // that draws beside the row rather than inside it, as a graph row does its lanes (CommitRow,
@@ -108,6 +111,7 @@
         actions,
         showActions = false,
         after,
+        gives,
         end,
         drag
     }: TreeItemProps = $props();
@@ -195,6 +199,7 @@
     class:heading
     class:strong
     class:struck
+    class:giving={gives !== undefined}
     class:muted={tone === 'muted'}
     class:warn={tone === 'warn'}
     class:error={tone === 'error'}
@@ -265,6 +270,11 @@
     {/if}
     {#if count !== undefined}
         <span class="count" class:badge title={countTitle}>{count}</span>
+    {/if}
+    {#if gives !== undefined}
+        <TreeActions shown={showActions} yielding={false} giving>
+            {@render gives()}
+        </TreeActions>
     {/if}
     {#if after !== undefined}
         <TreeActions shown={showActions} yielding={false} kept>
@@ -368,6 +378,18 @@
 
     button.main {
         cursor: pointer;
+    }
+
+    /* A row with words that give way (`gives`, row/TreeActions.svelte's `giving` box) hands its
+       room to the name first: the name grows with a weight 1000 times the words' up to its whole
+       width, so the words have room only once the name is whole, and are cut down to their least
+       while the name is not. Below the name's least and the words' least, both stay at their
+       least and the controls give way as in any row. The room left once both are whole lies after
+       the name, so the controls stay at the pane's right edge. */
+    .item.giving .main {
+        flex-grow: 1000;
+        max-width: max-content;
+        margin-right: auto;
     }
 
     /* A row of text lays its parts out as the button's line does. */

@@ -86,7 +86,10 @@ export type MirrorState = {
 
 /** Why a check gave no verdict. */
 export const UNCHECKED_REASONS = [
-    /** The mirror has never been fetched: no `.git/FETCH_HEAD`. */
+    /**
+     * The mirror has a remote it never read: neither `.git/FETCH_HEAD` nor a remote-tracking ref of
+     * `origin`.
+     */
     'never_fetched',
     /** The last fetch of the mirror failed; its error is kept. */
     'fetch_failed',
@@ -143,7 +146,7 @@ export const REPRODUCTION_FINDINGS: readonly string[] = [
 export type DepositCheck = {
     /** When the comparison ran, as an ISO time. */
     at: string;
-    /** When the mirror was last fetched (the time of `.git/FETCH_HEAD`), absent when never. */
+    /** When the mirror was last fetched (the time of `.git/FETCH_HEAD`), absent with none. */
     fetched?: string;
     deposit: DepositFreshness;
     /** The reproduction check, absent for a project whose reproduced status carries no `dated`. */

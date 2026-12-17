@@ -128,6 +128,18 @@
     const shownGit = $derived(
         git === null ? null : shownChanges(git, untrackedChanges(configMap()))
     );
+    /**
+     * The state the body is drawn from, as one item: none while the mirror is not made or its
+     * state is not read. The body is drawn in a keyed `{#each}` over it, whose item keeps the value
+     * it was last drawn with: the tree's machine reads its rows as it exits (zag's `onDestroy`), a
+     * read in a teardown runs a changed derived again (svelte/src/internal/client/runtime.js
+     * `get`), and only a value Svelte itself wrote in that update reads as it was, so a `{@const}`
+     * over a state derived from `row`, which comes from the query cache, would hand the rows
+     * function the state gone null; the item's value never goes null while the body is mounted.
+     */
+    const drawn = $derived(
+        !row.made || git === null || shownGit === null ? [] : [{ root, git, shown: shownGit }]
+    );
     const project = $derived(projectOf(row.id));
     const name = $derived(depositName(row));
     const reproduced = $derived(project?.reproduced?.commit ?? '');
@@ -196,19 +208,13 @@
             detail={git !== null && (git.detached || git.branch !== '') ? branchWords : undefined}
         />
     </div>
-    {#if !row.made}
-        <Empty message={t('deposits.no_mirror', name)} />
-    {:else if git === null || shownGit === null}
-        <Empty message={t('deposits.loading')} />
-    {:else}
-        {@const drawn = git}
-        {@const shown = shownGit}
+    {#each drawn as one (one.root)}
         <RepoBody
             {root}
-            git={drawn}
-            {shown}
+            git={one.git}
+            shown={one.shown}
             label={t('views.deposits')}
-            rows={(graph: KeyRow[]) => depositKeyRows(shown, collapsed, graph, { root, mode })}
+            rows={(graph: KeyRow[]) => depositKeyRows(one.shown, collapsed, graph, { root, mode })}
             {collapsed}
             {ontoggle}
             {mode}
@@ -232,7 +238,7 @@
                 onagent: (path: string, agent: AgentId) =>
                     void repositories.agentIn(root, path, agent),
                 oncreate: (branch: string, start: WorktreeStart) =>
-                    createWorktree(drawn, branch, start),
+                    createWorktree(one.git, branch, start),
                 refused: t('deposits.mirror_commit'),
                 marked,
                 onreproduce,
@@ -256,7 +262,9 @@
                 />
             {/snippet}
         </RepoBody>
-    {/if}
+    {:else}
+        <Empty message={row.made ? t('deposits.loading') : t('deposits.no_mirror', name)} />
+    {/each}
     <RepoMessage {root} />
 </section>
 

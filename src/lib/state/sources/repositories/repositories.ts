@@ -586,8 +586,18 @@ export function tracksUpstream(git: GitState): boolean {
 }
 
 /**
- * Whether Publish Branch is offered: a branch is checked out, git says it tracks nothing, and the
- * repository has a remote to publish it to.
+ * Whether the checked-out branch holds a commit: its log names one, or the branch listing marks it
+ * as the one checked out. A branch no commit was made on, an orphan branch among them, has neither,
+ * since git reads no log of it and lists no ref of it; the log is asked too because the listing is
+ * cut at its most entries.
+ */
+export function holdsCommit(git: GitState): boolean {
+    return git.log.length > 0 || git.branches.some((one) => one.current);
+}
+
+/**
+ * Whether Publish Branch is offered: a branch that holds a commit is checked out, git says it
+ * tracks nothing, and the repository has a remote to publish it to.
  */
 export function canPublish(git: GitState): boolean {
     return (
@@ -595,7 +605,8 @@ export function canPublish(git: GitState): boolean {
         git.branch !== '' &&
         git.branch !== 'HEAD' &&
         git.upstream === false &&
-        git.remotes.length > 0
+        git.remotes.length > 0 &&
+        holdsCommit(git)
     );
 }
 
@@ -681,11 +692,11 @@ export function pullWords(git: GitState): Words {
     };
 }
 
-/** The Push question. */
-export function pushWords(git: GitState): Words {
+/** The Push question, naming `ahead` commits, the state's count unless a read gave another. */
+export function pushWords(git: GitState, ahead: number = git.ahead): Words {
     return {
         message: t('git.push_confirm', git.branch, upstreamOf(git)),
-        detail: plural('git.push_detail', git.ahead, git.ahead)
+        detail: plural('git.push_detail', ahead, ahead)
     };
 }
 

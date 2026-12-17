@@ -340,7 +340,9 @@ export type CollectionEntry = CollectionFile & CollectionTraits & CollectionPlac
  * `manifest_fields`, under this hub's own settings: oculus's value with the hub's
  * `.oculus/config.yml` laid over it. `new_project_dir` is the folder a new project of each tier is
  * made in for this hub, as the server's write reads it from the hub's settings, an entry that
- * reads as none left out.
+ * reads as none left out. `feeds` are the registry words whose files are feeds in this hub, its
+ * `feed_registries` as `feedRegistries` reads them, by which an entry of `list` is told to be a
+ * feed's file rather than a collection's.
  */
 export type HubVocab = {
     domains: Record<string, { color?: string; label: string }>;
@@ -350,6 +352,7 @@ export type HubVocab = {
     list: { file: string; value: unknown };
     words: Record<string, unknown>;
     new_project_dir: Partial<Record<string, string>>;
+    feeds: FeedKind[];
 };
 
 /**

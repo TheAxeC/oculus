@@ -11,9 +11,7 @@
 // mirror's git state names with its subject alone, `headCommit` reads the message from the pages
 // of the graph, as the Graph reads them.
 
-import { readJson } from '$lib/data/shapes/shapes';
-import { graphPageOf } from '$lib/state/sources/repositories/answers';
-import { graphUrl } from '$lib/state/sources/repositories/repositories';
+import { readGraphPage } from '$lib/state/sources/repositories/answers';
 import { localDate } from '$lib/state/system/deposit-words';
 import { t } from '$lib/state/shared/words/text';
 import type { PromptRequest } from '$lib/ui/forms/prompt';
@@ -58,13 +56,7 @@ export async function headCommit(
     hash: string
 ): Promise<{ commit: Commit | null; failure: string }> {
     for (let skip = 0; ;) {
-        let read: ReturnType<typeof graphPageOf>;
-        try {
-            const response = await fetch(graphUrl(root, skip));
-            read = graphPageOf(response.ok, await readJson(response));
-        } catch {
-            return { commit: null, failure: t('repositories.graph_failed') };
-        }
+        const read = await readGraphPage(root, skip);
         if (read.page === null) return { commit: null, failure: read.failure };
         const found = read.page.commits.find((one) => one.hash === hash);
         if (found !== undefined) return { commit: found, failure: '' };

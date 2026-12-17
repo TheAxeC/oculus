@@ -157,6 +157,12 @@ export type RepositoriesStore = {
      */
     holding: <T>(root: string, read: (signal: AbortSignal) => Promise<T>) => Promise<T | null>;
     /**
+     * Have the server read this root's state again and publish it, running no git write, so the
+     * counts the views draw catch up with a change made outside oculus before its watcher sees it;
+     * settles once the read has landed.
+     */
+    reread: (root: string) => Promise<void>;
+    /**
      * End the write in flight on this root, or the read `holding` runs on it, which is aborted with
      * nothing posted; nothing is posted when neither runs.
      */
@@ -697,6 +703,9 @@ export function createRepositories(
             clearOutcome: (root) => say(root, ''),
             say,
             holding,
+            async reread(root) {
+                await writes.writeGit('refresh', root);
+            },
             cancel,
             message: (root) => state.messages[root] ?? '',
             setMessage,

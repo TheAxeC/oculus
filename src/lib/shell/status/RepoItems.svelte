@@ -14,10 +14,12 @@
     // the server takes a switch only with it. The sync item draws how far the branch is behind and
     // ahead of its upstream, once it has one, and a press synchronizes as VS Code's does: a branch
     // only ahead is pushed, and any other is pulled and then pushed, each after a confirm naming
-    // the upstream. A branch with no upstream draws Publish Branch in the sync item's place, which
-    // pushes it to a remote and makes that its upstream; with several remotes it lists them. A
-    // write git refuses opens the Repositories view on the repository, whose line says why. The
-    // writes are the page's, handed in, since the shell may not write.
+    // the upstream. A branch with no upstream that holds a commit draws Publish Branch in the sync
+    // item's place, which pushes it to a remote and makes that its upstream; with several remotes
+    // it lists them. A branch with no commit, an orphan branch among them, draws neither, since a
+    // publish would send nothing. A write git refuses opens the Repositories view on the
+    // repository, whose line says why. The writes are the page's, handed in, since the shell may
+    // not write.
     //
     // While a push, a pull, a fetch, a sync or a publish runs on any root of the repository, from
     // the press to its answer, whatever other action runs on another of its roots, the sync item
@@ -246,7 +248,7 @@
             {/if}
         </ToolButton>
     </span>
-{:else if sync && !detached && repo.remotes.length === 1}
+{:else if sync && !detached && repo.committed && repo.remotes.length === 1}
     <span data-status="publish">
         <ToolButton
             label={t('repositories.publish')}
@@ -261,7 +263,7 @@
             onclick={() => publish(repo.remotes[0])}
         />
     </span>
-{:else if sync && !detached && repo.remotes.length > 1}
+{:else if sync && !detached && repo.committed && repo.remotes.length > 1}
     <span data-status="publish">
         <Menu
             status

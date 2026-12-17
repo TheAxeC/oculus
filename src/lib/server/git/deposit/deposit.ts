@@ -320,7 +320,7 @@ function depositOf(
     // repository that exists.
     const url = code.url;
     const named = code.repo;
-    const repo = named !== '' ? named : url !== '' ? nameOf(url) : inner;
+    const repo = named !== '' ? named : url !== '' ? repoNameOf(url) : inner;
     const description = code.description;
     const folder = manifestDir(at.hub, manifest);
     const hub = hubPlaces(at.config.layout, at.config.merged);
@@ -504,6 +504,14 @@ export async function currentBranch(at: Where): Promise<string> {
     return pointed.ok ? pointed.output.trim() : '';
 }
 
+/**
+ * Whether the mirror's checked-out branch holds a commit: false for a branch no commit was made on
+ * yet, an orphan branch among them, where a push would send nothing.
+ */
+export async function holdsCommit(at: Where): Promise<boolean> {
+    return (await revParse(at, ['--verify', '--quiet', 'HEAD'])).ok;
+}
+
 /** The address of the mirror's `origin`, or the empty text for a mirror with no remote. */
 export async function remoteUrl(at: Where): Promise<string> {
     const named = await remoteCmd(at, ['get-url', 'origin']);
@@ -516,8 +524,11 @@ export async function upstreamName(at: Where): Promise<string> {
     return up.ok ? up.output.trim() : '';
 }
 
-/** The repository's name out of its url: the last segment, without a trailing `.git`. */
-function nameOf(url: string): string {
+/**
+ * The repository's name out of its url: the last segment, without a trailing slash or `.git`. A
+ * deposit whose manifest names no `repo` keeps the mirror of this name.
+ */
+export function repoNameOf(url: string): string {
     const slug = slugOf(url);
     const at = slug.lastIndexOf('/');
     return at === -1 ? slug : slug.slice(at + 1);

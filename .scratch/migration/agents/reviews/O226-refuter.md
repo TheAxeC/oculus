@@ -153,3 +153,159 @@ Cause of item 2: the report's citations match the tree. They are `svelte/src/int
 - Whether `writeManifest` writing an unchanged `repo` value on later pushes adds an entry to the change log.
 
 Usage: a9e2d67e7e170aa88, claude-opus-5-5, 250843 tokens, 86 tool uses, 1135 s.
+## Repair round 1, refuted
+
+O226 review over repair round 1. I changed nothing. The git commands I ran were `git diff cc4eb6481`, `git status --short` and `git show` (not needed in the end). `git status --short` gave 42 lines before and after my runs, with the same three untracked paths. I wrote two files to my session scratchpad: the list of the 35 files and the output of `unused-exports.sh`.
+
+**Open items:** none new from this review. The builder's open item on B1 stands, with its options (a), (b) and (c).
+
+### The round's delta
+
+I compared the snapshot with the worktree using `cmp` for each path of `files.txt`. These paths changed in the round:
+- `checks.ts`, `DepositList.svelte`, `RepoRow.svelte`, `stash-tag.ts`
+- the four `docs/diagrams` files
+
+These paths changed and are not in `files.txt`, read through `git diff cc4eb6481`:
+- `answers.ts`, `Graph.svelte`, `reproduced-prompt.ts`
+
+No test file changed in the round. The report's table of line counts reproduces (`wc -l` against `O226-base`): 364 to 383, 511 to 506, 76 to 68, 194 to 241, 599 to 628, 243 to 254, 275 to 282.
+
+### Checks rerun (worktree root, load averages 10.2 to 19.6)
+
+Files: the 35 changed files from `git status --short`, without the deleted file, `docs/diagrams` and `.scratch`.
+
+- `xargs npx prettier --check`: "All matched files use Prettier code style!", exit 0.
+- `xargs npx eslint`: "2 problems (0 errors, 2 warnings)". Both are "File ignored" on the two YAML files. Exit 0.
+- ASCII gate of spec.md over the same files: prints nothing, exit 0. Over the report: prints nothing, exit 0.
+- `npm run check`: "COMPLETED 4807 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS", exit 0.
+- `sh utils/unused-exports.sh`, compared with `../O226-base/unused-exports.txt`: unused exit 0, diff exit 0.
+- `tests/checks/diagrams/` and `tests/checks/imports/` with long timeouts, in place of `npm run diagrams` (which writes): "Test Files 5 passed (5) / Tests 77 passed (77)".
+
+The brief's vitest list, `--maxWorkers 4`, default timeouts:
+```
+Error: Test timed out in 5000ms.   (each of the 7)
+ catalog-file-keys "has a reader for every top-level key of every catalog file"
+ comment-width "ends by the hundredth column everywhere under src, tests and utils"
+ boundaries "holds across src/lib"
+ size "is on the list with a count it has not passed"
+ size "runs utils/tree/size-check.sh, which only this test runs, and reports nothing over the tree as it stands"
+ deposit-rows "reads the first tag that applies, for every row whatever the checks cover"
+ deposit-rows "fetches every made mirror with a remote, the checks keeping their coverage"
+ Test Files  5 failed | 5 passed (10)
+      Tests  7 failed | 103 passed (110)
+```
+
+The same list with `--testTimeout 300000 --hookTimeout 300000`:
+```
+ Test Files  10 passed (10)
+      Tests  110 passed (110)
+   Duration  123.86s
+```
+No assertion fails. No hook timed out in this run.
+
+The report's evidence commands, rerun:
+- `grep -rn "graphUrl(\|graphPageOf(" src`: `repositories.ts:61`, `answers.ts:325`, `:345`, `:346`. Matches.
+- `grep -rn "remoteUrl(\|readRemote(" .../checks.ts`: `:212`, `:223`, `:224`. Matches.
+- `grep -rn "export function nameOf" src`: `edits.ts:134` (`nameOfPage`), `paths.ts:37`, `keys.ts:53` (`nameOfCode`), `schedules.ts:85`, `card.ts:125`. Matches the corrected report line 286.
+- `grep -rn "gives=\|{gives}\|class:giving\|\.giving" src`: TreeItem.svelte:202 and :389, TreeActions.svelte:46 to :135, RepoRow.svelte:161, DepositList.svelte:226. Matches.
+- `grep -rn "refresh" src/lib/state/sources/repositories src/lib/state/shared/stores/shapes.ts src/lib/state/client/selectors.svelte.ts`: does NOT print nothing (Proof R-P1).
+- `git status --short docs/diagrams`: the four files. Matches.
+- History-word grep over the comment lines the round added: one hit, "gives way before the name" in DepositList.svelte, which means order and is fine.
+
+### B1: does "the call the round brief names does not exist" hold?
+
+Yes.
+
+- Source Control store: `repositories.svelte.ts` has no call that re-reads one root's state. Its interface (lines 100-200) is writes, `holding`, `cancel`, `say` and the message. Its `fetch` (`:769`) is the network write.
+- Git route: `ACTIONS` (`git-routes.ts:98-139`) lists writes, `suggest` and `cancel`. The channel is re-read only at the end of a write (`git-routes.ts:629`, `await options.refresh?.(root)`).
+- Git reads: `git-reads.ts` has no `refresh`. The graph GET (`:258-269`) reads and does not re-read the channel.
+- Deposit route: re-reads only after a write (`deposit-routes.ts:460`).
+- Deposit store: `reload(id)` (`deposit.svelte.ts:350-356`) refetches the deposit's GET state query and its Changes query. It does not reach the counts drawn: the Deposits row's Sync control and the graph read `mirrorFor(row.mirror)` (`DepositList.svelte:195`, `DepositRepo.svelte:125`), a selector over the pushed `mirrors` channel (`selectors.svelte.ts:728-732`), which a GET does not move.
+
+So no existing call makes the drawn counts agree without a new action or a side effect on a read.
+
+A judgment for the orchestrator's ruling: the git watcher already re-reads on any change under `.git`, at most once every two seconds (`server/root/watch/git.ts:3-4`). The mismatch shows only when Push is pressed within about 2 s of a commit made outside oculus, or when the watcher drops the event.
+
+### Hook timeouts at 10000 ms
+
+No hook in the step's changed test files carries its own 10000 ms limit.
+- The hooks are `checks.test.ts:371`, `check-runs.test.ts:74`, `deposit-rows.test.ts:148, 167, 326`, `deposit-remote.test.ts:154, 162, 166` and `git-ops.test.ts:118, 132, 144`, each called with no timeout argument.
+- `tests/fixtures/scratch.ts:120-122` passes the caller's `timeout` through to vitest's `afterAll`; it is undefined for every caller here.
+
+The 10000 ms is vitest 4.1.11's default per project:
+- `node_modules/vitest/dist/chunks/coverage.DM_a_rWm.js:539` sets `resolved.hookTimeout ??= resolved.browser.enabled ? 3e4 : 1e4`.
+- `cli-api.CnMVyzaz.js:11148-11168` (`resolveProjects`) copies only a fixed list of CLI options (`cliOverrides`) into each project; it holds `testTimeout` and not `hookTimeout`.
+- `vite.config.ts:515-547` runs everything through three `projects` with `extends: true`, and the root config sets no `hookTimeout`.
+
+So `--hookTimeout 300000` has no effect in this suite, while `--testTimeout` does. All five files are slow-tagged, and the step changed no hook of `deposit-remote.test.ts`, `deposit-rows.test.ts` or `git-ops.test.ts`. The step added one clone and one `git init` with a remote to the `beforeAll` of `checks.test.ts` (`:418-421`): more work under the 10 s default, in a slow-tagged file `npm run test:quick` does not run.
+
+### Spec
+
+None in the round delta. `answers.ts`, `Graph.svelte` and `reproduced-prompt.ts` are named by round item 1, and the report lists them at line 282. S1 (G33's Test line) and the G156 Test line are left to landing by the round brief and not rejudged.
+
+### Proof
+
+- R-P1. Round section, B1 paragraph: "`grep -rn "refresh" src/lib/state/sources/repositories src/lib/state/shared/stores/shapes.ts src/lib/state/client/selectors.svelte.ts` prints nothing". Rerun, it prints `src/lib/state/shared/stores/shapes.ts:532:export type Read<T> = { data: T | undefined; refreshing: boolean };`. That hit is a field of a query read, not a call, so B1's conclusion stands; the quoted output does not reproduce. Failure scenario: the orchestrator rules on the open item from a grep it would find non-empty.
+- R-P2. Report line 331: "the plain word `giving` is also in `item-props.ts` and in prose of ten other files". `grep -rln "giving" src` lists 14 files; without TreeItem, TreeActions and item-props, 11. No decision rests on it.
+- R-P3. The B1 paragraph cites "`server/root/watch/git.ts` head comment, lines 3-4 and 49-50". The two-second rule is at 3-4; 49-50 are about the worktree handles. Low.
+
+### Standards
+
+- R-St1. `checks.ts:507-509`, `const factsOf = async (at: Where): Promise<RemoteFacts> => (facts ??= await remoteFacts(at));`. The parameter `at` is ignored on the second call; right today only because `one.deposit` and `row` are the same `Deposit` object (`covered`, `checks.ts:372-373`). Failure scenario: a later change that hands the mark a different `Where` silently gets the first mirror's facts. A form with no ignored parameter is in R-B1.
+- R-St2. `answers.ts:3`, "The views keep the `fetch` and its failure;" beside the new `:6-8`, "A page of the graph is the one read fetched here as well". The first clause is stated as universal while "as well" carries the exception. Low.
+
+### Behaviour
+
+- R-B1. `checks.ts:511-525`. The remote facts are read inside the check's hold of the mirror (`holding(at.dir, ...)`) and used in a second, separate hold for the mark. Between the two holds a deposit route write can take the mirror through `exclusive` (`checks.ts:616-619`, `deposit-routes.ts:452`): a Push with `-u` or a Fetch, which creates the remote-tracking ref. Failure scenario: the mark then reads `never_fetched` from facts made before that write; before the round the mark read fresh. It heals: Fetch queues `fetched(id)`, and push, githubCreate and addRemote are in `RECHECKED` (`deposit-routes.ts:113-125, 456-457`), which queues another run. Low. One hold around reading the facts, `checkOne` and `markOf` would read them once and keep them current, and remove the ignored parameter of R-St1.
+- No finding was closed by removing a check. Item 1: the `catch` dropped from `Graph.svelte` `load` is covered by `readGraphPage`'s own `catch` (`answers.ts:344-350`); the rest of the `try` body is assignments that cannot throw, and the `mine !== asked` guard and the `finally` are kept. Item 3: the native `title` was removed and its words moved into the row's Tooltip, which opens over the whole row, tag included (`TreeItem.svelte:250-255`, `over={box}`), and draws a line break as a new line (`Tooltip.svelte:385`, `white-space: pre-line`).
+- No fix reaches beyond its finding. One visible change goes with item 3: rows whose name is their title and which carry a tag now show a tip, the tag's words, where they showed none before. The report states it under "Visible change in this round".
+
+### Verdicts, "What to build" (whole diff since cc4eb6481)
+
+1. Holds. The G161 rows pass in the long run (110 of 110).
+2. Holds by reading, unchanged in this round. The look at landing is owed.
+3. Holds, with the first review's St3 now closed. `aheadNow` reads through `readGraphPage` (`stash-tag.ts:117-119`) with the same answers. B1 is open; see round item 2.
+4. Holds, unchanged in this round.
+5. Holds by reading. The tag's words are now in the row's tooltip, which opens over the tag. The look at landing is owed for C9 and C10.
+6. Holds. `remoteFacts` gives both checks one rule. R-B1 and R-St1 apply (low).
+
+### Verdicts, "Cases"
+
+- C1: met (G161 row passes).
+- C2: met.
+- C3: met.
+- C4: not verifiable; the harness was deleted; the look at landing is owed.
+- C5: met by reading, plus the first review's git probe.
+- C6: met (G33 and G161 rows pass).
+- C7: not verifiable; the harness was deleted; `askPush` and `aheadNow` read as the case asks, and the round kept the behaviour of `aheadNow`.
+- C8: not verifiable; the harness was deleted.
+- C9: not verifiable (look at landing).
+- C10: not verifiable (look at landing); the class grep reproduces.
+- C11: met (G156 row passes in the long run).
+- C12: met.
+
+### Verdicts, round items
+
+1. St3: holds. One `readGraphPage` in `answers.ts`, the three callers use it with their behaviour kept, `graphPageOf` private, the unused-exports diff empty.
+2. B1: unmet, not built. The builder's claim that the named call does not exist holds against the tree (see the B1 section). The deposit store's `reload(id)` exists but does not move the drawn counts.
+3. B2: holds by reading. The look at landing is owed.
+4. B3: holds. The facts are read once per mirror per run and handed to both. R-B1 and R-St1 apply (low).
+5. St2: holds. The line widths of `RepoRow.svelte:7-25`, read with `awk length`, leave no line inside a sentence where the next word fits within 100 columns.
+6. S2: holds (report line 282).
+7. P1 and P2: hold. Both quoted greps reproduce. The side count "ten other files" is off by one (R-P2).
+
+### Declined to judge
+
+- Rerunning C4, C7, C8 and the C5 case run: the programs were deleted, and recreating them means writing files.
+- C9, C10 and round item 3's tooltip on screen: only the look shows them.
+- Running `npm run diagrams`, because it writes. Its staleness test passed in memory.
+- The builder's "greedy rewrap" program for item 5: not quoted, so the widths were checked with `awk`.
+- Which way to build B1: the orchestrator's ruling.
+
+Usage: ae950d33977ccf019, claude-opus-5-5, 189668 tokens, 68 tool uses, 715 s
+
+## Closed
+
+- First review: S1 and the G156 Test line, at landing in `agents/guarded.md` (G33, G156, G161); S2, P1, P2, St2, St3, B2, B3 in repair round 1; St1 stays, ruled in the round brief (the sibling in the same slow-tagged file carries the same limit); St5 booked at landing (it touched no delivered file); B4 stated in the report.
+- Round 1: round item 2 (B1) built at landing (the `refresh` action, the store's `reread`, `askPush`, and its test in `tests/routes/git/git.test.ts`); R-B1 and R-St1 fixed at landing (one hold per mirror in `checkAll`); R-St2 fixed at landing (the head comment of `answers.ts`); R-P1 to R-P3 are lines of the builder's report and no decision rests on them.
+- Cases owed to the look: C4, C9 and C10 met at the look of the landing (`agents/reviews/O226-landing.md`); C7 and C8 rest on the G33 and owner-input test rows and the reading above.

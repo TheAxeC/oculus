@@ -105,6 +105,7 @@ text:
             one: '{0} commit goes to the upstream. Nothing is forced.'
             other: '{0} commits go to the upstream. Nothing is forced.'
         push_none: This branch has no upstream, so there is nowhere to push it.
+        push_nothing: '{1} already holds every commit of {0}, so there is nothing to push.'
         stage: Stage
         stage_all: Stage All Changes
         stage_all_untracked: Stage All Untracked

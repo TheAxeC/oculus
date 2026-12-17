@@ -10,8 +10,11 @@
 //
 // A write is registered with server/core/git/running.ts under its root while it runs, and the
 // action `cancel` (behind the token, with no confirm) aborts the write in flight on the root it
-// names. A write that ended without a reason of git's own is worded from the `server.git` group of
-// the catalog (`failureLine` of server/core/git/failure.ts).
+// names. The action `refresh` (behind the token, with no confirm) runs no git: it reads the root's
+// state again and publishes it, as the end of every write does, so a count the page draws catches
+// up with a change made outside oculus before the watcher sees it. A write that ended without a
+// reason of git's own is worded from the `server.git` group of the catalog (`failureLine` of
+// server/core/git/failure.ts).
 //
 // The roots a write may name come from the last published `git` payload, which is every root the
 // file browser serves and every workspace a session names, plus the hub itself;
@@ -136,7 +139,8 @@ export const ACTIONS = [
     'deleteBranch',
     'deleteBranchAnyway',
     'suggest',
-    'cancel'
+    'cancel',
+    'refresh'
 ] as const;
 
 /**
@@ -600,6 +604,11 @@ export async function handleGit(
 
     if (action === 'cancel') {
         running.cancel(root);
+        return json({ ok: true, output: '' }, { headers: NO_STORE });
+    }
+
+    if (action === 'refresh') {
+        await options.refresh?.(root);
         return json({ ok: true, output: '' }, { headers: NO_STORE });
     }
 

@@ -1,11 +1,11 @@
 // Layer 3, view state. The records Group by Owner groups one repository's changes under
 // (state/sources/repositories/changes/owners.ts), read from the client's stores: the snapshot's
-// projects and collections, the hubs' `collections:` lists of the config payload, the workspace's
-// folders and hubs, every repository the `git` channel carries and the view catalogue. The records
-// are placed once per snapshot, and the repository's index is built from them once per snapshot
-// and repository, so a change of the git state alone builds nothing again. Null until the snapshot
-// is read, and for a repository that holds no record, which draws its changes ungrouped and offers
-// no toggle.
+// projects and collections, the hubs' `collections:` lists and feed words of the config payload,
+// the workspace's folders and hubs, every repository the `git` channel carries and the view
+// catalogue. The records are placed once per snapshot, and the repository's index is built from
+// them once per snapshot and repository, so a change of the git state alone builds nothing again.
+// Null until the snapshot is read, and for a repository that holds no record, which draws its
+// changes ungrouped and offers no toggle.
 
 import { useState } from '$lib/state/client/use';
 import { folderOf } from '$lib/state/client/selectors.svelte';

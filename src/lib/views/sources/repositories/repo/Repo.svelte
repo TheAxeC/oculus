@@ -154,16 +154,24 @@
     const ownable = $derived(!limited && records !== null);
     const owners = $derived(ownable && owner ? records : null);
 
-    /** The key rows of the tree, over the rows the graph draws. */
-    function keyRows(graph: KeyRow[]): KeyRow[] {
+    /**
+     * The state the body is drawn from, as one item. The body is drawn in a keyed `{#each}` over
+     * it, whose item keeps the value it was last drawn with, so a read the body's teardown makes
+     * (the tree's machine reads its rows as it exits) never derives the state again from a `git`
+     * the view's list may have let go, as DepositRepo.svelte draws its body for the same reason.
+     */
+    const drawn = $derived([{ root, git, shown: shownGit }]);
+
+    /** The key rows of the tree over `shown`, the changes as the groups show them. */
+    function keyRows(shown: GitState, graph: KeyRow[]): KeyRow[] {
         return repositoryKeyRows(
-            shownGit,
+            shown,
             collapsed,
             graph,
             { root, mode },
             owners === null
                 ? undefined
-                : ownerChangeRows(shownGit, 'changes', {
+                : ownerChangeRows(shown, 'changes', {
                       root,
                       mode,
                       folds: collapsedFolds(collapsed, root),
@@ -186,35 +194,37 @@
             detail={git.detached || git.branch !== '' ? branchWords : undefined}
         />
     </div>
-    <RepoBody
-        {root}
-        {git}
-        shown={shownGit}
-        label={t('views.repositories')}
-        rows={keyRows}
-        {collapsed}
-        {ontoggle}
-        {mode}
-        {ask}
-        {picked}
-        {onpicked}
-        commands={root}
-        top={{ folder }}
-        changes={{ folder, ownable, owner: owners !== null, onowner, owners, failure }}
-        sections={{
-            commit,
-            oncommit,
-            onswitch,
-            onbranch,
-            reveal,
-            onrevealed,
-            onremove,
-            onmerge,
-            onterminal,
-            onagent,
-            oncreate: onworktree
-        }}
-    />
+    {#each drawn as one (one.root)}
+        <RepoBody
+            {root}
+            git={one.git}
+            shown={one.shown}
+            label={t('views.repositories')}
+            rows={(graph: KeyRow[]) => keyRows(one.shown, graph)}
+            {collapsed}
+            {ontoggle}
+            {mode}
+            {ask}
+            {picked}
+            {onpicked}
+            commands={root}
+            top={{ folder }}
+            changes={{ folder, ownable, owner: owners !== null, onowner, owners, failure }}
+            sections={{
+                commit,
+                oncommit,
+                onswitch,
+                onbranch,
+                reveal,
+                onrevealed,
+                onremove,
+                onmerge,
+                onterminal,
+                onagent,
+                oncreate: onworktree
+            }}
+        />
+    {/each}
     <RepoMessage {root} />
 </section>
 

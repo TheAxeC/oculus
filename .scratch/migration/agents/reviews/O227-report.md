@@ -1,6 +1,6 @@
 # O227 builder report
 
-NOT done: one part of item 1. The union of the session's files and its agents' is capped at MAX_SESSION_FILES (200) and the changed files past the cap are counted in the line "N other changed files not shown"; the files past the cap that hold no change get no count anywhere, because no line on the approved screen list says that count and a new visible line is the user's decision (see the last section). Everything else in the brief and in item 6 of `O227-added.md` is done.
+Everything in the brief is done, item 6 of `O227-added.md` and the send-back (`O227-send-back.md`, the line "N more files not listed" with case C26) included; see "Sent back" at the end. The first hand-off of this report said the count of the unchanged files past the cap was not built and put it to the user as a decision; it is now built, and that decision is no longer open.
 
 ## Open items of the state file
 
@@ -183,7 +183,7 @@ How the case is built: the sentence is made by the server's own `words(catalog, 
 
 | Item | State | Evidence |
 |---|---|---|
-| 1. An agent's edited files are the session's | DONE, except the count of the capped union's unchanged files | server run above; NOT done part in the first line |
+| 1. An agent's edited files are the session's | DONE | server run above; the count of the rest past the cap in "Sent back" (C26) |
 | 2. The session filter counts them | DONE | client run C1, C2, C5, C6, C15, C16, C17, C21 |
 | 3. The repository drawn by the Repositories view's parts | DONE | readings C7, C8, C9, C14; looks owed |
 | 4. The Timeline row | DONE | readings C10, C11, C12, C19; look owed for widths |
@@ -250,7 +250,7 @@ Only edge counts change (for example `"views to state"` 1699 to 1703, `"state to
 From `diff -rq O227-base migration-O227 -x node_modules -x .svelte-kit -x .agents -x .git -x unused-exports.txt` and `wc -l` on each side. The base copy holds `config/`, `src/` and `tests/` only, so the eight `docs/diagrams/` files above are not in this list.
 
 ```
-config/text/views/sessions/changes.yml 160 -> 158
+config/text/views/sessions/changes.yml 160 -> 161
 config/text/views/sessions/session-list.yml 76 -> 77
 config/text/views/sessions/timeline.yml 24 -> 18
 src/lib/data/model/apps/model-apps.ts 298 -> 362
@@ -296,10 +296,10 @@ src/lib/views/shared/sessions/sections/AgentRows.svelte 167 -> 168
 src/lib/views/shared/sessions/sections/TimelineTurns.svelte 208 -> 269
 src/lib/views/shared/sessions/sections/changes/ChangesRepo.svelte 203 -> deleted
 src/lib/views/shared/sessions/sections/changes/ChangesRepository.svelte 239 -> 300
-src/lib/views/shared/sessions/sections/changes/ChangesSection.svelte 172 -> 207
-src/lib/views/shared/sessions/sections/changes/ChangesUnchanged.svelte 114 -> 115
-src/lib/views/shared/sessions/sections/changes/changes-folds.ts 169 -> 363
-src/lib/views/shared/sessions/sections/changes/session-changes.svelte.ts 170 -> 188
+src/lib/views/shared/sessions/sections/changes/ChangesSection.svelte 172 -> 209
+src/lib/views/shared/sessions/sections/changes/ChangesUnchanged.svelte 114 -> 132
+src/lib/views/shared/sessions/sections/changes/changes-folds.ts 169 -> 367
+src/lib/views/shared/sessions/sections/changes/session-changes.svelte.ts 170 -> 197
 src/lib/views/shared/sessions/sections/session-sections.ts 105 -> 143
 src/lib/views/sources/repositories/Repositories.svelte 451 -> 454
 src/lib/views/sources/repositories/repo/Repo.svelte 243 -> 235
@@ -314,7 +314,7 @@ Programs that changed files (scripts in the spec's sense): `mv` of `views/source
 ## Judgment calls
 
 1. Timeline row width: the time and prompt hold at least 16em before the figures wrap away (`.head { flex: 1 1 16em }`). Read literally, "the prompt is cut only once the figures are gone" would let the prompt take its whole length first; with `flex-basis: auto` every row whose first line is longer than the pane would hide its figures, which is most rows. The other option is a smaller floor (such as 10em), which keeps the figures on narrower panes and cuts the prompt sooner.
-2. The union's cap: the union of the session's and the agents' files is capped at MAX_SESSION_FILES (200), newest first, by `newestFiles`, the same function the server uses for a session's files and an agent's. Changed files past the cap are counted in "N other changed files not shown"; unchanged ones are not counted (first line).
+2. The union's cap: the union of the session's and the agents' files is capped at MAX_SESSION_FILES (200), newest first, by `newestFiles`, the same function the server uses for a session's files and an agent's. Changed files past the cap are counted in "N other changed files not shown", unchanged ones in "N more files not listed" ("Sent back").
 3. The cap constant moved to `data/model/model-sessions.ts` (`MAX_SESSION_FILES`, `newestFiles`) so the server and the client cap with one definition; `record.ts` imports it and its own `MAX_FILES` is gone.
 4. An agent's file that is not on the disk is marked `gone` on the server (Claude agents in `agent-usage.ts`, Codex records in `codex.ts` `settleCodexFiles`), so the client leaves it out of "Touched, no change now" and still lists it when it has a change (a deletion), as item 2 asks. A session's own files are listed as before, whether or not they are on the disk (`sessionEdits` takes them with `gone: false`), so C21 prints what the base prints.
 5. Sections inside the session's tree keep aria level 1 for their heads (TreeSection's level), as the section's other heads do.
@@ -339,6 +339,7 @@ Session view, Changes section:
 4. Only this session: before only the files the session's own tools edited; after the union with the agents' files, each once, a row an agent changed carrying "Changed by: builder of O226, reviewer" in its tooltip.
 5. Hidden line and commit: before the same muted line and commit count over the session's own files; after "N other changed files not shown" and "Commit 3 files" over the union.
 6. Touched, no change now: before the session's own unchanged files; after the union's, an agent's file no longer on the disk left out.
+7. Under Touched, no change now: before nothing; after, while files with no change are past the cap of 200, a muted line "3 more files not listed" (one: "1 more file not listed"), one step in under the group row, or in its place when no unchanged file is listed.
 
 Session view, Timeline section:
 1. Date line: unchanged.
@@ -362,6 +363,86 @@ Sessions list, update tasks (added item 6):
 
 ## Wrong or impossible in the brief
 
-- Item 1's "the union the client builds is capped the same way with a count of the rest": the approved screen list has one count line, "N other changed files not shown", which counts changed files only. A count of the union's files past the cap that hold no change has no line on the screen list, so it is not drawn; the options are a muted line under "Touched, no change now" (for example "N more files not listed"), or leaving those files uncounted as now. My recommendation is the muted line, since otherwise a session past 200 files loses some Touched rows silently. This is a visible shape for the user to rule on.
 - Item 1's "the session cache's version is raised": the cache's version is `readerDigest`, computed from the source of the reader modules, so any change to them raises it; there is no constant to raise. The server run prints the base and built digests differing.
 - Item 1 names `MAX_FILES` at `record.ts:35`; it is at `record.ts:32` in the base copy, and it is now `MAX_SESSION_FILES` in `data/model/model-sessions.ts`.
+
+## Sent back
+
+Built: the count of the rest covers the files past the cap that hold no change.
+
+- `changes-folds.ts` `sessionEdits` returns, beside the capped `files`, the files the cap leaves out (`past`).
+- `session-changes.svelte.ts` gains `notListed`: `unchangedFiles(edits.past, whole).length`, read as `unchanged` is (none while a cut list is being read uncut). The changed files past the cap stay counted in "N other changed files not shown", since they are outside the session's paths.
+- `ChangesUnchanged.svelte` draws, under the group row "Touched, no change now", a muted line (`tone="muted"`, no id, so the arrows pass it as they pass the hidden line) with `plural('sessions.ch_not_listed', notListed, notListed)`: one step in under the group row, or at the group row's depth in its place when no unchanged file is listed (the group row with a count of 0 is not drawn). `ChangesSection.svelte` draws the partial when either is there.
+- New key in `config/text/views/sessions/changes.yml`: `ch_not_listed` with `one: '{0} more file not listed'` and `other: '{0} more files not listed'`.
+- The line shows under both "Only this session" and "All changes", as "Touched, no change now" does.
+
+### C26, first run on the base copy beside the built tree
+
+Command, from `.agents/scratch/`: `CASE_ROOT=/Users/axelfaes/workspace/oculus/.agents/worktrees/O227-base TMPDIR=$PWD nice -n 10 node --import ./loader.mjs c26.ts`, and the same without `CASE_ROOT`. The case builds 205 (and 200, and 201) files the session edited, file 0 the newest, every file changed in git but the `unchangedPast` oldest ones, and runs the tree's `sessionEdits`, `unchangedFiles` and `sessionPaths`, and the catalog's `plural` for the line. The base has no `sessionEdits`; its run lists the newest 200, as its server sends them (`record.ts` MAX_FILES), through its `editedFiles` and `unchangedFiles`.
+
+Base:
+
+```
+tree: /Users/axelfaes/workspace/oculus/.agents/worktrees/O227-base
+C26 205 touched files, the 3 oldest hold no change
+  listed 200, Touched rows 0, line: (no such line)
+C26 200 touched files, none past the cap
+  listed 200, Touched rows 3, line: (no such line)
+C26 one file past the cap with no change (the one: form)
+  listed 200, Touched rows 0, line: (no such line)
+```
+
+Built:
+
+```
+tree: /Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O227
+C26 205 touched files, the 3 oldest hold no change
+  listed 200, past the cap 5, Touched rows 0, line: 3 more files not listed; changes outside the session's paths (the "other changed files" line): 2
+C26 200 touched files, none past the cap
+  listed 200, past the cap 0, Touched rows 3, line: (no line); changes outside the session's paths (the "other changed files" line): 0
+C26 one file past the cap with no change (the one: form)
+  listed 200, past the cap 1, Touched rows 0, line: 1 more file not listed; changes outside the session's paths (the "other changed files" line): 0
+```
+
+With 205 files, the 5 past the cap are counted, 3 by the new line and 2 by the hidden line, so no file goes uncounted; with 200 files, no line is drawn. The drawn line in the app is not verified, left to the look.
+
+### Checks, run once after this change
+
+Over the 53 changed files (`.agents/scratch/files.txt`, from `git status --short`), with the commands of the last round above:
+
+```
+All matched files use Prettier code style!
+prettier exit=0
+eslint exit=0
+ascii exit=0
+1797513338513 COMPLETED 4808 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
+unused exit=0
+104c104
+< src/lib/server/sessions/fold.ts: EDIT_TOOLS, FILE_TOOLS, spentTokens
+---
+> src/lib/server/sessions/fold.ts: FILE_TOOLS, spentTokens
+107c107
+< src/lib/server/sessions/record.ts: MAX_FILES, MAX_TURNS, MAX_AGENTS, TITLE_CHARS, title
+---
+> src/lib/server/sessions/record.ts: MAX_TURNS, MAX_AGENTS, TITLE_CHARS, title
+diff exit=1
+ Test Files  38 passed (38)
+      Tests  389 passed (389)
+---- diagrams
+diagrams exit=0
+docs diff exit=0
+```
+
+The ASCII gate printed no line. The unused-exports diff removes names only, as before. Vitest ran with `--maxWorkers=2 --testTimeout=120000` and `TMPDIR` unset. `npm run diagrams` left the status of `docs/` as it was (the same 8 diagram files modified, `views to state` still 1703). This round ran once.
+
+### Files changed by the send-back (base -> built)
+
+```
+config/text/views/sessions/changes.yml 160 -> 161
+src/lib/views/shared/sessions/sections/changes/changes-folds.ts 169 -> 367
+src/lib/views/shared/sessions/sections/changes/session-changes.svelte.ts 170 -> 197
+src/lib/views/shared/sessions/sections/changes/ChangesUnchanged.svelte 114 -> 132
+src/lib/views/shared/sessions/sections/changes/ChangesSection.svelte 172 -> 209
+```
+
+All edits went through Edit; under `.agents/scratch/` the `>` redirects wrote `files.txt`, `unused-now.txt` and `docs-before.txt`, and `npm run diagrams` rewrote the diagram files with unchanged content. The head comments of `ChangesUnchanged.svelte`, `ChangesSection.svelte`, `session-changes.svelte.ts` and the doc of `SessionEdits` say the new line and field.

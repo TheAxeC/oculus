@@ -209,6 +209,27 @@ describe('pull, fetch, sync and publish', () => {
         expect(again.ok).toBe(false);
         expect(again.error).toContain('already has the upstream');
     });
+
+    it.each([
+        { input: 'an orphan branch', orphan: true },
+        { input: 'a repository', orphan: false }
+    ])(
+        'refuses to publish $input with no commit in plain words, and pushes nothing',
+        async ({ orphan }) => {
+            const root = orphan ? repo : other;
+            if (orphan) git(repo, 'switch', '-q', '--orphan', 'fresh-work');
+            else {
+                rmSync(join(other, '.git'), { recursive: true, force: true });
+                execFileSync('git', ['init', '-q', '-b', 'fresh-work', other]);
+                git(other, 'remote', 'add', 'origin', remote);
+            }
+            const before = git(remote, 'for-each-ref');
+            const answer = await publish(gitAt(root), 'origin', TEXT, ROOTS);
+            expect(answer.ok).toBe(false);
+            expect(answer.error).toBe(TEXT['server.git.publish_no_commit']);
+            expect(git(remote, 'for-each-ref')).toBe(before);
+        }
+    );
 });
 
 describe('hunks and lines', () => {

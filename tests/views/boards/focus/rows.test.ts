@@ -26,7 +26,8 @@ function vocab(words: Record<string, unknown>): HubVocab {
         collections: [],
         list: { file: '', value: null },
         words,
-        new_project_dir: {}
+        new_project_dir: {},
+        feeds: []
     };
 }
 

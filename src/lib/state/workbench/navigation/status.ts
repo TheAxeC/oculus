@@ -45,6 +45,7 @@ import { deepestHolding, joinPath, underServedRoot } from '../../../data/helpers
 import { readAs } from '../../../data/shapes/shapes.ts';
 import { extensionOf, nameOf } from '../../sources/explorer/file-type.ts';
 import {
+    holdsCommit,
     realRoot,
     repositoryGroups,
     repositoryLabels,
@@ -78,7 +79,8 @@ export type RepoWhy = 'file' | 'workbench' | 'chosen' | 'hub';
  * checked out (the empty string on a detached head, where `head` is the commit), whether the branch
  * tracks an upstream and the upstream's name where the branch listing gave it, how far the two are
  * apart, the branches the picker offers, the remotes a branch with no upstream can be published
- * to, and the last fetch of the root that failed, until a fetch, a pull or a sync succeeds.
+ * to, whether the branch holds a commit to publish (`holdsCommit`), and the last fetch of the root
+ * that failed, until a fetch, a pull or a sync succeeds.
  */
 export type RepoStatus = {
     root: string;
@@ -92,6 +94,7 @@ export type RepoStatus = {
     behind: number;
     branches: string[];
     remotes: string[];
+    committed: boolean;
     fetchFailure: GitFetchFailure | null;
 };
 
@@ -332,6 +335,7 @@ function repositoryStatus(root: string, why: RepoWhy, git: GitPayload | null): R
         behind: state.behind,
         branches: state.branches.map((branch) => branch.name),
         remotes: [...state.remotes],
+        committed: holdsCommit(state),
         fetchFailure: state.fetchFailure ?? null
     };
 }

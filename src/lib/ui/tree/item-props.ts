@@ -118,6 +118,12 @@ export type TreeItemProps = {
      * narrow.
      */
     after?: Snippet<[number]>;
+    /**
+     * Words drawn after the count and before `after` that give way first when the row is narrow:
+     * cut with an ellipsis down to the width of 3 characters before the name is cut at all, as a
+     * deposit's tag is. The row's name is then laid out at its whole width before they take room.
+     */
+    gives?: Snippet;
     /** Drawn at the right edge after the controls: a status letter. */
     end?: Snippet;
     /** What lets the row be dragged within its list, and where a drop on it would land. */

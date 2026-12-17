@@ -3,7 +3,8 @@
 // because the server, the snapshot merge and the write routes read the same ones. The state row of
 // the layer table lets state import those data modules, and a view imports state, so a view that
 // names the hub a record is of, or the file under a root a path is in, or where a project's folder
-// is, imports it from here.
+// is, or reads the entries of a hub's `collections:` list (`collectionFiles`), imports it from
+// here.
 //
 // It also holds the one rule for which hubs could take a new record, which every path that makes
 // one reads (a collection's Add, Literature's Add, Save to Literature, Add Task, the apply control
@@ -18,6 +19,7 @@ import { rootOf } from '../../../data/helpers/hub-names.ts';
 export {
     addressOfId,
     bareId,
+    collectionFiles,
     holdersOf,
     hubId,
     keyOf,

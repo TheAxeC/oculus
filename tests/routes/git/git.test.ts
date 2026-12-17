@@ -66,6 +66,23 @@ describe('the git endpoint', () => {
         expect(ran).toEqual([]);
     });
 
+    it('reads the root again on refresh and runs no git', async () => {
+        const read: string[] = [];
+        const refresh = (root: string): Promise<void> => {
+            read.push(root);
+            return Promise.resolve();
+        };
+        const response = await handleGit(
+            request({ action: 'refresh', root: ROOT }),
+            TOKEN,
+            options({ refresh })
+        );
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({ ok: true, output: '' });
+        expect(read).toEqual([ROOT]);
+        expect(ran).toEqual([]);
+    });
+
     it('refuses a commit that the page did not confirm', async () => {
         const response = await handleGit(
             request({ action: 'commit', root: ROOT, message: 'Add a thing' }),

@@ -7,7 +7,8 @@
 // rebased and one set to merge is merged; nothing here imposes a strategy. A pull that stops on
 // conflicts leaves the merge or the rebase in progress, and the answer names the paths, which the
 // view then draws under Merge Changes. No push here is forced: publishing a branch sets its
-// upstream on a remote the repository already has, and a branch that has one is refused.
+// upstream on a remote the repository already has, and a branch that has one, or has no commit to
+// send, is refused.
 
 import { permitted } from '../core/paths.ts';
 import { words } from '../core/words.ts';
@@ -70,8 +71,8 @@ export async function sync(
 
 /**
  * Publish the checked-out branch: push it to a remote of the repository's own and make that its
- * upstream. A branch that already has an upstream, a detached HEAD, and a remote the repository
- * does not name are refused before anything is sent.
+ * upstream. A branch that already has an upstream, a branch with no commit, a detached HEAD, and a
+ * remote the repository does not name are refused before anything is sent.
  */
 export async function publish(
     at: GitAt,
@@ -87,6 +88,10 @@ export async function publish(
     if (typeof remote !== 'string' || !names.includes(remote)) {
         return failed(words(text, 'server.git.not_a_remote', remote));
     }
+    // A branch no commit was made on, an orphan branch among them, has no HEAD to resolve: git's
+    // own line names an ambiguous argument, so the refusal says what is missing instead.
+    const held = await revParse(at, ['--verify', '--quiet', 'HEAD']);
+    if (!held.ok) return failed(words(text, 'server.git.publish_no_commit'));
     const head = await revParse(at, ['--abbrev-ref', 'HEAD']);
     if (!head.ok) return head;
     const branch = head.output.trim();

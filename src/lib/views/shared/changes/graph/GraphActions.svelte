@@ -2,9 +2,10 @@
     // Layer 3, view partial of graph/Graph.svelte. The Graph section head's actions: Go to Current
     // History Item while the repository has a commit, Fetch, and Pull and Push for a branch with an
     // upstream or Publish Branch for one that can be published, each write behind the question the
-    // `...` menu's item asks and none offered while a write runs. On a deposit's mirror the Source
-    // Control store sends Push and Publish Branch through the deposit route, as the view's `...`
-    // menu's are sent there (state/system/deposit.svelte.ts `depositRoute`).
+    // `...` menu's item asks and none offered while a write runs; Push at 0 commits ahead reads the
+    // count again first, as the menu's does (refs/stash-tag.ts `askPush`). On a deposit's mirror
+    // the Source Control store sends Push and Publish Branch through the deposit route, as the
+    // view's `...` menu's are sent there (state/system/deposit.svelte.ts `depositRoute`).
 
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import {
@@ -12,9 +13,9 @@
         noCommitYet,
         publishWords,
         pullWords,
-        pushWords,
         upstreamOf
     } from '$lib/state/sources/repositories/repositories';
+    import { askPush } from '../refs/stash-tag';
     import type { GitState } from '$lib/state/client/selectors.svelte';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
@@ -83,7 +84,7 @@
         compact
         tabindex={reach}
         disabled={busy}
-        onclick={() => question(pushWords(git), () => void repositories.push(root))}
+        onclick={() => void askPush(root, git, { ask, repositories })}
     />
 {:else if canPublish(git)}
     <ToolButton

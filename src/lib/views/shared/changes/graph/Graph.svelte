@@ -70,8 +70,7 @@
     import { graphRows, itemOf, keptItems, markFurther, type GraphRowsOf } from './graph-rows';
     import GraphHead from './GraphHead.svelte';
     import GraphActions from './GraphActions.svelte';
-    import { readJson } from '$lib/data/shapes/shapes';
-    import { graphPageOf } from '$lib/state/sources/repositories/answers';
+    import { readGraphPage } from '$lib/state/sources/repositories/answers';
     import {
         entryPlaces,
         entryRow,
@@ -81,7 +80,6 @@
         type LaneRow
     } from '$lib/state/sources/repositories/graph-lanes';
     import {
-        graphUrl,
         noCommitYet,
         upstreamOf,
         type GitGraphCommit,
@@ -263,8 +261,7 @@
         const mine = asked;
         reading = true;
         try {
-            const response = await fetch(graphUrl(root, skip));
-            const read = graphPageOf(response.ok, await readJson(response));
+            const read = await readGraphPage(root, skip);
             if (mine !== asked) return;
             if (read.page === null) {
                 failure = read.failure;
@@ -281,8 +278,6 @@
                 if (range === null) ranged = '';
             }
             more = page.more;
-        } catch {
-            if (mine === asked) failure = t('repositories.graph_failed');
         } finally {
             if (mine === asked) reading = false;
         }

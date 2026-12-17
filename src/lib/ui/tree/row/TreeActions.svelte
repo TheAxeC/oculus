@@ -23,8 +23,12 @@
     // and leaves their widths to the caller's own boxes: a box that shrinks is cut with an
     // ellipsis, and one with no room left on the line even at its least wraps away whole, as a
     // repository's row cuts its branch name before its Sync control drops. `kept` keeps the
-    // controls' room whatever the row's width, for the `...` menu after a repository's badge, which
-    // gives way to nothing.
+    // controls' room whatever the row's width, for the `...` menu after a repository's badge and
+    // Create Deposit on a deposit's row with no mirror, which give way to nothing. `giving` holds
+    // words that give way before the row's name, as a deposit's tag does: the box is laid out from
+    // nothing up to the words' whole width with the room the name leaves once it is whole, never
+    // under the width of 3 characters, and the words are cut with an ellipsis at its edge
+    // (ui/tree/TreeItem.svelte `gives`, which hands the name its room first).
 
     import type { Snippet } from 'svelte';
 
@@ -32,13 +36,14 @@
         shown: boolean;
         yielding: boolean;
         kept?: boolean;
+        giving?: boolean;
         children: Snippet;
     };
 
-    let { shown, yielding, kept = false, children }: Props = $props();
+    let { shown, yielding, kept = false, giving = false, children }: Props = $props();
 </script>
 
-<span class="actions" class:shown class:yielding class:kept>{@render children()}</span>
+<span class="actions" class:shown class:yielding class:kept class:giving>{@render children()}</span>
 
 <style>
     .actions {
@@ -70,40 +75,40 @@
         height: 100%;
     }
 
-    .actions:not(.yielding) > :global(*) {
+    .actions:not(.yielding, .giving) > :global(*) {
         flex: none;
         order: 8;
     }
 
-    .actions:not(.yielding) > :global(:nth-last-child(1)) {
+    .actions:not(.yielding, .giving) > :global(:nth-last-child(1)) {
         order: 0;
     }
 
-    .actions:not(.yielding) > :global(:nth-last-child(2)) {
+    .actions:not(.yielding, .giving) > :global(:nth-last-child(2)) {
         order: 1;
     }
 
-    .actions:not(.yielding) > :global(:nth-last-child(3)) {
+    .actions:not(.yielding, .giving) > :global(:nth-last-child(3)) {
         order: 2;
     }
 
-    .actions:not(.yielding) > :global(:nth-last-child(4)) {
+    .actions:not(.yielding, .giving) > :global(:nth-last-child(4)) {
         order: 3;
     }
 
-    .actions:not(.yielding) > :global(:nth-last-child(5)) {
+    .actions:not(.yielding, .giving) > :global(:nth-last-child(5)) {
         order: 4;
     }
 
-    .actions:not(.yielding) > :global(:nth-last-child(6)) {
+    .actions:not(.yielding, .giving) > :global(:nth-last-child(6)) {
         order: 5;
     }
 
-    .actions:not(.yielding) > :global(:nth-last-child(7)) {
+    .actions:not(.yielding, .giving) > :global(:nth-last-child(7)) {
         order: 6;
     }
 
-    .actions:not(.yielding) > :global(:nth-last-child(8)) {
+    .actions:not(.yielding, .giving) > :global(:nth-last-child(8)) {
         order: 7;
     }
 
@@ -114,6 +119,25 @@
 
     .actions.kept {
         flex: none;
+    }
+
+    /* Words that give way: the box grows from nothing into the room the row's name leaves, up to
+       the words' whole width and never under the width of 3 characters, on one line, and the
+       words are cut with an ellipsis at its edge. */
+    .actions.giving {
+        flex: 1 1 0;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        min-width: 3ch;
+        max-width: max-content;
+    }
+
+    .actions.giving > :global(*) {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     /* Each control of a yielding row has 4px on its left and a 16px line. */
