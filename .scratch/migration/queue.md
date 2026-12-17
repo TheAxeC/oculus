@@ -1,8 +1,9 @@
 In flight (0 of 6 slots in use): none.
 
-Queued, in order (3 steps):
-- O229 (records and folders: the project id in project.yml, folder files, one Add, schemas, the walk that replaces scan:, the Files view's labels), runs alone; stopped at /spec on open item 932.
-- O230 (hubs as records, research-hub's hub moved to hubs/main, settings places as folder and path, the status bar's repository), after O229.
+Queued, in order (4 steps):
+- O229 (records and folders: the project id in project.yml, folder files, one Add, schemas, the walk that replaces scan:, the Files view's labels, section heads by one rule and the Processes view's groups), runs alone; stopped at /spec on open item 934.
+- O233 (Live HPC in a narrow pane: two-line job rows by the pane's width), beside O229 when the briefs share no file.
+- O230 (hubs as records, research-hub's hub moved to hubs/main, every settings place as folder and path, the status bar's repository), after O229.
 - O232 (findings on their records, Settings and the website, grouped on Focus), after O230.
 
 Owed looks: none.

@@ -101,8 +101,9 @@ The deadlines, follow-ups and tasks across the portfolio, the projects waiting o
 - Its sections, and their order, are `focus.sections` of `config/defaults/behavior.yml`: the command center, the tasks, the quick add, the Awaiting box, the band and the lanes.
 - A project sits on the lane of `focus_lanes` whose `stages` holds its `stage`, or on Blocked or Backburner when its `status.chips` carry `blocked` or `parked`. Dropping a card on a lane writes what the lane's `move_writes` names: the stage, or the chip.
 - A lane's cards go by deadline, then by the manifest's `submitted` day, the oldest first, then by title; a cluster with `sort: title` orders them by title alone. A card at a stage that carries `pauses_countdown` (submitted) draws its `submitted` day with the days since it.
-- The command center, at the top, lists the dates of the records while they lie within `deadline_horizon_days` of `focus:`, a project's deadline until its stage carries `deadline_met`, and the feed lines: what the Lit Watch, Inbox and Scout feeds say needs doing, and the nudges to refresh a stale feed.
-- Mine only, in the Filter list, keeps what names you in `lead:`, `collaborators:` or `supervisors:` and what names no one. It is on at the start, and it and Role are drawn only while a person has `self: true`. A feed line stays whatever the filter.
+- The command center, at the top, lists the dates of the records while they lie within the Deadlines window of the filter line, a project's deadline until its stage carries `deadline_met`, and the feed lines: what the Lit Watch, Inbox and Scout feeds say needs doing, and the nudges to refresh a stale feed.
+- The filter line under the header holds Mine only, the Role, Tier, Pillar and Hub groups, and five windows, Deadlines, Leads, Calls, Overdue tasks and Tasks ahead, each a list of choices. Clear all, drawn while a pick or a window differs from a new tab's, sets them back.
+- Mine only, on the filter line, keeps what names you in `lead:`, `collaborators:` or `supervisors:` and what names no one. It is on at the start, and it and Role are drawn only while a person has `self: true`; it is greyed out while every project is yours. A feed line stays whatever the filter.
 - The band, above the lanes, is the work that is not a project, in three columns: the funding schemes by `fund_stages`, the entries of the files flagged `band_positions` by `position_stages`, and those flagged `band_teaching` by `teaching_stages`.
 
 ### Awaiting board
@@ -227,6 +228,7 @@ VS Code's Source Control over every repository of the workspace: its folders, th
 The agent sessions on this machine and oculus's terminals. The sections of the picked session stand under them.
 
 - The sessions are grouped by workspace, in the order of the workspace's folders, other groups after them by name; inside a group pinned first, then by start time, newest first.
+- The sessions an update task started are taken out of their workspaces into the group Update tasks, drawn after the workspaces' groups and closed until you open it, each named as the update tray names its task. The session picker of a session view keeps them under their workspace.
 - A press shows the session's terminal, or its transcript, in the page's Terminal tab.
 
 ### Search
