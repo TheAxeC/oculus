@@ -1,5 +1,5 @@
 In flight (4 of 6 slots in use):
-- O226 (six flaws: a deposit renamed by its first push, the Explorer page error after a publish, Publish Branch and Push with nothing to send, feed files under Group by Owner, a deposit row's name cut to one letter, a deposit made by a push never compared by the deposit check): built; its review is running.
+- O226 (six flaws: a deposit renamed by its first push, the Explorer page error after a publish, Publish Branch and Push with nothing to send, feed files under Group by Owner, a deposit row's name cut to one letter, a deposit made by a push never compared by the deposit check): built and reviewed; repair round 1 sent.
 - O227 (the Session view repairs: agents' changes, the repository block, the Timeline row, Resume in one press from the menu, update tasks in their own group): building; builder launched 2026-12-17 at base 1c5a6c236.
 - O228 (Processes named and folded, Pages in three groups with a last-shown time, the CV ordered by date or by weight, the two schema findings): building; builder launched 2026-12-17 at base da8f9c651.
 - O231 (Focus's filter line with its five windows, the attention lines each view hands it, one usage button per Claude account): building; builder launched 2026-12-17.

@@ -34,8 +34,9 @@ dispatch:           # steps in flight, up to six (Z632)
     launched: 2026-12-16
     report: .scratch/migration/agents/reviews/O226-report.md
     builder_usage: "359243 tokens, 375 tool uses, 6324 s (across the pause and the resume)"
-    reviewer_report: "running: a9e2d67e7e170aa88 (claude-opus-5-5)"
-    round: 0
+    reviewer_report: "agents/reviews/O226-refuter.md (a9e2d67e7e170aa88, claude-opus-5-5, 250843 tokens, 86 tool uses, 1135 s)"
+    round: 1
+    round_brief: agents/briefs/O226-round-1.md
     resumed: 2026-12-17, pause lifted at Axel's word; the same builder resumed by message
     landing: not-started
   - step: O228
