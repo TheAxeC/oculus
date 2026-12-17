@@ -22,11 +22,12 @@
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { HubSettings } from '../../../../data/index.ts';
-import type {
-    HubTask,
-    Terminal,
-    TerminalRefusal,
-    UpdateTask
+import {
+    taskFile,
+    type HubTask,
+    type Terminal,
+    type TerminalRefusal,
+    type UpdateTask
 } from '../../../../data/model/index.ts';
 import { HUB_FILE } from '../../../../data/helpers/hub-names.ts';
 import {
@@ -87,14 +88,6 @@ export type TaskStart = { terminal: Terminal } | { refused: TerminalRefusal; nam
 
 /** The grid of a scheduled run, which no page is sized for. */
 export const SCHEDULED_SIZE = { cols: 80, rows: 24 };
-
-/** The folder of a hub that holds the task files, relative to the hub. */
-export const TASKS_FOLDER = '.oculus/tasks';
-
-/** The file a task's session follows, relative to the hub, as the session's sentence names it. */
-function taskFile(kind: UpdateTask): string {
-    return `${TASKS_FOLDER}/${kind}.md`;
-}
 
 /** Whether the hub holds the task's file, following a link to a file. */
 function hasTaskFile(hub: string, kind: UpdateTask): boolean {

@@ -1,10 +1,12 @@
 <script lang="ts">
     // Layer 3, shared view. The one control a session view picks its session through, on the
     // view's bar: a menu of every session grouped by workspace, and beside it the pin that keeps
-    // the view on the session it shows. The menu lists its groups and the sessions in each as the
-    // Sessions list draws them (state/sessions/folds.ts `listedGroups`): the groups in the order
-    // of the workspace's folders, each session under the workspace it started in, pinned sessions
-    // first, then by start, newest first, so a session's activity moves no item. A view that
+    // the view on the session it shows. The menu lists its groups and the sessions in each in the
+    // order the Sessions list draws its workspaces' groups (state/sessions/folds.ts
+    // `listedGroups`): the groups in the order of the workspace's folders, each session under the
+    // workspace it started in, pinned sessions first, then by start, newest first, so a session's
+    // activity moves no item. A session an update task started stays under its workspace here,
+    // where the Sessions list draws it under "Update tasks" (folds.ts `splitTasks`). A view that
     // follows the selection picks by selecting, so the other views that follow it move too; a view
     // pinned to a session is pinned to the one picked instead, and the rest are left where they
     // are.

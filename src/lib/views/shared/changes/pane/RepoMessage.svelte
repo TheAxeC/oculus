@@ -5,7 +5,10 @@
     // action (Committing..., Pushing...) or Working for an action that says none, with Cancel;
     // after the write it says what the write answered, with a close control that clears the
     // answer, and the next write replaces it. It takes no room of its own, so no row moves under
-    // the pointer when it shows or clears.
+    // the pointer when it shows or clears. The Session view's Changes section, which draws the rest
+    // of the pane (RepoBody.svelte) under its repository's row with more sections under it, says
+    // the same two things on two rows of its tree instead, since a line laid over its foot would
+    // lie over those sections.
 
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import { t } from '$lib/state/shared/words/text';

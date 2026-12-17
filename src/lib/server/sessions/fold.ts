@@ -163,8 +163,11 @@ const toolInputShape = z
     .optional()
     .catch(undefined);
 
-/** The block of an assistant message that matters: a tool call and what it asks for. */
-const toolUseShape = z
+/**
+ * The block of an assistant message that matters: a tool call and what it asks for. The read of a
+ * subagent's own transcript (stores/agent-usage.ts) reads its edits by it too.
+ */
+export const toolUseShape = z
     .object({
         type: textShape,
         id: filledTextShape,
@@ -198,6 +201,14 @@ const assistantShape = quickly(
 type UserRecord = z.output<typeof userShape>;
 type AssistantRecord = z.output<typeof assistantShape>;
 type ToolUse = z.output<typeof toolUseShape>;
+
+/**
+ * The file a tool call names (`file_path`, or `notebook_path` for NotebookEdit), and undefined for
+ * a call that names none.
+ */
+export function toolPath(block: ToolUse): string | undefined {
+    return filledTextShape.parse(block.input?.file_path ?? block.input?.notebook_path);
+}
 
 /** Fold one record of a Claude transcript. Anything it does not understand changes nothing. */
 export function foldClaude(acc: Acc, record: Record<string, unknown>): void {
@@ -383,7 +394,7 @@ function foldToolUse(acc: Acc, block: ToolUse, stamp: string | null): void {
         if (args?.run_in_background === true) acc.background[block.id] = '';
     }
     turnNow(acc, stamp).tools += 1;
-    const path = filledTextShape.parse(args?.file_path ?? args?.notebook_path);
+    const path = toolPath(block);
     if (FILE_TOOLS.includes(name) && path) {
         const edited = EDIT_TOOLS.includes(name);
         countFile(acc, path, name, stamp, edited);

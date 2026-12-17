@@ -1,6 +1,8 @@
-// Layer 3, view helper of views/sources/repositories/Repositories.svelte. The questions the view
-// asks before a worktree write or a merge back on the repository it shows: the confirm of a new
-// worktree, a removed worktree and a merge back. A yes presses through the Source Control store
+// Layer 3, view helper of views/sources/repositories/Repositories.svelte and of the Session view's
+// Changes section (views/shared/sessions/sections/changes/ChangesRepository.svelte), the two
+// panes whose Worktrees section writes. The questions a pane asks before a worktree write or a
+// merge back on the repository it shows: the confirm of a new worktree, a removed worktree and a
+// merge back. A yes presses through the Source Control store
 // (state/sources/repositories/repositories.svelte.ts). The stash and tag forms and the branch
 // questions are shared with the Deposits view (views/shared/changes/refs/stash-tag.ts and
 // branch-asks.ts).
@@ -12,13 +14,16 @@ import type {
 import { plannedPath } from '$lib/state/sources/repositories/worktrees';
 import { t } from '$lib/state/shared/words/text';
 
-/** What the questions are asked through: the view's confirm and the store. */
+/** What the questions are asked through: the pane's confirm and the store. */
 export type AskDeps = {
     ask: (message: string, detail: string, act: () => void) => void;
     repositories: RepositoriesStore;
 };
 
-/** The questions of the view, each over the repository at `root`. */
+/**
+ * The questions of the pane, each over the repository at `root`; a new worktree goes in the folder
+ * `dir`, the git state's `worktreesDir`.
+ */
 export function repoAsks(deps: AskDeps): {
     createWorktree: (root: string, dir: string, name: string, start: WorktreeStart) => void;
     removeWorktree: (root: string, path: string, label: string) => void;

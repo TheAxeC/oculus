@@ -72,6 +72,8 @@
          * no effect, as a server rendering does not, draws these.
          */
         seed?: GitCommitFile[];
+        /** The tree level of a file directly under the commit: 3 when not given. */
+        level?: number;
     };
 
     let {
@@ -87,7 +89,8 @@
         mode = 'list',
         collapsed = [],
         onfolder = () => undefined,
-        seed = []
+        seed = [],
+        level = 3
     }: Props = $props();
 
     const { repositories } = useState();
@@ -133,7 +136,7 @@
                 keys.push({ id: idOf(row.entry), parent });
             }
         }
-        onrows(keys);
+        untrack(() => onrows(keys));
     });
 
     /** Open or close a folder; a folder closing over the row that holds the focus takes it. */
@@ -216,7 +219,7 @@
                     label={row.name}
                     {id}
                     {nav}
-                    level={3 + row.depth}
+                    level={level + row.depth}
                     depth={1 + row.depth}
                     expanded={!collapsed.includes(id)}
                     onclick={() => folderToggled(row.path)}
@@ -227,7 +230,7 @@
                     label={row.name}
                     id={idOf(file)}
                     {nav}
-                    level={3 + row.depth}
+                    level={level + row.depth}
                     depth={1 + row.depth}
                     file={file.path}
                     title={file.from === ''

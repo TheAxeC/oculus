@@ -1,7 +1,8 @@
 // Layer 3, view support. The words a repository's branch is drawn with, read by the Repositories
-// view's list row (RepoList.svelte, its Branch control), the header of the repository it shows
-// (Repo.svelte) and the header of the deposit the Deposits view shows (DepositRepo.svelte), so all
-// three say one branch in one form.
+// view's list row (RepoList.svelte, its Branch control), the head row of a repository
+// (pane/RepoHead.svelte), which the header of the repository the Repositories view shows and the
+// repository's row of a session's Changes section both draw, and the header of the deposit the
+// Deposits view shows (DepositRepo.svelte), so all of them say one branch in one form.
 
 import type { GitState } from '$lib/state/client/selectors.svelte';
 import { t } from '$lib/state/shared/words/text';

@@ -1,11 +1,11 @@
-// Layer 2, client state. What the views read out of the bodies of the git endpoints they fetch: the
-// branches the Changes section lists, a commit's files, a diff, a page of the graph, the three
-// sides of a conflict and the gutter's marks and blame. Each function here takes the status and the
-// body `readJson` (data/shapes/shapes.ts) read, and answers what the view draws, so a body that is
-// no JSON, a field of the wrong type or an item a list should not hold never reaches a view as the
-// type the model declares for it. The views keep the `fetch` and its failure, except for a page of
-// the graph, which is fetched here too (`readGraphPage`), since the Graph section, Push's count of
-// the commits ahead and the reproduced commit's dialog each ask for one the same way.
+// Layer 2, client state. What the views read out of the bodies of the git endpoints they fetch: a
+// commit's files, a diff, a page of the graph, the three sides of a conflict and the gutter's marks
+// and blame. Each function here takes the status and the body `readJson` (data/shapes/shapes.ts)
+// read, and answers what the view draws, so a body that is no JSON, a field of the wrong type or an
+// item a list should not hold never reaches a view as the type the model declares for it. The views
+// keep the `fetch` and its failure, except for a page of the graph, which is fetched here too
+// (`readGraphPage`), since the Graph section, Push's count of the commits ahead and the reproduced
+// commit's dialog each ask for one the same way.
 //
 // A list is read item by item: the list itself when every item passes, a new list of the items
 // that pass otherwise. An item that passes is answered as it came. An `error` that is not text is
@@ -24,7 +24,6 @@ import type {
     DiffAttributes,
     DiffSides,
     GitBlameLine,
-    GitBranch,
     GitCommitFile,
     GitGraphCommit,
     GitGraphPage,
@@ -43,11 +42,6 @@ import {
 import { t } from '../../shared/words/text.ts';
 import { diffUrl, type DiffState, type DiffSubject } from './diff/subject.ts';
 import { graphUrl } from './repositories.ts';
-
-/** One branch row, as the server sent it. */
-const branchShape = unchanged(
-    z.object({ name: z.string(), upstream: z.string(), current: z.boolean() })
-) satisfies z.ZodType<GitBranch>;
 
 /** One path a commit changed, as the server sent it. */
 const commitFileShape = unchanged(
@@ -168,9 +162,6 @@ const blameLineShape = unchanged(
     })
 ) satisfies z.ZodType<GitBlameLine>;
 
-/** The branches an answer lists, and none when the field is no list. */
-const branchesBodyShape = z.object({ branches: survivorsShape(branchShape).catch(() => []) });
-
 /** The files an answer lists, and the reason it gives when it refused. */
 const commitFilesBodyShape = z.object({
     files: survivorsShape(commitFileShape).catch(() => []),
@@ -205,11 +196,6 @@ const linesBodyShape = z.object({ lines: survivorsShape(blameLineShape).catch(()
 /** Whether a body was read: `readJson` answers undefined for a body that is no JSON or is null. */
 function wasRead(body: unknown): boolean {
     return body !== undefined;
-}
-
-/** The branches an answer lists; a branch row that is malformed is left out. */
-export function branchesOf(body: unknown): GitBranch[] {
-    return readAs(branchesBodyShape, body)?.branches ?? [];
 }
 
 /**

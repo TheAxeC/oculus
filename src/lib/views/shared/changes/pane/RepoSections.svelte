@@ -1,7 +1,10 @@
 <script lang="ts">
-    // Layer 3, shared view part of views/sources/repositories/repo/Repo.svelte and
-    // views/boards/deposits/DepositRepo.svelte, drawn by RepoBody.svelte beside it. The sections of
-    // a repository pane under Changes, in one tree with it: Graph
+    // Layer 3, shared view part of views/sources/repositories/repo/Repo.svelte,
+    // views/boards/deposits/DepositRepo.svelte and the Session view's Changes section
+    // (views/shared/sessions/sections/changes/ChangesRepository.svelte, which hands the section ids
+    // it has not opened as closed, so each starts closed there, and the heads' tree level, 3 under
+    // its repository row at 2, `level`), drawn by RepoBody.svelte beside it. The sections of a
+    // repository pane under Changes, in one tree with it: Graph
     // (views/shared/changes/graph/Graph.svelte), Stashes, Tags, Branches and Worktrees
     // (views/shared/changes/refs/), each opened and closed by its id in the instance's list of
     // closed rows (refs/section.ts `sectionOf`). A tag of a graph commit and a local branch are
@@ -47,10 +50,13 @@
         ask: (message: string, detail: string, act: () => void, confirm?: string) => void;
         onswitch: (name: string) => void;
         onbranch: (name: string) => void;
-        /** `branches` while the Branch control of the row asked for that section to open. */
-        reveal: '' | 'branches';
+        /**
+         * `branches` while the Branch control of the row asked for that section to open; absent
+         * for a pane with no such control, a session's.
+         */
+        reveal?: '' | 'branches';
         /** The request in `reveal` was answered. */
-        onrevealed: () => void;
+        onrevealed?: () => void;
         onremove: (path: string, label: string) => void;
         onmerge: (branch: string, onto: string) => void;
         onterminal: (path: string, label: string) => void;
@@ -64,6 +70,11 @@
         onreproduce?: (commit: GitGraphCommit) => void;
         /** Scroll a row of the graph into view and focus it, through the tree's reveal. */
         onreveal?: (id: string) => void;
+        /**
+         * The tree level of the five heads, 1 when not given: a session's Changes section draws
+         * them under its repository row, a level below it.
+         */
+        level?: number;
     };
 
     let {
@@ -79,7 +90,7 @@
         ask,
         onswitch,
         onbranch,
-        reveal,
+        reveal = '',
         onrevealed,
         onremove,
         onmerge,
@@ -89,7 +100,8 @@
         refused,
         marked,
         onreproduce,
-        onreveal
+        onreveal,
+        level = 1
     }: Props = $props();
 
     const { repositories } = useState();
@@ -123,6 +135,7 @@
     {root}
     {git}
     {nav}
+    {level}
     {...sectionOf(collapsed, ontoggle, 'graph')}
     {commit}
     onpick={oncommit}
@@ -140,26 +153,28 @@
     {marked}
 />
 
-<Stashes {root} {git} {nav} {...sectionOf(collapsed, ontoggle, 'stashes')} {ask} />
+<Stashes {root} {git} {nav} {level} {...sectionOf(collapsed, ontoggle, 'stashes')} {ask} />
 
-<Tags {root} {git} {nav} {...sectionOf(collapsed, ontoggle, 'tags')} {ask} />
+<Tags {root} {git} {nav} {level} {...sectionOf(collapsed, ontoggle, 'tags')} {ask} />
 
 <Branches
     {git}
     {nav}
+    {level}
     {busy}
     {...sectionOf(collapsed, ontoggle, 'branches')}
     {onswitch}
     ondelete={deleteBranch}
     {onbranch}
     reveal={reveal === 'branches'}
-    {onrevealed}
+    onrevealed={() => onrevealed?.()}
 />
 
 <Worktrees
     {root}
     {git}
     {nav}
+    {level}
     {busy}
     {...sectionOf(collapsed, ontoggle, 'worktrees')}
     ondiff={repositories.openDiff}

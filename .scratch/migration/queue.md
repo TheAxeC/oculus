@@ -1,17 +1,16 @@
-In flight (2 of 6 slots in use):
-- O227 (the Session view repairs: agents' changes, the repository block, the Timeline row, Resume in one press from the menu, update tasks in their own group): built, sent back once and finished, reviewed; repair round 1 built, its review next.
-- O231 (Focus's filter line with its five windows, the attention lines each view hands it, one usage button per Claude account): built and reviewed; repair round 1 sent.
+In flight (1 of 6 slots in use):
+- O231 (Focus's filter line with its five windows, the attention lines each view hands it, one usage button per Claude account): repair round 1 built and reviewed; landing next.
 
-Queued, in order:
-- O229 (records and folders: the project id in project.yml, folder files, one Add, schemas, the walk that replaces scan:, the Files view's labels).
+Queued, in order (3 steps):
+- O229 (records and folders: the project id in project.yml, folder files, one Add, schemas, the walk that replaces scan:, the Files view's labels), runs alone.
 - O230 (hubs as records, research-hub's hub moved to hubs/main, settings places as folder and path, the status bar's repository), after O229.
 - O232 (findings on their records, Settings and the website, grouped on Focus), after O230 and O231.
-
-Open items for Axel: none.
 
 Owed looks: none.
 
 Landed, newest first:
+- `~/Applications/oculus.app` replaced by the build of main with O227 staged, 2026-12-17, no release; the build before it in the Trash as `oculus-before-O227.app`.
+- O227 (the Session view repairs: agents' changes counted as the session's, the repository block as the Repositories view's row and body, the Timeline row, Resume in one press from the menu, update tasks in their own group), 2026-12-17; `agents/reviews/O227-landing.md`.
 - `~/Applications/oculus.app` replaced by the build of main with O228 staged, 2026-12-17, no release; the build before it in the Trash as `oculus-before-O228.app`.
 - O228 (Processes named and folded, Pages in three groups with a last-shown time, the CV ordered by date or by weight, the two schema findings), 2026-12-17; `agents/reviews/O228-landing.md`. The research hub's CV data, rewritten to weights, is uncommitted in the hub.
 - `~/Applications/oculus.app` replaced by the build of main with O226 staged, 2026-12-17, no release; the build before it in the Trash as `oculus-before-O226.app`.

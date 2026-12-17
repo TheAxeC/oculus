@@ -55,8 +55,8 @@ export type ScanAnswer = {
 /**
  * The scan of one thread, over the functions every scan is made of. The reader's digest is read
  * once, the latest record stamps of the subagents' transcripts and what those transcripts say the
- * subagents spent are kept from scan to scan, and the background pass is started after each scan,
- * ending with the thread at `ended`.
+ * subagents spent and edited are kept from scan to scan, and the background pass is started after
+ * each scan, ending with the thread at `ended`.
  */
 export function createScanner(): (ask: ScanAsk, ended: AbortSignal) => ScanAnswer {
     const stamps = createStamps();

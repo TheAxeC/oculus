@@ -10,11 +10,16 @@
 // Codex keeps no registry of running sessions, so liveness is the pair of facts available: a
 // `codex` process is running, and the rollout was written in the last two minutes. That is
 // coarser than the Claude registry, which names the pid of each session.
+//
+// A finished record marks each edited file not on the disk now (`settleCodexFiles`), since a Codex
+// agent's edits are its own record's files and a session's Changes section leaves such a file of an
+// agent's out while it holds no change. Each scan asks again for each file.
 
+import { existsSync } from 'node:fs';
 import { basename } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { z } from 'zod';
-import type { LiveEntry } from '../../../data/model/index.ts';
+import type { LiveEntry, SessionRecord } from '../../../data/model/index.ts';
 import {
     codexInfoShape,
     codexUsageOf,
@@ -398,6 +403,19 @@ function foldResponseItem(acc: Acc, payload: ResponsePayload, stamp: string | nu
     if (!path || path === ROOT_AGENT) return;
     const agent = agentEntry(acc, path, stamp);
     if (!agent.subagentType) agent.subagentType = basename(path);
+}
+
+/**
+ * On a finished Codex record, each edited file that is not on the disk now is marked `gone`. A
+ * Codex agent's files are those of its own record, so a session whose agent the record is leaves
+ * out such a file while it holds no change; the session's own files take no mark there. Each scan
+ * looks for each file again, so a file removed after the rollout stopped growing is marked.
+ */
+export function settleCodexFiles(acc: Acc, record: SessionRecord): void {
+    if (acc.tool !== 'codex') return;
+    for (const file of record.files) {
+        if (file.edited && file.real !== '' && !existsSync(file.real)) file.gone = true;
+    }
 }
 
 /** What a rollout alone says the session is doing: a turn is open, or it is not. */

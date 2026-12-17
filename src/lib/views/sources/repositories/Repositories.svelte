@@ -113,7 +113,7 @@
     } from '$lib/state/sources/repositories/changes/untracked';
     import { UncutReads } from './changes/uncut-reads.svelte';
     import { useOwnerIndex } from '$lib/views/shared/changes/groups/owner-index.svelte';
-    import { repoAsks } from './repo/repo-asks';
+    import { repoAsks } from '$lib/views/shared/changes/pane/repo-asks';
     import type { GitState } from '$lib/state/client/selectors.svelte';
     import { servesRoot } from '$lib/state/sources/fs-transport';
     import { scmKey } from '$lib/state/system/apps/tools/scm.svelte';
@@ -292,7 +292,10 @@
         prompting = request;
     }
 
-    /** The questions asked before a worktree write or a merge back (repo/repo-asks.ts). */
+    /**
+     * The questions asked before a worktree write or a merge back
+     * (views/shared/changes/pane/repo-asks.ts).
+     */
     const asks = repoAsks({ ask, repositories });
 
     async function reveal(root: string): Promise<void> {

@@ -1,6 +1,6 @@
 <script lang="ts">
-    // Layer 3, a section drawn by pane/RepoSections.svelte for the Repositories view and the
-    // Deposits view. The worktrees of one repository as a section: one explorer row per worktree,
+    // Layer 3, a section drawn by pane/RepoSections.svelte for the Repositories, Deposits and
+    // Session views. The worktrees of one repository as a section: one explorer row per worktree,
     // pressing it opening what the worktree holds that the repository does not, with its diff, its
     // shell, its merge back and its removal as the row's controls, and the row another worktree is
     // named on, whose visible label is the name of its field. An empty section, the warning and the
@@ -77,6 +77,8 @@
          * it as the hover words; the empty string offers the merge back.
          */
         commitRefused?: string;
+        /** The tree level of the section's head, 1 when not given; its rows stand one below it. */
+        level?: number;
     };
 
     let {
@@ -92,7 +94,8 @@
         onterminal,
         onagent,
         oncreate,
-        commitRefused = ''
+        commitRefused = '',
+        level = 1
     }: Props = $props();
 
     const {
@@ -148,6 +151,7 @@
         label={t('repositories.worktrees')}
         id="worktrees"
         {nav}
+        {level}
         count={others.length}
         badge
         {open}
@@ -184,7 +188,7 @@
                         {label}
                         id={`worktree:${tree.path}`}
                         {nav}
-                        level={2}
+                        level={level + 1}
                         depth={1}
                         glyph="worktree"
                         title={tree.path}

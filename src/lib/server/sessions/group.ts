@@ -14,7 +14,8 @@
 // The caller supplies the project folders; nothing here walks the hub, so it is cheap enough to
 // run on every push and testable without a repository.
 //
-// Whether a path lies in a folder is read from server/core/paths.ts (`inside`).
+// Whether a path lies in a folder is read from server/core/paths.ts (`inside`), and the real path
+// of a workspace, which a session carries as `workspaceReal`, from the same file (`realPath`).
 
 import { existsSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, normalize, relative, sep } from 'node:path';
@@ -29,7 +30,7 @@ import {
 } from '../../data/model/index.ts';
 import { isMap } from '../core/json.ts';
 import { overrides as readOverrides, type Override } from './overrides.ts';
-import { inside } from '../core/paths.ts';
+import { inside, realPath } from '../core/paths.ts';
 
 export const GENERAL = '(general)';
 export const UNKNOWN_NAME = '(unknown)';
@@ -46,6 +47,9 @@ export const MAX_SECONDARY = 3;
 export type ProjectFolder = string | [string, string];
 
 type Score = { score: number; last: string };
+
+/** One workspace as it is filled: its node, its areas by key, and its real path. */
+type Bucket = { workspace: Workspace; areas: Map<string, Area>; real: string };
 
 /**
  * Arrange records into workspaces and areas, newest activity first at every level. Never throws:
@@ -76,7 +80,7 @@ function build(
     const { folders, titles } = readFolders(projectFolders);
     const rootList = readRoots(roots);
     const pins = readOverrides(overridesPath);
-    const workspaces = new Map<string, { workspace: Workspace; areas: Map<string, Area> }>();
+    const workspaces = new Map<string, Bucket>();
     const resolved = new Map<string, string>();
     for (const record of Array.isArray(records) ? records : []) {
         if (!isMap(record)) continue;
@@ -91,7 +95,7 @@ function build(
 
 function place(
     record: SessionRecord,
-    workspaces: Map<string, { workspace: Workspace; areas: Map<string, Area> }>,
+    workspaces: Map<string, Bucket>,
     folders: string[],
     titles: Map<string, string>,
     roots: string[],
@@ -119,9 +123,13 @@ function place(
     }
     if (!primary) primary = general(workspace);
 
+    // The workspace's real path is resolved once, for its first session, and kept on its bucket.
+    let bucket = workspaces.get(workspace);
+    const real = bucket?.real ?? (workspace === '' ? '' : (realPath(workspace) ?? workspace));
     const session: ListedSession = {
         ...record,
         workspace,
+        workspaceReal: real,
         listedUnder,
         area: primary,
         secondaryAreas: secondary(scores, primary, workspace),
@@ -130,11 +138,11 @@ function place(
     };
     if (typeof override.title === 'string' && override.title) session.title = override.title;
 
-    let bucket = workspaces.get(workspace);
     if (bucket === undefined) {
         bucket = {
             workspace: { key: workspace, name: nameOf(workspace), lastActivity: null, areas: [] },
-            areas: new Map()
+            areas: new Map(),
+            real
         };
         workspaces.set(workspace, bucket);
     }
@@ -176,8 +184,12 @@ function workspaceOf(cwd: string, roots: string[], resolved: Map<string, string>
     return found;
 }
 
-/** The nearest ancestor holding a `.git` entry. A worktree's is a file, not a directory. */
-function gitRoot(path: string): string {
+/**
+ * The nearest ancestor holding a `.git` entry. A worktree's is a file, not a directory. The read
+ * of a subagent's transcript (stores/agent-usage.ts) finds the repository of each file it edited
+ * by it.
+ */
+export function gitRoot(path: string): string {
     let current = path;
     for (;;) {
         try {
@@ -333,9 +345,7 @@ function shortLabel(area: string, workspace: string): string {
 
 // ------------------------------------------------------------------ ordering
 
-function ordered(
-    workspaces: Map<string, { workspace: Workspace; areas: Map<string, Area> }>
-): Workspace[] {
+function ordered(workspaces: Map<string, Bucket>): Workspace[] {
     const out: Workspace[] = [];
     for (const bucket of workspaces.values()) {
         const areas = [...bucket.areas.values()];

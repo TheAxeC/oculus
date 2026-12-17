@@ -4,10 +4,13 @@
 // under them when open, a commit's files under it when it is the open one, and Load More last. The
 // line naming a marked commit the loaded pages do not reach comes first (`markFurther` says when it
 // is drawn), then a commit drawn above the history (the blame's commit the loaded pages do not
-// reach).
+// reach). Also the range an entry's files are read over (`rangeFor`) and the subject the type-ahead
+// reads a commit's row by (`subjectOf`).
 
 import type { KeyRow } from '$lib/ui/tree/tree-keys';
 import type { GraphSide } from '$lib/state/sources/repositories/graph-lanes';
+import type { GitGraphRange } from '$lib/state/sources/repositories/repositories';
+import { t } from '$lib/state/shared/words/text';
 import { marks, type CommitMark } from './pills';
 
 /**
@@ -62,6 +65,30 @@ export function graphRows(of: GraphRowsOf): KeyRow[] {
     if (of.commits.length === 0) for (const kind of of.places.get(0) ?? []) side(kind);
     if (of.more) rows.push({ id: 'graph:more', parent: 'graph' });
     return rows;
+}
+
+/**
+ * The two commits of an entry's range and the words a file of the range is named by, or null
+ * while the first page named no upstream.
+ */
+export function rangeFor(
+    range: GitGraphRange | null,
+    kind: GraphSide
+): { from: string; to: string; label: string } | null {
+    if (range === null) return null;
+    const to = kind === 'incoming' ? range.incoming : range.outgoing;
+    const label = kind === 'incoming' ? t('repositories.incoming') : t('repositories.outgoing');
+    return { from: range.base, to, label };
+}
+
+/** The subject of a loaded commit by its row id, for the type-ahead. */
+export function subjectOf(
+    commits: readonly { hash: string; subject: string }[],
+    id: string
+): string | undefined {
+    if (!id.startsWith('commit:')) return undefined;
+    const hash = id.slice('commit:'.length);
+    return commits.find((one) => one.hash === hash)?.subject;
 }
 
 /** The index of the commit an entry is drawn above, or -1 when the entry is not drawn. */

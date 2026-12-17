@@ -5,7 +5,10 @@
     // a badge at the right edge, then, while it is open, its rows one step further in. A press on
     // the group row folds it, and Left and Right do from the keyboard; the group folds by its key
     // in the list's pane state (views/shared/card/pane-fold.ts), the workspace without a folder
-    // under the empty key. A folded group's rows are not drawn.
+    // under the empty key. A folded group's rows are not drawn. The group of the sessions update
+    // tasks started is drawn by it too, under its own key and with no folder under the pointer,
+    // folded closed until the reader opens it (session-list.ts `groupOpen`), its rows named by
+    // their tasks (`nameOf`) and otherwise the rows every group draws.
     //
     // A row is one line of the tree's row height, in the look of the Files tree: the session's
     // state as a dot, the pin mark of a session pinned to the top of its group, the title, and how
@@ -27,11 +30,13 @@
     import { ago, rowState, type ListGroup, type ListStateKey } from '$lib/state/sessions/folds';
     import { t } from '$lib/state/shared/words/text';
     import {
+        groupOpen,
         groupRow,
         sessionRowId,
         sessionRowItems,
         sessionRowWords,
-        stateLabel
+        stateLabel,
+        TASKS_FOLD
     } from './session-list';
     import { usePaneFold } from '$lib/views/shared/card/pane-fold';
     import { escapeCloses } from '$lib/views/shared/sessions/sections/title-field';
@@ -47,7 +52,6 @@
         /** The tree the group's head and rows are rows of. */
         nav: TreeNav;
         now: number;
-        armedResume: string;
         /** The row whose title is being typed, and the empty string for none. */
         renaming: string;
         isArchived: (row: GroupedSession) => boolean;
@@ -60,20 +64,22 @@
         onrename: (row: GroupedSession) => void;
         /** The row's title field closed: with the text Enter took, or with null for Escape. */
         onrenamed: (row: GroupedSession, text: string | null) => void;
+        /** The words a row is named by, its title when not given. */
+        nameOf?: (row: GroupedSession) => string;
     };
 
     let {
         group,
         nav,
         now,
-        armedResume,
         renaming,
         isArchived,
         topOf,
         onaction,
         onpick,
         onrename,
-        onrenamed
+        onrenamed,
+        nameOf = (row: GroupedSession) => row.title
     }: Props = $props();
 
     /** What the rename field holds while it is open. */
@@ -113,7 +119,7 @@
         nav.focus(sessionRowId(entry.id));
     }
 
-    const open = $derived(fold.open(group.key));
+    const open = $derived(groupOpen(fold.open, group.key));
 </script>
 
 {#snippet row(entry: GroupedSession)}
@@ -153,7 +159,7 @@
             </TreeItem>
         {:else}
             <TreeItem
-                label={entry.title}
+                label={nameOf(entry)}
                 id={sessionRowId(entry.id)}
                 {nav}
                 level={3}
@@ -173,12 +179,12 @@
                         <span class="mark" title={t('sessions.top_mark')}><Glyph name="pin" /></span
                         >
                     {/if}
-                    {entry.title}
+                    {nameOf(entry)}
                 {/snippet}
                 {#snippet actions(reach: number)}
                     <Menu
                         label={t('ui.row_menu')}
-                        items={sessionRowItems(entry, armedResume, { top, archived })}
+                        items={sessionRowItems(entry, { top, archived })}
                         glyph={t('ui.pane_menu_glyph')}
                         compact
                         bare
@@ -210,7 +216,7 @@
         expanded={open}
         count={group.rows.length}
         badge
-        title={group.key === '' ? undefined : group.key}
+        title={group.key === '' || group.key === TASKS_FOLD ? undefined : group.key}
         onclick={() => fold.toggle(group.key)}
     />
     {#if open}

@@ -54,9 +54,21 @@
         onpress?: () => void;
         /** What pressing Load More does. */
         onmore?: () => void;
+        /** The tree level of the row, one below the Graph's head: 2 when not given. */
+        level?: number;
     };
 
-    let { nav, kind, further, count, lane, open = false, onpress, onmore }: Props = $props();
+    let {
+        nav,
+        kind,
+        further,
+        count,
+        lane,
+        open = false,
+        onpress,
+        onmore,
+        level = 2
+    }: Props = $props();
 
     /** Whether Load Until Shown is reading. */
     let seeking = $state(false);
@@ -95,7 +107,7 @@
                 label={t('repositories.mark_further', further.mark.word, short)}
                 id="graph:further"
                 {nav}
-                level={2}
+                {level}
                 depth={1}
                 glyph="commit"
                 tone="muted"
@@ -123,7 +135,7 @@
             label={t('repositories.graph_more')}
             id="graph:more"
             {nav}
-            level={2}
+            {level}
             depth={1}
             tone="link"
             onclick={onmore}
@@ -137,7 +149,7 @@
                 {label}
                 id={`graph:${kind}`}
                 {nav}
-                level={2}
+                {level}
                 {count}
                 expanded={onpress === undefined ? undefined : open}
                 onclick={onpress}

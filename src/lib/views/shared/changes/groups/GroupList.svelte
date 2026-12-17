@@ -40,8 +40,9 @@
     // Untracked Changes beside Stage All, behind the question VS Code asks, naming the count. When
     // the list was cut at 200 entries (GitState.held holds what git reported), the group that was
     // shortened says so in one muted row under its own, one step in. A linked worktree's rows offer
-    // Compare with Workspace. A session's rows open their diff as that session's (`session`) and
-    // carry the caller's mark beside the path (`mark`).
+    // Compare with Workspace. A session's rows open their diff as that session's (`session`), carry
+    // the caller's mark beside the path (`mark`) and end their tooltip with the caller's note of
+    // the file (`note`, the agents that changed it).
     //
     // `git` is the state as git split it; the groups draw it as `git.untracked_changes` says
     // (state/sources/repositories/changes/untracked.ts `shownChanges`): under mixed the new files
@@ -141,6 +142,8 @@
         session?: string;
         /** Drawn beside a row's path: the caller's mark of the file. */
         mark?: Snippet<[GitEntry]>;
+        /** The last line of a row's tooltip: the caller's note of the file, empty for none. */
+        note?: (entry: GitEntry) => string;
         /** The folder of the repository a limited tab lists; empty for the whole repository. */
         folder?: string;
         /**
@@ -166,6 +169,7 @@
         onpress,
         session,
         mark,
+        note,
         folder = '',
         listed = false,
         owners = null
@@ -403,6 +407,7 @@
                         {onpress}
                         {session}
                         {mark}
+                        {note}
                         {measure}
                     />
                 {/if}

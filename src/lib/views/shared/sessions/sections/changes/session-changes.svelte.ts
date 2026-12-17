@@ -1,9 +1,12 @@
 // Layer 3, view state of ChangesSection.svelte beside it. The repository a session works in as its
-// Changes section lists it: the change groups under the `session` scope (the paths the session
-// edited, changes-folds.ts `sessionPaths`, through state/sources/repositories/changes/limited.ts
-// `listedGit`) or under "All changes" (every change, as the channel carries it), the count of the
-// changes the filter hides, the staged ones among them, the files the session edited that hold no
-// change now, and the repository's records for Group by Owner
+// Changes section lists it: the change groups under the `session` scope (the paths the session and
+// its agents edited, changes-folds.ts `sessionEdits` and `sessionPaths`, through
+// state/sources/repositories/changes/limited.ts `listedGit`) or under "All changes" (every change,
+// as the channel carries it), the count of the changes the filter hides, the staged ones among
+// them, the files the session and its agents edited that hold no change now with the count of
+// those the cap of the edited files leaves out and of those the server's caps left out of the
+// records, the names of the agents that edited each file, and the repository's records for Group
+// by Owner
 // (views/shared/changes/groups/owner-index.svelte.ts, as the Repositories view reads them).
 //
 // It is a module of its own because the filter needs the repository's change lists whole: the
@@ -35,7 +38,13 @@ import type { OwnerIndex } from '$lib/state/sources/repositories/changes/owners'
 import type { GitState, GroupedSession, SessionFile } from '$lib/state/client/selectors.svelte';
 import { useState } from '$lib/state/client/use';
 import { t } from '$lib/state/shared/words/text';
-import { editedFiles, sessionPaths, unchangedFiles } from './changes-folds';
+import {
+    agentEdits,
+    agentsByPath,
+    sessionEdits,
+    sessionPaths,
+    unchangedFiles
+} from './changes-folds';
 
 /** What the section reads its repository by: the session, the scope and Group by Owner. */
 type SessionChangesDeps = {
@@ -56,7 +65,7 @@ export type SessionChanges = ReturnType<typeof useSessionChanges>;
 /** The repository of a session's Changes section as it lists it, read during initialisation. */
 export function useSessionChanges(deps: SessionChangesDeps) {
     const {
-        selectors: { configMap, gitFor }
+        selectors: { configMap, gitFor, sessionById }
     } = useState();
 
     const workspace = $derived(deps.record().workspace);
@@ -96,8 +105,12 @@ export function useSessionChanges(deps: SessionChangesDeps) {
     const whole = $derived(
         readable === null ? null : limitedGit(readable, '', held?.lists ?? null)
     );
-    const edited = $derived(editedFiles(deps.record().files));
+    const edits = $derived(
+        sessionEdits(deps.record(), agentEdits(deps.record(), sessionById), readable)
+    );
+    const edited = $derived(edits.files);
     const paths = $derived(sessionPaths(edited, readable?.top ?? ''));
+    const agents = $derived(agentsByPath(edits, readable?.top ?? ''));
     /** The state the groups and the commit box list: the session's changes, or every one. */
     const listed = $derived(
         whole === null ? null : deps.scope() === 'session' ? listedGit(whole, paths) : whole
@@ -157,6 +170,22 @@ export function useSessionChanges(deps: SessionChangesDeps) {
          */
         get unchanged(): SessionFile[] {
             return unchangedFiles(edited, whole);
+        },
+        /**
+         * How many files the session and its agents edited that the section lists nowhere: those
+         * the cap of the edited files leaves out (`sessionEdits` `past`) that hold no change now,
+         * counted as `unchanged` is read, the changed ones being in `hidden`; and those the
+         * server's caps left out of the records (`sessionEdits` `left`), whose state is not known.
+         */
+        get notListed(): number {
+            return unchangedFiles(edits.past, whole).length + edits.left;
+        },
+        /**
+         * The names of the agents that edited the file at `path`, relative to the repository's
+         * top, in the order they started; none for a file only the session edited.
+         */
+        changedBy(path: string): readonly string[] {
+            return agents.get(path) ?? [];
         },
         /** Whether the repository holds a record, so the head offers Group by Owner. */
         get ownable(): boolean {

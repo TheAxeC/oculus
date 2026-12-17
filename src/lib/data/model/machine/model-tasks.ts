@@ -1,12 +1,22 @@
 // Layer 1, data. The update tasks the update tray offers, declared once here and re-exported by
-// data/model/index.ts: the word a task is named by, the places its last run is read from, and one
-// task of one hub as a row of that hub's `update_tasks` describes it.
+// data/model/index.ts: the word a task is named by, the file of a hub it names, the places its
+// last run is read from, and one task of one hub as a row of that hub's `update_tasks` describes
+// it. The file is here because the server starts a task's session with a sentence naming it and
+// the Sessions list tells such a session by that sentence.
 
 /**
  * An update task: the word a row of a hub's `update_tasks` names it by, which is also the name of
  * its file `.oculus/tasks/<task>.md`.
  */
 export type UpdateTask = string;
+
+/** The folder of a hub that holds the task files, relative to the hub. */
+export const TASKS_FOLDER = '.oculus/tasks';
+
+/** The file a task's session follows, relative to the hub, as the session's sentence names it. */
+export function taskFile(task: UpdateTask): string {
+    return `${TASKS_FOLDER}/${task}.md`;
+}
 
 /**
  * Where the update tray reads the last run of a task from: the hub's radar feed, its leads feed,

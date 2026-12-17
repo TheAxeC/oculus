@@ -1,6 +1,6 @@
 <script lang="ts">
-    // Layer 3, a section drawn by pane/RepoSections.svelte for the Repositories view and the
-    // Deposits view. The branches of one repository as a section: one explorer row per branch with
+    // Layer 3, a section drawn by pane/RepoSections.svelte for the Repositories, Deposits and
+    // Session views. The branches of one repository as a section: one explorer row per branch with
     // its upstream after its name, the checked-out one drawn as the one in force (a bold name with
     // a check), the switch control on every other one, and the row a new branch is named on, whose
     // visible label is the name of its field.
@@ -39,6 +39,8 @@
         reveal: boolean;
         /** The request was answered. */
         onrevealed: () => void;
+        /** The tree level of the section's head, 1 when not given; its rows stand one below it. */
+        level?: number;
     };
 
     let {
@@ -51,7 +53,8 @@
         ondelete,
         onbranch,
         reveal,
-        onrevealed
+        onrevealed,
+        level = 1
     }: Props = $props();
 
     let branchName = $state('');
@@ -76,6 +79,7 @@
         label={t('repositories.branches')}
         id="branches"
         {nav}
+        {level}
         count={git.branches.length}
         badge
         {open}
@@ -98,7 +102,7 @@
                     label={branch.name}
                     id={`branch:${branch.name}`}
                     {nav}
-                    level={2}
+                    level={level + 1}
                     depth={1}
                     glyph="branch"
                     current={branch.current}

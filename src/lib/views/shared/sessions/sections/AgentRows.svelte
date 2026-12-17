@@ -8,8 +8,9 @@
     //
     // A press on a row opens the agent's own transcript in a Terminal tab keyed on the session and
     // the agent, or brings that tab forward. A row whose agent named no transcript (no agent id,
-    // its file not there, or for a Codex agent no session of its own in the payload) has no press
-    // and says so in its title.
+    // its file not there, or for a Codex agent no session of its own in the payload, the record
+    // session-sections.ts `codexAgentRecord` joins, which the Changes section reads the agent's
+    // edited files from) has no press and says so in its title.
     //
     // A finished agent reports what it took, from its start to its end, and nothing when its end is
     // not known. A running one is counted from its start to now, which is the number that says
@@ -25,7 +26,7 @@
     import { useState } from '$lib/state/client/use';
     import { agentCost, agentTokens, anyRunning } from '$lib/state/sessions/folds';
     import { plural, t } from '$lib/state/shared/words/text';
-    import { rowKey } from './session-sections';
+    import { codexAgentRecord, rowKey } from './session-sections';
 
     const {
         selectors: { sessionById },
@@ -110,7 +111,7 @@
      */
     function readable(agent: SessionAgent): boolean {
         if (session === null || agent.agentId === '') return false;
-        return session.tool !== 'codex' || sessionById(agent.agentId) !== null;
+        return session.tool !== 'codex' || codexAgentRecord(session, agent, sessionById) !== null;
     }
 
     /** Open the agent's transcript, or bring its open tab forward. */

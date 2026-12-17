@@ -6,7 +6,8 @@
     // closed before a tab switch is closed after it. The caller may draw the head's name itself,
     // through `words`, and give the head an accessible name that says more than the name drawn,
     // through `name`, as a row of ui/tree/TreeItem.svelte takes both. A line runs across the
-    // head's top edge, which `noTopLine` leaves out under a line the view draws itself.
+    // head's top edge, which `noTopLine` leaves out under a line the view draws itself. The head
+    // stands at tree level 1 unless the caller gives its `level`.
 
     import type { Snippet } from 'svelte';
     import TreeItem from './TreeItem.svelte';
@@ -51,7 +52,12 @@
          * line its view draws itself; the line is drawn when this is not given.
          */
         noTopLine?: boolean;
-        /** The rows, each an `li` with role none around a row of level 2. */
+        /**
+         * The tree level of the head, 1 when not given; a section drawn under a row of its tree,
+         * such as the sections under a session's repository row, stands a level below that row.
+         */
+        level?: number;
+        /** The rows, each an `li` with role none around a row one level below the head. */
         children?: Snippet;
     };
 
@@ -71,6 +77,7 @@
         showActions = false,
         drag,
         noTopLine = false,
+        level = 1,
         children
     }: Props = $props();
 </script>
@@ -82,7 +89,7 @@
         {words}
         {id}
         {nav}
-        level={1}
+        {level}
         heading
         {count}
         {badge}

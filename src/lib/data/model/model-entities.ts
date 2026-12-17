@@ -1,5 +1,6 @@
-// Layer 1, data. Raw source records and portfolio entities, with relations held as ids. This
-// concern module keeps entity and source shapes together while data/model/index.ts is the facade.
+// Layer 1, data. Raw source records and portfolio entities, with relations held as ids, and the
+// notes of a hub's notes folder as the file browser reads them. This concern module keeps entity
+// and source shapes together while data/model/index.ts is the facade.
 
 export type Id = string;
 
@@ -829,3 +830,39 @@ export type Funding = Rooted & {
  * browser's root, which the data layer cannot import.
  */
 export type RepositoryRoot = { key: string; dir: string };
+
+// ------------------------------------------------------------------ notes
+/** One link of a note to another file of its notes folder: the file, the line and its text. */
+export type NoteLinkRow = { to: string; line: number; text: string };
+
+/** One place a note carries a tag: the tag's words and the line, counted from zero. */
+type NoteTagRow = { tag: string; line: number };
+
+/**
+ * One file or folder of a hub's notes folder, by its path inside the folder: when it was written,
+ * and for a note the files its links and embeds find and its tags.
+ */
+export type NoteEntry = {
+    path: string;
+    kind: 'file' | 'dir';
+    modified: number;
+    links?: NoteLinkRow[];
+    tags?: NoteTagRow[];
+};
+
+/**
+ * One hub's notes, as GET /api/fs?notes=1 answers them: the hub's workspace name, whether it is the
+ * primary, and its notes folder, its path under the hub (`folder`, the hub's `notes_dir`), which is
+ * read (`ok`), not there yet (`none`), a link out of the hub (`refused`) or unreadable
+ * (`unreadable`, with the reason). The entries are in the order the Notes section lists them, each
+ * folder's together: its folders by name, then its notes the order file does not name, newest
+ * first, then the ones it names in its order, then its other files.
+ */
+export type HubNotes = {
+    root: string;
+    primary: boolean;
+    folder: string;
+    state: 'ok' | 'none' | 'refused' | 'unreadable';
+    error: string;
+    entries: NoteEntry[];
+};

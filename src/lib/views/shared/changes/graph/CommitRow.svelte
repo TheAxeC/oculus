@@ -87,6 +87,8 @@
          * the view offers it on no commit.
          */
         onreproduce?: (commit: GitGraphCommit) => void;
+        /** The tree level of the row, one below the Graph's head: 2 when not given. */
+        level?: number;
     };
 
     let {
@@ -106,7 +108,8 @@
         ongraph,
         marked,
         commitRefused = '',
-        onreproduce
+        onreproduce,
+        level = 2
     }: Props = $props();
 
     /** The names on the commit: HEAD's pill, local branches, then remote branches, then tags. */
@@ -209,7 +212,7 @@
                 label={commit.subject}
                 {id}
                 {nav}
-                level={2}
+                {level}
                 strong={commit.head}
                 expanded={open}
                 trailing

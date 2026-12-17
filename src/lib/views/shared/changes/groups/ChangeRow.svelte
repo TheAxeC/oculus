@@ -7,8 +7,9 @@
     // Discard in Changes and Untracked, then Stage or Unstage), and the status letter last. In the
     // merge group the controls are Open in Merge Editor, Open File and Mark Resolved.
     //
-    // The row's tooltip is the whole path, then what a press opens. Pressing the row, or Enter on
-    // it, opens what it stands for (state/sources/repositories/repositories.svelte.ts's
+    // The row's tooltip is the whole path, then what a press opens, then the caller's note of the
+    // file where it gives one (`note`, a session's "Changed by" line). Pressing the row, or Enter
+    // on it, opens what it stands for (state/sources/repositories/repositories.svelte.ts's
     // openChange): the three-way merge editor for a conflict, the file for an untracked path, and
     // the diff for the rest, as the diff of `session` when the row is a session's, which is what
     // lets that diff send a review comment to it. A conflict's status is its unmerged pair, worded
@@ -99,6 +100,8 @@
         session?: string;
         /** Drawn beside the path: the caller's mark of the file. */
         mark?: Snippet<[GitEntry]>;
+        /** The last line of the tooltip: the caller's note of the file, empty for none. */
+        note?: (entry: GitEntry) => string;
         /** The row's measuring hook, handed by the list that draws only the rows in view. */
         measure: Attachment<HTMLElement>;
     };
@@ -119,6 +122,7 @@
         onpress,
         session,
         mark,
+        note,
         measure
     }: Props = $props();
 
@@ -143,14 +147,23 @@
     /** The folder a path sits in, which a row says after the file's own name. */
     const folder = $derived(dirOf(entry.path));
 
-    /** The whole path, which the row may cut, and what a press opens, as its hover words. */
+    /** What a press on the row opens, in the words of its hover. */
+    const opens = $derived.by(() => {
+        if (group === 'merge') return t('repositories.merge_open_title');
+        if (group === 'untracked') return t('repositories.open_file_title');
+        if (acts === 'untracked') return t('repositories.open_new_title');
+        return group === 'staged'
+            ? t('repositories.diff_staged_title')
+            : t('repositories.diff_title');
+    });
+
+    /**
+     * The whole path, which the row may cut, what a press opens and the caller's note, as its hover
+     * words.
+     */
     const title = $derived.by(() => {
-        if (group === 'merge') return `${entry.path}\n${t('repositories.merge_open_title')}`;
-        if (group === 'untracked') return `${entry.path}\n${t('repositories.open_file_title')}`;
-        if (acts === 'untracked') return `${entry.path}\n${t('repositories.open_new_title')}`;
-        const opens =
-            group === 'staged' ? t('repositories.diff_staged_title') : t('repositories.diff_title');
-        return `${entry.path}\n${opens}`;
+        const noted = note?.(entry) ?? '';
+        return noted === '' ? `${entry.path}\n${opens}` : `${entry.path}\n${opens}\n${noted}`;
     });
 
     /** The calls a pick from the row's menu runs, the row's own controls' among them. */

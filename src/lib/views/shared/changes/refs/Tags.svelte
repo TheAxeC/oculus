@@ -1,6 +1,6 @@
 <script lang="ts">
-    // Layer 3, a section drawn by pane/RepoSections.svelte for the Repositories view and the
-    // Deposits view. The Tags section: one row per tag with the commit it points at, an annotated
+    // Layer 3, a section drawn by pane/RepoSections.svelte for the Repositories, Deposits and
+    // Session views. The Tags section: one row per tag with the commit it points at, an annotated
     // tag with its message's subject, and Delete, which asks first. Pressing a row shows the commit
     // in the graph. Creating a tag at HEAD and pushing the tags are in the view's `...` menu, as VS
     // Code puts them in its own.
@@ -14,7 +14,7 @@
     import { useState } from '$lib/state/client/use';
     import { askTagDelete } from '../graph/graph-menu';
 
-    let { root, git, nav, open, ontoggle, ask }: RefSectionProps = $props();
+    let { root, git, nav, open, ontoggle, ask, level = 1 }: RefSectionProps = $props();
 
     const { repositories } = useState();
 
@@ -34,6 +34,7 @@
         label={t('repositories.tags')}
         id="tags"
         {nav}
+        {level}
         count={git.tags.length}
         badge
         {open}
@@ -50,7 +51,7 @@
                     label={tag.name}
                     id={`tag:${tag.name}`}
                     {nav}
-                    level={2}
+                    level={level + 1}
                     depth={1}
                     glyph="tag"
                     title={t('repositories.tag_title', tag.commit.slice(0, 7))}

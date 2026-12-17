@@ -1,13 +1,17 @@
 <script lang="ts">
-    // Layer 3, shared view part of views/sources/repositories/repo/Repo.svelte and
-    // views/boards/deposits/DepositRepo.svelte, drawn by RepoBody.svelte beside it. The rows a
-    // repository pane draws between its header and its sections, one under the other: the row of
-    // the commands of the folder `bar` (views/shared/sessions/CommandBar.svelte) when the view
-    // hands one, the commit box (views/shared/changes/CommitBox.svelte), the line saying the last
-    // fetch failed, and the line of a merge, a rebase or a cherry pick in progress, with how many
-    // files are in conflict, Abort and, for a rebase with none in conflict, Continue. Abort and
-    // Continue ask first in the view's dialog and press the Source Control store, and wait while a
-    // write runs on the root.
+    // Layer 3, shared view part of views/sources/repositories/repo/Repo.svelte,
+    // views/boards/deposits/DepositRepo.svelte and the Session view's Changes section
+    // (views/shared/sessions/sections/changes/ChangesRepository.svelte), drawn by RepoBody.svelte
+    // beside it. The rows a repository pane draws between its header and its sections, one under
+    // the other: the row of the commands of the folder `bar`
+    // (views/shared/sessions/CommandBar.svelte) when the view hands one, the commit box
+    // (views/shared/changes/CommitBox.svelte), the line saying the last fetch failed, and the line
+    // of a merge, a rebase or a cherry pick in progress, with how many files are in conflict, Abort
+    // and, for a rebase with none in conflict, Continue. Abort and Continue ask first in the view's
+    // dialog and press the Source Control store, and wait while a write runs on the root. A
+    // session's section hands, as `listed`, the paths its commit box commits under the session
+    // scope (`sessions.ch_scope_session`), and, as `hidden`, how many staged files the filter
+    // hides, which the box's button counts the listed files by.
     //
     // The rows are the pane's own children, with no box of their own round them, so the pane's gap
     // spaces them as it spaces its sections.
@@ -29,10 +33,14 @@
         folder?: string;
         /** Why nothing can be pressed in the commit box now; empty for none. */
         held?: string;
+        /** The paths the commit box commits alone; absent to commit as the repository does. */
+        listed?: readonly string[];
+        /** How many staged files the caller's filter hides from the box. */
+        hidden?: number;
         ask: (message: string, detail: string, act: () => void, confirm?: string) => void;
     };
 
-    let { root, git, bar, folder = '', held = '', ask }: Props = $props();
+    let { root, git, bar, folder = '', held = '', listed, hidden = 0, ask }: Props = $props();
 
     const { repositories } = useState();
 
@@ -72,7 +80,7 @@
     </div>
 {/if}
 <div class="commit">
-    <CommitBox {root} {git} {folder} {held} />
+    <CommitBox {root} {git} {folder} {held} {listed} {hidden} />
 </div>
 {#if git.fetchFailure !== undefined}
     <!-- The line ssh or git wrote as the hover words, the attribute the failed read's row

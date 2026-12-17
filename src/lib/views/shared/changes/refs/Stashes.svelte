@@ -1,6 +1,6 @@
 <script lang="ts">
-    // Layer 3, a section drawn by pane/RepoSections.svelte for the Repositories view and the
-    // Deposits view. The Stashes section: one row per stash, newest first, its message and when it
+    // Layer 3, a section drawn by pane/RepoSections.svelte for the Repositories, Deposits and
+    // Session views. The Stashes section: one row per stash, newest first, its message and when it
     // was made, with View, Apply, Pop and Drop, as VS Code's Stashes view offers them. Pressing a
     // row views it: the stash's whole diff in a diff pane. Drop asks first, since a dropped stash
     // is not listed anywhere afterwards; an apply or a pop that conflicts leaves its conflicts
@@ -15,7 +15,7 @@
     import type { RefSectionProps } from './section';
     import { useState } from '$lib/state/client/use';
 
-    let { root, git, nav, open, ontoggle, ask }: RefSectionProps = $props();
+    let { root, git, nav, open, ontoggle, ask, level = 1 }: RefSectionProps = $props();
 
     const { repositories } = useState();
 
@@ -40,6 +40,7 @@
         label={t('repositories.stashes')}
         id="stashes"
         {nav}
+        {level}
         count={git.stashes.length}
         badge
         {open}
@@ -56,7 +57,7 @@
                     label={stash.message}
                     id={`stash:${stash.ref}`}
                     {nav}
-                    level={2}
+                    level={level + 1}
                     depth={1}
                     glyph="stash"
                     title={t('repositories.stash_view_title', stash.ref)}

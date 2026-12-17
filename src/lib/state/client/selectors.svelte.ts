@@ -105,7 +105,9 @@ import type {
 } from '../../data/model/index.ts';
 
 // The boundary table lets `views/` import `state/` and nothing of `data/`, so the session types the
-// views name reach them from here, beside the selectors that return them.
+// views name reach them from here, beside the selectors that return them, and so does the cap a
+// session's Changes section holds the files of a session and its agents to.
+export { newestFiles } from '../../data/model/index.ts';
 export type {
     Area,
     GitEntry,

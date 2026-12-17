@@ -4,8 +4,9 @@
 //
 // It also holds the rows of a repository as the keyboard walks them (`repositoryKeyRows`,
 // `repoListRows`), the change groups they are drawn in (`changeGroups`), and the rows of those
-// groups alone (`changeGroupRows`), which a session's Changes section walks too, each view keeping
-// the groups' folds under ids of its own (`GroupFolds`).
+// groups alone (`changeGroupRows`) and of the sections after them (`sectionKeyRows`), which a
+// session's Changes section walks too under its repository's row, each view keeping the folds
+// under ids of its own (`GroupFolds`).
 //
 // The status read lists every untracked file on its own line (`--untracked-files=all`), so a new
 // folder's files fall into folder rows as any other path does. A path git lists as a whole
@@ -341,16 +342,9 @@ export function repositoryKeyRows(
     tree?: { root: string; mode: 'list' | 'tree' },
     changes?: readonly KeyRow[]
 ): KeyRow[] {
-    const rows: KeyRow[] = [];
-    const head = (id: string): boolean => {
-        const open = !collapsed.includes(id);
-        rows.push({ id, parent: null, open });
-        return open;
-    };
-    const under = (parent: string, ids: string[]): void => {
-        for (const id of ids) rows.push({ id, parent });
-    };
-    if (head('changes')) {
+    const open = !collapsed.includes('changes');
+    const rows: KeyRow[] = [{ id: 'changes', parent: null, open }];
+    if (open) {
         const root = tree?.root ?? '';
         rows.push(
             ...(changes ??
@@ -360,6 +354,34 @@ export function repositoryKeyRows(
                 }))
         );
     }
+    rows.push(...sectionKeyRows(git, collapsed, graph, null));
+    return rows;
+}
+
+/**
+ * The rows of the sections a repository's pane draws after its change groups, Graph, Stashes,
+ * Tags, Branches and Worktrees, as the keyboard reads them: each head under `parent` (null for a
+ * head of the pane's own tree, as the Repositories and Deposits views draw them, the repository's
+ * row for a session's Changes section), open unless `collapsed` names it, and under an open head
+ * its rows. Whether a section starts open or closed is the caller's, by the ids it hands as
+ * `collapsed`: the Repositories view lists the sections the reader closed, a session's section the
+ * ones the reader has not opened.
+ */
+export function sectionKeyRows(
+    git: GitState,
+    collapsed: readonly string[],
+    graph: readonly KeyRow[],
+    parent: string | null
+): KeyRow[] {
+    const rows: KeyRow[] = [];
+    const head = (id: string): boolean => {
+        const open = !collapsed.includes(id);
+        rows.push({ id, parent, open });
+        return open;
+    };
+    const under = (parent: string, ids: string[]): void => {
+        for (const id of ids) rows.push({ id, parent });
+    };
     // The graph's rows are read on demand, so the view hands in the rows it has drawn, each under
     // the section or under the commit whose files it is.
     if (head('graph')) rows.push(...graph);

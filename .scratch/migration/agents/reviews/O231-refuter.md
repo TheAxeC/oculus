@@ -150,3 +150,170 @@ Cases of the brief's "Cases":
 - Whether a Focus tab now asking `GET /api/deposit?list=1` on every render of the command center costs anything noticeable. `depositRows` runs one `git config` read per made mirror (`server/git/deposit/deposit.ts` `depositRows`); I measured nothing.
 
 Reviewer usage: a3d718cf17d3e051c, claude-opus-5-5, 276008 tokens, 77 tool uses, 901 s.
+
+## Repair round 1, refuted
+
+All commands ran from the worktree root, `.agents/worktrees/migration-O231`. F is the 47 paths that `git status --short` lists, without `.scratch/`, `docs/diagrams/` and the deleted `FocusFilter.svelte`. Word splitting ran through `bash -c`.
+
+```
+nice -n 10 npx prettier --check $F
+Checking formatting...
+All matched files use Prettier code style!
+prettier exit 0
+
+nice -n 10 npx eslint <the .ts and .svelte files of F>
+eslint exit 0
+
+LC_ALL=C perl -ne '<the spec.md ASCII gate>' $F .scratch/migration/agents/reviews/O231-report.md
+ascii exit 0            (printed nothing)
+
+nice -n 10 npm run check
+1797521014650 COMPLETED 4809 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
+
+diff ../O231-base/unused-exports.txt <(sh utils/unused-exports.sh)
+123c123
+< src/lib/state/boards/board/filter-menu.ts: facetHeading, valueLabel
+---
+> src/lib/state/boards/board/filter-menu.ts: valueLabel
+diff exit 1             (one export left the list; no line added)
+
+env -u TMPDIR nice -n 10 npx vitest run <the brief's check files, tests/checks/diagrams/diagrams.test.ts, and every test file not tagged slow that imports a changed module or one of sessions-fixture.ts, context-fixture.ts, rail-fixture.ts, terminal-fixture.ts: 44 paths> --maxWorkers 4 --reporter=dot
+ Test Files  9 failed | 42 passed (51)
+      Tests  17 failed | 850 passed | 9 skipped (876)
+(load averages 15.09 11.31 13.40. Every failure is "Error: Test timed out in 5000ms." (12 blocks); grep -cE "AssertionError|TypeError|ReferenceError|expected " over the output prints 0. The failing files were diagrams, augments, cycles, order, catalog-file-keys, comment-width, keys, boundaries and size.)
+
+Each failing file rerun alone: env -u TMPDIR nice -n 10 npx vitest run <file> --maxWorkers=2 --testTimeout 60000 --reporter=dot
+tests/checks/diagrams/diagrams.test.ts         Test Files  1 passed (1)  Tests  47 passed (47)
+tests/checks/imports/augments.test.ts          Test Files  1 passed (1)  Tests  9 passed (9)
+tests/checks/imports/cycles.test.ts            Test Files  1 passed (1)  Tests  7 passed (7)
+tests/checks/imports/order.test.ts             Test Files  1 passed (1)  Tests  13 passed (13)
+tests/checks/source/catalog-file-keys.test.ts  Test Files  1 passed (1)  Tests  1 passed (1)
+tests/checks/source/comment-width.test.ts      Test Files  1 passed (1)  Tests  2 passed (2)
+tests/checks/source/keys.test.ts               Test Files  1 passed (1)  Tests  11 passed (11)
+tests/checks/tree/boundaries.test.ts           Test Files  1 passed (1)  Tests  11 passed (11)
+tests/checks/tree/size.test.ts                 Test Files  1 passed (1)  Tests  10 passed (10)
+
+The slow-tagged importers, plus three fast files that reach readState:
+env -u TMPDIR nice -n 10 npx vitest run <14 files tagged slow> tests/server/git/git-scan-depth.test.ts tests/state/sources/clone-after.test.ts tests/routes/edit/roots.test.ts --testTimeout 20000 --maxWorkers 2 --reporter=dot
+ Test Files  1 failed | 16 passed (17)
+      Tests  1 failed | 238 passed (239)
+(The one failure is "Error: Test timed out in 20000ms." in checks.test.ts, G156.)
+env -u TMPDIR nice -n 10 npx vitest run tests/server/git/deposit/compare/checks.test.ts --maxWorkers=2 --testTimeout 60000 --reporter=dot
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+```
+
+`npm run diagrams` was not run, since it writes `docs/diagrams/`; `diagrams.test.ts` "are what the source gives now, each file byte for byte" passed in its place.
+
+Commands the round 1 report quotes as evidence, rerun:
+
+```
+ls .agents                                         plan.yaml
+nice -n 10 npx vitest run tests/state/boards/board/board-new-project.test.ts --reporter=verbose
+ ... a venue name counts and holds only the projects the Focus filter keeps 6ms
+ Test Files  1 passed (1)
+      Tests  31 passed (31)
+diff ../O231-base/tests/state/boards/board/board-new-project.test.ts tests/state/boards/board/board-new-project.test.ts
+  228c228, 313c313, 335c335, the same three hunks the report quotes
+git diff -U0 ff66b24fe -- src tests config | <added comment lines and test titles> | grep -iE "<the history words>" | wc -l
+  17          (the same 17 lines the report quotes; each judgment agreed: every one is an order at run time or a place in a list)
+grep -rnE --exclude=local.yml "<name>" src tests config docs/*.md README.md
+  FocusFilter\.svelte 0; emailsOpen 0; onemails 0; remainingToday 0; AttentionItem|[^a-zA-Z.]attention\( 0
+  the three horizon keys: 1 hit, docs/HELP.md:104
+  START_FILTER|START_WINDOWS: 5 hits, all in tab.ts (:152, :162, :186, :261, :282)
+  localCommits: 7 hits, state.ts:88,289,504, rail-badges.svelte.ts:107,126, model-sessions.ts:638, sessions-fixture.ts:156 (the report's list)
+grep -rn "function <name>\b\|const <name>\b" ../O231-base/src ../O231-base/tests
+  0 for gitWork, gathered, leftToday, startTime, usageButtons, startWindows, startFilter, followMirrors, localCommits, valueCounts; countsOf 3; clock 30 (as quoted)
+grep -rlE "life/calendar|words/format" tests       tests/checks/tree/layer-rows.ts (as quoted)
+awk 'length($0)>100' <the round's 11 source files>   prints nothing (as quoted)
+git diff ff66b24fe --stat -- docs | tail -1        8 files changed, 1068 insertions(+), 1047 deletions(-) (as quoted)
+```
+
+The round's case-run program was removed. What it runs for items 1, 2 and 6 was run as `node --input-type=module -e` over the same functions, with `$state` and `$derived` stubbed in memory and no file written:
+
+```
+windows shared false picks shared false startWindows shared false
+new tab after write [{"mine":true,"filters":{},"excluded":{}},{"deadlines":90,"leads":21,"calls":1,"overdue":null,"ahead":null}]
+tabSet new false
+later cleared {"picks":{"mine":true,"filters":{},"excluded":{}},"windows":{"deadlines":90,"leads":21,"calls":1,"overdue":null,"ahead":null}}
+old focus tab cleared {"closed":["tasks"],"filter":{"mine":false},"picks":{...start...},"windows":{...start...}}
+facetKeeps false true false true
+awaiting old {"id":"review:BSPC","row":"review","name":"BSPC","label":"x","picks":{"mine":true,"filters":{},"excluded":{}}}
+valueCounts [["a",1],["b",2]]
+ahead null tasks [] mineHides true hidden.tasks 1
+ahead 14 tasks [] mineHides false hidden.tasks 1
+C2 {"mine":true,"filters":{},"excluded":{}} {"deadlines":90,"leads":21,"calls":1,"overdue":null,"ahead":null} false
+C8 before true
+C8 after {"picks":{...start...},"windows":{...start...}} false
+```
+
+Every value matches the report's item 1, 2 and 6 lines. Item 3's run was not repeated (see "Declined to judge").
+
+### The round's delta
+
+The 51 paths of `files.txt` were each compared with `diff -u` against the snapshot. Since the snapshot, these changed: `focus/filter.ts`, `focus/tab.ts`, `life/calendar.ts`, `system/deposit.svelte.ts`, `rail-badges.svelte.ts`, `FilterBar.svelte`, and four diagram files. Changed now but not in `files.txt`: `data/model/model-sessions.ts`, `server/core/git/state.ts`, `state/boards/board/state.ts`, `state/boards/collection/bar.ts`, `tests/fixtures/sessions-fixture.ts`, and the untracked `.scratch/.../O231-round-1.md`.
+
+The round's changes outside its write list, judged one by one:
+- `model-sessions.ts`, `server/core/git/state.ts`, `sessions-fixture.ts`: needed by round item 3, which asked for the count "where the repository's state is read". `GitState.localCommits` is filled in `state()` at `state.ts:289`, only when `remotes` is non-empty, and `remotes` is read only for a branch with no upstream that is not detached. Mirrors are read by the same `readState` (`server/root/watch/repos/mirrors.ts:89`), so deposit lines get the field too. No zod shape re-reads `GitState` on the client, so the field reaches `gitWork`. The fixture change is a type follow. Justified.
+- `board/state.ts` and `collection/bar.ts`: `valueCounts` replaces two copies of the same count; `collection/bar.ts` `countsOf` is now a one-line adapter over it. This follows the rules file's "a fold or a rule exists once and is reused". `exclude.test.ts`, `hub-facets.test.ts` and `collections.test.ts` passed in the run above. Justified.
+- `calendar.ts` `timeRange` and `startTime` now use `format.ts` `clock`, the same parse and format as the removed local helpers, and `timeRange` still returns early on NaN. Justified.
+
+No first-review finding was closed by removing a check. Proof 1 was closed by `startFilter()` and a frozen, unexported `START_WINDOWS` with `startWindows()` copies. Proof 2 was closed by reading `mineWouldHide` over `shown`. Behaviour 2 was closed by `localCommits`. Item 4 is backed by the query client (`queries.svelte.ts:9-10` `staleTime: Infinity`; `read` at `:205-214`) plus `followMirrors` (`deposit.svelte.ts:315-331`), a closure inside `createDeposit`, not file scope.
+
+### Verdicts
+
+Items of the brief's "What to build":
+
+- 1: holds. The awaiting tab carries `picks`; `facetKeeps` prints `false true false true` for exclude A of [A,B], include A of [A,B], include A of none, exclude A of none; `board-new-project.test.ts` changes only its three literals and passes 31 of 31. Spec 1 and Behaviour 1 of the first review are now stated with before and after in the report's round section.
+- 2: holds. `START_WINDOWS` is frozen and not exported (`tab.ts:152`), `startFilter()` and `startWindows()` build per call, and `clearedTab` and `focusPage`'s default use them (`tab.ts:291`, `filter.ts:708`). `mineHides` is read over `shown` (`filter.ts:713-716`).
+- 3: holds. The C10 grep exits 1, and the section lists only `venue_conc_warn`, `venue_card_warn` and `linkedin_cadence_days`.
+- 4: holds, as ruled in O231-cases.md. `BEFORE` and `AFTER` are at `command-lines.ts:32,35`, and seven registrations carry `attention:`. `gitWork` raises Publish Branch only for `localCommits > 0` (`rail-badges.svelte.ts:126`). The deposit rows go through `queries.read`, fetched once and again only on a mark by a Deposits write or a change in the set of mirror folders.
+- 5: holds. `usageButtons` and `named` (`command-lines.ts:94-133`) are unchanged since the first review.
+- 6: holds. The FilterBar "as it was" sentence is replaced; `docs/HELP.md:104` is named in the report; the touched-comment list, the name greps and the helper greps are in the report, and the reruns match them. Standards 1 below is a wrap defect in edited comments.
+- 7: holds. `wc -l` gives focus.ts 823, filter.ts 785, tab.ts 292, model-sessions.ts 868, Deposits.svelte 514, SessionList.svelte 512, Focus.svelte 473. `src/lib/views/boards/focus` holds 10 items and `src/lib/state/boards/focus` holds 3.
+
+Cases:
+
+- C1: met. `focusWindows({})` reads 90, 21, 1, null, null, and `tabSet` is false.
+- C2: met. An old state with `filter:{mine:false, roles:['lead'], tiers:['software'], ...}` reads with a new tab's picks and windows, and `tabSet` is false.
+- C3: met by reading. `ticker.ts` is unchanged in the round.
+- C4: met by reading, as C3.
+- C5: met by reading. `listed` in `ticker.ts` is unchanged in the round.
+- C6: met. Tasks ahead 14 hides a subtask 20 days ahead and counts it; "any" shows it by reading `listed`.
+- C7: met. `awaitingTabOf` returns `picks` and no windows; `withFocusFilter` and `withWindows` write `picks` and `windows`.
+- C8: met. Before true; after `clearedTab` both at their start and the result false.
+- C9: met. `facetKeeps`, and the first review's run of `focusPage` over Tier include and exclude.
+- C10: met. Grep above.
+- C11: met by reading. The round changed only `gitWork`'s `unpublished`.
+- C12: met by reading. `gitWork` returns null for a clean root, including a clean branch with no upstream and no commit of its own.
+- C13: met by reading. Unchanged in the round.
+- C14: met, as ruled.
+- C15: met by reading `usageButtons` and `named`.
+- C16: met by reading. With `localCommits` 2, `unpublished` is true and the line uses `repositories.publish`.
+
+### 1. Spec
+
+none
+
+### 2. Proof
+
+- `.scratch/migration/agents/reviews/O231-report.md`, "Repair round 1", "The checks of the round": the brief's "Verify before you report" item 1 asks the report to give the number of runs of the last round of checks; the round section gives none, and says the case runs ran on a tree before the last change (the calendar's `clock`). Failure scenario: the orchestrator cannot tell whether the round's checks ran once or were repeated after a red line. The reruns above are green, so no decision rests on it. Verdict: none (report shape).
+
+### 3. Standards
+
+- `src/lib/state/system/deposit.svelte.ts:10`: "// every write the view makes. The rows are read by the Deposits view's attention lines on the" (94 columns; the next word "Focus" would end at column 100). Round item 5 asked for this paragraph to be rewrapped whole at 100 columns, and the report claims it was; a line inside a sentence still ends short, which the rules file ("What every package obeys", the rule on a comment edited by the step) forbids. The same defect in the round's other rewritten comments: `src/lib/state/boards/focus/filter.ts:612`, `:613`, `:615`, `:617` (the `mineWouldHide` doc comment); `src/lib/views/shared/forms/bar/FilterBar.svelte:28`; `src/lib/data/model/model-sessions.ts:635`. Added lines of the whole step with the same defect: `tab.ts:12,59,82,255,272`, `filter.ts:100,111,210,442`, `ticker.ts:563`, `feeds.ts:2,4`, `lists.ts:3`, `registry.ts:223`, `rail-badges.svelte.ts:17,217`, `CommandCenter.svelte:25,31,226`, `Focus.svelte:31,33,36`, `FocusBar.svelte:6`, `data/sources/config/sections/focus.ts:9`. Failure scenario: a reader meets the ragged wrap the rule exists to prevent, and the round's closure claim for item 5 does not reproduce. Comment-only, a rewrap at landing. Verdict: none (item 6 still holds).
+
+### 4. Behaviour
+
+none. The round's two behaviour changes are stated in the report with before and after: item 3 (a branch with no upstream and no commit of its own raises no line, with the "just made from main" and "two commits later" rows), and item 4 (the deposit rows are asked again when the set of mirror folders changes). `deposit.svelte.ts` `rows()` returns `data ?? pending(null)` and exposes no `refreshing` state, so the Deposits view draws no new refresh state.
+
+### Declined to judge
+
+- Round item 3's case run (a real clone of a bare remote, read through `readState`): it runs git through the product's code on a clone, which this review may not run. Read instead: `state()` and `localCommits` (`state.ts:279-289,498-507`), `canPublish` (`repositories.ts:588-600`), `gitWork` (`rail-badges.svelte.ts:116-129`); by reading, the report's three rows hold, but the run is not reproduced.
+- The round's case-run programs `round1.cases.ts` and `clock.cases.ts`: removed; items 1, 2 and 6 rerun with node as above; `clock` judged by reading `format.ts:26-30,107-111`.
+- `npm run diagrams`: writes `docs/diagrams/`; `diagrams.test.ts` passed byte for byte in its place.
+- The cost of the extra `git rev-list` per state read for a branch with no upstream in a repository with a remote, and of the deposits list fetched again on each change of the mirror folder set: no measurement asked for, none taken.
+- How the filter line, the single-choice lists, Clear all, the Needs attention folds, the `AFTER` rows' columns and the usage buttons are drawn: left to the look on landing, as the round brief rules.
+- Who staged the deletion of `FocusFilter.svelte` (`D ` in `git status --short`): no allowed read-only git command settles it.
+
+Reviewer usage: a9d0bd4844594166f, claude-opus-5-5, 231187 tokens, 64 tool uses, 1144 s.

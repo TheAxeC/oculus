@@ -1,7 +1,6 @@
 // Layer 1, data. Portfolio aggregates and the public facade for every data and wire type.
 // Snapshot ownership stays here while leaf concerns remain small and existing imports stay stable.
 
-import type { AppContributes } from './apps/model-apps.ts';
 import type {
     Dataset,
     DocPresence,
@@ -327,68 +326,6 @@ export type ConfigPayload = {
 };
 
 /**
- * One app the apps watcher found: a folder of web files with an `app.yml`, in the machine's apps
- * folder (`root` empty) or in the `.oculus/apps/` folder of a root the file browser shows. The row
- * holds what the page draws and what the server serves by: `hash` is the content hash, `approved`
- * whether the approvals file holds it or the app is kept approved, and `key` the address key the
- * app's files are served under, empty unless the app is approved. The store's size and version ride
- * in the row and its value does not, since a publish sends the whole payload to every page.
- */
-export type AppRow = {
-    name: string;
-    root: string;
-    title: string;
-    description: string;
-    glyph: string;
-    folder: string;
-    entry: string;
-    reads: string[];
-    writes: string[];
-    connects: string[];
-    /** The app's host file, a path under its folder, or the empty string for an app with none. */
-    host: string;
-    /**
-     * The folders the app's page may read, as the manifest's `files` lists them (the manifest key
-     * is `files`; `files` below is the count of recorded files). Always empty for a root app.
-     */
-    readFolders: string[];
-    /** Whether the manifest asked for the keyring. */
-    secrets: boolean;
-    /** The activation events of the host, `[onTab]` when the manifest names none. */
-    activation: string[];
-    /** The names of the machine apps this app's host needs started first. */
-    depends: string[];
-    /** What the app adds to the shell, as the manifest's `contributes` key declares it. */
-    contributes: AppContributes;
-    /** Whether the app is disabled in the current workspace, by either list that decides it. */
-    disabled: boolean;
-    /** Whether the machine-wide list disables the app. */
-    machineDisabled: boolean;
-    /**
-     * What the current workspace's lists say of the app: `disabled` or `enabled` when one of them
-     * holds its view id, else the empty string.
-     */
-    workspaceState: '' | 'disabled' | 'enabled';
-    files: number;
-    bytes: number;
-    hash: string;
-    approved: boolean;
-    /** Whether the approvals file holds this hash, which a kept app's current files may not. */
-    hashApproved: boolean;
-    kept: boolean;
-    key: string;
-    storeBytes: number;
-    storeVersion: string;
-    storeFile: string;
-};
-
-/**
- * The payload of the `apps` channel: the apps found, what was wrong with the folders and manifests
- * read, and the real path of every apps folder the watcher holds.
- */
-export type AppsPayload = { rows: AppRow[]; findings: Finding[]; folders: string[] };
-
-/**
  * Which section of the audit a finding belongs to: an open marker left in a document (`todo`); a
  * manifest field a live project has not filled in, a gap in a collection's entries, or a heading a
  * `required_sections` row of the hub's `audit:` asks for (`data`); a file a `required_files` row
@@ -456,10 +393,13 @@ export type {
     Finding,
     Followup,
     Funding,
+    HubNotes,
     Id,
     DocPart,
     LinePeople,
     NamedLink,
+    NoteEntry,
+    NoteLinkRow,
     RenderedHeading,
     Organisation,
     Person,
@@ -603,9 +543,6 @@ export type {
     GitWorktree,
     GroupedSession,
     HookEvent,
-    HubNotes,
-    NoteEntry,
-    NoteLinkRow,
     LiveEntry,
     OpenFileMessage,
     PlacedWorkspace,
@@ -625,7 +562,13 @@ export type {
     TurnUsage,
     Workspace
 } from './model-sessions.ts';
-export { BRANCH_NOT_MERGED, joinSessions, newestActivity, placedOf } from './model-sessions.ts';
+export {
+    BRANCH_NOT_MERGED,
+    joinSessions,
+    newestActivity,
+    newestFiles,
+    placedOf
+} from './model-sessions.ts';
 export type {
     UsageAccount,
     UsageAccountConfig,
@@ -727,7 +670,14 @@ export {
     TERMINAL_REFUSALS,
     WEBSITE_REFUSALS
 } from './machine/model-machine.ts';
-export { LAST_RUNS, type HubTask, type LastRun, type UpdateTask } from './machine/model-tasks.ts';
+export {
+    LAST_RUNS,
+    TASKS_FOLDER,
+    taskFile,
+    type HubTask,
+    type LastRun,
+    type UpdateTask
+} from './machine/model-tasks.ts';
 export {
     byHandPane,
     isOwnTerminal,
@@ -846,6 +796,8 @@ export type {
     AppProgressRequest,
     AppRequest,
     AppRequestBody,
+    AppRow,
+    AppsPayload,
     AppSetting,
     AppSettingType,
     AppShellHost,

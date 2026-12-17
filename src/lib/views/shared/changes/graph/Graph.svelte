@@ -1,6 +1,6 @@
 <script lang="ts">
-    // Layer 3, a section drawn by pane/RepoSections.svelte for the Repositories view and the
-    // Deposits view. VS Code's Source Control Graph: one row per commit of the history of the
+    // Layer 3, a section drawn by pane/RepoSections.svelte for the Repositories, Deposits and
+    // Session views. VS Code's Source Control Graph: one row per commit of the history of the
     // checked-out branch and its upstream together, each commit once, with its lanes drawn from its
     // parents, the names on it as pills (the first whole, the rest as glyphs grouped by kind, a
     // head pill on HEAD's commit, and a pill of the caller's words on the commit it marks,
@@ -67,7 +67,15 @@
     import type { Attachment } from 'svelte/attachments';
     import CommitRow from './CommitRow.svelte';
     import CommitFiles from './CommitFiles.svelte';
-    import { graphRows, itemOf, keptItems, markFurther, type GraphRowsOf } from './graph-rows';
+    import {
+        graphRows,
+        itemOf,
+        keptItems,
+        markFurther,
+        rangeFor,
+        subjectOf,
+        type GraphRowsOf
+    } from './graph-rows';
     import GraphHead from './GraphHead.svelte';
     import GraphActions from './GraphActions.svelte';
     import { readGraphPage } from '$lib/state/sources/repositories/answers';
@@ -134,6 +142,8 @@
          * the focus of a drawn row without it.
          */
         onreveal?: (id: string) => void;
+        /** The tree level of the section's head, 1 when not given; its rows stand below it. */
+        level?: number;
     };
 
     let {
@@ -156,7 +166,8 @@
         marked,
         commitRefused = '',
         onreproduce,
-        onreveal = (id: string) => nav.focus(id)
+        onreveal = (id: string) => nav.focus(id),
+        level = 1
     }: Props = $props();
 
     const { repositories } = useState();
@@ -234,27 +245,15 @@
         files: fileRows
     });
 
+    // The rows are handed up untracked: the caller's handler may be read through an object the
+    // caller rebuilds from those rows, and a read of it here would run the effect again.
     $effect(() => {
-        onrows(graphRows(shape));
+        const listed = graphRows(shape);
+        untrack(() => onrows(listed));
     });
 
     /** The commits kept drawn wherever the list is scrolled, so their files are read once. */
     const opened = $derived(keptItems(shape));
-
-    /** The words a file of an entry's range is named by, and the two commits of the range. */
-    function rangeFor(kind: GraphSide): { from: string; to: string; label: string } | null {
-        if (range === null) return null;
-        const to = kind === 'incoming' ? range.incoming : range.outgoing;
-        const label = kind === 'incoming' ? t('repositories.incoming') : t('repositories.outgoing');
-        return { from: range.base, to, label };
-    }
-
-    /** The subject of a loaded commit by its row id, for the type-ahead. */
-    function subjectOf(id: string): string | undefined {
-        if (!id.startsWith('commit:')) return undefined;
-        const hash = id.slice('commit:'.length);
-        return commits.find((one) => one.hash === hash)?.subject;
-    }
 
     async function load(skip: number): Promise<void> {
         asked += 1;
@@ -312,10 +311,11 @@
 </script>
 
 {#snippet side(kind: GraphSide, below: LaneRow | undefined)}
-    {@const span = rangeFor(kind)}
+    {@const span = rangeFor(range, kind)}
     <GraphHead
         {kind}
         {nav}
+        level={level + 1}
         count={kind === 'incoming' ? git.behind : git.ahead}
         lane={entryRow(below)}
         open={ranged === kind}
@@ -329,6 +329,7 @@
             range={span}
             place={kind}
             {nav}
+            level={level + 2}
             passing={below === undefined ? [] : lanesBelow(entryRow(below))}
             open={below === undefined ? -1 : below.lane}
             {mode}
@@ -344,6 +345,7 @@
         commit={one}
         {id}
         {nav}
+        level={level + 1}
         {lane}
         side={sideOf(one.hash)}
         open={commit === one.hash}
@@ -366,6 +368,7 @@
             short={one.short}
             {place}
             {nav}
+            level={level + 2}
             passing={lane === undefined ? [] : lanesBelow(lane)}
             open={lane === undefined ? -1 : lane.lane}
             {mode}
@@ -387,6 +390,7 @@
         label={t('repositories.graph')}
         id="graph"
         {nav}
+        {level}
         {open}
         {ontoggle}
         actions={headActions}
@@ -400,6 +404,7 @@
             <GraphHead
                 kind="further"
                 {nav}
+                level={level + 1}
                 further={{
                     mark: marked,
                     commits: () => commits,
@@ -416,7 +421,7 @@
                     label={t('repositories.commit_outside', commit.slice(0, 7))}
                     id={`commit:${commit}`}
                     {nav}
-                    level={2}
+                    level={level + 1}
                     depth={1}
                     glyph="commit"
                     expanded
@@ -429,6 +434,7 @@
                 short={commit.slice(0, 7)}
                 place="outside"
                 {nav}
+                level={level + 2}
                 passing={[]}
                 open={-1}
                 {mode}
@@ -457,7 +463,7 @@
             key={(at: number) => commits[at].hash}
             {nav}
             owns={(id: string) => itemOf(shape, id)}
-            label={subjectOf}
+            label={(id: string) => subjectOf(commits, id)}
             keep={opened}
         >
             {#snippet item(at: number, measure: Attachment<HTMLElement>)}
@@ -474,7 +480,12 @@
             {/snippet}
         </VirtualRows>
         {#if more}
-            <GraphHead kind="more" {nav} onmore={() => void load(commits.length)} />
+            <GraphHead
+                kind="more"
+                {nav}
+                level={level + 1}
+                onmore={() => void load(commits.length)}
+            />
         {/if}
     </TreeSection>
 </div>

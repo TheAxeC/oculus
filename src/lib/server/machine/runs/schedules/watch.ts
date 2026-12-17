@@ -47,11 +47,12 @@ import { existsSync, mkdirSync, watch, type FSWatcher } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { Cron } from 'croner';
 import { z } from 'zod';
-import type {
-    ScheduleEntry,
-    SchedulePayload,
-    ScheduleRow,
-    ScheduleRun
+import {
+    TASKS_FOLDER,
+    type ScheduleEntry,
+    type SchedulePayload,
+    type ScheduleRow,
+    type ScheduleRun
 } from '../../../../data/model/index.ts';
 import type { Hub } from '../../../core/channels.ts';
 import type { Entry } from '../../processes/table.ts';
@@ -76,7 +77,7 @@ import {
 } from './record.ts';
 import { dueAt } from './due.ts';
 import type { RunAnswer } from './run.ts';
-import { SCHEDULED_SIZE, TASKS_FOLDER, listedTasks, offeredTasks, type TaskHubs } from './task.ts';
+import { SCHEDULED_SIZE, listedTasks, offeredTasks, type TaskHubs } from './task.ts';
 
 /** The channel the payload is published on. */
 const CHANNEL = 'schedule';

@@ -34,7 +34,9 @@
     // fold's head, the group rows and the rows under them are its rows (session-list.ts `listRows`)
     // and the arrows walk them, scrolling a row into the fold. It holds the sessions grouped by
     // workspace, in the order of the open workspace's folders (state/sessions/folds.ts
-    // `listGroups`), then every terminal oculus started with each by-hand terminal. A line across
+    // `listGroups`), then the group "Update tasks" of the sessions update tasks started, each
+    // named by its task and the group drawn only while it holds one, then every terminal oculus
+    // started with each by-hand terminal (list-rows.svelte.ts builds them all). A line across
     // the whole width of the pane stands under the fold, between the list and the sections after
     // it: the first of the session's sections, or Customizations when no session is followed, is
     // told it stands under the line (`divided`) and draws no line across its own head's top edge.
@@ -56,9 +58,9 @@
     // sessions and terminals that work in the folder or are filed into it, with the line "In
     // root/folder" and the control that lists every session again. New there starts in the folder.
     //
-    // A group is named as the workspace picker names its folder (place-names.ts): a hub of the open
-    // workspace by the name the workspace file gives it, any other folder by its last segment, and
-    // two groups that would read the same by the folders above them.
+    // A workspace's group is named as the workspace picker names its folder (place-names.ts): a hub
+    // of the open workspace by the name the workspace file gives it, any other folder by its last
+    // segment, and two groups that would read the same by the folders above them.
     //
     // The filter and the search text are kept in the instance's state, so a list comes back as it
     // was left. The marks a row menu sets are session-marks.svelte.ts's.
@@ -87,7 +89,6 @@
         LIST_AGENTS,
         LIST_STATES,
         listFilterOf,
-        listGroups,
         sessionRows,
         type ListFilter
     } from '$lib/state/sessions/folds';
@@ -100,20 +101,9 @@
     import Customizations from './Customizations.svelte';
     import SessionWorkspace from './SessionWorkspace.svelte';
     import TerminalRows from './TerminalRows.svelte';
-    import {
-        LIST_FOLD,
-        TERMINALS_FOLD,
-        filterGroups,
-        foldOfRow,
-        listRows,
-        sessionRowId,
-        sessionsInFolder,
-        terminalRowId,
-        terminalRows,
-        terminalsInFolder
-    } from './session-list';
+    import { LIST_FOLD, filterGroups, foldOfRow, sessionsInFolder } from './session-list';
+    import { useListRows } from './list-rows.svelte';
     import { createSessionMarks } from './session-marks.svelte';
-    import { hubPlaces, placeNames } from '$lib/views/shared/sessions/place-names';
     import { useState } from '$lib/state/client/use';
     import { defaultAgent } from '$lib/state/shared/words/appearance';
 
@@ -134,8 +124,7 @@
             resumeTerminal,
             sessionOfTerminal,
             showTerminal,
-            stopTerminal,
-            terminals
+            stopTerminal
         },
         writes: { writeSession }
     } = useState();
@@ -167,7 +156,6 @@
     const { archived, top } = marks;
     let failure = $state('');
     let arming = $state('');
-    let armedResume = $state('');
     /** The title field open in the tab, the list's or Details', and for which session. */
     let titleField = $state<TitleField>(null);
     /** The row whose title is typed in the list, and the empty string for none. */
@@ -193,36 +181,16 @@
             ? sessionsByWorkspace(true)
             : sessionsInFolder(sessionsByWorkspace(true), dir)
     );
-    const listed = $derived(listGroups(tree, filter, archived, top, workspaces().folders));
-    const names = $derived(
-        placeNames(
-            listed.map((group) => group.key).filter((key) => key !== ''),
-            hubPlaces(workspaces().folders, workspaces().primary)
-        )
-    );
-    const groups = $derived(
-        listed.map((group) => ({ ...group, name: names.get(group.key) ?? group.name }))
-    );
-    const panes = $derived(
-        terminalRows(folder === null ? terminals() : terminalsInFolder(terminals(), dir))
-    );
-    /** The groups of the list as its tree walks them, the Terminals group after the workspaces'. */
-    const keyRows = $derived(
-        listRows(
-            [
-                ...groups.map((group) => ({
-                    key: group.key,
-                    rows: group.rows.map((row) => sessionRowId(row.id))
-                })),
-                ...(panes.length === 0
-                    ? []
-                    : [{ key: TERMINALS_FOLD, rows: panes.map((one) => terminalRowId(one.id)) }])
-            ],
-            fold.open
-        )
-    );
-    /** How many rows the list holds, drawn on the fold's head. */
-    const held = $derived(groups.reduce((sum, group) => sum + group.rows.length, panes.length));
+    /** The groups, the update tasks' group, the terminals and the rows the tree walks. */
+    const rows = useListRows({
+        tree: () => tree,
+        filter: () => filter,
+        archived,
+        top,
+        dir: () => dir,
+        limited: () => folder !== null,
+        open: fold.open
+    });
     const filtered = $derived(
         filter.states.length > 0 || filter.agents.length > 0 || filter.query.trim() !== ''
     );
@@ -291,11 +259,6 @@
     }
 
     async function resume(row: GroupedSession): Promise<void> {
-        if (armedResume !== row.id) {
-            armedResume = row.id;
-            return;
-        }
-        armedResume = '';
         failure = '';
         const answer = await resumeTerminal(row.tool, row.id);
         if (!answer.ok) {
@@ -414,7 +377,7 @@
         {/if}
         <TreeView
             label={t('sessions.rail_title')}
-            rows={keyRows}
+            rows={rows.keyRows}
             ontoggle={(id: string) => fold.toggle(foldOfRow(id))}
         >
             {#snippet children(nav: TreeNav)}
@@ -422,20 +385,20 @@
                     label={t('sessions.rail_title')}
                     id={LIST_FOLD}
                     {nav}
-                    count={held}
+                    count={rows.held}
                     open={fold.open(LIST_FOLD)}
                     ontoggle={() => fold.toggle(LIST_FOLD)}
                 >
                     <li class="fold" role="none" tabindex="-1" data-session-fold>
-                        {#if groups.length === 0 && panes.length === 0}
+                        {#if rows.groups.length === 0 && rows.panes.length === 0}
                             <Empty message={emptyWords} glyph={t('sessions.empty_glyph')} />
                         {:else}
-                            {#each groups as group (group.key)}
+                            {#each rows.groups as group (group.key)}
                                 <SessionWorkspace
                                     {group}
+                                    nameOf={rows.nameOf(group)}
                                     {nav}
                                     {now}
-                                    {armedResume}
                                     {renaming}
                                     isArchived={archived}
                                     topOf={top}
@@ -448,7 +411,7 @@
                                 />
                             {/each}
                             <TerminalRows
-                                entries={panes}
+                                entries={rows.panes}
                                 {nav}
                                 {now}
                                 {arming}

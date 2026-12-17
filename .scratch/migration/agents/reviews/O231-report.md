@@ -782,7 +782,7 @@ export default (env: { mode: string; command: string }) => {
 | 4. The attention hook, seven registrations, fixed order as ruled, `attention()` removed | DONE | C11 to C14 built run; `grep -n "export function attention" src/lib/state/feeds/feeds.ts` prints nothing |
 | 5. The usage buttons | DONE | C15 built run |
 | 6. Head comments, catalog sentences, option help made true; HELP.md sentences named | DONE | the sections below |
-| 7. No file over its limit, folder limits kept | DONE | `wc -l`: `focus.ts` 823, `filter.ts` 799, `ticker.ts` 751, `rail-badges.svelte.ts` 744 (limit 880); `Deposits.svelte` 514, `SessionList.svelte` 512 (limit 520); `ls src/lib/views/boards/focus | wc -l` 10, `ls src/lib/state/boards/focus | wc -l` 3 |
+| 7. No file over its limit, folder limits kept | DONE | `wc -l`: `focus.ts` 823, `filter.ts` 785, `ticker.ts` 751, `rail-badges.svelte.ts` 746, `model-sessions.ts` 868 (limit 880); `Deposits.svelte` 514, `SessionList.svelte` 512 (limit 520); `ls src/lib/views/boards/focus | wc -l` 10, `ls src/lib/state/boards/focus | wc -l` 3 |
 | `npm run diagrams` | DONE, exit 0 | changes 8 files, listed under Files |
 | `npx prettier --check` over the changed files | DONE | `All matched files use Prettier code style!` |
 | `npx eslint` over the changed code files | DONE | prints nothing, `eslint exit 0` |
@@ -836,16 +836,16 @@ Run 2, the 10 files with a failure, at 2 workers and with the per-test timeout r
 | src/lib/data/helpers/guards.ts | 107 | 107 |
 | src/lib/data/sources/config/sections/focus.ts | 158 | 158 |
 | src/lib/state/boards/focus.ts | 875 | 823 |
-| src/lib/state/boards/focus/filter.ts | 729 | 799 |
-| src/lib/state/boards/focus/tab.ts (new) | 0 | 282 |
+| src/lib/state/boards/focus/filter.ts | 729 | 785 |
+| src/lib/state/boards/focus/tab.ts (new) | 0 | 292 |
 | src/lib/state/boards/ticker.ts | 738 | 751 |
 | src/lib/state/feeds/feeds.ts | 150 | 96 |
 | src/lib/state/life/calendar.svelte.ts | 91 | 96 |
-| src/lib/state/life/calendar.ts | 255 | 270 |
+| src/lib/state/life/calendar.ts | 255 | 266 |
 | src/lib/state/shared/lists/lists.ts | 9 | 9 |
-| src/lib/state/system/deposit.svelte.ts | 536 | 538 |
+| src/lib/state/system/deposit.svelte.ts | 536 | 556 |
 | src/lib/state/workbench/navigation/registry.ts | 331 | 382 |
-| src/lib/state/workbench/rail-badges/rail-badges.svelte.ts | 440 | 744 |
+| src/lib/state/workbench/rail-badges/rail-badges.svelte.ts | 440 | 746 |
 | src/lib/views/boards/deposits/Deposits.svelte | 511 | 514 |
 | src/lib/views/boards/focus/CommandCenter.svelte | 338 | 282 |
 | src/lib/views/boards/focus/CommandCenterView.svelte | 288 | 322 |
@@ -858,7 +858,12 @@ Run 2, the 10 files with a failure, at 2 workers and with the per-test timeout r
 | src/lib/views/feeds/linkedin/Linkedin.svelte | 359 | 361 |
 | src/lib/views/personal/calendar/Calendar.svelte | 425 | 426 |
 | src/lib/views/sessions/session-list/SessionList.svelte | 511 | 512 |
-| src/lib/views/shared/forms/bar/FilterBar.svelte | 238 | 276 |
+| src/lib/views/shared/forms/bar/FilterBar.svelte | 238 | 278 |
+| src/lib/data/model/model-sessions.ts | 861 | 868 |
+| src/lib/server/core/git/state.ts | 493 | 507 |
+| src/lib/state/boards/board/state.ts | 426 | 446 |
+| src/lib/state/boards/collection/bar.ts | 625 | 620 |
+| tests/fixtures/sessions-fixture.ts | 171 | 172 |
 | src/lib/views/shared/forms/bar/PickMenu.svelte | 452 | 467 |
 | src/lib/views/sources/repositories/Repositories.svelte | 451 | 453 |
 | src/lib/views/sources/venues/Venues.svelte | 193 | 196 |
@@ -877,7 +882,7 @@ Outside the write list: `src/lib/state/shared/lists/lists.ts`, a head comment of
 - "Mine only hides something" (the dot beside Mine only, `mineHides`) is read over the page with the windows applied, so it says what the reader sees.
 - The fold of a line of Needs attention is kept in the tab's `opened` list under `attention:<view>:<line key>`, starting closed. The old fold key `emails` is not read (no code reads an older stored form), so a tab that had the emails fold open shows it closed once after the change.
 - The section of the Settings page "Thresholds and horizons" keeps its name; it now holds the venue and LinkedIn thresholds only.
-- A repository's changed files are counted from its `held` counts (each path counted once across staged, changes, untracked and merge, from the lists where present); a branch is "not published" by the Repositories view's own `canPublish` rule, and its line uses that view's words "Publish Branch" (C16).
+- A repository's changed files are counted from its `held` counts (each path counted once across staged, changes, untracked and merge, from the lists where present); a branch is "not published" by the Repositories view's own `canPublish` rule while it holds a commit no remote-tracking branch holds (`localCommits`, Repair round 1 item 3), and its line uses that view's words "Publish Branch" (C16).
 - A repository press sets the Repositories tab's `root`, as `openCommit` does (`repositories.svelte.ts:857-870`). A repository the landing tab has closed, or that lies outside that tab's folder limit, is not shown there; the tab shows its first repository.
 - The deposit line's words are the Repositories catalog's change words (`repositories.attention_changed`, `attention_unpushed`), so one phrase serves both views; the deposit name is `depositName` of `Deposits.svelte`'s own naming file. A press opens the Deposits view with `chosen` set to the deposit's id, which the view shows whatever its Show and bar keep (`Deposits.svelte:145-153`).
 - The usage button carries the Usage view's glyph (`views.usage_glyph`) and the HPC button's `ToolButton` style; a Codex account's windows read "primary" and "secondary" (`usage.button_primary`, `button_secondary`). An account whose only window is the placeholder five-hour window the server writes before a read (`observedAt` empty, `resetsAt` 0) gives no button.
@@ -919,5 +924,482 @@ Settings:
 
 - The order of Needs attention (item 4, C14, the decision "The views' lines follow the view catalogue's order"): wrong, ruled in O231-cases.md, carried above.
 - `src/lib/views/shared/forms/bar/filter-menu.ts` does not exist; the file is `src/lib/state/boards/board/filter-menu.ts` (ruled).
-- The Calendar line needs the events listed, not counted (`remainingToday`), and the Deposits line needs the deposit rows: `src/lib/state/life/calendar.ts`, `calendar.svelte.ts` and `src/lib/state/system/deposit.svelte.ts` were added to the paths by the ruling. `deposit.svelte.ts` changes only its head comment (its rows are now also read by the Deposits hook on Focus); the hook reads them through `BadgeClient.deposit`.
+- The Calendar line needs the events listed, not counted (`remainingToday`), and the Deposits line needs the deposit rows: `src/lib/state/life/calendar.ts`, `calendar.svelte.ts` and `src/lib/state/system/deposit.svelte.ts` were added to the paths by the ruling. `deposit.svelte.ts` holds the rows the Deposits hook on Focus reads through `BadgeClient.deposit`, and asks for them again when the mirror folders change (Repair round 1 item 4).
 - `config/text/views/system/workbench.yml:15` is on the write list, and the sentence it holds is drawn on the Settings page, which "What changes on screen" does not list (above).
+
+## Repair round 1
+
+Every item of `.scratch/migration/agents/briefs/O231-round-1.md` is built. Nothing of the round is left undone.
+
+The runs below come from a case-run program, `.agents/scratch/round1.cases.ts`, run with the same `.agents/scratch/cases.config.ts` as the cases above, on the tree as handed back but for the calendar's use of format.ts's `clock` (item 7), which none of these cases reads and which has its own case run below. It asserts nothing. Its git cases write only into the scratch folders the test fixtures make and sweep. The folder is removed (`ls .agents` prints `plan.yaml`). Command: `nice -n 10 npx vitest run --config .agents/scratch/cases.config.ts --maxWorkers 1 --silent=false --reporter=verbose`. Output as printed (the test-name and timing lines left out):
+
+```
+item 1 two cleared tabs share their windows: false
+item 1 two cleared tabs share their picks: false
+item 1 two startWindows() share an object: false
+item 1 after writing into one cleared tab, a new tab reads: [{"mine":true,"filters":{},"excluded":{}},{"deadlines":90,"leads":21,"calls":1,"overdue":null,"ahead":null}]
+item 1 and Clear all is drawn for a new tab: false
+item 1 and a later cleared tab: {"picks":{"mine":true,"filters":{},"excluded":{}},"windows":{"deadlines":90,"leads":21,"calls":1,"overdue":null,"ahead":null}}
+item 2 Tasks ahead null, tasks: []
+item 2 Tasks ahead null, mineHides: true
+item 2 Tasks ahead 14, tasks: []
+item 2 Tasks ahead 14, mineHides: false
+item 3 just made from main: upstream, remotes, localCommits: [false,["origin"],0]
+item 3 just made from main: lines: []
+item 3 two commits later: upstream, localCommits, ahead: [false,2,0]
+item 3 two commits later: lines: ["oculus-round1-rLWZJg: Publish Branch"]
+item 3 back on main: upstream, remotes, localCommits: [true,[],0]
+item 3 back on main: lines: []
+item 3 fixture state with no upstream and localCommits 0: lines: []
+item 6 an awaiting tab saved before the step reads as: {"id":"review:BSPC","row":"review","name":"BSPC","label":"x","picks":{"mine":true,"filters":{},"excluded":{}}}
+item 6 an old Focus tab after Clear all: {"closed":["tasks"],"filter":{"mine":false},"picks":{"mine":true,"filters":{},"excluded":{}},"windows":{"deadlines":90,"leads":21,"calls":1,"overdue":null,"ahead":null}}
+item 6 exclude A of a record of [A, B] keeps: false
+item 6 include A of a record of [A, B] keeps: true
+item 6 include A of a record of none keeps: false
+item 6 exclude A of a record of none keeps: true
+item 6 Pillar excluding A keeps: ["t"]
+item 6 Tier including research keeps: ["r"]
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+```
+
+### Item 1, no shared object in a saved state: done
+
+- `tab.ts:91-94`: the start picks are built per call (`startFilter()`); no picks object is kept at file scope.
+- `tab.ts:148-163`: `START_WINDOWS` is `Object.freeze`d and no longer exported. It is read only to compare with (`focusWindows`, `countedWindows`, `tabSet`). `startWindows()` hands every writer a copy.
+- `clearedTab` (`tab.ts:291`) writes `startFilter()` and `startWindows()`. `focusPage`'s default parameter is `windows: FocusWindows = startWindows()` (`filter.ts`).
+- Run: two cleared tabs share neither their `windows` nor their `picks` object. After a write into one cleared tab's `windows.deadlines` and `picks.mine`, a new tab still reads 90 days and Mine only on, Clear all is not drawn, and a later cleared tab is at the start.
+
+### Item 2, Mine only over the windows in force: done
+
+`focusPage` (`filter.ts:713-716`) now builds the page the windows in force draw (`shown`): the whole page when every window is at its start, and otherwise the whole page with its ticker read under the windows in force. `mineWouldHide` reads `shown`. The page with no pick that hides anything returns `shown` and counts its hidden rows against `whole`. The comments that name the rule are rewritten: the head comment `filter.ts:17-19`, the `mineHides` field, the `mineWouldHide` doc comment (whole paragraph rewrapped) and `focusPage`'s doc comment.
+
+Run: a project of the user's carries a subtask naming someone else, dated 20 days ahead. With Tasks ahead at "any", Mine only hides that line, so `mineHides` is true and the tasks section is empty under Mine only. With Tasks ahead at 14 days, the window already hides it, so `mineHides` is false: Mine only is drawn disabled and applies nothing. The report's judgment call ("read over the page with the windows applied") now matches the code as built, and is unchanged.
+
+### Item 3, Publish Branch only for a commit no remote holds: done
+
+- `src/lib/data/model/model-sessions.ts`: `GitState` gains `localCommits: number`, documented on the field. It counts the commits of a branch that tracks nothing which no remote-tracking branch holds.
+- `src/lib/server/core/git/state.ts`: the state read fills it in the same pass as the rest of the state:
+  ```ts
+  found.remotes = found.upstream || found.detached ? [] : await remotes(git);
+  found.localCommits = found.remotes.length > 0 ? await localCommits(git) : 0;
+  ...
+  async function localCommits(git: Git): Promise<number> {
+      const done = await git(['rev-list', '--count', 'HEAD', '--not', '--remotes']);
+      return done.ok ? whole(done.text.trim()) : 0;
+  }
+  ```
+  So it is one git process per state read, only for a checked-out branch with no upstream in a repository with a remote, which is exactly where Publish Branch is offered. A render reads the field and starts no git process. `empty()` sets it to 0. The head comment and the comment over the remotes read are rewritten to name it.
+- `rail-badges.svelte.ts:126`: `unpublished: canPublish(state) && state.localCommits > 0`. The `GitWork` doc comment names the rule.
+- `tests/fixtures/sessions-fixture.ts:156`: the fixture's full `GitState` literal gains `localCommits: 0`, a type follow.
+- Run, on a real clone of a bare remote:
+  - A branch just made with `git switch -c` from the pushed `main` reads `upstream false, remotes ["origin"], localCommits 0` and gives no line.
+  - After two commits it reads `localCommits 2` and gives "<folder>: Publish Branch".
+  - Back on the tracking `main`, it reads `localCommits 0` and gives no line.
+- C16 holds on the built tree through the "two commits later" run. The C16 line of the built run above came from a stub state with no `localCommits` field, and that stub predates this item.
+
+### Item 4, the deposit read of the command center: done
+
+The rows are asked of `GET /api/deposit?list=1` once, on the first read by any reader. After that they are asked only on a write of the Deposits view or when the mirror folders change. A render of the command center never asks. The code:
+
+- `src/lib/state/system/deposit.svelte.ts:353-356`: the hook's read goes through the query client, which fetches a key only when it holds no answer or the answer is marked:
+  ```ts
+  function rows(): Asked<DepositRow[] | null> {
+      const enabled = inBrowser();
+      return queries.read(LIST, listFetch, { enabled }).data ?? pending(null);
+  }
+  ```
+- `src/lib/state/client/queries/queries.svelte.ts:9-10` sets `staleTime: Infinity`: "a store asks again only by its own rules, never drops a held answer". `:205-214`: `read` schedules a fetch only when `wants(state)`, which is a key never asked or marked.
+- `deposit.svelte.ts:315-331` is the one new rule that asks again. A `mirrors` message whose mirror folders differ from the last message's (a mirror made or removed) marks the list. A message that only moves a mirror's git state does not:
+  ```ts
+  function followMirrors(named: string[]): void {
+      const folders = [...named].sort().join('\n');
+      if (mirrorFolders !== null && folders !== mirrorFolders) queries.mark(LIST, 'again');
+      mirrorFolders = folders;
+  }
+  ```
+  The counts on a deposit line come from `entities.mirrors()` directly (`depositLines`), so they follow every `mirrors` message with no new request.
+- `Deposits.svelte:20`, the hook, reads `client.deposit.rows().value`.
+- The head comment of `deposit.svelte.ts:7-18` names the rule and is rewrapped whole.
+
+### Item 5, the two comments: done
+
+- `FilterBar.svelte`: "their line is drawn as it was" is replaced by "The project boards, the collection views and the Map give no single choices and no end: their line is the search, the toggles, Mine only, the group buttons and More." The first paragraph also names the Focus view among the callers and is rewrapped whole.
+- `deposit.svelte.ts`: the edited paragraph (`:7-18`) is rewrapped whole at 100 columns. `awk 'length($0)>100'` over the round's files prints nothing, and `comment-width.test.ts` passes (below).
+
+### Item 6, the report entries, each with its before and after: done
+
+**The saved keys.**
+
+| Saved record | Before | After |
+| --- | --- | --- |
+| Focus tab state | `filter: { mine, roles, tiers, pillars, hubs }`; the emails fold as `emails` in `opened` | `picks: { mine, filters, excluded }`; `windows: { deadlines, leads, calls, overdue, ahead }`; a Needs attention fold as `attention:<view>:<line>` in `opened` |
+| Awaiting board tab state | `{ row, name, label, filter }` | `{ row, name, label, picks }` |
+
+- An awaiting tab saved before the step reads with a new tab's picks, `{"mine":true,"filters":{},"excluded":{}}` (run above). A "BSPC" tab opened under Tier excluding software shows the software projects after a reload until it is opened again from Focus.
+- A Focus tab saved before the step reads with a new tab's picks and windows. Its `filter` key stays in the saved state beside `picks`, and nothing reads it (run: an old tab after Clear all keeps `"filter":{"mine":false}`).
+- The orchestrator's round brief rules that such saved states under `~/.oculus` are changed once at landing and the code carries no older form. So the dead `filter` key is the landing's to remove.
+
+**The pillar and tier rule.** Each group now keeps a record by `facetKeeps`:
+
+| Pick | Before | After |
+| --- | --- | --- |
+| Excluding pillar A, a record of pillars A and B | kept (base `pillarsKeep`: kept while one of its pillars is not unticked) | hidden (`facetKeeps(['A','B'], [], ['A'])` is false) |
+| Including pillar A, a record of pillars A and B | no include existed | kept |
+| Including pillar A, a record of no pillar | no include existed | hidden (`facetKeeps([], ['A'], [])` is false) |
+| Excluding pillar A, a record of no pillar | kept | kept |
+| Tier including research, a project with no tier | no include existed | hidden (run: `["r"]` of `r` research and `t` with no tier) |
+| Tier excluding software | hidden only software | hidden only software |
+
+A collection entry carries no tier, and Tier never hides one (`filter.ts` head comment).
+
+**The glyph of each new kind of line, and of the usage buttons** (catalog key, then glyph name):
+
+| Line | Key | Glyph |
+| --- | --- | --- |
+| Repositories line | `repositories.attention_glyph` | `repositories` |
+| Deposits line | `deposits.attention_glyph` | `published` |
+| Sessions line | `sessions.attention_glyph` | `waiting` |
+| Calendar line | `calendar.attention_glyph` | `calendar` |
+| The items a gathered line folds open to | none | none |
+| Usage button | `views.usage_glyph` | `coin` |
+
+Before, none of these lines or buttons existed. The inbox, LinkedIn and venue lines keep the glyphs they drew before (`inbox`, `linkedin`, `warn`), now under each view's catalog.
+
+**`board-new-project.test.ts`.** The change is a type follow of `FocusFilter`, and its assertions are unchanged. `diff ../O231-base/tests/state/boards/board/board-new-project.test.ts tests/state/boards/board/board-new-project.test.ts`:
+
+```
+228c228
+<     const EVERY: FocusFilter = { mine: false, roles: [], tiers: [], pillars: [], hubs: [] };
+---
+>     const EVERY: FocusFilter = { mine: false, filters: {}, excluded: {} };
+313c313
+<             filter: { ...EVERY, tiers: ['software'] },
+---
+>             filter: { ...EVERY, excluded: { tier: ['software'] } },
+335c335
+<         const filter = { ...EVERY, tiers: ['software'] };
+---
+>         const filter = { ...EVERY, excluded: { tier: ['software'] } };
+```
+
+There is no failing line on the unchanged tree to quote: the new literals do not type-check against the base's `FocusFilter`. The two venue cases exercise the new `excluded` field, which drives `keeps(rule, 'tier', ...)`. The passing run, `nice -n 10 npx vitest run tests/state/boards/board/board-new-project.test.ts --reporter=verbose`, prints 31 cases, all ok, among them:
+
+```
+ ok |unit| tests/state/boards/board/board-new-project.test.ts > the Awaiting box's board > the board of the name for 'the venue BSPC' takes exactly the projects it counts, each once 15ms
+ ok |unit| tests/state/boards/board/board-new-project.test.ts > the Awaiting box's board > a venue name counts and holds only the projects the Focus filter keeps 4ms
+ Test Files  1 passed (1)
+      Tests  31 passed (31)
+```
+
+### Item 7, the parts the rules file asks for: done
+
+**The history-word grep** over the comment lines and test titles the step added or changed (`git diff -U0` of every changed file, the three new files whole, lines starting with a comment mark or a test call), for `before|used to|no longer|still|always has been|always had|as before|previously|the step adds|after this package lands`, case ignored (`grep -iE`), 17 lines:
+
+```
+config/defaults/behavior.yml: +# oculus's shipped thresholds, horizons and behaviours: ... how long before a manifest counts as stale, ...
+src/lib/state/boards/focus/filter.ts: +// of the page the windows in force draw, read before the rest of the picks, as a project board
+src/lib/state/boards/focus/filter.ts: + * Whether Mine only would hide a row of the page the windows in force draw (`whole`), read before
+src/lib/state/boards/focus/filter.ts: + * any other choice of the filter, as a project board reads its own before any filter: whether a
+src/lib/state/life/calendar.ts: +// options the library is handed, and today's events still to come, which the view's badge counts
+src/lib/state/system/deposit.svelte.ts: +    /** The mirror folders the last `mirrors` message named, sorted and joined; null before one. */
+src/lib/state/workbench/rail-badges/rail-badges.svelte.ts: +     * in red; a press opens LinkedIn. Before the page holds the settings there is no cadence and no
+src/lib/state/workbench/rail-badges/rail-badges.svelte.ts: +     * registry venue has its id. Before the page holds the settings there is no count and no line.
+src/lib/views/boards/focus/CommandCenter.svelte: +    // and Venues' before the two rows, the Repositories', Deposits', Sessions' and Calendar's after
+src/lib/views/boards/focus/CommandCenter.svelte: +     * before the board's own two rows and the run after them, each with what its rows open and
+src/lib/views/boards/focus/CommandCenterView.svelte: +    // draws the views' lines handed before those two lines (`attentionRows`), then the two, then
+src/lib/views/boards/focus/CommandCenterView.svelte: +        /** The views' lines of Needs attention before its two own lines, and those after them. */
+src/lib/views/boards/focus/command-lines.ts: +// before the board's own rows of manifests behind their docs and of projects no lane shows
+src/lib/views/boards/focus/command-lines.ts: +// (`BEFORE`), and the Repositories', Deposits', Sessions' and Calendar's lines after them
+src/lib/views/boards/focus/command-lines.ts: +/** The views whose lines come before the board's own two rows, in their order. */
+src/lib/views/shared/forms/bar/FilterBar.svelte: +    // do not fit beside the controls before them and after them go into More, last in, first out,
+src/lib/views/shared/forms/bar/FilterBar.svelte: +     * end where they are drawn, each with a gap before the next; More is the opener only while it
+```
+
+(The first hit is shortened here with "..."; its full line is `config/defaults/behavior.yml:3`.) Each hit is judged as not history:
+- "before a manifest counts as stale" is a threshold.
+- The `filter.ts` hits are the order in which Mine only is read.
+- "events still to come" is the time of day.
+- "null before one", and "Before the page holds the settings", are the order at run time.
+- The `CommandCenter`, `CommandCenterView` and `command-lines.ts` hits are places in the list.
+- The `FilterBar` hits are places on the line.
+
+None compares the code with an earlier state.
+
+**The grep of each changed name**, `grep -rnE --exclude=local.yml "<name>" src tests config docs README.md` (diagrams left out):
+
+- `FocusFilter\.svelte`: prints nothing.
+- `FocusFilter`: the type, kept under its name in `tab.ts`, re-exported by `filter.ts`, and read by `Focus.svelte`, `FocusBar.svelte` and `board-new-project.test.ts:40,228`. Each reads the new shape.
+- `emailsOpen`, `onemails` and `remainingToday`: print nothing.
+- `deadline_horizon_days|leads_horizon_days|conf_horizon_months`: only `docs/HELP.md:104`, named under the HELP.md sentences above and not rewritten (spec.md's rule on the three pages).
+- `AttentionItem|[^a-zA-Z.]attention\(`: prints nothing. `CommandCenter.svelte:44` imports `refresh` alone from `feeds.ts`.
+- `filter` to `picks` (`tab\.filter|awaiting.*\.filter|focusFilter\(state\)\.filter`): one hit, `board-new-project.test.ts:326`, `row.filter ?? EVERY`. That is the test's own row field, handed to `awaitingTab` as its picks argument. The saved field is `picks` (`filter.ts` `AwaitingTab`).
+- `START_FILTER|START_WINDOWS`: only `tab.ts`, where `START_WINDOWS` is frozen and read to compare with.
+- `localCommits` (new): `state.ts:88,289,504`, `rail-badges.svelte.ts:107,126`, `model-sessions.ts:638` and `sessions-fixture.ts:156`.
+
+**The grep before each new helper or type.** `grep -rn "function <name>\b\|const <name>\b" ../O231-base/src ../O231-base/tests` printed 0 lines for `gitWork`, `gathered`, `leftToday`, `startTime`, `usageButtons`, `startWindows`, `startFilter`, `followMirrors`, `localCommits` and `valueCounts`. For `countsOf` it printed 3 lines, and one of them, `collection/bar.ts:239` `countsOf<T>(records, rule)`, did what the Focus line's counts do. The step's own `countsOf` in `filter.ts` was a second copy of it. The rule now lives once, as `valueCounts` in `src/lib/state/boards/board/state.ts` beside `facetKeeps`. `collection/bar.ts` `countsOf` calls it with its rule's `values`, and `filter.ts` calls it directly. The key calls were grepped too:
+- The hour and minute of `startTime`: the same grep for `clock` printed 30 lines, among them `src/lib/state/shared/words/format.ts:107` `export function clock(iso)`, the local hour and minute of a stamp and the empty text when it cannot be read, and a local `clock` inside `calendar.ts` `timeRange`. `startTime` and `timeRange` both read format.ts's `clock` now (`calendar.ts:20`, `:189`, `:265`), and `calendar.ts` holds no clock formatting of its own. A case run on the final tree (`.agents/scratch/clock.cases.ts`, removed, source below) prints:
+  ```
+  timed, same day: startTime "14:05", tooltip "T | 14:05 to 15:30 | C"
+  timed, two days: startTime "23:00", tooltip "T | 2026-12-17 23:00 to 2026-12-18 01:15 | C"
+  all day: startTime "", tooltip "T | All day | C"
+  unreadable start: startTime "", tooltip "T | nonsense to 2026-12-17T15:30:00 | C"
+  ```
+- The changed-file count of `gitWork` (`held.staged +`): it found `repositoriesCount`, whose rule differs (it sums the held counts, so a file in two groups counts twice). The brief's rule counts each path once, so `gitWork` keeps its own count.
+- The percentages of `usageButtons` (`usedPercent`): they are read nowhere else in `src/lib/state` or `src/lib/views` but `Usage.svelte`'s tone, so nothing was reused.
+
+**The head and doc comments the step touched**, each re-read:
+- Rewritten: `feeds.ts`, `registry.ts`, `rail-badges.svelte.ts` (head, `GitWork`, each new method), `CommandCenter.svelte`, `CommandCenterView.svelte`, `Focus.svelte`, `Tasks.svelte`, `FilterBar.svelte`, `PickMenu.svelte`, `lists.ts`, `calendar.ts`, `calendar.svelte.ts`, `deposit.svelte.ts`, `filter.ts` (head, `mineHides`, `mineWouldHide`, `focusPage`), `tab.ts` (new), `command-lines.ts` (new), `FocusBar.svelte` (new), `board/state.ts` (head, `valueCounts`), `server/core/git/state.ts` (head, the remotes read, `localCommits`), `model-sessions.ts` (`localCommits`), the seven registrations, `guards.ts:75-77`, `sections/focus.ts:1-11`, `layer-rows.ts:136-139` and `config/defaults/behavior.yml:3,105`.
+- Still true: `ticker.ts` (head; the `ticker` doc comment names the windows), `focus.ts` (head), `collection/bar.ts` (head; `countsOf`'s doc comment now names `valueCounts`), `Deposits.svelte` (head), `Repositories.svelte`, `SessionList.svelte`, `Calendar.svelte`, `Inbox.svelte`, `Linkedin.svelte` and `Venues.svelte` (heads, each with its one sentence on the hook), and `sessions-fixture.ts` (`git`).
+- The catalog sentences of `config/options/behavior.yml` and `config/text/views/system/workbench.yml:15` are rewritten. The `docs/HELP.md` sentences are named above.
+
+**Each new or changed comment and catalog sentence read against spec.md** (plain, ASCII, no history, wrapped at 100, actual names): no departure was found on reading the files listed above. The checks that compute part of it pass: the ASCII gate, `comment-width.test.ts` and `catalog-file-keys.test.ts`.
+
+### The checks of the round
+
+The round's files are those listed under "Paths changed in the round" below. Every check here ran on the final tree, after the round's last change (`calendar.ts` reading format.ts's `clock`). `npm run diagrams` exited 0 and changed the same eight diagram files (`git diff --stat -- docs`: `8 files changed, 1068 insertions(+), 1047 deletions(-)`).
+
+| Check | Output |
+| --- | --- |
+| `nice -n 10 npx prettier --check <the round's files>` | `All matched files use Prettier code style!` |
+| `nice -n 10 npx eslint <the round's files>` | prints nothing, `eslint exit 0` |
+| ASCII gate of spec.md over the round's files and this report | prints nothing, `ascii exit 0` |
+| `awk 'length($0)>100'` over the round's files | prints nothing |
+| `nice -n 10 npm run check` | `COMPLETED 4809 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS` |
+| `sh utils/unused-exports.sh`, compared by `diff` with the base's list | the one change, `facetHeading` off the list (`< ...: facetHeading, valueLabel` / `> ...: valueLabel`); no line added |
+
+**The test run** covered the brief's check files, `tests/checks/diagrams/diagrams.test.ts`, and the 27 existing test files, not tagged slow, that import a file the round changed. They were found by `grep -rlE` of each changed module's path under `tests/`, plus the importers of `context-fixture.ts`, `sessions-fixture.ts` and `terminal-fixture.ts`. No test file imports `calendar.ts` or `format.ts` (`grep -rlE "life/calendar|words/format" tests` prints only `tests/checks/tree/layer-rows.ts`, a list of paths). Command: `nice -n 10 npx vitest run <those files> --maxWorkers 4 --reporter=dot`, with `uptime` printing `load averages: 13.49 17.71 19.15`:
+
+```
+ Test Files  6 failed | 37 passed (43)
+      Tests  15 failed | 569 passed | 9 skipped (593)
+```
+
+Every failure is a timeout: the output holds 10 `Error: Test timed out in 5000ms.` blocks, vitest printing one block for consecutive failures with the same error, and no other error (`grep -c "AssertionError\|expected \|TypeError\|ReferenceError"` prints `0`). The files were `diagrams`, `augments`, `cycles`, `order`, `catalog-file-keys` and `boundaries`.
+
+**Each of those 6 files rerun alone**, `nice -n 10 npx vitest run <file> --testTimeout 60000 --reporter=dot`:
+
+```
+tests/checks/diagrams/diagrams.test.ts         Tests  47 passed (47)
+tests/checks/imports/augments.test.ts          Tests  9 passed (9)
+tests/checks/imports/cycles.test.ts            Tests  7 passed (7)
+tests/checks/imports/order.test.ts             Tests  13 passed (13)
+tests/checks/source/catalog-file-keys.test.ts  Tests  1 passed (1)
+tests/checks/tree/boundaries.test.ts           Tests  11 passed (11)
+```
+
+Each printed `Test Files  1 passed (1)`.
+
+**The 13 slow-tagged importers**, `nice -n 10 npx vitest run <them> --testTimeout 20000 --maxWorkers 2 --reporter=dot`, were `routes/git/credentials`, `routes/git/deposit`, `routes/hubs/hub-writes`, `routes/sessions/latex-approvals`, `terminal-actions`, `terminal-chat`, `website`, `server/git/folder`, `server/git/refs/cherry-pick`, `server/machine/runs/schedules/approval`, `watch`, `server/root/process/config-cache` and `server/root/watch/deck-folders`:
+
+```
+ Test Files  13 passed (13)
+      Tests  202 passed (202)
+```
+
+No whole-suite command was run, and `npm run test:quick` was not run.
+
+### Paths changed in the round
+
+- `src/lib/state/boards/focus/tab.ts` (item 1)
+- `src/lib/state/boards/focus/filter.ts` (items 1 and 2; `valueCounts`)
+- `src/lib/data/model/model-sessions.ts`, `src/lib/server/core/git/state.ts`, `src/lib/state/workbench/rail-badges/rail-badges.svelte.ts` and `tests/fixtures/sessions-fixture.ts` (item 3)
+- `src/lib/state/system/deposit.svelte.ts` (items 4 and 5)
+- `src/lib/views/shared/forms/bar/FilterBar.svelte` (item 5)
+- `src/lib/state/boards/board/state.ts`, `src/lib/state/boards/collection/bar.ts` and `src/lib/state/life/calendar.ts` (item 7: the shared `valueCounts`, and the calendar reading format.ts's `clock`)
+- `docs/diagrams/*` (`npm run diagrams`)
+- `.scratch/migration/agents/reviews/O231-report.md`
+
+The paths outside the brief's write list, each needed by an item:
+- `model-sessions.ts`, `server/core/git/state.ts` and `sessions-fixture.ts`: item 3, where the count is read with the state.
+- `board/state.ts` and `collection/bar.ts`: one counting rule in place of two.
+
+The round's case-run program, `.agents/scratch/round1.cases.ts` (removed):
+
+```ts
+// Case-run program of repair round 1, run on the built tree: prints what each item reads there. It
+// asserts nothing; the git cases write only into the scratch folders the test fixtures make and
+// sweep.
+import type { GitState, Project, Snapshot } from '../../src/lib/data/model/index.ts';
+import { hubVocabs } from '../../src/lib/data/index.ts';
+import { readState } from '../../src/lib/server/core/git/state.ts';
+import {
+    awaitingTabOf,
+    focusPage
+} from '../../src/lib/state/boards/focus/filter.ts';
+import {
+    clearedTab,
+    focusFilter,
+    focusWindows,
+    startWindows,
+    tabSet,
+    type FocusFilter
+} from '../../src/lib/state/boards/focus/tab.ts';
+import { facetKeeps } from '../../src/lib/state/boards/board/state.ts';
+import { setCatalog } from '../../src/lib/state/shared/words/text.ts';
+import { createRailBadges } from '../../src/lib/state/workbench/rail-badges/rail-badges.svelte.ts';
+import { noCredentials } from '../../tests/fixtures/doubles.ts';
+import { it } from '../../tests/fixtures/scratch.ts';
+import { commitFile, git, isolateGit, remote } from '../../tests/server/git/refs/repo.ts';
+import { scratchDir } from '../../tests/fixtures/scratch.ts';
+import { TEXT } from '../../tests/server/text.ts';
+import {
+    CATALOG,
+    CONFIG,
+    MINE,
+    SELF,
+    project,
+    snapshotOf
+} from '../../tests/state/boards/board/board-fixture.ts';
+import { git as gitState } from '../../tests/fixtures/sessions-fixture.ts';
+
+setCatalog(CATALOG);
+isolateGit();
+
+const NOW = Date.parse('2026-10-27T12:00:00Z');
+const DAY = 86_400_000;
+const iso = (days: number): string => new Date(NOW + days * DAY).toISOString().slice(0, 10);
+const LISTS = hubVocabs({ primary: null, folders: [], own: CONFIG }, null, []);
+const scope = { self: MINE, hubs: [], wordsOf: () => CONFIG, lists: LISTS };
+const EVERY: FocusFilter = { mine: false, filters: {}, excluded: {} };
+const show = (name: string, value: unknown): void =>
+    console.log(`${name}: ${JSON.stringify(value)}`);
+const lead = (id: string, over: Partial<Project>): Project =>
+    project(id, { tier: 'research', lead: [SELF], stage: 'exploring', ...over });
+
+it('item 1: no shared object in a saved state', () => {
+    const one = clearedTab({});
+    const two = clearedTab({});
+    show('item 1 two cleared tabs share their windows', one.windows === two.windows);
+    show('item 1 two cleared tabs share their picks', one.picks === two.picks);
+    show('item 1 two startWindows() share an object', startWindows() === startWindows());
+    (one.windows as Record<string, unknown>).deadlines = 30;
+    (one.picks as Record<string, unknown>).mine = false;
+    show('item 1 after writing into one cleared tab, a new tab reads', [
+        focusFilter({}),
+        focusWindows({})
+    ]);
+    show('item 1 and Clear all is drawn for a new tab', tabSet(focusFilter({}), focusWindows({}), true, []));
+    show('item 1 and a later cleared tab', clearedTab({}));
+});
+
+it('item 2: Mine only over the windows in force', () => {
+    const snap: Snapshot = snapshotOf([
+        lead('mine', {
+            subtasks: [{ key: '1', do: 'theirs', deadline: iso(20), done: false, lead: ['other'] }]
+        })
+    ]);
+    for (const ahead of [null, 14]) {
+        const page = focusPage(snap, CONFIG, NOW, { ...EVERY, mine: true }, scope, {
+            ...startWindows(),
+            ahead
+        });
+        show(`item 2 Tasks ahead ${String(ahead)}, tasks`, page.sections.week.tasks.map((l) => l.label));
+        show(`item 2 Tasks ahead ${String(ahead)}, mineHides`, page.mineHides);
+    }
+});
+
+/** The Repositories lines over one repository's state. */
+function lines(state: GitState): unknown {
+    const selectors = {
+        configMap: () => CONFIG,
+        catalog: () => undefined,
+        repositories: () => [{ shown: '/w/new', top: '/w/new' }],
+        gitFor: () => state
+    };
+    const badges = createRailBadges(
+        { mirrors: () => ({}) } as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        { total: () => 0 } as never,
+        selectors as never,
+        { refused: () => [] } as never,
+        { findings: () => [] } as never
+    );
+    return badges.repositoryLines().map((line) => line.label);
+}
+
+it('item 3: Publish Branch only for a commit no remote holds', async () => {
+    const bare = remote({ 'a.txt': 'a\n' });
+    const root = scratchDir('oculus-round1-');
+    git(root, 'clone', '-q', bare, '.');
+    git(root, 'config', 'user.email', 'nobody@example.invalid');
+    git(root, 'config', 'user.name', 'Nobody');
+    git(root, 'config', 'commit.gpgsign', 'false');
+    git(root, 'switch', '-q', '-c', 'feature');
+    const fresh = (await readState(noCredentials(), root, TEXT, 'trees')).state;
+    show('item 3 just made from main: upstream, remotes, localCommits', [
+        fresh.upstream,
+        fresh.remotes,
+        fresh.localCommits
+    ]);
+    show('item 3 just made from main: lines', lines(fresh));
+    commitFile(root, 'b.txt', 'b\n', 'One');
+    commitFile(root, 'c.txt', 'c\n', 'Two');
+    const two = (await readState(noCredentials(), root, TEXT, 'trees')).state;
+    show('item 3 two commits later: upstream, localCommits, ahead', [
+        two.upstream,
+        two.localCommits,
+        two.ahead
+    ]);
+    show('item 3 two commits later: lines', lines(two));
+    git(root, 'switch', '-q', 'main');
+    const tracking = (await readState(noCredentials(), root, TEXT, 'trees')).state;
+    show('item 3 back on main: upstream, remotes, localCommits', [
+        tracking.upstream,
+        tracking.remotes,
+        tracking.localCommits
+    ]);
+    show('item 3 back on main: lines', lines(tracking));
+    show('item 3 fixture state with no upstream and localCommits 0: lines', lines(
+        gitState({ remotes: ['origin'], upstream: false, branch: 'feature' })
+    ));
+});
+
+it('item 6: the saved keys and the pillar and tier rule', () => {
+    const before = { row: 'review', name: 'BSPC', label: 'x', filter: { mine: false, roles: [], tiers: ['software'], pillars: [], hubs: [] } };
+    show('item 6 an awaiting tab saved before the step reads as', awaitingTabOf(before));
+    show('item 6 an old Focus tab after Clear all', clearedTab({ closed: ['tasks'], filter: { mine: false } }));
+    show('item 6 exclude A of a record of [A, B] keeps', facetKeeps(['A', 'B'], [], ['A']));
+    show('item 6 include A of a record of [A, B] keeps', facetKeeps(['A', 'B'], ['A'], []));
+    show('item 6 include A of a record of none keeps', facetKeeps([], ['A'], []));
+    show('item 6 exclude A of a record of none keeps', facetKeeps([], [], ['A']));
+    const snap = snapshotOf([
+        lead('r', { tier: 'research', pillarIds: ['A', 'B'] }),
+        lead('t', { tier: undefined, pillarIds: [] })
+    ]);
+    const kept = (filter: FocusFilter): string[] =>
+        Object.keys(focusPage(snap, CONFIG, NOW, filter, scope).snapshot.entities.projects);
+    show('item 6 Pillar excluding A keeps', kept({ ...EVERY, excluded: { pillar: ['A'] } }));
+    show('item 6 Tier including research keeps', kept({ ...EVERY, filters: { tier: ['research'] } }));
+});
+```
+
+The calendar case-run program, `.agents/scratch/clock.cases.ts` (removed), run with the same config:
+
+```ts
+// Case-run program: the calendar's start time and tooltip time range as read from format.ts's clock.
+// It asserts nothing.
+import { it } from 'vitest';
+import { eventTooltip, startTime } from '../../src/lib/state/life/calendar.ts';
+import type { CalendarEvent } from '../../src/lib/data/model/index.ts';
+
+const words = { allDay: 'All day', timeRange: '{0} to {1}', tentative: 'tentative' } as never;
+const event = (start: string, end: string, allDay = false): CalendarEvent =>
+    ({ title: 'T', start, end, allDay, calendar: 'C', status: 'confirmed' }) as CalendarEvent;
+
+it('clock', () => {
+    const cases: [string, CalendarEvent][] = [
+        ['timed, same day', event('2026-12-17T14:05:00', '2026-12-17T15:30:00')],
+        ['timed, two days', event('2026-12-17T23:00:00', '2026-12-18T01:15:00')],
+        ['all day', event('2026-12-17', '2026-12-18', true)],
+        ['unreadable start', event('nonsense', '2026-12-17T15:30:00')]
+    ];
+    for (const [name, one] of cases) {
+        console.log(`${name}: startTime ${JSON.stringify(startTime(one))}, tooltip ${JSON.stringify(eventTooltip(one, words))}`);
+    }
+});
+```

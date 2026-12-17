@@ -2,13 +2,20 @@
     // Layer 3, partial of SessionSections.svelte beside it. The body of the Timeline section: an
     // index of the session's turns, oldest first, one row per prompt a person wrote and one row for
     // what came before the first prompt, with a date line wherever the local day changes. A row
-    // says when the turn started, the first line of its prompt, and at its right how long the turn
-    // took in minutes, its tool calls, the files it edited and what it cost, each figure the server
-    // keeps per turn (server/sessions/record.ts); a turn with no cost the library could price draws
-    // none. The tooltip holds the whole prompt and, for a turn that rewrote the prompt cache, how
-    // often and how many tokens. A press opens the session's transcript in a Terminal tab with that
-    // turn's prompt at the top of the reader (open-session.ts, `at`); the row before the first
-    // prompt opens it at its head.
+    // says when the turn started, the first line of its prompt, and at its right, muted, how long
+    // the turn took in minutes and what it cost, figures the server keeps per turn
+    // (server/sessions/record.ts); a turn with no cost the library could price draws none. The
+    // figures give way first: a row too narrow for the time, the whole prompt and the figures wraps
+    // the figures whole onto a second line the row's height hides, and only then is the prompt cut
+    // with an ellipsis. The tooltip holds the whole prompt, then the files the turn's own tool
+    // calls edited (`turn.files`, not its agents'), one per line, each relative to the session's
+    // workspace when it is inside it and in full otherwise, then, for a turn that rewrote the
+    // prompt cache, how often and how many tokens. A file is inside the workspace when the path the
+    // call named is, or when its real path (the session file's `real`) is under the workspace's
+    // real path, which the server resolves and sends with the session (`workspaceReal`), so a
+    // workspace reached through a link still writes its files relative. A press opens the
+    // session's transcript in a Terminal tab with that turn's prompt at the top of the reader
+    // (open-session.ts, `at`); the row before the first prompt opens it at its head.
     //
     // The turns scroll in a box of their own, at most 40vh tall, so the section under it stays
     // reachable, and where the box stands is the one piece of behaviour here. A fresh session, or a
@@ -20,6 +27,7 @@
     import Empty from '$lib/ui/frame/Empty.svelte';
     import { clock, compactCount, dayLine } from '$lib/state/shared/words/format';
     import { timelineRows, turnMinutes, type TimelineRow } from '$lib/state/sessions/folds';
+    import { pathUnder } from '$lib/state/sources/fs';
     import type { GroupedSession } from '$lib/state/client/selectors.svelte';
     import { plural, t } from '$lib/state/shared/words/text';
     import { useShown, useState } from '$lib/state/client/use';
@@ -91,17 +99,29 @@
         box.scrollTop = stuck ? box.scrollHeight : offset;
     });
 
-    /** The figures at a row's right: minutes, tool calls, files, and the cost where it is known. */
+    /** The figures at a row's right: the minutes, and the cost where it is known. */
     function figures(row: TimelineRow): string {
         const { turn } = row;
         const minutes = turnMinutes(turn.ms);
-        const parts = [
-            plural('sessions.tl_minutes', minutes, minutes),
-            plural('sessions.tl_tools', turn.tools, turn.tools),
-            plural('sessions.tl_files', turn.files.length, turn.files.length)
-        ];
+        const parts = [plural('sessions.tl_minutes', minutes, minutes)];
         if (turn.cost !== null) parts.push(t('sessions.tl_cost', turn.cost.toFixed(2)));
         return parts.join(` ${t('sessions.meta_sep')} `);
+    }
+
+    /** The real path of each file the session named, by the path it named. */
+    const reals = $derived(
+        new Map(record.files.map((file) => [file.path, file.real === '' ? file.path : file.real]))
+    );
+
+    /** A file the turn edited as the tooltip writes it: relative in the workspace, else whole. */
+    function fileLine(path: string): string {
+        const root = record.workspace;
+        const named = root === '' ? null : pathUnder(root, path);
+        if (named !== null && named !== '') return named;
+        const real = reals.get(path) ?? path;
+        const top = record.workspaceReal;
+        const inside = top === '' ? null : pathUnder(top, real);
+        return inside !== null && inside !== '' ? inside : path;
     }
 
     /** How often the turn rewrote the prompt cache, in words, with the tokens it wrote. */
@@ -116,9 +136,13 @@
         return plural('sessions.tl_rewritten_tokens', tokens, times, compactCount(tokens));
     }
 
-    /** The tooltip: the whole prompt, then the cache rewrites when there were any. */
+    /**
+     * The tooltip: the whole prompt, the files the turn edited one per line, then the cache
+     * rewrites when there were any.
+     */
     function tip(row: TimelineRow): string | undefined {
         const lines = row.turn.prompt === null ? [] : [row.turn.prompt];
+        lines.push(...row.turn.files.map(fileLine));
         if (row.turn.rewrites.count > 0) lines.push(rewritten(row));
         return lines.length === 0 ? undefined : lines.join('\n');
     }
@@ -141,9 +165,11 @@
             <div class="turn">
                 <RowButton title={tip(row)} onclick={() => open(row)}>
                     <span class="line">
-                        <span class="ts">{clock(row.turn.start)}</span>
-                        <span class="tx">
-                            {row.turn.prompt === null ? t('sessions.tl_before') : row.line}
+                        <span class="head">
+                            <span class="ts">{clock(row.turn.start)}</span>
+                            <span class="tx">
+                                {row.turn.prompt === null ? t('sessions.tl_before') : row.line}
+                            </span>
                         </span>
                         <span class="fig">{figures(row)}</span>
                     </span>
@@ -182,12 +208,29 @@
         background: var(--chip);
     }
 
+    /* The row wraps onto lines of the row's height and shows the first alone. The time and the
+       prompt are measured at their whole width (`flex: 1 1 auto` on `.head`), so the figures stand
+       at the row's right while the whole prompt fits beside them, and wrap whole onto the hidden
+       second line as soon as it does not. Only then, alone on the first line, does the head shrink
+       to the row and the prompt end in an ellipsis. */
     .line {
         display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        align-content: flex-start;
+        column-gap: 6px;
+        min-width: 0;
+        height: calc(var(--tree-row) * var(--text-scale, 1));
+        overflow: hidden;
+    }
+
+    .head {
+        display: flex;
+        flex: 1 1 auto;
         align-items: center;
         gap: 6px;
         min-width: 0;
-        min-height: calc(var(--tree-row) * var(--text-scale, 1));
+        height: 100%;
     }
 
     .ts,
@@ -196,6 +239,13 @@
         color: var(--muted-txt, var(--muted));
         font-family: var(--font-num);
         font-size: var(--fs-xs);
+        white-space: nowrap;
+    }
+
+    .fig {
+        display: flex;
+        align-items: center;
+        height: 100%;
     }
 
     .tx {

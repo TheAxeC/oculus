@@ -1,9 +1,11 @@
-// Layer 1, data. The types of what an app adds to the shell: the contributions its manifest
-// declares (the `contributes` key of `app.yml`, in VS Code's names and shapes) and what its running
-// host registers and asks of the page (the `app-shell` channel). The manifest's part rides on
-// `AppRow` on the `apps` channel; the host's part is a payload of its own, since a host registers
-// and asks while the manifest is unchanged.
+// Layer 1, data. The types of the apps the watcher found and of what an app adds to the shell: the
+// row of each app and the payload of the `apps` channel, the contributions its manifest declares
+// (the `contributes` key of `app.yml`, in VS Code's names and shapes) and what its running host
+// registers and asks of the page (the `app-shell` channel). The manifest's part rides on `AppRow`
+// on the `apps` channel; the host's part is a payload of its own, since a host registers and asks
+// while the manifest is unchanged.
 
+import type { Finding } from '../model-entities.ts';
 import type {
     AppBreakpoint,
     AppDebugger,
@@ -296,3 +298,65 @@ export type AppRequest = { id: string; app: string } & AppRequestBody;
 
 /** The `app-shell` channel: what each running host registered and what it waits to be answered. */
 export type AppShellPayload = { hosts: AppShellHost[]; requests: AppRequest[] };
+
+/**
+ * One app the apps watcher found: a folder of web files with an `app.yml`, in the machine's apps
+ * folder (`root` empty) or in the `.oculus/apps/` folder of a root the file browser shows. The row
+ * holds what the page draws and what the server serves by: `hash` is the content hash, `approved`
+ * whether the approvals file holds it or the app is kept approved, and `key` the address key the
+ * app's files are served under, empty unless the app is approved. The store's size and version ride
+ * in the row and its value does not, since a publish sends the whole payload to every page.
+ */
+export type AppRow = {
+    name: string;
+    root: string;
+    title: string;
+    description: string;
+    glyph: string;
+    folder: string;
+    entry: string;
+    reads: string[];
+    writes: string[];
+    connects: string[];
+    /** The app's host file, a path under its folder, or the empty string for an app with none. */
+    host: string;
+    /**
+     * The folders the app's page may read, as the manifest's `files` lists them (the manifest key
+     * is `files`; `files` below is the count of recorded files). Always empty for a root app.
+     */
+    readFolders: string[];
+    /** Whether the manifest asked for the keyring. */
+    secrets: boolean;
+    /** The activation events of the host, `[onTab]` when the manifest names none. */
+    activation: string[];
+    /** The names of the machine apps this app's host needs started first. */
+    depends: string[];
+    /** What the app adds to the shell, as the manifest's `contributes` key declares it. */
+    contributes: AppContributes;
+    /** Whether the app is disabled in the current workspace, by either list that decides it. */
+    disabled: boolean;
+    /** Whether the machine-wide list disables the app. */
+    machineDisabled: boolean;
+    /**
+     * What the current workspace's lists say of the app: `disabled` or `enabled` when one of them
+     * holds its view id, else the empty string.
+     */
+    workspaceState: '' | 'disabled' | 'enabled';
+    files: number;
+    bytes: number;
+    hash: string;
+    approved: boolean;
+    /** Whether the approvals file holds this hash, which a kept app's current files may not. */
+    hashApproved: boolean;
+    kept: boolean;
+    key: string;
+    storeBytes: number;
+    storeVersion: string;
+    storeFile: string;
+};
+
+/**
+ * The payload of the `apps` channel: the apps found, what was wrong with the folders and manifests
+ * read, and the real path of every apps folder the watcher holds.
+ */
+export type AppsPayload = { rows: AppRow[]; findings: Finding[]; folders: string[] };

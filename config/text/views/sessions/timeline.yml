@@ -6,9 +6,6 @@ text:
         tl_cost: '${0}'
         tl_day: '{0} {1} {2}'
         tl_empty: Nothing on the timeline for this session yet.
-        tl_files:
-            one: '{0} file'
-            other: '{0} files'
         tl_minutes:
             one: '{0} min'
             other: '{0} min'
@@ -19,6 +16,3 @@ text:
             one: '{0}, {1} token'
             other: '{0}, {1} tokens'
         tl_rewritten_twice: prompt cache rewritten twice
-        tl_tools:
-            one: '{0} tool'
-            other: '{0} tools'

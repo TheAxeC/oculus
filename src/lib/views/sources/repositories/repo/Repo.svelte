@@ -5,24 +5,26 @@
     // the picker and everything under the line as this one repository: the repositories glyph, the
     // name the list's row draws for it and, whenever a branch is known, the branch as the row's
     // Branch control draws it (views/shared/changes/branch-words.ts), with the path as the header's
-    // hover words. Under the header: its commit box, a line saying the last fetch failed while it
-    // has (the kind and the fix the hub's `connections.failures` tell it apart by, else the line
-    // ssh or git wrote, which is the line's hover words), a line saying a merge, a rebase or a
-    // cherry pick is in progress with Abort and, for a rebase, Continue (a cherry pick is finished
-    // by committing, so it has none), then Changes, Graph, Stashes, Tags, Branches and Worktrees as
-    // collapsible sections of explorer rows, each with its count as a badge at the right edge of
-    // its head. Everything under the header and the message line are the parts of
-    // views/shared/changes/pane/ the Deposits view draws too (RepoBody.svelte, which draws
-    // RepoTop.svelte, Changes.svelte and RepoSections.svelte, and RepoMessage.svelte). How far the
-    // branch is from its upstream is on the repository's row in the list above. The sections are
-    // one tree and one stop of the focus order through ui/tree/TreeView.svelte, moved along with
-    // the arrow keys over the rows state/sources/repositories/change-tree.ts's repositoryKeyRows()
-    // lists, Right and Left opening and closing a head or a group. In the view's tree mode the
-    // change groups and the files of the open commit draw folders, and the key rows list them. A
-    // write in flight (with its Cancel) and what the last write answered are said on one message
-    // line laid over the foot of the pane. The moving line of an action that says words of its own
-    // is drawn under the repository's name in the Repositories section (../RepoList.svelte), so the
-    // header draws none.
+    // hover words, the row a session's Changes section draws for its repository too
+    // (views/shared/changes/pane/RepoHead.svelte). Under the header: its commit box, a line saying
+    // the last fetch failed while it has (the kind and the fix the hub's `connections.failures`
+    // tell it apart by, else the line ssh or git wrote, which is the line's hover words), a line
+    // saying a merge, a rebase or a cherry pick is in progress with Abort and, for a rebase,
+    // Continue (a cherry pick is finished by committing, so it has none), then Changes, Graph,
+    // Stashes, Tags, Branches and Worktrees as collapsible sections of explorer rows, each with its
+    // count as a badge at the right edge of its head. Everything under the header and the message
+    // line are the parts of views/shared/changes/pane/ the Deposits view draws too, and a session's
+    // Changes section under its repository's row (RepoBody.svelte, which draws RepoTop.svelte,
+    // Changes.svelte and RepoSections.svelte, and RepoMessage.svelte, which the session does not
+    // draw). How far the branch is from its upstream is on the repository's row in the list above.
+    // The sections are one tree and one stop of the focus order through ui/tree/TreeView.svelte,
+    // moved along with the arrow keys over the rows state/sources/repositories/change-tree.ts's
+    // repositoryKeyRows() lists, Right and Left opening and closing a head or a group. In the
+    // view's tree mode the change groups and the files of the open commit draw folders, and the key
+    // rows list them. A write in flight (with its Cancel) and what the last write answered are said
+    // on one message line laid over the foot of the pane. The moving line of an action that says
+    // words of its own is drawn under the repository's name in the Repositories section
+    // (../RepoList.svelte), so the header draws none.
     //
     // A state with no repository to draw says so as one row in the explorer's row style in place of
     // the sections, which such a state has nothing true to fill: git's reason in the error hue for
@@ -53,9 +55,9 @@
     // key rows and Cmd+Enter read the changes as `git.untracked_changes` shows them, so a new
     // file's row in Changes opens the file beside the pane.
 
-    import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import type { KeyRow } from '$lib/ui/tree/tree-keys';
     import RepoBody from '$lib/views/shared/changes/pane/RepoBody.svelte';
+    import RepoHead from '$lib/views/shared/changes/pane/RepoHead.svelte';
     import RepoMessage from '$lib/views/shared/changes/pane/RepoMessage.svelte';
     import type { AgentId } from '$lib/state/sessions/agents.svelte';
     import { collapsedFolds, repositoryKeyRows } from '$lib/state/sources/repositories/change-tree';
@@ -68,7 +70,6 @@
     import type { WorktreeStart } from '$lib/state/sources/repositories/repositories.svelte';
     import type { GitState } from '$lib/state/client/selectors.svelte';
     import { t } from '$lib/state/shared/words/text';
-    import { branchOf } from '$lib/views/shared/changes/branch-words';
     import { useState } from '$lib/state/client/use';
 
     type Props = {
@@ -181,18 +182,9 @@
     }
 </script>
 
-{#snippet branchWords()}
-    <span class="branch" data-repo-branch>{branchOf(git)}</span>
-{/snippet}
-
 <section class="repo" data-root={root}>
     <div class="head" title={root}>
-        <TreeItem
-            label={name}
-            glyph="repositories"
-            heading
-            detail={git.detached || git.branch !== '' ? branchWords : undefined}
-        />
+        <RepoHead {name} {git} />
     </div>
     {#each drawn as one (one.root)}
         <RepoBody

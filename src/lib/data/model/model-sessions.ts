@@ -25,7 +25,37 @@ export type SessionFile = {
      * tool first wrote it; the empty text for a file only read.
      */
     real: string;
+    /**
+     * Set on a Claude subagent's file, and on an edited file of a Codex record (which may be a
+     * Codex agent's own), that was not on the disk when the record was read: a session's Changes
+     * section lists an agent's such file while git holds a change of it, a deletion included, and
+     * never under "Touched, no change now". The session's own files keep their rows as without it.
+     */
+    gone?: boolean;
 };
+
+/**
+ * The most files a session record lists, the newest kept, and the most of a subagent's edited
+ * files: the server's fold holds a session's files to it (server/sessions/record.ts) and the read
+ * of a subagent's transcript an agent's, and a session's Changes section the files the session and
+ * its agents edited together.
+ */
+export const MAX_SESSION_FILES = 200;
+
+/** When a file was last touched, the empty text when no record said. */
+function recency(file: SessionFile): string {
+    return file.last ?? '';
+}
+
+/**
+ * The files the newest first, by when each was last touched, the first MAX_SESSION_FILES of them:
+ * the cap a session's files and an agent's are held to.
+ */
+export function newestFiles(files: readonly SessionFile[]): SessionFile[] {
+    return [...files]
+        .sort((a, b) => (recency(a) < recency(b) ? 1 : recency(a) > recency(b) ? -1 : 0))
+        .slice(0, MAX_SESSION_FILES);
+}
 
 /** One subagent the session dispatched. */
 export type SessionAgent = {
@@ -48,6 +78,16 @@ export type SessionAgent = {
      * `running`, `done`, `stopped` (a background subagent killed before it finished) or `error`.
      */
     status: string;
+    /**
+     * On a Claude record, the files the agent's edit tools wrote, read from its own transcript, the
+     * newest first: those in the session's repository, each once, at most MAX_SESSION_FILES, one
+     * not on the disk when the record was read marked `gone`. Absent for an agent whose transcript
+     * was not read or wrote no such file, and on a Codex record, whose agent's files are those of
+     * its own session record.
+     */
+    files?: SessionFile[];
+    /** How many of its files in the session's repository `files` leaves out past that cap. */
+    filesLeftOut?: number;
 };
 
 /**
@@ -175,6 +215,13 @@ export type SessionRecord = {
     branch: string | null;
     title: string;
     lastPrompt: string;
+    /**
+     * The first prompt a person wrote, whole, or null when there is none or it is longer than
+     * server/sessions/record.ts FIRST_PROMPT_CHARS: the Sessions list tells an update task's
+     * session by it, the sentence a task starts with being short, and a long prompt stays off the
+     * wire.
+     */
+    firstPrompt: string | null;
     model: string | null;
     effort: string | null;
     permissionMode: string | null;
@@ -206,6 +253,8 @@ export type SessionRecord = {
     /** Tool name to the number of times it was called. */
     tools: Record<string, number>;
     files: SessionFile[];
+    /** How many edited files the cap of `files`, MAX_SESSION_FILES, left out as the oldest. */
+    filesLeftOut: number;
     agents: SessionAgent[];
     /** The newest turns for the Timeline, oldest first, each kept whole. */
     turns: SessionTurn[];
@@ -253,6 +302,8 @@ export type SecondaryArea = {
 export type GroupedSession = SessionRecord & {
     /** Absolute path of the workspace the session works in now, empty for a record with no cwd. */
     workspace: string;
+    /** The workspace's real path, links resolved: `workspace` itself when it does not resolve. */
+    workspaceReal: string;
     /**
      * Absolute path of the workspace the Sessions list and the session picker list the session
      * under: the one its first working folder is in, so a session that moves into another checkout
@@ -300,11 +351,12 @@ export type SessionsPayload = {
     terminals?: Terminal[];
 };
 
-/** Where grouping filed one session: what a grouped session adds to its record, and its title. */
-type PlacedSession = Pick<
-    GroupedSession,
-    'path' | 'workspace' | 'listedUnder' | 'area' | 'secondaryAreas' | 'pinned' | 'title'
-> & { top: boolean };
+/**
+ * Where grouping filed one session: what a grouped session adds to its record, with the record's
+ * path and title.
+ */
+type PlacedSession = Omit<GroupedSession, keyof SessionRecord> &
+    Pick<SessionRecord, 'path' | 'title'> & { top: boolean };
 
 /**
  * One workspace of the tree with its sessions as their placements alone. An area and a workspace
@@ -353,6 +405,7 @@ export function placedOf(workspaces: Workspace[]): PlacedWorkspace[] {
             sessions: area.sessions.map((session: GroupedSession & { top?: boolean }) => ({
                 path: session.path,
                 workspace: session.workspace,
+                workspaceReal: session.workspaceReal,
                 listedUnder: session.listedUnder,
                 area: session.area,
                 secondaryAreas: session.secondaryAreas,
@@ -735,42 +788,6 @@ export type FilesPayload = {
     folders?: string[];
     bookmarks?: boolean;
     workspaces?: boolean;
-};
-
-// ------------------------------------------------------------------ notes
-/** One link of a note to another file of its notes folder: the file, the line and its text. */
-export type NoteLinkRow = { to: string; line: number; text: string };
-
-/** One place a note carries a tag: the tag's words and the line, counted from zero. */
-type NoteTagRow = { tag: string; line: number };
-
-/**
- * One file or folder of a hub's notes folder, by its path inside the folder: when it was written,
- * and for a note the files its links and embeds find and its tags.
- */
-export type NoteEntry = {
-    path: string;
-    kind: 'file' | 'dir';
-    modified: number;
-    links?: NoteLinkRow[];
-    tags?: NoteTagRow[];
-};
-
-/**
- * One hub's notes, as GET /api/fs?notes=1 answers them: the hub's workspace name, whether it is the
- * primary, and its notes folder, its path under the hub (`folder`, the hub's `notes_dir`), which is
- * read (`ok`), not there yet (`none`), a link out of the hub (`refused`) or unreadable
- * (`unreadable`, with the reason). The entries are in the order the Notes section lists them, each
- * folder's together: its folders by name, then its notes the order file does not name, newest
- * first, then the ones it names in its order, then its other files.
- */
-export type HubNotes = {
-    root: string;
-    primary: boolean;
-    folder: string;
-    state: 'ok' | 'none' | 'refused' | 'unreadable';
-    error: string;
-    entries: NoteEntry[];
 };
 
 /** Where a command was read from, in the order they are listed. */

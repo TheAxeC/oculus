@@ -7,8 +7,11 @@
 // group with the same key stay apart. A group's head is a group row of the tree, as a change group
 // of the Repositories view is, and its rows stand one step further in. A fold is kept in the
 // pane's state under its key: `list` for the fold headed Sessions, `terminals` for the Terminals
-// group, and a workspace's path for its group, the workspace with no folder under the empty key.
-// A path is absolute, so it meets neither of the two words.
+// group, `tasks:open` for the group of the sessions update tasks started, and a workspace's path
+// for its group, the workspace with no folder under the empty key. A path is absolute, so it meets
+// none of the three. The group of the update tasks starts folded closed, so its key is held while
+// the reader has it open (`groupOpen`), and after the first press it keeps the reader's fold as a
+// workspace's group does.
 
 import type { MenuGroup, MenuItem } from '$lib/ui/menu/menu-items';
 import type { KeyRow } from '$lib/ui/tree/tree-keys';
@@ -28,6 +31,21 @@ export const LIST_FOLD = 'list';
 
 /** The key the Terminals group folds under. */
 export const TERMINALS_FOLD = 'terminals';
+
+/**
+ * The key the group of the update tasks' sessions folds under, held while the group is open since
+ * the group starts folded closed.
+ */
+export const TASKS_FOLD = 'tasks:open';
+
+/**
+ * Whether the group that folds under `key` is open, given whether the pane's folds leave the key
+ * out (`open`): the group of the update tasks is open while its key is held, every other while
+ * its key is not.
+ */
+export function groupOpen(open: (key: string) => boolean, key: string): boolean {
+    return key === TASKS_FOLD ? !open(key) : open(key);
+}
 
 /** What starts the tree row of a group that folds. */
 const GROUP_ROW = 'group:';
@@ -66,7 +84,7 @@ export function listRows(groups: RowGroup[], open: (key: string) => boolean): Ke
     const rows: KeyRow[] = [head];
     for (const group of groups) {
         const id = groupRow(group.key);
-        const unfolded = open(group.key);
+        const unfolded = groupOpen(open, group.key);
         rows.push({ id, parent: LIST_FOLD, open: unfolded });
         if (unfolded) rows.push(...group.rows.map((row) => ({ id: row, parent: id })));
     }
@@ -88,7 +106,7 @@ export function sessionRowWords(row: GroupedSession, state: ListStateKey): strin
     return `${row.hook?.message ?? t('sessions.state_input')}\n${facts}`;
 }
 
-export type SessionRow = { id: string; live: boolean; cwd: string | null };
+export type SessionRow = { id: string; live: boolean };
 
 /** What the row menu knows of the row beyond the row itself: its two marks. */
 export type RowMarks = { top: boolean; archived: boolean };
@@ -98,8 +116,9 @@ export type RowMarks = { top: boolean; archived: boolean };
  * pinned pane and the transcript every row has, and archive and resume for a session that has
  * ended. A running session is never archived, since the server shows it whatever the overrides file
  * says. There is no delete: the transcript is the agent's own file, and oculus only reads it.
+ * Resume in a terminal resumes on its pick and always says the same words.
  */
-export function sessionRowItems(row: SessionRow, armedResume: string, marks: RowMarks): MenuItem[] {
+export function sessionRowItems(row: SessionRow, marks: RowMarks): MenuItem[] {
     const items: MenuItem[] = [
         {
             id: 'top',
@@ -133,10 +152,7 @@ export function sessionRowItems(row: SessionRow, armedResume: string, marks: Row
         });
         items.push({
             id: 'resume',
-            label:
-                armedResume === row.id
-                    ? t('sessions.resume_confirm', row.cwd ?? '')
-                    : t('sessions.resume'),
+            label: t('sessions.resume'),
             glyph: t('sessions.resume_glyph')
         });
     }

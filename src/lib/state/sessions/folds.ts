@@ -1,23 +1,28 @@
 // Layer 2, client state. The folds the session views draw from: the session rows of the tree the
 // selectors group, the tree cut to the rows a list keeps, how many rows a workspace or a list
 // holds, where a terminal may start, a session's agents newest first, the list's filter, search
-// and order, the rows of the Timeline section, and the rows of the Terminal view's list. The
-// relative time a row says it last moved is data/helpers/dates.ts's ago, handed on from here to the
-// views. Pure over the payloads they are handed, so every one is checked without a browser.
+// and order, the sessions an update task started, which the list draws in a group of their own,
+// the rows of the Timeline section, and the rows of the Terminal view's list. The relative time a
+// row says it last moved is data/helpers/dates.ts's ago, handed on from here to the views. Pure
+// over the payloads they are handed, so every one is checked without a browser.
 
 import { z } from 'zod';
 import { readAs } from '../../data/shapes/shapes.ts';
 import type {
     Area,
     GroupedSession,
+    HubTask,
     ListedSession,
     SessionAgent,
     SessionTurn,
     SizedAgent,
     Terminal,
+    UpdateTask,
     Workspace
 } from '../../data/model/index.ts';
-import { terminalSession } from '../../data/model/index.ts';
+import { TASKS_FOLDER, taskFile, terminalSession } from '../../data/model/index.ts';
+import { HUB_FILE } from '../../data/helpers/hub-names.ts';
+import { isTaskName } from '../../data/helpers/run/tasks.ts';
 import { localDay } from '../shared/words/format.ts';
 import { terminalKindWord, terminalTabTitle } from './terminal/terminal-lists.ts';
 
@@ -243,6 +248,72 @@ export function listedGroups(
         rows: rows.sort((a, b) => rank(a) - rank(b) || newestStart(a, b) || byText(a.id, b.id))
     }));
     return orderedGroups(groups, folders);
+}
+
+/**
+ * The update task a session runs: the task its first prompt names when that prompt is the very
+ * sentence the server starts an update task's session with, `taskSentence` filled with the task's
+ * file (`taskFile`, the catalog's `server.task.update_task` the server fills the same way); else
+ * null, a prompt that names a task's file in other words included.
+ */
+export function updateTaskOf(
+    row: Pick<GroupedSession, 'firstPrompt'>,
+    taskSentence: (file: string) => string
+): UpdateTask | null {
+    const prompt = row.firstPrompt?.trim() ?? '';
+    const folder = `${TASKS_FOLDER}/`;
+    const from = prompt.indexOf(folder);
+    if (from < 0) return null;
+    const until = prompt.indexOf('.md', from);
+    if (until < 0) return null;
+    const task = prompt.slice(from + folder.length, until);
+    if (!isTaskName(task)) return null;
+    return prompt === taskSentence(taskFile(task)).trim() ? task : null;
+}
+
+/**
+ * The name of the hub an update task's session ran in: the hub of the `offered` row of `task`
+ * whose settings file lies in the folder the session works in or is listed under; '' for none,
+ * which the tray's label of a task names by the task's own word.
+ */
+export function taskHubOf(
+    row: Pick<GroupedSession, 'cwd' | 'listedUnder'>,
+    task: UpdateTask,
+    offered: readonly HubTask[]
+): string {
+    const dirs = [row.cwd ?? '', row.listedUnder].filter((dir) => dir !== '');
+    const found = offered.find(
+        (one) => one.task === task && dirs.some((dir) => one.file === `${dir}/${HUB_FILE}`)
+    );
+    return found?.hub ?? '';
+}
+
+/** The list's groups with the update tasks' sessions taken out into rows of their own. */
+type TaskSplit = { groups: ListGroup[]; tasks: GroupedSession[] };
+
+/**
+ * The rows of `groups` that `taskOf` says run an update task, taken out of their workspaces'
+ * groups, pinned rows first, then by start, newest first, two of one start by id; a group left
+ * with no row is dropped, and the others keep their order and their rows'.
+ */
+export function splitTasks(
+    groups: readonly ListGroup[],
+    taskOf: (row: GroupedSession) => UpdateTask | null,
+    top: (row: GroupedSession) => boolean
+): TaskSplit {
+    const tasks: GroupedSession[] = [];
+    const kept: ListGroup[] = [];
+    for (const group of groups) {
+        const rows = group.rows.filter((row) => {
+            if (taskOf(row) === null) return true;
+            tasks.push(row);
+            return false;
+        });
+        if (rows.length > 0) kept.push({ ...group, rows });
+    }
+    const rank = (row: GroupedSession): number => (top(row) ? 0 : 1);
+    tasks.sort((a, b) => rank(a) - rank(b) || newestStart(a, b) || byText(a.id, b.id));
+    return { groups: kept, tasks };
 }
 
 /** The Sessions list's groups: `listedGroups` over the rows the filter keeps. */

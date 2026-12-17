@@ -1,36 +1,56 @@
 <script lang="ts">
     // Layer 3, partial of ChangesSection.svelte beside it. The repository the session works in, as
-    // the first group row of the Changes section: The repository, a row of the section's tree that
-    // folds, with the number of files in its change groups as a badge whenever git has read it, "0"
-    // when they list none, and no badge while it is not readable or a cut list is being read; the
-    // new files count only where `git.untracked_changes` lists them in a group. At its right, drawn
-    // at full strength, the switch between the words of `sessions.ch_scope_session` and
-    // `sessions.ch_scope_all` (the tab's `scope`), which says which changes the groups list
-    // (session-changes.svelte.ts). Under it while it is open whichever of its six shapes the
-    // repository is in. Five say why there is nothing to draw (no workspace, no folder, no
-    // repository, a failed read, not read yet) in one row; a readable one is ChangesRepo.svelte. It
-    // asks before a write and presses through state/sources/repositories/repositories.svelte.ts,
-    // the store the Repositories view presses through, so which repository has a write in flight
-    // and what the last write answered are the same in both. The branches are listed while the
-    // section is open, once when it opens and again whenever the repository's state changes, and
-    // not at all while it is closed.
+    // the first group row of the Changes section, drawn by the Repositories view's own parts: its
+    // row is the head that view draws for the repository it shows
+    // (views/shared/changes/pane/RepoHead.svelte: the repositories glyph, the repository's name,
+    // the branch muted after it, the path as hover words), a row of the section's tree that folds,
+    // with no count, the count being on the section's head; a session with no workspace names it
+    // with the words of `sessions.ch_repo`. At its right, at full strength, the switch between the
+    // words of `sessions.ch_scope_session` and `sessions.ch_scope_all` (the tab's `scope`), which
+    // says which changes the groups list (session-changes.svelte.ts).
+    //
+    // Under it while it is open, for a readable repository, the body the Repositories view draws
+    // (views/shared/changes/pane/RepoBody.svelte) drawn into the section's tree: the row of
+    // commands of the workspace, the commit box, the fetch-failed line and the line of a merge or a
+    // rebase with Continue and Abort, then the change groups with no head of their own, then the
+    // muted line counting the changes the filter hides (`sessions.ch_hidden`, drawn only when there
+    // is one), then Graph, Stashes, Tags, Branches and Worktrees, closed at first. The change rows
+    // open their diffs as the session's, carry the mark of a file another live session holds open
+    // (SharedMark.svelte) and end their tooltip with the agents that changed the file
+    // (`sessions.ch_changed_by`), and under the session scope (`sessions.ch_scope_session`) the
+    // commit box commits the listed paths alone and counts them while staged files are hidden.
+    // Under the body, the line of a write in flight with Cancel and what the last write answered,
+    // as two rows of the tree. For any other shape one row says why there is nothing to draw (no
+    // workspace, no folder, no repository, a failed read, not read yet).
+    //
+    // The sections' writes ask in the section's own dialog and press through
+    // state/sources/repositories/repositories.svelte.ts, the store the Repositories view presses
+    // through, by the questions that view asks (views/shared/changes/refs/branch-asks.ts and
+    // views/shared/changes/pane/repo-asks.ts, a new worktree in the git state's `worktreesDir`), so
+    // which repository has a write in flight and what the last write answered are the same in
+    // both. While the tab is hidden the row of commands holds no folder's commands and the graph
+    // reads nothing (views/shared/changes/graph/Graph.svelte waits on the same gate).
 
     import AskConfirm from '$lib/views/shared/writes/AskConfirm.svelte';
     import type { Ask } from '$lib/views/shared/writes/ask';
-    import type { MenuItem } from '$lib/ui/menu/menu-items';
-    import TreeItem from '$lib/ui/tree/TreeItem.svelte';
-    import type { TreeNav } from '$lib/ui/tree/tree-keys';
-    import { readJson } from '$lib/data/shapes/shapes';
-    import { t } from '$lib/state/shared/words/text';
-    import { branchesOf } from '$lib/state/sources/repositories/answers';
-    import type { GroupFolds } from '$lib/state/sources/repositories/change-tree';
+    import RepoBody from '$lib/views/shared/changes/pane/RepoBody.svelte';
+    import RepoHead from '$lib/views/shared/changes/pane/RepoHead.svelte';
+    import { repoAsks } from '$lib/views/shared/changes/pane/repo-asks';
+    import { askNewBranch, askSwitch } from '$lib/views/shared/changes/refs/branch-asks';
+    import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import Segment from '$lib/ui/controls/segment/Segment.svelte';
-    import { repoShape } from '$lib/state/sources/repositories/repositories';
-    import ChangesRepo from './ChangesRepo.svelte';
+    import TreeItem from '$lib/ui/tree/TreeItem.svelte';
+    import type { KeyRow, TreeNav } from '$lib/ui/tree/tree-keys';
+    import { plural, t } from '$lib/state/shared/words/text';
+    import type { GroupFolds } from '$lib/state/sources/repositories/change-tree';
+    import { repoShape, repositoryLabels } from '$lib/state/sources/repositories/repositories';
+    import type { WorktreeStart } from '$lib/state/sources/repositories/repositories.svelte';
+    import type { AgentId } from '$lib/state/sessions/agents.svelte';
+    import type { GitEntry, GroupedSession } from '$lib/state/client/selectors.svelte';
+    import { useShown, useState } from '$lib/state/client/use';
+    import SharedMark from './SharedMark.svelte';
     import { REPOSITORY_ROW } from './changes-folds';
     import type { SessionChanges } from './session-changes.svelte';
-    import type { GroupedSession } from '$lib/state/client/selectors.svelte';
-    import { shownGate, useShown, useState } from '$lib/state/client/use';
 
     const {
         repositories,
@@ -45,15 +65,24 @@
         scope: 'session' | 'all';
         onscope: (scope: 'session' | 'all') => void;
         nav: TreeNav;
-        /** Whether the group row is open. */
+        /** Whether the repository's row is open. */
         open: boolean;
         ontoggle: () => void;
-        /** Whether the change groups list their files or draw them as folders. */
+        /** Whether the change groups and the open commit's files are lists or folders. */
         mode: 'list' | 'tree';
         /** The ids the change groups and folders fold under, and which of them are folded. */
         folds: GroupFolds;
         /** Fold or unfold the change group or folder that folds under this id. */
         onfold: (id: string) => void;
+        /** The ids of the five sections closed and of the open commit's folders folded. */
+        collapsed: string[];
+        /** Open or close the section or the open commit's folder of this id. */
+        onsection: (id: string) => void;
+        /** The commit of the graph whose files are open, empty for none, and the graph's pick. */
+        commit: string;
+        oncommit: (hash: string) => void;
+        /** Handed the rows the graph draws, for the section's key rows. */
+        onrows: (rows: KeyRow[]) => void;
         /** The ids of the change rows selected. */
         picked: readonly string[];
         /** A press on a change row: true when it only changed the selection. */
@@ -71,88 +100,63 @@
         mode,
         folds,
         onfold,
+        collapsed,
+        onsection,
+        commit,
+        oncommit,
+        onrows,
         picked,
         onpress
     }: Props = $props();
-    const gate = shownGate(useShown());
-    type Branch = { name: string; upstream: string; current: boolean };
+
+    const shown = useShown();
 
     const workspace = $derived(record.workspace);
     const repo = $derived(workspace === '' ? null : gitFor(workspace));
     const shape = $derived(repoShape(workspace, repo));
-    const readable = $derived(shape === 'readable' ? repo : null);
+    /** The row's name: the repository's, or "The repository" for a session with no workspace. */
+    const name = $derived(
+        workspace === ''
+            ? t('sessions.ch_repo')
+            : (repositoryLabels([workspace], gitFor)[workspace] ?? workspace)
+    );
     /** The switch's two settings, in the order drawn. */
     const scopes = $derived([
         { id: 'session', label: t('sessions.ch_scope_session') },
         { id: 'all', label: t('sessions.ch_scope_all') }
     ]);
-    let branchName = $state('');
     let asking: Ask | null = $state(null);
-    let branches: Branch[] = $state([]);
-    // Each listing asked for takes the next number, and only the newest one may write `branches`: a
-    // listing that answers after the workspace changed, or after a later listing was asked for, is
-    // for a state the section does not draw.
-    let asked = 0;
     const busy = $derived(workspace !== '' && repositories.busy(workspace));
     const outcome = $derived(workspace === '' ? '' : repositories.outcome(workspace));
 
-    $effect(() => {
-        const root = workspace;
-        // The state itself is read, so every state the channel sends lists again: a commit or a
-        // switch made elsewhere changes the branches without changing the shape. A hidden tab lists
-        // again once when it is shown, if a state came meanwhile.
-        const state = repo;
-        if (repoShape(root, state) !== 'readable') {
-            asked += 1;
-            branches = [];
-            gate.clear();
-            return;
-        }
-        if (gate.due([state])) void load(root);
+    /**
+     * The repository the body draws, while the row is open and git has read it: one value that
+     * stays whole while the body is drawn from it, so no part of the body reads a state gone null.
+     */
+    const drawn = $derived.by(() => {
+        const listed = changes.listed;
+        const groups = changes.shown;
+        if (!open || shape !== 'readable' || listed === null || groups === null) return [];
+        return [{ root: workspace, listed, groups, dir: listed.worktreesDir }];
     });
 
-    async function load(root: string): Promise<void> {
-        asked += 1;
-        const mine = asked;
-        let listed: Branch[];
-        try {
-            const response = await fetch(`/api/git?root=${encodeURIComponent(root)}`);
-            listed = branchesOf(await readJson(response));
-        } catch {
-            listed = [];
-        }
-        if (mine === asked) branches = listed;
+    function ask(message: string, detail: string, act: () => void, confirm?: string): void {
+        asking = { message, detail, act, confirm };
     }
+
+    /** The questions asked before a worktree write or a merge back. */
+    const asks = repoAsks({ ask, repositories });
 
     function shared(path: string): string[] {
         if (path === '') return [];
         return touchers(`${workspace}/${path}`, record.id).map((session) => session.title);
     }
 
-    function ask(question: string, detail: string, run: () => void, confirm?: string): void {
-        asking = { message: question, detail, act: run, confirm };
+    /** The last line of a change row's tooltip: the agents that changed its file, or nothing. */
+    function changedBy(entry: GitEntry): string {
+        const names = changes.changedBy(entry.path);
+        return names.length === 0 ? '' : t('sessions.ch_changed_by', names.join(', '));
     }
-    function switchTo(name: string): void {
-        if (name === '' || name === repo?.branch) return;
-        const root = workspace;
-        ask(t('git.branch_switch_confirm', name), t('git.branch_switch_detail'), async () => {
-            await repositories.switchBranch(root, name);
-            await load(root);
-        });
-    }
-    function createBranch(): void {
-        const name = branchName.trim();
-        if (name === '') return;
-        const root = workspace;
-        ask(t('git.branch_new_confirm', name), t('git.branch_switch_detail'), async () => {
-            await repositories.createBranch(root, name);
-            branchName = '';
-            await load(root);
-        });
-    }
-    const branchItems = $derived<MenuItem[]>(
-        branches.map((one) => ({ id: one.name, label: one.name, active: one.current }))
-    );
 
     /** The one row a repository with nothing to draw says, and whether it says a failure. */
     const said = $derived.by(() => {
@@ -177,63 +181,125 @@
     />
 {/snippet}
 
+{#snippet mark(entry: GitEntry)}
+    <SharedMark also={shared(entry.path)} />
+{/snippet}
+
+{#snippet hiddenLine()}
+    {#if changes.hidden > 0}
+        <li role="none" data-changes-hidden>
+            <TreeItem
+                label={plural('sessions.ch_hidden', changes.hidden, changes.hidden)}
+                tone="muted"
+                depth={2}
+            />
+        </li>
+    {/if}
+{/snippet}
+
 <li role="none" data-repository>
-    <TreeItem
-        label={t('sessions.ch_repo')}
-        id={REPOSITORY_ROW}
-        {nav}
-        level={2}
-        depth={1}
-        count={changes.count}
-        badge
-        expanded={open}
+    <RepoHead
+        {name}
+        git={repo}
         title={workspace === '' ? undefined : workspace}
-        onclick={ontoggle}
+        row={{ id: REPOSITORY_ROW, nav, level: 2, depth: 1, expanded: open, onclick: ontoggle }}
         actions={switcher}
-        showActions
     />
 </li>
-{#if open && readable !== null && changes.listed !== null}
-    <ChangesRepo
-        root={workspace}
-        state={changes.listed}
-        commitPaths={changes.commitPaths}
-        hidden={changes.hidden}
-        hiddenStaged={changes.hiddenStaged}
-        held={changes.held}
-        owners={changes.owners}
-        session={record.id}
-        {nav}
+{#each drawn as one (one.root)}
+    <RepoBody
+        root={one.root}
+        git={one.listed}
+        shown={one.groups}
+        {collapsed}
+        ontoggle={onsection}
         {mode}
-        {folds}
-        {onfold}
-        {picked}
-        {onpress}
         {ask}
-        {branchItems}
-        {busy}
-        busyWords={repositories.busyWords(workspace)}
-        {branchName}
-        {outcome}
-        {shared}
-        onswitch={switchTo}
-        onbranch={createBranch}
-        onbranchname={(next: string) => (branchName = next)}
-        oncancel={repositories.suggesting(workspace)
-            ? undefined
-            : () => void repositories.cancel(workspace)}
+        commands={shown() ? one.root : ''}
+        top={{
+            listed: changes.commitPaths,
+            hidden: changes.hiddenStaged,
+            held: changes.held
+        }}
+        changes={{
+            bare: { level: 3, depth: 2, folds, ontoggle: onfold },
+            session: record.id,
+            mark,
+            note: changedBy,
+            listed: changes.commitPaths !== undefined,
+            owners: changes.owners
+        }}
+        sections={{
+            level: 3,
+            commit,
+            oncommit,
+            onswitch: (branch: string) => askSwitch(one.root, branch, { ask, repositories }),
+            onbranch: (branch: string) => askNewBranch(one.root, branch, { ask, repositories }),
+            onremove: (path: string, label: string) => asks.removeWorktree(one.root, path, label),
+            onmerge: (branch: string, onto: string) => asks.mergeBack(one.root, branch, onto),
+            onterminal: (path: string, label: string) =>
+                void repositories.shellIn(one.root, path, label),
+            onagent: (path: string, agent: AgentId) =>
+                void repositories.agentIn(one.root, path, agent),
+            oncreate: (branch: string, start: WorktreeStart) =>
+                asks.createWorktree(one.root, one.dir, branch, start)
+        }}
+        between={hiddenLine}
+        tree={{ nav, picked, onpress, onrows }}
     />
-{:else if open}
-    <!-- git's reason as the row's hover words: ui/tree/TreeItem.svelte draws its own tooltip only
-         for a row that is pressed, and this row is text. -->
-    <li
-        role="none"
-        data-repo={shape}
-        title={shape === 'missing' || shape === 'none' ? (repo?.error ?? undefined) : undefined}
-    >
-        <TreeItem label={said.words} tone={said.error ? 'error' : 'muted'} depth={2} />
-    </li>
-{/if}
+    {#if busy}
+        <li role="none" class="lines busy">
+            <span class="none">{repositories.busyWords(workspace)}</span>
+            {#if !repositories.suggesting(workspace)}
+                <ToolButton
+                    small
+                    label={t('git.cancel')}
+                    title={t('git.cancel_title')}
+                    onclick={() => void repositories.cancel(workspace)}
+                />
+            {/if}
+        </li>
+    {/if}
+    {#if outcome !== ''}
+        <li role="none">
+            <TreeItem label={outcome} depth={2} />
+        </li>
+    {/if}
+{:else}
+    {#if open}
+        <!-- git's reason as the row's hover words: ui/tree/TreeItem.svelte draws its own tooltip
+             only for a row that is pressed, and this row is text. -->
+        <li
+            role="none"
+            data-repo={shape}
+            title={shape === 'missing' || shape === 'none' ? (repo?.error ?? undefined) : undefined}
+        >
+            <TreeItem label={said.words} tone={said.error ? 'error' : 'muted'} depth={2} />
+        </li>
+    {/if}
+{/each}
 <li role="none">
     <AskConfirm {asking} onclose={() => (asking = null)} />
 </li>
+
+<style>
+    /* The line of a write in flight stands where a row's words under the repository's row start:
+       past two indent guides and the arrow's box. */
+    .lines {
+        --inset: calc(
+            2 * (var(--tree-indent) * var(--text-scale, 1) + 2 * var(--tree-guide-gap)) +
+                var(--icon-box) * var(--text-scale, 1) + 6px
+        );
+        display: flex;
+        min-width: 0;
+        padding: 4px 8px 6px var(--inset);
+    }
+    .busy {
+        align-items: center;
+        gap: 8px;
+    }
+    .none {
+        color: var(--muted-txt, var(--muted));
+        font-size: var(--fs-sm);
+    }
+</style>

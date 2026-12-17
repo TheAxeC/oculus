@@ -175,3 +175,188 @@ The layer and import rules hold: `boundaries.test.ts` passes under long timeouts
 - `npm run diagrams`: it writes files.
 
 Usage: a09aea9ce6fbd953f, claude-opus-5-5, 285684 tokens, 71 tool uses, 1001 s
+
+## Repair round 1, refuted
+
+O227 is not ready to land as it stands. Round 1 closes every finding of the first review, and every check passes (four files timed out under load and passed when rerun alone). Four new findings are open:
+- **R-B1 (Behaviour):** a file an agent edited and that was deleted later stays listed.
+- **R-Sp1 (Spec):** the round adds a line to `docs/HELP.md` that no ruling of Axel's names.
+- **R-St1 and R-St2 (Standards):** four edited comments are not rewrapped, and the report names a write to "the scratchpad".
+
+Worktree: `.agents/worktrees/migration-O227`, base 1c5a6c236. Snapshot of the round: `.agents/worktrees/migration-O227-round-1`. Nothing was changed.
+
+### Verification (rerun by the reviewer)
+
+The round's delta was read in two parts:
+- Each path of `files.txt`: `diff -u` of the snapshot's copy against the worktree's file.
+- Each path changed now that `files.txt` does not list: its part of `git diff 1c5a6c236`. `comm` of `git status --short` against `files.txt` lists exactly the eight paths the brief gives: `docs/HELP.md`, `src/lib/server/sessions/stores/changes.ts`, `src/lib/ui/tree/TreeSection.svelte`, `graph/CommitFiles.svelte`, `graph/CommitRow.svelte`, `graph/graph-rows.ts`, `graph/GraphHead.svelte`, `sessions/SessionPicker.svelte`. No path of `files.txt` is unchanged now.
+
+The checks ran over the 61 changed files that are neither deleted nor under `.scratch/` or `docs/diagrams/`:
+
+```
+$ nice -n 10 npx prettier --check <61 files>
+Checking formatting...
+All matched files use Prettier code style!
+prettier exit=0
+$ ... | xargs nice -n 10 npx eslint        (the 61 files less .md/.yml)
+eslint exit=0
+$ LC_ALL=C perl -ne '<spec.md ASCII gate>' <61 files>
+ascii exit=0
+$ nice -n 10 npm run check
+1797521063380 COMPLETED 4808 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
+check exit=0
+$ nice -n 10 sh utils/unused-exports.sh > unused-now.txt; diff ../O227-base/unused-exports.txt unused-now.txt
+unused exit=0
+104c104
+< src/lib/server/sessions/fold.ts: EDIT_TOOLS, FILE_TOOLS, spentTokens
+---
+> src/lib/server/sessions/fold.ts: FILE_TOOLS, spentTokens
+107c107
+< src/lib/server/sessions/record.ts: MAX_FILES, MAX_TURNS, MAX_AGENTS, TITLE_CHARS, title
+---
+> src/lib/server/sessions/record.ts: MAX_TURNS, MAX_AGENTS, TITLE_CHARS, title
+diff exit=1          (names removed only; no line added)
+$ env -u TMPDIR nice -n 10 npx vitest run --maxWorkers=4 --reporter=dot <the brief's nine paths>     (load average 10.51)
+ FAIL  |unit| tests/checks/source/catalog-file-keys.test.ts > ... Error: Test timed out in 5000ms.
+ FAIL  |unit| tests/checks/source/comment-width.test.ts > ... Error: Test timed out in 5000ms.
+ FAIL  |unit| tests/checks/source/keys.test.ts > ... Error: Test timed out in 5000ms.
+ FAIL  |unit| tests/checks/tree/boundaries.test.ts > ... Error: Test timed out in 5000ms.
+ Test Files  4 failed | 34 passed (38)
+      Tests  4 failed | 385 passed (389)
+```
+
+The four failures were timeouts with no assertion error. Each file was rerun alone with `--maxWorkers=2 --testTimeout 60000`:
+
+```
+tests/checks/source/catalog-file-keys.test.ts   Test Files  1 passed (1)   Tests  1 passed (1)
+tests/checks/source/comment-width.test.ts       Test Files  1 passed (1)   Tests  2 passed (2)
+tests/checks/source/keys.test.ts                Test Files  1 passed (1)   Tests  11 passed (11)
+tests/checks/tree/boundaries.test.ts            Test Files  1 passed (1)   Tests  11 passed (11)
+```
+
+Other checks:
+
+```
+$ sh utils/tree/folder-check.sh
+folder-check exit=0
+$ wc -l   (the files nearest the size limit)
+878 src/lib/data/model/model-sessions.ts      519 src/lib/views/shared/changes/graph/Graph.svelte
+$ env -u TMPDIR nice -n 10 npx vitest run --maxWorkers=2 --testTimeout 60000 tests/server/machine/runs/schedules/watch.test.ts tests/server/machine/runs/schedules/run.test.ts
+ Test Files  2 passed (2)      Tests  4 passed (4)
+```
+
+Commands the round 1 report quotes, rerun:
+
+```
+$ grep -rn "\bTaskSplit\b\|\bAgentEdits\b\|\bSessionEdits\b" src tests | awk -F: '{print $1}' | sort | uniq -c
+   2 src/lib/state/sessions/folds.ts
+   6 src/lib/views/shared/sessions/sections/changes/changes-folds.ts        (as quoted)
+$ grep -rn MAX_FILES src tests config docs README.md --exclude=local.yml
+   writing/folder.ts:10,48,199,220,223 and search/query.ts:60,208           (as quoted)
+$ grep -rn "changes:section:" src tests          changes-folds.ts:20 and :75   (as quoted)
+$ grep -rn "tasks:open" src tests config --exclude=local.yml
+   changes-folds.ts:16, session-list.ts:10, session-list.ts:39               (as quoted)
+$ grep -rn "\brangeFor\b" src tests              graph-rows.ts and Graph.svelte only (as quoted)
+$ (base copy) for n in groupOpen cappedFiles inRealFolder createGoneChecks GoneChecks rangeOf subjectOf filesLeftOut workspaceReal; ... | wc -l
+   3 0 0 0 0 101 2 0 0                                                       (as quoted)
+$ (base copy) grep -rn "existsSync" src/lib/server/sessions
+   8 lines; the report quotes 4 (see R-P1)
+$ (base copy) grep -rn "\.slice(0, MAX_FILES)\|MAX_FILES)" src/lib/server/sessions     record.ts:457, 460, 513 (as quoted)
+$ (base copy) grep -rn "function rangeFor\|function subjectOf" src/lib/views/shared/changes    Graph.svelte:247, 255 (as quoted)
+$ history-word grep over added comment lines: git diff 1c5a6c236 -U0 -- src tests config, plus the three new files
+   the same 8 hits the report quotes, each judged correctly; no test title added
+$ grep -rn "New branch\|new-branch\|tl_tools\|Press again" docs          no output, exit 1
+$ grep -rn "ch_branch\|branch_new_label" src config --exclude=local.yml   no output, exit 1
+$ grep -rn "tl_tools\|tl_files" src config --exclude=local.yml           no output, exit 1
+$ grep -rn "ch_repo\b" src config --exclude=local.yml
+   ChangesRepository.svelte:8, :120; config/text/views/sessions/changes.yml:142
+$ the set of t('sessions.ch_*') keys in ChangesRepository.svelte, base against built: diff exit=0
+$ the open-items section of the state file: empty on main (now at orchestrator-state.md:210, not 197; no decision rests on the line number)
+```
+
+### Verdicts
+
+Items of the brief's "What to build" (item 6 of `O227-added.md` included):
+
+- 1, an agent's edited files are the session's: holds. `agent-usage.ts` `noteEdits` uses the one `EDIT_TOOLS` list and `inRealFolder`; the files are kept on the per-watch `Held`, never on the `Acc`; the cap is `MAX_SESSION_FILES`, and what it drops is counted (`held.left` by repository, `SessionAgent.filesLeftOut` at `agent-usage.ts:341-342`, and `record.ts` `cappedFiles`, `prune` and `finish` for the session's own files); the cache version is `readerDigest` over the reader's source, and `rehydrate` fills a missing field from `newAcc`'s default.
+- 2, the session filter counts them: violated in part, Behaviour R-B1. The union, the "Changed by" line, the repository filter and the count of the files the caps drop are right (`changes-folds.ts` `sessionEdits`, `session-changes.svelte.ts` `notListed`). The rule "an agent's file that no longer exists and has no change is left out" now fails for a file deleted after the agent's transcript stopped growing.
+- 3, the repository drawn as the Repositories view draws it: holds. The row of a session with no workspace is named by `t('sessions.ch_repo')` (`ChangesRepository.svelte:118-121`), and the section heads carry aria level 3 (`ChangesRepository.svelte:233` `level: 3`, then `RepoSections` `level`, then each section's `TreeSection` `level`, then its rows at `level + 1`). The Repositories and Deposits panes keep level 1 by default: every default equals the base's literal (`CommitRow` 2, `GraphHead` 2, `CommitFiles` 3, `TreeSection` 1).
+- 4, the Timeline row: holds. `TimelineTurns.svelte:229` `.head { flex: 1 1 auto }`, under `.line { flex-wrap: wrap; height: <row>; overflow: hidden }`, with `.fig { flex: 0 0 auto }`: the figures go whole to the hidden second line before `.tx` is cut. `RowButton` is a column flex container, so `.line` stretches to the row's width.
+- 5, Resume in one press from the menu: holds (unchanged by the round).
+- 6 of the brief, head comments true and HELP.md not rewritten: violated in part, Spec R-Sp1. `branch-state.ts:1-3` is now true against `RepoRow.svelte:174-193`, and `SessionPicker.svelte:4-9` is true (`folds.ts:299` `splitTasks`). The round adds `docs/HELP.md:230`. The wrapping defects are under Standards R-St1.
+- 6 of `O227-added.md`, update tasks: holds. `session-list.ts:39` `TASKS_FOLD = 'tasks:open'`, read through `groupOpen` (`:46-48`) in `listRows` (`:87`) and `SessionWorkspace.svelte:122`; `foldOfRow` (`:69-71`) maps the group's row to that key. Whether a live update-task session records `firstPrompt` is under "Declined to judge".
+
+Cases of the brief's "Cases":
+
+- C1: met by reading. `sessionEdits` takes the agent's files and the session's own files, and `changedBy` gives the line only for the agent's file.
+- C2: met. One key per real path, and the names in start order (`agentEdits` reverses the list).
+- C3: met. `Held.offset` and `Held.files` persist across the scans of one watch.
+- C4: met. An agent with no edits takes no `files` and no `filesLeftOut`.
+- C5: met. `codexAgentRecord(...)?.files` and its `filesLeftOut`.
+- C6: met. The file lands in `unchangedFiles` once, by its real key.
+- C7: met by reading. The look is owed.
+- C8: met by reading. Every level and prop default equals the base's literal, and `DepositRepo.svelte` is unchanged. The look is owed.
+- C9: met. `RepoTop` hands `listed` and `hidden` to `CommitBox`.
+- C10: met by reading the CSS (item 4). The look is owed.
+- C11: met by reading. `fileLine` uses `record.workspaceReal`, which `group.ts:127-132` resolves with `core/paths.ts` `realPath`.
+- C12: met.
+- C13: met.
+- C14: met. The `sessions.ch_*` key set of `ChangesRepository.svelte` equals the base's (diff exit 0), and the row of a session with no workspace reads "The repository" again.
+- C15: met. The file is out by repository.
+- C16: met. The file is out by repository (its `gitRoot` is the worktree's).
+- C17: met. `realOf`.
+- C18: met. `Held` is per watch.
+- C19: met. `turn.files` holds only the session's own calls.
+- C20: met. `branchOf`.
+- C21: met.
+- C22: met at the level of the functions. The live session is not verifiable (Declined).
+- C23: met.
+- C24: met.
+- C25: met. The key `tasks:open` is held while the group is open, so a closed group stays closed on redraw, and an opened one stays open.
+- C26: met by reading. `record.ts` `cappedFiles`, `prune` and `finish` count the session's own edited files the cap drops; `agent-usage.ts` `noteEdits` counts an agent's dropped files by repository; `notListed` adds both counts; the line is drawn inside the open group "Touched, no change now", whose row is drawn whenever the count is above 0 (`ChangesUnchanged.svelte:72-127`, `changes-folds.ts` `changesRows`). The builder's server program is deleted, so its printed 5 and 10 were not rerun; they agree with the code read.
+
+### 1. Spec
+
+- R-Sp1, `docs/HELP.md:230`: "+- The sessions an update task started are taken out of their workspaces into the group Update tasks, drawn after the workspaces' groups and closed until you open it, each named as the update tray names its task. The session picker of a session view keeps them under their workspace."
+  - What is wrong: `agents/spec.md` ("What every package obeys", the rule on `docs/HELP.md`, `docs/data-map.md` and `docs/decks.md`) allows a step to add to `docs/HELP.md` only when it is the step whose brief is to write the page, or for a line Axel ruled into the step's brief. The line comes from item 9 of the round brief, which is the orchestrator's text. `grep -n "HELP.md" .scratch/migration/plan.md` shows no ruling of Axel's for this line under O227, 927 or 929. The builder followed the round brief; the clash is between the round brief's item 9 and `spec.md`. The O197 landing took out a bullet the same way (open item 796).
+  - Failure scenario: the Help page gains a sentence Axel never ruled on, against his rule for that page.
+  - Verdict: item 6 of the brief, violated in part.
+
+### 2. Proof
+
+- R-P1, report "Repair round 1", the greps of item 12: "$ grep -rn "existsSync" src/lib/server/sessions" followed by four lines.
+  - What is wrong: the command prints 8 lines on the base copy; four of them are the `import { existsSync ... }` lines of `group.ts:19`, `cache.ts:16`, `transcript-routes.ts:14` and `background.ts:26`, so the quote is not verbatim. No decision rests on it: the conclusion that no existence cache existed holds on the full output.
+  - Failure scenario: a reader checking the quote against a rerun finds a different output and must work out which lines were dropped.
+  - Verdict: none.
+
+### 3. Standards
+
+- R-St1, four comments the round edited are not rewrapped as whole paragraphs at 100 columns (`agents/spec.md`, "What every package obeys": "A comment edited by the step is rewrapped as a whole paragraph at 100 columns, so no line inside a sentence ends short."):
+  - `src/lib/views/shared/sessions/sections/changes/changes-folds.ts:17`: "// the tree: `changes:repository`,"
+  - `src/lib/views/shared/sessions/sections/changes/ChangesSection.svelte:10`: "    // a count. The section is one stop of the focus"
+  - `src/lib/views/shared/sessions/sections/changes/ChangesRepository.svelte:8`: "    // with the words of `sessions.ch_repo`. At its right, at full strength, the"
+  - `src/lib/server/sessions/stores/changes.ts:60`: " * scan to scan, and the background pass is started after each scan,"
+  - The round's delta shows each break was made by the round's edit; `tests/checks/source/comment-width.test.ts` checks only the maximum width, so it passes.
+  - Failure scenario: a reader meets broken paragraphs in four head comments, and the next edit has to rewrap them.
+  - Verdict: none.
+- R-St2, report "Repair round 1", last paragraph: "under that folder and the scratchpad, `>` redirects wrote the file lists, `unused-now.txt`, `docs-before.txt` and `diagrams.txt`".
+  - What is wrong: `agents/spec.md` "Where you work" says a builder writes nothing outside its worktree, "not the session scratchpad". No delivered file is affected.
+  - Failure scenario: none for the code; the breach goes unrecorded if it is read as `.agents/scratch/`.
+  - Verdict: none.
+
+### 4. Behaviour
+
+- R-B1, `src/lib/server/sessions/stores/agent-usage.ts:292` "if (consumed > 0) for (const one of held.files.values()) one.gone = undefined;" and `:361` "one.gone ??= !existsSync(one.file.real);". The same holds for Codex records: `codex.ts:436-445` keeps the answer per rollout size.
+  - What is wrong: whether a file exists is asked once and asked again only when that agent's own transcript grows. Once an agent has finished, its transcript never grows, so the answer is fixed for the life of the watch, which is the server's scan thread (`stores/changes.ts` `createScanner`). Before the round, `gone` was asked on every scan. The report does not state this change. The round brief's item 7 asked for this mechanism, so this is a clash between round item 7 and brief item 2 ("an agent's file that no longer exists and has no change is left out too").
+  - Failure scenario: a builder agent writes `src/new.ts`, a new untracked file, and finishes. The main session then runs `rm src/new.ts`. The file is gone and holds no change, but "Touched, no change now" keeps listing `src/new.ts` until the oculus server restarts. A Codex agent's file deleted after its rollout stopped growing stays listed the same way.
+  - Verdict: item 2, violated in part.
+
+### Declined to judge
+
+- The builder's case programs (`client-rows.ts`, `c26-server.ts`, `gone-checks.ts`, `real-workspace.ts` and the earlier rounds'): deleted, and a rerun would write files. Each case was judged by reading.
+- `npm run diagrams`: it writes files. The round's delta of `docs/diagrams/*.dot` changes edge labels only (views/shared to state 604 to 605, views to state 1703 to 1704).
+- The report's history grep "`git diff -U0` against main": a git command outside the allowed three. It was run in the allowed form `git diff 1c5a6c236 -U0`, with the same hits.
+- C7, C8, C10 and C14 as drawn, and C22 live (whether a session the update tray starts records `firstPrompt`, so that it enters "Update tasks"): settled at the look on 8790.
+- Whether the Timeline's figures show often enough in use: with `flex: 1 1 auto` the figures are hidden on every row whose prompt's first line does not fit beside them. This is the brief's rule, stated in the report; whether it reads well is a judgment for the look.
+
+Reviewer usage: a2df51e55a2722701, claude-opus-5-5, 241475 tokens, 60 tool uses, 724 s.

@@ -4,7 +4,6 @@ text:
         branch_new: New branch
         branch_new_confirm: Create {0} and check it out?
         branch_new_create: Create
-        branch_new_label: Name for the new branch
         branch_switch_confirm: Check out {0}?
         branch_switch_detail: The working tree must be clean; a dirty tree is refused.
         amend_confirm: Amend the last commit on {0}?
@@ -125,8 +124,8 @@ text:
         ch_ahead: '{0} ahead'
         ch_behind: '{0} behind'
         ch_binary: binary
-        ch_branch: branch
         ch_changed: Changed
+        ch_changed_by: 'Changed by: {0}'
         ch_deleted: -{0}
         ch_detached: detached
         ch_failed: 'Git could not read this repository: {0}'
@@ -136,6 +135,9 @@ text:
         ch_insync: in step with the upstream
         ch_nofolder: This workspace folder is not there.
         ch_norepo: This workspace is not a git repository.
+        ch_not_listed:
+            one: '{0} more file not listed'
+            other: '{0} more files not listed'
         ch_noworkspace: This session names no workspace folder.
         ch_reading: git has not read this workspace yet.
         ch_repo: The repository

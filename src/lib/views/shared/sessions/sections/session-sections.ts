@@ -10,12 +10,19 @@
 // The Changes section's groups draw in the tab's `mode` (`list` or `tree`, the list when the state
 // holds neither) and select the change rows its `picked` names, the keys and values the
 // Repositories view keeps of its own (state/sources/repositories/repositories.ts
-// `RepositoriesView`), each tab its own. They live in the tab's view state, beside the folds of the
-// groups (`folded`, views/shared/card/pane-fold.ts).
+// `RepositoriesView`), each tab its own, and its Graph opens the files of the commit `commit`
+// names, with the repository it is a commit of, so a tab that shows a session of another
+// repository opens none. They live in the tab's view state, beside the folds of the groups
+// (`folded`, views/shared/card/pane-fold.ts).
+//
+// A Codex agent's work is a session record of its own, joined to its agent by the agent's thread
+// id (`codexAgentRecord`), which the Agents section reads for the agent's transcript and the
+// Changes section for the files the agent edited.
 
 import { z } from 'zod';
 import { fieldItemsShape, readAs } from '$lib/data/shapes/shapes';
 import { instanceMap } from '$lib/state/workbench/layout/instance';
+import type { GroupedSession, SessionAgent } from '$lib/state/client/selectors.svelte';
 
 /** The sections in the order a new tab draws them. */
 const SECTIONS = ['details', 'changes', 'timeline', 'agents'] as const;
@@ -58,40 +65,71 @@ export function sectionsOrdered(state: unknown, order: string[]): Record<string,
     return { ...instanceMap(state), sections: order.filter(isSection) };
 }
 
+/** The commit of a repository's graph whose files are open, by the repository it is a commit of. */
+type OpenCommit = { root: string; hash: string };
+
 /**
  * How a tab draws a session's change groups: as lists or folders, the change rows selected, the
- * changes listed (`session`, the paths the session edited, or `all`, every change of the
- * repository), and whether Group by Owner is on.
+ * changes listed (`session`, the paths the session and its agents edited, or `all`, every change of
+ * the repository), whether Group by Owner is on, and the commit of the Graph whose files are open.
  */
 export type ChangesView = {
     mode: 'list' | 'tree';
     picked: string[];
     scope: 'session' | 'all';
     owner: boolean;
+    commit?: OpenCommit;
 };
 
 const changesViewShape = z.object({
     mode: z.enum(['list', 'tree']).catch('list'),
     picked: fieldItemsShape,
     scope: z.enum(['session', 'all']).catch('session'),
-    owner: z.boolean().catch(false)
+    owner: z.boolean().catch(false),
+    commit: z
+        .object({ root: z.string().min(1), hash: z.string().min(1) })
+        .optional()
+        .catch(undefined)
 });
 
 /**
- * The tab's mode, selected change rows (each id once), scope and Group by Owner; for a key that is
- * absent or holds no value of its own, the list, none, `session` and off.
+ * The tab's mode, selected change rows (each id once), scope, Group by Owner and open commit; for a
+ * key that is absent or holds no value of its own, the list, none, `session`, off and none.
  */
 export function changesViewOf(state: unknown): ChangesView {
     const read = readAs(changesViewShape, state);
-    return {
+    const view: ChangesView = {
         mode: read?.mode ?? 'list',
         picked: [...new Set(read?.picked ?? [])],
         scope: read?.scope ?? 'session',
         owner: read?.owner ?? false
     };
+    if (read?.commit !== undefined) view.commit = read.commit;
+    return view;
 }
 
-/** The tab's view state with its mode, selected change rows, scope or Group by Owner changed. */
+/** The hash of the open commit of the repository at `root`, empty when none of it is open. */
+export function openCommitOf(view: ChangesView, root: string): string {
+    return view.commit?.root === root ? view.commit.hash : '';
+}
+
+/**
+ * A Codex agent's own session record, joined by the thread id it names: null for an agent of a
+ * Claude session, for one that names no thread and for one whose record the payload does not hold.
+ */
+export function codexAgentRecord(
+    session: GroupedSession,
+    agent: SessionAgent,
+    recordOf: (id: string) => GroupedSession | null
+): GroupedSession | null {
+    if (session.tool !== 'codex' || agent.agentId === '') return null;
+    return recordOf(agent.agentId);
+}
+
+/**
+ * The tab's view state with its mode, selected change rows, scope, Group by Owner or open commit
+ * changed.
+ */
 export function withChangesView(
     state: unknown,
     part: Partial<ChangesView>

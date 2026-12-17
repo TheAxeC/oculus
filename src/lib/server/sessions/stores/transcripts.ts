@@ -41,6 +41,7 @@ import {
     foldCodex,
     rolloutId,
     rolloutSlug,
+    settleCodexFiles,
     systemCodexProbe,
     type CodexProbe
 } from './codex.ts';
@@ -322,12 +323,14 @@ function agentReads(options: Pick<ScanOptions, 'stamps' | 'usages'> = {}): Agent
 
 /**
  * Settle a finished record's subagents from what their own transcripts say: the background ones'
- * status, the transcripts that are there, and what each agent spent.
+ * status, the transcripts that are there, and what each agent spent and edited; and on a Codex
+ * record, which may be an agent's own, the edited files not on the disk now.
  */
 function settleAgents(acc: Acc, record: SessionRecord, now: number, reads: AgentReads): void {
     settleBackground(acc, record, now, reads.stamps);
     settleAgentFiles(acc, record);
     settleAgentUsage(acc, record, reads.usages);
+    settleCodexFiles(acc, record);
 }
 
 function stateOf(acc: Acc, mtimeMs: number | null, now: number): string {

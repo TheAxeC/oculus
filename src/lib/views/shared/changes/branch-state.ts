@@ -1,15 +1,15 @@
-// Layer 3, view support. The sentence a branch line carries beside the branch name: detached, the
-// distance from the upstream, or in step with it. Both git views draw a branch line, so the rule
-// lives here once and neither view carries a copy of it that can drift from the other.
+// Layer 3, view support. The words of the Sync control of a repository's row, its accessible name
+// and its hover words: detached, the distance from the upstream, or in step with it. The row is
+// refs/RepoRow.svelte, which the Repositories view's list and the Deposits view's list both draw.
 //
-// In step is said only for a branch the state gives an upstream. A branch with none, a repository
-// with no commit yet among them, has no distance to state at all, and the line saying there is
-// nowhere to push is what tells the reader why.
+// In step is said only for a branch the state gives an upstream. The row draws the Sync control
+// only for such a branch, and Publish Branch, or nothing, for a branch with none, a repository
+// with no commit yet among them, which has no distance to state.
 
 import type { GitState } from '$lib/state/client/selectors.svelte';
 import { t } from '$lib/state/shared/words/text';
 
-/** What the branch line says beside the name, its parts joined by the catalog's separator. */
+/** What the Sync control says, its parts joined by the catalog's separator. */
 export function branchState(state: GitState): string {
     const bits: string[] = [];
     if (state.detached) bits.push(t('sessions.ch_detached'));
