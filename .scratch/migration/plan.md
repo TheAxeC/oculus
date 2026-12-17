@@ -1971,6 +1971,19 @@ Independent of each other; two may run side by side under R9's rule when their b
   - Step 0, raised at /spec 2026-12-17 and closed the same day: open item 926, ruled by Axel (Rulings, "Open item 926"); the brief carries its answers.
 - [ ] O232 findings on their records: open items 908 (a) and 910 (a) (findings on the cards of projects, entries and hubs, a setting's finding under that setting in Settings, a website file's beside Write the website, grouped on Focus by record, one group per hub) and 924 (2) (a), the hub's card listing its findings. Runs after O230 and O231. Its before and after lines go in the open items when it is prepared. (ruling Step grouping)
 - [ ] O233 Live HPC in a narrow pane: below a width the pane itself measures, each queued job is two lines (its whole name, shortened with "..." when it does not fit, and its id; then its state in its colour, its time over its limit and its partition), the other fields (nodes, CPUs, GPUs, memory, priority, start, reason) on hover and in the row's fold; the cluster's head line and the ssh sentence the same; a wide pane keeps today's table. Runs beside the other steps when the briefs share no file. (ruling Live HPC narrow)
+  - Step 0, stopped at /spec 2026-12-17:
+    - Open item 935 (2026-12-17, step O233 at /spec, Live HPC in a narrow pane; brief check `agents/reviews/O233-brief-check.md`): four parts of the brief go beyond O233's line, which only Axel widens, and its visible changes need his yes as before and after lines. O233 waits on it.
+      - (1) The finished jobs. The line says each queued job; the ruled option said each job. (a) The finished jobs take the same two-line rows: name and id, then the state, the exit code and the elapsed time, the memory, CPU and end on hover and in the row's fold. (b) The finished jobs keep their 9-column table, scrolling sideways in a narrow pane. Recommended: (a), the finished list is in the same narrow pane.
+      - (2) The capacity table (5 columns) and the Login node table (6 columns). No builder can measure whether they fit, since a builder runs no page. (a) In a narrow pane both take two-line rows: the partition (capacity) or the hub and dataset (Login node) on line 1, the other columns on line 2. (b) Both keep their tables and scroll sideways in a narrow pane. Recommended: (a), so nothing in the pane scrolls sideways.
+      - (3) The used fraction of the walltime (the Used column, a meter). The line's list of other fields leaves it out. (a) It is among the fields on hover and in the fold, as the bar it is today. (b) It is dropped in a narrow pane. Recommended: (a), the ruling said nothing is lost.
+      - (4) The Help page, section Live HPC. Before: no line on a narrow pane. After: (a) the line "In a narrow pane each job takes two lines; its other fields show on hover and in its fold." (b) No line. Recommended: (a), the narrow form is a behaviour a reader meets without a control to find it.
+      - Before and after lines of O233, for Axel's yes:
+        - The queue in a pane narrower than 40em of the view's text (520 px at the normal text size): before, the 15-column table, scrolling sideways; after, two lines per job: the name, cut with "..." when it does not fit, the id muted and, while the row is hovered or focused, Cancel and, for a running job, Log; then the state in its colour, the time over the limit as "0:48:25 / 2-00:00:00", and the partition.
+        - A job's other fields in that pane: before, columns off the edge; after, on hover one "Label: value" line each, with the column words of today's table, and the same lines under the row when its fold is opened; the folds are not kept when the tab closes.
+        - The cluster's head line: before, a part may break inside itself; after, each part stays whole, the line breaking between parts, and a part longer than the line breaking inside itself only then.
+        - The ssh sentence in a narrow pane: before, wrapped anywhere over several lines; after, one line cut with "...", its whole text on hover and when focused.
+        - A pane 40em wide or wider: unchanged.
+      - Closed in the brief by the session, with no change to what a reader sees: the width figure (40em is 520 px, not 640 px); no new test, since a lost fold costs nothing and the look at landing proves the layout; the folds kept in the component and not in the saved pane state, so no key is added to a saved record; a new file for the shared row put in a new subfolder, since the view's folder holds ten items; the controls kept disabled while the cluster does not answer; the empty queue's sentence unchanged.
 
 ## Rulings
 - U4 (2026-10-01 20:52, Axel): the Focus view is far too large and out of line with the other views, as is the Sessions view, the Files and Repositories views maybe a little too large; the text size setting is not the answer, since it changes every view; the Repositories view's more-ways-to-commit control does not align with the Commit button (the user).
@@ -5357,6 +5370,7 @@ Agents in no role the cost script prices:
 - a566d1490d1a8eb28: builder of step O231, claude-opus-5-5
 - a3d718cf17d3e051c: reviewer of step O231, claude-opus-5-5
 - a9d0bd4844594166f: reviewer of step O231 over round 1, claude-opus-5-5
+- a07d0526190fec80f: brief check of step O233, claude-opus-5-5
 
 ## Blocked, and by what
 
