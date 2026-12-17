@@ -1,6 +1,6 @@
 In flight (3 of 6 slots in use):
 - O226 (six flaws: a deposit renamed by its first push, the Explorer page error after a publish, Publish Branch and Push with nothing to send, feed files under Group by Owner, a deposit row's name cut to one letter, a deposit made by a push never compared by the deposit check): building; builder launched 2026-12-16 at base cc4eb6481, resumed 2026-12-17 at Axel's word.
-- O227 (the Session view repairs: agents' changes, the repository block, the Timeline row, Resume in one press from the menu): preparing, brief checked, builder next.
+- O227 (the Session view repairs: agents' changes, the repository block, the Timeline row, Resume in one press from the menu): building; builder launched 2026-12-17 at base 1c5a6c236.
 - O228 (Processes named and folded, Pages in three groups with a last-shown time, the CV ordered by date or by weight, the two schema findings): brief checked, builder next.
 
 Queued, in order:
