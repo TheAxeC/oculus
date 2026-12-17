@@ -1,7 +1,7 @@
 In flight (3 of 6 slots in use):
 - O227 (the Session view repairs: agents' changes, the repository block, the Timeline row, Resume in one press from the menu, update tasks in their own group): built, sent back once and finished, reviewed; repair round 1 sent.
-- O228 (Processes named and folded, Pages in three groups with a last-shown time, the CV ordered by date or by weight, the two schema findings): built and reviewed; repair round 1 sent.
-- O231 (Focus's filter line with its five windows, the attention lines each view hands it, one usage button per Claude account): built; its review is running.
+- O228 (Processes named and folded, Pages in three groups with a last-shown time, the CV ordered by date or by weight, the two schema findings): built, reviewed, repair round 1 built; its review is running.
+- O231 (Focus's filter line with its five windows, the attention lines each view hands it, one usage button per Claude account): built and reviewed; repair round 1 sent.
 
 Queued, in order:
 - O229 (records and folders: the project id in project.yml, folder files, one Add, schemas, the walk that replaces scan:, the Files view's labels).

@@ -568,3 +568,135 @@ The program's temporary hubs were made under `.agents/scratch/tmp`, the base-tre
 ## What happens next
 
 The step is ready for its review. At landing the orchestrator rewrites the research hub's keys and oculus's `.oculus/project.yml` as listed above and compares the hub's CV section by section, and the look checks the Processes table, the fold, the Pages groups and the last-shown times on the running app.
+
+## Repair round 1
+
+Every item of `.scratch/migration/agents/briefs/O228-round-1.md` is built. The pruning of the Processes view's saved folds in the pane and the minute clock's tick on the Pages view are DOM behaviour, left to the look and not verified; their pure parts are run below.
+
+### Items
+
+1. Proof 1, DONE. A row of G139's test `tests/data/website/cv-fields.test.ts`, "a career row's weight places it, highest first, against its place in the file and its date": the career list `positions` holds "First in the file, newer" (`when: '2024'`, `cv_weight: 1`) and then "Second in the file, older" (`when: '2019'`, `cv_weight: 4`), and the experience section must print the second first. On a copy of the base tree under `.agents/scratch/base-tree` (the base copy's `src`, `config`, `tests`, `utils`, the worktree's `package.json`, `vite.config.ts`, `tsconfig.json`, `.npmrc`, `assets`, `node_modules` linked; `diff -rq ../O228-base/src .agents/scratch/base-tree/src` printed nothing) with the built test file copied in, `npx vitest run tests/data/website/cv-fields.test.ts -t "career row's weight" --reporter=verbose --hookTimeout=120000 --testTimeout=120000` printed:
+
+   ```
+    <multiplication sign> |unit| tests/data/website/cv-fields.test.ts > the order of a CV section's rows and the weight of a row > a career row's weight places it, highest first, against its place in the file and its date 11ms
+   AssertionError: expected [ 'First in the file, newer', <horizontal ellipsis>(1) ] to deeply equal [ 'Second in the file, older', <horizontal ellipsis>(1) ]
+         Tests  1 failed | 30 skipped (31)
+   ```
+
+   On the built tree, the same command printed:
+
+   ```
+    <check mark> |unit| tests/data/website/cv-fields.test.ts > the order of a CV section's rows and the weight of a row > a career row's weight places it, highest first, against its place in the file and its date 6ms
+         Tests  1 passed | 30 skipped (31)
+   ```
+
+2. Standards 1, DONE. The head comment of `src/lib/views/shared/card/pane-fold.ts` names the section heads of a tree that fold through it as the Pages view's groups alone; the LaTeX sections, which keep their own `closed` key (`Latex.svelte:57-65`), are not named. The paragraph is rewrapped whole.
+3. Standards 2, DONE. `src/lib/state/shared/words/format.ts` exports `monthWord(date)`, the one lookup of `sessions.tl_months`; `dayLine` and `shownText` (`src/lib/state/workbench/navigation/pages.ts`) both call it, and `grep -rn "tl_months" src/lib` finds it in `format.ts` alone (the head comment and `monthWord`). The head comment of `format.ts` names "a month's word" among its conversions.
+4. Standards 3, DONE. `src/lib/data/helpers/dates.ts` exports `OPEN_END = '9999-99-99'`, which `lastDay` uses, and `cv.ts` imports it in place of its own constant.
+5. Standards 4, DONE. The head comment of `src/lib/views/system/machine/processes/Processes.svelte` and the `cv_sections` paragraph of `docs/templates.md` (the commented `website:` block, from "`cv_sections` are the sections" to "it is one finding of the audit.") are rewrapped whole at 100 columns; every line ends where the next word would pass column 100.
+6. Behaviour 1, DONE. `keptShells(open, groups)` in `src/lib/state/system/machine/processes/processes.ts` keeps the names of `open` some group of the read is called. `Processes.svelte` runs it in an effect after each good read (`status` `ok`) once the sessions payload has come, and writes the pane's `shells` back when it drops a name, every other key of the pane's state kept. The sessions payload holds the terminals and the session titles the groups are named by, so a read that comes before it, when every group is named by its terminal id, drops no fold. The cases the keying by name gives:
+   - Two groups of one name share one fold: opening either opens both.
+   - A group whose name changes (a session sets or changes its title, ends, or the name falls back to the label or the id) starts closed, and its old name is dropped at the next good read.
+   - No group has an empty name: `groupName` falls back to the terminal id.
+7. Behaviour 3, DONE. `Pages.svelte` runs `startMinuteClock` while mounted and reads `shownText(page.shown, now)` with `now` derived from `minuteNow()`, so the time moves with the minute clock and a page shown yesterday reads as a date after midnight. The head comment says so.
+
+Case run of the pure parts, `.agents/scratch/round1.case.test.ts` run with `S=$PWD/.agents/scratch/tmp; TMPDIR=$S GIT_CEILING_DIRECTORIES=$S CASES=round1 nice -n 10 npx vitest run --config .agents/scratch/vitest.config.ts --root . --silent=false --reporter=verbose --hookTimeout=120000` (the config is the one quoted above with `round1` as its default):
+
+```
+item 6 | group names: ["Fix deposits","Fix deposits","t3"]
+item 6 | kept of ["Fix deposits","Gone group","t3"]: ["Fix deposits","t3"]
+item 6 | kept of [] : []
+item 3 | monthWord(16 Dec 2026): "Dec" | dayLine: "Tue 15 Dec"
+item 3 | shownText 16 Dec this year: "16 Dec"
+item 7 | shown 23:10 on 16 Dec, read at 23:59 the same day: "23:10" | read at 00:01 the next day: "16 Dec"
+item 4 | OPEN_END: 9999-99-99
+      Tests  1 passed (1)
+```
+
+The program, `.agents/scratch/round1.case.test.ts`:
+
+```ts
+// Case-run program of O228 repair round 1: prints each result, asserts nothing.
+import { it } from 'vitest';
+import { engineDir, loadConfig, textCatalog } from '../../src/lib/data/sources/config.ts';
+import { setCatalog } from '../../src/lib/state/shared/words/text.ts';
+import { arrange, keptShells } from '../../src/lib/state/system/machine/processes/processes.ts';
+import { monthWord, dayLine } from '../../src/lib/state/shared/words/format.ts';
+import { shownText } from '../../src/lib/state/workbench/navigation/pages.ts';
+import { OPEN_END } from '../../src/lib/data/helpers/dates.ts';
+import type { ProcessRow, Terminal } from '../../src/lib/data/model/index.ts';
+
+setCatalog(textCatalog(loadConfig(engineDir()).config));
+const say = (line: string): void => console.log(line);
+
+function row(pid: number, ppid: number, command: string, terminal: string, shell = false): ProcessRow {
+    return { pid, ppid, user: 'u', started: '2026-12-17T10:00:00.000Z', cpu: 0, memory: 0, command, folder: '', shell, terminal };
+}
+
+function record(id: string, title: string): Terminal {
+    return { id, name: id, title, pid: 0, command: 'zsh', foreign: false, resumes: null, cwd: '', agent: null } as Terminal;
+}
+
+it('O228 round 1 cases', () => {
+    const records: Record<string, Terminal> = { t1: record('t1', 'Fix deposits'), t2: record('t2', 'Fix deposits'), t3: record('t3', '') };
+    const rows = [row(100, 1, '/bin/zsh', 't1', true), row(101, 100, 'claude', 't1'), row(200, 1, '/bin/zsh', 't2', true), row(201, 200, 'claude', 't2'), row(300, 1, '/bin/zsh', 't3', true)];
+    const { groups } = arrange(rows, { terminalById: (id) => records[id] ?? null, label: (held) => held.title || held.name, sessionOf: () => null });
+    say(`item 6 | group names: ${JSON.stringify(groups.map((one) => one.name))}`);
+    say(`item 6 | kept of ["Fix deposits","Gone group","t3"]: ${JSON.stringify(keptShells(['Fix deposits', 'Gone group', 't3'], groups))}`);
+    say(`item 6 | kept of [] : ${JSON.stringify(keptShells([], groups))}`);
+    say(`item 3 | monthWord(16 Dec 2026): ${JSON.stringify(monthWord(new Date(2026, 11, 16)))} | dayLine: ${JSON.stringify(dayLine(new Date(2026, 11, 15, 9).toISOString()))}`);
+    say(`item 3 | shownText 16 Dec this year: ${JSON.stringify(shownText(new Date(2026, 11, 16, 9).toISOString(), new Date(2026, 11, 17, 15)))}`);
+    say(`item 7 | shown 23:10 on 16 Dec, read at 23:59 the same day: ${JSON.stringify(shownText(new Date(2026, 11, 16, 23, 10).toISOString(), new Date(2026, 11, 16, 23, 59)))} | read at 00:01 the next day: ${JSON.stringify(shownText(new Date(2026, 11, 16, 23, 10).toISOString(), new Date(2026, 11, 17, 0, 1)))}`);
+    say(`item 4 | OPEN_END: ${OPEN_END}`);
+}, 120000);
+```
+
+### Checks, one run each after the last change of the round
+
+Over the ten files the round changes (listed below, written to `.agents/scratch/round1.txt`):
+
+```
+$ xargs npx prettier --check < .agents/scratch/round1.txt
+Checking formatting...
+All matched files use Prettier code style!
+prettier exit 0
+$ grep -E "\.(ts|svelte)$" .agents/scratch/round1.txt | xargs npx eslint
+eslint exit 0
+$ xargs sh -c 'LC_ALL=C perl -ne '"'"'my $l = $_; $l =~ s/\xC3[\x80-\xBF]//g if $ARGV =~ m{^config/}; print "$ARGV:$.:$_" if $l =~ /[^\x20-\x7E\n]/; close ARGV if eof'"'"' "$@"' sh < .agents/scratch/round1.txt
+ascii exit 0
+$ npm run check
+1797517120730 COMPLETED 4807 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
+check exit 0
+$ sh utils/unused-exports.sh > .agents/scratch/unused-after.txt; diff ../O228-base/unused-exports.txt .agents/scratch/unused-after.txt
+unused exit 0
+diff exit 0
+$ npm run diagrams
+diagrams exit 0
+$ (unset TMPDIR; nice -n 10 npx vitest run tests/data/hubs/website-files.test.ts tests/data/website/ tests/routes/sessions/website.test.ts tests/state/sessions/source/website-store.test.ts tests/checks/config/ tests/checks/tree/boundaries.test.ts tests/checks/tree/size.test.ts tests/checks/source/comment-width.test.ts tests/checks/source/catalog-file-keys.test.ts tests/state/workbench/navigation/pages.test.ts tests/state/workbench/layout/saved/ tests/data/sources/config/catalog/options-schema.test.ts tests/data/sources/config/catalog/options.test.ts tests/checks/source/keys.test.ts tests/checks/diagrams/diagrams.test.ts --testTimeout=20000 --hookTimeout=120000)
+ Test Files  25 passed (25)
+      Tests  481 passed | 9 skipped (490)
+vitest exit 0
+```
+
+The character-set gate printed no line. No file timed out, so none was rerun alone. The nine skipped tests are the real-hub cases, skipped while `OCULUS_TEST_HUB` is unset. `npm run diagrams` adds to `docs/diagrams/channels.dot` and `channels.svg` the edge `"ch sessions" -> "views/system/machine"`, the Processes view reading the sessions payload (`diff` of the sorted edge lines of `git show HEAD:docs/diagrams/channels.dot` and the written file prints that one line). The history-word grep over the added lines prints the same three lines as in the section above, each a run-time order.
+
+### Paths changed in the round
+
+With their line counts (`wc -l`):
+
+```
+src/lib/data/helpers/dates.ts      201
+src/lib/server/content/audit/website/cv.ts      719
+src/lib/state/shared/words/format.ts      167
+src/lib/state/workbench/navigation/pages.ts      814
+src/lib/views/shared/card/pane-fold.ts       56
+src/lib/state/system/machine/processes/processes.ts      260
+src/lib/views/system/machine/processes/Processes.svelte      161
+src/lib/views/system/workbench/Pages.svelte      433
+tests/data/website/cv-fields.test.ts      699
+docs/templates.md     2273
+docs/diagrams/channels.dot
+docs/diagrams/channels.svg
+```
+
+`src/lib/data/helpers/dates.ts` and `src/lib/state/shared/words/format.ts` are outside the step's first path list; items 3 and 4 name them. `.agents/scratch/` is removed.
