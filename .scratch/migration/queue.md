@@ -1,15 +1,15 @@
-In flight (4 of 6 slots in use):
+In flight (3 of 6 slots in use):
 - O226 (six flaws: a deposit renamed by its first push, the Explorer page error after a publish, Publish Branch and Push with nothing to send, feed files under Group by Owner, a deposit row's name cut to one letter, a deposit made by a push never compared by the deposit check): building; builder launched 2026-12-16 at base cc4eb6481, resumed 2026-12-17 at Axel's word.
 - O227 (the Session view repairs: agents' changes, the repository block, the Timeline row, Resume in one press from the menu): preparing, brief checked, builder next.
 - O228 (Processes named and folded, Pages in three groups with a last-shown time, the CV ordered by date or by weight, the two schema findings): brief checked, builder next.
-- O231 (Focus's filter bar with its five windows, the attention lines each view hands it, the usage pill): preparing, brief check running.
 
 Queued, in order:
+- O231 (Focus's filter bar with its five windows, the attention lines each view hands it, the usage pill): stopped for open item 926, brief checked.
 - O229 (records and folders: the project id in project.yml, folder files, one Add, schemas, the walk that replaces scan:, the Files view's labels), screen list approved in advance, to be written at its /spec.
 - O230 (hubs as records, research-hub's hub moved to hubs/main, settings places as folder and path, the status bar's repository), after O229.
 - O232 (findings on their records, Settings and the website, grouped on Focus), after O230 and O231, screen list approved in advance, to be written at its /spec.
 
-Open items for Axel: none.
+Open items for Axel: 926 (five visible parts of Focus for O231: the windows' choices, the filter buttons' words and press, the two rows of Focus's own, the usage pill, the groups' order).
 
 Owed looks: none.
 
