@@ -27,3 +27,14 @@ A hub holding two collections flagged `tasks`, or two flagged `lead_applications
 ## H3
 
 The schema merge's guarded entry is G168 in `agents/guarded.md`; the brief now says G168.
+
+## Which hub a record belongs to
+
+With `scan:` removed, the walk finds records with no hub attached. Each record's hub is decided by this rule (Axel's ruling 920, decisions 4 and 5), which O229 builds in the walk and the collection reader:
+
+- A record whose `project.yml` holds `hub: <key>` belongs to the hub with that key. A `hub:` naming no hub of the workspace is a finding naming the file and the key, and the record is read under no hub. A hub's key is unique in the workspace; two hubs with one key is a finding.
+- A record with no `hub:` key belongs to the nearest hub whose folder holds the record's folder.
+- A record with no hub above it belongs to the workspace's primary hub. With no primary hub it belongs to no hub, and a write to it is refused with a message naming the record.
+- A hub inside another hub's folder owns the records inside its own folder that have no `hub:` key.
+
+A hub is still a folder holding `.oculus/config.yml` in this step. Cases added: a project folder inside research-hub's folder: research-hub's; a project in a workspace folder outside every hub: the primary hub's; the same with `hub: other` where `other` is a second hub: `other`'s; `hub: nosuch`: the finding; a hub inside a hub with a keyless project inside the inner one: the inner hub's; no primary hub and a project outside every hub: no hub, and Add or an edit on it refused.
