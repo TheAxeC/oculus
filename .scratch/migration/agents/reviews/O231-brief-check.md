@@ -299,3 +299,21 @@ No, provided the keys are removed from the options and defaults files together.
 - Whether a nested `focus.*` key in a workspace file's `settings:` raises `findings.unknown_key`. Settling it needs a run of the config reader, which C7's first run does.
 
 Usage: agent a9df13ae175594031, claude-opus-5-5, 274249 tokens, 116 tool uses, 1273 s.
+
+## Closed
+
+The brief was rewritten after open item 926 was ruled (Axel's answers 1 (a), 2 (a), one list as now, one usage button per account) and open item 928 ended screen-list approvals; each finding is closed in the brief at main 657758a16:
+
+- Wrong premise, Calls window: "What is on the tree" says what the deadline and months windows each govern (ticker.ts:299, :339, :392-393, :402-403); item 2 keeps it; C3 adds a dated call under Deadlines and C4 names a month-only call.
+- Wrong premise, Usage colour: no colour is built; the usage button takes the HPC button's style (926, usage), item 5.
+- Wrong premise, guarded grep: the line now quotes the 16 hits and names G13's `rows.test.ts` and G116; existing tests kept passing, named under Verify.
+- HPC button place and the `end` snippet condition: "What is on the tree" cites `CommandCenterView.svelte:132-139` and `:188`; item 5 widens the condition.
+- "Any" as null: item 2 says "any" is no limit and never the null `inside` reads as hiding everything.
+- Folder counts and import order: "What is on the tree" names them; item 4 keeps `registry.ts` free of `state/client` imports; `tests/checks/imports/` is in Verify.
+- Rows no view hands (behind docs, no lane), the inbox thread fold, the venue line's filter: item 4 keeps the two Focus rows first as today, the inbox fold, and the venue line counted over the kept records, which the Focus view hands every hook; C13, C14.
+- FilterBar conflicts: ruling 926 (2) (a) takes the boards' line as it is, the exclude press and the boards' words included ("Tier: not software"); item 1 moves the Focus filter to the boards' picks; item 2 adds a single-choice group, a group that never folds and an end slot for Clear all as optional props.
+- Visible parts not approved (choice lists, group order, colour): the choice lists are ruled (926 (1) (a), Calls with "any"); the order is the two Focus rows then the catalogue's order, listed as a reversible decision and as a before and after line, as ruling 928 sets; no colour.
+- Names outside the write list: `board-new-project.test.ts`, `Projects.svelte`, `keys.test.ts:290-304`, `guards.ts:76`, `sections/focus.ts:4`, `layer-rows.ts:137`, `workbench.yml:15` and `filter-menu.ts` are in "Paths this step writes" with what may change; the eight catalog keys only `FocusFilter.svelte` reads are removed (item 1).
+- Missing cases: Deposits (C11), commits not pushed only (C11), Clear all (C8), an older saved tab (C2), the order (C14), the fold (C11, C13), a branch with no upstream (C16), a hidden waiting session and an all-day event (C11), several accounts (C15); C7 is now the instance-state round trip with the awaiting board, and the key removal is C10, which reads both files' readers.
+- Implied inputs: the default windows' hidden count (item 2, counted only while a window differs from its start), a file in two groups (counted once), a deposit mirror that is a git root (a Deposits line only), apps' counts (no line), the two lead windows (kept separate), snoozed subtasks (left out as today), Mine only's tip (the boards' line as it is): each in item 2, item 4 or "Decisions".
+- Ruling text of 913: the closed entry in the committed ledger holds the text Axel ruled; the brief rests on it.
