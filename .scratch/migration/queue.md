@@ -2,7 +2,7 @@ In flight (1 of 6 slots in use):
 - O233 (Live HPC in a narrow pane: two-line rows for the queue, the finished jobs, the capacity and the Login node, by the pane's width), builder running from base 1e28f0770.
 
 Queued, in order (3 steps):
-- O229 (records and folders: the project id in project.yml, folder files, one Add, schemas, the walk that replaces scan:, the Files view's labels, section heads by one rule and the Processes view's groups), runs alone; open item 934 ruled, /spec next after O233 launches.
+- O229 (records and folders: the project id in project.yml, folder files, one Add, schemas, the walk that replaces scan:, the Files view's labels, section heads by one rule and the Processes view's groups), beside O233 (no shared file); stopped at /spec a third time on open item 936, blocked as not converging until Axel rules.
 - O230 (hubs as records, research-hub's hub moved to hubs/main, every settings place as folder and path, the status bar's repository), after O229.
 - O232 (findings on their records, Settings and the website, grouped on Focus), after O230.
 
