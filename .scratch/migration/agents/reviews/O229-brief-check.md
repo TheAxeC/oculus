@@ -299,7 +299,7 @@ Closed in `agents/briefs/O229.md` by the session, with ruling 936 booked in `pla
 - The step line, 932 (3) defaults and shape: ruling 936 (2); item 6.
 - The step line, item 6 citing open item 936: ruling 936 (1); item 6.
 - Premises, the exports of `manifests.ts`, `QuickPick.svelte`'s folder at ten, the two demo manifests without `id:`, 133 and 66: corrected under "What is on the tree".
-- Cases and checks 1, the guarded entries: ruling 936 (11); G162 added to `agents/guarded.md`; the Cases name G32, G8, G134 and G162.
+- Cases and checks 1, the guarded entries: ruling 936 (11); G168 added to `agents/guarded.md`; the Cases name G32, G8, G134 and G168.
 - Cases and checks 2, the demo `project.yml` files: named in item 13 and the paths.
 - Cases and checks 3, ten items in a folder: item 4 splits `config/schemas/collections/` into subfolders; Decisions 5.
 - Cases and checks 4 and 5: no change needed; `tests/**` is in the paths.

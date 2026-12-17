@@ -141,3 +141,96 @@ Nothing impossible. The write list did not hold the module the fold set needs (`
 - New keys: `hpc.field_line` and `hpc.time_over_limit`, each unique in the tree (`grep -rn "field_line\|time_over_limit" src tests config docs`); fold ids are job ids within one list, the same key the table's keyed rows use (`rowKey="id"`), and two clusters keep separate sets. No asynchronous path is added.
 - Helpers run outside the brief's checks: two print-only Python programs under `.agents/scratch/` (a `textwrap` print of comment paragraphs to rewrap, and `reflow.py`, which prints any `//` comment paragraph whose wrapping differs from a greedy wrap at 100 columns); neither wrote a file, and its last run printed nothing. The brief says no script is written for the step: these are named here for that reason. `npx prettier --write` ran on `jobs/Jobs.svelte`, `jobs/JobRow.svelte` and `jobs/folds.svelte.ts` (the pinned formatter), and `npm run diagrams` wrote the four diagram files.
 - Libraries: none added.
+
+## Repair round 1
+
+Not done: in the brief's vitest list, `tests/checks/source/catalog-file-keys.test.ts` ended on "Test timed out in 5000ms" (load average 7.98). Run alone with a 60 s timeout it passes (below). No assertion of the list failed. Nothing a reader sees was looked at on a page: a builder runs no page, so the look on landing settles both changes.
+
+### B1: the bound compares the pane's own width
+
+`Hpc.svelte` no longer binds `clientWidth` on `.hpc`. It reads the border box of `.hpc`'s parent element, which is the pane's body (`ui/frame/Pane.svelte:118`, `<div class="body" class:flush data-scroll>` with `{@render children()}` directly inside). That body spans the pane from edge to edge: `.body` has `padding: var(--pane-pad-top) 12px`, `overflow: auto`, `box-sizing: border-box` and no border (`Pane.svelte:268-276`), and `.pane` is `width: 100%` with no inset of its own. The border box counts the 12 px padding on each side and a vertical scroll bar, which `clientWidth` would leave out, and it is the laid-out width, which a CSS transform does not change. `Pane.svelte` is unchanged.
+
+```ts
+/** The view's box, whose parent is the pane's body. */
+let box: HTMLElement | undefined = $state();
+/** The pane's width, 0 before it is measured and while its tab is hidden. */
+let width = $state(0);
+let em: DOMRectReadOnly | undefined = $state();
+const narrow = $derived(width > 0 && em !== undefined && width < NARROW_EM * em.width);
+
+$effect(() => {
+    const body = box?.parentElement;
+    if (body === null || body === undefined) return;
+    const watcher = new ResizeObserver(([entry]) => {
+        width = entry.borderBoxSize[0]?.inlineSize ?? 0;
+    });
+    watcher.observe(body);
+    return () => watcher.disconnect();
+});
+```
+
+```svelte
+<div class="hpc" data-instance={instance.id} bind:this={box}>
+```
+
+With `NARROW_EM = 40` and the 1em box in `--fs-md` (13 px times the text scale), the bound is 520 px at the normal text size, so a pane 530 px wide draws the table and a pane 510 px wide draws the rows; at text scale 1.25 the bound is 650 px of pane. This is read from the code, not measured on a page. A hidden tab's body has no size, so `width` is 0 and the pane keeps the wide form, as before. The head comment of `Hpc.svelte` now says the view measures its pane's width, the width of the body it is drawn in, not the room inside the body's padding.
+
+### T1: one narrow row
+
+New `src/lib/views/system/machine/hpc/NarrowRow.svelte` (141 lines) draws one `<li>` with:
+- snippets `first` (line 1) and `second` (line 2), an optional `lead` (a control before line 1, in a column of its own) and optional `children` (what shows under the two lines);
+- the table row's padding (`--table-cell-pad`), hairline (`border-bottom: 1px solid var(--line)`), line height (`--button-line` times the text scale), `--fs-md` and the ink colour;
+- line 2's wrap rule: flex, wrap, `column-gap: 8px`, `--fs-sm`, each part `flex: 0 0 auto; min-width: 0; max-width: 100%; overflow-wrap: anywhere`;
+- with `reveal`, the `--chip` fill under the pointer and `--row-reveal` (0, 1 on hover and focus-within, 1 under `@media (hover: none)`);
+- rest attributes on the `<li>` (`data-job`) and a bindable `element` (JobRow's hover words open over the whole row).
+
+The list reset is written once, in NarrowRow, on the list that directly holds its rows:
+
+```css
+:global(ul):has(> .row) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+```
+
+`.row` there is NarrowRow's scoped class, so the rule reaches only a `<ul>` whose children are NarrowRow rows. The four lists are now a plain `<ul>`.
+
+Callers:
+- `jobs/JobRow.svelte` (111 lines) draws `<NarrowRow data-job={job.id} reveal bind:element={row} {second}>` with the FoldControl as `lead`, line 1 (name in its Tooltip, id, controls) as `first`, and the open fold's lines as children. It keeps only its own rules: line 1's flex `.line`, `.name`'s ellipsis, `.id`, `.controls` (opacity from `--row-reveal`) and `.fields`.
+- `Capacity.svelte` (194 lines) draws each sinfo row as `<NarrowRow>` with the partition as `first` and avail, nodes, state and gres as `second`; its narrow CSS is gone.
+- `Login.svelte` (224 lines) draws each row as `<NarrowRow>` with `.line` (`.names` and `.stop`) as `first` and done, rate and the state Tag as `second`; it keeps `.line`, `.names` and `.stop`, its own.
+- `jobs/Jobs.svelte` (256 lines) and `jobs/Recent.svelte` (242 lines) lose `class="rows"` and their `.rows` rule.
+
+`grep -rn "\.rows\|class=\"rows\"\|table-cell-pad\|button-line\|border-bottom\|flex-wrap\|overflow-wrap\|list-style" src/lib/views/system/machine/hpc/` prints the rules in `NarrowRow.svelte` and, outside it, only `Login.svelte:208` and `:211` (`.names`, Login's own), `Head.svelte:135` and `:149` and `Cluster.svelte:228` (the head's meta line and the ssh sentence, not rows).
+
+Head comments of NarrowRow, JobRow, Capacity and Login name NarrowRow.svelte, with no history.
+
+What a reader sees, judged from the CSS (not looked at on a page):
+- The job rows draw the same grid, fill, hairline, padding, controls reveal and fold as before.
+- Capacity's and Login's line 2 now take the job rows' part rule (`flex: 0 0 auto; min-width: 0`, items centred). Each part was already capped at the line's width, and the parts are single lines of one size, so I expect no visible difference.
+- Capacity's and Login's text size and colour now sit on the row, not on the list. The text is the same.
+
+### Files this round
+
+`NarrowRow.svelte` (new, 141), `Hpc.svelte` (123), `Capacity.svelte` (194), `Login.svelte` (224), `jobs/JobRow.svelte` (111), `jobs/Jobs.svelte` (256), `jobs/Recent.svelte` (242); line counts by `wc -l`. `docs/diagrams/` regenerated: `git diff --stat -- docs/diagrams` prints `4 files changed, 4 insertions(+), 4 deletions(-)` against base, the layer-views folder count `views/system to layer ui` now 210. The `hpc/` folder holds 10 items (`ls src/lib/views/system/machine/hpc | wc -l`).
+
+### Verify before you report (the run after the last edit)
+
+- `npx prettier --check <the seven files>`: "All matched files use Prettier code style!", exit 0.
+- `npx eslint <the seven files>`: prints nothing, exit 0.
+- ASCII gate over the seven files: prints nothing, exit 0.
+- `sh utils/tree/folder-check.sh`: prints nothing, exit 0.
+- `npm run diagrams`: exit 0.
+- `npm run check`: "COMPLETED 4813 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS", exit 0.
+- The brief's vitest list (`env -u TMPDIR nice -n 10 npx vitest run --maxWorkers=4 ...`): "Test Files 1 failed | 17 passed (18)", "Tests 1 failed | 226 passed | 9 skipped (236)". The one failure: `catalog-file-keys.test.ts > has a reader for every top-level key of every catalog file`, "Error: Test timed out in 5000ms."
+- `env -u TMPDIR nice -n 10 npx vitest run --maxWorkers=1 --testTimeout=60000 tests/checks/source/catalog-file-keys.test.ts`: "Test Files 1 passed (1)", "Tests 1 passed (1)".
+
+The brief's vitest list ran twice in this round and the single file once; the list's run quoted above is the one after the last edit.
+
+### Other notes
+
+- `:has()` carries the list reset. Browser support was not verified here; in my judgment every current engine supports it. `npm run check` reports no unused selector for it.
+- Comment paragraphs were rewrapped with a print-only `python3` `textwrap` heredoc that wrote no file, the same kind of helper as open item 937.
+- `.agents/scratch/` does not exist (`ls .agents/scratch` prints "No such file or directory").
+- No git command that changes state was run.

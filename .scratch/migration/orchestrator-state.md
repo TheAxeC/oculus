@@ -32,7 +32,7 @@ dispatch:           # steps in flight, up to six (Z632)
   session_id: a8c8e4176af29050e (claude-opus-5-5)
   launched: 2026-12-17
   report: .scratch/migration/agents/reviews/O233-report.md
-  builder_usage: 326621 tokens, 148 tool uses, 25 min 0 s
+  builder_usage: 326621 tokens, 148 tool uses, 25 min 0 s; round 1: 138571 tokens, 53 tool uses, 10 min 49 s
   round: 1
   reviewer_report: .scratch/migration/agents/reviews/O233-refuter.md (af323e690925c7ad1, claude-opus-5-5, 190069 tokens, 32 tool uses, 8 min 42 s)
   brief_check: .scratch/migration/agents/reviews/O233-brief-check.md (a07d0526190fec80f, claude-opus-5-5, 175337 tokens, 52 tool uses, 5 min 3 s)
@@ -45,6 +45,8 @@ dispatch:           # steps in flight, up to six (Z632)
   session_id: af976bc3ef345c484 (claude-opus-5-5)
   launched: 2026-12-17
   report: .scratch/migration/agents/reviews/O229-report.md
+  builder_usage: 278166 tokens, 68 tool uses, 8 min 12 s
+  cases: .scratch/migration/agents/briefs/O229-cases.md
   round: 0
   brief_check: .scratch/migration/agents/reviews/O229-brief-check.md (a33c6d1a6ad1c6444, claude-opus-5-5, 240451 tokens, 66 tool uses, 7 min 55 s)
   shared_paths: docs/diagrams/layer-views.dot, layer-views.svg, layers.dot and layers.svg, with step O233 of this plan; generated files, rebuilt by the diagram generator at the later landing
@@ -203,13 +205,12 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
-- Open item 937 (2026-12-17, step O233, its review, finding Spec S3 in `agents/reviews/O233-refuter.md`): O233's builder ran two print-only Python programs under `.agents/scratch/` to find the comment paragraphs it then rewrapped by hand. The brief builds no script, and no ruling approves them. They wrote no file and are gone; the reviewer's own check (`tests/checks/source/comment-width.test.ts` passing, and a greedy-wrap reading of the three new short lines) finds the rewraps correct.
+## Closed items
+
+- Open item 937 (2026-12-17, step O233, its review, finding Spec S3 in `agents/reviews/O233-refuter.md`): O233's builder ran two print-only Python programs under `.agents/scratch/` to find the comment paragraphs it then rewrapped by hand. The brief builds no script, and no ruling approves them. They wrote no file and are gone; the reviewer's own check (`tests/checks/source/comment-width.test.ts` passing, and a greedy-wrap reading of the three new short lines) finds the rewraps correct. Ruled by Axel the same day: (a), and standing for every such finding.
   - (a) Record the two programs; nothing they printed is used as evidence, and the rewraps stand on the reviewer's own check. Pro: the step's diff is judged on evidence that does not come from them. Con: none in the diff.
   - (b) Send the rewraps back to be redone by hand without the programs. Pro: no trace of the programs in the step. Con: the same lines come back, since the reviewer's check already finds them correct.
   - Recommended (a), as for open items 330 and 337. Lazy option: none; (b) redoes work the check already confirms.
-
-## Closed items
-
 - Open item 936 (2026-12-17, step O229 at /spec a third time; brief check `agents/reviews/O229-brief-check.md`); ruled in full by Axel the same day: (1) (a), (2) (a), (3) (a), (4) (a), (5) dropped, (6) (a), (7) (a), (8) (a), (9) (a), (10) (a), (11) (a), (12) yes, (13) (a): the choices O229's brief check found that no ruling decides. O229 has stopped twice before, so it is booked under "Blocked, and by what" as a step that does not converge; Axel's ruling on this item rewrites its line, and O229 is then prepared from it. Each part names options, one recommendation and the lazy option.
   - (1) The Settings section of `project_docs`, `code_dir` and `deck_dir`, the three rows of today's "Project scan" that set what lies inside a project's folder. (a) A section "Inside a project's folder". (b) A section "Project layout". (c) Into "Folders", the hub's own folders. Recommended (a). Lazy: (c). Ruled by Axel the same day: (a).
   - (2) The shape of `new_entry_folders:` for projects and the defaults oculus ships. (a) One entry per tier, `projects: { research: { place, folder_by_default }, personal: {...}, software: {...} }`, each tier its own row and box; oculus's default ticks the box for every tier of projects and leaves it clear for every other collection, and a place with no `root` means the hub's own folder, `path` inside it. (b) One `folder_by_default` for projects and a place per tier. Recommended (a): a research idea and a personal idea may differ, and a default cannot know the hub's folder name. Lazy: (b).

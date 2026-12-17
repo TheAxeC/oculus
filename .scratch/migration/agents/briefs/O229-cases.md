@@ -1,0 +1,29 @@
+# O229, the ruling on the builder's hand-back
+
+Rules file: `.scratch/migration/agents/spec.md`. The brief `agents/briefs/O229.md` stands, with these rulings (ruling 938 in `plan.md`'s Rulings) on the report `agents/reviews/O229-report.md`. Build the whole brief under them.
+
+## H1, how a shipped schema is found
+
+The registry words gain `statements`, `events`, `education`, `applications`, `tasks` and `projects`, in `REGISTRY_WORDS` (`src/lib/data/model/model-collections.ts`) and on their lines of `config/defaults/sources.yml`, the `projects` line item 3 adds included. The flags stay as they are, each still read by its feature. Every shipped schema is found by its registry word alone, never by the collection's key (G131). The events rule of item 5 (936 (9)) finds events by the registry word `events`. The test hubs' own `collections:` lists carry the same words. Where a guarded entry or a page names the registry words as a list, it is brought in line (`docs/templates.md` among the paths; `docs/data-map.md` and `docs/HELP.md` lines go to the report's "Doc text" section as item 15 says).
+
+## H2, the choice lists of shipped select fields
+
+- Each kind's shipped schema holds its own choice list for each select field oculus ships (H2a (b)).
+- The shipped status lists are, in this order:
+  - funding: in-prep, planned, submitted, contributing, awarded, rejected, withdrawn, stopped
+  - applications: active, applied, interview, offered, accepted, not-applied, declined, rejected, withdrawn
+  - events: upcoming, planned, completed, cancelled, not-attending
+  - education: ongoing, planned, completed, cancelled
+  - tasks: doing, todo, done, dropped
+  - statements: draft, ready
+  - leads: open, applied, declined
+- A hub's collection file may hold a row `{ field: <a shipped select field>, options: [...] }` that sets that field's choice list for that hub (H2b (a)). The row sets the list only: any other key on it is a finding naming the file and the field, and the shipped field stands. Item 4's "a hub row naming a field oculus ships is a finding" holds for every other row.
+- Cases added: a hub row `{ field: status, options: [a, b] }` in a funding file: the funding status offers a and b; the same row with `type: text` added: a finding naming the file and `status`, the shipped field used with its shipped list.
+
+## A second writing collection in one hub
+
+A hub holding two collections flagged `tasks`, or two flagged `lead_applications`, is asked which one a palette task or a lead's Applied writes into, offered the same way the hub is offered today, each choice named by the collection's name as the rail shows it. Today the first is taken and the second never receives an entry (`addTask` in `src/lib/state/forms/new-entry.ts`, `applyFromLead` in `src/lib/views/shared/card/feed/lead-apply.ts`). Cases added: two `tasks` collections in one hub: the palette asks which, and the task lands in the one picked; one: no question, as today.
+
+## H3
+
+The schema merge's guarded entry is G168 in `agents/guarded.md`; the brief now says G168.
