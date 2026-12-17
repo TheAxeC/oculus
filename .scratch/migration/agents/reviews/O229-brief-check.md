@@ -286,3 +286,35 @@ Parts a reader sees that neither the before and after lines nor a ruling names i
 - Whether O229 may change `GroupHead.svelte`'s or `TreeSection.svelte`'s interface while O233's in-flight views use `GroupHead`. Nothing on the tree shows either way. The brief does not forbid it, and a props change would collide at O233's landing.
 
 Usage: a33c6d1a6ad1c6444, claude-opus-5-5, 240451 tokens, 66 tool uses, 7 min 55 s.
+
+## Closed
+
+Closed in `agents/briefs/O229.md` by the session, with ruling 936 booked in `plan.md`'s Rulings:
+
+- Names, `README.md:92-93` and Implied inputs (h): item 1 has Make Folder a Project write `id:`; `README.md` lines 92-93 added to the paths.
+- Names, `docs/HELP.md` and `docs/data-map.md`: item 15 sends every such line to the report's "Doc text" section; the events rule of `data-map.md:377` is ruled by 936 (9) and stated in item 5.
+- Names, `docs/apps.md` and `new-idea`: ruling 936 (10); item 12 added, `docs/apps.md` added to the paths.
+- Names, `EntryLink.svelte` and `url` in `PATH_FIELDS`: ruling 936 (6); item 5.
+- Names, G13, G32, G83, G124, G128: ruling 936 (11); the session rewrites them at landing, named under "What is on the tree". `spec.md:38`'s "one scan folder" describes the skip of `integrity.test.ts`, which this step changes; the session rewrites that sentence at landing to the new skip condition.
+- The step line, 932 (3) defaults and shape: ruling 936 (2); item 6.
+- The step line, item 6 citing open item 936: ruling 936 (1); item 6.
+- Premises, the exports of `manifests.ts`, `QuickPick.svelte`'s folder at ten, the two demo manifests without `id:`, 133 and 66: corrected under "What is on the tree".
+- Cases and checks 1, the guarded entries: ruling 936 (11); G162 added to `agents/guarded.md`; the Cases name G32, G8, G134 and G162.
+- Cases and checks 2, the demo `project.yml` files: named in item 13 and the paths.
+- Cases and checks 3, ten items in a folder: item 4 splits `config/schemas/collections/` into subfolders; Decisions 5.
+- Cases and checks 4 and 5: no change needed; `tests/**` is in the paths.
+- The question, the cases: cases added for a funding folder without an id, a `projects.yml` row on the boards, the projects schema merge, Add with the box ticked, Attach's write, the person page's `person.ts`, and every GroupHead or TreeSection view listed.
+- The question, items 3 and 7: item 7 requires one function for the Board's New project and a collection's Add.
+- The question, item 4: ruling 936 (3); item 4.
+- Implied inputs (a) to (d): item 1, with the words of the duplicate-id and unknown-collection findings.
+- Implied inputs (e): item 3 adds `projects` to the test hubs' lists and its template; item 14 makes the research hub's `projects.yml`.
+- Implied inputs (f): ruling 936 (4); item 4.
+- Implied inputs (g): ruling 936 (13) and item 4: a hub row naming a shipped field is a finding.
+- Implied inputs (i) to (m): items 6 and 8 with the refusals, the order of writes and the findings for a bad place.
+- Implied inputs (n): item 1, a record under a workspace folder that is not a hub is read as today.
+- Implied inputs (p): ruling 936 (10); item 12.
+- Visible parts 1 to 11: ruling 936 (1), (2), (7), (8) and (12); items 5 to 9 and 11 carry the words.
+- Dictated text, line 38: the Make Folder for Entry line restored to ruling 934 (4) (a)'s words.
+- Dictated text, line 36: the label example now reads as the rail name, ruling 936 (12).
+- Declined to judge, `GroupHead` and O233: item 10 says this step changes no prop of `GroupHead.svelte` or `TreeSection.svelte`.
+
