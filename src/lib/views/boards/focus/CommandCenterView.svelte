@@ -6,11 +6,15 @@
     // groups and the box they stand in, with its red left edge, are drawn by
     // ui/display/ticker/TickerGroup.svelte, so their look is written there once; this file keeps
     // the look of its own content, the Needs attention group's lines of projects behind their
-    // documents and of projects no lane shows, and the fold control of that group's line of emails,
-    // the chevron after its words (ui/controls/heads/FoldControl.svelte). The heading row ends with
-    // how many rows the Focus filter hides, when it hides any, and the live HPC pill.
+    // documents and of projects no lane shows, and the fold control of that group's lines that
+    // fold, the chevron after its words (ui/controls/heads/FoldControl.svelte). Needs attention
+    // draws the views' lines handed before those two lines (`attentionRows`), then the two, then
+    // the views' lines handed after them (`laterRows`). The heading row ends with how many rows the
+    // Focus filter hides, when it hides any, one button per usage account with a window read, and
+    // the live HPC pill, the usage buttons drawn as the pill is.
 
     import Glyph from '$lib/ui/display/Glyph.svelte';
+    import Ticker from '$lib/ui/display/ticker/Ticker.svelte';
     import TickerGroup, { box } from '$lib/ui/display/ticker/TickerGroup.svelte';
     import { rowWords, type TickerRow } from '$lib/ui/display/ticker/ticker-rows';
     import RootChip from '$lib/views/shared/card/RootChip.svelte';
@@ -42,9 +46,13 @@
         ontoggle: () => void;
         /** How many rows the Focus filter hides, said on the heading row when any. */
         hidden: number;
+        /** The views' lines of Needs attention before its two own lines, and those after them. */
         attentionRows: TickerRow[];
-        /** The press of the fold control of the line of emails. */
-        onemails: () => void;
+        laterRows: TickerRow[];
+        /** The press of the fold control of a line of Needs attention, by its row's id. */
+        onfold: (id: string) => void;
+        /** The buttons of the usage accounts, each by its id with its words. */
+        usageRow: { id: string; label: string }[];
         refreshRows: TickerRow[];
         onproject: (id: string) => void;
         onpick: (id: string) => void;
@@ -60,7 +68,9 @@
         ontoggle,
         hidden,
         attentionRows,
-        onemails,
+        laterRows,
+        onfold,
+        usageRow,
         refreshRows,
         onproject,
         onpick,
@@ -80,7 +90,7 @@
                     overdue: view.overdue,
                     categories: view.categories,
                     snoozed: view.snoozed,
-                    attention: attentionRows,
+                    attention: [...attentionRows, ...laterRows],
                     refresh: refreshRows
                 },
                 week
@@ -88,14 +98,18 @@
     );
 
     /**
-     * Whether the Needs attention group shows: it has an attention line, the row of manifests
-     * behind their docs or the row of the projects no lane shows.
+     * Whether the Needs attention group shows: it has a view's line, the row of manifests behind
+     * their docs or the row of the projects no lane shows.
      */
     const needsAttention = $derived(
         attentionRows.length > 0 ||
+            laterRows.length > 0 ||
             (week?.behind ?? null) !== null ||
             (week?.unplaced ?? null) !== null
     );
+
+    /** Whether the heading row draws anything at its end. */
+    const ended = $derived(usageRow.length > 0 || pillText() !== '' || hidden > 0);
 
     /** The manifest noun for the behind-project line, in the form of its count. */
     function manifestWord(count: number): string {
@@ -126,13 +140,25 @@
 {/snippet}
 
 {#snippet folder(row: TickerRow)}
-    <FoldControl chevron name={rowWords(row)} open={row.fold === true} ontoggle={onemails} />
+    <FoldControl
+        chevron
+        name={rowWords(row)}
+        open={row.fold === true}
+        ontoggle={() => onfold(row.id)}
+    />
 {/snippet}
 
 {#snippet end()}
     {#if hidden > 0}
         <span class="hidden">{t('focus.hidden', hidden)}</span>
     {/if}
+    {#each usageRow as one (one.id)}
+        <ToolButton
+            label={one.label}
+            glyph={t('views.usage_glyph')}
+            onclick={() => openView('usage')}
+        />
+    {/each}
     {#if pillText() !== ''}
         <ToolButton label={pillText()} glyph="hpc" onclick={() => openView('hpc')} />
     {/if}
@@ -150,6 +176,14 @@
             kept={view.kept}
             {marked}
         />
+    {/if}
+{/snippet}
+
+{#snippet after()}
+    <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+    {@render behind()}
+    {#if laterRows.length > 0}
+        <Ticker rows={laterRows} onpick={onattention} {folder} />
     {/if}
 {/snippet}
 
@@ -185,7 +219,7 @@
         name={t('focus.command.command_center')}
         {open}
         {ontoggle}
-        end={pillText() === '' && hidden === 0 ? undefined : end}
+        end={ended ? end : undefined}
     />
     {#if open}
         <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
@@ -201,7 +235,7 @@
                 runs={attentionRows.length > 0 ? [{ key: 'attention', rows: attentionRows }] : []}
                 onpick={onattention}
                 {folder}
-                after={behind}
+                {after}
             />
         {/if}
         {#if view.categories.length > 0}

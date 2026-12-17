@@ -1,6 +1,8 @@
-// Layer 2, client state. What the generated feeds say about what needs doing: the "Needs attention"
-// lines of the command center, and the "Refresh live data" nudges under them. Pure over the
-// snapshot, the merged config and a `now` the caller passes, like state/boards/focus.ts beside it.
+// Layer 2, client state. What the generated feeds say about what needs refreshing: the "Refresh
+// live data" nudges of the command center, and the days since a feed's date. Pure over the snapshot
+// and a `now` the caller passes, like state/boards/focus.ts beside it. The "Needs attention" lines
+// are each view's own, handed to the Focus board by its registration's `attention` hook
+// (state/workbench/navigation/registry.ts).
 //
 // It lives apart from state/boards/focus.ts for length alone: the board's arithmetic is one file
 // already near the thousand-line rule, and the feed lines are a separable concern with their own
@@ -10,24 +12,7 @@
 // through the catalogs under config/text/.
 
 import type { HubTask, LastRun, Snapshot } from '../../data/model/index.ts';
-import { focusNumber } from '../../data/sources/config/sections/focus.ts';
-import { hasWord, recordWords, type WordsOf } from '../../data/shapes/vocab-keys.ts';
 import { daysUntil } from '../boards/board/index.ts';
-import { venueLoad, venueWarn } from '../boards/ticker.ts';
-
-/**
- * One "needs attention" line. `kind` says what it is and the view words it: `inbox` counts threads
- * of the live plate waiting on an answer, `linkedin` counts days since the last post, `venue`
- * counts the in-flight papers aimed at the one venue it names.
- */
-export type AttentionItem = {
-    kind: string;
-    count: number;
-    /** The venue a `venue` line is about. The other two kinds name nothing. */
-    label?: string;
-    /** The venue registry id a `venue` line opens. The other two kinds name no entry. */
-    id?: string;
-};
 
 /**
  * One "refresh live data" nudge: the reader its feed's run date is read by (`radar`, `scout` or
@@ -46,45 +31,6 @@ export function daysSince(date: string | null, now: number): number | null {
     if (date === null) return null;
     const ahead = daysUntil(date, now);
     return ahead === null ? null : -ahead;
-}
-
-/**
- * The lines of the "Needs attention" group: the inbox count, the LinkedIn cadence once it is past,
- * and the venues carrying too many in-flight papers. The fourth line, the manifests behind their
- * docs, needs the filesystem mtimes the snapshot does not carry and is not drawn here.
- *
- * The inbox count is not the snapshot's: the plate is read live from the mailboxes on the `inbox`
- * channel, so the caller passes what that channel says and this stays pure over its arguments. A
- * project is in flight by the `stages` of its own hub, given as `wordsOf`. The cadence and the
- * venue count are read by their options entries (`focusNumber`); before the page holds the
- * settings neither is known, and neither line is raised.
- */
-export function attention(
-    snapshot: Snapshot,
-    config: Record<string, unknown>,
-    now: number,
-    inbox: number,
-    wordsOf?: WordsOf
-): AttentionItem[] {
-    const out: AttentionItem[] = [];
-    const feeds = snapshot.entities.feeds;
-
-    if (inbox > 0) out.push({ kind: 'inbox', count: inbox });
-
-    const cadence = focusNumber(config, 'linkedin_cadence_days');
-    const since = daysSince(feeds.linkedin?.lastPost ?? null, now);
-    if (since !== null && cadence !== null && since > cadence) {
-        out.push({ kind: 'linkedin', count: since });
-    }
-
-    const warn = venueWarn(config);
-    const projects = Object.values(snapshot.entities.projects).filter((project) =>
-        hasWord(recordWords(config, wordsOf, project), 'stages', 'live', project.stage)
-    );
-    for (const one of venueLoad(projects, snapshot.entities.venues, warn)) {
-        out.push({ kind: 'venue', id: one.id, count: one.count, label: one.label });
-    }
-    return out;
 }
 
 /**

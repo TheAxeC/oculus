@@ -15,7 +15,6 @@ text:
             command_center_glyph: live
             conference_call: call closes in {0}d
             conference_call_approx: call closes ~{0}
-            days: days
             days_ago: '{0}d ago'
             dlcat_conference: conference calls
             dlcat_event_label: talks & events
@@ -25,7 +24,6 @@ text:
             dlcat_position: applications
             dlcat_task: tasks
             dlcat_teaching: teaching
-            emails: emails to reply / act on
             funding_deadline: funding deadline in {0}d
             generic_in: '{0} in {1}d'
             glyph_conference: conference
@@ -53,7 +51,6 @@ text:
             inbox_glyph: inbox
             kind_other: other
             last_refreshed: last refreshed {0}d ago
-            linkedin_glyph: linkedin
             manifests:
                 one: manifest
                 other: manifests
@@ -69,7 +66,6 @@ text:
             refresh_radar_plain: '{0}: {1} | run {0} from the Update tray'
             refresh_scout_plain: '{0}: ran {1}d ago | run {0} from the Update tray'
             scout_glyph: scout
-            since_linkedin: since your last LinkedIn post
             snoozed: Snoozed ({0})
             snoozed_glyph: snooze
             submission_deadline: submission deadline in {0}d
@@ -78,8 +74,6 @@ text:
             unplaced:
                 one: project whose stage is on no lane of the board
                 other: projects whose stage is on no lane of the board
-            venue_count: '{0} x{1}'
-            venue_load_tail: (>={0} in flight; consider spreading)
             word_application: application
             word_commitment: commitment
             word_conference: conference call
@@ -92,14 +86,7 @@ text:
             word_teaching: teaching
         days_ago: '{0}d ago'
         empty_glyph: circle_empty
-        filter: Filter
-        filter_check_glyph: check
-        filter_glyph: sliders
-        filter_hub: Hub
-        filter_pillar: Pillar
         filter_pillar_in: '{0} ({1})'
-        filter_tier: Tier
-        filter_tip: Show only what the ticked roles, tiers, pillars and hubs hold.
         fold: Fold {0}
         funding_glyph: coin
         funding_lane: Funding
@@ -110,7 +97,6 @@ text:
         jobs_glyph: scout
         jobs_lane: Job applications
         jobs_sub: job applications
-        mine_all: Everything here is yours
         move_to: Move to
         none: '- none -'
         now_glyph: now
@@ -143,7 +129,18 @@ text:
         wait_join: ', '
         wait_people: Waiting on
         wait_review: Under review
-        warn_glyph: warn
+        window_ahead: Tasks ahead
+        window_any: any
+        window_calls: Calls
+        window_days:
+            one: '{0} day'
+            other: '{0} days'
+        window_deadlines: Deadlines
+        window_leads: Leads
+        window_months:
+            one: '{0} month'
+            other: '{0} months'
+        window_overdue: Overdue tasks
     views:
         focus: Focus
         focus_glyph: compass

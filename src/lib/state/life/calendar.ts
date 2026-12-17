@@ -1,8 +1,8 @@
 // Layer 2, client state. The Calendar view's pure rules, so what the calendar draws is decided in
 // one place rather than in the markup: the view an instance keeps, the payload's events in the
 // shape the calendar library reads with each one's tooltip, the dates it may page between, the
-// options the library is handed, and the count of today's events still to come that the view's
-// badge draws.
+// options the library is handed, and today's events still to come, which the view's badge counts
+// and the Focus board's Needs attention lists, each by its start's time.
 //
 // A start is an ISO string in one of two forms (data/model/accounts/model-calendar.ts says which):
 // a date for an all-day event, and a timed value the page reads in its own zone. A date is taken as
@@ -17,6 +17,7 @@ import { fillPlaceholders } from '../../data/helpers/finding-text.ts';
 import { localDate } from '../../data/helpers/dates.ts';
 import { readAs } from '../../data/shapes/shapes.ts';
 import type { CalendarAccount, CalendarEvent, CalendarPayload } from '../../data/model/index.ts';
+import { clock } from '../shared/words/format.ts';
 export { calendarKey } from '../../data/accounts/calendar.ts';
 export { localDate } from '../../data/helpers/dates.ts';
 export type {
@@ -183,11 +184,10 @@ function timeRange(event: CalendarEvent, words: CalendarViewWords): string {
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
         return fillPlaceholders(words.timeRange, [event.start, event.end]);
     }
-    const pad = (value: number): string => String(value).padStart(2, '0');
-    const clock = (at: Date): string => `${pad(at.getHours())}:${pad(at.getMinutes())}`;
     const sameDay = localDate(start) === localDate(end);
-    const shown = (at: Date): string => (sameDay ? clock(at) : `${localDate(at)} ${clock(at)}`);
-    return fillPlaceholders(words.timeRange, [shown(start), shown(end)]);
+    const shown = (value: string, at: Date): string =>
+        sameDay ? clock(value) : `${localDate(at)} ${clock(value)}`;
+    return fillPlaceholders(words.timeRange, [shown(event.start, start), shown(event.end, end)]);
 }
 
 /** A timed value as the moment it names, or the value as it stands when it cannot be read. */
@@ -246,10 +246,21 @@ export function calendarOptions(
     };
 }
 
-/** How many of today's events have not ended yet, which is what the view's badge counts. */
-export function remainingToday(events: CalendarEvent[], now: Date): number {
+/**
+ * Today's events that have not ended yet, a cancelled one left out, in the payload's order, which
+ * is by start: what the view's badge counts and the Focus board's Needs attention lists.
+ */
+export function leftToday(events: CalendarEvent[], now: Date): CalendarEvent[] {
     const today = localDate(now);
     return events.filter(
         (event) => dayOf(event) === today && event.status !== 'cancelled' && ahead(event, now)
-    ).length;
+    );
+}
+
+/**
+ * The hour and minute a timed event starts at in the page's own zone, as "14:00", and the empty
+ * text for an all-day event or a start that names no moment.
+ */
+export function startTime(event: CalendarEvent): string {
+    return event.allDay ? '' : clock(event.start);
 }

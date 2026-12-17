@@ -5,6 +5,9 @@ text:
         add_verb: Add Idea
         addidea: + idea
         addidea_tip: new LinkedIn idea draft (served mode)
+        attention_days: '{0} days'
+        attention_glyph: linkedin
+        attention_since: since your last LinkedIn post
         default_pick: a recent project milestone
         edit: Edit
         edit_tip: edit this post file

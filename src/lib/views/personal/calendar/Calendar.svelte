@@ -1,7 +1,7 @@
 <script module lang="ts">
     // Layer 3, view registration. The calendar is the last of the Incoming page's group, `e` then
     // `4`, in the pane beside the feeds. The view's badge is how many of today's events have not
-    // ended yet, and nothing when none are left.
+    // ended yet, and nothing when none are left; it hands Focus's Needs attention those events.
     import type { ViewRegistration } from '$lib/state/workbench/navigation/registry';
 
     export const registration: ViewRegistration = {
@@ -14,7 +14,8 @@
         badgeTitle: (client) => client.railBadges.calendarBadgeTitle(),
         badgeCells: (client) => client.railBadges.calendarCells(),
         badgeTabText: () => '',
-        countPart: (client) => client.railBadges.calendarPart()
+        countPart: (client) => client.railBadges.calendarPart(),
+        attention: (client) => client.railBadges.calendarLines()
     };
 </script>
 

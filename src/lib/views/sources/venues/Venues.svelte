@@ -1,12 +1,15 @@
 <script module lang="ts">
-    // Layer 3, view registration. Venues opens the Registries page's group.
+    // Layer 3, view registration. Venues opens the Registries page's group. It hands Focus's Needs
+    // attention each venue carrying too many in-flight papers of the records the Focus filter
+    // keeps.
     import type { ViewRegistration } from '$lib/state/workbench/navigation/registry';
     export const registration: ViewRegistration = {
         id: 'venues',
         label: 'views.venues',
         glyph: 'views.venues_glyph',
         group: 'registries',
-        order: 0
+        order: 0,
+        attention: (client, scope) => client.railBadges.venueLines(scope)
     };
 </script>
 

@@ -597,21 +597,6 @@ options:
         help: The model the hidden usage sessions are started with, passed to the Claude command line as --model.
         control: choice
         from: models
-    focus.deadline_horizon_days:
-        heading: boards
-        section: Thresholds and horizons
-        help: How many days ahead the Command Center lists a dated item, among them a project's submission deadline, a funding scheme's deadline, a conference call with an exact date, and the dated entries of talks, teaching and positions. The tasks file's entries are lines of the Tasks section whatever their date.
-        control: number
-    focus.leads_horizon_days:
-        heading: boards
-        section: Thresholds and horizons
-        help: How many days ahead the week's ticker lists the deadline of an open position lead from the leads file.
-        control: number
-    focus.conf_horizon_months:
-        heading: boards
-        section: Thresholds and horizons
-        help: How many whole months ahead the week's ticker lists a conference call that has a usual month but no exact date. 1 lists this month and the next.
-        control: number
     focus.venue_conc_warn:
         heading: boards
         section: Thresholds and horizons

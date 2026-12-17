@@ -1,7 +1,8 @@
 <script module lang="ts">
     // Layer 3, view registration. Inbox opens the Incoming page's group. The view's badge is how
     // many threads of the live plate are still waiting on an answer or an action, in red; its row
-    // of `counts` in config/defaults/layout.yml says where the count is drawn.
+    // of `counts` in config/defaults/layout.yml says where the count is drawn. It hands Focus's
+    // Needs attention the same count, folding open to the plate's threads.
     import type { ViewRegistration } from '$lib/state/workbench/navigation/registry';
     import type { ViewProps } from '$lib/state/workbench/navigation/registry';
     export const registration: ViewRegistration = {
@@ -12,7 +13,8 @@
         order: 0,
         badge: (client) => client.railBadges.inboxBadge(),
         badgeTone: () => 'red',
-        countPart: (client) => ({ count: client.railBadges.inboxCount(), tone: 'red' })
+        countPart: (client) => ({ count: client.railBadges.inboxCount(), tone: 'red' }),
+        attention: (client, scope) => client.railBadges.inboxLines(scope)
     };
 </script>
 

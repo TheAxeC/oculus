@@ -7,10 +7,14 @@
 // The mirrors live outside the hub tree, under ~/.oculus/deposits, so nothing about them is in the
 // snapshot. Each answer is asked of GET /api/deposit the first time the view reads it (`?list` for
 // the rows, `?changes` for the Changes group, the bare GET for the state) and asked again after
-// every write the view makes; `?reproduction` is asked at a press of Publish alone. The answers'
-// shapes are data/model's, the one declaration the server's side (server/git/deposit/) sends by.
-// The git state of each mirror (its branch, its staged files, its graph) is the `mirrors`
-// channel's, read through the selectors' `mirrorFor`, never here.
+// every write the view makes. The rows are read by the Deposits view's attention lines on the Focus
+// board too (rail-badges.svelte.ts `depositLines`), so a Focus tab asks for them with no Deposits
+// tab open, and they are asked again when a `mirrors` message names other mirror folders than the
+// last, a mirror made or removed, so a new mirror's deposit gets its line. `?reproduction` is asked
+// at a press of Publish alone. The answers' shapes are data/model's, the one declaration the
+// server's side (server/git/deposit/) sends by. The git state of each mirror (its branch, its
+// staged files, its graph) is the `mirrors` channel's, read through the selectors' `mirrorFor`,
+// never here.
 //
 // The Changes group follows the code folder and the mirror's index without a press: a `files`
 // message naming a folder at or under a held deposit's code folder, and every `mirrors` message,
@@ -308,7 +312,23 @@ export function createDeposit(queries: Queries, entities: EntitiesStore): Deposi
         return new Map(held.map((row) => [row.id, row.code]));
     }
 
+    /** The mirror folders the last `mirrors` message named, sorted and joined; null before one. */
+    let mirrorFolders: string | null = null;
+
+    /**
+     * Ask the list again when a `mirrors` message names other mirror folders than the last one, a
+     * mirror made or removed, and not for a message that only moves a mirror's git state.
+     */
+    function followMirrors(named: string[]): void {
+        const folders = [...named].sort().join('\n');
+        if (mirrorFolders !== null && folders !== mirrorFolders) queries.mark(LIST, 'again');
+        mirrorFolders = folders;
+    }
+
     entities.afterReceive((message) => {
+        const mirrors =
+            message.channel === 'mirrors' ? entities.payloadOf(message, 'mirrors') : null;
+        if (mirrors !== null) followMirrors(Object.keys(mirrors));
         if (message.channel !== 'files' && message.channel !== 'mirrors') return;
         const files = message.channel === 'files' ? entities.payloadOf(message, 'files') : null;
         const folders = files === null ? null : codeFolders();

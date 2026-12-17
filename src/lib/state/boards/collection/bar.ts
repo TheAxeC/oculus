@@ -69,6 +69,7 @@ import {
     facetValues,
     oneValueFacets,
     oneValueHeld,
+    valueCounts,
     type FacetLists,
     type FilterPicks
 } from '../board/state.ts';
@@ -235,15 +236,9 @@ function statusField(schemas: BarInput['schemas']): SchemaField | undefined {
 /** One group's rule: the values a record carries for it, an entry or a project of a strip. */
 type Rule<T = Entry> = { id: string; values: (record: T) => string[] };
 
-/** How many records carry each value of a rule. */
+/** How many records carry each value of a rule (`valueCounts`). */
 function countsOf<T>(records: readonly T[], rule: Rule<T>): Map<string, number> {
-    const counts = new Map<string, number>();
-    for (const record of records) {
-        for (const value of new Set(rule.values(record))) {
-            counts.set(value, (counts.get(value) ?? 0) + 1);
-        }
-    }
-    return counts;
+    return valueCounts(records, rule.values);
 }
 
 /**

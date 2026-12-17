@@ -3,8 +3,9 @@
 // where it is mounted. It is a state module like the rest of the navigation folder: the client
 // object builds one per page, the shell and the views both read it, and its one runtime import is
 // the state layer's own text catalog, so the state layer names nothing of `views/` to hold it. Its
-// type imports are the stores a badge hook reads, each below the navigation folder in the state
-// order or beside it in state/workbench.
+// type imports are the stores a badge or an attention hook reads, each below the navigation folder
+// in the state order or beside it in state/workbench. An attention hook hands the Focus board's
+// Needs attention its view's lines, in the plain shapes `AttentionLine` and `AttentionPress`.
 //
 // A registration's label, glyph and badge mark words are catalog keys rather than words: the label
 // reads through t() at the call site that draws it, the glyph key's value is a name in
@@ -16,28 +17,38 @@
 
 import type { Component } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
-import type { Finding } from '../../../data/model/index.ts';
+import type { Finding, Snapshot } from '../../../data/model/index.ts';
 import type { Dock, Instance, ViewId } from '../layout/index.ts';
 import type { LayoutStore } from '../layout.svelte.ts';
 import type { BadgeCell, RailBadgesStore, RailPart } from '../rail-badges/rail-badges.svelte.ts';
 import type { CalendarStore } from '../../life/calendar.svelte.ts';
+import type { DepositStore } from '../../system/deposit.svelte.ts';
 import type { HpcStore } from '../../system/machine/hpc/hpc.svelte.ts';
 import type { ProcessesStore } from '../../system/machine/processes/processes.svelte.ts';
 import { lookup, t } from '../../shared/words/text.ts';
 
 /**
- * What a registration's badge hooks read of the client: the calendar's and the HPC queue's badge
- * words, the count of the Processes view's rows, and the rail badges' counts, hues, hover words,
- * cells and `counts` flags, each taken out of its store's own type, so a store that changes a
- * member's shape changes it here too. The client object (state/client/context.ts) holds these
- * stores, so it is handed to badgeOf and to a count hook as it is.
+ * What a registration's badge and attention hooks read of the client: the calendar's and the HPC
+ * queue's badge words, the count of the Processes view's rows, the rows of the Deposits view's
+ * list, and the rail badges' counts, hues, hover words, cells, `counts` flags and attention lines,
+ * each taken out of its store's own type, so a store that changes a member's shape changes it here
+ * too. The client object (state/client/context.ts) holds these stores, so it is handed to badgeOf,
+ * to a count hook and to an attention hook as it is.
  */
 export type BadgeClient = {
     calendar: Pick<CalendarStore, 'badgeText'>;
     hpc: Pick<HpcStore, 'badgeText'>;
     processes: Pick<ProcessesStore, 'count'>;
+    deposit: Pick<DepositStore, 'rows'>;
     railBadges: Pick<
         RailBadgesStore,
+        | 'repositoryLines'
+        | 'depositLines'
+        | 'sessionLines'
+        | 'calendarLines'
+        | 'inboxLines'
+        | 'linkedinLines'
+        | 'venueLines'
         | 'countFlags'
         | 'boardBadge'
         | 'boardRail'
@@ -71,6 +82,41 @@ export type BadgeClient = {
         | 'calendarCells'
     >;
 };
+
+/**
+ * What a press on a line of Needs attention opens: a view, opened with `state` where it is given
+ * and with the fields of `set` written over the state of the tab it lands on (the record a view
+ * reveals, the repository it shows), or a session, by its id and the words its tab is named by
+ * until a terminal names it.
+ */
+export type AttentionPress =
+    | { view: string; state?: Record<string, unknown>; set?: Record<string, unknown> }
+    | { session: string; label: string };
+
+/**
+ * One line a view hands the Focus board's Needs attention: what tells it apart among the view's
+ * lines (`key`, which its fold is kept by too), the glyph it is drawn with, its words already
+ * translated (`label`, then the muted `detail` and the `tail`), the hue of its tail, whether its
+ * tail stays whole on a cut line, what a press on it opens (null for none), and, for a line that
+ * covers several items, the items it folds open to, each a line of its own.
+ */
+export type AttentionLine = {
+    key: string;
+    glyph: string;
+    label: string;
+    detail?: string;
+    tail?: string;
+    tone?: string;
+    whole?: boolean;
+    press: AttentionPress | null;
+    items?: AttentionLine[];
+};
+
+/**
+ * What an attention hook reads beside the client: the portfolio with the records the Focus filter
+ * keeps, which a line that counts records counts over, and the minute the board is drawn at.
+ */
+export type AttentionScope = { snapshot: Snapshot; now: number };
 
 /** The badge values shared by the view catalogue and pane tabs. */
 export type RegistrationBadge = {
@@ -173,6 +219,11 @@ export type Registration = {
      * draws its badge as it is and gives the rail nothing.
      */
     countPart?: (state: BadgeClient) => RailPart;
+    /**
+     * The lines the view hands the Focus board's Needs attention, none while it has nothing to say;
+     * the board reads them whether or not a tab of the view is open.
+     */
+    attention?: (state: BadgeClient, scope: AttentionScope) => AttentionLine[];
 };
 
 /** What a view module exports; the loader supplies the module's default component. */

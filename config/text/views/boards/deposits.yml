@@ -4,6 +4,10 @@ text:
         add_remote: Add Remote...
         add_remote_address: The address of the repository
         add_remote_title: Add a remote to the deposit of {0}
+        attention_glyph: published
+        attention_many:
+            one: '{0} deposit with work not pushed'
+            other: '{0} deposits with work not pushed'
         changes_loading: Reading where the code folder differs from the deposit...
         clear_scope: List All Deposits
         clear_scope_title: Show every deposit of the workspace again

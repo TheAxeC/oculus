@@ -7,6 +7,11 @@ text:
         ago_now: just now
         archive: Archive
         archive_failed: could not save the archive mark of that session
+        attention_glyph: waiting
+        attention_many:
+            one: '{0} session waits for your answer'
+            other: '{0} sessions wait for your answer'
+        attention_one: 'Session "{0}" waits for your answer'
         card_live: '{0} live'
         card:
             one: '{0} session'

@@ -34,14 +34,7 @@ import {
     wordFlag,
     type WordsOf
 } from '../../data/shapes/vocab-keys.ts';
-import {
-    fieldItemsShape,
-    mapShape,
-    readAs,
-    rowsShape,
-    stringItemsShape,
-    wordShape
-} from '../../data/shapes/shapes.ts';
+import { readAs, rowsShape, stringItemsShape, wordShape } from '../../data/shapes/shapes.ts';
 
 // The boundary table lets `views/` import `state/` and nothing of `data/`, so the four model types
 // the Focus view names reach it from here, beside the functions that take and return them.
@@ -65,6 +58,9 @@ import { projectRole } from '../../data/shapes/boards/takes.ts';
 import { projectStatusWords, toneOf } from '../shared/words/tones.ts';
 import { hasText } from '../shared/words/text.ts';
 import { waitingLabel } from './waiting.ts';
+// The folds a Focus tab keeps are focus/tab.ts's, with the rest of the tab's state; the Focus
+// view's sections reach them from here, beside the lanes they fold.
+export { foldOpen, foldToggled, groupFold, type FoldKey } from './focus/tab.ts';
 
 /**
  * The Focus board's sections drawn, in drawing order, as `focus.sections` lists them, read against
@@ -824,52 +820,4 @@ export function lanesIn(board: Lane[], cluster: string): Lane[] {
 /** Every project of the portfolio, in the order the snapshot holds them; none before it arrives. */
 export function portfolioProjects(snapshot: Snapshot | null): Project[] {
     return Object.values(snapshot?.entities.projects ?? {});
-}
-
-/**
- * What of the Focus board folds, by the key its fold is kept under: the command center and the
- * tasks by their names, the threads under the command center's line of emails as `emails`, and each
- * group of cards by the key `groupFold` makes for it.
- */
-export type FoldKey =
-    'command' | 'tasks' | 'emails' | 'band' | `cluster:${string}` | `lane:${string}`;
-
-/**
- * The fold key of a group of cards on the Focus board: a `columns` cluster's is `cluster:<key>`, a
- * lane's section of a `full_width` cluster `lane:<lane key>`, and the band's `band`. The prefixes
- * keep a hub's cluster or lane key from naming the command center, the tasks or the emails.
- */
-export function groupFold(kind: 'cluster' | 'lane' | 'band', key = ''): FoldKey {
-    return kind === 'band' ? 'band' : `${kind}:${key}`;
-}
-
-/**
- * The two lists a Focus tab's saved state keeps its folds in: what starts open and is closed, and
- * what starts closed and is open. A wrong value names none.
- */
-const foldsShape = z.object({ closed: fieldItemsShape, opened: fieldItemsShape });
-
-/** The list one fold is kept in: `opened` for the emails, which start closed, else `closed`. */
-function foldList(key: FoldKey): 'closed' | 'opened' {
-    return key === 'emails' ? 'opened' : 'closed';
-}
-
-/**
- * Whether a fold is open in a Focus tab's state: the emails while `opened` names them, anything
- * else until `closed` names it.
- */
-export function foldOpen(state: unknown, key: FoldKey): boolean {
-    const list = foldList(key);
-    const named = (readAs(foldsShape, state)?.[list] ?? []).includes(key);
-    return list === 'opened' ? named : !named;
-}
-
-/** The tab's state with one fold turned over, and every other key of it kept. */
-export function foldToggled(state: unknown, key: FoldKey): Record<string, unknown> {
-    const list = foldList(key);
-    const named = readAs(foldsShape, state)?.[list] ?? [];
-    return {
-        ...(readAs(mapShape, state) ?? {}),
-        [list]: named.includes(key) ? named.filter((one) => one !== key) : [...named, key]
-    };
 }

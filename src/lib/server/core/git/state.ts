@@ -1,7 +1,8 @@
 // Layer 2, server. Read-only git state for a root: whether it is a repository, its branch, its
-// distance from the upstream, and the staged, changed and untracked lists, with the log, the refs,
-// the stashes, the worktrees and the sequencer the `git` channel carries. Every command goes
-// through run.ts; this file only decides which to ask and how to read the answers.
+// distance from the upstream or, for a branch with none, the commits no remote holds, and the
+// staged, changed and untracked lists, with the log, the refs, the stashes, the worktrees and the
+// sequencer the `git` channel carries. Every command goes through run.ts; this file only decides
+// which to ask and how to read the answers.
 //
 // A state read asks git for about a dozen commands one after another, each awaited, so the event
 // loop serves requests between them and one read runs one git process at a time. A repository on a
@@ -84,6 +85,7 @@ export function empty(error: string | null = null): GitState {
         behind: 0,
         // Nothing has been read yet, so whether the branch tracks anything is not known.
         upstream: null,
+        localCommits: 0,
         detached: false,
         staged: [],
         unstaged: [],
@@ -279,10 +281,12 @@ async function state(
     found.branches = listed.branches;
     found.tags = listed.tags;
     // The reflog is walked only where a stash is kept, and the remotes are read only where Publish
-    // Branch can be offered, a branch that tracks nothing; either read is a process per root on
-    // every event, which the repositories that have no use for it do not pay.
+    // Branch can be offered, a branch that tracks nothing, and the commits no remote holds only
+    // where it has a remote to publish to; each read is a process per root on every event, which
+    // the repositories that have no use for it do not pay.
     found.stashes = listed.stash ? await stashes(git) : [];
     found.remotes = found.upstream || found.detached ? [] : await remotes(git);
+    found.localCommits = found.remotes.length > 0 ? await localCommits(git) : 0;
     found.worktrees = await worktreesOf(root, git);
     found.worktreesDir = worktreesDir;
     found.ignoresWorktrees = ignored(root, worktreesDir);
@@ -490,4 +494,14 @@ async function upstream(found: GitState, git: Git): Promise<void> {
     if (parts.length !== 2) return;
     found.behind = whole(parts[0]);
     found.ahead = whole(parts[1]);
+}
+
+/**
+ * The commits of the checked-out branch that no remote-tracking branch holds, read for a branch
+ * with no upstream. A branch just made from a pushed one holds none, and a read that fails counts
+ * none.
+ */
+async function localCommits(git: Git): Promise<number> {
+    const done = await git(['rev-list', '--count', 'HEAD', '--not', '--remotes']);
+    return done.ok ? whole(done.text.trim()) : 0;
 }

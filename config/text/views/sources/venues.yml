@@ -1,6 +1,9 @@
 # Oculus text owned by the venues view and the journal browser view.
 text:
     venues:
+        attention_count: '{0} x{1}'
+        attention_glyph: warn
+        attention_tail: (>={0} in flight; consider spreading)
         biennial_caveat: '| BIENNIAL (not every year)'
         call: call
         conc: concentrated

@@ -24,31 +24,33 @@
     // add, and at the top of the board when the list leaves the quick add out.
     //
     // It counts nothing and draws little. The arithmetic is the pure functions of
-    // state/boards/focus.ts, state/boards/focus/filter.ts and state/feeds/feeds.ts; the markup is
-    // six partials under views/boards/focus/ (Band, CommandCenter, FocusFilter, Lanes, QuickAdd and
-    // Tasks), which are this view's own and which nothing else may import. What is left here is the
-    // composition, the awaiting-a-response box, and the one line that says what the last write
-    // answered. The career file is the Career view's (views/academic/career/Career.svelte). The
-    // command center, the tasks section, each cluster or lane section of the lanes and the band
-    // fold the same way, each by a control on its heading, and which of them is closed is kept in
-    // the tab's instance state under its key (state/boards/focus.ts `FoldKey`), so a reload and a
-    // move of the tab keep it; all of them start open. The threads under the command center's line
-    // of emails fold by a control on that line and start closed, and whether they are open is kept
-    // beside the others.
+    // state/boards/focus.ts, state/boards/focus/filter.ts, state/boards/focus/tab.ts and
+    // state/feeds/feeds.ts; the markup is six partials under views/boards/focus/ (Band,
+    // CommandCenter, FocusBar, Lanes, QuickAdd and Tasks), which are this view's own and which
+    // nothing else may import. What is left here is the composition, the awaiting-a-response box,
+    // and the one line that says what the last write answered. The career file is the Career view's
+    // (views/academic/career/Career.svelte). The command center, the tasks section, each cluster or
+    // lane section of the lanes and the band fold the same way, each by a control on its heading,
+    // and which of them is closed is kept in the tab's instance state under its key
+    // (state/boards/focus/tab.ts `FoldKey`), so a reload and a move of the tab keep it; all of them
+    // start open. A line of the command center's Needs attention that covers several items folds by
+    // a control on that line and starts closed, and whether it is open is kept beside the others.
     //
-    // The header holds the Filter action (FocusFilter.svelte): Mine only, the Role, Tier, Pillar
-    // and Hub checklists, kept in the tab's instance state beside the folds. The page works the
-    // filter out once (state/boards/focus/filter.ts) and hands the command center, the tasks, the
-    // awaiting box, the band and the lanes the records it keeps and how many rows each hides; the
-    // quick add reads the whole portfolio.
+    // Under the header is the filter line (FocusBar.svelte): Mine only, the Role, Tier, Pillar and
+    // Hub groups as a project board's first line draws them, then the five windows, how far back
+    // and ahead the dated lines reach, and Clear all; the picks and the windows are kept in the
+    // tab's instance state beside the folds (state/boards/focus/tab.ts). The page works the filter
+    // and the windows out once (state/boards/focus/filter.ts) and hands the command center, the
+    // tasks, the awaiting box, the band and the lanes the records it keeps and how many rows each
+    // hides; the quick add reads the whole portfolio.
     //
     // Every name of the awaiting box is a button. A name of Applications or Grants opens its
     // entry's page, as a card title of its collection does, and is plain words when its hub holds
     // no collection to find that page in. A name of Under review or Waiting on, and Blocked's
     // count, opens the box's board (views/boards/projects/Projects.svelte, the view
     // `awaiting_board`): one tab per name, titled by the row's label and the name, holding exactly
-    // the projects the name counts under the filter in force at the press, which its tab state
-    // carries.
+    // the projects the name counts under the picks of the filter line in force at the press, which
+    // its tab state carries; the windows decide no row of the box and are not carried.
     //
     // Over a wallpaper the command center, the tasks, the band's lanes and the lanes are each a
     // surface of their own; the awaiting box and the said line are read off a `Surface`.
@@ -56,11 +58,10 @@
     import Empty from '$lib/ui/frame/Empty.svelte';
     import Pane from '$lib/ui/frame/Pane.svelte';
     import Surface from '$lib/ui/frame/Surface.svelte';
-    import Toolbar from '$lib/ui/frame/toolbar/Toolbar.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import Band from './Band.svelte';
     import CommandCenter from './CommandCenter.svelte';
-    import FocusFilter from './FocusFilter.svelte';
+    import FocusBar from './FocusBar.svelte';
     import Lanes from './lanes/Lanes.svelte';
     import QuickAdd from './QuickAdd.svelte';
     import Tasks from './Tasks.svelte';
@@ -83,15 +84,16 @@
         type FoldKey,
         type Id
     } from '$lib/state/boards/focus';
+    import { awaitingTab, focusGroups, focusPage } from '$lib/state/boards/focus/filter';
     import {
-        awaitingTab,
-        filterLists,
+        clearedTab,
         focusFilter,
-        focusPage,
-        pillarRows,
+        focusWindows,
         withFocusFilter,
-        type FocusFilter as Choice
-    } from '$lib/state/boards/focus/filter';
+        withWindows,
+        type FocusFilter,
+        type FocusWindows
+    } from '$lib/state/boards/focus/tab';
     import { personNames } from '$lib/state/boards/person';
     import { vocabOf } from '$lib/state/shared/words/tones';
     import { t } from '$lib/state/shared/words/text';
@@ -126,29 +128,22 @@
     /** The sections the board draws, in drawing order, as `focus.sections` lists them. */
     const sections = $derived(drawnSections(config));
 
-    /** The tab's folded sections and its filter, which its instance state keeps. */
+    /** The tab's folded sections, its picks and its windows, which its instance state keeps. */
     const folds = $derived(instanceState(instance.id));
     const filter = $derived(focusFilter(folds));
+    const windows = $derived(focusWindows(folds));
     const self = $derived(selfPeople());
     const hubs = $derived(hubList(roots(), primary()));
-    /** The rows of the Role and Tier checklists, in the primary hub's words. */
-    const lists = $derived(filterLists(vocabOf()));
-    /** The rows of the Pillar checklist: every pillar of the workspace. */
-    const pillars = $derived(pillarRows(snapshot?.entities.pillars ?? {}, hubs));
+    const scope = $derived({ self, hubs, wordsOf: vocabOf, lists: hubVocabs() });
+    /** The groups of the filter line, counted over the workspace's projects. */
+    const groups = $derived(focusGroups(snapshot, filter, scope));
 
     /**
-     * The page under the filter: every section's records, worked out once here and handed down,
-     * with how many rows each hides, so no section reads the portfolio itself.
+     * The page under the picks and the windows: every section's records, worked out once here and
+     * handed down, with how many rows each hides, so no section reads the portfolio itself.
      */
     const page = $derived(
-        snapshot === null
-            ? null
-            : focusPage(snapshot, config, now, filter, {
-                  self,
-                  hubs,
-                  wordsOf: vocabOf,
-                  lists: hubVocabs()
-              })
+        snapshot === null ? null : focusPage(snapshot, config, now, filter, scope, windows)
     );
     const week = $derived(page?.sections.week ?? null);
     const strip = $derived(page?.sections.strip ?? null);
@@ -186,9 +181,9 @@
 
     /**
      * Open the box's board of one name, titled by the row's label and the name ("Under review:
-     * BSPC"), Blocked by its label alone, with the Focus filter in force now, so it holds what the
-     * name counts. A second press on the name brings its tab forward with the filter of that press,
-     * and the board's Mine only is set to the filter's each time.
+     * BSPC"), Blocked by its label alone, with the picks of the filter line in force now, so it
+     * holds what the name counts. A second press on the name brings its tab forward with the picks
+     * of that press, and the board's Mine only is set to the line's each time.
      */
     function openBoard(row: AwaitingRow, name: string): void {
         const words = rowWords(row);
@@ -279,27 +274,29 @@
         setInstanceState(instance.id, foldToggled(folds, key));
     }
 
-    /** Keep a new choice of the filter, keeping the rest of the tab's state. */
-    function choose(next: Choice): void {
+    /** Keep new picks of the filter line, keeping the rest of the tab's state. */
+    function choose(next: FocusFilter): void {
         setInstanceState(instance.id, withFocusFilter(folds, next));
+    }
+
+    /** Keep new windows, keeping the rest of the tab's state. */
+    function reach(next: FocusWindows): void {
+        setInstanceState(instance.id, withWindows(folds, next));
     }
 </script>
 
 <Pane title={t('views.focus')}>
-    {#snippet toolbar()}
-        <Toolbar label={t('focus.toolbar')} overflow>
-            <FocusFilter
-                {filter}
-                named={self.size > 0}
-                roles={lists.roles}
-                tiers={lists.tiers}
-                {pillars}
-                {hubs}
-                mineHides={page?.mineHides ?? false}
-                hides={page?.hides ?? false}
-                onchange={choose}
-            />
-        </Toolbar>
+    {#snippet bar()}
+        <FocusBar
+            {filter}
+            {windows}
+            named={self.size > 0}
+            mineHides={page?.mineHides ?? false}
+            {groups}
+            onfilter={choose}
+            onwindows={reach}
+            onclear={() => setInstanceState(instance.id, clearedTab(folds))}
+        />
     {/snippet}
     <div class="focus" data-instance={instance.id}>
         {#snippet saidLine()}
@@ -322,8 +319,8 @@
                     {now}
                     open={foldOpen(folds, 'command')}
                     ontoggle={() => fold('command')}
-                    emailsOpen={foldOpen(folds, 'emails')}
-                    onemails={() => fold('emails')}
+                    isOpen={(key: FoldKey) => foldOpen(folds, key)}
+                    onfold={fold}
                     onproject={openProject}
                     onsaid={(text: string) => (said = text)}
                 />

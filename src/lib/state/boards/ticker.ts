@@ -51,6 +51,7 @@ import {
     type ManifestBehind,
     type Unplaced
 } from './focus/focus-lanes.ts';
+import type { FocusWindows } from './focus/tab.ts';
 import {
     closesDeadline,
     deadlineMet,
@@ -151,8 +152,9 @@ export type Ticker = {
     deadlines: TickerItem[];
     /**
      * The tasks section's lines: the due follow-ups, then the open subtasks, then the open entries
-     * of the file flagged `tasks` and the records' undated lines. In each of the three the dated
-     * lines come first by date, the most overdue first, then the undated ones.
+     * of the file flagged `tasks` and the records' undated lines, a dated line only while the tasks
+     * section's windows list it. In each of the three the dated lines come first by date, the most
+     * overdue first, then the undated ones.
      */
     tasks: TickerItem[];
     venueLoad: Tally[];
@@ -186,24 +188,26 @@ export function collectionStatuses(collection: Collection | undefined): string[]
  * categories are those of every hub's words (`wordsOf()`). The funding schemes, the leads and the
  * venues' calls are found through `lists`, each record by the entry its own hub reads the registry
  * by, whose `ticker:` gives the category its lines carry. A date a record holds is a line of the
- * command center inside `deadline_horizon_days`; a follow-up, a subtask and an entry of the file
- * flagged `tasks` are lines of the tasks section, with their date and whatever it is. Each horizon
- * is read by its options entry (`focusNumber`); before the page holds the settings there is none,
- * and no dated line lies inside it.
+ * command center inside the Deadlines window of `windows`, the Focus tab's (focus/tab.ts); a
+ * follow-up, a subtask and an entry of the file flagged `tasks` are lines of the tasks section,
+ * with their date and whatever it is, a dated one listed while it is overdue by no more days than
+ * the Overdue tasks window and lies no further ahead than the Tasks ahead window. A window that is
+ * null is any, and lists every line.
  */
 export function ticker(
     snapshot: Snapshot,
     config: Record<string, unknown>,
     now: number,
+    windows: FocusWindows,
     wordsOf?: WordsOf,
     lists: TickerLists = null
 ): Ticker {
     const at = (record: Rooted): Record<string, unknown> => wordsOf?.(rootOf(record)) ?? config;
-    const horizon = focusNumber(config, 'deadline_horizon_days');
-    const months = focusNumber(config, 'conf_horizon_months');
-    /** Whether a count of days or months ahead lies inside a horizon the settings name. */
+    const horizon = windows.deadlines;
+    const months = windows.calls;
+    /** Whether a count of days or months ahead lies inside a window, any window holding it. */
     const inside = (ahead: number, limit: number | null): boolean =>
-        limit !== null && ahead <= limit;
+        limit === null || ahead <= limit;
     const warn = venueWarn(config);
     const labelMode = config.focus_label_mode;
     const projects = Object.values(snapshot.entities.projects);
@@ -316,8 +320,8 @@ export function ticker(
      * and applications on the shipped list): one rule over every file, the category being the one
      * that `ticker:` gives. The funding and venues registries' lines are their own loops'. An entry
      * of the file flagged `tasks` is work the reader set down, so it is a line of the tasks section
-     * whatever its date, with no horizon; another file's dated entry is a line of the command
-     * center inside the horizon.
+     * whatever its date, held to the tasks section's windows; another file's dated entry is a line
+     * of the command center inside the Deadlines window.
      */
     for (const collection of Object.values(collections)) {
         const source = collection.ticker;
@@ -355,14 +359,14 @@ export function ticker(
     }
 
     /**
-     * The position scout's live leads. They move fast, so they have a window of their own rather
-     * than the ninety-day planning horizon. A closed status is left out here as well as where the
+     * The position scout's live leads. They move fast, so they have a window of their own, Leads,
+     * rather than the Deadlines window. A closed status is left out here as well as where the
      * snapshot is built, so the line the reader sees never outlives the lead's own status. The
      * category is the one the `ticker:` of the entry the lead's hub reads the leads registry by
      * gives, `lead` on oculus's own list, so the leads stand in a command center group of their own
      * beside the applications the entry loop above found.
      */
-    const leadsWindow = focusNumber(config, 'leads_horizon_days');
+    const leadsWindow = windows.leads;
     for (const lead of snapshot.entities.feeds.leads ?? []) {
         const scouted = registryCategory(lead, 'leads');
         if (scouted === undefined || isLeadClosed(at(lead), lead.status)) continue;
@@ -378,9 +382,10 @@ export function ticker(
     }
 
     /**
-     * A conference's open call, by its exact date or, with none, by its usual month, which opens
-     * the venue's page, and the Venues view when its hub names no venues registry. The category is
-     * the one the `ticker:` of the entry the venue's hub reads the venues registry by gives.
+     * A conference's open call, by its exact date inside the Deadlines window or, with none, by its
+     * usual month inside the Calls window, which opens the venue's page, and the Venues view when
+     * its hub names no venues registry. The category is the one the `ticker:` of the entry the
+     * venue's hub reads the venues registry by gives.
      */
     const venuesView = REGISTRY_VIEWS.venues;
     for (const venue of Object.values(snapshot.entities.venues)) {
@@ -554,6 +559,14 @@ export function ticker(
             (one.line.days ?? Number.MAX_SAFE_INTEGER) - (two.line.days ?? Number.MAX_SAFE_INTEGER)
     );
 
+    /**
+     * Whether the tasks section's windows list a line: an undated line always, a dated one while it
+     * is overdue by no more days than Overdue tasks and lies no further ahead than Tasks ahead.
+     */
+    const listed = (line: TickerItem): boolean =>
+        line.days === null ||
+        (inside(-line.days, windows.overdue) && inside(line.days, windows.ahead));
+
     return {
         overdue,
         deadlines: dated.map((one) => one.line),
@@ -561,7 +574,7 @@ export function ticker(
             ...datedFirst(notes.map((one) => one.line)),
             ...datedFirst(subtasks),
             ...datedFirst([...datedTasks, ...openEntries])
-        ],
+        ].filter(listed),
         venueLoad: venueLoad(liveProjects, snapshot.entities.venues, warn),
         snoozed: asleep,
         behind: manifestsBehind(liveProjects, config, wordsOf),

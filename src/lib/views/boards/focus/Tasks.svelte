@@ -10,7 +10,8 @@
     // into the groups; the rows, their buttons and what a button writes are
     // views/boards/focus/rows.ts, which the command center draws its own rows with. A group with no
     // line draws nothing, and a section with no group at all draws nothing either, unless the Focus
-    // filter hides lines of it, which its heading row then says ("3 hidden").
+    // filter line hides lines of it, by its picks or by an Overdue tasks or Tasks ahead window
+    // other than a new tab's, which its heading row then says ("3 hidden").
     //
     // A task of the tasks file with open subtasks in the section is drawn in the Tasks group as a
     // heading row of the ticker (ui/display/ticker/Ticker.svelte `heading`) at its own place in the
@@ -47,7 +48,7 @@
     const client = useState();
 
     type Props = SectionProps & {
-        /** How many lines the Focus filter hides from the section, said on its heading row. */
+        /** How many lines the Focus filter line hides from the section, said on its heading row. */
         hidden: number;
     };
 
@@ -200,7 +201,8 @@
         background: transparent;
         backdrop-filter: none;
     }
-    /* How many lines the Focus filter hides, at the end of the heading row in small muted words. */
+    /* How many lines the Focus filter line hides, at the end of the heading row in small muted
+       words. */
     .hidden {
         font-size: var(--fs-xs);
         color: var(--muted-txt, var(--muted));

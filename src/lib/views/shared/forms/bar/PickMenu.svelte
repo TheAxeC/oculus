@@ -20,7 +20,9 @@
     // press (excludes an off or an included value, turns an excluded one off), as Shift+Enter on
     // the keyboard's row is; its click never reaches the row's own press, and Shift+Enter is kept
     // from bits-ui's Enter, so the row press does not also run. A list given none (the Map's Show
-    // button) draws no minus button, and Shift+Enter there is the row press, as Enter is. An
+    // button) draws no minus button, and Shift+Enter there is the row press, as Enter is. A list of
+    // single choices (`single`: a window of the Focus view's line) has no search field, no dot and
+    // no count; it ticks the one value in force, drawn as plain words, and closes on a pick. An
     // excluded row draws its words struck through on a red chip with the minus glyph in place of
     // the tick, and a screen reader hears its words then "excluded". Escape closes it and gives the
     // focus back to the button without opening its tip, as a menu does (ui/menu/menu-items.ts
@@ -68,6 +70,8 @@
         warning?: string;
         /** One heading over the run of groups `ids` names, for a headed list; none for none. */
         section?: { heading: string; ids: readonly string[] };
+        /** Whether the list is of single choices: no search, dot or count, closed by a pick. */
+        single?: boolean;
     };
 
     let {
@@ -78,7 +82,8 @@
         onexclude,
         badge = '',
         warning = '',
-        section
+        section,
+        single = false
     }: Props = $props();
 
     /** Whether the list is open, and what is typed in its search field. */
@@ -155,6 +160,12 @@
         closing.changed(next);
     }
 
+    /** The row press, which closes a list of single choices, the focus going back to its button. */
+    function picked(group: FilterGroup, choice: FilterChoice): void {
+        onpick(group.id, choice.id);
+        if (single) open = false;
+    }
+
     /** The hue of a value's dot, its bar and its fill while picked, as inline custom properties. */
     function toneStyle(choice: FilterChoice): string {
         return `--tone: var(--c-${choice.tone}); --on-tone: var(--on-c-${choice.tone})`;
@@ -167,12 +178,12 @@
 </script>
 
 {#snippet row(group: FilterGroup, choice: FilterChoice)}
-    <Command.Item value={rowValue(group, choice)} onSelect={() => onpick(group.id, choice.id)}>
+    <Command.Item value={rowValue(group, choice)} onSelect={() => picked(group, choice)}>
         {#snippet child({ props })}
             <div
                 {...props}
                 class="item"
-                class:current={choice.active}
+                class:current={choice.active && !single}
                 class:excluded={choice.excluded}
                 title={choice.title}
                 style={toneStyle(choice)}
@@ -188,8 +199,10 @@
                         <Glyph name="check" />
                     {/if}
                 </span>
-                <span class="dot"></span>
-                <span class="count">{choice.count}</span>
+                {#if !single}
+                    <span class="dot"></span>
+                    <span class="count">{choice.count}</span>
+                {/if}
                 {#if choice.share !== undefined}
                     <span class="bar" style={`--share: ${choice.share}`}></span>
                 {/if}
@@ -245,16 +258,18 @@
                                 bind:value={selected}
                                 onkeydown={shiftEnter}
                             >
-                                <Command.Input>
-                                    {#snippet child({ props: input })}
-                                        <Search
-                                            value={query}
-                                            placeholder={t('board.pick_search')}
-                                            field={input}
-                                            oninput={(value: string) => (query = value)}
-                                        />
-                                    {/snippet}
-                                </Command.Input>
+                                {#if !single}
+                                    <Command.Input>
+                                        {#snippet child({ props: input })}
+                                            <Search
+                                                value={query}
+                                                placeholder={t('board.pick_search')}
+                                                field={input}
+                                                oninput={(value: string) => (query = value)}
+                                            />
+                                        {/snippet}
+                                    </Command.Input>
+                                {/if}
                                 <Command.List>
                                     {#snippet child({ props: list })}
                                         <div {...list} class="values">

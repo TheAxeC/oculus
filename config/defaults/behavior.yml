@@ -1,6 +1,6 @@
 # ===========================================================================
 # behavior.yml
-# oculus's shipped thresholds, horizons and behaviours: the soft limits an audit warns on, the conventions it holds a hub's projects to (off until the hub sets them, but the deposit freshness checks, on until the hub turns them off), how long before a manifest counts as stale, how far ahead each kind of date is shown, the cadences of the pollers, the editor, LaTeX, the linters, the apps' limits and the status bar. The source roots and the editor language of each file extension live in sources.yml. loadConfig() merges it with the other files of config/defaults/; a workspace file's `settings:` sets a key over the value here, a hub's .oculus/config.yml sets the keys of the hub list (`slurm.resource`, `clusters.key_type`, `clusters.key_file`, `connections.failures`, `sign_in`, `recover.node_download`, `lint.writing_skip`, `lint.writing_glyphs`, `audit` and `app_settings`), and the options of config/options/behavior.yml describe every key. Nothing writes this file.
+# oculus's shipped thresholds, horizons and behaviours: the soft limits an audit warns on, the conventions it holds a hub's projects to (off until the hub sets them, but the deposit freshness checks, on until the hub turns them off), how long before a manifest counts as stale, the cadences of the pollers, the editor, LaTeX, the linters, the apps' limits and the status bar. The source roots and the editor language of each file extension live in sources.yml. loadConfig() merges it with the other files of config/defaults/; a workspace file's `settings:` sets a key over the value here, a hub's .oculus/config.yml sets the keys of the hub list (`slurm.resource`, `clusters.key_type`, `clusters.key_file`, `connections.failures`, `sign_in`, `recover.node_download`, `lint.writing_skip`, `lint.writing_glyphs`, `audit` and `app_settings`), and the options of config/options/behavior.yml describe every key. Nothing writes this file.
 # ===========================================================================
 
 
@@ -102,18 +102,13 @@ website:
 
 
 # === The Focus board =========================================================
-# The sections it draws, its horizons, thresholds and cadences; the statuses its band and its Awaiting box read are the words of catalogs/vocab.yml.
+# The sections it draws, its thresholds and its cadence; how far ahead its dated lines reach is each Focus tab's own, picked on its filter line. The statuses its band and its Awaiting box read are the words of catalogs/vocab.yml.
 focus:
   # The sections the Focus board draws, in drawing order, each one of command_center, tasks, quick_add, awaiting, band and lanes; a section not listed is not drawn. The line saying what a quick add did is drawn after quick_add, or at the top of the board without it, and the message of a board with no project is part of lanes.
   sections: [command_center, tasks, quick_add, awaiting, band, lanes]
 
   # A manifest is stale when its `updated` date trails the newest project content by this many days.
   stale_lag_days: 1
-
-  # Look-ahead windows for each deadline class on the Focus strip.
-  deadline_horizon_days: 90  # your project-manifest `deadline:` + talks / teaching (default 90)
-  leads_horizon_days: 21  # academic-position-lead deadlines from the leads file (default 21)
-  conf_horizon_months: 1  # venues.yml conference deadlines, in whole months ahead (default 1 = this/next)
 
   venue_conc_warn: 4  # "venue load" Focus nudge when >= N in-flight papers target one venue
   venue_card_warn: 2  # a venue's card marks the venue when >= N live projects target it

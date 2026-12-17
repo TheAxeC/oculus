@@ -156,6 +156,7 @@ export function git(over: Partial<GitState> = {}): GitState {
         top: '',
         inWorkspace: true,
         upstream: false,
+        localCommits: 0,
         present: true,
         repository: true,
         error: null,

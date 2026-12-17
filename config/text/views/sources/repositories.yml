@@ -49,6 +49,18 @@ text:
         ago_years:
             one: '{0} year ago'
             other: '{0} years ago'
+        attention_changed:
+            one: '{0} changed file'
+            other: '{0} changed files'
+        attention_glyph: repositories
+        attention_join: ', '
+        attention_many:
+            one: '{0} repository with work not pushed'
+            other: '{0} repositories with work not pushed'
+        attention_one: '{0}: {1}'
+        attention_unpushed:
+            one: '{0} commit not pushed'
+            other: '{0} commits not pushed'
         blame_gutter: '{0}, {1}'
         blame_status: '{0} ({1})'
         blame_title: '{0} {1} ({2}). Open this commit in the graph.'

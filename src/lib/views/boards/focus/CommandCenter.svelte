@@ -6,28 +6,31 @@
     // tasks file's entries are the tasks section's, dated or not.
     //
     // It counts nothing. The groups are the ticker the board hands it and state/feeds/feeds.ts's
-    // attention and refresh lines over the portfolio the board hands it, both of the records the
-    // Focus filter keeps, and the heading row says how many rows the filter hides; what is here is
-    // the markup, the words, the writes and the opening controls. A line says its category and what
-    // it can be written to (`kind` and `target`), and this file turns the two into a sentence
-    // through the text catalog, the sentence chosen by what the line was read from (its target's
-    // kind) and the noun by its category's word of `ticker_categories`; the target also becomes
-    // buttons, and what one writes, in views/boards/focus/rows.ts, which the tasks section draws
-    // its rows with too. A line naming a project opens its tab, and a line naming a collection
-    // entry (a funding scheme, a dated entry, a conference call's venue) the entry's page, as a
-    // card's title does (rows.ts `openLine`), the collection's view when that page cannot be
-    // found; a lead line reveals the lead in the Leads view; the inbox and LinkedIn lines open
-    // their views, and a venue line of Needs attention the venue's page, the Venues view revealing
-    // it when no registry venue has its id; refresh lines ask the shell for the Update tray through
-    // the ui store.
+    // refresh lines over the portfolio the board hands it, both of the records the Focus filter
+    // keeps, and the heading row says how many rows the filter hides; what is here is the markup,
+    // the words, the writes and the opening controls. A line says its category and what it can be
+    // written to (`kind` and `target`), and this file turns the two into a sentence through the
+    // text catalog, the sentence chosen by what the line was read from (its target's kind) and the
+    // noun by its category's word of `ticker_categories`; the target also becomes buttons, and what
+    // one writes, in views/boards/focus/rows.ts, which the tasks section draws its rows with too. A
+    // line naming a project opens its tab, and a line naming a collection entry (a funding scheme,
+    // a dated entry, a conference call's venue) the entry's page, as a card's title does (rows.ts
+    // `openLine`), the collection's view when that page cannot be found; a lead line reveals the
+    // lead in the Leads view; refresh lines ask the shell for the Update tray through the ui store.
     //
-    // The line of emails folds the threads its count counts, closed until the reader opens it, the
-    // fold kept in the tab's state by the board. Open, the threads follow the line in one list, the
-    // newest first, named and dated as the Inbox's cards name and date them (state/feeds/inbox.ts).
-    // A thread's row opens the Inbox at its card, and its sender and subject are drawn as the
-    // characters they hold, since a mail header is not Markdown.
+    // The lines of Needs attention beside the board's own two rows are the views' own, each handed
+    // by its registration's `attention` hook over the portfolio the Focus filter keeps, already
+    // worded, and gathered in the board's fixed order (command-lines.ts): the Inbox's, LinkedIn's
+    // and Venues' before the two rows, the Repositories', Deposits', Sessions' and Calendar's after
+    // them. A press on a line opens what the line names: a view, a record revealed in it or the tab
+    // state it is opened with, or a session. A line that covers several items (the threads of the
+    // plate, the repositories with work not pushed) folds open to them, closed until the reader
+    // opens it, the fold kept in the tab's state by the board; a thread's sender and subject are
+    // drawn as the characters they hold, since a mail header is not Markdown.
     //
-    // The right of the heading row holds the live HPC pill: the running and pending counts from
+    // The right of the heading row holds one button per usage account with a window read, its label
+    // and its windows' use (command-lines.ts `usageButtons`), a click on it opening the Usage view;
+    // then the live HPC pill: the running and pending counts from
     // state/system/machine/hpc/hpc.svelte.ts, summed over the clusters whose queue is current and
     // drawn only while that sum is not empty, and a click on it opens the Live HPC view.
 
@@ -35,16 +38,14 @@
     import {
         deadlinesByCategory,
         tickerCategories,
-        venueWarn,
         type TickerItem
     } from '$lib/state/boards/ticker';
-    import type { Snapshot } from '$lib/state/boards/focus';
-    import { attention, refresh } from '$lib/state/feeds/feeds';
-    import { newestFirst, threadAge, threadName, type InboxThread } from '$lib/state/feeds/inbox';
+    import type { FoldKey, Snapshot } from '$lib/state/boards/focus';
+    import { refresh } from '$lib/state/feeds/feeds';
     import { t } from '$lib/state/shared/words/text';
     import { instanceMap, recordField } from '$lib/state/workbench/layout';
     import { act, fileBlock, openLine, rowMaker, type SectionProps } from './rows';
-    import { pageLookup, venuePage } from '$lib/state/forms/page-entry';
+    import { AFTER, BEFORE, attentionRun, usageButtons } from './command-lines';
     import CommandCenterView from './CommandCenterView.svelte';
     import { useState } from '$lib/state/client/use';
     import { vocabOf } from '$lib/state/shared/words/tones';
@@ -52,46 +53,34 @@
     const client = useState();
 
     const {
-        selectors: { configMap },
-        inbox: { actionable, split, state: inboxState },
+        entities: { usage },
+        inbox: { state: inboxState },
         layout: { openView },
+        registry,
         schedule: { offered, taskLabel },
+        terminals: { openSession },
         ui: { instanceState, requestUpdateTray, setInstanceState }
     } = client;
 
     type Props = SectionProps & {
-        /** The portfolio with the records the Focus filter keeps, which the venue load counts. */
+        /**
+         * The portfolio with the records the Focus filter keeps, which the views' lines of Needs
+         * attention are counted over.
+         */
         snapshot: Snapshot | null;
         /** How many rows the Focus filter hides from the command center. */
         hidden: number;
-        /** Whether the threads under the line of emails are open, and the press that folds them. */
-        emailsOpen: boolean;
-        onemails: () => void;
+        /** Whether a fold of a line of Needs attention is open, and the press that turns it. */
+        isOpen: (key: FoldKey) => boolean;
+        onfold: (key: FoldKey) => void;
     };
 
-    let {
-        week,
-        now,
-        open,
-        ontoggle,
-        onproject,
-        onsaid,
-        snapshot,
-        hidden,
-        emailsOpen,
-        onemails
-    }: Props = $props();
+    let { week, now, open, ontoggle, onproject, onsaid, snapshot, hidden, isOpen, onfold }: Props =
+        $props();
 
-    const config = $derived(configMap());
-    const needs = $derived(
-        snapshot === null ? [] : attention(snapshot, config, now, actionable(), vocabOf)
-    );
     const nudges = $derived(
         snapshot === null ? [] : refresh(snapshot, now, inboxState()?.notesRun ?? null, offered())
     );
-
-    /** The threshold the venue-load line quotes: `venue_conc_warn` under `focus:`, behavior.yml. */
-    const warnAt = $derived(venueWarn(config));
 
     /** The deadline categories of every hub's words, in the order the groups are drawn. */
     const categories = $derived(tickerCategories(vocabOf()));
@@ -141,13 +130,6 @@
         return t('focus.command.in_months', months);
     }
 
-    /** The glyph one attention line is drawn with. */
-    function attentionGlyph(kind: string): string {
-        if (kind === 'inbox') return t('focus.command.inbox_glyph');
-        if (kind === 'linkedin') return t('focus.command.linkedin_glyph');
-        return t('focus.warn_glyph');
-    }
-
     /** The glyph one refresh nudge is drawn with. */
     function refreshGlyph(feed: string): string {
         if (feed === 'inbox') return t('focus.command.inbox_glyph');
@@ -172,76 +154,22 @@
         };
     });
 
-    /** A thread's row: its name, its subject when that is not its name, and its age. */
-    function threadRow(thread: InboxThread): TickerRow {
-        const name = threadName(thread);
+    /**
+     * The views' lines of Needs attention, over the portfolio the Focus filter keeps: the run
+     * before the board's own two rows and the run after them, each with what its rows open and
+     * which of them fold.
+     */
+    const attention = $derived.by(() => {
+        if (snapshot === null) return null;
+        const scope = { snapshot, now };
         return {
-            id: `attention:thread:${thread.id}`,
-            glyph: '',
-            label: name,
-            detail: name === thread.subject ? '' : thread.subject,
-            tail: threadAge(thread, now),
-            whole: true,
-            under: true
+            before: attentionRun(BEFORE, registry, client, scope, isOpen),
+            after: attentionRun(AFTER, registry, client, scope, isOpen)
         };
-    }
-
-    /**
-     * The rows under the line of emails, the threads its count counts, the newest first, and the
-     * thread each row opens.
-     */
-    const emails = $derived.by(() => {
-        const index: Record<string, InboxThread | undefined> = {};
-        const { replies, actions, unsorted } = split();
-        const rows = newestFirst([...replies, ...actions, ...unsorted]).map((thread) => {
-            const row = threadRow(thread);
-            index[row.id] = thread;
-            return row;
-        });
-        return { index, rows };
     });
 
-    /**
-     * The "needs attention" rows: a count, its words, and what each line opens, a view or a
-     * venue's page, and after the line of emails its threads while they are open.
-     */
-    const attentionView = $derived.by(() => {
-        const index: Record<string, (typeof needs)[number] | undefined> = {};
-        const rows = needs.flatMap((one, at): TickerRow | TickerRow[] => {
-            const id =
-                one.kind === 'venue' ? `attention:venue:${one.id ?? at}` : `attention:${one.kind}`;
-            index[id] = one;
-            if (one.kind === 'inbox') {
-                const line = {
-                    id,
-                    glyph: attentionGlyph(one.kind),
-                    label: String(one.count),
-                    tail: t('focus.command.emails'),
-                    fold: emailsOpen
-                };
-                return emailsOpen ? [line, ...emails.rows] : line;
-            }
-            if (one.kind === 'linkedin') {
-                return {
-                    id,
-                    glyph: attentionGlyph(one.kind),
-                    label: `${one.count} ${t('focus.command.days')}`,
-                    tail: t('focus.command.since_linkedin'),
-                    tone: 'red'
-                };
-            }
-            return {
-                id,
-                glyph: attentionGlyph(one.kind),
-                label: t('focus.command.venue_count', one.label ?? '', one.count),
-                // A venue line is raised only under a warning count, so the null of a page that
-                // holds no settings yet draws no tail.
-                tail: warnAt === null ? '' : t('focus.command.venue_load_tail', warnAt),
-                tone: 'amber'
-            };
-        });
-        return { index, rows };
-    });
+    /** The buttons of the heading row for the usage accounts, by account. */
+    const usageRow = $derived(usageButtons(usage()?.accounts ?? []));
 
     /**
      * The "refresh live data" rows: what is stale, how stale, and the command that refreshes it.
@@ -269,13 +197,16 @@
         return { index, rows };
     });
 
-    /** Put transient reveal state on the instance that was activated, never in layout identity. */
-    function reveal(view: 'inbox' | 'leads' | 'venues', item: string, expiredOpen = false): void {
-        const id = openView(view);
+    /**
+     * Reveal a lead in the Leads view, its closed leads open: transient reveal state on the
+     * instance that was activated, never in layout identity.
+     */
+    function revealLead(item: string): void {
+        const id = openView('leads');
         setInstanceState(id, {
             ...instanceMap(instanceState(id)),
             reveal: recordField(item),
-            ...(expiredOpen ? { expiredOpen: true } : {}),
+            expiredOpen: true,
             search: ''
         });
     }
@@ -287,26 +218,37 @@
     function pick(id: string): void {
         const line = view.index[id];
         if (line === undefined) return;
-        if (line.target?.kind === 'lead') reveal('leads', line.target.id, true);
+        if (line.target?.kind === 'lead') revealLead(line.target.id);
         else openLine(client, line, onproject);
     }
 
     /**
-     * Open the view named by one attention line: a venue line opens the venue's page, of the id the
-     * line names, and reveals it in the Venues view when no registry venue has that id. A thread
-     * under the line of emails opens the Inbox at its card.
+     * Open what one line of Needs attention names: a session in the page's Terminal tab, or a view,
+     * opened with the tab state the line gives and with the fields it sets written over the state
+     * of the tab it lands on.
      */
     function pickAttention(id: string): void {
-        const thread = emails.index[id];
-        const line = attentionView.index[id];
-        if (thread !== undefined) reveal('inbox', thread.id);
-        else if (line?.kind === 'inbox') openView('inbox');
-        else if (line?.kind === 'linkedin') openView('linkedin');
-        else if (line?.kind === 'venue' && line.id !== undefined) {
-            const page = venuePage(line.id, pageLookup(client));
-            if (page === null) reveal('venues', line.id);
-            else openView(page.view, page.state);
+        const press = attention?.before.presses.get(id) ?? attention?.after.presses.get(id);
+        if (press === undefined) return;
+        if ('session' in press) {
+            openSession({
+                session: press.session,
+                label: press.label,
+                press: true,
+                documents: true
+            });
+            return;
         }
+        const tab = openView(press.view, press.state);
+        if (press.set !== undefined) {
+            setInstanceState(tab, { ...instanceMap(instanceState(tab)), ...press.set });
+        }
+    }
+
+    /** The press of the fold control of a line of Needs attention, by the line's row. */
+    function foldAttention(id: string): void {
+        const key = attention?.before.folds.get(id) ?? attention?.after.folds.get(id);
+        if (key !== undefined) onfold(key);
     }
 
     /** Open the shell-owned Update tray for a nudge that still belongs to the rendered rows. */
@@ -327,8 +269,10 @@
     {open}
     {hidden}
     {ontoggle}
-    attentionRows={attentionView.rows}
-    {onemails}
+    attentionRows={attention?.before.rows ?? []}
+    laterRows={attention?.after.rows ?? []}
+    onfold={foldAttention}
+    {usageRow}
     refreshRows={refreshView.rows}
     {onproject}
     onpick={pick}

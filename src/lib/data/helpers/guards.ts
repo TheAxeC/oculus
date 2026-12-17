@@ -73,8 +73,8 @@ export function strings(value: unknown): string[] {
 }
 
 /**
- * The map `focus:` of the merged config (config/defaults/behavior.yml): the Focus board's horizons,
- * thresholds, cadences and lists. A config whose `focus` is no map has an empty one.
+ * The map `focus:` of the merged config (config/defaults/behavior.yml): the Focus board's sections,
+ * thresholds, cadence and lists. A config whose `focus` is no map has an empty one.
  */
 export function focusBlock(config: Record<string, unknown>): Record<string, unknown> {
     const block = config.focus;

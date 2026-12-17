@@ -1,27 +1,33 @@
 <script lang="ts">
     // Layer 3, shared view partial of the project boards and the Present view, through the shared
-    // board bar (BoardBar.svelte), the collection views (views/boards/collection/Collection.svelte)
-    // and the Map (views/structure/map/Map.svelte). Line 1 of their bar: the search, drawn when the
-    // caller gives `onsearch`; the caller's toggles (`toggles`: a board's stale, deadline and
-    // waiting toggles, the Map's Show button and nothing on a collection); Mine only, drawn when
-    // the caller gives `onmine` while a person is marked as the user (`named`) and drawn disabled,
-    // its tip saying every project here is the user's, where it would change nothing (`mine`); then
-    // one group button per group `line` names, in that order, each reading its included and
-    // excluded values ("Situation: blocked, not paused +2") and opening its values
-    // (PickMenu.svelte); then More, which holds the groups `line` does not name as headed sections.
-    // A group button carries the red badge and the amber mark the caller gives it by its id
-    // (`badges`: a board's Situation and Venue). A caller's `section` names a run of the groups
-    // More holds, which More lists last under one heading over their own (a collection's Projects
-    // section).
+    // board bar (BoardBar.svelte), the collection views
+    // (views/boards/collection/Collection.svelte), the Map (views/structure/map/Map.svelte) and the
+    // Focus view (its FocusBar.svelte). Line 1 of their bar: the search, drawn when the caller
+    // gives `onsearch`; the caller's toggles (`toggles`: a board's stale, deadline and waiting
+    // toggles, the Map's Show button and nothing on a collection); Mine only, drawn when the caller
+    // gives `onmine` while a person is marked as the user (`named`) and drawn disabled, its tip
+    // saying every project here is the user's, where it would change nothing (`mine`); then one
+    // group button per group `line` names, in that order, each reading its included and excluded
+    // values ("Situation: blocked, not paused +2") and opening its values (PickMenu.svelte); then
+    // More, which holds the groups `line` does not name as headed sections. A group button carries
+    // the red badge and the amber mark the caller gives it by its id (`badges`: a board's Situation
+    // and Venue). A caller's `section` names a run of the groups More holds, which More lists last
+    // under one heading over their own (a collection's Projects section). After More, a caller may
+    // draw groups of single choices (`single`: the Focus view's windows), each a button reading the
+    // one value in force ("Deadlines: 90 days") whose list ticks that value and closes on a pick,
+    // handed back through `onchoose`; and at the line's end its own controls (`end`: the Focus
+    // view's Clear all). Neither ever folds.
     //
     // The line is one line wherever the controls that never fold fit in it: the group buttons that
-    // do not fit beside the controls before them go into More, last in, first out, the search
-    // keeping `SEARCH_MIN`; More then holds their sections first, and carries the badge and the
-    // mark of a group it holds. In a pane too narrow for the search, the toggles, Mine only and
-    // More together (the Present view beside the editor), every group is in More and the line
-    // wraps (`cramped`), so Mine only and More stay in reach. The folding is
+    // do not fit beside the controls before them and after them go into More, last in, first out,
+    // the search keeping `SEARCH_MIN`; More then holds their sections first, and carries the badge
+    // and the mark of a group it holds. In a pane too narrow for the search, the toggles, Mine
+    // only, More, the single choices and the end together (the Present view beside the editor),
+    // every group is in More and the line wraps (`cramped`), so they stay in reach. The folding is
     // ui/frame/toolbar/FoldRun.svelte's, which line 2 (SliceLine.svelte) folds by too; a render
-    // with no layout draws every group button.
+    // with no layout draws every group button. The project boards, the collection views and the Map
+    // give no single choices and no end: their line is the search, the toggles, Mine only, the
+    // group buttons and More.
     //
     // It holds no state of its caller and works nothing out: the search, the groups and the counts
     // are the caller's, computed by pure functions of state/boards/, and every press is handed back
@@ -71,6 +77,12 @@
         onexclude: (group: string, value: string) => void;
         /** One heading More draws over the groups `ids` names, which it lists last. */
         section?: { heading: string; ids: readonly string[] };
+        /** The groups of single choices drawn after More, each value ticked alone. */
+        single?: FilterGroup[];
+        /** The pick of one value of one group of single choices. */
+        onchoose?: (group: string, value: string) => void;
+        /** The caller's controls at the line's end, never folded. */
+        end?: Snippet;
     };
 
     let {
@@ -88,7 +100,10 @@
         badges = {},
         ontoggle,
         onexclude,
-        section
+        section,
+        single = [],
+        onchoose,
+        end: callerEnd
     }: Props = $props();
 
     /** The narrowest the search box is drawn while group buttons are folded into More. */
@@ -106,6 +121,8 @@
     let line = $state<HTMLElement | null>(null);
     let toggles = $state<HTMLElement | null>(null);
     let moreBox = $state<HTMLElement | null>(null);
+    /** The single choices and the end, drawn only while the caller gives either. */
+    let after = $state<HTMLElement | null>(null);
     /** The width More was last drawn at. */
     let moreWidth = MORE_GUESS;
     /** Whether the controls that never fold pass the line's width, which wraps the line. */
@@ -127,19 +144,22 @@
 
     /**
      * The room the group buttons have: the line less the search at its narrowest where it is
-     * drawn, the toggles and, where More holds groups of its own, More, each with a gap before the
-     * next; More is the opener only while it holds nothing else.
+     * drawn, the toggles, where More holds groups of its own, More, and the single choices and the
+     * end where they are drawn, each with a gap before the next; More is the opener only while it
+     * holds nothing else.
      */
     function room(gap: number): { room: number; opener: number } | null {
         if (line === null || toggles === null) return null;
         if (moreBox !== null) moreWidth = moreBox.getBoundingClientRect().width;
         const always = ownGroups.length > 0;
         const searched = onsearch !== undefined;
+        const tail = after === null ? 0 : after.getBoundingClientRect().width + gap;
         const fixed =
             (searched ? SEARCH_MIN : 0) +
             toggles.getBoundingClientRect().width +
             gap * ((always ? 2 : 1) + (searched ? 1 : 0)) +
-            (always ? moreWidth : 0);
+            (always ? moreWidth : 0) +
+            tail;
         const width = line.getBoundingClientRect().width;
         // More is drawn beside the fixed controls once a group folds, so it counts here too.
         cramped = fixed + (always ? 0 : gap + moreWidth) > width;
@@ -198,6 +218,19 @@
             />
         </span>
     {/if}
+    {#if single.length > 0 || callerEnd !== undefined}
+        <span class="after" bind:this={after}>
+            {#each single as group (group.id)}
+                <PickMenu
+                    label={groupWords(group)}
+                    groups={[group]}
+                    single
+                    onpick={(id: string, value: string) => onchoose?.(id, value)}
+                />
+            {/each}
+            {@render callerEnd?.()}
+        </span>
+    {/if}
 </div>
 
 <style>
@@ -234,5 +267,12 @@
     .more {
         display: inline-flex;
         flex: none;
+    }
+
+    .after {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 6px;
     }
 </style>

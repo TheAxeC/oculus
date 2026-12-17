@@ -3,8 +3,10 @@
     // project's code folder and its deposit, read as repositories. Its count is the number of rows
     // with a tag among the projects whose status `deposit.shown_statuses` lists, none while
     // `audit.deposit_freshness` is off; its row of `counts` draws it on its tab and in the view
-    // catalogue, and adds nothing to the Explorer rail badge.
+    // catalogue, and adds nothing to the Explorer rail badge. It hands Focus's Needs attention each
+    // deposit whose mirror has work not pushed.
     import type { ViewRegistration } from '$lib/state/workbench/navigation/registry';
+    import { depositName } from './deposit-names';
 
     export const registration: ViewRegistration = {
         id: 'deposits',
@@ -13,7 +15,9 @@
         group: 'explorer',
         order: 2,
         badge: (client) => client.railBadges.depositsBadge(),
-        countPart: (client) => ({ count: client.railBadges.depositsCount() })
+        countPart: (client) => ({ count: client.railBadges.depositsCount() }),
+        attention: (client) =>
+            client.railBadges.depositLines(client.deposit.rows().value ?? [], depositName)
     };
 </script>
 
@@ -110,7 +114,6 @@
         type DepositRow,
         type DepositsView
     } from '$lib/state/system/deposit.svelte';
-    import { depositName } from './deposit-names';
     import { plural, t } from '$lib/state/shared/words/text';
     import { instanceMap } from '$lib/state/workbench/layout';
     import type { ViewProps } from '$lib/state/workbench/navigation/registry';

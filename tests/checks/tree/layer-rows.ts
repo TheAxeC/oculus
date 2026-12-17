@@ -134,9 +134,9 @@
 // sides. It holds the Focus board's sections of `focus.sections` too, which the Focus view draws
 // and the config check words its findings from. `data/sources/config/sections/focus` holds
 // `focusNumber`, the reader of a number of `focus:` by its options entry: the Focus board, the
-// project boards and the rail read the horizons, the thresholds and the cadence through it, and
-// the config check words the finding of a refused one by the same entry, so a refused number reads
-// its default on the page as on the server.
+// project boards and the rail read the thresholds and the cadence through it, and the config check
+// words the finding of a refused one by the same entry, so a refused number reads its default on
+// the page as on the server.
 // `data/shapes/project-facts` holds the words a project's records are drawn by (a person's name
 // else key, a pillar's or a domain's title else key, a venue's short name else name, a vocabulary
 // word's label else the word, a code-deposit state's words): the project card, the boards' filter

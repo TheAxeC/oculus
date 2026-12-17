@@ -1,14 +1,14 @@
 // Layer 1, data. What is wrong with the `focus:` block of the merged config and with the words of
 // the command center's `ticker_categories` (config/catalogs/vocab.yml), as findings of the file
 // each value was read from: a block that is no map, a value its options-catalog entry refuses (a
-// horizon that is no number, a list of statuses that is no list of words), a `focus.sections` that
-// is no list or names a word that is no section of the board or a section twice, and a field of a
-// word of `ticker_categories` that names no word of the text catalog. The page reads the block's
-// numbers through `focusNumber`, which reads a refused number's default, and the rest of the block
-// and the words itself (state/boards/ticker.ts, focus.ts, focus/focus-lanes.ts, and the sections
-// through data/shapes/boards/focus-sections.ts, which Focus.svelte draws its sections by), passing
-// over what it cannot read, so each finding says the value or the field is not read. They are
-// worded from the merged catalog, as iconFindings' are.
+// threshold that is no number, a list of statuses that is no list of words), a `focus.sections`
+// that is no list or names a word that is no section of the board or a section twice, and a field
+// of a word of `ticker_categories` that names no word of the text catalog. The page reads the
+// block's numbers through `focusNumber`, which reads a refused number's default, and the rest of
+// the block and the words itself (state/boards/ticker.ts, focus.ts, focus/focus-lanes.ts, and the
+// sections through data/shapes/boards/focus-sections.ts, which Focus.svelte draws its sections by),
+// passing over what it cannot read, so each finding says the value or the field is not read. They
+// are worded from the merged catalog, as iconFindings' are.
 
 import { findingText, type TextCatalog } from '../../../helpers/finding-text.ts';
 import { focusBlock, isMap } from '../../../helpers/guards.ts';

@@ -2,7 +2,8 @@
     // Layer 3, view registration. Repositories follows the file browser in the Explorer page's
     // group: the same roots, read as repositories rather than as folders. Its badge, its count, is
     // the number of changes over every repository of its list, each counted once; its row of
-    // `counts` says where it is drawn.
+    // `counts` says where it is drawn. It hands Focus's Needs attention each repository with work
+    // not pushed (rail-badges.svelte.ts `repositoryLines`).
     import type { ViewRegistration } from '$lib/state/workbench/navigation/registry';
 
     export const registration: ViewRegistration = {
@@ -12,7 +13,8 @@
         group: 'explorer',
         order: 1,
         badge: (client) => client.railBadges.repositoriesBadge(),
-        countPart: (client) => ({ count: client.railBadges.repositoriesCount() })
+        countPart: (client) => ({ count: client.railBadges.repositoriesCount() }),
+        attention: (client) => client.railBadges.repositoryLines()
     };
 </script>
 

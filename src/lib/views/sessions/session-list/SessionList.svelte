@@ -2,7 +2,7 @@
     // Layer 3, view registration. The Sessions tab is the Explorer's fourth, after Deposits. Its
     // badge is how many sessions the list draws as needing input, an archived one left out, its
     // count, drawn in amber where its row of `counts` says; a list limited to a folder carries the
-    // same count, the view's.
+    // same count, the view's. It hands Focus's Needs attention each of those sessions.
     import type { ViewRegistration } from '$lib/state/workbench/navigation/registry';
     import { countText } from '$lib/state/workbench/rail-badges/rail-badges';
 
@@ -16,7 +16,8 @@
         countPart: (client) => ({
             count: client.railBadges.sessionInputCount(),
             tone: 'amber'
-        })
+        }),
+        attention: (client) => client.railBadges.sessionLines()
     };
 </script>
 

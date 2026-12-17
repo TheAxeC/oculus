@@ -225,7 +225,7 @@ describe("the Awaiting box's board", () => {
     const NOW = Date.parse('2026-10-27T12:00:00Z');
 
     /** The Focus filter with Mine only off and everything ticked. */
-    const EVERY: FocusFilter = { mine: false, roles: [], tiers: [], pillars: [], hubs: [] };
+    const EVERY: FocusFilter = { mine: false, filters: {}, excluded: {} };
 
     /** A project the user leads on the research tier, with the fields given. */
     function lead(id: string, over: Partial<Project>): Project {
@@ -310,7 +310,7 @@ describe("the Awaiting box's board", () => {
             projects: BSPC,
             row: 'review',
             key: 'BSPC',
-            filter: { ...EVERY, tiers: ['software'] },
+            filter: { ...EVERY, excluded: { tier: ['software'] } },
             takes: ['a']
         },
         {
@@ -332,7 +332,7 @@ describe("the Awaiting box's board", () => {
 
     it('a venue name counts and holds only the projects the Focus filter keeps', () => {
         const scope = { self: MINE, hubs: [], wordsOf: () => CONFIG, lists: null };
-        const filter = { ...EVERY, tiers: ['software'] };
+        const filter = { ...EVERY, excluded: { tier: ['software'] } };
         const page = focusPage(portfolio(BSPC), CONFIG, NOW, filter, scope);
         expect(page.sections.strip.venues).toEqual([
             { label: '', count: 1, ids: ['c'] },

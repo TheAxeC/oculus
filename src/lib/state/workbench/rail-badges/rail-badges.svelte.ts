@@ -8,32 +8,57 @@
 // whether the rail sums it is the view's row of `counts` in config/defaults/layout.yml
 // (`countFlags`): the rail sums the views whose row says `rail: true`, Talks & Events among them,
 // and no list of views in code decides it.
+//
+// It also words the lines each view hands the Focus board's Needs attention through its
+// registration's `attention` hook (navigation/registry.ts `AttentionLine`), read from the same
+// stores its badges read, each in its view's catalog: a repository of the Repositories list, a
+// deposit mirror never among them, and a deposit's mirror with changed files or commits not pushed;
+// a session waiting for its reader's answer; an event of today not yet ended; the threads waiting
+// on an answer or an action; the days since the last LinkedIn post past its cadence; and each venue
+// carrying too many in-flight papers. A view with several items hands one line naming how many,
+// which folds open to a line for each; a view with one names it on its line.
 
 import { focusNumber } from '../../../data/sources/config/sections/focus.ts';
 import type { Catalog } from '../../../data/sources/config/catalog/options.ts';
 import type { EntitiesStore } from '../../shared/stores/shapes.ts';
 import type { FeedsStore, FeedState } from '../../feeds/feeds.svelte.ts';
+import { daysSince } from '../../feeds/feeds.ts';
 import type { AuditStore } from '../../system/audit.svelte.ts';
 import type { ProblemsStore } from '../../system/problems.svelte.ts';
 import { depositsCount as depositsCountOf } from '../../system/deposit-words.ts';
-import { shownChanges, untrackedChanges } from '../../sources/repositories/changes/untracked.ts';
+import {
+    shownChanges,
+    untrackedChanges,
+    type UntrackedChanges
+} from '../../sources/repositories/changes/untracked.ts';
+import { canPublish, repositoryLabels } from '../../sources/repositories/repositories.ts';
 import type { CalendarStore } from '../../life/calendar.svelte.ts';
+import { startTime } from '../../life/calendar.ts';
 import type { HpcStore } from '../../system/machine/hpc/hpc.svelte.ts';
 import type { InboxStore } from '../../feeds/inbox.svelte.ts';
+import { newestFirst, threadAge, threadName } from '../../feeds/inbox.ts';
 import { splitPosts } from '../../feeds/linkedin.ts';
 import { needsInput, sessionRows } from '../../sessions/folds.ts';
 import { fileFindingsCount, pageFindings } from '../navigation/status.ts';
-import type { RegistryStore } from '../navigation/registry.ts';
+import type {
+    AttentionLine,
+    AttentionPress,
+    AttentionScope,
+    RegistryStore
+} from '../navigation/registry.ts';
 import type { PresentStore } from '../../life/present.svelte.ts';
-import { pluralOf, t } from '../../shared/words/text.ts';
+import { plural, pluralOf, t } from '../../shared/words/text.ts';
+import { recordField } from '../../shared/page/records.ts';
 import { statusTone, toneOf } from '../../shared/words/tones.ts';
 import { countRow, countText, leadsDue, linkedinOverdue, matchedEntries } from './rail-badges.ts';
 import { railCount } from '../../../data/shapes/boards/categories.ts';
 import { byKey } from '../../../data/helpers/guards.ts';
 import type { BoardItem, BoardPreset } from '../../boards/board/index.ts';
 import { stagedEntries } from '../../boards/focus/focus-lanes.ts';
-import type { Collection, GitState } from '../../../data/model/index.ts';
-import type { WordsOf } from '../../../data/shapes/vocab-keys.ts';
+import { venueLoad, venueWarn } from '../../boards/ticker.ts';
+import { pageLookup, venuePage } from '../../forms/page-entry.ts';
+import type { Collection, DepositRow, GitState, RegistryWord } from '../../../data/model/index.ts';
+import { hasWord, recordWords, type WordsOf } from '../../../data/shapes/vocab-keys.ts';
 
 /** One coloured count drawn as a cell on a pane tab. `color` is a theme hue name. */
 export type BadgeCell = { count: number; color: string; label: string };
@@ -73,6 +98,67 @@ function cellsPart(cells: BadgeCell[]): RailPart {
     const count = cells.reduce((sum, cell) => sum + cell.count, 0);
     const first = cells.find((cell) => cell.count > 0);
     return first === undefined ? { count } : { count, tone: first.color };
+}
+
+/**
+ * The work of one repository not yet pushed: its changed files, each path counted once whatever
+ * groups list it, the rows a group cut at 200 leaves out added; its commits not pushed, none while
+ * the branch tracks nothing; and whether Publish Branch is offered for a branch that holds a commit
+ * no remote-tracking branch holds (`localCommits`), so a branch just made from a pushed one is no
+ * work.
+ */
+type GitWork = { changed: number; ahead: number; unpublished: boolean };
+
+/**
+ * The work of a repository's git state as its change groups show it under `how`, and null for a
+ * root that is no repository or one with no such work.
+ */
+function gitWork(state: GitState | null, how: UntrackedChanges | null): GitWork | null {
+    if (state?.repository !== true) return null;
+    const shown = shownChanges(state, how);
+    const lists = [shown.staged, shown.unstaged, shown.untracked, shown.conflicted];
+    const paths = new Set(lists.flat().map((entry) => entry.path));
+    const held = [shown.held.staged, shown.held.changes, shown.held.untracked, shown.held.merge];
+    const cut = held.reduce((sum, count, at) => sum + Math.max(0, count - lists[at].length), 0);
+    const work = {
+        changed: paths.size + cut,
+        ahead: state.upstream === true ? state.ahead : 0,
+        unpublished: canPublish(state) && state.localCommits > 0
+    };
+    return work.changed + work.ahead === 0 && !work.unpublished ? null : work;
+}
+
+/**
+ * The words of one repository's or deposit's work: its name, then its changed files, its commits
+ * not pushed and Publish Branch where each applies ("oculus: 3 changed files, 2 commits not
+ * pushed").
+ */
+function workWords(name: string, work: GitWork): string {
+    const parts = [
+        ...(work.changed > 0
+            ? [plural('repositories.attention_changed', work.changed, work.changed)]
+            : []),
+        ...(work.ahead > 0
+            ? [plural('repositories.attention_unpushed', work.ahead, work.ahead)]
+            : []),
+        ...(work.unpublished ? [t('repositories.publish')] : [])
+    ];
+    return t('repositories.attention_one', name, parts.join(t('repositories.attention_join')));
+}
+
+/**
+ * A view's attention lines out of its items: none for none, the one item on its own line, and for
+ * several one line in the words `many` gives their count, folding open to the items, whose press
+ * opens the view `view`.
+ */
+function gathered(
+    items: AttentionLine[],
+    glyph: string,
+    many: (count: number) => string,
+    view: string
+): AttentionLine[] {
+    if (items.length <= 1) return items;
+    return [{ key: 'all', glyph, label: many(items.length), press: { view }, items }];
 }
 
 /** The reactive view badges of one client. */
@@ -125,13 +211,33 @@ export type RailBadgesStore = {
     boardBadgeTitle: (view: string) => string;
     queueBadgeTitle: () => string;
     calendarBadgeTitle: () => string;
+    /** The Repositories view's attention lines: each repository with work not pushed. */
+    repositoryLines: () => AttentionLine[];
+    /**
+     * The Deposits view's attention lines: each deposit of `rows` whose mirror has work not pushed,
+     * named by `name`, the Deposits view's name of a project.
+     */
+    depositLines: (
+        rows: readonly DepositRow[],
+        name: (row: DepositRow) => string
+    ) => AttentionLine[];
+    /** The Sessions view's attention lines: each session that waits for its reader's answer. */
+    sessionLines: () => AttentionLine[];
+    /** The Calendar's attention lines: each event of today not yet ended. */
+    calendarLines: () => AttentionLine[];
+    /** The Inbox's attention line: the threads waiting on an answer or an action. */
+    inboxLines: (scope: AttentionScope) => AttentionLine[];
+    /** LinkedIn's attention line: the days since the last post, once past the cadence. */
+    linkedinLines: (scope: AttentionScope) => AttentionLine[];
+    /** The Venues view's attention lines: each venue carrying too many in-flight papers. */
+    venueLines: (scope: AttentionScope) => AttentionLine[];
 };
 
 /**
  * What the badges read of the selectors: the configuration, one board by its preset, one
- * collection, the collections of one key with the words of each hub, and the repositories of the
- * list with their states. The selectors store in state/client, the folder above this one,
- * satisfies it.
+ * collection, the collections of one key with the words of each hub, the key a hub gives a
+ * registry, and the repositories of the list with their states. The selectors store in
+ * state/client, the folder above this one, satisfies it.
  */
 export type BadgeSelectors = {
     configMap: () => Record<string, unknown>;
@@ -144,8 +250,13 @@ export type BadgeSelectors = {
     collectionsOfKey: (key: string) => Collection[];
     /** The words a record of a hub is read under, and every hub's words for none. */
     vocabOf: WordsOf;
-    /** The repositories of the Repositories list, each with the root that shows it. */
-    repositories: () => readonly { shown: string }[];
+    /** The key the hub `hub` gives the registry `registry`, the empty text for none. */
+    registryKey: (registry: RegistryWord, hub?: string) => string;
+    /**
+     * The repositories of the Repositories list, each with the root that shows it and its top
+     * folder.
+     */
+    repositories: () => readonly { shown: string; top: string }[];
     gitFor: (workspace: string) => GitState | null;
     /** The changes the apps' source controls count, summed. */
     appSourceCount: () => number;
@@ -404,6 +515,194 @@ export function createRailBadges(
         return cellsTitle(calendarCells());
     }
 
+    /**
+     * Each repository of the Repositories list with work not pushed (`gitWork`), named as the view
+     * names it (`repositoryLabels`); a press opens the view showing it, through the root the view
+     * keeps for the repository it shows. A repository that is a deposit mirror, or lies in one, is
+     * the Deposits view's.
+     */
+    function repositoryLines(): AttentionLine[] {
+        const how = untrackedChanges(selectors.configMap());
+        const mirrors = Object.keys(entities.mirrors() ?? {});
+        const mirrored = (path: string): boolean =>
+            mirrors.some((dir) => path === dir || path.startsWith(`${dir}/`));
+        const groups = selectors.repositories();
+        const labels = repositoryLabels(
+            groups.map((group) => group.shown),
+            selectors.gitFor
+        );
+        const glyph = t('repositories.attention_glyph');
+        const items = groups.flatMap((group): AttentionLine[] => {
+            if (mirrored(group.top) || mirrored(group.shown)) return [];
+            const work = gitWork(selectors.gitFor(group.shown), how);
+            if (work === null) return [];
+            const press = { view: 'repositories', set: { root: group.shown } };
+            return [
+                { key: group.shown, glyph, label: workWords(labels[group.shown], work), press }
+            ];
+        });
+        const many = (count: number): string => plural('repositories.attention_many', count, count);
+        return gathered(items, glyph, many, 'repositories');
+    }
+
+    /**
+     * Each deposit of `rows` whose mirror is made and has work not pushed, from the mirror's state
+     * on the `mirrors` channel; a press opens the Deposits view with that deposit chosen.
+     */
+    function depositLines(
+        rows: readonly DepositRow[],
+        name: (row: DepositRow) => string
+    ): AttentionLine[] {
+        const how = untrackedChanges(selectors.configMap());
+        const states = entities.mirrors() ?? {};
+        const glyph = t('deposits.attention_glyph');
+        const items = rows.flatMap((row): AttentionLine[] => {
+            const work = row.made ? gitWork(byKey(states, row.mirror) ?? null, how) : null;
+            if (work === null) return [];
+            const press = { view: 'deposits', set: { chosen: row.id } };
+            return [{ key: row.id, glyph, label: workWords(name(row), work), press }];
+        });
+        const many = (count: number): string => plural('deposits.attention_many', count, count);
+        return gathered(items, glyph, many, 'deposits');
+    }
+
+    /**
+     * Each session the Session list draws as needing input, an archived one left out, as
+     * `sessionInputCount` counts them; a press opens it.
+     */
+    function sessionLines(): AttentionLine[] {
+        const rows = sessionRows(entities.sessions()?.workspaces ?? []);
+        const glyph = t('sessions.attention_glyph');
+        const seen = new Set<string>();
+        const items = rows.flatMap((row): AttentionLine[] => {
+            if (!needsInput(row) || row.hidden || seen.has(row.id)) return [];
+            seen.add(row.id);
+            const press = { session: row.id, label: row.title };
+            return [{ key: row.id, glyph, label: t('sessions.attention_one', row.title), press }];
+        });
+        const many = (count: number): string => plural('sessions.attention_many', count, count);
+        return gathered(items, glyph, many, 'session-list');
+    }
+
+    /**
+     * Each event of today that has not ended, as the Calendar's badge counts them, named by its
+     * start's time and its title, or as an all-day one; a press opens the Calendar.
+     */
+    function calendarLines(): AttentionLine[] {
+        const glyph = t('calendar.attention_glyph');
+        const items = calendar.left().map((event): AttentionLine => ({
+            key: event.id,
+            glyph,
+            label: event.allDay
+                ? t('calendar.attention_all_day', event.title)
+                : t('calendar.attention_at', startTime(event), event.title),
+            press: { view: 'calendar' }
+        }));
+        const many = (count: number): string => plural('calendar.attention_many', count, count);
+        return gathered(items, glyph, many, 'calendar');
+    }
+
+    /** The press that opens a view with a record revealed in it, its search emptied. */
+    function revealPress(view: string, id: string): AttentionPress {
+        return { view, set: { reveal: recordField(id), search: '' } };
+    }
+
+    /**
+     * The threads of the live plate waiting on an answer or an action, counted on one line that
+     * opens the Inbox and folds open to every thread of the plate, the newest first, named and
+     * dated as the Inbox's cards name and date them; a thread opens the Inbox at its card.
+     */
+    function inboxLines(scope: AttentionScope): AttentionLine[] {
+        const count = inbox.actionable();
+        if (count === 0) return [];
+        const { replies, actions, unsorted } = inbox.split();
+        const items = newestFirst([...replies, ...actions, ...unsorted]).map(
+            (thread): AttentionLine => {
+                const name = threadName(thread);
+                return {
+                    key: thread.id,
+                    glyph: '',
+                    label: name,
+                    detail: name === thread.subject ? '' : thread.subject,
+                    tail: threadAge(thread, scope.now),
+                    whole: true,
+                    press: revealPress('inbox', thread.id)
+                };
+            }
+        );
+        return [
+            {
+                key: 'emails',
+                glyph: t('inbox.attention_glyph'),
+                label: String(count),
+                tail: t('inbox.attention_emails'),
+                press: { view: 'inbox' },
+                items
+            }
+        ];
+    }
+
+    /**
+     * The days since the newest LinkedIn post of the portfolio, once past `linkedin_cadence_days`,
+     * in red; a press opens LinkedIn. Before the page holds the settings there is no cadence and no
+     * line.
+     */
+    function linkedinLines(scope: AttentionScope): AttentionLine[] {
+        const lastPost = scope.snapshot.entities.feeds.linkedin?.lastPost ?? null;
+        const since = daysSince(lastPost, scope.now);
+        const cadence = focusNumber(
+            selectors.configMap(),
+            'linkedin_cadence_days',
+            selectors.catalog()
+        );
+        if (since === null || cadence === null || since <= cadence) return [];
+        return [
+            {
+                key: 'linkedin',
+                glyph: t('linkedin.attention_glyph'),
+                label: t('linkedin.attention_days', since),
+                tail: t('linkedin.attention_since'),
+                tone: 'red',
+                press: { view: 'linkedin' }
+            }
+        ];
+    }
+
+    /**
+     * Each venue carrying `venue_conc_warn` or more of the in-flight projects of the portfolio the
+     * Focus filter keeps, a project in flight by the `stages` of its own hub, the most-loaded
+     * first, in amber; a press opens the venue's page, and reveals it in the Venues view when no
+     * registry venue has its id. Before the page holds the settings there is no count and no line.
+     */
+    function venueLines(scope: AttentionScope): AttentionLine[] {
+        const config = selectors.configMap();
+        const warn = venueWarn(config);
+        const projects = Object.values(scope.snapshot.entities.projects).filter((project) =>
+            hasWord(
+                recordWords(config, selectors.vocabOf, project),
+                'stages',
+                'live',
+                project.stage
+            )
+        );
+        const lookup = pageLookup({ selectors, entities });
+        return venueLoad(projects, scope.snapshot.entities.venues, warn).map((one) => {
+            const page = venuePage(one.id ?? '', lookup);
+            return {
+                key: one.id ?? one.label,
+                glyph: t('venues.attention_glyph'),
+                label: t('venues.attention_count', one.label, one.count),
+                // A line is raised only under a warning count, so `warn` is a number here.
+                tail: warn === null ? '' : t('venues.attention_tail', warn),
+                tone: 'amber',
+                press:
+                    page === null
+                        ? revealPress('venues', one.id ?? '')
+                        : { view: page.view, state: page.state }
+            };
+        });
+    }
+
     return {
         countFlags,
         boardBadge: (view) => String(boardCount(view)),
@@ -435,6 +734,13 @@ export function createRailBadges(
         calendarCells,
         boardBadgeTitle,
         queueBadgeTitle,
-        calendarBadgeTitle
+        calendarBadgeTitle,
+        repositoryLines,
+        depositLines,
+        sessionLines,
+        calendarLines,
+        inboxLines,
+        linkedinLines,
+        venueLines
     };
 }

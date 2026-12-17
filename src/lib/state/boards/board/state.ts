@@ -1,6 +1,8 @@
 // Layer 2, client state. Board filters and saved state live here because they change which items a
 // board shows and what its controls remember. The values an item carries for each facet are read
-// here too, since the filter is their first reader and facets.ts counts them through the filter.
+// here too, since the filter is their first reader and facets.ts counts them through the filter,
+// and so is the count of the records that carry each value (`valueCounts`), which a collection's
+// bar and the Focus filter line draw beside a group's values.
 
 import { z } from 'zod';
 import { byKey } from '../../../data/helpers/guards.ts';
@@ -143,6 +145,24 @@ export function facetKeeps(
 ): boolean {
     if (values.some((value) => excluded.includes(value))) return false;
     return included.length === 0 || values.some((value) => included.includes(value));
+}
+
+/**
+ * How many of `records` carry each value `valuesOf` reads off a record, a value one record carries
+ * twice counted once: the count a filter group's list draws beside each value, on a collection's
+ * bar (state/boards/collection/bar.ts) and on the Focus filter line (state/boards/focus/filter.ts).
+ */
+export function valueCounts<T>(
+    records: readonly T[],
+    valuesOf: (record: T) => readonly string[]
+): Map<string, number> {
+    const counts = new Map<string, number>();
+    for (const record of records) {
+        for (const value of new Set(valuesOf(record))) {
+            counts.set(value, (counts.get(value) ?? 0) + 1);
+        }
+    }
+    return counts;
 }
 
 /**

@@ -18,15 +18,17 @@
 // included; a poll the server runs on its own cadence is no press and turns nothing, and a refused
 // or unreachable press ends the turn at its answer.
 
-import type { CalendarPayload } from '../../data/model/index.ts';
+import type { CalendarEvent, CalendarPayload } from '../../data/model/index.ts';
 import { optionalTextShape, readAs } from '../../data/shapes/shapes.ts';
-import { remainingToday } from './calendar.ts';
+import { leftToday } from './calendar.ts';
 import { t } from '../shared/words/text.ts';
 import type { ClockStore, EntitiesStore, WritesStore } from '../shared/stores/shapes.ts';
 
 /** One client's reader of the calendar, and its two commands. */
 export type CalendarStore = {
     state: () => CalendarPayload | null;
+    /** Today's events that have not ended yet, in the order they start. */
+    left: () => CalendarEvent[];
     remaining: () => number;
     badgeText: () => string;
     /** Whether a press of Refresh waits for its answer. */
@@ -65,7 +67,9 @@ export function createCalendar(
     /** The minute the page is in, which every count below is measured from. */
     const moment = (): Date => new Date(clock.minuteNow());
 
-    const remaining = (): number => remainingToday(events(), moment());
+    const left = (): CalendarEvent[] => leftToday(events(), moment());
+
+    const remaining = (): number => left().length;
 
     /** Ask the server for a poll now, counted as waiting from the press to its answer. */
     async function refresh(): Promise<string> {
@@ -79,6 +83,7 @@ export function createCalendar(
 
     return {
         state,
+        left,
         remaining,
         badgeText: () => {
             const count = remaining();

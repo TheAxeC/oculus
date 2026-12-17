@@ -682,6 +682,13 @@ export type GitState = {
      * listing of /api/git, which arrives after this.
      */
     upstream?: boolean | null;
+    /**
+     * The commits of a branch that tracks nothing which no remote-tracking branch holds (`git
+     * rev-list --count HEAD --not --remotes`), the commits Publish Branch would send. Read only
+     * where Publish Branch is offered, a checked-out branch with no upstream in a repository with a
+     * remote, and 0 everywhere else.
+     */
+    localCommits: number;
     detached: boolean;
     staged: GitEntry[];
     unstaged: GitEntry[];

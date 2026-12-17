@@ -1,5 +1,6 @@
 <script module lang="ts">
-    // Layer 3, view registration. LinkedIn follows Position Leads in the Incoming page's group.
+    // Layer 3, view registration. LinkedIn follows Position Leads in the Incoming page's group. It
+    // hands Focus's Needs attention the days since the last post once they pass the cadence.
     import type { ViewRegistration } from '$lib/state/workbench/navigation/registry';
     export const registration: ViewRegistration = {
         id: 'linkedin',
@@ -9,7 +10,8 @@
         order: 3,
         badgeGlyph: (client) => client.railBadges.linkedinBadgeGlyph(),
         badgeMark: 'views.linkedin_badge_mark',
-        badgeTone: () => 'red'
+        badgeTone: () => 'red',
+        attention: (client, scope) => client.railBadges.linkedinLines(scope)
     };
 </script>
 

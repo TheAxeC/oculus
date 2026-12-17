@@ -1,6 +1,12 @@
 # Oculus text owned by the usage view.
 text:
     usage:
+        button: '{0}: {1}'
+        button_five_hour: 5h {0}%
+        button_join: ', '
+        button_primary: primary {0}%
+        button_secondary: secondary {0}%
+        button_seven_day: week {0}%
         col_account: Account
         col_cache_creation: Cache creation
         col_cache_read: Cache read

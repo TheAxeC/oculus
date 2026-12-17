@@ -1,14 +1,15 @@
-In flight (1 of 6 slots in use):
-- O231 (Focus's filter line with its five windows, the attention lines each view hands it, one usage button per Claude account): repair round 1 built and reviewed; landing next.
+In flight (0 of 6 slots in use): none.
 
 Queued, in order (3 steps):
 - O229 (records and folders: the project id in project.yml, folder files, one Add, schemas, the walk that replaces scan:, the Files view's labels), runs alone.
 - O230 (hubs as records, research-hub's hub moved to hubs/main, settings places as folder and path, the status bar's repository), after O229.
-- O232 (findings on their records, Settings and the website, grouped on Focus), after O230 and O231.
+- O232 (findings on their records, Settings and the website, grouped on Focus), after O230.
 
 Owed looks: none.
 
 Landed, newest first:
+- `~/Applications/oculus.app` replaced by the build of main with O231 staged, 2026-12-17, no release; the build before it in the Trash as `oculus-before-O231.app`.
+- O231 (Focus's filter line with its five windows and Clear all, each view's Needs attention lines through its own hook, one usage button per account), 2026-12-17; `agents/reviews/O231-landing.md`.
 - `~/Applications/oculus.app` replaced by the build of main with O227 staged, 2026-12-17, no release; the build before it in the Trash as `oculus-before-O227.app`.
 - O227 (the Session view repairs: agents' changes counted as the session's, the repository block as the Repositories view's row and body, the Timeline row, Resume in one press from the menu, update tasks in their own group), 2026-12-17; `agents/reviews/O227-landing.md`.
 - `~/Applications/oculus.app` replaced by the build of main with O228 staged, 2026-12-17, no release; the build before it in the Trash as `oculus-before-O228.app`.
