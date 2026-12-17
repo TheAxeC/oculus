@@ -150,3 +150,36 @@ The brief's characters: `LC_ALL=C grep -n '[^ -~]' .scratch/migration/agents/bri
 - Whether CSS `@container` with em, or `bind:clientWidth` with a computed font size, better meets item 1. That is an implementation choice.
 
 Usage: a07d0526190fec80f, claude-opus-5-5, 175337 tokens, 52 tool uses, 5 min 3 s.
+
+## Closed
+
+Each finding is closed in the brief `agents/briefs/O233.md` as written after ruling 935, or by that ruling.
+
+- Names, FoldControl.svelte head comment: the path `src/lib/ui/controls/heads/FoldControl.svelte` lines 2-7 is on the write list and item 12 asks for the row use to be named.
+- Names, allow-duplication.txt line 21: `hpc.ts` is no longer written (the folds are row state, item 5), so the line stays true.
+- Names, pane-fold.ts: not used, since the folds are not saved (item 5); no change.
+- Folder limit: the new row and the two job lists go into `hpc/jobs/` (item 9), the view's folder then nine items; no test folder is added (no test, Cases).
+- The step line, finished jobs, capacity and Login node tables, used, Help line: ruled by Axel in open item 935 (1) (a), (2) (a), (3) (a), (4) (a); the step line in `plan.md` rewritten to them, tagged `(ruling 935)`.
+- Item 5 in a wide pane: the head line rule holds at every width (item 6), as ruled in O233's before and after lines.
+- Premise, 640 px: corrected to 520 px (`tokens.css:191`) in "What is on the tree" and the before and after lines.
+- Premise, the fixture and the state tests: removed; the brief writes no test.
+- Premise, disabled controls: stated in "What is on the tree" and required in items 2 and 3.
+- Cases, a builder runs no page: Cases opens with spec.md's rule, each case read on the code with the look at landing as its proof; item 4 no longer asks for a measurement.
+- Cases, test without a guarded entry: no test is written (Cases, decision 4).
+- Help line without a ruling: ruled into the brief by 935 (4), dictated word for word in item 11.
+- Before and after lines missing: carried word for word under "What to build".
+- Saved-record key: none added, the folds are row state (item 5, decision 1).
+- Component names for visible parts: items 2 and 3 name the coloured label, the bar and the buttons in plain words.
+- Item 4 visible choice left to a measurement: ruled by 935 (2) (a) and written in item 4.
+- Case 5 wrong result: removed, since no saved state changes.
+- Case 6 label: the case now says "Mem".
+- duplication.test.ts missing from the verify list: added.
+- The question, case 2: a 500 px case added and the 600 px case pins the bound from above; case 7 now states 650 px.
+- The question, case 3: the cluster-not-answering case added with disabled controls.
+- The question, case 4: replaced by the fold surviving a widen and a failed read (item 5).
+- The question, case 8 and item 5: a part longer than the line breaks inside itself (item 6, case on a 300 px line).
+- The question, item 8 template: `{0}: {1}` is a new catalog line (item 10).
+- Implied inputs: empty queue, failed poll with stale rows, two clusters, a name with no spaces, a pane resized with a fold open, no hover each added as a case; the finished-jobs group folded and a job moving lists need no rule, the folds living in the row; a malformed saved value cannot arise, nothing being saved.
+- Dictated text, accessible name: item 2 uses the fold control's own words; no new key.
+- Dictated text, "Memory: -": replaced by "Mem".
+- Dictated text, the Help bullet: dictated word for word in item 11, ruled by 935 (4).

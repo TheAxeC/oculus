@@ -23,7 +23,9 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 ```
 
 ```yaml
-dispatch: none      # steps in flight, up to six (Z632)
+dispatch:           # steps in flight, up to six (Z632)
+- step: O233
+  landing: preparing
 ```
 
 ## The standing demands (from Axel, in force)
@@ -178,7 +180,7 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
-- Open item 934 (2026-12-17, step O229 at /spec, the words and behaviour of O229's new visible parts): rulings 918, 919, 932 and 933 decide what O229 builds; five parts a reader sees have no words or behaviour ruled yet. O229 waits on this item; O230 and O232 wait on O229; O233 is prepared beside it.
+- Open item 934 (2026-12-17, step O229 at /spec, the words and behaviour of O229's new visible parts; ruled by Axel the same day: (1) (a), (2) (a), (4) (a), (5) yes, the before and after lines yes; (3) (c), the label is the owning record's collection name only, as "Education", or "Project" for a project, and a field naming the folder's path does not count; nothing open): rulings 918, 919, 932 and 933 decide what O229 builds; five parts a reader sees have no words or behaviour ruled yet. O229 waits on this item; O230 and O232 wait on O229; O233 is prepared beside it.
   - (1) Processes view, the group of the processes matched by name. Before: they follow the last terminal's rows with no heading. After, a group strip of its own titled: (a) "Other processes"; (b) "Matched processes"; (c) "Processes by name". Recommended: (a), the words say the rows belong to no terminal and use no term the view does not explain.
   - (2) Settings view, Sources. Before: the section "Project scan" with the rows `scan` and `new_project_dir` ("The folder a new project is made in, for each tier."). After: the section titled (a) "New entries" or (b) "Folders of new entries", holding one row per collection, and per tier for projects: the collection's name, its Folder (a workspace folder and a path inside it) and the box "Give it a folder", ticked or not. Recommended: (a), shorter, and the rows under it say what is set.
   - (3) Files view, "Show What Points Here" turned on. Before: a folder's row shows its name alone. After, muted after the name: (a) the title of each record that points to the folder, two at most and "+n" for the rest; (b) the same with the collection's name before each title, as "Education: Bioinformatics 2024-2025". Recommended: (b), a title alone does not say what kind of record points there.
@@ -197,7 +199,7 @@ An entry leaves this list for the closed log the moment Axel rules on it. What a
     - Processes view: before, "App programs" as a strip, then one table with every terminal's name as a bold row and the matched processes with no heading; after, "App programs", then a strip per terminal with its count and Stop on it and its own table, then the group of (1).
     - The views whose section heads break ruling 933's rule get the other head; which ones is found by the builder against the rule and listed in its report.
 
-- Open item 935 (2026-12-17, step O233 at /spec, Live HPC in a narrow pane; brief check `agents/reviews/O233-brief-check.md`): four parts of the brief go beyond O233's line, which only Axel widens, and its visible changes need his yes as before and after lines. O233 waits on it.
+- Open item 935 (2026-12-17, step O233 at /spec, Live HPC in a narrow pane; brief check `agents/reviews/O233-brief-check.md`; ruled by Axel the same day: (1) (a), (2) (a), (4) (a), the before and after lines yes; (3) (a), the used fraction as the line "Used: 40%" on hover and as its bar in the row's fold; nothing open): four parts of the brief go beyond O233's line, which only Axel widens, and its visible changes need his yes as before and after lines. O233 waits on it.
   - (1) The finished jobs. The line says each queued job; the ruled option said each job. (a) The finished jobs take the same two-line rows: name and id, then the state, the exit code and the elapsed time, the memory, CPU and end on hover and in the row's fold. (b) The finished jobs keep their 9-column table, scrolling sideways in a narrow pane. Recommended: (a), the finished list is in the same narrow pane.
   - (2) The capacity table (5 columns) and the Login node table (6 columns). No builder can measure whether they fit, since a builder runs no page. (a) In a narrow pane both take two-line rows: the partition (capacity) or the hub and dataset (Login node) on line 1, the other columns on line 2. (b) Both keep their tables and scroll sideways in a narrow pane. Recommended: (a), so nothing in the pane scrolls sideways.
   - (3) The used fraction of the walltime (the Used column, a meter). The line's list of other fields leaves it out. (a) It is among the fields on hover and in the fold, as the bar it is today. (b) It is dropped in a narrow pane. Recommended: (a), the ruling said nothing is lost.

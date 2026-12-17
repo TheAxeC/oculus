@@ -1,8 +1,8 @@
-In flight (0 of 6 slots in use): none.
+In flight (1 of 6 slots in use):
+- O233 (Live HPC in a narrow pane: two-line rows for the queue, the finished jobs, the capacity and the Login node, by the pane's width), being prepared; open item 935 ruled.
 
-Queued, in order (4 steps):
-- O229 (records and folders: the project id in project.yml, folder files, one Add, schemas, the walk that replaces scan:, the Files view's labels, section heads by one rule and the Processes view's groups), runs alone; stopped at /spec on open item 934.
-- O233 (Live HPC in a narrow pane: two-line job rows by the pane's width), beside O229 when the briefs share no file; stopped at /spec on open item 935.
+Queued, in order (3 steps):
+- O229 (records and folders: the project id in project.yml, folder files, one Add, schemas, the walk that replaces scan:, the Files view's labels, section heads by one rule and the Processes view's groups), runs alone; open item 934 ruled, /spec next after O233 launches.
 - O230 (hubs as records, research-hub's hub moved to hubs/main, every settings place as folder and path, the status bar's repository), after O229.
 - O232 (findings on their records, Settings and the website, grouped on Focus), after O230.
 
