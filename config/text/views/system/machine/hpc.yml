@@ -42,6 +42,7 @@ text:
         fetch_failed: fetch failed
         failure_told: '{0}. {1}'
         fetching: Fetching job status...
+        field_line: '{0}: {1}'
         footer: Polls squeue, sacct, sinfo, and disk quota on {0}. See the HPC how-to.
         gpu: gpu
         hint_overrun: Slurm answered, and the rest of the poll ran past its time limit
@@ -116,6 +117,7 @@ text:
         stale_from: stale, from {0}
         stale_never: stale, not read since the server started
         tail: tail
+        time_over_limit: '{0} / {1}'
         toolbar: Live HPC controls of {0}
         unconfigured: no cluster
         unreachable: unreachable

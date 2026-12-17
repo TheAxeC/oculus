@@ -3,18 +3,22 @@
     // (Head.svelte) with its status and its own refresh, what its connection resolves to (the
     // `hostname`, `user`, `port` and `identityfile` that `ssh -G` printed for the options the poll
     // connects with, or why `ssh -G` could not read it while no error box says the cause), its
-    // capacity, queue, recent jobs, quota, Login node and one selected log. The refresh control is
-    // in the head while the poll answers, and is the retry of the error box while it fails; the box
-    // says which of the three failures it is, with the kind and the fix of the hub's
-    // `connections.failures` row that told it apart when one did, or, when the cluster answered for
-    // the queue and Slurm did not for a table, that the tables marked stale are older than the
-    // queue. While the queue is this poll's the queue's controls, the log and the Login node
-    // section stay live. While the queue is not this poll's, Capacity, Quota, Jobs and Recent are
-    // each drawn only when they hold kept rows or, for Capacity and Recent, when the payload names
-    // them in `stale`, so no empty queue is shown for a cluster that did not answer. A table the
-    // payload names in `stale` carries its mark in its heading, and with no rows it draws its
-    // heading and mark alone, whatever the status. Every press names this cluster, so a cancel or a
-    // log reaches the job on the cluster its row came from.
+    // capacity, queue, recent jobs, quota, Login node and one selected log. In a pane narrower than
+    // its bound (`narrow`, which Hpc.svelte measures and hands down) the connection's sentence is
+    // one line cut with an ellipsis, its whole words its hover words and shown while the keyboard's
+    // focus is on it, which it can take; the capacity, the queue, the recent jobs and the Login
+    // node draw their rows in two lines. The refresh control is in the head while the poll answers,
+    // and is the retry of the error box while it fails; the box says which of the three failures it
+    // is, with the kind and the fix of the hub's `connections.failures` row that told it apart when
+    // one did, or, when the cluster answered for the queue and Slurm did not for a table, that the
+    // tables marked stale are older than the queue. While the queue is this poll's the queue's
+    // controls, the log and the Login node section stay live. While the queue is not this poll's,
+    // Capacity, Quota, Jobs and Recent are each drawn only when they hold kept rows or, for
+    // Capacity and Recent, when the payload names them in `stale`, so no empty queue is shown for a
+    // cluster that did not answer. A table the payload names in `stale` carries its mark in its
+    // heading, and with no rows it draws its heading and mark alone, whatever the status. Every
+    // press names this cluster, so a cancel or a log reaches the job on the cluster its row came
+    // from.
     //
     // Both refresh controls carry the refresh glyph and turn while the HPC store's `refreshing`
     // says a press of this cluster's refresh waits for its answer, so a press in the head whose
@@ -26,11 +30,12 @@
     import Empty from '$lib/ui/frame/Empty.svelte';
     import Head from './Head.svelte';
     import Capacity from './Capacity.svelte';
-    import Jobs from './Jobs.svelte';
+    import Jobs from './jobs/Jobs.svelte';
     import Log from './Log.svelte';
     import Login from './Login.svelte';
     import Quota from './Quota.svelte';
-    import Recent from './Recent.svelte';
+    import Recent from './jobs/Recent.svelte';
+    import Tooltip from '$lib/ui/menu/Tooltip.svelte';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
     import {
@@ -42,10 +47,13 @@
 
     let {
         data,
+        narrow,
         held,
         onheld
     }: {
         data: HpcPayload;
+        /** Whether the pane is narrower than its bound, which every part below draws by. */
+        narrow: boolean;
         /** The folds of the pane, which every cluster's section draws alike. */
         held: HpcViewState;
         onheld: (next: HpcViewState) => void;
@@ -135,7 +143,11 @@
 <section class="cluster" data-cluster={data.resource} aria-label={data.name}>
     <h3>{data.name}</h3>
     <Head {data} refreshing={turning} onrefresh={refreshCluster} />
-    {#if resolution !== ''}
+    {#if resolution !== '' && narrow}
+        <Tooltip text={resolution} focusable>
+            <p class="resolution cut">{resolution}</p>
+        </Tooltip>
+    {:else if resolution !== ''}
         <p class="resolution">{resolution}</p>
     {/if}
     {#if data.status === 'starting'}
@@ -154,19 +166,20 @@
         </Empty>
     {/if}
     {#if live || data.sinfo.length > 0 || data.stale?.sinfo !== undefined}
-        <Capacity rows={data.sinfo} stale={data.stale?.sinfo} {held} {onheld} />
+        <Capacity rows={data.sinfo} stale={data.stale?.sinfo} {narrow} {held} {onheld} />
     {/if}
     {#if live || data.quota.length > 0}
         <Quota rows={data.quota} />
     {/if}
     {#if live || data.jobs.length > 0}
-        <Jobs rows={data.jobs} {live} onlog={showLog} oncancel={cancel} />
+        <Jobs rows={data.jobs} {live} {narrow} onlog={showLog} oncancel={cancel} />
     {/if}
     {#if live || data.recent.length > 0 || data.stale?.recent !== undefined}
         <Recent
             rows={data.recent}
             stale={data.stale?.recent}
             {live}
+            {narrow}
             {held}
             {onheld}
             onlog={showLog}
@@ -176,6 +189,7 @@
         <Login
             resource={data.resource}
             reason={live ? '' : failureMessage(data)}
+            {narrow}
             open={held.login}
             ontoggle={() => onheld({ ...held, login: !held.login })}
         />
@@ -212,6 +226,12 @@
         color: var(--muted-txt, var(--muted));
         font-size: var(--fs-sm);
         overflow-wrap: anywhere;
+    }
+    /* In a narrow pane the sentence is one line, cut with an ellipsis at its end. */
+    .resolution.cut {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
     footer {
         margin-top: 4px;

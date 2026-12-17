@@ -1,14 +1,15 @@
-In flight (2 of 6 slots in use):
-- O233 (Live HPC in a narrow pane: two-line rows for the queue, the finished jobs, the capacity and the Login node, by the pane's width), built from base 1e28f0770; repair round 1 built, its review next.
+In flight (1 of 6 slots in use):
 - O229 (records and folders: the project id in project.yml, folder files, one Add, schemas, the walk that replaces scan:, the Files view's labels, section heads by one rule and the Processes view's groups), builder from base 16f162022, resumed under ruling 938 (registry words, status lists, a second writing collection asked for).
 
 Queued, in order (2 steps):
-- O230 (hubs as records, research-hub's hub moved to hubs/main, every settings place as folder and path, the status bar's repository), after O229.
-- O232 (findings on their records, Settings and the website, grouped on Focus), after O230.
+- O230 (hubs as records with their cards and findings, research-hub's hub moved to hubs/main, every settings place as folder and path, the status bar's repository), after O229.
+- O232 (findings on their records, Settings and the website, grouped on Focus), after O229, beside O230 (ruling 940).
 
 Owed looks: none.
 
 Landed, newest first:
+- `~/Applications/oculus.app` replaced by the build of main with O233 staged, 2026-12-17, no release; the build before it in the Trash as `oculus-before-O233.app`.
+- O233 (Live HPC in a narrow pane: two-line rows for the queue, the finished jobs, the capacity and the Login node, by the pane's width), 2026-12-17; `agents/reviews/O233-landing.md`.
 - `~/Applications/oculus.app` replaced by the build of main with O231 staged, 2026-12-17, no release; the build before it in the Trash as `oculus-before-O231.app`.
 - O231 (Focus's filter line with its five windows and Clear all, each view's Needs attention lines through its own hook, one usage button per account), 2026-12-17; `agents/reviews/O231-landing.md`.
 - `~/Applications/oculus.app` replaced by the build of main with O227 staged, 2026-12-17, no release; the build before it in the Trash as `oculus-before-O227.app`.

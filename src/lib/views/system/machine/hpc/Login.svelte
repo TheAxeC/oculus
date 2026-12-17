@@ -12,7 +12,12 @@
     // on the cluster is followed, the server measuring the rate between the last two readings;
     // opening the fold asks nothing. Before the first reading, while Live HPC's last poll had no
     // answer, the section shows Live HPC's reason.
+    //
+    // In a narrow pane (`narrow`, which Hpc.svelte measures) the table is a list of two-line rows
+    // (NarrowRow.svelte): the hub and the dataset with Stop at the right end, then the bytes on
+    // disk, the rate and the state. Every field is on the two lines, so a row has no fold.
     import GroupHead from '$lib/ui/controls/heads/GroupHead.svelte';
+    import NarrowRow from './NarrowRow.svelte';
     import Tag from '$lib/ui/controls/Tag.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import Confirm from '$lib/ui/controls/confirm/Confirm.svelte';
@@ -30,6 +35,7 @@
     let {
         resource,
         reason = '',
+        narrow,
         open,
         ontoggle
     }: {
@@ -37,6 +43,8 @@
         resource: string;
         /** Live HPC's words for why its last poll had no answer, or empty when it had one. */
         reason?: string;
+        /** Whether the pane is narrower than its bound, which draws each row in two lines. */
+        narrow: boolean;
         /** Whether the section is open, and the press of its fold control. */
         open: boolean;
         ontoggle: () => void;
@@ -98,18 +106,23 @@
     }
 </script>
 
+{#snippet stopOf(hub: string, key: string)}
+    {#if hub !== ''}
+        <ToolButton
+            small
+            label={t('hpc.login_stop')}
+            title={t('hpc.login_stop_title', key)}
+            onclick={() => (asking = { hub, key })}
+        />
+    {/if}
+{/snippet}
+
 {#snippet cell(row: Record<string, unknown>, column: Column)}
     {#if column.key === 'state'}
         <Tag label={cellText(row.state)} tone="green" />
     {:else if column.key === 'actions'}
-        {#if cellText(row.hubName) !== ''}
-            <ToolButton
-                small
-                label={t('hpc.login_stop')}
-                title={t('hpc.login_stop_title', cellText(row.key))}
-                onclick={() => (asking = { hub: cellText(row.hubName), key: cellText(row.key) })}
-            />
-        {/if}
+        <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+        {@render stopOf(cellText(row.hubName), cellText(row.key))}
     {:else}
         {cellText(row[column.key])}
     {/if}
@@ -122,6 +135,30 @@
         <Empty message={t('hpc.login_loading')} />
     {:else if held.length === 0}
         <Empty message={t('hpc.login_none')} />
+    {:else if narrow}
+        <ul>
+            {#each tableRows as row (row.id)}
+                <NarrowRow>
+                    {#snippet first()}
+                        <span class="line">
+                            <span class="names">
+                                <span>{row.hub}</span>
+                                <span>{row.key}</span>
+                            </span>
+                            <span class="stop">
+                                <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                                {@render stopOf(row.hubName, row.key)}
+                            </span>
+                        </span>
+                    {/snippet}
+                    {#snippet second()}
+                        <span>{row.done}</span>
+                        <span>{row.rate}</span>
+                        <Tag label={row.state} tone="green" />
+                    {/snippet}
+                </NarrowRow>
+            {/each}
+        </ul>
     {:else}
         <div class="scroll">
             <Table {columns} rows={tableRows} rowKey="id" {cell} />
@@ -155,6 +192,28 @@
         --group-strip: 0px;
         min-width: 0;
         overflow-x: auto;
+    }
+
+    /* A narrow row's line 1: the hub and the dataset break inside themselves only where they are
+       longer than the room beside Stop, which keeps its width at the line's right end. */
+    .line {
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+    }
+
+    .names {
+        display: flex;
+        flex: 1 1 auto;
+        flex-wrap: wrap;
+        column-gap: 8px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .stop {
+        display: inline-flex;
+        flex: none;
     }
 
     .outcome {

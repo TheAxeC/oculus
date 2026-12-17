@@ -146,3 +146,154 @@ B3. The first frame draws the wide form (judgment call 3, `narrow` is false whil
 - `docs/data-map.md`, `docs/apps.md` and `docs/decks.md`, beyond the grep for the moved file names.
 
 Usage: af323e690925c7ad1, claude-opus-5-5, 190069 tokens, 32 tool uses, 8 min 42 s.
+
+## Repair round 1, refuted
+
+## Verification lines
+
+All commands were run in /Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O233 after the builder's last change. They cover the 12 code, catalog and doc files the whole step changes, plus the four diagram files for the ASCII gate.
+
+- `npx prettier --check <12 files> docs/HELP.md`: "All matched files use Prettier code style!", exit 0.
+- `npx eslint <11 code files>`: printed nothing, exit 0.
+- ASCII gate of `spec.md`, run over the 12 files and `docs/diagrams/{layers,layer-views}.{dot,svg}`: printed nothing, exit 0.
+- `sh utils/tree/folder-check.sh`: printed nothing, exit 0. `ls src/lib/views/system/machine/hpc | wc -l` prints `10`, which is the limit.
+- `npm run check`: "COMPLETED 4813 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS".
+- `npm run diagrams`: not run, because it rewrites `docs/diagrams/` and this review changes no file. I checked the committed diagrams another way:
+  - `diff -u` of the snapshot against the worktree: the four diagram files are identical to the snapshot.
+  - `git diff 1e28f0770 -- docs/diagrams/*.dot` shows 207 to 210 and 1127 to 1130.
+  - A grep of `from '$lib/ui/...'` imports under `hpc/` counts 35 now against 32 at the base, which matches the +3.
+- The brief's vitest list (`env -u TMPDIR nice -n 10 npx vitest run --maxWorkers=4 --reporter=dot ...`), load average 7.75:
+  - Result: "Test Files 5 failed | 13 passed (18)", "Tests 10 failed | 217 passed | 9 skipped (236)".
+  - Every failure is "Error: Test timed out in 5000ms.", in `glyph-config`, `cycles`, `order` (6), `catalog-file-keys` and `boundaries`.
+  - Those five files rerun with `--maxWorkers=1 --testTimeout=60000` (a run flag only), load 13.34: "Test Files 5 passed (5)", "Tests 41 passed (41)". The failures come from machine load alone.
+- `sh utils/unused-exports.sh`: exit 0, "Unused exports (222)" and "Unused exported types (105)", the same counts as round 0. No line names a file the step changed (the `server/machine/hpc` lines are not in the diff). The round adds no export.
+- `ls .agents/scratch`: "No such file or directory".
+- Svelte compile of NarrowRow (`compile(..., {css:'external'})`, printed to stdout only): the reset compiles to `ul:has(> .row.svelte-1f3zzfb) { margin: 0; padding: 0; list-style: none; }`, with no warnings.
+
+The round's delta was taken per `files.txt`. Nine snapshot paths are unchanged since the snapshot: HELP.md, the four diagrams, hpc.yml, FoldControl, Cluster, Head and folds.svelte.ts. The paths that changed are Hpc, Capacity, Login, jobs/JobRow, jobs/Jobs and jobs/Recent, plus the new NarrowRow.svelte. Every path is in the round's write list. The untracked `.scratch/.../O233-round-1.md` in the worktree is identical to the main checkout's copy, with timestamp 21:55, the same as the snapshot, so it is the orchestrator's copy.
+
+## Judgments asked for
+
+**B1: closed by reading.** `Hpc.svelte:72-80` takes `box?.parentElement` and observes it with a ResizeObserver, setting `width = entry.borderBoxSize[0]?.inlineSize ?? 0`. The markup binds `bind:this={box}` on `.hpc` (`:93`).
+- `Pane.svelte:118-121` renders `children()` directly inside `.body`. `.pane` is `width: 100%` with no border or padding (`:127-137`). `.body` is a column flex child with `padding: var(--pane-pad-top) 12px; box-sizing: border-box` and no margin (`:268-276`). So the body's border box is the pane's width, padding and scroll bar included.
+- The bound is `NARROW_EM * em.width`, with `.em` at `width: 1em; font-size: var(--fs-md)` and `--fs-md` equal to `calc(13px * var(--text-scale, 1))` (`tokens.css:191`). That gives 520 at scale 1: a 530 px pane draws the table and a 510 px pane draws the rows. At scale 1.25 the bound is 16.25 x 40 = 650.
+- The border box does not move with the content or a scroll bar, so the narrow and wide forms cannot alternate.
+- A hidden tab measures 0, so the wide form is drawn and the folds are kept in the lists.
+- `Pane.svelte` is unchanged.
+
+**T1: closed by reading.**
+- NarrowRow holds the list reset, the row's padding, hairline, line height, font size and colour, line 2's wrap rule, and the reveal and fill.
+- `grep -n "\.rows\|table-cell-pad\|button-line\|border-bottom\|flex-wrap\|overflow-wrap\|list-style\|\.second\|\.row\b"` over `hpc/` and `hpc/jobs/` finds these outside NarrowRow:
+  - `Login.svelte:208,211`: `.names`, Login's own.
+  - `Head.svelte:135,149` and `Cluster.svelte:228`: the head line and the ssh sentence, not rows.
+  - The `--row-reveal` rules in Jobs and Recent: the wide table's `tr` reveal, unchanged from the base (`git show 1e28f0770:.../Jobs.svelte`).
+- What a reader sees, compared rule by rule with the snapshot:
+  - JobRow: the grid, the column gap, the fold cell, line 1's flex, line 2 and the fold lines are the same. `.under` is always present but empty while the fold is closed, and with no row gap it takes no height.
+  - Capacity: the reset now sits on the `li` instead of the `ul`, which has no other children. Line 2 gains `align-items: center` and `flex: 0 0 auto; min-width: 0`. A part longer than the line is capped at 100% and stands alone on its flex line, so neither changes a drawn line.
+  - Login: `.first`'s new `overflow-wrap: anywhere` reaches `.stop`, which is `flex: none` and sized to its max-content, so it does not break.
+- No visible change by reading. The look at landing confirms it.
+
+**The global `:has()` reset: confined, no finding.**
+- The compiled selector is `ul:has(> .row.svelte-1f3zzfb)`, so it reaches only a `ul` whose direct child is a NarrowRow row: the four narrow lists.
+- Its specificity (0,2,1) is above the class reset it replaces.
+- `:has(` is already used in the tree (`Tabs.svelte:468`, `TreeItem.svelte:356`, `Card.svelte:298` and others).
+- `package.json` pins electron 44.5.1, which supports `:has()`. That answers the builder's "browser support was not verified".
+- The only cost is that a child component styles a list its caller owns. No caller draws another kind of list, so nothing goes wrong today.
+
+## Verdicts per item of "What to build" (whole diff since 1e28f0770)
+
+1. The width: holds. The pane body's border box is measured once in `Hpc.svelte` and the flag is handed through `Cluster` (`:169,175,182,192`). The bound moves with the text scale.
+2. The queue, narrow: holds, at `jobs/Jobs.svelte:152-190` and `JobRow.svelte`:
+   - Line 1: the name with an ellipsis, the id muted, Cancel and, for a running job, Log, revealed on hover or focus, `disabled={!live}` with `hpc.controls_offline`.
+   - Line 2: the state Tag via `stateTone`, `time_over_limit`, and the partition muted.
+   - The fold: a chevron FoldControl named by the job (its id when the name is empty), holding Used as a Meter, then the seven fields as `field_line`.
+   - The hover words: the same lines, Used as a percentage.
+   - With no hover, NarrowRow sets `--row-reveal: 1`.
+3. The finished jobs, narrow: holds (`jobs/Recent.svelte:161-190`). Line 1 is the name, the id and Log. Line 2 is the state colour, the exit code and the elapsed time. The fold holds Mem and CPU as coloured Tags and End.
+4. The capacity and Login node tables, narrow: holds. They are drawn through NarrowRow: Capacity line 1 is the partition, line 2 avail, nodes, state and gres. Login line 1 is the hub and the dataset with Stop at the right end, line 2 done, rate and the state Tag. Neither has a fold.
+5. The fold's life: holds. One `SvelteSet` per list (`jobs/folds.svelte.ts`) outlives the switch between rows and table. Jobs stays mounted while a failed read keeps the rows. Clusters are keyed by `resource`. Nothing is written to the saved state. This is accepted by round ruling 3.
+6. The head line: holds (`Head.svelte:142-150`, unchanged this round).
+7. The ssh sentence: holds (`Cluster.svelte:146-152`, unchanged this round). The error sentence takes the same path through `resolution`.
+8. A wide pane unchanged: holds by reading. The wide branches and their CSS are untouched this round, and the global reset matches no wide table.
+9. Files: holds. `hpc/jobs/` holds Jobs, Recent, JobRow and folds.svelte.ts (folds was added to the write list by round ruling 4). `hpc/` holds 10 items with NarrowRow, which the round brief names; folder-check passes.
+10. Words: holds. `field_line: '{0}: {1}'` is at `hpc.yml:45` and `time_over_limit: '{0} / {1}'` at `:120`; both have readers.
+11. Help: holds. `docs/HELP.md:560` is the ruled sentence word for word.
+12. Comments: holds, with the comment findings T2 and T3 below.
+    - The head comments of Hpc, Capacity, Login, JobRow, Jobs, Recent, folds and NarrowRow state each file's narrow form with no history. The history-word grep of the round's added comment lines hits only "before" as a position or as "before it is measured".
+    - `FoldControl.svelte:2-8` names the use on a row of a list.
+
+## Verdicts per case
+
+- A pane 300 px wide with jobs: not verifiable without a page; the reading supports it (300 < 520 gives the list, with no scroll box). Settled by the look.
+- The same pane widened to 600 px at the normal text size: met by reading. The pane measures 600 >= 520, so the table is drawn.
+- A pane 500 px wide: met by reading (500 < 520 gives the rows).
+- A running job and a pending job, narrow: met by reading (the `actions` snippet in `Jobs.svelte`). The reveal itself is settled by the look.
+- The cluster not answering, rows kept: met by reading (`disabled={!live}` with the offline words; the folds are kept in the list).
+- An empty queue, narrow: met (`{#if rows.length === 0}` comes before the narrow branch).
+- A fold opened, then the pane widened and narrowed again: met by reading (the set lives in Jobs and Recent).
+- A long name with no spaces: not verifiable without a page; the reading supports it (`.name` has min-width 0 with an ellipsis; `.id` and `.controls` are `flex: none`). Settled by the look.
+- A finished job with no memory figure: met by reading ("Mem:" and the "-" Tag, under the `hpc.col_mem` label).
+- Text scale 1.25: met by reading. The bound is now the pane at 650 px, closed by B1.
+- The head line with the failure word, the last answer and the retry: not verifiable without a page; the reading supports it. Settled by the look at 300 px.
+- A narrow pane with a long ssh sentence: not verifiable without a page; the reading supports it. Settled by the look, with Tab.
+- Two clusters: met by reading (one `rowFolds` per list instance; sections keyed by `resource`).
+- The capacity and Login node tables, narrow: not verifiable without a page; the reading supports it (NarrowRow with first and second). Settled by the look.
+- No hover: met by reading (`NarrowRow.svelte:136-140`). Settled by touch emulation at the look.
+
+## Spec
+
+S5 (low, token discipline). In the round's report: "The brief's vitest list ran twice in this round and the single file once."
+- What is wrong: `spec.md` allows the last round to run a second time only after a red line in a changed file, fixed first. The report names no fix between the two runs. A timeout is also not rerun alone.
+- Failure scenario: none in the diff, only cost. This is the same kind of finding as S4 of round 0.
+
+## Proof
+
+None. The builder's claims reproduce:
+- line counts: 141, 123, 194, 224, 111, 256 and 242 (`wc -l`);
+- 10 items in `hpc/`;
+- `npm run check`: 0 errors and 0 warnings;
+- prettier, eslint and the ASCII gate: clean;
+- the grep of row rules;
+- the diagram counts.
+
+## Standards
+
+T2 (low, YAGNI). `NarrowRow.svelte:21` and `:47`:
+```
+type Props = Omit<HTMLAttributes<HTMLLIElement>, 'class' | 'style' | 'children'> & {
+...
+<li {...rest} class="row" class:lead={lead !== undefined} class:reveal bind:this={element}>
+```
+and `JobRow.svelte:44`, `<NarrowRow data-job={job.id} reveal bind:element={row} {second}>`.
+- What is wrong: the row takes every `<li>` attribute in order to carry one attribute, `data-job`. `grep -rn "data-job" src tests` finds that attribute only at `JobRow.svelte:44`, so nothing reads it.
+- Failure scenario: the public shape of the shared row is wider than any caller needs. A later caller can pass `role`, handlers or `aria-*` past the row's own rules without anything noticing.
+- Fix: drop `data-job` and the rest spread.
+
+T3 (low, a comment states a reason for a case the tree lacks). `Hpc.svelte`, the effect's doc comment: "The border box counts the body's padding and its scroll bar, and is the laid-out width, which a scaled float does not change."
+- What is wrong: `grep -rln "scale(" src/lib/shell src/lib/ui` prints nothing, so no float in oculus is scaled.
+- Failure scenario: a reader looks for a float-scaling feature that does not exist, or keeps the code shaped for it.
+- Fix: keep only the true reason (padding and scroll bar included).
+
+T4 (low, prose rule). The head comment of `Hpc.svelte`: "so the bound is the pane's own and not the room inside the body's padding".
+- What is wrong: this is a negation contrast added this round, against `spec.md`'s "state the thing directly".
+- Failure scenario: none at run time; a breach of the prose standard.
+- Fix: state that the bound is the width of the pane's body, padding included.
+
+## Behaviour
+
+None. B1 and T1 are closed by reading. Every layout case is settled by the look at landing on 8790: pane widths 510, 530 and 650 at scale 1.25, and the four narrow lists unchanged from round 0.
+
+## Declined to judge
+
+- Everything that needs a page: the real ellipsis, the reveal, the hover bubbles, the head line's wrapping, whether a TooltipGroup lets the row's hover words and a button's tooltip open together, and the absence of a visible difference in the Capacity and Login rows. These are settled by the look.
+- `npm run diagrams` itself, which writes files. I checked the committed diagrams by grep instead, as stated above.
+- The unused-exports comparison against a base list, since none exists for O233. I compared the counts and the file names only.
+
+Usage: a852dedede902b46e, claude-opus-5-5, 164576 tokens, 36 tool uses, 7 min 39 s.
+
+## Closed
+
+- Round 0, S1 and S2: accepted by the round's rulings 3 and 4. S3: closed by ruling 937. S4: no change. P1, B2, B3: the look at landing.
+- Round 0, B1 and T1: closed in repair round 1, as the run over the round finds.
+- Round 1, S5: no change; a cost, not a defect in the diff.
+- Round 1, T2, T3, T4: fixed at landing, small and inside the brief.

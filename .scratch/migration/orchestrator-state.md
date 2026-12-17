@@ -24,19 +24,6 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
-- step: O233
-  base: 1e28f0770
-  worktree: .agents/worktrees/migration-O233
-  executor: agent
-  worker: claude:opus (ordo-high)
-  session_id: a8c8e4176af29050e (claude-opus-5-5)
-  launched: 2026-12-17
-  report: .scratch/migration/agents/reviews/O233-report.md
-  builder_usage: 326621 tokens, 148 tool uses, 25 min 0 s; round 1: 138571 tokens, 53 tool uses, 10 min 49 s
-  round: 1
-  reviewer_report: .scratch/migration/agents/reviews/O233-refuter.md (af323e690925c7ad1, claude-opus-5-5, 190069 tokens, 32 tool uses, 8 min 42 s)
-  brief_check: .scratch/migration/agents/reviews/O233-brief-check.md (a07d0526190fec80f, claude-opus-5-5, 175337 tokens, 52 tool uses, 5 min 3 s)
-  landing: not-started
 - step: O229
   base: 16f162022
   worktree: .agents/worktrees/migration-O229
@@ -1110,6 +1097,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-17 (O233 landed; O229 building). O233, Live HPC in a narrow pane, landed on main from base 1e28f0770 with three fixes at landing (booking in `plan.md` under the O233 line, landing report `agents/reviews/O233-landing.md`). `~/Applications/oculus.app` is the build of main with O233 staged (the build before it in the Trash as `oculus-before-O233.app`). Rulings 938, 940 and the `hub` field booked; O229's builder carries the rule for a record's hub. In flight: O229. Next: O230 and O232, side by side, after O229 lands. Open items: none.
 - 2026-12-17 (O229 stopped at /spec a third time, does not converge, open item 936; O233 building). O229's brief check done (`agents/reviews/O229-brief-check.md`). In flight: O233. Open items: 936.
 - 2026-12-17 (O233 launched). Open items 934 and 935 ruled by Axel and closed. O233 is being built in `.agents/worktrees/migration-O233` from base 1e28f0770. O229 is next for /spec; O230 and O232 wait on O229. In flight: O233. Open items: none.
 - 2026-12-17 (O229 stopped at /spec on open item 934). O229's /spec found five visible parts with no words or behaviour ruled (open item 934). O233, Live HPC in a narrow pane, is prepared beside it. O230 and O232 wait on O229. In flight: none. Open items: 934.

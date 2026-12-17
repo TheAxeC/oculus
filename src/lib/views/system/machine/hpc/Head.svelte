@@ -4,7 +4,10 @@
     // While a poll fails (ssh not connecting, Slurm not answering or another error, each with its
     // own word), the refresh control is the retry of the cluster's error box (Cluster.svelte) and
     // the head holds the failure word, the time the cluster last answered and the retry. A failed
-    // poll whose queue is this poll's holds the failure word, the queue, its time and the retry.
+    // poll whose queue is this poll's holds the failure word, the queue, its time and the retry. At
+    // every width of the pane each part of the status line stays whole and the line breaks between
+    // parts; only a part longer than the whole line breaks inside itself, so no words run past the
+    // pane.
     //
     // Refresh now carries the refresh glyph beside its words, and the glyph turns while
     // `refreshing` says a press of this cluster's refresh waits for its answer. Which presses wait
@@ -135,6 +138,15 @@
         margin: 0 0 0 auto;
         color: var(--muted-txt, var(--muted));
         font-size: var(--fs-sm);
+    }
+    /* Each part keeps its own width, so it stays whole and the line breaks between parts; a part
+       wider than the whole line is held to the line's width and breaks inside itself, anywhere when
+       a word of it is wider still. */
+    .meta > span {
+        flex: 0 0 auto;
+        min-width: 0;
+        max-width: 100%;
+        overflow-wrap: anywhere;
     }
     .ok {
         color: var(--c-green-d-txt);

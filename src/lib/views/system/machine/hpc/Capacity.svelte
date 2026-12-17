@@ -6,7 +6,12 @@
     // pane holds them. Rows older than the queue carry the stale mark at the right end of the
     // heading, which is drawn even with no rows, so the mark shows; with no rows the group holds no
     // meters and no sinfo table.
+    //
+    // In a narrow pane (`narrow`, which Hpc.svelte measures) the sinfo table is a list of two-line
+    // rows (NarrowRow.svelte): the partition, then its avail, nodes, state and gres. Every field is
+    // on the two lines, so a row has no fold.
     import GroupHead from '$lib/ui/controls/heads/GroupHead.svelte';
+    import NarrowRow from './NarrowRow.svelte';
     import StaleMark from './StaleMark.svelte';
     import Tag from '$lib/ui/controls/Tag.svelte';
     import Table from '$lib/ui/display/table/Table.svelte';
@@ -21,6 +26,7 @@
     let {
         rows,
         stale,
+        narrow,
         held,
         onheld
     }: {
@@ -30,6 +36,8 @@
          * read them since the server started, and undefined when they are the queue's.
          */
         stale?: string | null;
+        /** Whether the pane is narrower than its bound, which draws each row in two lines. */
+        narrow: boolean;
         /** The folds as this pane holds them. */
         held: HpcViewState;
         /** Keep the folds' new state in the pane's instance state. */
@@ -94,9 +102,27 @@
             </div>
             <details class="sinfo" open={held.sinfo} ontoggle={toggled}>
                 <summary>{summary(rows.length)}</summary>
-                <div class="scroll">
-                    <Table {columns} rows={tableRows} rowKey="key" />
-                </div>
+                {#if narrow}
+                    <ul>
+                        {#each tableRows as row (row.key)}
+                            <NarrowRow>
+                                {#snippet first()}
+                                    {row.partition}
+                                {/snippet}
+                                {#snippet second()}
+                                    <span>{row.avail}</span>
+                                    <span>{row.nodes}</span>
+                                    <span>{row.state}</span>
+                                    <span>{row.gres}</span>
+                                {/snippet}
+                            </NarrowRow>
+                        {/each}
+                    </ul>
+                {:else}
+                    <div class="scroll">
+                        <Table {columns} rows={tableRows} rowKey="key" />
+                    </div>
+                {/if}
             </details>
         {/if}
     </GroupHead>
