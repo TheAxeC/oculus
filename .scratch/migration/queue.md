@@ -1,9 +1,15 @@
-In flight (1 of 6 slots in use):
-- O226 (six flaws: a deposit renamed by its first push, the Explorer page error after a publish, Publish Branch and Push with nothing to send, feed files under Group by Owner, a deposit row's name cut to one letter, a deposit made by a push never compared by the deposit check): PAUSED at Axel's word, until he says otherwise; builder launched 2026-12-16 at base cc4eb6481, stopped with its work in the worktree.
+In flight (4 of 6 slots in use):
+- O226 (six flaws: a deposit renamed by its first push, the Explorer page error after a publish, Publish Branch and Push with nothing to send, feed files under Group by Owner, a deposit row's name cut to one letter, a deposit made by a push never compared by the deposit check): building; builder launched 2026-12-16 at base cc4eb6481, resumed 2026-12-17 at Axel's word.
+- O227 (the Session view repairs: agents' changes, the repository block, the Timeline row, Resume in one press from the menu): preparing, brief checked, builder next.
+- O228 (Processes named and folded, Pages in three groups with a last-shown time, the CV ordered by date or by weight, the two schema findings): preparing, brief check running.
+- O231 (Focus's filter bar with its five windows, the attention lines each view hands it, the usage pill): preparing, brief check running.
 
-Queued, in order: none.
+Queued, in order:
+- O229 (records and folders: the project id in project.yml, folder files, one Add, schemas, the walk that replaces scan:, the Files view's labels), screen list approved in advance, to be written at its /spec.
+- O230 (hubs as records, research-hub's hub moved to hubs/main, settings places as folder and path, the status bar's repository), after O229.
+- O232 (findings on their records, Settings and the website, grouped on Focus), after O230 and O231, screen list approved in advance, to be written at its /spec.
 
-Open items for Axel: 910 (each finding homed on its subject, gathered on the Focus board), 911 (the Focus board gathers every source of attention), 912 (the Processes view), 913 (the window settings once the bar shows them), 914 (the Pages view grouped by kind), 915 (a session's Changes with its agents' changes), 916 (the repository part of a session's Changes), 917 (the Timeline's rows), 918 (entry folders that move), 919 (folders linked to nothing). Ruled with no go for work: 907 (a), 908 (a), 909 (a).
+Open items for Axel: none.
 
 Owed looks: none.
 
