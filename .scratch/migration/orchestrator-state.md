@@ -76,7 +76,9 @@ dispatch:           # steps in flight, up to six (Z632)
     session_id: a566d1490d1a8eb28 (claude-opus-5-5)
     launched: 2026-12-17
     report: .scratch/migration/agents/reviews/O231-report.md
+    builder_usage: "first report, a hand-back of case C14: 339568 tokens, 92 tool uses, 575 s"
     round: 0
+    cases_ruling: agents/briefs/O231-cases.md
     landing: not-started
 ```
 
