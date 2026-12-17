@@ -2009,6 +2009,7 @@ Independent of each other; two may run side by side under R9's rule when their b
         - The ssh sentence in a narrow pane: before, wrapped anywhere over several lines; after, one line cut with "...", its whole text on hover and when focused.
         - A pane 40em wide or wider: unchanged.
       - Closed in the brief by the session, with no change to what a reader sees: the width figure (40em is 520 px, not 640 px); no new test, since a lost fold costs nothing and the look at landing proves the layout; the folds kept in the component and not in the saved pane state, so no key is added to a saved record; a new file for the shared row put in a new subfolder, since the view's folder holds ten items; the controls kept disabled while the cluster does not answer; the empty queue's sentence unchanged.
+  - Step 0, raised at its review 2026-12-17: open item 937, the two print-only Python programs of O233's builder (finding Spec S3 in `agents/reviews/O233-refuter.md`); options (a) record them, nothing they printed used, (b) the rewraps redone by hand; recommended (a).
 
 ## Rulings
 - U4 (2026-10-01 20:52, Axel): the Focus view is far too large and out of line with the other views, as is the Sessions view, the Files and Repositories views maybe a little too large; the text size setting is not the answer, since it changes every view; the Repositories view's more-ways-to-commit control does not align with the Commit button (the user).

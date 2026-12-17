@@ -1,5 +1,5 @@
 In flight (2 of 6 slots in use):
-- O233 (Live HPC in a narrow pane: two-line rows for the queue, the finished jobs, the capacity and the Login node, by the pane's width), built from base 1e28f0770, its reviewer running.
+- O233 (Live HPC in a narrow pane: two-line rows for the queue, the finished jobs, the capacity and the Login node, by the pane's width), built from base 1e28f0770; repair round 1 sent (the bound on the pane's width, one narrow-row component); open item 937 on the builder's two helper programs.
 - O229 (records and folders: the project id in project.yml, folder files, one Add, schemas, the walk that replaces scan:, the Files view's labels, section heads by one rule and the Processes view's groups), builder running from base 16f162022 beside O233, under ruling 936; the diagram files are the only shared files, regenerated at the later landing.
 
 Queued, in order (2 steps):

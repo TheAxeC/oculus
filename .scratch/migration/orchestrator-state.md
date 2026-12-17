@@ -33,8 +33,8 @@ dispatch:           # steps in flight, up to six (Z632)
   launched: 2026-12-17
   report: .scratch/migration/agents/reviews/O233-report.md
   builder_usage: 326621 tokens, 148 tool uses, 25 min 0 s
-  round: 0
-  reviewer_report: "running: af323e690925c7ad1 (claude-opus-5-5)"
+  round: 1
+  reviewer_report: .scratch/migration/agents/reviews/O233-refuter.md (af323e690925c7ad1, claude-opus-5-5, 190069 tokens, 32 tool uses, 8 min 42 s)
   brief_check: .scratch/migration/agents/reviews/O233-brief-check.md (a07d0526190fec80f, claude-opus-5-5, 175337 tokens, 52 tool uses, 5 min 3 s)
   landing: not-started
 - step: O229
@@ -202,6 +202,11 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
+
+- Open item 937 (2026-12-17, step O233, its review, finding Spec S3 in `agents/reviews/O233-refuter.md`): O233's builder ran two print-only Python programs under `.agents/scratch/` to find the comment paragraphs it then rewrapped by hand. The brief builds no script, and no ruling approves them. They wrote no file and are gone; the reviewer's own check (`tests/checks/source/comment-width.test.ts` passing, and a greedy-wrap reading of the three new short lines) finds the rewraps correct.
+  - (a) Record the two programs; nothing they printed is used as evidence, and the rewraps stand on the reviewer's own check. Pro: the step's diff is judged on evidence that does not come from them. Con: none in the diff.
+  - (b) Send the rewraps back to be redone by hand without the programs. Pro: no trace of the programs in the step. Con: the same lines come back, since the reviewer's check already finds them correct.
+  - Recommended (a), as for open items 330 and 337. Lazy option: none; (b) redoes work the check already confirms.
 
 ## Closed items
 
