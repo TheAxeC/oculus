@@ -1,9 +1,8 @@
-In flight (0 of 6 slots in use): none.
+In flight (1 of 6 slots in use): O230, being prepared (its brief check running).
 
-Queued, in order (3 steps):
-- O230 (hubs as records with their cards and findings, research-hub's hub moved to hubs/main, every settings place as folder and path, a folder's path editable in Settings with Choose, the status bar's repository) (rulings 947, 949, 952).
-- O232 (findings on their records, each on its own line under what it is about, Settings and the website, grouped on Focus), beside O230 (rulings 940, 953).
-- O234 (headings and narrow rows: Live HPC's narrow jobs as labelled blocks under Pending, Running and Finished sections with the explorer heading, every finished job of the days window with a days box, a Files section by the Files tree over ssh; Settings' sub-sections as nested strips and one box per file; no title line on collection views, which group by status; the Views catalogue as thin headings and rows; the Apps state line, Debug's buttons and Recover's Log), after O229 (rulings 951, 954, 955); open items 958 (Focus's Needs attention groups) and 959 (a session that finished its turn shown as waiting) wait on Axel.
+Queued, in order (2 steps):
+- O232 (findings on their records, each on its own line under what it is about, Settings and the website, grouped on Focus), beside O230 (rulings 940, 953); stopped at /spec on open item 961 (where ruling 908's work findings go on the command center after ruling 958).
+- O234 (headings and narrow rows: Live HPC's narrow jobs as labelled blocks under Pending, Running and Finished sections with the explorer heading, every finished job of the days window with a days box, a Files section by the Files tree over ssh; Settings' sub-sections as nested strips and one box per file; no title line on collection views, which group by status; the Views catalogue as thin headings and rows; the Apps state line, Debug's buttons and Recover's Log; Focus's two command center groups, a session waiting only on a permission prompt, the deposits line) (rulings 951, 954, 955, 958, 959, 960), being prepared beside O230.
 
 Owed looks: none.
 

@@ -24,6 +24,9 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
+- step: O230
+  landing: preparing
+  brief_check: "running: a948d56294a2b9fe8"
 ```
 
 ## The standing demands (from Axel, in force)
@@ -178,7 +181,21 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
-None.
+- Open item 961 (2026-12-19, O232, raised at /spec): where the three work findings of ruling 908 (a) (a deposit behind, a reproduction behind, a CV entry left out) go on Focus's command center, now that ruling 958 (O234) makes the command center two groups, Needs attention and At a glance, each ordered by a list in `config/defaults/layout.yml`, and names neither these rows nor a group for them. 908 (a) also asks for a settings list choosing which kinds count.
+  - (a) Each such finding is one line in Needs attention, naming its project and opening the finding, and the kinds that count are rows of the Needs attention list in `layout.yml` (for example `finding: deposit_behind`), so there is one list and no new setting. O232 then builds after O234, which makes that list; it still runs beside O230. Pro: one list orders and chooses everything in the group; a finding is a state to fix, which is what Needs attention holds. Con: O232 waits for O234.
+  - (b) The same lines in Needs attention, the kinds chosen by a setting of their own, `focus.finding_rows`, a list of finding kinds. O232 and O234 run side by side. Pro: no wait. Con: two lists decide one group (the order list and the kinds list), and both steps rewrite the command center's lines at once.
+  - Recommended (a): one list for one group, and the order of the steps costs only O232's start. The lazy option is (b), which saves the wait and leaves two lists over one group.
+  - The visible changes O232 makes, all ruled as sketched (942, 945, 946, 953), for the record:
+    - Project or entry card head. Before: no findings. After: "! 2 findings" in the error colour; hovering it lists each message.
+    - A project's or entry's page. Before: no findings. After: a "Findings" section at the top, one line per finding, a press opening the place it is fixed.
+    - A setting in Settings. Before: nothing under the row. After: each finding's message on its own line under the setting, in the error colour.
+    - A collection whose file is missing. Before: only in the Findings view. After: a line at the top of that collection's view.
+    - Write the website in Career. Before: nothing. After: one line per website file that differs, under the button.
+    - An app in the Apps view. Before: its state line only. After: each finding on its own line under the state line; the app's page lists them in full.
+    - A slide in Present's overview. Before: only in the Findings view. After: the finding under the tile's caption, the full message as hover words.
+    - Focus. Before: no findings section. After: a findings section grouping every finding by its record and each hub's settings, data and website files under that hub, with a search box in its head and a folded "Muted" group at its end; a mute control on every finding row wherever it shows.
+    - The System page. Before: Settings, Status, Findings, History. After: Settings, Status, History.
+    - The status bar's findings count. Before: opens the Findings view. After: opens Focus's findings section.
 
 ## Closed items
 - Open item 956 (2026-12-18, O229): ruled (a) by Axel the same day: the events schema states the condition and the code reads it; (b), words in code, was the lazy option. Goes into O229's repair round (plan.md Rulings).
