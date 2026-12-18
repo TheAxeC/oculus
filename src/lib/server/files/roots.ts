@@ -12,11 +12,18 @@
 // (server/root/process/config-cache.ts), so a request that lists the hubs parses no config folder
 // while no file of it changed.
 
-import { join } from 'node:path';
-import { portfolioConfigFrom, type HubSettings } from '../../data/index.ts';
-import type { PortfolioConfig, RawManifest, RepositoryRoot } from '../../data/model/index.ts';
-import { projectFileIn, readHubManifests, scannedFiles } from '../../data/sources/manifests.ts';
-import { inside, realPath } from '../core/paths.ts';
+import {
+    hubProjects,
+    portfolioConfigFrom,
+    withProjectForm,
+    type HubSettings
+} from '../../data/index.ts';
+import type {
+    PortfolioConfig,
+    RawManifest,
+    RepositoryRoot,
+    WorkspaceRoot
+} from '../../data/model/index.ts';
 import type { OpenWorkspace } from './workspace/open.ts';
 import { expandHome } from './workspace/folders.ts';
 
@@ -50,19 +57,51 @@ export function repositoryDepths(open: OpenWorkspace): Map<string, number> {
 }
 
 /**
+ * The folders of the workspace by name, each hub marked, in the workspace's order, with a leading
+ * `~` expanded: the folders every hub's walk for records goes through.
+ */
+function workspaceFoldersOf(open: OpenWorkspace): WorkspaceRoot[] {
+    return open.roots.map((one) => ({
+        key: one.key,
+        dir: expandHome(one.dir),
+        ...(one.hub === true ? { hub: true as const } : {})
+    }));
+}
+
+/**
+ * The settings `merged` read by the hub named `key` at `dir` in the workspace `open`: the
+ * workspace's folders and its primary hub, which decide the hub's records (data/sources/
+ * manifests.ts), and the project form with the fields the hub's projects file adds.
+ */
+function inWorkspace(
+    config: PortfolioConfig,
+    open: OpenWorkspace,
+    key: string | null,
+    dir: string | null
+): PortfolioConfig {
+    const placed: PortfolioConfig = {
+        ...config,
+        workspaceFolders: workspaceFoldersOf(open),
+        hubKey: key,
+        primaryHub: open.primary
+    };
+    return dir === null ? placed : withProjectForm(expandHome(dir), placed);
+}
+
+/**
  * The hubs of the workspace other than the primary, each with its settings (the engine's defaults
- * under the hub's own `.oculus/config.yml`) as `settings` gives them. A hub's project folders are
- * the primary's alone, so a hub other than the primary reads none.
+ * under the hub's own `.oculus/config.yml`) as `settings` gives them, read in the workspace.
  */
 export function hubTargets(open: OpenWorkspace, settings: HubSettings): HubTarget[] {
     return open.hubs
         .filter((one) => one.name !== open.primary)
         .map((one) => {
             const loaded = settings(one.dir);
+            const config = portfolioConfigFrom(loaded.config, loaded.from);
             return {
                 key: one.name,
                 hub: one.dir,
-                config: portfolioConfigFrom(loaded.config, loaded.from)
+                config: inWorkspace(config, open, one.name, one.dir)
             };
         });
 }
@@ -80,91 +119,41 @@ export function allHubs(
     const others = hubTargets(open, settings);
     return open.hubs.flatMap((one) => {
         if (one.name === open.primary) {
-            return [{ key: one.name, hub: one.dir, config: primaryConfig(merged, open, settings) }];
+            return [{ key: one.name, hub: one.dir, config: primaryConfig(merged, open) }];
         }
         return others.filter((held) => held.key === one.name);
     });
 }
 
-/** The real path of the manifest a folder holds, or null when the folder is no project. */
-function manifestPlace(dir: string): string | null {
-    const placed = projectFileIn(dir);
-    return placed === null ? null : (realPath(placed.file) ?? placed.file);
-}
-
-/**
- * The real paths of the manifests among `wanted` that the scan of a hub other than the primary
- * reads. Only the scan folders that hold one of them are walked, since a scan reads nothing outside
- * its folders, so a workspace whose folders lie in no other hub's scan walks nothing.
- */
-function readElsewhere(
-    open: OpenWorkspace,
-    settings: HubSettings,
-    wanted: readonly string[]
-): Set<string> {
-    const read = new Set<string>();
-    if (wanted.length === 0) return read;
-    for (const one of open.hubs) {
-        if (one.name === open.primary) continue;
-        const hub = expandHome(one.dir);
-        const loaded = settings(hub);
-        const scan = portfolioConfigFrom(loaded.config, loaded.from).scan.filter((rule) => {
-            const base = realPath(join(hub, rule.dir));
-            return base !== null && wanted.some((file) => inside(file, base));
-        });
-        if (scan.length === 0) continue;
-        for (const file of scannedFiles(hub, scan)) read.add(file);
-    }
-    return read;
-}
-
-/**
- * The folders the project readers are handed: every folder of the workspace that is no hub,
- * wherever it lies, a folder inside a hub or holding one included. Whether a folder holds a
- * `project.yml` or a `.oculus/project.yml` is decided by `readHubManifests`, which also reads a
- * manifest the primary's own scan reads once, as the scan's project. A folder whose manifest, by
- * its real path, the scan of another hub reads is that hub's project and is left out here, so it is
- * read once, by that hub. A folder is listed once whatever it is called, since the workspace reader
- * leaves out a second entry over one real path.
- */
-function repositoriesOf(open: OpenWorkspace, settings: HubSettings): RepositoryRoot[] {
-    const folders = open.roots
+/** The folders of the workspace that are no hub, with a leading `~` expanded. */
+function repositoriesOf(open: OpenWorkspace): RepositoryRoot[] {
+    return open.roots
         .filter((one) => one.hub !== true)
         .map((one) => ({ key: one.key, dir: expandHome(one.dir) }));
-    const places = folders.map((one) => manifestPlace(one.dir));
-    const read = readElsewhere(
-        open,
-        settings,
-        places.filter((one) => one !== null)
-    );
-    return folders.filter((_, at) => {
-        const place = places[at];
-        return place === null || !read.has(place);
-    });
 }
 
 /**
  * The settings of the primary hub as a write, a chat's context, a task's seed or a project's files
- * read them, with the project folders of the workspace as its repositories: the same settings and
- * the same repositories the build reads, so each of them finds the projects the snapshot holds.
- * `settings` reads the other hubs' settings, whose scans decide which folders are their projects.
+ * read them, in the workspace (`inWorkspace`), with the folders of the workspace that are no hub as
+ * its repositories: the same settings the build reads, so each of them finds the records the
+ * snapshot holds. With no primary hub they are the settings the records of no hub are read with.
  * The build passes `from`, which file of the config each key came from, so the hub reports only the
  * files its own settings file names.
  */
 export function primaryConfig(
     merged: Record<string, unknown>,
     open: OpenWorkspace,
-    settings: HubSettings,
     from?: Readonly<Partial<Record<string, string>>>
 ): PortfolioConfig {
-    return { ...portfolioConfigFrom(merged, from), repositories: repositoriesOf(open, settings) };
+    const config = { ...portfolioConfigFrom(merged, from), repositories: repositoriesOf(open) };
+    return inWorkspace(config, open, open.primary, open.primaryDir);
 }
 
 /**
- * Every project manifest of a hub: the scan folders' and the repositories' that its settings name
- * (`PortfolioConfig.repositories`). It is the one reader of a hub's projects after the build, so a
- * reader that holds only the settings finds the projects the snapshot holds.
+ * Every project of a hub, the rows of its projects file and the projects whose folders belong to
+ * it in the workspace its settings name (`hubProjects`). It is the one reader of a hub's projects
+ * after the build, so a reader that holds only the settings finds the projects the snapshot holds.
  */
 export function hubManifests(hub: string, config: PortfolioConfig): RawManifest[] {
-    return readHubManifests(hub, config.scan, config.repositories, config.text).manifests;
+    return hubProjects(hub, config);
 }

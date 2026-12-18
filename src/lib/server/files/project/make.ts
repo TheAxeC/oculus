@@ -18,10 +18,12 @@
 // sets it (its registry, flags, ticker, sort and words with its key and file), then the chosen hub
 // files of HUB_CHOICES (`local`: `.oculus/local.yml`, mode 600, with the `.oculus/.gitignore` that
 // keeps it out of git; `schedules`: `.oculus/schedules.yml`), then each chosen collection's data
-// file at its default path. `project` writes `.oculus/project.yml`, and `repository` the chosen
-// files of REPOSITORY_FILES. Every file comes from its template in oculus's docs/templates.md
-// (data/sources/documents/templates.ts), and only on that press. `git` runs `git init -q` in the
-// folder through the target's `initGit`, one argument vector and no shell.
+// file at its default path. `project` writes `.oculus/project.yml` holding the folder's name as
+// its `id:` (`projectManifest`), once that name is an id the reader takes and no project of the
+// folder's hub holds it (`idRefusal`), and `repository` the chosen files of REPOSITORY_FILES. Every
+// file comes from its template in oculus's docs/templates.md (data/sources/documents/templates.ts),
+// and only on that press. `git` runs `git init -q` in the folder through the target's `initGit`,
+// one argument vector and no shell.
 //
 // A make runs in the write chain of the Files view's operations (fs/ops.ts), asks the offer again
 // there before it writes, refuses when any file it would write is there already, and writes each
@@ -31,14 +33,16 @@
 // highest folder it made; the `.git` folder of a git make), so History takes it back by moving
 // those paths to the Trash. A make that stopped part way records what it made. The refusals, in
 // order: the token, a body that is no make, `outside` and `missing` for the folder, `not-offered`,
+// `id` with the sentence of the project's id (`server.make` of config/text/server.yml),
 // `unknown-collection` and `unknown-file` with the name, `no-template`, `exists` with the path,
 // `failed` for what the system answers, and `git` with git's own sentence.
 
 import { json } from '@sveltejs/kit';
 import { existsSync, lstatSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, sep } from 'node:path';
+import { basename, dirname, join, sep } from 'node:path';
 import { z } from 'zod';
+import { renderScalar } from '../../../data/helpers/files/yaml/collection-text.ts';
 import { FILES_KIND, type FileStamp } from '../../../data/file-ops.ts';
 import type { CollectionEntry } from '../../../data/model/index.ts';
 import {
@@ -60,12 +64,16 @@ import {
     projectText,
     type CollectionTemplate
 } from '../../../data/sources/documents/templates.ts';
+import { recordIdOf } from '../../../data/model/model-collections.ts';
+import { folderOwner } from '../../../data/sources/records/manifests.ts';
 import { tokenedBody } from '../../core/auth.ts';
 import { logChanges, type ChangeLog } from '../../core/changes.ts';
 import { chained, type FsWrites } from '../../core/json.ts';
 import { realPath } from '../../core/paths.ts';
+import { words } from '../../core/words.ts';
 import { resolveRootPath, type Root } from '../files.ts';
 import { recordOf, stampOf } from '../fs/file-changes.ts';
+import { hubManifests, type HubTarget } from '../roots.ts';
 
 /** What every answer of this route carries besides its type: nothing of it is cached. */
 const NO_STORE = { 'cache-control': 'no-store' };
@@ -112,9 +120,11 @@ type Planned = { file: string; text: string; mode?: number };
 /**
  * What the route needs: the served roots, oculus's own folder, which holds the templates, the
  * write chain of the file operations, the change log a make is recorded in (none records nothing),
- * the home folder, the machine's by default, and the run of `git init -q` in a folder, which the
- * route hands in as the real git (server/git/clone/clone-git.ts), answering git's own sentence
- * when it fails.
+ * the home folder, the machine's by default, the run of `git init -q` in a folder, which the route
+ * hands in as the real git (server/git/clone/clone-git.ts), answering git's own sentence when it
+ * fails, and what a project's id is checked against: every hub of the workspace with its settings
+ * (`allHubs` of server/files/roots.ts), the primary hub, which a folder no hub holds belongs to,
+ * and the text catalog the refusals are worded from.
  */
 export type MakeTarget = {
     roots: Root[];
@@ -123,6 +133,9 @@ export type MakeTarget = {
     changes?: ChangeLog;
     home?: string;
     initGit: (folder: string) => Promise<{ ok: boolean; error: string }>;
+    hubs: () => readonly HubTarget[];
+    primary: string | null;
+    text: Record<string, string>;
 };
 
 /** A refusal of the route, with its status. */
@@ -279,17 +292,57 @@ function chosenFiles(
     return planned;
 }
 
+/** The `id:` line of the project.yml template, which a project's make fills with its id. */
+const ID_LINE = /^id:.*$/m;
+
+/**
+ * The project.yml a project's make writes in the folder `folder`: the template, its `id:` line
+ * holding the folder's name as the project's id, put first when the template has none, so the
+ * folder is read as a record with no finding.
+ */
+function projectManifest(template: string, folder: string): string {
+    const line = `id: ${renderScalar(basename(folder))}`;
+    return ID_LINE.test(template) ? template.replace(ID_LINE, line) : `${line}\n${template}`;
+}
+
+/**
+ * Why the folder `folder` cannot be made a project, or null when it can: its name, which the make
+ * writes as the project's id, must be an id the reader takes (`recordIdOf`: not empty, no `/` and
+ * no `:`), and no project of the hub the folder belongs to (`folderOwner`, the nearest hub that
+ * holds it, else the primary) may hold it already, as a row of its projects file or in a folder,
+ * since the reader would keep the first and leave the new one out with a finding.
+ */
+function idRefusal(folder: string, target: MakeTarget): string | null {
+    const name = basename(folder);
+    if (recordIdOf(name) === null) {
+        return words(target.text, 'server.make.id_unusable', JSON.stringify(name));
+    }
+    const hubs = target.hubs();
+    const owner = folderOwner(
+        folder,
+        hubs.map((one) => ({ key: one.key, dir: one.hub })),
+        target.primary
+    );
+    const hub = hubs.find((one) => one.key === owner);
+    if (hub === undefined) return null;
+    if (!hubManifests(hub.hub, hub.config).some((one) => one.id === name)) return null;
+    return words(target.text, 'server.make.id_taken', name, hub.key);
+}
+
 /** The files a make writes, by their path under the folder, or the refusal that stops it. */
 function filesOf(
     action: FileAction,
     page: string | null,
     keys: readonly string[],
-    names: readonly string[]
+    names: readonly string[],
+    folder: string
 ): Planned[] | Response {
     if (page === null) return refuse('no-template', 500);
     if (action === 'project') {
         const text = projectText(page);
-        return text === null ? refuse('no-template', 500) : [{ file: OWN_MANIFEST, text }];
+        return text === null
+            ? refuse('no-template', 500)
+            : [{ file: OWN_MANIFEST, text: projectManifest(text, folder) }];
     }
     if (action === 'repository') return chosenFiles(page, REPOSITORY_FILES, names);
     const known = collectionTemplates(page);
@@ -370,7 +423,11 @@ async function make(
     const { folder } = place;
     const page = readPage(target.engine);
     if (!offerOf(folder, page, place.home, place.root)[action]) return refuse('not-offered', 409);
-    const planned = filesOf(action, page, keys, names);
+    if (action === 'project') {
+        const problem = idRefusal(folder, target);
+        if (problem !== null) return refuse('id', 409, { said: problem });
+    }
+    const planned = filesOf(action, page, keys, names, folder);
     if (planned instanceof Response) return planned;
     const taken = planned.find(({ file }) => present(join(folder, file)));
     if (taken !== undefined) return refuse('exists', 409, { path: taken.file });

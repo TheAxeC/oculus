@@ -9,7 +9,7 @@ import { realpathSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
 import { portfolioConfigFrom } from '../../../../src/lib/data/index.ts';
-import { buildOneHub, HUB_SCAN } from '../../../fixtures/hubs/hub-build.ts';
+import { buildOneHub } from '../../../fixtures/hubs/hub-build.ts';
 import { engineDir, loadConfig, textCatalog } from '../../../../src/lib/data/sources/config.ts';
 import { findingText } from '../../../../src/lib/data/helpers/finding-text.ts';
 import type { HubSnapshot } from '../../../../src/lib/data/model/index.ts';
@@ -134,16 +134,11 @@ describe('the clones of a project', () => {
     /** The snapshot of that hub with the clones of its projects placed from these folders. */
     function clonesOf(dirs: readonly string[]): HubSnapshot {
         const hub = plantScratch('oculus-clones-hub-', {
-            'projects/ideas/x/project.yml': `title: X\ntier: research\nstage: nascent\nrepository:\n  url: ${X}\n`,
-            'projects/ideas/y/project.yml': 'title: Y\ntier: research\nstage: nascent\n'
+            'projects/ideas/x/project.yml': `id: x\ntitle: X\ntier: research\nstage: nascent\nrepository:\n  url: ${X}\n`,
+            'projects/ideas/y/project.yml': 'id: y\ntitle: Y\ntier: research\nstage: nascent\n'
         });
         plantHub(hub);
-        const { snapshot } = buildOneHub(
-            hub,
-            portfolioConfigFrom({ ...MERGED, scan: HUB_SCAN }),
-            0,
-            []
-        );
+        const { snapshot } = buildOneHub(hub, portfolioConfigFrom(MERGED), 0, []);
         placeClones(snapshot, dirs, textCatalog(MERGED));
         return snapshot;
     }

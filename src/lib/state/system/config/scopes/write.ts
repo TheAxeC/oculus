@@ -94,6 +94,11 @@ export type RowWriter = {
     /** Hold what a control holds for a row as a change, or say why it is not one. */
     submit: (row: ConfigRow, input: string | boolean) => void;
     /**
+     * Hold a whole value a control of its own builds as the row's change, which the Save's write
+     * checks (the New entries rows, other-rows/NewEntryRows.svelte).
+     */
+    put: (row: ConfigRow, value: unknown) => void;
+    /**
      * Hold the taking out of the user's value of the row, so the default is in force once saved.
      */
     reset: (row: ConfigRow) => void;
@@ -162,6 +167,9 @@ export function createRowWriter(
 
     return {
         submit,
+        put: (row, value) => {
+            if (!closed && row.blocked === undefined) hold(row, value);
+        },
         reset,
         shown: (row) => heldValue(row, stage.held(row)),
         pending: (row) => stage.held(row) !== undefined,

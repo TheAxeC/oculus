@@ -22,6 +22,7 @@
     /** What the box shows now: the fields as typed and picked, the refusal and a redraw counter. */
     let typed = $state<string[] | null>(null);
     let kept = $state<string[][] | null>(null);
+    let rooted = $state<string[] | null>(null);
     let refusal = $state('');
     let round = $state(0);
     /** The Add an answer handed back, asked in place of the one the box was opened with. */
@@ -46,11 +47,14 @@
                   fields: current.fields.map((field, at) => ({
                       ...field,
                       value: typed?.[at] ?? field.value,
-                      ...(field.picked === undefined ? {} : { picked: kept?.[at] ?? field.picked })
+                      ...(typed === null ? {} : { follows: undefined }),
+                      ...(field.picked === undefined ? {} : { picked: kept?.[at] ?? field.picked }),
+                      ...(field.roots === undefined ? {} : { root: rooted?.[at] ?? field.root })
                   })),
-                  verb: t('entry_form.add_verb'),
+                  verb: current.verb ?? t('entry_form.add_verb'),
                   pickWords,
-                  act: (values: string[], picked: string[][]) => void send(current, values, picked)
+                  act: (values: string[], picked: string[][], roots: string[]) =>
+                      void send(current, values, picked, roots)
               }
     );
 
@@ -58,12 +62,18 @@
         next = null;
         typed = null;
         kept = null;
+        rooted = null;
         refusal = '';
         onclose();
     }
 
-    async function send(held: Ask, values: string[], picked: string[][]): Promise<void> {
-        const answer = await held.submit(values, picked);
+    async function send(
+        held: Ask,
+        values: string[],
+        picked: string[][],
+        roots: string[]
+    ): Promise<void> {
+        const answer = await held.submit(values, picked, roots);
         if (answer === '') {
             close();
             return;
@@ -71,11 +81,13 @@
         if (typeof answer === 'string') {
             typed = values;
             kept = picked;
+            rooted = roots;
             refusal = answer;
         } else {
             next = answer;
             typed = null;
             kept = null;
+            rooted = null;
             refusal = '';
         }
         round += 1;

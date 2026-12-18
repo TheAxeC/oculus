@@ -24,6 +24,11 @@ text:
         failed_timeout:
             one: the process table did not answer within {0} second
             other: the process table did not answer within {0} seconds
+        group: '{0} | {1}'
+        group_count:
+            one: '{0} process'
+            other: '{0} processes'
+        other_title: Other processes
         head: '{0}, {1}'
         hosts_title: App programs
         host_app: '{0}'

@@ -277,7 +277,7 @@ describe("a reader row's fields and query values, a text or a record", () => {
 /** The row of a key of behavior.yml as oculus ships it, with a hub file that sets none. */
 function shippedRowOf(key: string): ConfigRow {
     const read = fileRows(FILE, shipped[FILE], config, {
-        hubFile: { text: text('scan: []\n'), present: true },
+        hubFile: { text: text('{}\n'), present: true },
         workspace: null
     });
     const row = read.rows.find((one) => one.key === key);

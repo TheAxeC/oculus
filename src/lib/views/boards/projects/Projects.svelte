@@ -107,10 +107,12 @@
     // the counts on the controls and the columns are the other pure functions of
     // state/boards/board/; each facet's counts are taken over the projects the search, the toggles
     // and the other facets leave, and the counts on the controls over the board's projects before
-    // any filter. The new-project form is views/boards/projects/NewIdea.svelte, which is the
-    // partials rule of the boundary table: a view too large for one file is split into its own
-    // folder. The card is views/shared/card/project/ProjectCard.svelte, since
-    // views/boards/project/Project.svelte draws the same one.
+    // any filter. New project opens a collection's Add (`collectionAsk` of
+    // views/shared/forms/entry/entry-add.ts) over the projects collection of each hub the board
+    // offers it in, asking the projects schema's fields with the board's tier and the user in the
+    // board's role given, then "Give it a folder" and the Folder. The card is
+    // views/shared/card/project/ProjectCard.svelte, since views/boards/project/Project.svelte draws
+    // the same one.
 
     import Menu from '$lib/ui/menu/Menu.svelte';
     import Pane from '$lib/ui/frame/Pane.svelte';
@@ -124,7 +126,8 @@
     import BoardBar from '../../shared/forms/bar/BoardBar.svelte';
     import ModeButtons from '../../shared/forms/bar/ModeButtons.svelte';
     import BoardList from './BoardList.svelte';
-    import NewIdea from './NewIdea.svelte';
+    import AddAsk from '../../shared/forms/entry/AddAsk.svelte';
+    import { collectionAsk, type Ask } from '../../shared/forms/entry/entry-add';
     import {
         boardFilter,
         cardSections,
@@ -141,11 +144,13 @@
     import { stateFolds } from '$lib/state/shared/page/folds';
     import { cardCursor, storedState } from '$lib/state/workbench/layout/instance';
     import { hubList } from '$lib/state/shared/page/hubs';
+    import { projectHolders, projectsKeyOf } from '$lib/state/shared/page/hub-lists';
     import { t } from '$lib/state/shared/words/text';
     import { toneOf, vocabOf } from '$lib/state/shared/words/tones';
     import { registrationLabel, type ViewProps } from '$lib/state/workbench/navigation/registry';
     import { useState } from '$lib/state/client/use';
 
+    const client = useState();
     const {
         clock: { minuteNow, startMinuteClock },
         entities: { portfolio },
@@ -159,12 +164,13 @@
             hubVocabs,
             idsBoardPreset,
             offersNewProject,
+            projectSchema,
             selfNamed,
             selfPeople,
             staleLag
         },
         ui: { instanceState, setInstanceState }
-    } = useState();
+    } = client;
 
     let { instance }: ViewProps = $props();
 
@@ -221,10 +227,32 @@
     /** What the last write on this board answered, shown under the toolbar until the next one. */
     let said = $state('');
 
-    /** True while the new-project form is open under the toolbar. */
-    let adding = $state(false);
+    /** The Add box of New project while it is open. */
+    let asking = $state<Ask | null>(null);
     /** Whether the board takes the project its New project writes, so it draws the button. */
     const offersNew = $derived(offersNewProject(preset));
+
+    /**
+     * The Add of New project: over the hubs whose words the board's rule takes the project in,
+     * with the board's tier in each and its roles.
+     */
+    function newProjectAsk(): Ask {
+        const hubs = roots()
+            .filter((one) => one.hub === true && offersNewProject(preset, one.key))
+            .map((one) => one.key);
+        const vocabs = hubVocabs();
+        const held = projectHolders(vocabs, hubs, (hub) => projectSchema(hub));
+        const key = projectsKeyOf(vocabs, primary() ?? '');
+        return collectionAsk(client, key, undefined, t('board.new_project_ask'), {
+            held,
+            message: t('board.new_project_ask'),
+            board: {
+                tierOf: (hub: string) =>
+                    newProjectTier(preset.rule, preset.words(hub === '' ? undefined : hub).config),
+                roles: preset.rule.roles
+            }
+        });
+    }
 
     /**
      * Today, for the deadline badge. It is read when the board is opened and not again, so a page
@@ -328,9 +356,8 @@
                 glyph="add"
                 label={t('board.new_idea')}
                 title={t('board.new_idea_tip')}
-                active={adding}
-                pressed={adding}
-                onclick={() => (adding = !adding)}
+                active={asking !== null}
+                onclick={() => (asking = newProjectAsk())}
             />
         {/if}
         <ModeButtons mode={held.mode} onmode={setMode} />
@@ -369,16 +396,6 @@
 
 <Pane title={title()} toolbar={tools} {bar}>
     <div class="board" data-instance={instance.id} data-board={preset.id}>
-        {#if adding && offersNew}
-            <NewIdea
-                tierOf={(hub: string) =>
-                    newProjectTier(preset.rule, preset.words(hub === '' ? undefined : hub).config)}
-                roles={preset.rule.roles}
-                takes={(hub: string) => offersNewProject(preset, hub)}
-                onclose={() => (adding = false)}
-                onsaid={(answer: string) => (said = answer)}
-            />
-        {/if}
         <SaidBody
             {said}
             empty={shown.length === 0}
@@ -408,6 +425,8 @@
         </SaidBody>
     </div>
 </Pane>
+
+<AddAsk ask={asking} onclose={() => (asking = null)} />
 
 <style>
     /* The sections of the cards or the list, one per category, 14px apart. */

@@ -4,7 +4,7 @@
 // the findings and the file each top-level key was read from.
 //
 // The vocabulary is each hub's own: the domains and theme words of its registry files, and the
-// words of config/catalogs/vocab.yml and `manifest_fields` under its own settings, the primary's
+// words of config/catalogs/vocab.yml and its project form under its own settings, the primary's
 // from the config just read and each other hub's from the parse the server keeps for it. A folder
 // that is no hub is read under oculus's own words, taken from the parse of oculus's folder under no
 // hub's settings.
@@ -64,14 +64,15 @@ export function workspaceHubs(
 
 /**
  * The `config` channel's payload of one rebuild: `read` is the primary's parse, `hubs` the
- * vocabulary `workspaceHubs` gave, and `icons` the drawings of the icon map just set.
+ * vocabulary `workspaceHubs` gave, `icons` the drawings of the icon map just set, and `portfolio`
+ * the primary's settings in the workspace, whose `new_entry_folders` are checked.
  */
 export function configPayload(
     paths: Pick<WatchPaths, 'engine' | 'host' | 'held' | 'problems' | 'settings'>,
     read: LoadedConfig,
     workspace: OpenWorkspace,
     others: readonly OtherHub[],
-    parts: { hubs: HubVocabs; icons: Record<string, string> }
+    parts: { hubs: HubVocabs; icons: Record<string, string>; portfolio: PortfolioConfig }
 ): ConfigPayload {
     const { config, findings, from } = read;
     const primaryDir = workspace.primaryDir;
@@ -101,10 +102,9 @@ export function configPayload(
             ...(primaryDir === null
                 ? []
                 : sourcesFindings(
-                      config,
+                      parts.portfolio,
                       {
-                          scan: source('scan'),
-                          newProjectDir: source('new_project_dir'),
+                          newEntryFolders: source('new_entry_folders'),
                           memoriesDir: source('memories_dir'),
                           wallpaperDir: source('wallpaper_dir')
                       },

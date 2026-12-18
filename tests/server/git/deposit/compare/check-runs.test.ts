@@ -133,7 +133,7 @@ function ownHub(
             writeInside(dir, folder, join('projects', project, 'code', path), body);
         }
     }
-    return depositTarget(dir, folder, { scan: [{ dir: 'projects' }] });
+    return depositTarget(dir, folder, {});
 }
 
 /** The checks over the hub `target` alone, keeping their results in a file of the test's folder. */

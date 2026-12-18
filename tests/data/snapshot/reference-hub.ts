@@ -1,7 +1,7 @@
 // Layer 4, test helper. A small hub planted in a scratch directory for the reference index and the
 // rename of a hub key: one file of each kind that names a key or defines one, an engine folder
-// holding the configuration files the index reads (`defaults/behavior.yml`, `defaults/sources.yml`
-// and `catalogs/vocab.yml`), and where a row asks for one, the open workspace file, in the hub or
+// holding the configuration files the index reads (`defaults/behavior.yml` and
+// `catalogs/vocab.yml`), and where a row asks for one, the open workspace file, in the hub or
 // in a second workspace folder `lab`. The hub is built as a workspace's primary hub is, so a
 // `.oculus/local.yml` a row plants is read for its `self`.
 // The texts are synthetic; none of them is a file of the hub.
@@ -25,7 +25,6 @@ import {
 } from '../../../src/lib/data/snapshot/references/lookup.ts';
 import type { FileScan, ReferenceIndex } from '../../../src/lib/data/snapshot/references/model.ts';
 import { plantScratch } from '../../fixtures/scratch.ts';
-import { HUB_SCAN } from '../../fixtures/hubs/hub-build.ts';
 import { join } from 'node:path';
 
 /**
@@ -43,8 +42,8 @@ export type PlantedRoot = 'hub' | 'engine' | 'lab';
 /** Where the config folder lies inside the hub when oculus's folder is inside the hub folder. */
 const CONFIG_IN_HUB = 'tools/oculus/config';
 
-/** The settings the hub is built with: oculus's defaults and the test hubs' scan rules. */
-export const CONFIG = portfolioConfigFrom({ ...loadConfig(engineDir()).config, scan: HUB_SCAN });
+/** The settings the hub is built with: oculus's defaults. */
+export const CONFIG = portfolioConfigFrom(loadConfig(engineDir()).config);
 
 /** The planted hub's files by their path under the hub root, the data at oculus's own paths. */
 export const HUB_FILES: Record<string, string> = {
@@ -222,7 +221,6 @@ export const ENGINE_FILES: Record<string, string> = {
     'defaults/behavior.yml': ['usage_refresh_min: 10', 'slurm:', '  resource: [hpc]', ''].join(
         '\n'
     ),
-    'defaults/sources.yml': ['scan:', '  - { dir: projects/manuscripts }', ''].join('\n'),
     'catalogs/vocab.yml': [
         'palette:',
         '  "#e2374d": c-red',
@@ -338,7 +336,7 @@ export function plantHub(
         : { root: CONFIG_FOLDER, path: '' };
     // The hub is built as the primary is, so its own `.oculus/local.yml` is read for `self`.
     const [{ read }] = withDecks(
-        [{ read: readHubBeforeDecks(hub, config, [], HUB_FOLDER) }],
+        [{ read: readHubBeforeDecks(hub, config, HUB_FOLDER) }],
         folderGlobs()
     );
     const index = builtHub(read, {

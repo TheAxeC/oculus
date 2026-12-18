@@ -24,22 +24,6 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
-- step: O229
-  base: 16f162022
-  worktree: .agents/worktrees/migration-O229
-  executor: agent
-  worker: claude:opus (ordo-high)
-  session_id: af976bc3ef345c484 (claude-opus-5-5)
-  paused: 2026-12-18 02:15 on Axel's word, resumed 2026-12-18 11:27 on his word
-  launched: 2026-12-17
-  report: .scratch/migration/agents/reviews/O229-report.md
-  builder_usage: 278166 tokens, 68 tool uses, 8 min 12 s; after the cases ruling 354810 tokens, 1296 tool uses, 1 h 51 min 26 s; after the send-back 311749 tokens, 1756 tool uses, 2 h 41 min 10 s
-  cases: .scratch/migration/agents/briefs/O229-cases.md
-  round: 1 (agents/briefs/O229-round-1.md, sent 2026-12-18)
-  reviewer_report: .scratch/migration/agents/reviews/O229-refuter.md (a4416055595b62d0d, claude-opus-5-5, 321353 tokens, 107 tool uses, 23 min 34 s)
-  brief_check: .scratch/migration/agents/reviews/O229-brief-check.md (a33c6d1a6ad1c6444, claude-opus-5-5, 240451 tokens, 66 tool uses, 7 min 55 s)
-  shared_paths: docs/diagrams/layer-views.dot, layer-views.svg, layers.dot and layers.svg, with step O233 of this plan; generated files, rebuilt by the diagram generator at the later landing
-  landing: not-started
 ```
 
 ## The standing demands (from Axel, in force)
@@ -194,12 +178,14 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
-- Open item 958 (2026-12-18, O234): Focus's heading "Needs attention" holds lines that need nothing of Axel. Axel: the days since the last LinkedIn post stay under Needs attention (he must post); a group of one item is not wanted; one renamed group or events moved into Deadlines are not wanted. Recommendation: two groups. Needs attention: a session waiting on a permission prompt, the inbox threads waiting on an answer, the days since the last LinkedIn post. A second group, "At a glance": the events left today, the repositories and deposits with work not pushed, a venue carrying too many papers in flight. Each group drawn only when it has a line. Built in O234. Waits on Axel's ruling on the second group's name and on where the venue line goes.
-- Open item 959 (2026-12-18, O234): a defect: `needsInput` (`src/lib/state/sessions/folds.ts:128-130`) counts any notification hook as waiting, so a session that only finished its turn (`idle_prompt`) is shown as waiting for an answer on Focus, the Sessions badge and the Session list. The fix counts a permission prompt only (`waitsOnReader`, `src/lib/state/sessions/hooks.ts:47-49`). Recommendation: built in O234 with open item 958. Waits on Axel's word on the step.
+None.
 
 ## Closed items
 - Open item 956 (2026-12-18, O229): ruled (a) by Axel the same day: the events schema states the condition and the code reads it; (b), words in code, was the lazy option. Goes into O229's repair round (plan.md Rulings).
 - Open item 957 (2026-12-18, O229): ruled (a) by Axel the same day: the builder's HELP.md and data-map.md lines are kept and made true in O229's repair round; (b), removing them, was the lazy option (plan.md Rulings).
+- Open item 958 (2026-12-18, O234): ruled by Axel the same day: Focus's Needs attention is what he works to keep empty, each line gone once he acts; a second group "At a glance" is information. Each group's order is a list in `config/defaults/layout.yml`, the list in `command-lines.ts` removed. Needs attention: the inbox threads, the LinkedIn days, the sessions on a permission prompt. At a glance: the events left today, the repositories with work not pushed, the deposits with work not pushed, the venue load. Pure rail order (a) was rejected as it breaks his order; a list in code is never an option. The lines of projects behind their documents and of projects on no lane leave Focus as defects, each a finding. Built in O234 (plan.md Rulings).
+- Open item 960 (2026-12-18, O234): ruled (b) by Axel the same day: a shipped deposit with `audit.deposit_freshness` on keeps both the deposits line of At a glance (information) and the finding `msg_deposit_behind` (a state to fix); the two say different things. (a), leaving the line out for such deposits, was rejected as hiding information.
+- Open item 959 (2026-12-18, O234): ruled yes by Axel the same day: only a permission prompt counts as waiting; built in O234 (plan.md Rulings).
 - Open item 942, 945, 946 (2026-12-18, O232): ruled by Axel the same day as sketched, each finding on its own line under what it is about, an app's under its state line, a slide's under its tile's caption (plan.md Rulings, open item 953).
 - Open item 947 and 949 (2026-12-18, O230): ruled by Axel the same day as sketched (plan.md Rulings).
 - Open item 950 (2026-12-18, O229): no shipped leads schema; statuses open, applied, closed, dismissed and declined; O229 sent back (plan.md Rulings).
@@ -1112,6 +1098,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-18 (O229 landed). O229, records and folders, landed on main from base 16f162022 with twelve fixes at landing (booking in `plan.md` under the O229 line, landing report `agents/reviews/O229-landing.md`). The research hub's data change (brief item 14) and the `id:` lines of the six other repositories' manifests are on disk, uncommitted, for Axel. `~/Applications/oculus.app` is the build of main with O229 landed, swapped in 2026-12-19 (the build before it in the Trash as `oculus-before-O229-fixes.app`); on 8790 the Funding and Education & Service views draw every card and a record's own folder offers Detach Folder. Next: O230 and O232, then O234. In flight: none. Open items: none.
 - 2026-12-17 (O233 landed; O229 building). O233, Live HPC in a narrow pane, landed on main from base 1e28f0770 with three fixes at landing (booking in `plan.md` under the O233 line, landing report `agents/reviews/O233-landing.md`). `~/Applications/oculus.app` is the build of main with O233 staged (the build before it in the Trash as `oculus-before-O233.app`). Rulings 938, 940 and the `hub` field booked; O229's builder carries the rule for a record's hub. In flight: O229. Next: O230 and O232, side by side, after O229 lands. Open items: none.
 - 2026-12-17 (O229 stopped at /spec a third time, does not converge, open item 936; O233 building). O229's brief check done (`agents/reviews/O229-brief-check.md`). In flight: O233. Open items: 936.
 - 2026-12-17 (O233 launched). Open items 934 and 935 ruled by Axel and closed. O233 is being built in `.agents/worktrees/migration-O233` from base 1e28f0770. O229 is next for /spec; O230 and O232 wait on O229. In flight: O233. Open items: none.

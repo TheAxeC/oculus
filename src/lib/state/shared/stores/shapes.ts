@@ -328,21 +328,19 @@ export type NoticeSink = {
 };
 
 /**
- * The fields of a new project as the new-project form sends them: its id, the words it starts
- * with, the tier and the folder of the board that sent it, and the field the manifest names the
- * user in with the user's key (state/boards/board/new-project.ts).
+ * Where an entry's own folder is made or found: a workspace folder by its name, none for the hub
+ * the entry is of, and a path inside it.
  */
-export type NewIdeaFields = {
-    id: string;
-    title?: string;
-    short?: string;
-    domain?: string;
-    eli5?: string;
-    tier?: string;
-    folder?: string;
-    role_field?: string;
-    self?: string;
-};
+export type EntryPlace = { root?: string; path: string };
+
+/**
+ * A move of an entry between its row and a folder of its own, by the entry's id in the portfolio:
+ * Make Folder for Entry, Attach Folder to Entry... and Detach Folder.
+ */
+export type FolderMove =
+    | { kind: 'make-folder'; collection: string; id: string; folder?: EntryPlace }
+    | { kind: 'attach-folder'; collection: string; id: string; folder: EntryPlace }
+    | { kind: 'detach-folder'; collection: string; id: string };
 
 /** The page's end of the write endpoint, one per client. */
 export type WritesStore = {
@@ -386,8 +384,11 @@ export type WritesStore = {
     newEntry: (
         collection: string,
         fields: Record<string, unknown>,
-        root?: string
+        root?: string,
+        folder?: EntryPlace
     ) => Promise<WriteAnswer>;
+    /** Move an entry between its row and a folder of its own. */
+    folderMove: (move: FolderMove) => Promise<WriteAnswer>;
     /** Remove one entry from a collection, in the hub the entry's id names. */
     deleteEntry: (collection: string, id: string) => Promise<WriteAnswer>;
     /** Add one position lead to the leads feed of the primary hub. */
@@ -468,7 +469,6 @@ export type WritesStore = {
     resetConfig: (file: string, key: string, root?: string) => Promise<WriteAnswer>;
     muteFinding: (signature: string, muted: boolean) => Promise<WriteAnswer>;
     addMemory: (name: string, data: string) => Promise<WriteAnswer>;
-    newIdea: (fields: NewIdeaFields, root?: string) => Promise<WriteAnswer>;
     /** Take one recorded change back, by the moment the change log stamped it. */
     undoWrite: (at: string) => Promise<WriteAnswer>;
     writeGit: (

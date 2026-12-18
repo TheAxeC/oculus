@@ -82,7 +82,18 @@ const RUNS: { id: string; heading: () => string; actions: string[]; own?: Record
     {
         id: 'rest',
         heading: () => '',
-        actions: ['ask', 'editor', 'edit', 'pin', 'copy', 'deposit', 'clone', 'cloned'],
+        actions: [
+            'ask',
+            'editor',
+            'edit',
+            'make-folder',
+            'detach-folder',
+            'pin',
+            'copy',
+            'deposit',
+            'clone',
+            'cloned'
+        ],
         own: 'rest'
     }
 ];

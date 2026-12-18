@@ -22,6 +22,14 @@
 // in the dialog, which stays open; a refused make of a project or a git repository, and an item
 // the folder no longer offers, are said on the tree's refusal line. A made folder shows itself:
 // every listing and the workspaces are read again, so each menu offers what it offers now.
+//
+// Attach Folder to Entry... sits in the same group, on a folder that is no record's own folder, no
+// hub's folder and lies inside no record's folder (`heldAttach`). It opens a picker, "Pick the
+// entry to give this folder", of every entry with no folder of its own, grouped under its
+// collection's rail name, a feed's entries left out, and "Every entry has a folder" when there are
+// none; the pick posts the move (`folderMove`, `attach-folder`), and a refusal is said on the
+// tree's line. Detach Folder sits there too, on a record's own folder (`folderOwnerAt`): it asks
+// the question a card asks (FolderMoveAsk.svelte), and a refusal is said on the tree's line.
 
 import { z } from 'zod';
 import type { ClientState } from '$lib/state/client/context';
@@ -30,11 +38,24 @@ import { t } from '$lib/state/shared/words/text';
 import {
     HUB_CHOICES,
     HUB_FILE,
+    heldAttach,
     heldOffer,
     type ListingShown,
     type MakeItems,
     type TreeRow
 } from '$lib/state/sources/fs';
+import {
+    attachables,
+    folderOwnerAt,
+    type FolderOwner
+} from '$lib/state/sources/explorer/view/owned';
+import type { FolderMoveOf } from '$lib/views/shared/forms/entry/entry-folder';
+import { registrationLabel } from '$lib/state/workbench/navigation/registry';
+import { refusalWords } from '$lib/views/shared/forms/answer-words';
+import { isFeedIn, projectsKeyOf } from '$lib/state/shared/page/hub-lists';
+import { PROJECTS_TARGET, rootOf } from '$lib/state/shared/page/hubs';
+import type { Collection } from '$lib/state/boards/collection';
+import type { Choice } from '$lib/ui/forms/choice/quick-pick';
 
 /** The route of every make item. */
 const MAKE_PATH = '/api/folders/make';
@@ -147,6 +168,8 @@ function makeRefusal(body: unknown, failed: string, action: MakeAction): string 
         case 'unknown-collection':
         case 'unknown-file':
             return t('files.make_refused_template');
+        case 'id':
+            return refused.data.said ?? unreachableAnswer();
         case 'git':
             return t('files.make_refused_git', refused.data.said ?? '');
         default:
@@ -255,9 +278,111 @@ export function createMaking(client: ClientState, say: (note: string) => void) {
         client.fs.invalidate();
     }
 
+    /** The folder Attach Folder to Entry... was picked on, while its picker is open. */
+    let attaching = $state<{ root: string; path: string; label: string } | null>(null);
+
+    /** The name a collection's view is drawn by on the rail, its key for a view not registered. */
+    function railName(key: string): string {
+        const shown = client.registry.viewFor(key);
+        return shown === undefined ? key : registrationLabel(shown);
+    }
+
+    /**
+     * The picker's rows: every entry with no folder of its own, grouped under its collection's
+     * rail name, a feed's entries left out, then the projects that are rows of the projects file.
+     */
+    function attachChoices(): Choice[] {
+        const entities = client.entities.portfolio()?.entities;
+        if (entities === undefined) return [];
+        const vocabs = client.selectors.hubVocabs();
+        const kept = (collection: Collection) =>
+            !isFeedIn(vocabs, rootOf(collection), collection.registry);
+        return attachables(
+            Object.values(entities.collections),
+            Object.values(entities.projects),
+            kept,
+            {
+                collection: railName,
+                project: '',
+                projects: railName(PROJECTS_TARGET),
+                projectsKey: (hub) => projectsKeyOf(vocabs, hub)
+            }
+        ).map((one) => ({
+            id: `${one.collection}\n${one.id}`,
+            label: one.title,
+            group: one.group
+        }));
+    }
+
+    /** Attach the picker's folder to the entry picked, saying a refusal on the tree's line. */
+    async function attach(picked: string): Promise<void> {
+        const at = attaching;
+        attaching = null;
+        if (at === null) return;
+        const cut = picked.indexOf('\n');
+        const answer = await client.writes.folderMove({
+            kind: 'attach-folder',
+            collection: picked.slice(0, cut),
+            id: picked.slice(cut + 1),
+            folder: { root: at.root, path: at.path }
+        });
+        const said = refusalWords(answer);
+        if (said !== '') say(said);
+        client.fs.invalidate();
+    }
+
+    /** The record whose own folder a folder is, or null for none. */
+    function ownerAt(row: TreeRow): FolderOwner | null {
+        const entities = client.entities.portfolio()?.entities;
+        if (entities === undefined) return null;
+        const vocabs = client.selectors.hubVocabs();
+        return folderOwnerAt(
+            Object.values(entities.collections),
+            Object.values(entities.projects),
+            row.root,
+            row.path,
+            (hub) => projectsKeyOf(vocabs, hub)
+        );
+    }
+
+    /** The move Detach Folder asks about, while its question is open. */
+    let detaching = $state<FolderMoveOf | null>(null);
+
     return {
         view: () => view,
         offerAt,
+        /** Whether a folder offers Attach Folder to Entry..., as `offerAt` reads the make items. */
+        attachAt: (row: TreeRow, shown: ListingShown): boolean | null => {
+            const root = client.fs.roots().find((one) => one.key === row.root);
+            if (root === undefined) return null;
+            return heldAttach(root, row.path, (path) =>
+                client.fs.heldEntries(row.root, path, shown)
+            );
+        },
+        attaching: () => attaching,
+        attachChoices,
+        startAttach: (at: TreeRow, label: string) => {
+            attaching = { root: at.root, path: at.path, label };
+        },
+        attach,
+        cancelAttach: () => {
+            attaching = null;
+        },
+        /** Whether a folder offers Detach Folder: it is a record's own folder. */
+        detachAt: (row: TreeRow): boolean => ownerAt(row) !== null,
+        detaching: () => detaching,
+        startDetach: (at: TreeRow) => {
+            const owner = ownerAt(at);
+            detaching = owner === null ? null : { kind: 'detach', ...owner };
+        },
+        /** Say the refusal of a Detach Folder answered, if any, and read the listings again. */
+        detached: (said: string) => {
+            if (said !== '') say(said);
+            client.fs.invalidate();
+        },
+        cancelDetach: () => {
+            detaching = null;
+        },
         startHub: (at: TreeRow, label: string) => start('hub', at, label),
         startRepository: (at: TreeRow, label: string) => start('repository', at, label),
         tick,

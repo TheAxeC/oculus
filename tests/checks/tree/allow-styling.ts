@@ -33,10 +33,6 @@ export const HELD: Styling[] = [
         why: 'the rule at src/lib/views/shared/links/CrossLinks.svelte:249 reaches into the primitive rather than asking it for the difference'
     },
     {
-        line: 'views/shared/forms/NewIdeaForm.svelte styles .text of ui/display/meters/Meter.svelte, ui/forms/TextInput.svelte, ui/tree/TreeItem.svelte through .form :global(.text)',
-        why: 'the rule at src/lib/views/shared/forms/NewIdeaForm.svelte:210 reaches into the primitive rather than asking it for the difference'
-    },
-    {
         line: 'views/sources/venues/Ribbon.svelte styles .glyph of ui/display/Glyph.svelte through .deadline :global(.tag .glyph)',
         why: 'the rule at src/lib/views/sources/venues/Ribbon.svelte:258 reaches into the primitive rather than asking it for the difference'
     },

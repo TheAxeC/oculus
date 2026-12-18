@@ -560,25 +560,22 @@ text:
             no_key: none
             no_opener: none on this platform
             secret_set: set
+        make:
+            id_unusable: '{0} cannot be the id of a project: an id holds no / and no :, so the folder is not made a project'
+            id_taken: 'the project {0} is in {1} already, so the folder is not made a project'
+        project_files:
+            no_folder: 'the project {0} has no folder'
         manifest_write:
             group: 'the field is a group; set its children, or clear it whole'
-            id_read_only: 'the id is the name of the folder, or for a repository the name of its workspace folder; rename that to change it'
-            idea_exists: '{0}/{1} is already there'
-            idea_folder_empty: a new project needs a folder
-            idea_folder_in_project: 'the folder {0} lies inside the project in {1}'
-            idea_folder_outside: 'the folder {0} is not inside a folder the hub scans for projects'
+            id_read_only: 'the id is the key every link to the project names; the form does not change it'
             idea_id: an id is lower case letters, digits and hyphens
-            idea_id_taken: 'a project with the id {0} already exists'
             idea_next_heading: Next
             idea_next_research: Scope the idea; cited-novelty lit check; decide go/no-go.
-            idea_no_folder: 'the hub names no folder for new projects of the tier {0}'
-            idea_role: 'a new project cannot name the user in the field {0}, which no role of roles reads'
             idea_status_personal: New project.
             idea_status_research: 'New idea: scope and novelty check open.'
             idea_status_software: New project.
             idea_tier: 'a new project cannot have the tier {0}'
             idea_tier_none: 'a new project names no tier, and no one word of tiers carries default'
-            idea_unparsed: the scaffold did not parse; nothing was written
             list_not_strings: the list holds something not a string
             map_field: a map field is not written by the form
             not_in_hub: the manifest is not inside the hub
@@ -590,6 +587,25 @@ text:
             read_only: the field is read-only
             unknown_type: unknown field type {0}
             unreadable: the manifest could not be read
+        record_folders:
+            exists: '{0} already exists'
+            in_record: '{0} lies inside the folder of {1}, so a record there is never read'
+            hub_folder: "{0} is a hub's folder"
+            dot_folder: '{0} lies under a folder whose name starts with a dot, where oculus never looks'
+            packages: '{0} lies under node_modules, where oculus never looks'
+            link: '{0} passes a link, which oculus never follows'
+            own_folder: "{0} lies in oculus's own folder {1}"
+            outside: "{0} lies outside the workspace's folders"
+            owned: '{0} is the folder of {1} already'
+            holds_record: '{0} holds the folder of {1}, which would then never be read'
+            not_folder: '{0} is no folder'
+            unwritable: '{0} could not be written: {1}'
+            unreadable: '{0} does not read, so no row can be written into it'
+            no_key: '{0} has no primary key, so its entries cannot be moved between a row and a folder'
+            unfit: '{0} holds {1}, which the {2} file has no place for'
+            key_taken: 'the {0} file holds a row with the key {1} already'
+            id_unusable: '{0} holds a slash or a colon, which the id of an entry in a folder of its own never holds'
+            no_template: 'the {0} file is not there, and oculus has no template to make it from'
         memories:
             no_wall: No hub of the workspace holds a photo wall, so the picture was not added
         start:
@@ -629,6 +645,7 @@ text:
         workspace:
             no_hub: The workspace lists no hub, so there is no .oculus folder to write in; add a folder that holds .oculus/config.yml first
             no_hub_named: The workspace has no hub named {0}
+            record_no_hub: '{0} in the folder {1} belongs to no hub, since it lies outside every hub and the workspace has no primary hub, so it is not written; name a hub as primary in the workspace file, or give its project.yml a hub: key'
             which_hub: The workspace has several hubs and none of those that take this is the primary hub, so the write names no hub to go to; pick the hub to write it in, or name a hub as primary in the workspace file
             no_primary: The workspace has no primary hub, so there is nowhere to keep this; name a hub as primary in the workspace file
             no_primary_doc: The workspace has no primary hub, so there is no hub document to show

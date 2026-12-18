@@ -97,6 +97,8 @@ export const ROW_MAKE_HUB = 'make-hub';
 export const ROW_MAKE_PROJECT = 'make-project';
 export const ROW_MAKE_GIT = 'make-git';
 export const ROW_MAKE_REPOSITORY = 'make-repository';
+export const ROW_ATTACH = 'attach-folder';
+export const ROW_DETACH = 'detach-folder';
 
 /** The file a folder holds to be a deck, and the name that file is shown under. */
 const DECK_FILE = 'present.yml';
@@ -172,6 +174,13 @@ export type RowMenuFacts = {
     makeProject?: boolean;
     makeGit?: boolean;
     makeRepository?: boolean;
+    /**
+     * Whether the folder offers Attach Folder to Entry...: it is no record's own folder, no hub's
+     * folder and lies inside no record's folder (`attachAlong`).
+     */
+    attach?: boolean;
+    /** Whether the folder is a record's own folder, which offers Detach Folder. */
+    detach?: boolean;
 };
 
 /**
@@ -255,7 +264,7 @@ export function rowFacts(
     writing = false,
     workbench = false,
     editors = false,
-    made: MakeItems | null = null
+    made: (MakeItems & { attach?: boolean; detach?: boolean }) | null = null
 ): RowMenuFacts {
     const kind = row.depth === 0 ? 'root' : row.kind;
     const removable = kind === 'root' && !fixed.includes(row.root);
@@ -302,7 +311,9 @@ export function rowFacts(
         makeHub: kind !== 'file' && row.up !== true && made?.hub === true,
         makeProject: kind !== 'file' && row.up !== true && made?.project === true,
         makeGit: kind !== 'file' && row.up !== true && made?.git === true,
-        makeRepository: kind !== 'file' && row.up !== true && made?.repository === true
+        makeRepository: kind !== 'file' && row.up !== true && made?.repository === true,
+        attach: kind !== 'file' && row.up !== true && made?.attach === true,
+        detach: kind !== 'file' && row.up !== true && made?.detach === true
     };
 }
 
@@ -316,20 +327,19 @@ export function rowFacts(
  * or root whose listing holds one: the listing the fs store holds, else the one the menu read when
  * it opened (picks.svelte.ts); New Presentation... is in that group on a folder or root whose
  * listing holds none, and New Presentation from Outline on a Markdown file. Add as App is in the
- * group after the presentation items on a folder or root whose listing holds an `app.yml`, and
- * Make Folder a Hub... and Make Folder a Project in the group after it, each on a folder or root
- * that offers it. A folder: New File... and New Folder..., Reveal in Finder, Open in New Files
- * (the workbench of the folder, on a folder or root of a served root) and its shell, Find in
- * Folder... with Fix All Writing Problems in Folder... (a folder Fix All of the writing rules,
- * disabled while
- * `lint.writing` is off), Cut, Copy and Paste, Upload..., the two copies, Add Bookmark or Remove
- * Bookmark, then Rename... and Delete. A folder or root that is a repository with project commands
- * also offers Run Command, a submenu of them. A root: those of a folder without Cut, Copy,
- * Rename... and Delete, and Add Folder to Workspace... with Remove Folder from Workspace on a root
- * the reader added. Compare with Selected needs a file selected for compare. With two or more rows
- * selected the menu is the one for the selection: Compare Selected for exactly two files, Cut and
- * Copy, the two copies of every path, and Delete. Each item carries the key hint its id has in
- * `hints`.
+ * group after the presentation items on a folder or root whose listing holds an `app.yml`, and Make
+ * Folder a Hub..., Make Folder a Project, Attach Folder to Entry... and Detach Folder (on a
+ * record's own folder) in the group after it, each on a folder or root that offers it. A folder:
+ * New File... and New Folder..., Reveal in Finder, Open in New Files (the workbench of the folder,
+ * on a folder or root of a served root) and its shell, Find in Folder... with Fix All Writing
+ * Problems in Folder... (a folder Fix All of the writing rules, disabled while `lint.writing` is
+ * off), Cut, Copy and Paste, Upload..., the two copies, Add Bookmark or Remove Bookmark, then
+ * Rename... and Delete. A folder or root that is a repository with project commands also offers Run
+ * Command, a submenu of them. A root: those of a folder without Cut, Copy, Rename... and Delete,
+ * and Add Folder to Workspace... with Remove Folder from Workspace on a root the reader added.
+ * Compare with Selected needs a file selected for compare. With two or more rows selected the menu
+ * is the one for the selection: Compare Selected for exactly two files, Cut and Copy, the two
+ * copies of every path, and Delete. Each item carries the key hint its id has in `hints`.
  */
 export function rowMenu(facts: RowMenuFacts, t: Words): MenuItem[] {
     const item = (id: string, label: string): MenuItem => {
@@ -362,7 +372,9 @@ export function rowMenu(facts: RowMenuFacts, t: Words): MenuItem[] {
         ...(facts.makeGit === true ? [item(ROW_MAKE_GIT, t('files.menu_make_git'))] : []),
         ...(facts.makeRepository === true
             ? [item(ROW_MAKE_REPOSITORY, t('files.menu_make_repository'))]
-            : [])
+            : []),
+        ...(facts.attach === true ? [item(ROW_ATTACH, t('files.menu_attach_folder'))] : []),
+        ...(facts.detach === true ? [item(ROW_DETACH, t('files.menu_detach_folder'))] : [])
     ];
     const bookmark =
         facts.bookmarked === null || facts.bookmarked === undefined

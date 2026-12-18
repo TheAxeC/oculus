@@ -52,7 +52,6 @@ text:
         msg_entry_no_status: missing status
         msg_entry_no_date: 'status "{0}" but no period tracked'
         msg_entry_related: 'related id `{0}` is not a known project'
-        msg_entry_link: 'link path missing: {0}'
         msg_required_file: 'missing {0}, a file the hub requires'
         msg_stage_folder: 'at the stage `{0}` but under none of {1}'
         msg_setting_shape: '{1} in {0} is not of the shape the audit setting takes, so that part is off'

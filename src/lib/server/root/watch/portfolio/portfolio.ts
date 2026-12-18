@@ -21,11 +21,12 @@
 // An event for a folder names no .yml or .md, so that filter takes none. The store of folder-glob
 // matches the decks are read through, which the server holds and every rebuild reads
 // (glob-watch.ts), hears them instead: each recursive handle runs the store's drop rule
-// (glob-drop.ts) at the event, before the debounce; a project folder made, moved or removed under a
-// scan folder, or a filing folder holding projects moved in, queues a rebuild, so the snapshot
-// names a project at its new folder, while a folder made inside a project queues none; and a key
-// the store takes whose folder no recursive handle covers is heard through a handle of its own,
-// such as the one on a hub's `projects/` for a deck group's `projects/**/present`.
+// (glob-drop.ts) at the event, before the debounce; a project folder made, moved or removed under
+// a folder records sit in (the hub's and each workspace folder), or a filing folder holding
+// projects moved in, queues a rebuild, so the snapshot names a project at its new folder, while a
+// folder made inside a project queues none; and a key the store takes whose folder no recursive
+// handle covers is heard through a handle of its own, such as the one on a hub's `projects/` for a
+// deck group's `projects/**/present`.
 //
 // One rebuild too many is possible and harmless: the first fs.watch of a process on darwin can
 // deliver an event for a write that happened shortly before the watch was opened, so a start that
@@ -51,7 +52,13 @@ import { websiteSettings } from '../../../../data/sources/config/settings/files.
 import { auditFiles, NO_SCOPE, relevantTo, watchScope, type WatchScope } from './audited.ts';
 import { globWatch, type GlobSource } from './glob-watch.ts';
 import { inside } from '../../../core/paths.ts';
-import { namedByConfig, namedByRoots, roleDirectories, watchedDirectories } from './reads.ts';
+import {
+    namedByConfig,
+    namedByRoots,
+    recordDirectories,
+    roleDirectories,
+    watchedDirectories
+} from './reads.ts';
 import {
     configDir,
     iconSet,
@@ -275,7 +282,7 @@ export function watchPortfolio(
     let unfollow: (() => void) | null = null;
     /** The folders the recursive handles of `open` watch, which cover a key's folder. */
     const deep = new Set<string>();
-    /** The scan folders of every hub of the last rebuild, under which a project moved rebuilds. */
+    /** The record folders of every hub of the last rebuild; a project moved under one rebuilds. */
     let scanned: string[] = [];
     /** The folders of the projects the last snapshot names, whose removal rebuilds. */
     let projectDirs: string[] = [];
@@ -556,14 +563,15 @@ export function watchPortfolio(
     };
 
     /**
-     * Watch the folders one hub's build reads: its scan tiers, registries, collections and feeds,
-     * the roots' `.oculus` folders, its career file and its settings file. Returns whether a feed
-     * folder was opened by this call, which republishes the feeds. Every hub's settings file is
-     * watched the same way, as a config change: its change rebuilds the portfolio and publishes the
-     * `config` channel again. For the primary hub that carries the merged configuration read from
-     * the file; for another hub the portfolio rebuild reads its scan folders and record files from
-     * the file again. A hub's domains and theme words in `hubs` are read from its registry files,
-     * whose change republishes the channel when they changed.
+     * Watch the folders one hub's build reads: the folders its records sit in
+     * (`recordDirectories`), its registries, collections and feeds, the roots' `.oculus` folders,
+     * its career file and its settings file. Returns whether a feed folder was opened by this call,
+     * which republishes the feeds. Every hub's settings file is watched the same way, as a config
+     * change: its change rebuilds the portfolio and publishes the `config` channel again. For the
+     * primary hub that carries the merged configuration read from the file; for another hub the
+     * portfolio rebuild reads its record folders and files from the file again. A hub's domains and
+     * theme words in `hubs` are read from its registry files, whose change republishes the channel
+     * when they changed.
      */
     const watchHubFolders = (
         dir: string,
@@ -578,7 +586,7 @@ export function watchPortfolio(
             dirname(join(dir, portfolio.feeds.leads)),
             dirname(join(dir, portfolio.feeds.radar))
         ]);
-        // A directory the LinkedIn folder shares with another role (a scan tier, a registry or
+        // A directory the LinkedIn folder shares with another role (a record folder, a registry or
         // collection folder, a YAML feed folder) keeps the recursive watch and the YAML filter
         // beside the flat post filter, so neither role loses its events.
         const otherDirs = new Set(roleDirectories(dir, portfolio, roots));
@@ -618,11 +626,11 @@ export function watchPortfolio(
 
     /**
      * One rebuild. `withConfig` also republishes the config channel. The directory set is derived
-     * again from the config that was just read, so a path added to the `scan` option (the primary
-     * hub's `.oculus/config.yml`, over oculus's sources.yml) is watched from the next rebuild on; a
-     * path removed keeps its handle until the watcher is closed. Unopened directories are retried,
-     * and opening a feed directory republishes its current contents. The files the hubs' `audit:`
-     * settings name are watched and closed with the settings (`watchAuditFiles`).
+     * again from the config that was just read, so a folder added to the workspace is watched from
+     * the next rebuild on; a folder removed keeps its handle until the watcher is closed. Unopened
+     * directories are retried, and opening a feed directory republishes its current contents. The
+     * files the hubs' `audit:` settings name are watched and closed with the settings
+     * (`watchAuditFiles`).
      */
     const rebuild = (withConfig: boolean, withFeeds: boolean): void => {
         try {
@@ -638,12 +646,16 @@ export function watchPortfolio(
             // settings, so a folder that left the workspace or lost its config is out of this
             // build. The settings are the parse the server keeps for each hub, which is made again
             // when a file it was read from changed.
+            const portfolio = primaryConfig(config, workspace, from);
             const others = workspace.hubs
                 .filter((one) => one.name !== workspace.primary)
                 .map((one) =>
-                    readOtherHub({ key: one.name, dir: one.dir }, paths.settings(one.dir))
+                    readOtherHub(
+                        { key: one.name, dir: one.dir },
+                        paths.settings(one.dir),
+                        portfolio
+                    )
                 );
-            const portfolio = primaryConfig(config, workspace, paths.settings, from);
             // Each hub's domains and theme words are read from its registry files, so a change of
             // one of them republishes the config channel that carries them, as a settings change
             // does.
@@ -652,7 +664,7 @@ export function watchPortfolio(
             if (withConfig || hubsText !== publishedHubs) {
                 publishedHubs = hubsText;
                 paths.icons.set = iconSet(config);
-                const parts = { hubs, icons: paths.icons.set };
+                const parts = { hubs, icons: paths.icons.set, portfolio };
                 const payload = configPayload(paths, loaded, workspace, others, parts);
                 hub.publish('config', payload);
                 if (closed) return;
@@ -716,8 +728,8 @@ export function watchPortfolio(
             }
             open(engineConfig, true);
             scanned = [
-                ...(primaryDir === null ? [] : portfolio.scan.map((r) => join(primaryDir, r.dir))),
-                ...others.flatMap((one) => one.portfolio.scan.map((r) => join(one.dir, r.dir)))
+                ...(primaryDir === null ? [] : recordDirectories(primaryDir, portfolio)),
+                ...others.flatMap((one) => recordDirectories(one.dir, one.portfolio))
             ];
             // The keys held before this rebuild, and any whose folder could not be watched, are
             // heard from here on; a key the build takes is heard as the store takes it.

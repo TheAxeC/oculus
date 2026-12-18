@@ -24,9 +24,9 @@
 // is a project or holds one below it as the scan walks (a filing folder of projects among them), or
 // it is gone and was a project folder the last snapshot names, the folder above one, or a held
 // key's match or the folder above one. A folder made inside a project, a run's results or a figures
-// folder, queues no rebuild, since the scan stops at a project. The scan walks no dot folder
-// (data/sources/manifests.ts), so a path inside one queues none either. A folder event names no
-// `.yml`, so the file filter of the watcher takes none.
+// folder, queues no rebuild, since the walk stops at a record's folder. The walk enters no dot
+// folder (data/sources/records/manifests.ts), so a path inside one queues none either. A folder
+// event names no `.yml`, so the file filter of the watcher takes none.
 
 import { isAbsolute, join, matchesGlob, relative } from 'node:path';
 import { DECK_FILE } from '../../../../data/sources/deck/read.ts';

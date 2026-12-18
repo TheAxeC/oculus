@@ -1,14 +1,16 @@
-In flight (1 of 6 slots in use):
-- O229 (records and folders: the project id in project.yml, folder files, one Add, schemas, the walk that replaces scan:, the Files view's labels, section heads by one rule and the Processes view's groups), builder from base 16f162022, refuted on 2026-12-18 (`agents/reviews/O229-refuter.md`) and in repair round 1 (`agents/briefs/O229-round-1.md`): the reviewer's findings, rulings 956 and 957, and the orchestrator's findings.
+In flight (0 of 6 slots in use): none.
 
 Queued, in order (3 steps):
-- O230 (hubs as records with their cards and findings, research-hub's hub moved to hubs/main, every settings place as folder and path, a folder's path editable in Settings with Choose, the status bar's repository), after O229 (rulings 947, 949, 952).
-- O232 (findings on their records, each on its own line under what it is about, Settings and the website, grouped on Focus), after O229, beside O230 (rulings 940, 953).
+- O230 (hubs as records with their cards and findings, research-hub's hub moved to hubs/main, every settings place as folder and path, a folder's path editable in Settings with Choose, the status bar's repository) (rulings 947, 949, 952).
+- O232 (findings on their records, each on its own line under what it is about, Settings and the website, grouped on Focus), beside O230 (rulings 940, 953).
 - O234 (headings and narrow rows: Live HPC's narrow jobs as labelled blocks under Pending, Running and Finished sections with the explorer heading, every finished job of the days window with a days box, a Files section by the Files tree over ssh; Settings' sub-sections as nested strips and one box per file; no title line on collection views, which group by status; the Views catalogue as thin headings and rows; the Apps state line, Debug's buttons and Recover's Log), after O229 (rulings 951, 954, 955); open items 958 (Focus's Needs attention groups) and 959 (a session that finished its turn shown as waiting) wait on Axel.
 
 Owed looks: none.
 
+
 Landed, newest first:
+- `~/Applications/oculus.app` replaced by the build of main with O229 landed, 2026-12-19, no release; the build before it in the Trash as `oculus-before-O229-fixes.app`.
+- O229 (records and folders: the id in each record's `project.yml`, an entry a row or a folder, one Add with "Give it a folder", the shipped collection schemas, the workspace walk in place of `scan:`, Make Folder for Entry, Attach Folder to Entry... and Detach Folder, Show What Points Here, the section heads by one rule and the Processes view's groups), 2026-12-18; `agents/reviews/O229-landing.md`.
 - `~/Applications/oculus.app` replaced by the build of main with O233 staged, 2026-12-17, no release; the build before it in the Trash as `oculus-before-O233.app`.
 - O233 (Live HPC in a narrow pane: two-line rows for the queue, the finished jobs, the capacity and the Login node, by the pane's width), 2026-12-17; `agents/reviews/O233-landing.md`.
 - `~/Applications/oculus.app` replaced by the build of main with O231 staged, 2026-12-17, no release; the build before it in the Trash as `oculus-before-O231.app`.

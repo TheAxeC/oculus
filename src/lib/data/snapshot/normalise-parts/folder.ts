@@ -3,7 +3,7 @@
 // normalise.ts.
 
 import type { DocFlag, DocPresence } from '../../model/index.ts';
-import { compact } from '../compact.ts';
+import { compact } from '../../helpers/guards.ts';
 
 /** The documents of one folder, without the absolute path the presence check carries. */
 export function docFlags(found: DocPresence[] | undefined): DocFlag[] {

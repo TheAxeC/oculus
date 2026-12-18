@@ -47,8 +47,8 @@ import { helperFindings } from '../../../core/git/credentials.ts';
 import type { ReplacedText } from '../../../core/changes.ts';
 import { writeTextAtomic } from '../../../core/json.ts';
 import { readBack } from '../../list-edit.ts';
-import { setBlock } from '../../block-edit.ts';
-import { lineEnd, lineStart } from '../../block-source.ts';
+import { setBlock } from '../../block/block-edit.ts';
+import { lineEnd, lineStart } from '../../block/block-source.ts';
 import {
     loadLayers,
     placeOf,

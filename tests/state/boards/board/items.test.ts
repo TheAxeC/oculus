@@ -24,13 +24,11 @@ const ROWS = [
 describe('the related tags of a board item', () => {
     it.each(ROWS)('are carried by a project of $name', (row) => {
         const hub = plantScratch('oculus-items-', {
-            [`${row.folder}/mine/project.yml`]: `title: Mine\ntier: ${row.tier}\nstage: nascent\nrelated: [other]\n`,
-            'projects/ideas/other/project.yml': 'title: Other\ntier: research\nstage: nascent\n'
+            [`${row.folder}/mine/project.yml`]: `id: mine\ntitle: Mine\ntier: ${row.tier}\nstage: nascent\nrelated: [other]\n`,
+            'projects/ideas/other/project.yml':
+                'id: other\ntitle: Other\ntier: research\nstage: nascent\n'
         });
-        const portfolio = {
-            ...CONFIG,
-            scan: [{ dir: 'projects/ideas' }, { dir: 'side-projects', optional: true }]
-        };
+        const portfolio = CONFIG;
         const primary = { key: 'hub', dir: hub, portfolio, workspace: null };
         const read = { primary, others: [], config: portfolio, order: ['hub'], self: '' };
         const { snapshot } = buildHubs(read, 0, createChecker(), null, folderGlobs());

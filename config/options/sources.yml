@@ -9,31 +9,18 @@ options:
         section: Portfolio deck
         help: The folder, relative to the hub, of the portfolio deck, the deck the Present view opens when a pane names none. It holds a present.yml and the Markdown slide files. A folder that is not there leaves the Present view with nothing to draw and says so.
         control: folder
-    scan:
+    new_entry_folders:
         heading: sources
-        section: Project scan
-        help: "Where to find projects, with paths relative to the hub. A project is any folder that holds a project.yml, at any depth under the rule's dir; the walk stops at a project and does not enter a dot folder, node_modules or a symbolic link, and a project's tier and stage are the manifest's own tier and stage lines, not the folder's. A rule with no dir is a finding, so is a key other than dir and optional, and a folder that is not there is a finding unless the rule is optional. oculus names none: a hub with no scan rule has no projects, and every folder new_project_dir names is a finding until a rule's dir holds it. This is a setting of the hub, kept in its .oculus/config.yml."
-        fields:
-            dir:
-                help: the folder scanned, relative to the hub
-                control: folder
-                allow_missing: optional
-            optional:
-                help: true when a hub without the folder reports nothing
-                control: toggle
-    new_project_dir:
-        heading: sources
-        section: Project scan
-        help: The folder a new project is made in, for each tier. The New project form of a board offers it in its Folder field, and an app's new-project write with no folder uses it. A folder must be a scan folder or lie under one, so the project is read once made; an entry for a word that is not a tier, or one that names a folder outside the scan, is a finding. A tier with no entry has no folder to offer and its form asks for one. This is a setting of the hub kept in the hub's .oculus/config.yml; the engine's map is empty.
+        section: New entries
+        help: "Where a new entry of each collection goes. Its place is the folder the entry's own folder is made in, a workspace folder and a path inside it, and Give it a folder says whether the Add form's box of that name starts ticked: ticked, Add makes the folder with a project.yml holding the entry; clear, Add writes a row of the collection's file. The projects have one row per tier. A place outside the workspace's folders, inside a record's folder or under a dot folder is a finding and the default is used: the hub's own folder, with the box ticked for the projects and clear for every other collection. This is a setting of the hub, kept in its .oculus/config.yml."
         fields:
             key:
-                help: the tier the folder is for, a word of tiers in vocab.yml
+                help: the collection's key, a key of the hub's collections list
                 control: choice
-                from: tiers
+                from: collections
             value:
-                help: the folder new projects of the tier are made in, relative to the hub
-                control: folder
-                allow_missing: optional
+                help: "the collection's setting, { place: { root, path }, folder_by_default }, root the name of a workspace folder (none for the hub's own folder) and path a folder inside it; for the projects a map from each tier to such a setting"
+                control: text
     languages:
         heading: editor
         section: File languages
@@ -60,7 +47,7 @@ options:
                 help: the YAML file of the collection, relative to the hub
                 control: file
             registry:
-                help: 'the registry or feed the file is: datasets, venues, pillars, domains, funding, people, organisations, resources, literature, leads or radar; one word on two entries is a finding and the first is the registry'
+                help: "the registry, collection kind or feed the file is: datasets, venues, pillars, domains, funding, people, organisations, resources, literature, statements, events, education, applications, tasks, projects, leads or radar; the schema oculus ships for the word is the file's, whatever its key, and one word on two entries is a finding, the first being the registry and the second a plain collection"
                 control: choice
                 options:
                     [
@@ -73,6 +60,12 @@ options:
                         organisations,
                         resources,
                         literature,
+                        statements,
+                        events,
+                        education,
+                        applications,
+                        tasks,
+                        projects,
                         leads,
                         radar
                     ]
@@ -184,7 +177,7 @@ options:
                 empty: true
     project_docs:
         heading: sources
-        section: Project scan
+        section: Inside a project's folder
         help: The documents a project card marks a project for, in the card's order, each a file inside the project folder and the short label the card shows for it. A row whose file is empty, absolute or holds .., whose label is empty, whose label is cluster, code_dir or deck_dir, or whose file or label repeats an earlier row's is a finding and is not read; a value that is no list is a finding and the shipped rows are read in its place. A project sets its own file for a row in its manifest's paths under the row's label, read in place of the row's file for that project, and the CODE row follows the project's own code folder when paths.CODE is not set. New project writes its README under the name of the first .md row that sits in the project folder itself, and no README when no row does. This is a setting of the hub, kept in its .oculus/config.yml.
         fields:
             name:
@@ -196,13 +189,13 @@ options:
                 control: text
     code_dir:
         heading: sources
-        section: Project scan
+        section: Inside a project's folder
         help: The folder of a project that holds its code, written relative to the project folder. The deposit mirrors it, an HPC submit sends a job's code from it and a project chat is told to read it; a project whose folder holds it has a row in the Deposits view and a Deposit item on its card. Inside it the portfolio's audit reads only the documents of project_docs and the files the hub's audit setting requires, and a change to any other file in it rebuilds nothing. A project sets its own folder in its manifest's paths.code_dir, read in place of this one for that project. This is a setting of the hub, kept in its .oculus/config.yml.
         control: text
         form: inner_path
     deck_dir:
         heading: sources
-        section: Project scan
+        section: Inside a project's folder
         help: The folder of a project that holds its deck, written relative to the project folder; the Present view and the portfolio read the project's slides from the present.yml in it. A project sets its own folder in its manifest's paths.deck_dir, read in place of this one for that project. This is a setting of the hub, kept in its .oculus/config.yml.
         control: text
         form: inner_path

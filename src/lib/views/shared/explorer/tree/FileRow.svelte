@@ -19,7 +19,9 @@
     // propagates to takes the colour alone.
     //
     // A tree that gives its rows controls of their own (`more`, the New Note and New Folder of a
-    // notes group) has them drawn after the row's own, in the same row of controls.
+    // notes group) has them drawn after the row's own, in the same row of controls. While the
+    // Files view's Show What Points Here is on, a folder that is a record's own folder draws the
+    // name of that record's collection muted after its name (`points`), "Project" for a project.
     //
     // A press on the row is handed up with the event, so the tree reads the modifiers, and with the
     // path of the segment it landed on when the row is a chain of folders: each segment is a target
@@ -76,6 +78,11 @@
         onbookmark: (row: TreeRow) => void;
         /** Controls of the caller's, drawn after the row's own. */
         more?: Snippet<[TreeRow, number]>;
+        /**
+         * The words of the record whose own folder the row is, drawn muted after its name while
+         * Show What Points Here is on; null for none.
+         */
+        points?: string | null;
     };
 
     let {
@@ -90,7 +97,8 @@
         onpress,
         onkeep,
         onbookmark,
-        more
+        more,
+        points = null
     }: Props = $props();
 
     const opens = $derived(rowOpens(row));
@@ -169,6 +177,10 @@
     {/if}
 {/snippet}
 
+{#snippet owner()}
+    {points}
+{/snippet}
+
 {#snippet actions(reach: number)}
     {#if row.up !== true}
         <ToolButton
@@ -212,6 +224,7 @@
     nameStyle={tone}
     words={row.chain !== undefined || row.hits !== undefined ? words : undefined}
     end={lettered || problem !== null ? end : undefined}
+    detail={points === null ? undefined : owner}
     onclick={(event: MouseEvent) => onpress(row, event, hitOf(event))}
     onpressagain={row.kind === 'file'
         ? (event: MouseEvent) => onkeep(row, event.timeStamp)

@@ -81,6 +81,19 @@ function tracked(dir: string): string[] {
     ).sort();
 }
 
+/**
+ * The YAML of the merged folders of the config folder and of every folder under them, the files
+ * the Settings view lists with a description, named relative to the config folder, in name order.
+ */
+function everyFile(dir: string): string[] {
+    const under = (at: string): string[] =>
+        readdirSync(join(dir, at), { withFileTypes: true }).flatMap((one) => {
+            if (one.isDirectory()) return under(`${at}/${one.name}`);
+            return one.name.endsWith('.yml') ? [`${at}/${one.name}`] : [];
+        });
+    return MERGED.flatMap(under).sort();
+}
+
 describe("oculus's own config directory", () => {
     /** Every non-text top-level key, by the file of the config folder that defines it. */
     const EXPECTED: Record<string, string[]> = {
@@ -160,10 +173,8 @@ describe("oculus's own config directory", () => {
         ],
         'schemas/cpp-schema.yml': ['cpp_schema'],
         'schemas/deck-schema.yml': ['deck_schema'],
-        'schemas/manifest-schema.yml': ['manifest_schema', 'groups', 'manifest_fields'],
         'defaults/sources.yml': [
-            'scan',
-            'new_project_dir',
+            'new_entry_folders',
             'collections',
             'chat_context',
             'feed_registries',
@@ -246,9 +257,11 @@ describe("oculus's own config directory", () => {
         'options/catalogs/icons.yml',
         'options/catalogs/latex.yml',
         'options/catalogs/unimath.yml',
-        'options/catalogs/vocab.yml',
-        'options/schemas/manifest-schema.yml'
+        'options/catalogs/vocab.yml'
     ];
+
+    /** The key of the merged map the shipped schemas of config/schemas/collections/ fill. */
+    const SHIPPED_KEY = 'collection_schemas';
 
     /** The keys of the merged map the options folder fills. */
     const OPTION_KEYS = ['options', 'option_groups', 'option_descriptions'];
@@ -381,7 +394,7 @@ describe("oculus's own config directory", () => {
     it('holds exactly the expected top-level keys, and no more', () => {
         const { config } = loadConfig(engineDir());
         const expected = [
-            ...new Set([...Object.values(EXPECTED).flat(), ...OPTION_KEYS, 'text'])
+            ...new Set([...Object.values(EXPECTED).flat(), ...OPTION_KEYS, SHIPPED_KEY, 'text'])
         ].sort();
         expect(Object.keys(config).sort()).toEqual(expected);
     });
@@ -408,7 +421,7 @@ describe("oculus's own config directory", () => {
         const dir = join(engineDir(), 'config');
         // A defaults file and its options file share a name, and so one description; the hub's
         // settings file is described too and lies outside the folder.
-        const files = tracked(dir);
+        const files = everyFile(dir);
         const missing = files.filter((name) => !(descriptionKey(name) in catalog));
         expect(missing).toEqual([]);
         expect(descriptionKey(LOCAL_NAME) in catalog).toBe(true);
@@ -735,7 +748,7 @@ describe("oculus's own config directory", () => {
             const described = DESCRIBED.includes(name) ? ['descriptions'] : [];
             expect(Object.keys(parsed).sort(), name).toEqual([...described, 'groups', 'options']);
         }
-        for (const key of OPTION_KEYS) expect(seen[key]).toBe(undefined);
+        for (const key of [...OPTION_KEYS, SHIPPED_KEY]) expect(seen[key]).toBe(undefined);
         expect(tracked(dir)).toEqual([...Object.keys(EXPECTED), ...OPTION_FILES].sort());
     });
 });

@@ -3,10 +3,11 @@
 // workspace commands (workspace-list.svelte.ts), `:interpreter` and `:compile-database` over the
 // choices the language server of the tab on screen offers (palette-modes.ts `choiceModeOf` and
 // `choiceRows`), `:eslint-config` (lint-config.svelte.ts), `:clone` (clone-list.svelte.ts), the
-// commands whose argument is picked from a list (argument-list.svelte.ts) and the hubs `:task-add`
-// asks after its title (task-hub-list.svelte.ts), and whether the query is one of them, which the
-// command list then draws no row for. The language mode's second list is left with the mode, and
-// the first row of that list and of the hubs is selected when either is shown.
+// commands whose argument is picked from a list (argument-list.svelte.ts) and the tasks
+// collections `:task-add` asks after its title (task-hub-list.svelte.ts), and whether the query is
+// one of them, which the command list then draws no row for. The language mode's second list is
+// left with the mode, and the first row of that list and of the collections is selected when either
+// is shown.
 
 import { untrack } from 'svelte';
 import type { ChoicesView } from '$lib/state/system/machine/lsp/lsp.svelte';
@@ -52,8 +53,8 @@ type ModeListsInput = {
     choices: (root: string, language: string) => ChoicesView | null;
     arguments: ArgumentListInput['choices'];
     hint: ArgumentListInput['hint'];
-    /** The hubs that hold the tasks collection, the primary first. */
-    taskHubs: TaskHubListInput['hubs'];
+    /** The collections a task can be added to, the primary's first. */
+    taskTargets: TaskHubListInput['targets'];
     /** The value of the palette's first row, or undefined while it has none. */
     first: () => string | undefined;
     /** Select a row of the palette by its value. */
@@ -104,9 +105,9 @@ export function createModeLists(input: ModeListsInput): ModeLists {
         choices: input.arguments,
         hint: input.hint
     });
-    const taskHub = createTaskHubList({ parsed: input.parsed, hubs: input.taskHubs });
+    const taskHub = createTaskHubList({ parsed: input.parsed, targets: input.taskTargets });
     // The second list is left with the language mode, and its first row is the selected one, as
-    // the first row of Add Task's hubs is.
+    // the first row of Add Task's collections is.
     $effect(() => {
         const second = language.associating !== null;
         const hubs = taskHub.active;

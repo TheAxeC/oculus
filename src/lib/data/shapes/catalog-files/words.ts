@@ -1,9 +1,9 @@
-// Layer 1, data. The words oculus's own YAML files are written in, held where both the readers of
-// the files (data/sources) and the whole-file shapes the editor's schemas come from
-// (data/shapes/catalog-files/) can import them: the controls, headings, sources and forms of the
+// Layer 1, data. The words oculus's own YAML files are written in, held beside the whole-file
+// shapes the editor's schemas come from (data/shapes/catalog-files/), which the readers of the
+// files (data/sources) import them from too: the controls, headings, sources and forms of the
 // options files, and the agents and flags of agents.yml.
 
-import { AGENT_IDS, type AgentId } from '../model/index.ts';
+import { AGENT_IDS, type AgentId } from '../../model/index.ts';
 
 /**
  * The controls an option or a family field is set with, which decide what a value may be. A

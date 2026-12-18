@@ -3,13 +3,12 @@
 // and the collections' own data files of every hub of the workspace, each placed at the absolute
 // folders or files it names, and the deepest of them that holds a path owns it.
 //
-// The places of a record (`ownerRecords`): a project's folder; a collection entry's hub paths (the
-// caller's `pathsOf`, which is `hubPathsOf` of state/boards/collection over its `link`, `url` and
-// `folder` and drops a web address, a path that leaves the hub and an absolute path), each against
-// the folder of the entry's hub, a path that names a file holding that file alone, since nothing
-// lies below a file; and a collection's data file, which is that collection's own record (`own`),
-// as is the file of a feed a hub's `collections:` list names (the leads and the radar). Every place
-// is read as the real path the `git` channel names repositories by.
+// The places of a record (`ownerRecords`): a project's folder; a collection entry's own folder,
+// when it is read from one, and nothing for an entry that is a row of its file, since a path
+// another field of it names is no place of it; and a collection's data file, which is that
+// collection's own record (`own`), as is the file of a feed a hub's `collections:` list names (the
+// leads and the radar). Every place is read as the real path the `git` channel names repositories
+// by.
 //
 // A repository's index (`ownerIndex`) holds the records whose places lie in it and in no repository
 // nested deeper in it, so a record's changes show under the one repository that holds them, each
@@ -89,8 +88,6 @@ export type OwnerInput = {
     hubs: readonly { key: string; dir: string }[];
     /** A configured absolute path as the real path git names it by. */
     real: (path: string) => string;
-    /** The hub paths an entry's fields name, relative to its hub (`hubPathsOf`). */
-    pathsOf: (fields: Record<string, unknown>) => string[];
     /** The collection views in the order the view catalogue lists them, each its key and name. */
     catalogue: readonly { key: string; label: string }[];
     /**
@@ -183,8 +180,8 @@ export function ownerRecords(input: OwnerInput): Owners {
         const base = hubDir.get(hub);
         if (base === undefined) continue;
         for (const entry of collection.entries) {
-            const places = input.pathsOf(entry.fields).map((path) => input.real(`${base}/${path}`));
-            if (places.length === 0) continue;
+            if (entry.folder === undefined) continue;
+            const places = [input.real(entry.folder.dir)];
             const id = `entry:${collection.id}:${entry.id}`;
             records.push({ id, kind, title: entryTitle(entry), full: '', hub, places });
         }

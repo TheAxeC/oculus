@@ -36,8 +36,8 @@ import {
     linkedinIdeaWrite,
     linkedinPostWrite,
     manifestWrite,
+    folderMoveWrite,
     newEntry,
-    newIdea,
     radarAddWrite,
     railWrite,
     reorderWrite,
@@ -89,12 +89,11 @@ function matchedKind(body: unknown): string | null {
         ['config-value', configValueWrite],
         ['config-reset', configResetWrite],
         ['roots', rootsWrite],
-        ['new-idea', newIdea],
         ['undo', undoWrite],
         [APP_STORE, storeWrite]
     ];
     for (const [kind, read] of tries) if (read(body) !== null) return kind;
-    return null;
+    return folderMoveWrite(body)?.kind ?? null;
 }
 
 /** Whether the body names the reader's own bookmarks through one of the four entry kinds. */

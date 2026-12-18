@@ -27,7 +27,7 @@ import { vscodeRuleIds } from '../../../../places/code-rules.ts';
 import { registered } from '../../../../prose/languages.ts';
 import { hubLists } from '../../../../snapshot/schema/lists.ts';
 import { CATALOG_FILES } from '../../../../shapes/catalog-files.ts';
-import { manifestSchemaFileShape } from '../../../../shapes/catalog-files/manifest.ts';
+import { collectionSchemaFileShape } from '../../../../shapes/catalog-files/manifest.ts';
 import { textFileShape } from '../../../../shapes/catalog-files/text.ts';
 import { DEFAULTS_DIR } from '../../folder.ts';
 import { LOCAL_NAME } from '../../local.ts';
@@ -326,13 +326,12 @@ export function engineSchemas(raw: RawPortfolio, config: PortfolioConfig): Named
     found.push(...fromShape('text', textFileShape, configRule('text/**/*.yml')));
     found.push(
         ...fromShape(
-            'schemas/manifest-schema',
-            manifestSchemaFileShape,
-            configRule('schemas/manifest-schema.yml')
+            'schemas/collections',
+            collectionSchemaFileShape,
+            configRule('schemas/collections/**/*.yml')
         )
     );
     for (const { key, file } of SCHEMA_FILES) {
-        if (key === 'manifest_schema') continue;
         found.push({
             name: `schemas/${file.replace(/\.yml$/, '')}`,
             schema: blockFileSchema(key, BLOCK_HELP[key] ?? ''),

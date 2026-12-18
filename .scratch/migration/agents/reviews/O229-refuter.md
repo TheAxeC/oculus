@@ -158,3 +158,163 @@ Cases of the brief's "Cases":
 - The ruling 956 work itself (the schema key and its reader): booked for the repair round; only its absence is named, as Spec 3.
 
 Reviewer usage: a4416055595b62d0d, claude-opus-5-5, 321353 tokens, 107 tool uses, 23 min 34 s.
+
+## Repair round 1, refuted
+
+All commands below ran from /Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O229. Delta: `git diff 16f162022`, with the snapshot /Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O229-round-1/files.txt (294 paths).
+
+```
+xargs npx prettier --check <the 279 changed files>        -> "All matched files use Prettier code style!" (exit 0)
+xargs npx eslint <the 222 changed source and test files>   -> no output, exit 0
+npm run check                                              -> "COMPLETED 4821 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS"
+ASCII gate of agents/spec.md (perl form) over src, tests, config changes -> 0 lines
+same gate over README.md, docs/HELP.md, docs/data-map.md, docs/templates.md, docs/apps.md, the report -> 0 lines
+sh utils/tree/size-check.sh                                -> exit 0, no output
+sh utils/unused-exports.sh                                 -> "Unused exports (222)", "Unused exported types (105)"
+  diff against the base list: one line differs, writes.ts losing createIdea and newIdea; no name this step adds
+env -u TMPDIR nice -n 10 npx vitest run tests/checks/ --testTimeout 0 --hookTimeout 0 --maxWorkers=4 --reporter dot
+                                                           -> "Test Files 23 passed (23)", "Tests 345 passed | 9 skipped (354)" (includes the diagrams staleness test)
+related tests, the union of my grep (230 files) and the builder's list (239), xargs env -u TMPDIR nice -n 10 npx vitest run --maxWorkers=4 --testTimeout 20000 --reporter dot
+                                                           -> "Test Files 239 passed (239)", "Tests 3695 passed (3695)" (= the report's 3646 + 49)
+the report's 15 first-run files on the built tree          -> "Test Files 15 passed (15)", "Tests 302 passed (302)"
+npx vitest run tests/routes/hubs/record-folders.test.ts    -> "Tests 28 passed (28)", "Duration 3.76s (... tests 1.17s ...)"
+report greps rerun:
+  item 1: only integrity.test.ts:173 and :191; records/ holds hub.ts and manifests.ts
+  item 3: only model-recover.ts:45; COMING finds nothing; config/schemas/collections/academic/events.yml:7 holds folder: { when: { role: present, status: [upcoming, planned] } }
+  item 4: nothing; src/lib/views/shared/forms/entry/project-add.ts is gone
+  item 8: only new-entry-folders.test.ts:4 and :160
+  item 10: grep -c gives 2 (lines 98 and 682)
+  item 12: no 'bookmarks' literal; BOOKMARKS at records.ts:72 and :495
+  item 5 counts by node: "hub keys 153 own 63 primary only 90 not primary only 63" = data-map.md "153 keys", "ninety", "the other 63 keys"
+  item 9: my history grep over git diff -U0 comment lines plus untracked files, 2405 lines, 31 hits, none history ("refused too", "still to come" as an event state, "before the page opens" as an order)
+pure functions of the cases, my own scratch program over the built tree:
+  ownedFolders -> [["hub:funding/ecf","Funding"],["hub:projects/tool","Project"]]
+  attachables (leads kept out as a feed, projects key 'work') -> [{"collection":"funding","id":"nwo","title":"NWO call","group":"Funding"},{"collection":"work","id":"hub:row-one","title":"Row one","group":"Projects"}]
+projectSchema's body (projectForm then fieldsOf) over oculus's config:
+  no added row: 78 fields; { field: grant, type: text, section: Core }: 79; { type: slider }: 79; { field: grant, section: Core } with no type: 0
+section heads: grep -rlE '<GroupHead|<TreeSection' src --include='*.svelte' -> 56 files; grep -c "GroupHead\|TreeSection" on the report -> 0
+changed expectations: every test file whose diff removes an assertion line is in the report's table (loop over git diff --name-only --diff-filter=MD -- tests printed nothing)
+```
+
+### Verdicts
+
+Round items:
+- 1: closed. readCollections reads the projects file like every other file, rowProjects turns its rows into projects, and project-rows.ts is deleted. See Spec 2 for the numeric id.
+- 2: closed. url goes through linkHrefOf and namesHubFile in EntryLink.svelte, tested in collection-fields.test.ts.
+- 3: closed. The rule is the events schema's folder: read by folderFindings. See Standards 1.
+- 4: closed. There is one collectionAsk with AddFrom; project-add.ts is gone (item 4 grep).
+- 5: closed. The counts were reproduced by node, as above.
+- 6: closed as the report quotes it, and the built side reproduced (302 passed). The base side is under Declined to judge.
+- 7: closed. The table covers every test file with a changed assertion (loop above).
+- 8: closed. The grep was reproduced.
+- 9: closed. The history grep is clean; comment-width passes in the checks run.
+- 10: closed.
+- 11: closed. titleIn uses entryTitleOf(data, collectionSchema(rows), 'id').
+- 12: closed.
+- 13: closed in part. See Behaviour 1 and Behaviour 2.
+- 14: closed. make.ts idRefusal gives id_unusable and id_taken; the three make.test.ts cases pass.
+- 15: closed. hub_folder is given only for isHubFolder, and the new keys are in server.yml.
+- 16: closed. The client reads projectsKeyOf; owners.ts's 'projects' is a kind name, not a file key.
+- 17: closed. readmeRecord refuses only on a failure other than EEXIST; server.project_files.no_folder; the data/index.ts export sits below the imports; schema-findings.ts uses literal(word).
+
+Brief items:
+- 1: violated, Spec 2.
+- 2: holds.
+- 3: holds. Standards 1 is a defect inside it.
+- 4: holds.
+- 5: holds.
+- 6: holds.
+- 7: holds.
+- 8: holds.
+- 9: holds.
+- 10: holds in the code. The report part is unmet, Proof 1.
+- 11: holds.
+- 12: holds.
+- 13: holds.
+- 14: holds.
+- 15: holds.
+- 16: holds.
+
+Cases:
+- The demo hub without scan:, A project.yml with no id or another id, the funding folder with collection: funding, A record's folder inside another, A hub folder inside a workspace folder, and A workspace folder inside another: met. hub-portfolio, manifests, hub-files and collection-schema are green in the 239-file run, and the report quotes their base failures.
+- The schema adding grant: met. project-fields.test.ts and collection-schema.test.ts pass, and my run gives 79 fields.
+- new_entry_folders on funding, Add with the box clear, Add with the box ticked, Make Folder for Entry, Detach, Detach on repository:, and Make Folder on an existing path: met. record-folders.test.ts passes 28 of 28, and new-entry-folders and entry-add pass.
+- Attach not offered, or offered with the grouped picker: met for the pure functions (heldAttach, attachables, my rerun above). What only the page shows is for the look at landing.
+- Attach on a free folder with an entry picked: met (record-folders, "gives the row a folder that is there").
+- Show What Points Here: met for ownedFolders (my rerun). What the page draws is for the look.
+- A venue with link: met. The venue schema keeps link (venues.yml:20); collection-fields passes.
+- Processes: met for groupKey, groupSize and OTHER_GROUP by reading processes.ts:226-241 and the report's run. What the page draws is for the look.
+- Every view drawing GroupHead or TreeSection: unmet, Proof 1.
+- A project that is only a row of projects.yml, a row x plus a folder with id x, collection: nosuch, a hub file keyed grants, a hub row naming a shipped field, an event with role present, a person's page, Make Folder a Project, and a hub still holding scan: or new_project_dir: met. Their tests (manifests, collection-schema, schema-rules, make, new-project-add, board tests) are green in the 239-file run.
+
+### Findings
+
+**Spec**
+
+- Spec 1. The builder changed two ledger files: .scratch/migration/agents/briefs/O229.md and .scratch/migration/agents/guarded.md.
+  - Evidence: `git status --short -- .scratch` prints ` M .scratch/migration/agents/briefs/O229.md` and ` M .scratch/migration/agents/guarded.md`. Both change G162 to G168.
+  - What is wrong: agents/spec.md lets a builder write only its report under .scratch.
+  - Failure scenario: the cherry-pick carries the builder's copies of files the orchestrator owns. Main's ledger already holds G168, so the hunks conflict or overwrite.
+  - Verdict: none.
+- Spec 2. src/lib/data/model/model-collections.ts:213-216 accepts a number as a record id: `const text = rowIdOf(value); return text !== null && !/[/:]/.test(text) ? text : null;`.
+  - What is wrong: brief item 1 says "An `id:` that is empty, not a string, or holds `/` or `:` is a finding and the record is not read." Here a number is read as an id. The catalog line findings.yml:91 now says "neither a text nor a number". The report does not list this as a judgment call.
+  - Failure scenario: a project.yml with `id: 2026` is read as the record 2026 with no finding, where the brief asks for the finding and no record.
+  - Verdict: item 1 violated.
+- Judgment call 1 (a row key may hold / or :, a folder id may not): holds. It follows from round item 1's "dropped where no other collection gets them". The report states the refusal server.record_folders.id_unusable among its Visible changes. Not a finding.
+- Judgment call 3 (a hub with no `registry: projects` entry has no projects file): holds. It is consistent with ruling H1 and the base behaviour. Not a finding.
+- Judgment call 2 is under Proof 2.
+
+**Proof**
+
+- Proof 1. The report's section "The section heads", which the brief's Report requires, is missing.
+  - Evidence: the report is O229-report.md in the worktree. Its headings run Open items, Rows per item, First runs, Changed expectations, Item 8, Item 9, Doc lines written, Visible changes, Judgment calls, Data change, Before you report. There is no "section heads" part and no "files with line counts" part.
+  - What is wrong: the brief's Report asks for "The section heads: every view checked, the head it keeps or gets" and "The files with line counts". The round asked for the report rewritten whole in the brief's shape. 56 .svelte files draw GroupHead or TreeSection, and the report names none of them for its head (grep -c gives 0).
+  - Failure scenario: the reader at landing cannot tell which views item 10's one rule reached, or whether any was left out.
+  - Verdict: the case "Every view drawing GroupHead or TreeSection" is unmet.
+- Proof 2. tests/checks/tree/layer-rows.ts:329 adds `'data/snapshot/schema/field',` to the state row's allow list (judgment call 2).
+  - What is wrong: agents/spec.md says an allow list or a predicate is never widened. The comment above the line gives a reason, but the rule allows no reason. projectSchema could instead take its rows from a module the state row already allows, such as data/shapes/vocab-keys, which already holds projectForm.
+  - Failure scenario: a later module of the state layer imports the schema parser on the strength of this entry, and the layer table no longer says what it was written to say.
+  - Verdict: none.
+
+**Standards**
+
+- Standards 1. src/lib/data/sources/collections.ts:363 writes `` key: `entries[${entry.provenance.index}]`, ``.
+  - What is wrong: the file's own listKey (collections.ts:113-118) gives the registry's list key, for example `datasets` for `registry: data`, and `entries` only for other files. folderFindings hardcodes `entries` (the no-hardcoding rule of agents/spec.md).
+  - Failure scenario: a hub's data.yml whose schema sets `folder: { when: ... }` gets findings keyed entries[n], which names no row of that file. The Audit's jump to the row lands nowhere.
+  - Verdict: none.
+- Standards 2. tests/routes/hubs/record-folders.test.ts:11 has `// @module-tag slow: its cases write a hub of their own and time out under the load of a full npm`.
+  - What is wrong: agents/spec.md allows the slow tag only for a real process, a timer or a network wait. The file is new in this step (`git show 16f162022:` finds no such file). Alone it runs 28 tests in "tests 1.17s". tests/tiers/quick.mjs:271-272 runs `--tagsFilter !slow`, so npm test leaves out the guarded G8 and G9 tests of the folder writes.
+  - Failure scenario: a change that breaks Make Folder for Entry or Detach passes npm test and is caught only by npm run test:slow.
+  - Verdict: none.
+
+**Behaviour**
+
+- Behaviour 1. In src/lib/data/sources/registries.ts and collections.ts (rowRead with idClaims), a registry or collection row whose key an earlier row holds is no longer read, with id_twice. A row whose key is a list or a map is dropped with row_id_unusable.
+  - What is wrong: before, both duplicate rows were read and the file got `duplicate_key` ("two entries share the key {0}"). Visible changes lists duplicate_key as removed and the new keys as added, but not that the second row no longer shows on its board.
+  - Failure scenario: a hub's venues.yml with two rows keyed `neuroimage` shows one venue card where it showed two. The user sees a finding but no line telling them the card went.
+  - Verdict: round item 13 partial.
+- Behaviour 2. src/lib/state/forms/schema.ts:166-177 (projectSchema) says "None when a row does not read, as for any collection whose schema does not read."
+  - What is wrong: before, one bad row of the hub's manifest_fields was left out alone (manifest_field_* "the row is left out"). Now one row of the projects file's schema: with no type makes fieldsOf return undefined, and the whole project form is empty. My run: { field: grant, section: Core } gives 0 fields where the shipped schema gives 78. Visible changes lists the eight manifest_field_* findings as removed, but not that the whole form now goes blank.
+  - Failure scenario: a hub adds one schema row with a missing `type:`. New project and the Project view's editor then ask no fields at all, where before only that row was missing.
+  - Verdict: round item 13 partial.
+
+### Declined to judge
+
+- The base side of item 6 and the report's cases.mts base run. I cannot rerun them: the base copy was made with git archive, which is outside my allowed git commands, and .agents/scratch/base and its cases.mts are removed. The built side reproduced.
+- The `git ls-files` part of the report's item 9 grep. It uses a git command outside my allowed list. My own form of the grep is above.
+- npm run diagrams. Not run, because it writes into docs/diagrams. The diagrams staleness test in tests/checks passed.
+- What only a page shows: the Attach picker, Show What Points Here's labels, the Processes strips, and the section heads as drawn. These are for the look at landing.
+- Whether the new tests in collection-schema.test.ts, collection-fields.test.ts, make.test.ts and new-project-add.test.ts sit under guarded entries. Booking them in agents/guarded.md is the orchestrator's work at landing (ruling 936 (11)).
+
+Reviewer usage: abed084824fcd1b8a, claude-opus-5-5, 148107 tokens, 101 tool uses, 18 min 13 s.
+
+### Closed
+
+- Spec 1 (the builder's edits to its worktree copies of `agents/briefs/O229.md` and `agents/guarded.md`): closed at landing. `land.sh` leaves the ledger root out of the worktree's add and the builder made no commit, so neither edit reaches main; main's copies already hold G168. The breach is recorded in the booking.
+- Spec 2 (a number read as a folder record's id): fixed at landing to brief item 1: `recordIdOf` takes a text only, and the finding `findings.manifests.id_unusable` says so again.
+- Proof 1 (the report's section heads and file line counts missing): fixed at landing by the orchestrator's own read of the 56 views that draw a section head, listed with the head each keeps or gets in the landing report, with the changed files' line counts.
+- Proof 2 (the state row's allow list widened for `data/snapshot/schema/field`): fixed at landing: the line and its comment are taken out of `tests/checks/tree/layer-rows.ts`; the schema-row reader moves to `src/lib/data/shapes/schema-field.ts`, below `data/snapshot` in the data layer's folder order, `compact` into `src/lib/data/helpers/guards.ts`, and `catalog-words.ts` to `src/lib/data/shapes/catalog-files/words.ts`, so each folder keeps to ten items, and the page reads the project form through `projectSchemaRows` of `src/lib/data/shapes/vocab-keys.ts`, a module the state row already allows.
+- Standards 1 (`entries` written into the key of a `folder:` finding): fixed at landing: the key takes the collection's own list name, as `listKey` gives it.
+- Standards 2 (the `slow` tag on `tests/routes/hubs/record-folders.test.ts`): fixed at landing: the tag is removed, so `npm test` runs the folder-write tests.
+- Behaviour 1 (a second row of a taken key is no longer read): closed: ruling 957 keeps the `docs/data-map.md` line that says the first record of an id is read and the second is the finding and is not read, rows included; the before and after line is in the landing report's visible changes.
+- Behaviour 2 (one unreadable row of the projects file's `schema:` blanks the whole project form): closed: ruling 936 (3) (a) gives the project form the one schema shape of every collection, and a collection's `schema:` with a row that names no field and type does not read, whole (the head comment of `src/lib/data/shapes/schema-field.ts`); the projects file's `schema:` key carries the finding, which `tests/data/sources/manifests/project-fields.test.ts` checks, and the before and after line is in the landing report's visible changes.

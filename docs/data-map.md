@@ -55,7 +55,7 @@ A repository of the workspace may hold its own `.oculus/` folder:
 The Files view's menu of a folder writes these files, each from its template:
 
 - Make Folder a Hub... writes `.oculus/config.yml`, the hub files you tick (`local.yml` with its `.gitignore`, `schedules.yml`) and the data files of the collections you tick.
-- Make Folder a Project writes `.oculus/project.yml`.
+- Make Folder a Project writes `.oculus/project.yml` with the folder's name as its `id:`. It writes nothing when that name holds `/` or `:`, or when a project of the hub the folder belongs to holds that id already, and says which.
 - Make Folder a Git Repository runs `git init`.
 - Add Repository Configuration... writes the ticked ones of a repository's missing `settings.yml`, `commands.yml`, `launch.yml` and `cpp.yml`.
 
@@ -64,7 +64,6 @@ The Files view's menu of a folder writes these files, each from its template:
 `.oculus/config.yml` may set these 153 keys. Oculus skips any other key and reports it as a finding.
 
 ```yaml
-scan:                     # the folders projects are found in
 portfolio_deck:           # the folder of the hub's own deck
 collections:              # the data files, the registries and the feeds, each a key, a file and the fields of what it is
 chat_context:             # the collections whose files a chat's index holds for the hub
@@ -74,7 +73,7 @@ update_tasks:             # the update tasks the update tray offers, in the tray
 project_docs:             # the documents a project card marks a project for, each a file of the project and its label
 code_dir:                 # the folder of a project that holds its code, relative to the project folder
 deck_dir:                 # the folder of a project that holds its deck, relative to the project folder
-new_project_dir:          # the folder a new project is made in, per tier
+new_entry_folders:        # where the folder of a new entry of each collection is made, and whether Add gives it one at first (by collection; for projects, by tier)
 linkedin_dir:             # the website's LinkedIn folder
 linkedin_idea_prefix:     # the start of a LinkedIn file name that marks an idea not yet posted
 career_file:              # the career file
@@ -121,7 +120,6 @@ venue_no_jif:             # the texts a venue's jif is written as when it has no
 radar_buckets:            # the buckets of Lit Watch, in order (whole)
 radar_relevance:          # the words a Lit Watch entry's relevance takes, closest first, with their colours (by word)
 ticker_categories:        # the command center's deadline groups, with their words (by word)
-manifest_fields:          # the fields the hub adds to the form of its own projects (by row)
 slurm.resource:           # the clusters Live HPC polls, in order
 slurm.cluster_folder:     # the folder on the cluster a Submit copies a project's code to and runs its job in
 slurm.unsent:             # the globs of the code folder's files a Submit does not copy to the cluster
@@ -176,6 +174,7 @@ recover.sources:          # the reader rows Recover lists a dataset's files with
 venues.browser:           # the reader row of the hub's journal browser
 links:                    # the addresses page links are built from (by key)
 deposit.default_ignore:   # the patterns the deposit's generated .gitignore adds when the code folder holds no .depositignore
+deposit.shown_statuses:   # the deposit statuses the Deposits view's Show ticks when a tab opens
 deposit.zenodo.address:   # the address every call of the Deposits view is built from
 deposit.zenodo.timeout_s: # the seconds one upload of a project's zip is given
 deposit.zenodo.auth:      # the header, prefix and downloads row of the token every Zenodo call carries
@@ -201,7 +200,7 @@ A word the hub's values no longer give, taken out with `<word>: null` or left ou
 
 In oculus's own values a row left with no word stays. In a list or a row the hub writes itself, each such word is a finding naming the hub's file at the word's place.
 
-Oculus reads eighty-four keys from the primary hub's file alone: `portfolio_deck`, `career_file`, `bookmarks`, `schedules`, `apps_dir`, `app_settings`, `wallpaper.image`, `docs`, `counts`, `slurm.resource`, `clusters.key_type`, `clusters.key_file`, `connections.failures`, `sign_in`, `recover.node_download`, `lint.writing_skip`, `lint.writing_glyphs`, `literature.sources`, `literature.prefer`, `website.folder`, `website.cv`, `website.kinds`, `website.paper_fields`, `website.paper_list`, `website.code_link_name`, `website.author_places.lead`, `website.author_places.supervisor`, `website.author_places.collaborator`, `website.code_statuses.deposited`, `website.code_statuses.review_copy`, `website.doi_origin`, `website.file_header`, `website.site_programs`, `website.cv_sections`, `website.cv_lists`, `website.cv_entry_fields`, the forty keys of `website.cv_fields`, `website.cv_words.months`, `website.cv_words.open_end`, `website.cv_words.award_time`, `website.files.site`, `website.files.cv`, `website.files.papers`, `website.files.industry` and `links`. When another hub sets one of them, the primary's value stands and the key is a finding of that hub's file. Oculus reads the other 42 keys from each hub's own file, and a path among them resolves against the folder of that hub.
+Oculus reads ninety keys from the primary hub's file alone: `portfolio_deck`, `career_file`, `bookmarks`, `schedules`, `apps_dir`, `app_settings`, `wallpaper.image`, `docs`, `counts`, `slurm.resource`, `slurm.log_dirs`, `slurm.scratch_roots`, `clusters.key_type`, `clusters.key_file`, `connections.failures`, `sign_in`, `recover.node_download`, `recover.data_dir`, `recover.partitions`, `lint.writing_skip`, `lint.writing_glyphs`, `literature.sources`, `literature.prefer`, `deposit.shown_statuses`, `website.folder`, `website.cv`, `website.kinds`, `website.paper_fields`, `website.paper_list`, `website.code_link_name`, `website.author_places.lead`, `website.author_places.supervisor`, `website.author_places.collaborator`, `website.code_statuses.deposited`, `website.code_statuses.review_copy`, `website.doi_origin`, `website.schema_section`, `website.file_header`, `website.site_programs`, `website.cv_sections`, `website.cv_lists`, `website.cv_entry_fields`, the forty keys of `website.cv_fields`, `website.cv_words.months`, `website.cv_words.open_end`, `website.cv_words.award_time`, `website.files.site`, `website.files.cv`, `website.files.papers`, `website.files.industry` and `links`. When another hub sets one of them, the primary's value stands and the key is a finding of that hub's file. Oculus reads the other 63 keys from each hub's own file, and a path among them resolves against the folder of that hub.
 
 A value of `bookmarks`, `schedules` or `apps_dir` resolves in this order:
 
@@ -327,7 +326,7 @@ The table gives oculus's own list of collections (`config/defaults/sources.yml`)
 
 Each file lists its entries under `entries:` (the `data` file under `datasets:`) and opens with a `schema:` block that declares every field and flags its primary key with `primary_key: true`. The file's keys are the fields its schema declares. Oculus writes `snooze`, `subtasks` and `followup` into any entry, whatever its schema.
 
-A duplicate or empty primary key is a finding. So is a file whose schema does one of these:
+A duplicate or empty primary key is a finding, and so is one that is neither a text nor a number; such a row is not read. A row's key may hold `/` and `:`, and such a row stays a row: Add with "Give it a folder", Make Folder for Entry and Attach Folder to Entry... refuse it, since the `id:` of a `project.yml` holds neither. A file whose schema does one of these is a finding too:
 
 - flags no primary key, or two;
 - flags a field whose value is a list or a map;
@@ -336,17 +335,22 @@ A duplicate or empty primary key is a finding. So is a file whose schema does on
 
 Oculus draws such a file and refuses every edit, Add and remove of its entries, with a sentence naming the cause.
 
-A schema is a list of fields, each a map with `field` and `type`. Any other type is read as `text`.
+A schema is a list of fields, each a map with `field` and `type`. A type outside this table is a finding, and the field's value is read as `text`.
 
 | Type | Value |
 |---|---|
+| `readonly` | any value, shown and not edited |
 | `text` | one line |
 | `textarea` | several lines |
+| `lines` | a list of strings, edited one per line |
 | `select` | one of `options`, or a key from `foreign_key` |
+| `chips` | a list of strings, edited as `tags` |
 | `tags` | a list of strings |
 | `date` | `YYYY-MM-DD` |
 | `period` | a date or a span, EDTF: a year `2025`, a month `2025-09`, a day `YYYY-MM-DD`, a moment `YYYY-MM-DDTHH:MM:SS`, with an optional `Z`, `+HH:MM` or `-HH:MM`, a span `2025-09/2026-09`, an open span `2025/..` |
 | `checkbox` | `true` or `false` |
+| `keymap` | a map of names to values, shown and not edited |
+| `rows` | a list of maps whose text fields `fields` names, each edited as a card |
 | `metalist` | a list of `{ label, value }` |
 | `raw` | a nested map |
 | `records` | a list of maps with the fields `fields` lists; with `map: true`, a map from a name to one such map |
@@ -361,7 +365,7 @@ A schema is a list of fields, each a map with `field` and `type`. Any other type
 | `required` | `true`, or `{ when: ... }` |
 | `when` | the field is allowed only while these fields hold these values; the key `path` matches the file's path from the hub as a glob |
 | `help` | the hover text in the editor |
-| `section` | the group of the editor the field is drawn in, on a top-level row: a name of `manifest_schema.sections` in the order of that list, any other name after them, and a row with no section under Other, last. A card leaves out the rows of the section `Website`, and the entry's page draws them as one group after its fields |
+| `section` | the group of the editor the field is drawn in, on a top-level row: a name of the `sections:` list of the projects schema oculus ships (`config/schemas/collections/projects/projects.yml`) in the order of that list, any other name after them, and a row with no section under Other, last. A card leaves out the rows of the section `Website`, and the entry's page draws them as one group after its fields |
 | `open` | `true` on a `records` or `raw` field: the schema check passes keys the field does not declare |
 | `fields` | the fields of each record of a `records` field |
 | `map` | `true` on a `records` field that is a map from a name to a record |
@@ -369,12 +373,16 @@ A schema is a list of fields, each a map with `field` and `type`. Any other type
 
 The field flagged `primary_key: true` is the one a write finds the entry by, and its value is required. An empty value of any other field passes for every type.
 
+A file whose `collections:` entry names a `registry:` oculus ships a schema for, in `config/schemas/collections/`, is read with that schema, and the rows of its own `schema:` add fields after it, the projects file's among them. A row naming a field of oculus's schema is a finding and oculus's field stands, save a row of `field` and `options` alone naming a `select` field, which sets that field's choices. A row naming a field an earlier row of the file adds is a finding too, "{file} adds the field {field} a second time; the later row is left out and the earlier one stands".
+
+A schema may set `folder: { when: { <field>: <a word or a list of words> } }`. An entry whose fields hold, for each field it names, one of the words given is to have a folder of its own, and such an entry that is a row of the file is a finding naming Make Folder for Entry. A collection file of a hub may set `folder:` the same way. When oculus's schema of the collection sets `folder:`, a `folder:` of the hub's file is a finding and oculus's stands.
+
 Oculus reads these fields of the collection files by name:
 
 - `venues`: a venue is shown by its `short`, else its `name`. Its `issn`, a list, is what Read from the browser asks the hub's journal browser by, and `fee` and `open_access` are the fields it writes. `deadline_month` and `held_month` are allowed only when `category: conference`.
 - `domains`: `color`, written `#rrggbb`, colours the domain's project cards, and `expects_datasets: true` makes the Audit report an active project of the domain that names no dataset.
 - `resources`: Live HPC polls a cluster of `slurm.resource` only when its entry has a `host`. The `host` is an ssh alias, a DNS name or an address. The user name comes from this machine's row of `clusters:` in `local.yml`.
-- `events`: `link` is required when `role: present` and `status` is `upcoming` or `planned`.
+- `events`: an event with `role: present` and a `status` of `upcoming` or `planned` keeps its slides and notes in a folder of its own, by the `folder:` of oculus's events schema; one that is a row of the file is a finding.
 - `funding`: `statement` is required when `status` is a word whose row of `statuses` carries `acknowledged`, `awarded` and `contributing` in oculus's vocabulary.
 - `radar`: an `idea` entry carries `motif`, `maps_to` and `idea_spark`. The other buckets carry `project`, `relevance` and `why`, and a `preemption` entry also `threatens`.
 - every file: Focus draws the dates of a file whose entry sets `ticker:`, under the group its `ticker:` names, and the follow-ups and subtasks of every file.
@@ -387,15 +395,17 @@ The career file, at `career_file`, is one map: the goal, the next milestone with
 
 A record that owns a folder of work, such as a paper, a tool or a study, is a project. Its manifest is a `project.yml` at the folder's top or in its `.oculus/`, so the manifest moves, is archived and is deleted with its folder.
 
-Oculus finds the manifests by walking the folders of `scan:`. The walk stops at a project and skips a dot folder, `node_modules` and a symbolic link. A project is named by its folder name, its `id`, or for a repository by the name of its workspace folder.
+Oculus finds the manifests by walking the hub's own folder and every folder of the workspace, to any depth. The walk stops at a record's folder, walks through a hub's folder, and skips a dot folder, `node_modules` and a symbolic link. A record is named by its `id:` key, never by its folder's name: a `project.yml` with no `id:` is a finding, "{file} has no id", and so is an `id:` that is no text or holds `/` or `:`; neither is read. Within one collection an id names one record: the first record of the id is read, the rows of the collection file before the folders the walk finds, and a second record of that id in the same collection is the finding, "{first} and {second} both hold the id {id}; {second} is not read", and is not read. Two collections may each hold a record of one id.
 
-Any other record is an entry of a collection file. An entry whose work sits in a folder, such as an application's, names that folder in `link:`.
+A `project.yml` that holds `collection:` is the folder of an entry of that collection, a key of the hub's `collections:` list; one naming no collection of the list is a finding. A `project.yml` with no `collection:` is a project. Any other entry is a row of its collection file, and Make Folder for Entry, Attach Folder to Entry... and Detach Folder move an entry between its row and a folder of its own.
 
-The keys of `project.yml` are the fields of `config/schemas/manifest-schema.yml` and the hub's `manifest_fields`. The editor marks any other key, and the key is a finding.
+A record belongs to the hub its `hub:` key names; else to the nearest hub whose folder holds its folder; else to the workspace's primary hub. With no primary hub it belongs to no hub, and a write to it is refused naming the record. A `hub:` naming no hub of the workspace is a finding.
+
+The keys of a project's `project.yml` are the fields of the projects schema oculus ships, `config/schemas/collections/projects/projects.yml`, and the fields the `schema:` of the hub's projects file, `.oculus/data/projects/projects.yml`, adds. The keys of an entry's `project.yml` are the fields of its collection's schema. The editor marks any other key, and the key is a finding.
 
 | Key | What it holds |
 |---|---|
-| `id` | the folder's name, read-only |
+| `id` | the project's id, written once when the project is made, read-only |
 | `tier` | the kind of project, a word of `tiers` (required) |
 | `stage` | where the project stands, a word of `stages` (required) |
 | `form` | the form of the output, a word of `forms` |

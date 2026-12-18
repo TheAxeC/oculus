@@ -33,6 +33,8 @@ import type { MenuItem } from '$lib/ui/menu/menu-items';
 import { targetOf } from '../drag';
 import { rowDropper } from '../menu/row-drop';
 import {
+    ROW_ATTACH,
+    ROW_DETACH,
     ROW_MAKE_GIT,
     ROW_MAKE_HUB,
     ROW_MAKE_PROJECT,
@@ -234,6 +236,8 @@ export function createPicks(deps: PicksDeps) {
         if (pick === ROW_MAKE_PROJECT) void making.project(row);
         if (pick === ROW_MAKE_GIT) void making.git(row);
         if (pick === ROW_MAKE_REPOSITORY) void making.startRepository(row, label);
+        if (pick === ROW_ATTACH) making.startAttach(row, label);
+        if (pick === ROW_DETACH) making.startDetach(row);
         menuPicked(row, pick);
         opsPicked(row, pick);
     }
@@ -263,10 +267,16 @@ export function createPicks(deps: PicksDeps) {
         const shown = shownOf(view.now());
         let commandsRead: readonly ProjectCommand[] = [];
         let listingRead: FsEntry[] | null = null;
+        const alone = here.kind !== 'file' && here.up !== true && group.length === 1;
+        const made = alone ? making.offerAt(here, shown) : null;
         const offered =
-            here.kind !== 'file' && here.up !== true && group.length === 1
-                ? making.offerAt(here, shown)
-                : null;
+            made === null
+                ? null
+                : {
+                      ...made,
+                      attach: making.attachAt(here, shown) === true,
+                      detach: making.detachAt(here)
+                  };
         const apps = client.appShell.choices(
             'explorer/context',
             {

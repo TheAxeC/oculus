@@ -63,20 +63,14 @@ function builds(from: ReturnType<typeof copies>): {
 }
 
 /**
- * The demo hub's funding file in the folder `dir` given a `lead` field that takes keys of the
- * people registry, and its scheme `ecf` the lead `person`; the file's path.
+ * The demo hub's funding file in the folder `dir` with its scheme `ecf` given the lead `person`,
+ * a key of the people registry by the shipped funding schema's `lead` field; the file's path.
  */
 function plantLead(dir: string, person: string): string {
     const file = join(dir, '.oculus', 'data', 'academic', 'funding.yml');
     const text = readFileSync(file, 'utf8');
-    const note = '  - { field: note,      type: textarea, section: Content }\n';
-    const declared = text.replace(
-        note,
-        `${note}  - { field: lead, type: tags, foreign_key: people }\n`
-    );
-    const planted = declared.replace('    key: ecf\n', `    key: ecf\n    lead: [${person}]\n`);
-    expect(declared).not.toBe(text);
-    expect(planted).not.toBe(declared);
+    const planted = text.replace('    key: ecf\n', `    key: ecf\n    lead: [${person}]\n`);
+    expect(planted).not.toBe(text);
     writeFileSync(file, planted);
     return file;
 }
@@ -209,15 +203,9 @@ describe('the portfolio of several hubs', () => {
         'reads a field of a second-hub entry that names a record as the key its file holds (G32)',
         { tags: ['slow'] },
         () => {
+            // The shipped events schema's `related` takes project ids, the funding one's `lead`
+            // keys of the people registry.
             const from = copies();
-            const events = join(from.lab, '.oculus', 'data', 'academic', 'events.yml');
-            const schema = readFileSync(events, 'utf8');
-            const declared = schema.replace(
-                'type: tags,     section: Connections, help: "Project ids"',
-                'type: tags,     foreign_key: projects, section: Connections, help: "Project ids"'
-            );
-            expect(declared).not.toBe(schema);
-            writeFileSync(events, declared);
             plantLead(from.hub, 'rivera-lab');
             plantLead(from.lab, 'rivera-lab');
             const { merged } = builds(from);
@@ -301,17 +289,21 @@ describe('the portfolio of several hubs', () => {
     );
 
     it(
-        'keeps a primary-hub id that begins with the name of a hub folder and a colon as a record of the primary, with no finding',
+        'reads no primary-hub project whose id holds a colon, so no id reads as a record of another hub',
         { tags: ['slow'] },
         () => {
             const from = copies();
-            const folder = join(from.hub, 'projects', 'ideas', 'lab:x');
+            const folder = join(from.hub, 'projects', 'ideas', 'colon');
             mkdirSync(folder, { recursive: true });
-            writeFileSync(join(folder, 'project.yml'), 'title: Colon\nstage: nascent\n');
+            const file = join(folder, 'project.yml');
+            writeFileSync(file, 'id: "lab:x"\ntitle: Colon\ntier: research\nstage: nascent\n');
             const { merged } = builds(from);
-            const named = merged.findings.filter((one) => one.file === join(folder, 'project.yml'));
-            expect(named.some((one) => one.message.includes('lab:x'))).toBe(false);
-            expect(merged.entities.projects['hub:lab:x']).toMatchObject({ root: 'hub' });
+            const named = merged.findings.filter((one) => one.file === file);
+            expect(named.map((one) => one.message)).toEqual([
+                expect.stringContaining('has the id "lab:x", which is no text or holds a slash')
+            ]);
+            expect(merged.entities.projects['hub:lab:x']).toBeUndefined();
+            expect(merged.entities.projects['lab:x']).toBeUndefined();
         }
     );
 });
@@ -342,7 +334,10 @@ function plantProject(hub: string, id: string, lines = ''): string {
     const folder = join(hub, 'projects', 'ideas', id);
     mkdirSync(folder, { recursive: true });
     const file = join(folder, 'project.yml');
-    writeFileSync(file, `title: Project ${id}\ntier: research\nstage: nascent\n${lines}`);
+    writeFileSync(
+        file,
+        `id: ${id}\ntitle: Project ${id}\ntier: research\nstage: nascent\n${lines}`
+    );
     return file;
 }
 
@@ -394,7 +389,7 @@ describe('a workspace of several hubs, every record under its hub and its key', 
     );
 
     it(
-        "names the folder of each hub, and the project of a project folder by the folder's name, in a workspace with no primary (C3)",
+        "names each hub's project by its hub's folder, and a project outside every hub by its workspace folder, in a workspace with no primary (C3)",
         { tags: ['slow'] },
         () => {
             const base = copies().base;
@@ -403,7 +398,7 @@ describe('a workspace of several hubs, every record under its hub and its key', 
             plantProject(a, 'alpha');
             plantProject(b, 'alpha');
             const c = plantScratch('oculus-hubs-folder-', {
-                'project.yml': 'title: Alpha\ntier: research\nstage: nascent\n'
+                'project.yml': 'id: alpha\ntitle: Alpha\ntier: research\nstage: nascent\n'
             });
             const { snapshot } = published([
                 { name: 'a', dir: a },
@@ -411,9 +406,9 @@ describe('a workspace of several hubs, every record under its hub and its key', 
                 { name: 'c', dir: c }
             ]);
             expect(Object.keys(snapshot.entities.projects)).toEqual(
-                expect.arrayContaining(['a:alpha', 'b:alpha', 'c:c'])
+                expect.arrayContaining(['a:alpha', 'b:alpha', 'c:alpha'])
             );
-            expect(bareId(snapshot.entities.projects['c:c'])).toBe('c');
+            expect(bareId(snapshot.entities.projects['c:alpha'])).toBe('alpha');
         }
     );
 

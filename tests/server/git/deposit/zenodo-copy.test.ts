@@ -122,7 +122,7 @@ test.beforeAll(() => {
     dir = scratchDir('oculus-zenodo-copy-');
     mirrors = join(dir, 'mirrors');
     mkdirSync(mirrors, { recursive: true });
-    into = depositTarget(dir, join(dir, 'hub'), { scan: [{ dir: 'projects' }] });
+    into = depositTarget(dir, join(dir, 'hub'), {});
 
     plant('no-mirror');
     plant('no-main');

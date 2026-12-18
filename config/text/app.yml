@@ -175,7 +175,9 @@ text:
             task_add_title: Type a title for the task.
             task_add_which_hub: Several hubs hold a tasks collection and none of them is the primary hub, so name the hub to add the task to.
             task_added: 'Added the task {0}'
+            task_add_which_collection: 'The hub {0} holds two tasks collections, so pick the one to add the task to.'
             task_hub_title: 'Which hub takes the task {0}?'
+            task_target_title: 'Which collection takes the task {0}?'
             task_open: Open
             theme_unknown: 'No theme is named {0}.'
             unpin_editor: Unpin Editor

@@ -3,7 +3,7 @@
 // (data/sources/config/catalog/agents.ts) words itself.
 
 import { z } from 'zod';
-import { AGENT_FLAGS, AGENTS } from '../catalog-words.ts';
+import { AGENT_FLAGS, AGENTS } from './words.ts';
 import { text, type Owned } from './common.ts';
 
 /** One value a picker of agents.yml offers. */

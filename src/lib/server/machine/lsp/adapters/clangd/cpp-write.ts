@@ -19,7 +19,7 @@ import { json } from '@sveltejs/kit';
 import { isMap, isNode, isSeq, parseDocument } from 'yaml';
 import { z } from 'zod';
 import type { SchemaField } from '../../../../../data/model/index.ts';
-import { fieldsOf } from '../../../../../data/snapshot/schema/field.ts';
+import { fieldsOf } from '../../../../../data/shapes/schema-field.ts';
 import { textCatalog } from '../../../../../data/sources/config.ts';
 import { tokenedBody } from '../../../../core/auth.ts';
 import { words } from '../../../../core/words.ts';

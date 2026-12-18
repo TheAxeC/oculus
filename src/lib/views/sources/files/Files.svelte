@@ -19,9 +19,11 @@
     // that tab, the bookmarks, the notes of every hub and their tags. The sections are drawn in the
     // order the tab keeps (`sections`, open editors first and the tree second until the reader
     // drags a head or presses Alt+Up or Alt+Down on it). The view's toolbar holds the follow toggle
-    // and the pin, and its bar the filter with the fuzzy toggle. Every control is drawn in every
-    // state the view is in: a section whose file could not be read keeps its head and its control
-    // and says why in its one row.
+    // and the pin, and Show What Points Here, which, while pressed, draws beside each folder a
+    // record is read from the name of that record's collection, muted, "Project" for a project
+    // (state/sources/explorer/view/owned.ts); its bar holds the filter with the fuzzy toggle. Every
+    // control is drawn in every state the view is in: a section whose file could not be read keeps
+    // its head and its control and says why in its one row.
     //
     // A folder is read one level at a time, when it is opened: a root is a whole checkout and
     // walking one to draw it would read a hundred thousand names to show twenty. Which folders are
@@ -110,7 +112,9 @@
     import { iconThemeHidesArrows } from '$lib/ui/display/icon-theme/held.svelte';
     import { followedSession, keepShown } from '$lib/state/workbench/selection.svelte';
     import { t } from '$lib/state/shared/words/text';
-    import type { ViewProps } from '$lib/state/workbench/navigation/registry';
+    import { registrationLabel, type ViewProps } from '$lib/state/workbench/navigation/registry';
+    import { ownedFolders } from '$lib/state/sources/explorer/view/owned';
+    import { treeKey } from '$lib/state/sources/explorer/view/place';
     import { useState } from '$lib/state/client/use';
 
     const client = useState();
@@ -271,10 +275,33 @@
     $effect(() => {
         if (isLineForm(view.form)) untrack(() => patch({ form: '', typed: '' }));
     });
+
+    /** The folders the records are read from, with their collection's name, while drawn. */
+    const owned = $derived.by(() => {
+        const entities = view.points ? client.entities.portfolio()?.entities : undefined;
+        if (entities === undefined) return new Map<string, string>();
+        return ownedFolders(Object.values(entities.collections), Object.values(entities.projects), {
+            collection: (key: string) => {
+                const shown = client.registry.viewFor(key);
+                return shown === undefined ? key : registrationLabel(shown);
+            },
+            project: t('files.points_project')
+        });
+    });
+
+    /** The words Show What Points Here draws beside the folder `path` of `root`, or null. */
+    function pointsOf(root: string, path: string): string | null {
+        return owned.get(treeKey(root, path)) ?? null;
+    }
 </script>
 
 {#snippet tools()}
-    <Controls owner={instance.id} followed={held} />
+    <Controls
+        owner={instance.id}
+        followed={held}
+        points={view.points}
+        onpoints={() => patch({ points: !view.points })}
+    />
 {/snippet}
 
 {#snippet bar()}
@@ -382,6 +409,7 @@
             onreorder={headed ? (keys: string[]) => void reorderRoots(keys) : undefined}
             onmoveheader={(direction: 'up' | 'down') => sectionDrag.step('files', direction)}
             {arrowsHidden}
+            pointsOf={view.points ? pointsOf : undefined}
         />
     {/if}
 {/snippet}

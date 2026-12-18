@@ -143,7 +143,7 @@ test.beforeAll(() => {
     );
     write(join(lab, 'projects', 'manuscripts', 'alpha', 'code'), 'README.md', '# alpha of lab\n');
 
-    into = depositTarget(dir, hub, { scan: [{ dir: 'projects/manuscripts' }] });
+    into = depositTarget(dir, hub, {});
 });
 
 test.afterAll(() => {

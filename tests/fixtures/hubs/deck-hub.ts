@@ -34,12 +34,7 @@ import { folderGlobs } from '../../../src/lib/data/sources/documents/folder-glob
 import { hubProjects } from '../../../src/lib/data/snapshot/hubs/deck-facts.ts';
 import { factRecords } from '../../../src/lib/data/snapshot/normalise.ts';
 import { createChecker } from '../../../src/lib/data/snapshot/schema/check.ts';
-import type {
-    Finding,
-    PortfolioConfig,
-    RepositoryRoot,
-    Snapshot
-} from '../../../src/lib/data/model/index.ts';
+import type { Finding, PortfolioConfig, Snapshot } from '../../../src/lib/data/model/index.ts';
 import { buildHubs } from '../../../src/lib/server/root/watch/build.ts';
 import type { DeckSource } from '../../../src/lib/server/content/deck/read.ts';
 import { hubTargets, primaryConfig } from '../../../src/lib/server/files/roots.ts';
@@ -222,13 +217,13 @@ export type FactsWorkspace = {
 };
 
 /** One hub of the workspace as the build reads it before its decks. */
-type HubAt = { key: string; dir: string; config: PortfolioConfig; roots: RepositoryRoot[] };
+type HubAt = { key: string; dir: string; config: PortfolioConfig };
 
 /** The deck reader of each hub of `hubs` over the build's own input. */
 function buildReaders(hubs: readonly HubAt[]): (key: string) => DeckReader {
     const reads = hubs.map((one) => ({
         ...one,
-        raw: readHubBeforeDecks(one.dir, one.config, one.roots, one.key).raw
+        raw: readHubBeforeDecks(one.dir, one.config, one.key).raw
     }));
     const records = reads.map((one) => ({
         key: one.key,
@@ -283,7 +278,7 @@ export function factsWorkspace(): FactsWorkspace {
     edit(hub, DOMAINS, 'entries:\n', 'entries:\n  - key: hubonly\n    title: Hub only\n');
     put(kit, {
         '.oculus/project.yml':
-            'title: Kit\ntier: research\nstage: submitted\ndomain: graphs\nlead: [dana-example]\n',
+            'id: kit\ntitle: Kit\ntier: research\nstage: submitted\ndomain: graphs\nlead: [dana-example]\n',
         ...deck(projectSlide('Kit'))
     });
     edit(
@@ -321,10 +316,10 @@ export function factsWorkspace(): FactsWorkspace {
     const open = workspaceWith(folders, 'hub').open();
     const settings = (dir: string) => loadConfig(engineDir(), { hub: dir });
     const { config, from } = settings(hub);
-    const portfolio = primaryConfig(config, open, settings, from);
+    const portfolio = primaryConfig(config, open, from);
     const others = [
-        readOtherHub({ key: 'lab', dir: lab }, settings(lab)),
-        readOtherHub({ key: 'far', dir: far }, settings(far))
+        readOtherHub({ key: 'lab', dir: lab }, settings(lab), portfolio),
+        readOtherHub({ key: 'far', dir: far }, settings(far), portfolio)
     ];
     // One store for the build and the route's read, as the server holds one.
     const globs = folderGlobs();
@@ -352,8 +347,8 @@ export function factsWorkspace(): FactsWorkspace {
         globs
     };
     const readers = buildReaders([
-        { key: 'hub', dir: hub, config: portfolio, roots: portfolio.repositories },
-        ...others.map((one) => ({ key: one.key, dir: one.dir, config: one.portfolio, roots: [] }))
+        { key: 'hub', dir: hub, config: portfolio },
+        ...others.map((one) => ({ key: one.key, dir: one.dir, config: one.portfolio }))
     ]);
     return { hub, lab, kit, snapshot, findings: snapshot.findings, source, built: readers };
 }
@@ -370,16 +365,7 @@ const ORDER_SETTINGS = [
     ''
 ].join('\n');
 
-/**
- * The scan rule `orderHub` adds to the demo hub's six, after `projects/ideas`: the folder its five
- * projects lie in.
- */
-const ORDER_SCAN = '  - { dir: side-projects, optional: true }\n';
-
-/**
- * The projects of `orderHub` under side-projects/, the scan folder ORDER_SCAN adds to the demo
- * hub's, by folder: the manifest's lines.
- */
+/** The projects of `orderHub` under side-projects/, by folder: the manifest's lines. */
 const ORDER_PROJECTS: Record<string, string[]> = {
     'a-review': ['stage: submitted', 'title: Review'],
     'b-flight': ['stage: exploring', 'title: Flight'],
@@ -390,8 +376,8 @@ const ORDER_PROJECTS: Record<string, string[]> = {
 
 /**
  * A hub copied from the demo hub whose settings give its own `publications` row and deck order
- * (ORDER_SETTINGS), with five projects at the stages of five categories in the scan folder it adds
- * (ORDER_SCAN), each with a deck, and a deck `talks/order` whose one group discovers them, read
+ * (ORDER_SETTINGS), with five projects at the stages of five categories in its folder
+ * side-projects/, each with a deck, and a deck `talks/order` whose one group discovers them, read
  * through the deck reader of the hub over the build's own input, as the build reads it.
  */
 export function orderHub(): { dir: string; reader: DeckReader } {
@@ -402,12 +388,6 @@ export function orderHub(): { dir: string; reader: DeckReader } {
         '.oculus/config.yml',
         "# The hub's data files",
         `${ORDER_SETTINGS}# The hub's data files`
-    );
-    edit(
-        dir,
-        '.oculus/config.yml',
-        '  - { dir: projects/ideas }\n',
-        `  - { dir: projects/ideas }\n${ORDER_SCAN}`
     );
     for (const [folder, manifest] of Object.entries(ORDER_PROJECTS)) {
         put(join(dir, 'side-projects', folder), {
@@ -436,5 +416,5 @@ export function orderHub(): { dir: string; reader: DeckReader } {
         { key: 'hub', dir },
         loadConfig(engineDir(), { hub: dir })
     ).portfolio;
-    return { dir, reader: buildReaders([{ key: 'hub', dir, config, roots: [] }])('hub') };
+    return { dir, reader: buildReaders([{ key: 'hub', dir, config }])('hub') };
 }

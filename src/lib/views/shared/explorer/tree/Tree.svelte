@@ -32,7 +32,9 @@
     // roots reordered, which Alt+Up and Alt+Down do through keyed.ts as well), asking.svelte.ts the
     // questions and the file dialog they wait on, fixing.svelte.ts the folder Fix All of the
     // writing rules that ../WritingFixDialog.svelte draws, making.svelte.ts the four make items
-    // whose dialogs make/MakeDialog.svelte draws, view-access.ts the tab's state. A row on the
+    // whose dialogs make/MakeDialog.svelte draws, Attach Folder to Entry..., whose picker is a
+    // quick pick drawn here, and Detach Folder, whose question is the one a card asks
+    // (../../forms/entry/FolderMoveAsk.svelte), view-access.ts the tab's state. A row on the
     // clipboard as Cut is drawn faded, and a row marked `editing` by treeRows() is drawn as an
     // input (tree/naming/NameInput.svelte) in place of its name; the input ends when its row leaves
     // these rows, and its accept and cancel act on the pending name it was opened for, leaving a
@@ -67,6 +69,8 @@
     import Questions from '../Questions.svelte';
     import WritingFixDialog from '../WritingFixDialog.svelte';
     import MakeDialog from './make/MakeDialog.svelte';
+    import QuickPick from '$lib/ui/forms/choice/QuickPick.svelte';
+    import FolderMoveAsk from '../../forms/entry/FolderMoveAsk.svelte';
     import { menuHints } from './menu/row-menu';
     import { createAsking } from './control/asking.svelte';
     import { createDragging } from './control/dragging.svelte';
@@ -123,7 +127,8 @@
         naming: namingHooks,
         rowActions,
         onretry,
-        arrowsHidden = false
+        arrowsHidden = false,
+        pointsOf
     }: TreeProps = $props();
 
     const client = useState();
@@ -189,6 +194,8 @@
     const naming = picks.naming;
     const fix = $derived(picks.fixing.view());
     const make = $derived(picks.making.view());
+    const attaching = $derived(picks.making.attaching());
+    const detaching = $derived(picks.making.detaching());
 
     const keyRows = $derived.by(() => {
         const keyed = treeKeyRows(rows, filtering);
@@ -286,6 +293,23 @@
         oncancel={picks.making.cancel}
     />
 {/if}
+
+{#if attaching !== null}
+    <QuickPick
+        title={t('files.attach_title', attaching.label)}
+        placeholder={t('files.attach_placeholder')}
+        choices={picks.making.attachChoices()}
+        empty={t('files.attach_empty')}
+        onpick={(id: string) => void picks.making.attach(id)}
+        onclose={picks.making.cancelAttach}
+    />
+{/if}
+
+<FolderMoveAsk
+    move={detaching}
+    onsaid={picks.making.detached}
+    onclose={picks.making.cancelDetach}
+/>
 
 <TreeView
     label={t('files.tree')}
@@ -409,6 +433,9 @@
                                     }}
                                     {onbookmark}
                                     more={rowActions}
+                                    points={row.kind === 'dir'
+                                        ? (pointsOf?.(row.root, row.path) ?? null)
+                                        : null}
                                 />
                             </ContextMenu>
                         {/if}

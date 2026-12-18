@@ -49,6 +49,8 @@
          * `files.folder_arrows`; a tree given none, a project card's, draws the arrows.
          */
         arrowsHidden?: boolean;
+        /** The words of the record whose own folder a row is, while Show What Points Here is on. */
+        pointsOf?: (root: string, path: string) => string | null;
     };
 
     let {
@@ -60,7 +62,8 @@
         onup,
         onreorder,
         onmoveheader,
-        arrowsHidden = false
+        arrowsHidden = false,
+        pointsOf
     }: Props = $props();
 
     /** The roots the reader may move, in the order the workspace writes them. */
@@ -115,6 +118,7 @@
     {onmoveheader}
     onrefused={(note: string, told: boolean) => tree.tab.answerAt(owner, { note, told })}
     {arrowsHidden}
+    {pointsOf}
 />
 {#if tree.filtering && matchedNothing(tree.shown)}
     <Empty message={t('files.filter_none')} glyph={t('files.none_glyph')} />

@@ -42,7 +42,7 @@ import {
     type Heading,
     type Holds,
     type Source
-} from '../../../shapes/catalog-words.ts';
+} from '../../../shapes/catalog-files/words.ts';
 import { mapShape, readOr } from '../../../shapes/shapes.ts';
 import { coloredWords, vocabKeys } from '../../../shapes/vocab-keys.ts';
 import { flagsOf } from '../../../shapes/boards/words.ts';

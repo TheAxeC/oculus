@@ -47,14 +47,18 @@ const WRITE: Record<string, (() => string) | undefined> = {
     'radar-add': () => t('apps.write.radar-add'),
     'linkedin-idea': () => t('apps.write.linkedin-idea'),
     'linkedin-post': () => t('apps.write.linkedin-post'),
-    'new-idea': () => t('apps.write.new-idea')
+    'make-folder': () => t('apps.write.make-folder'),
+    'attach-folder': () => t('apps.write.attach-folder'),
+    'detach-folder': () => t('apps.write.detach-folder')
 };
 
 /** The verb phrase of the question for a write kind that asks first, by kind. */
 const ASK: Record<string, (() => string) | undefined> = {
     'delete-entry': () => t('apps.ask.delete-entry'),
     'feed-delete': () => t('apps.ask.feed-delete'),
-    'new-idea': () => t('apps.ask.new-idea'),
+    'make-folder': () => t('apps.ask.make-folder'),
+    'attach-folder': () => t('apps.ask.attach-folder'),
+    'detach-folder': () => t('apps.ask.detach-folder'),
     'linkedin-idea': () => t('apps.ask.linkedin-idea'),
     'linkedin-post': () => t('apps.ask.linkedin-post')
 };

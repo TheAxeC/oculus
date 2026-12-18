@@ -67,7 +67,7 @@ export function readNesting(config: Record<string, unknown>): NestingRead {
 }
 
 /** A text as a regular expression source that matches it and nothing else. */
-function literal(text: string): string {
+export function literal(text: string): string {
     return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 

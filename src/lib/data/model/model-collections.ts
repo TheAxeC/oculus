@@ -3,11 +3,13 @@
 // with the collections it lists. The portfolio aggregate imports these leaf types while
 // data/model/index.ts is the facade.
 
-import type { CollectionFile, Id, RawCollection, Rooted } from './model-entities.ts';
+import type { CollectionFile, Id, RawCollection, RecordFolder, Rooted } from './model-entities.ts';
 
 /**
- * The words a `collections:` entry's `registry:` names a registry or a feed by: the eight
- * registries, the Literature collection, and the Position Leads and Lit Watch feeds.
+ * The words a `collections:` entry's `registry:` names the kind of its collection by: the eight
+ * registries, the Literature collection, the statements, events, education, applications and tasks
+ * collections, the projects, and the Position Leads and Lit Watch feeds. A collection's shipped
+ * schema is found by this word (`shippedSchema` of data/shapes/vocab-keys.ts).
  */
 export const REGISTRY_WORDS = [
     'datasets',
@@ -19,6 +21,12 @@ export const REGISTRY_WORDS = [
     'organisations',
     'resources',
     'literature',
+    'statements',
+    'events',
+    'education',
+    'applications',
+    'tasks',
+    'projects',
     'leads',
     'radar'
 ] as const;
@@ -55,9 +63,14 @@ export type Entry = Rooted & {
     id: Id;
     title: string;
     fields: Record<string, unknown>;
-    /** Absolute path of the collection file, and the entry's position in its entry list. */
+    /**
+     * Absolute path of the collection file, and the entry's position in its entry list; for an
+     * entry read from its own folder, the absolute path of its `project.yml` and the index -1.
+     */
     file: string;
     index: number;
+    /** The entry's own folder, absent for an entry that is a row of its collection file. */
+    folder?: RecordFolder;
 };
 
 /** A value as the text a key is written as: a text, or a number; undefined for anything else. */
@@ -179,6 +192,29 @@ export function displayFields(schema: readonly SchemaField[] | undefined): strin
  */
 export function entryIdOf(fields: Record<string, unknown>, primaryKey: string | null): string {
     return primaryKey === null ? '' : (keyText(fields[primaryKey]) ?? '');
+}
+
+/**
+ * The id a row of a collection file holds under its primary key, the one rule for a row of every
+ * collection file: the value as text, a text or a number, when it has something in it; null for any
+ * other value. A row's id may hold `/` and `:`, since a row is addressed by its hub and its key
+ * whatever the key holds.
+ */
+export function rowIdOf(value: unknown): string | null {
+    const text = keyText(value);
+    return text !== undefined && text.trim() !== '' ? text : null;
+}
+
+/**
+ * The id of a record read from its own folder file: a text with something in it that holds no `/`
+ * and no `:`, the characters a path and a hub-qualified id are joined with; null for any other
+ * value, a number among them. A write that gives an entry a folder of its own takes only such an
+ * id, and writes it as a text.
+ */
+export function recordIdOf(value: unknown): string | null {
+    if (typeof value !== 'string') return null;
+    const text = rowIdOf(value);
+    return text !== null && !/[/:]/.test(text) ? text : null;
 }
 
 /**
@@ -336,13 +372,13 @@ export type CollectionEntry = CollectionFile & CollectionTraits & CollectionPlac
  * every field it sets and, when its `label:` names no word of the catalog, its file's `title:`
  * (`ListedCollection`). `list` is that `collections:` list as written and the file it was read
  * from, by which the page names the place of an entry whose key a view of oculus's holds. `words`
- * is the merged value of each key of config/catalogs/vocab.yml a hub sets and of
- * `manifest_fields`, under this hub's own settings: oculus's value with the hub's
- * `.oculus/config.yml` laid over it. `new_project_dir` is the folder a new project of each tier is
- * made in for this hub, as the server's write reads it from the hub's settings, an entry that
- * reads as none left out. `feeds` are the registry words whose files are feeds in this hub, its
- * `feed_registries` as `feedRegistries` reads them, by which an entry of `list` is told to be a
- * feed's file rather than a collection's.
+ * is the merged value of each key of config/catalogs/vocab.yml a hub sets and the fields the hub
+ * adds to its projects (`project_fields`, the `schema:` rows of its projects file), under this
+ * hub's own settings: oculus's value with the hub's `.oculus/config.yml` laid over it.
+ * `new_entry_folders` is where a new entry of each collection goes in this hub, as the server's
+ * write reads it from the hub's settings (`NewEntryFolders`). `feeds` are the registry words whose
+ * files are feeds in this hub, its `feed_registries` as `feedRegistries` reads them, by which an
+ * entry of `list` is told to be a feed's file rather than a collection's.
  */
 export type HubVocab = {
     domains: Record<string, { color?: string; label: string }>;
@@ -351,9 +387,51 @@ export type HubVocab = {
     collections: ListedCollection[];
     list: { file: string; value: unknown };
     words: Record<string, unknown>;
-    new_project_dir: Partial<Record<string, string>>;
+    new_entry_folders: NewEntryFolders;
     feeds: FeedKind[];
 };
+
+/**
+ * Where a new entry's own folder is made: a workspace folder by its name (`root`), absent for the
+ * hub's own folder, and a path inside it, '' for its top.
+ */
+export type EntryPlace = { root?: string; path: string };
+
+/**
+ * The setting of one collection's new entries: where the folder of one is made, and whether the
+ * Add form's box "Give it a folder" starts ticked.
+ */
+export type NewEntryFolder = { place: EntryPlace; folderByDefault: boolean };
+
+/**
+ * A hub's `new_entry_folders:` as read: the setting of each collection by its key, and of the
+ * projects by tier. A collection or a tier with no setting that reads is absent; its default is
+ * `newEntryFolder`'s.
+ */
+export type NewEntryFolders = {
+    collections: Record<string, NewEntryFolder>;
+    projects: Record<string, NewEntryFolder>;
+};
+
+/**
+ * The setting of the new entries of the collection `collection` (the projects' of tier `tier` when
+ * `collection` is the projects collection's key): the one `folders` holds, else oculus's default,
+ * the hub's own folder with the box ticked for a project and clear for any other entry.
+ */
+export function newEntryFolder(
+    folders: NewEntryFolders,
+    collection: string,
+    projects: string,
+    tier?: string
+): NewEntryFolder {
+    const project = collection === projects;
+    const held = project
+        ? tier === undefined
+            ? undefined
+            : folders.projects[tier]
+        : folders.collections[collection];
+    return held ?? { place: { path: '' }, folderByDefault: project };
+}
 
 /**
  * One entry of a hub's `collections:` list as the page reads it: the entry's fields, and the

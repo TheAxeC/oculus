@@ -67,11 +67,15 @@ text:
             radar-add: Add a paper to the radar.
             linkedin-idea: Add a LinkedIn idea, asking you first.
             linkedin-post: Mark a LinkedIn idea as posted, asking you first.
-            new-idea: Create an idea project, asking you first.
+            make-folder: Move an entry of a collection into a new folder of its own, asking you first.
+            attach-folder: Move an entry of a collection into a folder that is there, asking you first.
+            detach-folder: Move an entry out of its folder back into its collection file, asking you first.
         ask:
             delete-entry: delete an entry of a collection
             feed-delete: delete a feed item
-            new-idea: create an idea project
+            make-folder: move an entry into a new folder of its own
+            attach-folder: move an entry into a folder that is there
+            detach-folder: move an entry out of its folder back into its collection file
             linkedin-idea: add a LinkedIn idea
             linkedin-post: mark a LinkedIn idea as posted
         changed: This app changed since you approved it. Read what it asks for again and approve it to run it.

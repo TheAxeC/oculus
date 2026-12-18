@@ -12,7 +12,10 @@ text:
             key_read_twice: collection key {0} is already read from {1}
             registry_unknown: 'registry {0} names no registry; the entry is a plain collection'
             registry_twice: 'registry {0} is already named by the entry {1}; that entry is the registry and this one a plain collection'
-            flag_twice: '{0} is already set on the entry {1}; that entry is the one read'
+            shipped_field: "{0} adds the field {1}, which oculus's schema for this collection already has; the row is left out and oculus's field stands"
+            field_repeated: '{0} adds the field {1} a second time; the later row is left out and the earlier one stands'
+            shipped_folder: "{0} sets folder:, which oculus's schema for this collection already sets; oculus's folder: stands"
+            entry_no_folder: "the entry {0} is one its collection's folder: asks a folder of, and it has none; Make Folder for Entry gives it one"
             group_unknown: 'group {0} names no rail page and no nav_groups key; the view is placed as one whose entry names no group'
             word_unknown: '{0} names no word of the text catalog; the field is not read'
             category_unknown: 'ticker category {0} names no word of ticker_categories; the entry gives no ticker lines'
@@ -20,7 +23,7 @@ text:
             skip_unread: 'the dissemination_skip {0} of the entry {1} is not a map of fields to a value or a list of values; Disseminated in leaves none of its entries out'
             sort_unread: 'the sort {0} of the entry {1} is not a list of fields; its cards go by their title'
             view_id: "the key {0} is the id of one of oculus's own views; the collection gets no card-list view"
-            reserved_key: 'the key {0} is a foreign_key target of its own, the project manifests or a vocab list; a foreign_key naming it names that, not this collection'
+            reserved_key: 'the key {0} is a foreign_key target of its own, the project manifests, the hubs or a vocab list; a foreign_key naming it names that, not this collection'
             ticker_word_unknown: 'the {0} of the ticker category {1} names no word of the text catalog; the field is not read'
         registries:
             file_missing: registry file does not exist
@@ -84,20 +87,23 @@ text:
             code_themes_shiki_repeated: 'a second row of code_themes.shiki names {0}; only the first makes a code theme'
             code_themes_shiki_unbundled: 'code_themes.shiki names {0}, which is no theme Shiki bundles; it makes no code theme'
         manifests:
-            id_not_folder: id {0} is not the folder name {1}
-            scan_missing: scan directory does not exist
-            id_twice: 'the id {0} is held by {1}; this project.yml in {2} is not read'
+            no_id: '{0} has no id'
+            id_unusable: '{0} has the id {1}, which is no text or holds a slash or a colon; the record is not read'
+            row_id_unusable: '{0} has the id {1}, which is neither a text nor a number; the row is not read'
+            collection_unlisted: '{0} names the collection {1}, which this hub does not list'
+            hub_unknown: '{0} names the hub {1}, which is no hub of the workspace; the record belongs to no hub'
+            id_twice: '{0} and {1} both hold the id {2}; {1} is not read'
             cloned_twice: 'the repository {0} is cloned in more than one folder: {1}'
             both_files: 'the folder holds both {0} and {1}; {0} is read and this file is not'
             not_file: project.yml is not a regular file and is not read
             too_large: project.yml is larger than {0} bytes and is not read
-            scan_not_a_list: scan is not a list of folders
-            scan_no_dir: 'scan entry {0} is not a map with a dir; it is not read'
-            scan_key: 'scan entry {0} has the key {1}; a scan entry holds dir and optional alone, and the key is not read'
-            new_project_dir_not_a_map: new_project_dir is not a map of tier to folder; no folder is used
-            new_project_dir_tier: 'new_project_dir names {0}, which is none of {1}; the entry is not used'
-            new_project_dir_folder: new_project_dir has no folder for {0}; the entry is not used
-            new_project_dir_outside: 'the folder {1} of new_project_dir for {0} is not a scan folder and lies under none; the entry is not used'
+            new_entry_folders_not_a_map: new_entry_folders is not a map of collections to settings; every collection keeps its default
+            new_entry_folders_value: 'the setting {0} of new_entry_folders is not a place with a path and an optional folder_by_default; its default is used'
+            new_entry_folders_tier: 'new_entry_folders names the tier {0}, which is none of {1}; the setting is not used'
+            new_entry_folders_collection: 'new_entry_folders names {0}, which is no collection the hub lists; the setting is not used'
+            new_entry_folders_outside: "the place of {0} in new_entry_folders lies outside the workspace's folders"
+            new_entry_folders_dot: 'the place of {0} in new_entry_folders lies under a dot folder or node_modules'
+            new_entry_folders_record: "the place of {0} in new_entry_folders lies inside a record's folder"
             picture_folder_text: '{0} is no folder name; the folder {1} is used'
             picture_folder_outside: 'the folder {1} of {0} lies outside the hub; the folder {2} is used'
         places:
@@ -163,14 +169,6 @@ text:
             settings_row_repeated: "{0} names {1}, which an earlier row names; none of the list is applied and oculus's list stands"
             settings_text_unknown: "{0} is not a key of oculus's text catalog; it is not applied"
             locale_unknown: '{0} names {1}, a display language no approved and enabled app contributes; English is used'
-            manifest_field_none: '{0} names no field; the row is left out'
-            manifest_field_held: "{0} names {1}, a field oculus's project form already has; the row is left out"
-            manifest_field_repeated: '{0} names {1}, which an earlier row adds; the row is left out'
-            manifest_field_section: '{0} names {1}, which is not a section of the project form; the row is left out'
-            manifest_field_type: '{0} names {1}, which is not a kind of field the project form draws; the row is left out'
-            manifest_field_shape: '{0} is not a value a field of the project form takes; the row is left out'
-            manifest_field_foreign_key: "{0} names {1}, which is no collection of the hub's collections list, projects or vocab list; the row is left out"
-            manifest_field_foreign_key_none: '{0} names no collection or list; the row is left out'
             agents_shape: '{0}: {1} is not the shape the agents catalog takes; it is left out'
             agents_unknown_key: '{0}: {1} is not a key the agents catalog takes'
             agents_unknown_agent: '{0}: {1} is not an agent the composer starts; it is left out'
@@ -363,7 +361,6 @@ text:
             type: '{0} must be {1}, not {2}'
             invalid: '{0} does not fit the schema of this file'
             not_compiled: 'the schema {0} cannot be compiled, so this file is not checked against it'
-            duplicate_key: 'two entries share the key {0}'
             bad_foreign_key: 'the field {0} names {1} as its foreign_key, which is no collection of the hub, projects or vocab list, so it offers no choices'
             foreign_key_empty: 'the field {0} has a foreign_key that names nothing, so it offers no choices'
             foreign_key_unkeyed: 'the field {0} names the collection {1} as its foreign_key, whose file has no primary key, so it offers no choices'

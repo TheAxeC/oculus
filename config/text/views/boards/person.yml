@@ -17,4 +17,3 @@ text:
         of_hub: '{0} ({1})'
         sep: ', '
         delete_tip: 'Delete {0}'
-        folder: 'Supervision folder ({0})'

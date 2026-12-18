@@ -1,24 +1,23 @@
 // Layer 2, server test. The portfolio watcher and the store of folder-glob matches the deck reads
 // go through (G32): a deck folder added, moved or removed under a held glob drops the key at the
-// event, a project folder moved under a scan folder rebuilds the snapshot, and the next read of the
-// deck holds what the disk holds, for a hub, for two hubs, for a workspace folder that is no hub
-// and for a key a deck read took between two rebuilds. A save of a slide and a folder made inside
-// `code/` drop nothing, a folder made inside a project rebuilds nothing, and the deck route's read
-// of the deck the build read walks nothing.
+// event, a project folder moved into the hub's folder rebuilds the snapshot, and the next read of
+// the deck holds what the disk holds, for a hub, for two hubs, for a workspace folder that is no
+// hub and for a key a deck read took between two rebuilds. A save of a slide and a folder made
+// inside `code/` drop nothing, a folder made inside a project rebuilds nothing, and the deck
+// route's read of the deck the build read walks nothing.
 // @module-tag slow: the watcher builds the portfolio of hub copies over the real folders.
 //
 // Each hub is a copy of tests/fixtures/hubs/demo/ whose projects are replaced by the shape of a hub
-// with two scan folders under `projects/`, its portfolio deck finding its members by
-// `projects/**/present` with the tier `research`, so the glob's fixed part lies above the scan
+// with two filing folders under `projects/`, its portfolio deck finding its members by
+// `projects/**/present` with the tier `research`, so the glob's fixed part lies above the filing
 // folders. A case waits on the watcher's `built` hook and on the store's drops, never on a timer;
 // the case of a folder made inside a project runs the watcher's debounce on faked timers, so the
 // rebuild it would queue is run, or not, by the test's own clock. Every directory here is under the
 // system temporary directory.
 
-import { globSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { join, resolve, sep } from 'node:path';
+import { globSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, join, resolve, sep } from 'node:path';
 import { afterEach, describe, expect, vi } from 'vitest';
-import { HUB_FILE } from '../../../../src/lib/data/helpers/hub-names.ts';
 import type { Deck, Snapshot } from '../../../../src/lib/data/model/index.ts';
 import { engineDir, loadConfig } from '../../../../src/lib/data/sources/config.ts';
 import {
@@ -74,28 +73,19 @@ function under(dir: string, rel: string): string {
 
 /** A project folder of the tier `research` with its deck, under the hub at `dir`. */
 function plantProject(dir: string, rel: string): void {
-    plantFile(dir, `${rel}/project.yml`, 'tier: research\nstage: in-prep\ntitle: A project\n');
+    const manifest = `id: ${basename(rel)}\ntier: research\nstage: in-prep\ntitle: A project\n`;
+    plantFile(dir, `${rel}/project.yml`, manifest);
     plantFile(dir, `${rel}/present/present.yml`, 'order: [main.md]\n');
     plantFile(dir, `${rel}/present/main.md`, '# The slide\n');
 }
 
 /**
- * A copy of the demo hub with the shape of the case: its `scan:` block replaced by two scan
- * folders, and three projects.
+ * A copy of the demo hub with the shape of the case: its projects replaced by three, in two filing
+ * folders.
  */
 function plantHub(base: string, name: string): string {
     const dir = copyHub(base, name);
     rmSync(under(dir, 'projects'), { recursive: true, force: true });
-    const settings = readFileSync(under(dir, HUB_FILE), 'utf8');
-    const scan = /^scan:\n(?: {2}- .*\n)+/m;
-    if (!scan.test(settings)) throw new Error(`${HUB_FILE} of the demo hub holds no scan: block`);
-    writeFileSync(
-        under(dir, HUB_FILE),
-        settings.replace(
-            scan,
-            'scan:\n  - { dir: projects/active }\n  - { dir: projects/archive }\n'
-        )
-    );
     writeFileSync(under(dir, 'deck/present.yml'), PORTFOLIO);
     for (const rel of ['projects/active/a', 'projects/active/b', 'projects/archive/z']) {
         plantProject(dir, rel);
@@ -225,7 +215,7 @@ function watched(folders: readonly FolderSpec[]) {
         return {
             roots: open.roots,
             primary: { key: primary.name, dir: primary.dir },
-            config: primaryConfig(config, open, settings, from),
+            config: primaryConfig(config, open, from),
             projects: Object.values(snapshot.entities.projects),
             entities: (kind) => snapshot.entities[kind],
             hubs: hubTargets(open, settings),
@@ -254,7 +244,7 @@ const START = [
 ];
 
 describe('the portfolio deck over the folders of a hub, read through the server store (G32)', () => {
-    it('holds a deck folder added under a scan folder after the rebuild (case C3)', async () => {
+    it("holds a deck folder added under the hub's folder after the rebuild (case C3)", async () => {
         const dir = plantHub(scratchDir('oculus-deck-folders-'), 'hub');
         const { builds, read } = watched([{ name: 'hub', dir }]);
         expect(members(read('hub', 'deck'))).toEqual(START);

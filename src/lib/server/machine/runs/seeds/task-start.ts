@@ -54,7 +54,7 @@ export function seedFacts(ref: TaskRef, source: SeedSource): SeedFacts {
     const own = named.root !== '' && named.root === source.open.primary;
     const home = owner?.hub ?? (own ? source.open.primaryDir : null);
     if (home === null) throw new TerminalRefused('task-unknown');
-    const config = owner?.config ?? primaryConfig(source.merged, source.open, source.settings);
+    const config = owner?.config ?? primaryConfig(source.merged, source.open);
     const bare =
         ref.collection === undefined
             ? {}

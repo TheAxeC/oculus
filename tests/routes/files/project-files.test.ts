@@ -45,7 +45,7 @@ function target(files: string[] = ['README.md', 'code/run.py']): FilesTarget {
     const real = portfolioConfigFrom(shipped);
     return {
         primary: { key: 'hub', dir },
-        config: { ...real, scan: [{ dir: 'projects/manuscripts' }] },
+        config: real,
         settings: {
             ...shipped,
             file_index: { enabled: true, max_per_project: 400, ext: ['.md', '.py'] }
@@ -72,6 +72,18 @@ describe('the project-files route', () => {
 
         expect(response.status).toBe(404);
         expect((await body(response)).error).toBe('no project with the id no-such');
+    });
+
+    it('answers 404 in the catalog words for a project that is a row of the projects file, which has no folder', async () => {
+        const into = target();
+        const file = join(into.primary?.dir ?? '', '.oculus/data/projects/projects.yml');
+        expect(resolve(file).startsWith(resolve(into.primary?.dir ?? '') + sep)).toBe(true);
+        mkdirSync(join(file, '..'), { recursive: true });
+        writeFileSync(file, 'entries:\n  - id: row-one\n    tier: research\n');
+        const response = handleProjectFiles(request('id=hub:row-one'), into);
+
+        expect(response.status).toBe(404);
+        expect((await body(response)).error).toBe('the project hub:row-one has no folder');
     });
 });
 

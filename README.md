@@ -90,7 +90,7 @@ Oculus opens with an empty workspace. To make your first hub:
 
 1. Open the Explorer page on the rail. In the Files view, choose Add Folder to Workspace and pick a folder.
 2. Right-click the folder and choose Make Folder a Hub..., then tick the collections the hub keeps and press Make. Oculus writes `.oculus/config.yml` and a data file under `.oculus/data/` for each ticked collection, from its template with every key commented out.
-3. Make a project: right-click a folder and choose Make Folder a Project. Oculus writes the folder's `.oculus/project.yml`.
+3. Make a project: right-click a folder and choose Make Folder a Project. Oculus writes the folder's `.oculus/project.yml`, whose `id:` is the folder's name; the project is named by that id from then on, and renaming the folder does not change it.
 
 Save the workspace with Save Workspace As... in the Files view's `...` menu. It is kept as `.oculus/workspaces/<name>.yml` in the hub. Values that belong to this machine, such as the port and where the Claude CLI is, go in the hub's `.oculus/local.yml`, which stays out of git.
 

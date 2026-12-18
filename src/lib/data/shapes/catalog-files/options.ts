@@ -6,7 +6,7 @@
 // (data/sources/config/catalog/options.ts) words its own refusals; `readSpecWords` names them.
 
 import { z } from 'zod';
-import { CONTROLS, FORMS, HEADINGS, HOLDS, SOURCES } from '../catalog-words.ts';
+import { CONTROLS, FORMS, HEADINGS, HOLDS, SOURCES } from './words.ts';
 import { text, type Owned } from './common.ts';
 
 /** The words one control or field of an options file may carry. */

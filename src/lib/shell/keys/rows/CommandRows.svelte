@@ -16,11 +16,12 @@
     // the palette as the folder panel opens, and what is left to say of them (a panel that did not
     // open, a folder refused or a root already) is a notice; pressed while the panel is open, they
     // say so in the palette, which stays open. A refusal of Close Workspace or of Add Task is said
-    // in the palette, which stays open. Add Task writes the task to a hub that holds the tasks
-    // collection (`hubsTaking` of state/shared/page/hubs.ts): with more than one, the rows turn
-    // into a second list of those hubs after the title is pressed, under a line naming the title,
-    // the primary first and selected, and the hub pressed takes the task; with one, the task goes
-    // there at once, primary or not. A title that makes no task is refused before any hub is asked.
+    // in the palette, which stays open. Add Task writes the task to a tasks collection of a hub
+    // (`taskTargets` of state/forms/new-entry.ts): with more than one, the rows turn into a
+    // second list of them after the title is pressed, under a line naming the title, the primary's
+    // first and selected, each named by its hub, or by the collection's rail name where its hub
+    // holds two, and the one pressed takes the task; with one, the task goes there at once, primary
+    // or not. A title that makes no task is refused before any hub is asked.
     // A press of the title or of a hub while a task is being written does nothing. Add Task posts a
     // notice with an Open action; Shift+Enter, or a press with Shift held, at the title or at the
     // hub, opens the task's page as well. The commands that run at once, and the words of an
@@ -29,9 +30,16 @@
     import { opensTaskPage } from '$lib/data/helpers/keys/oculus/palette-table';
     import PaletteRow from '$lib/shell/keys/PaletteRow.svelte';
     import { landOn } from '$lib/shell/keys/palette-open';
-    import { addTask, taskTitleRefusal } from '$lib/state/forms/new-entry';
+    import {
+        addTask,
+        collectionsKeyed,
+        targetWords,
+        taskTitleRefusal,
+        type WritingTarget
+    } from '$lib/state/forms/new-entry';
     import type { TaskHubList } from '$lib/shell/keys/lists/task-hub-list.svelte';
     import { writtenPage } from '$lib/state/forms/page-entry';
+    import { registrationLabel } from '$lib/state/workbench/navigation/registry';
     import { commandRowValue, type CommandRow } from '$lib/shell/keys/palette-modes';
     import type {
         CommandOutcome,
@@ -107,18 +115,32 @@
      * task, the hubs are asked; otherwise the task is added, or the title's refusal said.
      */
     function addTaskPressed(title: string, open: boolean): void {
-        if (hubs.hubs.length > 1 && taskTitleRefusal(title) === '') hubs.ask(title, open);
+        if (hubs.targets.length > 1 && taskTitleRefusal(title) === '') hubs.ask(title, open);
         else void addTaskTitled(title, open);
     }
+
+    /** The name a collection's view is drawn by on the rail, its key for a view not registered. */
+    function railName(key: string): string {
+        const view = client.registry.viewFor(key);
+        return view === undefined ? key : registrationLabel(view);
+    }
+
+    /** Whether a hub offered holds two tasks collections, when the list names collections. */
+    const shared = $derived(hubs.targets.some((one) => one.shared));
 
     /** Whether a task is being written, during which a press of the title or a hub does nothing. */
     let adding = false;
 
     /**
-     * Add Task: the task written to the hub `hub` names, or with none named to the one hub holding
-     * tasks, a notice that opens it, and its page when Shift is held.
+     * Add Task: the task written to the collection `target` names, or with none named to the one
+     * collection a hub holding tasks offers, a notice that opens it, and its page when Shift is
+     * held.
      */
-    async function addTaskTitled(title: string, open: boolean, hub?: string): Promise<void> {
+    async function addTaskTitled(
+        title: string,
+        open: boolean,
+        target?: WritingTarget
+    ): Promise<void> {
         if (adding) return;
         adding = true;
         const tasks = flaggedCollections('tasks');
@@ -128,8 +150,9 @@
             primary(),
             configMap(),
             newEntry,
-            hub,
-            vocabOf
+            target?.hub,
+            vocabOf,
+            target?.collection
         ).finally(() => {
             adding = false;
         });
@@ -138,7 +161,8 @@
             return;
         }
         // The task's page opens under the key its hub gives the collection it was written to.
-        const page = writtenPage(tasks, added.id, added.label);
+        const written = collectionsKeyed(tasks, added.collection);
+        const page = writtenPage(written, added.id, added.label);
         notices.post(t('app.palette.task_added', added.label), {
             actions: [
                 {
@@ -239,14 +263,18 @@
 
 {#if hubs.asked !== null && hubs.active}
     {@const asked = hubs.asked}
-    <p class="empty" data-task-hub-title>{t('app.palette.task_hub_title', asked.title)}</p>
+    <p class="empty" data-task-hub-title>
+        {shared
+            ? t('app.palette.task_target_title', asked.title)
+            : t('app.palette.task_hub_title', asked.title)}
+    </p>
     {#each hubs.rows as row (row.value)}
         <PaletteRow
             row={{
                 value: row.value,
                 kind: t('app.palette.kind_hub'),
-                label: row.hub,
-                pick: () => void addTaskTitled(asked.title, asked.open || shifted, row.hub)
+                label: targetWords(row.target, hubs.targets, railName),
+                pick: () => void addTaskTitled(asked.title, asked.open || shifted, row.target)
             }}
         />
     {/each}

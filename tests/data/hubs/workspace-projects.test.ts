@@ -1,16 +1,17 @@
-// Layer 1, data tests. The folders of a workspace read as projects wherever they lie: a folder
-// inside a hub and outside every scan folder, a folder inside a scan folder whose manifest the scan
-// reads, a folder that holds a hub, and a folder whose manifest a second hub's scan reads. Each
-// manifest is one project, read once and matched by its real path, and the folder stays a folder of
-// the workspace. The hub, the folders and the state that opens the workspace are planted under the
-// system temporary directory, and the workspace is read as the server's portfolio build reads it
-// (`primaryConfig`, `buildHubs`).
+// Layer 1, data tests. The records of a workspace and the hub each belongs to (G32): a record's
+// `hub:` names its hub; else the nearest hub whose folder holds it; else the primary hub; with no
+// primary, no hub. A `hub:` naming no hub of the workspace is a finding naming the file and the
+// hub. Each manifest is one project, read once and matched by its real path, wherever the walks of
+// the hubs and of the workspace folders meet it. The hubs, the folders and the state that opens the
+// workspace are planted under the system temporary directory, and the workspace is read as the
+// server's portfolio build reads it (`primaryConfig`, `readOtherHub`, `buildHubs`).
 // @module-tag slow: each case plants a hub and reads the whole workspace.
 
 import { symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
 import { readOtherHub } from '../../../src/lib/data/index.ts';
+import { findingText } from '../../../src/lib/data/helpers/finding-text.ts';
 import { buildHubs } from '../../../src/lib/server/root/watch/build.ts';
 import { engineDir, loadConfig, textCatalog } from '../../../src/lib/data/sources/config.ts';
 import { createChecker } from '../../../src/lib/data/snapshot/schema/check.ts';
@@ -21,21 +22,20 @@ import type { OpenWorkspace } from '../../../src/lib/server/files/workspace/open
 import { workspaceFindings } from '../../../src/lib/server/files/workspace/words.ts';
 import { boardItems } from '../../../src/lib/state/boards/board/items.ts';
 import { presetFor } from '../../../src/lib/state/boards/board/presets.ts';
-import { it, plantScratch, scratchDir } from '../../fixtures/scratch.ts';
+import { it, plantFile, plantScratch, scratchDir } from '../../fixtures/scratch.ts';
 import { plantHub, workspaceWith, type FolderSpec } from '../../fixtures/hubs/workspace.ts';
 
-/** A manifest of a project of this tier and title. */
-const manifest = (title: string, tier: string): string =>
-    `title: ${title}\ntier: ${tier}\nstage: exploring\n`;
+const CATALOG = textCatalog(loadConfig(engineDir()).config);
 
-/** The hub's own files: one project in a scan folder and one in `side-projects`. */
+/** A manifest of the project `id` of this tier and title, with `extra` lines after it. */
+const manifest = (id: string, title: string, tier: string, extra = ''): string =>
+    `id: ${id}\ntitle: ${title}\ntier: ${tier}\nstage: exploring\n${extra}`;
+
+/** The hub's own files: one project in `projects/ideas` and one in `side-projects`. */
 const HUB_FILES: Record<string, string> = {
-    'projects/ideas/spark/project.yml': manifest('Spark', 'research'),
-    'side-projects/site/.oculus/project.yml': manifest('Site', 'personal')
+    'projects/ideas/spark/project.yml': manifest('spark', 'Spark', 'research'),
+    'side-projects/site/.oculus/project.yml': manifest('site', 'Site', 'personal')
 };
-
-/** The hub's `.oculus/config.yml`: its two scan folders. */
-const HUB_SETTINGS = 'scan:\n  - { dir: projects/ideas }\n  - { dir: side-projects }\n';
 
 /** A hub's settings as the server keeps them, read from its own `.oculus/config.yml`. */
 const settings = (hub: string): ReturnType<typeof loadConfig> => loadConfig(engineDir(), { hub });
@@ -44,20 +44,28 @@ const settings = (hub: string): ReturnType<typeof loadConfig> => loadConfig(engi
 type Read = { snapshot: Snapshot; open: OpenWorkspace };
 
 /**
- * The portfolio of a workspace over the primary hub `hub` and `folders`, each of `others` a second
- * hub of the workspace read with its own settings, as the portfolio watcher builds it.
+ * The portfolio of a workspace over `folders` in their order, each of `others` a second hub read
+ * with its own settings, as the portfolio watcher builds it: the primary hub `hub` named `primary`
+ * (the default `hub`), or none when `primary` is null.
  */
-function read(hub: string, folders: FolderSpec[], others: FolderSpec[] = []): Read {
-    const open = workspaceWith([{ name: 'hub', dir: hub }, ...others, ...folders], 'hub').open();
+function read(
+    hub: string,
+    folders: FolderSpec[],
+    others: FolderSpec[] = [],
+    primary: string | null = 'hub'
+): Read {
+    const all = [{ name: 'hub', dir: hub }, ...others, ...folders];
+    const open = workspaceWith(all, primary ?? undefined).open();
     const { config, from } = settings(hub);
-    const portfolio = primaryConfig(config, open, settings, from);
-    const read = others.map((one) =>
-        readOtherHub({ key: one.name, dir: one.dir }, settings(one.dir))
+    const portfolio = primaryConfig(config, open, from);
+    const hubs = primary === null ? [{ name: 'hub', dir: hub }, ...others] : others;
+    const read = hubs.map((one) =>
+        readOtherHub({ key: one.name, dir: one.dir }, settings(one.dir), portfolio)
     );
-    const order = ['hub', ...[...others, ...folders].map((one) => one.name)];
-    const primary = { key: 'hub', dir: hub, portfolio, workspace: null };
+    const order = all.map((one) => one.name);
+    const held = primary === null ? null : { key: 'hub', dir: hub, portfolio, workspace: null };
     const built = buildHubs(
-        { primary, others: read, config: portfolio, order, self: '' },
+        { primary: held, others: read, config: portfolio, order, self: '' },
         0,
         createChecker(),
         null,
@@ -75,23 +83,100 @@ const filesOf = (read: Read): string[] =>
 
 /** The findings of a read on a file that lies in `dir`, and the workspace's findings. */
 function findingsIn(read: Read, dir: string): unknown[] {
-    const catalog = textCatalog(loadConfig(engineDir()).config);
     return [
         ...read.snapshot.findings.filter((one) => one.file.startsWith(dir)),
-        ...workspaceFindings(read.open, catalog)
+        ...workspaceFindings(read.open, CATALOG)
     ];
 }
 
 /** A hub with HUB_FILES and `files` planted. */
 function plantedHub(files: Record<string, string> = {}): string {
-    const hub = plantScratch('oculus-workspace-projects-', { ...HUB_FILES, ...files });
-    return plantHub(hub, HUB_SETTINGS);
+    return plantHub(plantScratch('oculus-workspace-projects-', { ...HUB_FILES, ...files }));
 }
 
-describe('a folder of the workspace that holds a project manifest', () => {
-    it('is a project on the board its tier names when it lies inside the hub and outside every scan folder', () => {
+/** A folder outside every hub holding the manifest of the project `id`, with `extra` lines. */
+function plantedFolder(id: string, extra = ''): string {
+    return plantScratch('oculus-workspace-folder-', {
+        'project.yml': manifest(id, id, 'research', extra)
+    });
+}
+
+describe('which hub a record belongs to', () => {
+    it("is the hub whose folder holds it, for a project in the hub's folder at any depth", () => {
         const hub = plantedHub({
-            'tools/oculus/.oculus/project.yml': manifest('Oculus', 'personal')
+            'work/deep/p1/project.yml': manifest('p1', 'P1', 'research')
+        });
+        const got = read(hub, []);
+
+        expect(idsOf(got)).toEqual(['hub:p1', 'hub:site', 'hub:spark']);
+        expect(got.snapshot.entities.projects['hub:p1'].folder).toBe('work/deep/p1');
+        expect(findingsIn(got, hub)).toEqual([]);
+    });
+
+    it('is the primary hub for a project outside every hub', () => {
+        const hub = plantedHub();
+        const dir = plantedFolder('tool');
+        const got = read(hub, [{ name: 'tool', dir }]);
+
+        expect(idsOf(got)).toEqual(['hub:site', 'hub:spark', 'hub:tool']);
+        expect(got.snapshot.entities.projects['hub:tool'].workspaceFolder).toMatchObject({
+            root: 'tool',
+            dir
+        });
+        expect(findingsIn(got, dir)).toEqual([]);
+    });
+
+    it('is the hub its hub: names, for a project outside every hub', () => {
+        const hub = plantedHub();
+        const other = plantHub(plantScratch('oculus-workspace-other-', {}));
+        const dir = plantedFolder('named', 'hub: other\n');
+        const got = read(hub, [{ name: 'named', dir }], [{ name: 'other', dir: other }]);
+
+        expect(idsOf(got)).toEqual(['hub:site', 'hub:spark', 'other:named']);
+        expect(findingsIn(got, dir)).toEqual([]);
+    });
+
+    it('is no hub, with a finding naming the file and the hub, for a hub: naming no hub', () => {
+        const hub = plantedHub();
+        const dir = plantedFolder('wrong', 'hub: nosuch\n');
+        const got = read(hub, [{ name: 'wrong', dir }]);
+        const file = join(dir, 'project.yml');
+
+        expect(idsOf(got)).toEqual(['hub:site', 'hub:spark']);
+        expect(got.snapshot.findings.filter((one) => one.file === file)).toEqual([
+            {
+                file,
+                key: 'hub',
+                message: findingText(CATALOG, 'findings.manifests.hub_unknown', file, 'nosuch')
+            }
+        ]);
+    });
+
+    it('is the inner hub for a project with no hub: in the folder of a hub inside a hub', () => {
+        const hub = plantedHub();
+        const inner = plantHub(join(hub, 'inner'));
+        plantFile(inner, 'work/q/project.yml', manifest('q', 'Q', 'research'));
+        const got = read(hub, [], [{ name: 'inner', dir: inner }]);
+
+        expect(idsOf(got)).toEqual(['hub:site', 'hub:spark', 'inner:q']);
+        expect(got.snapshot.entities.projects['inner:q'].folder).toBe('work/q');
+        expect(findingsIn(got, inner)).toEqual([]);
+    });
+
+    it('is no hub with no primary, for a project outside every hub', () => {
+        const hub = plantedHub();
+        const dir = plantedFolder('tool');
+        const got = read(hub, [{ name: 'tool', dir }], [], null);
+
+        expect(idsOf(got)).toEqual(['hub:site', 'hub:spark', 'tool:tool']);
+        expect(got.snapshot.entities.projects['tool:tool'].file).toBe(join(dir, 'project.yml'));
+    });
+});
+
+describe('a folder of the workspace that holds a project manifest', () => {
+    it('is a project on the board its tier names when it lies inside the hub', () => {
+        const hub = plantedHub({
+            'tools/oculus/.oculus/project.yml': manifest('oculus', 'Oculus', 'personal')
         });
         const dir = join(hub, 'tools', 'oculus');
         const got = read(hub, [{ name: 'oculus', dir }]);
@@ -101,7 +186,7 @@ describe('a folder of the workspace that holds a project manifest', () => {
             title: 'Oculus',
             tier: 'personal',
             file: join(dir, '.oculus', 'project.yml'),
-            workspaceFolder: { root: 'oculus', dir }
+            folder: 'tools/oculus'
         });
         const board = boardItems(got.snapshot, presetFor('personal', settings(hub).config));
         expect(board.map((one) => one.id).sort()).toEqual(['hub:oculus', 'hub:site']);
@@ -112,7 +197,7 @@ describe('a folder of the workspace that holds a project manifest', () => {
         ['named directly', false],
         ['named through a link', true]
     ])(
-        "is the scan's one project, with no finding, when the scan reads its manifest, the folder %s",
+        "is the hub's one project, read once, when the hub's walk meets it first, the folder %s",
         (_name, linked) => {
             const hub = plantedHub();
             const dir = join(hub, 'side-projects', 'site');
@@ -130,12 +215,12 @@ describe('a folder of the workspace that holds a project manifest', () => {
 
     it("is a project when it holds the hub and a manifest at its top, and the hub's projects are each read once", () => {
         const holder = plantScratch('oculus-workspace-holder-', {
-            'project.yml': manifest('Holder', 'personal'),
+            'project.yml': manifest('holder', 'Holder', 'personal'),
             ...Object.fromEntries(
                 Object.entries(HUB_FILES).map(([path, text]) => [`hub/${path}`, text])
             )
         });
-        const hub = plantHub(join(holder, 'hub'), HUB_SETTINGS);
+        const hub = plantHub(join(holder, 'hub'));
         const got = read(hub, [{ name: 'holder', dir: holder }]);
 
         expect(idsOf(got)).toEqual(['hub:holder', 'hub:site', 'hub:spark']);
@@ -147,13 +232,12 @@ describe('a folder of the workspace that holds a project manifest', () => {
         expect(findingsIn(got, holder)).toEqual([]);
     });
 
-    it("is the second hub's project alone when that hub's scan reads its manifest", () => {
+    it("is the second hub's project alone when it lies in that hub's folder", () => {
         const hub = plantedHub();
         const lab = plantHub(
             plantScratch('oculus-workspace-lab-', {
-                'side-projects/kit/.oculus/project.yml': manifest('Kit', 'personal')
-            }),
-            'scan:\n  - { dir: side-projects }\n'
+                'side-projects/kit/.oculus/project.yml': manifest('kit', 'Kit', 'personal')
+            })
         );
         const dir = join(lab, 'side-projects', 'kit');
         const got = read(hub, [{ name: 'kit-folder', dir }], [{ name: 'lab', dir: lab }]);

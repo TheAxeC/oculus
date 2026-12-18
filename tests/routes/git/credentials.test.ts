@@ -127,12 +127,7 @@ function world(signedIn: boolean): World {
     gitIn(dir, 'clone', '-q', bare, 'repo');
     const repo = join(dir, 'repo');
 
-    const hub = plantHub(
-        join(dir, 'hub'),
-        [...(signedIn ? SIGN_IN : REMOVED), 'scan:', '  - { dir: projects/manuscripts }', ''].join(
-            '\n'
-        )
-    );
+    const hub = plantHub(join(dir, 'hub'), [...(signedIn ? SIGN_IN : REMOVED), ''].join('\n'));
     const alpha = join('projects', 'manuscripts', 'alpha');
     writeInside(
         dir,

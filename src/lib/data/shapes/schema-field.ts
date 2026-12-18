@@ -5,21 +5,22 @@
 // group of the editor it is drawn in (`section:`), the condition under which it is allowed, the
 // condition under which it is required, whether it takes keys it does not declare, and the fields
 // of a list of records, or of a map from a name to a record). The same reader reads the fields
-// nested in a `records` field, so a schema is one vocabulary at every depth.
+// nested in a `records` field, so a schema is one vocabulary at every depth; a `rows` field may
+// instead list its row's field names, each a text field.
 //
 // A key of the wrong kind reads as absent: a `primary_key:` that is not `true` and a `display:`
 // that is no whole number from 1 among them, each a finding of the schema run. A `section:` that
 // is no text or is the empty text reads as no section. A field that names no `field` and `type`, or
-// a nested `fields:` that is no list of such fields, costs the whole schema, because half a schema
-// would draw half a record in a field order the file did not write. An option is a word or a
-// `{ key, label }` row; a row that does not read is left out of the field, and a row holding a key
-// besides `key` and `label` is read with its key and label; each is a finding of the schema run
-// with its line.
+// a nested `fields:` that is no list of such fields (or of names, for `rows`), costs the whole
+// schema, because half a schema would draw half a record in a field order the file did not write.
+// An option is a word or a `{ key, label }` row; a row that does not read is left out of the
+// field, and a row holding a key besides `key` and `label` is read with its key and label; each is
+// a finding of the schema run with its line.
 
 import { z } from 'zod';
-import type { SchemaField, SchemaOption } from '../../model/index.ts';
-import { filledTextShape, optionalTextShape } from '../../shapes/shapes.ts';
-import { compact } from '../compact.ts';
+import type { SchemaField, SchemaOption } from '../model/index.ts';
+import { filledTextShape, optionalTextShape } from './shapes.ts';
+import { compact } from '../helpers/guards.ts';
 
 /** One field of a `schema:` as the check reads it: a map naming a field and a type. */
 const namedFieldShape = z.object({ field: z.string(), type: z.string() });
@@ -127,13 +128,23 @@ export function readOptions(value: unknown): {
     return { options, problems };
 }
 
-/** One field read, or null when it is not a map naming a field and a type, or its `fields` fail. */
+/** The `fields:` of a `rows` widget: the names of a row's fields, each read as a text field. */
+const rowNamesShape = z.array(z.string());
+
+/**
+ * One field read, or null when it is not a map naming a field and a type, or its `fields` fail. The
+ * `fields` of a `rows` field (the projects schema's widget of a list of plain rows) may name its
+ * row's fields alone, each then a text field.
+ */
 function fieldOf(item: unknown): SchemaField | null {
     const named = namedFieldShape.safeParse(item);
     if (!named.success) return null;
     const held = item as Record<string, unknown>;
     let nested: SchemaField[] | undefined;
-    if (held.fields !== undefined) {
+    const names = named.data.type === 'rows' ? rowNamesShape.safeParse(held.fields) : null;
+    if (names?.success === true) {
+        nested = names.data.map((field) => ({ field, type: 'text' }));
+    } else if (held.fields !== undefined) {
         const fields = fieldsOf(held.fields);
         if (fields === undefined) return null;
         nested = fields;

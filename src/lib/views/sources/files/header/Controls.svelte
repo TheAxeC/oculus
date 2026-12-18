@@ -2,10 +2,12 @@
     // Layer 3, partial of views/sources/files/Files.svelte. The view's own toolbar, all icons: the
     // follow toggle that roots the tree at the selected session's workspace, and while it follows,
     // the pin that keeps it on the session it follows (the tab's `session`, as a session view pins
-    // one). The workspace, its folders and the listing toggles are the workspace header's
-    // (header/WorkspaceHeader.svelte), a row of the tree. The toolbar is drawn in every state the
-    // view is in: while the roots are still being read, when they could not be read and when there
-    // are none.
+    // one), and Show What Points Here, pressed while a record's own folder shows the name of its
+    // collection, drawn with the glyph of the Repositories view's View as Tree and kept in the
+    // tab's own state as that view keeps its list or tree. The workspace, its folders and the
+    // listing toggles are the workspace header's (header/WorkspaceHeader.svelte), a row of the
+    // tree. The toolbar is drawn in every state the view is in: while the roots are still being
+    // read, when they could not be read and when there are none.
 
     import { followsSession, withFollow, withFollowPin } from '$lib/state/sources/fs';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
@@ -19,9 +21,13 @@
         owner: string;
         /** The session or terminal the tab follows now, which the pin keeps; null for none. */
         followed: string | null;
+        /** Whether Show What Points Here is on, which the tab keeps in its own state. */
+        points: boolean;
+        /** Turn Show What Points Here on or off. */
+        onpoints: () => void;
     };
 
-    let { owner, followed }: Props = $props();
+    let { owner, followed, points, onpoints }: Props = $props();
 
     const {
         layout: { instanceLayoutState, restateInstance }
@@ -58,4 +64,14 @@
                 )}
         />
     {/if}
+    <ToolButton
+        label={t('files.points')}
+        title={t('files.points')}
+        glyph="view_tree"
+        compact
+        bare
+        active={points}
+        pressed={points}
+        onclick={onpoints}
+    />
 </Toolbar>

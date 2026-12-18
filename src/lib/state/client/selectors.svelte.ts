@@ -77,11 +77,11 @@ import {
     choicesFor,
     formFields,
     formSections,
-    namesPeople as peopleTarget
+    namesPeople as peopleTarget,
+    projectSchema as projectSchemaOf
 } from '../forms/schema.ts';
 import { vocabOf } from '../shared/words/tones.ts';
 import {
-    newProjectFolder as folderOfNewProjects,
     newProjectPerson as personOfNewProjects,
     offersNewProject as offersOfNewProjects,
     type NewProjectPerson
@@ -100,6 +100,7 @@ import type {
     GroupedSession,
     Id,
     Project,
+    SchemaField,
     Venue,
     Workspace
 } from '../../data/model/index.ts';
@@ -220,9 +221,6 @@ export type SelectorsStore = FileSettings & {
     boardStats: (items: BoardItem[]) => BoardStats;
     staleLag: () => number | null;
     disseminatedFor: (id: Id) => Dissemination[];
-    domainChoices: (hub: string) => Choice[];
-    /** The folder a new project of the tier starts with in the hub `hub` (new-project.ts). */
-    newProjectFolder: (tier: string, hub?: string) => string;
     /**
      * The user and the field a new project names them in, read from the role keys given (a
      * board's `role:`), or from every row of `roles:` when the keys are null (a board naming no
@@ -265,6 +263,8 @@ export type SelectorsStore = FileSettings & {
     datasets: () => Dataset[];
     /** The project form of a project of the hub `hub`: oculus's fields and the hub's added ones. */
     manifestFields: (hub?: string) => FormField[];
+    /** The same form as a collection's schema rows, which an Add of a project asks from. */
+    projectSchema: (hub?: string) => SchemaField[];
     manifestSections: () => string[];
     fieldChoices: (field: FormField, project?: Project | null, root?: string) => Choice[];
     /**
@@ -403,18 +403,6 @@ export function createSelectors(
     function disseminatedFor(id: Id): Dissemination[] {
         const snapshot = entities.portfolio();
         return snapshot === null ? [] : disseminated(snapshot, id);
-    }
-
-    /**
-     * The domains registry of the hub `hub` as a form's choices, by key, for the one field of the
-     * new-idea form that has any: the new project is written to the hub chosen in the form, so its
-     * `domain:` is a key of that hub's own registry. None before the config's first message.
-     */
-    function domainChoices(hub: string): Choice[] {
-        const domains = byKey(hubVocabs()?.lists ?? {}, hub)?.domains ?? {};
-        return Object.keys(domains)
-            .sort()
-            .map((key) => ({ id: key, label: domains[key].label }));
     }
 
     /**
@@ -568,11 +556,18 @@ export function createSelectors(
     }
 
     /**
-     * The edit form as config/schemas/manifest-schema.yml describes it, in file order, with the
-     * fields the hub `hub` adds, and every hub's added fields for none.
+     * The edit form as the shipped projects schema (config/schemas/collections/projects/) describes
+     * it, in file order, with the fields the hub `hub` adds, and every hub's added fields for none.
      */
     function manifestFields(hub?: string): FormField[] {
         return formFields(configMap(), vocabOf(hub));
+    }
+
+    /**
+     * The project form of the hub `hub` as schema rows (`projectSchema` of state/forms/schema.ts).
+     */
+    function projectSchema(hub?: string): SchemaField[] {
+        return projectSchemaOf(configMap(), vocabOf(hub));
     }
 
     /** The form's sections, in the order the schema lists them. */
@@ -814,13 +809,6 @@ export function createSelectors(
         boardStats,
         staleLag,
         disseminatedFor,
-        domainChoices,
-        newProjectFolder: (tier, hub) =>
-            folderOfNewProjects(configMap(), tier, {
-                hub,
-                primary: workspace().primary,
-                vocabs: hubVocabs()
-            }),
         newProjectPerson: (keys, hub) => {
             const primary = workspace().primary;
             const where =
@@ -855,6 +843,7 @@ export function createSelectors(
         venues,
         datasets,
         manifestFields,
+        projectSchema,
         manifestSections,
         fieldChoices,
         namesPeople,

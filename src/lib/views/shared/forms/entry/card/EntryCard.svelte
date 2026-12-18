@@ -37,11 +37,13 @@
     // their title, while the file has unsaved text in a source tab or the entry's identity cannot
     // address a write. An entry with no key has Edit disabled with the words of its fault.
     //
-    // A hub path the entry's `link`, `url` or `folder` names is a row of the menu's Open run: a
-    // path that is a file is selected in the Files view of this page, and a path that is a folder
-    // opens a Files tab rooted at it and offers Open Workbench, the workbench of that folder. The
-    // strip holds the Workbench of the folder the entry's page is for, and Page. An entry whose
-    // lead is the user carries the Lead badge where the collection draws the roles (`lead`).
+    // The entry's own folder, when it is read from one, is a row of the menu's Open run: it opens a
+    // Files tab rooted at it and offers Open Workbench, the workbench of that folder. An entry that
+    // is a row carries Make Folder for Entry, which moves it into a folder of its own, and one
+    // read from its own folder Detach Folder, which moves it back into its row
+    // (FolderMoveAsk.svelte asks first). The strip holds the Workbench of that folder, and Page.
+    // An entry whose lead is the user carries the Lead badge where the collection draws the roles
+    // (`lead`).
 
     import { answerWords } from '../../answer-words';
     import type { WriteAnswer } from '$lib/state/client/writes.svelte';
@@ -59,6 +61,8 @@
     } from '../entry-actions';
     import { blockedBy, fileNameOf, openEntry } from '../../entry-file';
     import EntryFields from './EntryFields.svelte';
+    import FolderMoveAsk from '../FolderMoveAsk.svelte';
+    import type { FolderMoveOf } from '../entry-folder';
     import NamedBy from './NamedBy.svelte';
     import type { Referrer } from '$lib/state/forms/referrers';
     import {
@@ -90,8 +94,7 @@
     const {
         entities: { portfolio },
         folders,
-        fs: { listing },
-        layout: { showFolderInFiles, showInFiles },
+        layout: { showFolderInFiles },
         selectors: { collectionsOfKey, configMap },
         source: { unsavedFile },
         writes: { writeEntry }
@@ -195,13 +198,11 @@
 
     /** True while the question before a delete is open. */
     let deleting = $state(false);
+    /** The folder move asked from the menu, while its question is open. */
+    let moving = $state<FolderMoveOf | null>(null);
 
-    /** The root of the hub the entry is of, which every path of its fields is under. */
+    /** The root of the hub the entry is of, which a folder in the hub's own folder lies under. */
     const root = $derived(rootOf(entry));
-
-    /** The entries of one folder of the hub, from the file store's listing of it. */
-    const listed = (folder: string): ReturnType<typeof listing>['entries'] =>
-        listing(root, folder).entries;
 
     /** The collection of the entry's own hub holding it, whose entry says its cross-link rule. */
     const held = $derived(
@@ -220,27 +221,24 @@
     );
 
     /**
-     * One Show in Files action per hub path the entry's `link`, `url` or `folder` names, and Open
-     * Workbench for a folder (entry-actions.ts). They need no identity to write by, so a card of a
-     * file with no schema carries them too.
+     * Show in Files and Open Workbench of the entry's own folder (entry-actions.ts). They need no
+     * identity to write by, so a card of a file with no schema carries them too.
      */
     const shows = $derived(
         showActions({
             entry,
             root,
-            listed,
-            served: folders.served(root),
-            onfiles: (path, folder) =>
-                folder ? showFolderInFiles(path, root) : showInFiles(path, root),
-            onworkbench: (path, own) =>
+            served: (at) => folders.served(at),
+            onfiles: (path, at) => showFolderInFiles(path, at),
+            onworkbench: (path, at) =>
                 folders.open(
-                    { root, path },
+                    { root: at, path },
                     {
                         label: entryWords(entry) || entry.id,
                         item:
-                            own && value !== ''
-                                ? { view: 'entry', state: pageState(collection, entry) }
-                                : undefined
+                            value === ''
+                                ? undefined
+                                : { view: 'entry', state: pageState(collection, entry) }
                     }
                 )
         })
@@ -269,12 +267,23 @@
             onstatus: setStatus,
             onpin: pin,
             onedit: () => openEntry(client, file, entry, schema, fault, onsaid),
-            ondelete: () => (deleting = true)
+            ondelete: () => (deleting = true),
+            folder: entry.folder !== undefined,
+            onmove: (kind) => {
+                moving = {
+                    kind,
+                    collection,
+                    id: entry.id,
+                    title: entryWords(entry) || entry.id,
+                    hub: root,
+                    ...(entry.folder === undefined ? {} : { folder: entry.folder.path })
+                };
+            }
         })
     );
 
     /** The strip: the Workbench of the folder the entry's page is for, then Page, or Edit there. */
-    const strip = $derived([ownWorkbench({ entry, listed }), page ? 'editor' : 'page']);
+    const strip = $derived([ownWorkbench(entry), page ? 'editor' : 'page']);
 
     /** The entry's subtasks, notes and deadline, which the card lists and its Add run writes. */
     const dated = $derived(entryDated(client, collection, entry, schema, blocked, true));
@@ -349,6 +358,8 @@
             : undefined}
     />
 </div>
+
+<FolderMoveAsk move={moving} {onsaid} onclose={() => (moving = null)} />
 
 <style>
     /* The slot fills its grid cell and the record card fills the slot, so the cards of one row are

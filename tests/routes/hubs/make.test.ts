@@ -2,7 +2,9 @@
 // the Files view (Make Folder a Hub..., Make Folder a Project, Make Folder a Git Repository and
 // Add Repository Configuration...): the token (G1), a folder outside the served roots (G2), what a
 // folder offers, and the files a make writes, refuses and records in the change log (G9). The git
-// make runs the real git in a planted folder.
+// make runs the real git in a planted folder. Make Folder a Project writes the folder's name as the
+// project's id only when it is an id the reader takes and no project of the folder's hub holds it,
+// in a folder or as a row of the projects file (`hubWorld`).
 //
 // Each case plants its folders under the system temporary directory and a home folder of its own,
 // so the walk up for a hub above a folder never reaches the machine's home folder. The templates
@@ -42,11 +44,25 @@ import {
     type FolderMarks,
     type MakeItems
 } from '../../../src/lib/data/helpers/hub-names.ts';
+import { portfolioConfigFrom } from '../../../src/lib/data/index.ts';
+import type { PortfolioConfig } from '../../../src/lib/data/model/index.ts';
+import { walkedRecords } from '../../../src/lib/data/sources/records/hub.ts';
+import { engineConfigCopy } from '../../fixtures/hubs/engine-load.ts';
 import { noCredentials } from '../../fixtures/doubles.ts';
 import { pageWorkspaces, plantState } from '../../fixtures/hubs/workspace.ts';
 import { it, plantScratch, scratchDir } from '../../fixtures/scratch.ts';
 
 const TOKEN = 'a-make-token';
+
+/** Oculus's own settings, whose text catalog the refusals are worded from. */
+const ENGINE = portfolioConfigFrom(engineConfigCopy());
+
+/** What a make's target names of the hubs while the workspace holds none: no hub, no primary. */
+const NO_HUBS: Pick<MakeTarget, 'hubs' | 'primary' | 'text'> = {
+    hubs: () => [],
+    primary: null,
+    text: ENGINE.text
+};
 
 /** The git credentials of a server signed in nowhere, which every git of these cases runs with. */
 const NONE = noCredentials();
@@ -75,9 +91,35 @@ function world(files: Record<string, string> = {}, folders: string[] = []) {
         writes: fsWrites(),
         changes: log,
         home: planted(),
-        initGit
+        initGit,
+        ...NO_HUBS
     };
     return { ws, log, target };
+}
+
+/**
+ * A world whose served root `ws` is the workspace's one hub and its primary, with oculus's own
+ * settings, holding the project `manuscript` in the folder `papers/manuscript` and the project
+ * `row-one` as a row of its projects file.
+ */
+function hubWorld(folders: string[] = []) {
+    const w = world(
+        {
+            '.oculus/config.yml': '{}\n',
+            'papers/manuscript/project.yml': 'id: manuscript\ntier: research\n',
+            '.oculus/data/projects/projects.yml': 'entries:\n  - id: row-one\n    tier: research\n'
+        },
+        folders
+    );
+    const config: PortfolioConfig = {
+        ...ENGINE,
+        workspaceFolders: [{ key: 'ws', dir: w.ws, hub: true }],
+        hubKey: 'ws',
+        primaryHub: 'ws'
+    };
+    w.target.hubs = () => [{ key: 'ws', hub: w.ws, config }];
+    w.target.primary = 'ws';
+    return { ...w, config };
 }
 
 /** Post one body to the route, with the token unless the case names other headers. */
@@ -199,7 +241,8 @@ describe('what a folder offers', () => {
             engine: engineDir(),
             writes: fsWrites(),
             home,
-            initGit
+            initGit,
+            ...NO_HUBS
         };
         const under = await post(target, { action: 'offer', root: 'home', path: 'work/f' });
         expect({ hub: under.body.hub, project: under.body.project }).toEqual({
@@ -255,6 +298,7 @@ describe('a make', () => {
             {
                 key: 'tasks',
                 file: '.oculus/data/academic/tasks.yml',
+                registry: 'tasks',
                 tasks: true,
                 ticker: { category: 'task', undated: true },
                 sort: ['status', 'deadline'],
@@ -269,7 +313,7 @@ describe('a make', () => {
             '.oculus/data/academic/funding.yml',
             '.oculus/data/academic/tasks.yml'
         ]) {
-            expect(parse(readFileSync(join(folder, file), 'utf8'))).toHaveProperty('schema');
+            expect(parse(readFileSync(join(folder, file), 'utf8'))).toHaveProperty('entries');
         }
         const records = readChanges(w.log);
         expect(records).toHaveLength(1);
@@ -279,6 +323,26 @@ describe('a make', () => {
             before: [],
             after: [{ path: join(folder, '.oculus'), kind: 'dir' }]
         });
+    });
+
+    it('makes a hub with the projects file, its rows under entries:, the list every collection file is read from', async () => {
+        const w = world({}, ['f']);
+        const answer = await post(w.target, {
+            action: 'hub',
+            root: 'ws',
+            path: 'f',
+            keys: ['projects']
+        });
+        expect(answer).toEqual({
+            status: 200,
+            body: {
+                ok: true,
+                written: ['.oculus/config.yml', '.oculus/data/projects/projects.yml']
+            }
+        });
+        const file = join(w.ws, 'f', '.oculus/data/projects/projects.yml');
+        const data = parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+        expect(Object.keys(data).sort()).toEqual(['entries', 'schema', 'title']);
     });
 
     it('refuses a hub make as exists, naming the path, when one of its files is there, and writes nothing', async () => {
@@ -327,8 +391,10 @@ describe('a make', () => {
             body: { ok: true, written: ['.oculus/project.yml'] }
         });
         const manifest = parse(readFileSync(join(w.ws, 'f/.oculus/project.yml'), 'utf8')) as {
+            id?: unknown;
             tier?: unknown;
         };
+        expect(manifest.id).toBe('f');
         expect(manifest).toHaveProperty('tier');
         expect(readChanges(w.log)).toEqual([
             expect.objectContaining({
@@ -370,6 +436,51 @@ describe('a make', () => {
         expect(readlinkSync(link)).toBe(join(dangling.ws, 'gone'));
         expect(tree(dangling.ws)).toEqual(['f', join('f', '.oculus')]);
         expect(readChanges(dangling.log)).toEqual([]);
+    });
+
+    it('refuses to make the folder notes:2026 a project, since its name is no usable id, and writes nothing', async () => {
+        const w = world({}, ['notes:2026']);
+        const before = tree(w.ws);
+        expect(await post(w.target, { action: 'project', root: 'ws', path: 'notes:2026' })).toEqual(
+            {
+                status: 409,
+                body: {
+                    error: 'id',
+                    said: '"notes:2026" cannot be the id of a project: an id holds no / and no :, so the folder is not made a project'
+                }
+            }
+        );
+        expect(tree(w.ws)).toEqual(before);
+        expect(readChanges(w.log)).toEqual([]);
+    });
+
+    it("refuses to make a folder a project when a project of the folder's hub holds its name, in a folder or as a row, and writes nothing", async () => {
+        const w = hubWorld(['drafts/manuscript', 'drafts/row-one']);
+        const before = tree(w.ws);
+        for (const [path, id] of [
+            ['drafts/manuscript', 'manuscript'],
+            ['drafts/row-one', 'row-one']
+        ]) {
+            expect(await post(w.target, { action: 'project', root: 'ws', path })).toEqual({
+                status: 409,
+                body: {
+                    error: 'id',
+                    said: `the project ${id} is in ws already, so the folder is not made a project`
+                }
+            });
+        }
+        expect(tree(w.ws)).toEqual(before);
+        expect(readChanges(w.log)).toEqual([]);
+    });
+
+    it("makes a folder with a free name a project, which the hub's reader then reads with no finding", async () => {
+        const w = hubWorld(['drafts/fresh']);
+        expect(
+            await post(w.target, { action: 'project', root: 'ws', path: 'drafts/fresh' })
+        ).toEqual({ status: 200, body: { ok: true, written: ['.oculus/project.yml'] } });
+        const read = walkedRecords(w.ws, w.config, []);
+        expect(read.findings).toEqual([]);
+        expect(read.manifests.map((one) => one.id).sort()).toEqual(['fresh', 'manuscript']);
     });
 
     it('refuses a make the folder does not offer as not-offered, and writes nothing', async () => {
@@ -576,7 +687,8 @@ describe('what the Files view holds of a folder before its menu opens', () => {
             roots: open.roots,
             engine: engineDir(),
             writes: fsWrites(),
-            initGit
+            initGit,
+            ...NO_HUBS
         };
         const items = (hub: boolean, project: boolean, repository: boolean): MakeItems => ({
             hub,

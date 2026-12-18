@@ -87,7 +87,7 @@ function manifestOf(name: string): string {
 
 /** Stage All of the Deposits view on a row's mirror, with the hub's default ignore `defaults`. */
 async function stageAll(row: Row, defaults: readonly string[]): Promise<boolean> {
-    const into = depositTarget(dir, row.hub, { scan: [{ dir: 'projects/manuscripts' }] });
+    const into = depositTarget(dir, row.hub, {});
     into.config.layout = { ...into.config.layout, depositIgnored: [...defaults] };
     const ask = { paths: [], all: true, group: 'code' as const };
     return (await stage(row.id, ask, TEXT, offlineOptions(row.at.mirrors, into))).ok;

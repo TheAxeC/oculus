@@ -12,7 +12,7 @@
 
 import type { HubSettings } from '../../../data/index.ts';
 import { hubSlice } from '../../../data/sources/config/settings/hub-slice.ts';
-import { isHubFolder } from '../../../data/sources/manifests.ts';
+import { isHubFolder } from '../../../data/sources/records/manifests.ts';
 import { words } from '../../core/words.ts';
 
 /** The answer of a read: its status and the body the route sends as JSON. */

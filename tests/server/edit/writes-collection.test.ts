@@ -38,16 +38,16 @@ describe('writing one collection entry', () => {
             id: 'Review the draft',
             changed: ['status'],
             refused: [],
-            records: [record(tasksPath(root), 'Review the draft', 'status', 'open', 'done')]
+            records: [record(tasksPath(root), 'Review the draft', 'status', 'todo', 'done')]
         });
-        expect(tasksOf(root)).toBe(TASKS.replace('status: open', 'status: done'));
+        expect(tasksOf(root)).toBe(TASKS.replace('status: todo', 'status: done'));
     });
 });
 
 describe('reordering and deleting entries of a collection', () => {
     const TWO = TASKS.replace(
         'entries:\n',
-        'entries:\n  - title: "Another task"\n    status: open\n\n'
+        'entries:\n  - key: "Another task"\n    title: "Another task"\n    status: todo\n\n'
     );
 
     it('writes the entries in the order the identity values name', () => {
@@ -72,11 +72,9 @@ describe('reordering and deleting entries of a collection', () => {
     });
 });
 
+/** An events file read with the shipped events schema, which holds `meta`. */
 const EVENTS = [
     'title: Events',
-    'schema:',
-    '  - { field: key, type: text, primary_key: true }',
-    '  - { field: meta, type: metalist }',
     'events:',
     '  - key: e1',
     '    meta:',
@@ -84,8 +82,20 @@ const EVENTS = [
     ''
 ].join('\n');
 
+/** The settings of the suite with one more collection, `key` at `file`, that carries no registry
+ * word, so the schema its file writes is its whole schema; `primary` is its entry's primary_key. */
+function unshipped(key: string, file: string, primary?: string): ReturnType<typeof configFor> {
+    const config = configFor();
+    const entry = { key, file, ...(primary === undefined ? {} : { primary_key: primary }) };
+    return { ...config, collections: [...config.collections, entry] };
+}
+
+/** The file of the collection `sets`, which oculus ships no schema for. */
+const SETS_FILE = '.oculus/data/research/sets.yml';
+
+/** A file of the collection `sets` whose `retrieval` is a map with a select inside it. */
 const DATA = [
-    'title: Data',
+    'title: Sets',
     'schema:',
     '  - { field: key, type: text, primary_key: true }',
     '  - field: retrieval',
@@ -111,13 +121,12 @@ const DATA = [
     ''
 ].join('\n');
 
-/** A venues file whose primary key `id` is not its first field. */
+/**
+ * A venues file read with the shipped venues schema, whose primary key `id` is not the first field
+ * an entry writes.
+ */
 const VENUES = [
     'title: Venues',
-    'schema:',
-    '  - { field: name, type: text, display: 2 }',
-    '  - { field: id, type: text, primary_key: true }',
-    '  - { field: short, type: text, display: 1 }',
     'venues:',
     '  - name: Existing Venue',
     '    id: existing',
@@ -145,8 +154,8 @@ describe('writing the fields an entry editor posts', () => {
 
     it('changes one sub-field of a nested map and keeps the folded text, the comments and the rest', () => {
         const root = wider();
-        const file = plant(root, '.oculus/data/research/data.yml', DATA);
-        const out = writeEntry(root, configFor(), 'data', 'mimic', {
+        const file = plant(root, SETS_FILE, DATA);
+        const out = writeEntry(root, unshipped('sets', SETS_FILE), 'sets', 'mimic', {
             retrieval: {
                 method: 'direct',
                 manifest: 'SHA256SUMS.txt',
@@ -162,8 +171,8 @@ describe('writing the fields an entry editor posts', () => {
 
     it('keeps the lines of a sub-field untouched while another is replaced', () => {
         const root = wider();
-        const file = plant(root, '.oculus/data/research/data.yml', DATA);
-        writeEntry(root, configFor(), 'data', 'mimic', {
+        const file = plant(root, SETS_FILE, DATA);
+        writeEntry(root, unshipped('sets', SETS_FILE), 'sets', 'mimic', {
             retrieval: {
                 method: 'physionet',
                 manifest: 'SHA256SUMS.txt',
@@ -202,9 +211,9 @@ describe('writing the fields an entry editor posts', () => {
 
     it('refuses a select value that is none of its options and leaves the file', () => {
         const root = wider();
-        plant(root, '.oculus/data/research/data.yml', DATA);
-        const before = readFileSync(join(root, '.oculus/data/research/data.yml'), 'utf8');
-        const out = writeEntry(root, configFor(), 'data', 'mimic', {
+        plant(root, SETS_FILE, DATA);
+        const before = readFileSync(join(root, SETS_FILE), 'utf8');
+        const out = writeEntry(root, unshipped('sets', SETS_FILE), 'sets', 'mimic', {
             retrieval: { method: 'carrier pigeon' }
         });
         expect(out.changed).toEqual([]);
@@ -212,27 +221,19 @@ describe('writing the fields an entry editor posts', () => {
             {
                 field: 'retrieval',
                 reason: words(
-                    configFor().text,
+                    unshipped('sets', SETS_FILE).text,
                     'server.entries.type_options',
                     'method',
                     'direct, physionet'
                 )
             }
         ]);
-        expect(readFileSync(join(root, '.oculus/data/research/data.yml'), 'utf8')).toBe(before);
+        expect(readFileSync(join(root, SETS_FILE), 'utf8')).toBe(before);
     });
 });
 
 describe('a file with two entries of one identity', () => {
-    const TWICE = [
-        'title: Tasks',
-        'schema:',
-        '  - { field: key, type: text, primary_key: true }',
-        'entries:',
-        '  - key: a',
-        '  - key: a',
-        ''
-    ].join('\n');
+    const TWICE = ['title: Tasks', 'entries:', '  - key: a', '  - key: a', ''].join('\n');
     const sentence = words(configFor().text, 'server.entries.shared_identity', 'key', 'a');
 
     it('refuses a write, an add and a delete with the shared-identity sentence and leaves the file', () => {
@@ -303,14 +304,30 @@ describe('the primary key a write addresses an entry by (G8)', () => {
         expect(readFileSync(file, 'utf8')).toBe(`${VENUES}    short: EV\n`);
     });
 
-    const PEOPLE_FILE = '.oculus/data/people/people.yml';
+    /** A people file read with the shipped people schema: keyed by `key`, shown by its name. */
     const PEOPLE = [
         'title: People',
+        'people:',
+        '  - name: Alan Turing',
+        '    key: alan',
+        '  - name: Ada Lovelace',
+        '    key: ada',
+        '    role: lead',
+        ''
+    ].join('\n');
+
+    /**
+     * A file of the collection `contacts`, which oculus ships no schema for, so its own `schema:`
+     * decides its primary key: the cases below take that key away each in its own way.
+     */
+    const CONTACTS_FILE = '.oculus/data/people/contacts.yml';
+    const CONTACTS = [
+        'title: Contacts',
         'schema:',
         '  - { field: name, type: text, display: 1 }',
         '  - { field: key, type: text, primary_key: true }',
         '  - { field: role, type: text }',
-        'people:',
+        'contacts:',
         '  - name: Alan Turing',
         '    key: alan',
         '  - name: Ada Lovelace',
@@ -334,17 +351,27 @@ describe('the primary key a write addresses an entry by (G8)', () => {
         );
     });
 
+    /** The settings with the collection `contacts`, naming no primary key in its entry. */
+    function contacts(): ReturnType<typeof configFor> {
+        return unshipped('contacts', CONTACTS_FILE);
+    }
+
+    /** The settings with the collection `contacts`, its entry naming `key` as its primary key. */
+    function namingKey(): ReturnType<typeof configFor> {
+        return unshipped('contacts', CONTACTS_FILE, 'key');
+    }
+
     it('refuses an edit, a reorder, an Add and a remove of a file with no primary key', () => {
         const root = wider();
-        const body = PEOPLE.replace(', primary_key: true', '');
-        const file = plant(root, '.oculus/data/people/people.yml', body);
-        const config = configFor();
-        const sentence = words(config.text, 'server.entries.no_primary_key_none', PEOPLE_FILE);
+        const body = CONTACTS.replace(', primary_key: true', '');
+        const file = plant(root, CONTACTS_FILE, body);
+        const config = contacts();
+        const sentence = words(config.text, 'server.entries.no_primary_key_none', CONTACTS_FILE);
         const outs = [
-            writeEntry(root, config, 'people', 'ada', { role: 'adviser' }),
-            reorderCollection(root, config, 'people', ['alan', 'ada']),
-            createEntry(root, config, 'people', { key: 'grace', name: 'Grace Hopper' }),
-            removeEntry(root, config, 'people', 'alan')
+            writeEntry(root, config, 'contacts', 'ada', { role: 'adviser' }),
+            reorderCollection(root, config, 'contacts', ['alan', 'ada']),
+            createEntry(root, config, 'contacts', { key: 'grace', name: 'Grace Hopper' }),
+            removeEntry(root, config, 'contacts', 'alan')
         ];
         expect(outs.map((one) => one.refused)).toEqual(
             outs.map(() => [{ field: 'schema', reason: sentence }])
@@ -352,73 +379,65 @@ describe('the primary key a write addresses an entry by (G8)', () => {
         expect(readFileSync(file, 'utf8')).toBe(body);
     });
 
-    /** The settings with the people entry of `collections:` naming `key` as its primary key. */
-    function namingKey(): ReturnType<typeof configFor> {
-        const config = configFor();
-        const collections = config.collections.map((one) =>
-            one.key === 'people' ? { ...one, primary_key: 'key' } : one
-        );
-        return { ...config, collections };
-    }
-
     type Catalog = Record<string, string>;
     it.each<[string, string, () => ReturnType<typeof configFor>, (text: Catalog) => string]>([
         [
             'two flagged fields',
-            PEOPLE.replace(
+            CONTACTS.replace(
                 '{ field: name, type: text, display: 1 }',
                 '{ field: name, type: text, display: 1, primary_key: true }'
             ),
-            configFor,
-            (text) => words(text, 'server.entries.no_primary_key_two', PEOPLE_FILE, 'name, key')
+            contacts,
+            (text) => words(text, 'server.entries.no_primary_key_two', CONTACTS_FILE, 'name, key')
         ],
         [
             'a flag on a tags field',
-            PEOPLE.replace(', primary_key: true', '').replace(
+            CONTACTS.replace(', primary_key: true', '').replace(
                 '{ field: role, type: text }',
                 '{ field: role, type: tags, primary_key: true }'
             ),
-            configFor,
+            contacts,
             (text) =>
-                words(text, 'server.entries.no_primary_key_unkeyed', PEOPLE_FILE, 'role', 'tags')
+                words(text, 'server.entries.no_primary_key_unkeyed', CONTACTS_FILE, 'role', 'tags')
         ],
         [
             'a primary_key that is not true',
-            PEOPLE.replace('primary_key: true', 'primary_key: "yes"'),
-            configFor,
-            (text) => words(text, 'server.entries.no_primary_key_none', PEOPLE_FILE)
+            CONTACTS.replace('primary_key: true', 'primary_key: "yes"'),
+            contacts,
+            (text) => words(text, 'server.entries.no_primary_key_none', CONTACTS_FILE)
         ],
         [
             "an entry's primary_key beside the schema's flag",
-            PEOPLE,
+            CONTACTS,
             namingKey,
-            (text) => words(text, 'server.entries.no_primary_key_beside', PEOPLE_FILE, 'key', 'key')
+            (text) =>
+                words(text, 'server.entries.no_primary_key_beside', CONTACTS_FILE, 'key', 'key')
         ],
         [
             'a schema that does not read, though it flags key',
-            PEOPLE.replace('{ field: role, type: text }', '{ field: role, typ: text }'),
-            configFor,
-            (text) => words(text, 'server.entries.no_primary_key_unread', PEOPLE_FILE)
+            CONTACTS.replace('{ field: role, type: text }', '{ field: role, typ: text }'),
+            contacts,
+            (text) => words(text, 'server.entries.no_primary_key_unread', CONTACTS_FILE)
         ],
         [
             'no flag in its schema and a primary_key named by its entry',
-            PEOPLE.replace(', primary_key: true', ''),
+            CONTACTS.replace(', primary_key: true', ''),
             namingKey,
-            (text) => words(text, 'server.entries.no_primary_key_named', PEOPLE_FILE, 'key')
+            (text) => words(text, 'server.entries.no_primary_key_named', CONTACTS_FILE, 'key')
         ],
         [
             'no schema and no primary_key named by its entry',
-            PEOPLE.replace(/schema:\n(?: {2}- .*\n)+/, ''),
-            configFor,
-            (text) => words(text, 'server.entries.no_primary_key_missing', PEOPLE_FILE)
+            CONTACTS.replace(/schema:\n(?: {2}- .*\n)+/, ''),
+            contacts,
+            (text) => words(text, 'server.entries.no_primary_key_missing', CONTACTS_FILE)
         ]
     ])(
         'refuses every write to a file with %s, naming the cause (G8)',
         (_name, body, settings, reason) => {
             const root = wider();
-            const file = plant(root, PEOPLE_FILE, body);
+            const file = plant(root, CONTACTS_FILE, body);
             const config = settings();
-            const out = writeEntry(root, config, 'people', 'ada', { role: 'adviser' });
+            const out = writeEntry(root, config, 'contacts', 'ada', { role: 'adviser' });
             expect(out.refused).toEqual([{ field: 'schema', reason: reason(config.text) }]);
             expect(readFileSync(file, 'utf8')).toBe(body);
         }

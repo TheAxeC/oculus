@@ -1,0 +1,57 @@
+# ===========================================================================
+# schemas/collections/registries/data.yml
+# oculus's own configuration, the schema of every collection whose collections: entry carries `registry: datasets`, whatever its key. A hub file's own `schema:` adds fields after these; a row of it naming one of these fields is a finding, but a row of `field` and `options` alone sets the choices of a select field below.
+# ===========================================================================
+
+datasets:
+  schema:
+    - { field: key,         type: text,     primary_key: true, required: true, section: Core, help: "The dataset's key, used by a project's datasets." }
+    - { field: name,        type: text,     display: 1, required: true, section: Core, help: "Full name." }
+    - { field: modality,    type: text,     section: Core, help: "Kind of data." }
+    - { field: description, type: textarea, section: Content, help: "What it holds and why it is used." }
+    - { field: size,        type: text,     section: Core, help: "How large it is." }
+    - { field: path,        type: text,     label: "Folder", section: Recovery, help: "The dataset's folder under ~/data, the same on this Mac and on the cluster; Recover fetches into it." }
+    - { field: access,      type: select,   foreign_key: vocab.data_access, section: Core, help: "open, registration, credentialed or private." }
+    - { field: source,      type: text,     section: Core, help: "Source address." }
+    - { field: notes,       type: textarea, section: Content, help: "What a reader of the set should know, and the steps a person follows that no source states." }
+    - field: retrieval
+      type: records
+      section: Recovery
+      help: "How the set comes back: its sources, each with a kind and the fields that kind takes, fetched in the order written."
+      fields:
+        - { field: kind,       type: select, options: [physionet, zenodo, figshare, dandi, huggingface, stanford, geo, kaggle, tcia, synapse, url, library, request, derived], required: true, help: "Where the files come from. physionet to url are downloads Recover runs; library, request and derived are stated on the card." }
+        - { field: project,    type: text,   when: { kind: physionet }, required: { when: { kind: physionet } }, help: "The PhysioNet project's slug, as in physionet.org/content/<project>/." }
+        - { field: version,    type: text,   when: { kind: [physionet, dandi] }, required: { when: { kind: [physionet, dandi] } }, help: "The project's or dandiset's version, written as text." }
+        - { field: archive,    type: checkbox, when: { kind: physionet }, help: "Whether the set comes as PhysioNet's one zip of the whole project; it is checked by its size." }
+        - { field: throttle,   type: text,   when: { kind: physionet }, help: "The rate the download is held to, as curl's --limit-rate takes it (5M is five megabytes a second)." }
+        - { field: record,     type: text,   when: { kind: zenodo }, required: { when: { kind: zenodo } }, help: "The Zenodo record number." }
+        - { field: collection, type: text,   when: { kind: [figshare, tcia] }, required: { when: { kind: tcia } }, help: "The figshare collection id, or the TCIA collection name." }
+        - { field: article,    type: text,   when: { kind: figshare }, help: "The figshare article id, for a set that is one article." }
+        - { field: files,      type: tags,   when: { kind: [physionet, zenodo, figshare, stanford, geo] }, required: { when: { kind: geo } }, help: "The file names to fetch; every file of the source when absent." }
+        - { field: dandiset,   type: text,   when: { kind: dandi }, required: { when: { kind: dandi } }, help: "The DANDI dandiset number." }
+        - { field: assets,     type: tags,   when: { kind: dandi }, help: "The asset paths to fetch; every asset when absent." }
+        - { field: repo,       type: text,   when: { kind: huggingface }, required: { when: { kind: huggingface } }, help: "The Hugging Face dataset, as owner/name." }
+        - { field: patterns,   type: tags,   when: { kind: huggingface }, help: "The file patterns to fetch (* matches within a folder, ** across folders); every file when absent." }
+        - { field: druid,      type: text,   when: { kind: stanford }, required: { when: { kind: stanford } }, help: "The Stanford Digital Repository druid." }
+        - { field: accession,  type: text,   when: { kind: geo }, required: { when: { kind: geo } }, help: "The GEO series accession, such as GSE180759." }
+        - { field: dataset,    type: text,   when: { kind: kaggle }, required: { when: { kind: kaggle } }, help: "The Kaggle dataset, as owner/slug." }
+        - { field: series,     type: tags,   when: { kind: tcia }, help: "The series instance UIDs to fetch; every series of the collection when absent." }
+        - { field: ids,        type: tags,   when: { kind: synapse }, required: { when: { kind: synapse } }, help: "The Synapse entity ids (syn...) whose files are fetched." }
+        - field: urls
+          type: records
+          when: { kind: url }
+          required: { when: { kind: url } }
+          help: "The files of a url source, each an address with its sha256 or its md5 when the entry knows one; a row gives at most one of the two."
+          fields:
+            - { field: url,    type: text, required: true, help: "The file's web address." }
+            - { field: sha256, type: text, help: "The file's sha256, checked after the download; not beside md5." }
+            - { field: md5,    type: text, help: "The file's md5, checked after the download, for a source that publishes no sha256; not beside sha256." }
+            - { field: name,   type: text, help: "The name the file is saved under; the address's last part when absent." }
+        - { field: call,       type: text,   when: { kind: library }, required: { when: { kind: library } }, help: "The library call that fetches the set." }
+        - { field: contact,    type: text,   when: { kind: request }, required: { when: { kind: request } }, help: "Who grants access to the set." }
+        - { field: from,       type: tags,   foreign_key: data, when: { kind: derived }, required: { when: { kind: derived } }, help: "The datasets the set is built from." }
+        - { field: script,     type: text,   when: { kind: derived }, required: { when: { kind: derived } }, help: "The project script that builds the set, as its path in the hub." }
+        - { field: into,       type: text,   when: { kind: [physionet, zenodo, figshare, dandi, huggingface, stanford, geo, kaggle, tcia, synapse, url] }, help: "A folder below the dataset's folder that the source's files land in; the folder itself when absent." }
+        - { field: unpack,     type: checkbox, when: { kind: [physionet, zenodo, figshare, dandi, huggingface, stanford, geo, kaggle, tcia, synapse, url] }, help: "Whether the source's archives are unpacked into their folder after the check." }
+        - { field: strip,      type: text,   when: { kind: [physionet, zenodo, figshare, dandi, huggingface, stanford, geo, kaggle, tcia, synapse, url] }, help: "How many leading folders the unpack drops of every path an archive holds, counted below folder when the source names one." }
+        - { field: folder,     type: text,   label: "Folder in the archive", when: { kind: [physionet, zenodo, figshare, dandi, huggingface, stanford, geo, kaggle, tcia, synapse, url] }, help: "A folder inside each archive; the unpack takes only its contents, which land in the archive's folder, and strip counts below it." }

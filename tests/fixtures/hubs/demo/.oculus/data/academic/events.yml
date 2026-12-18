@@ -1,20 +1,8 @@
 # Talks & Events - talks you give (present) + events you attend (FAKE example data). `present` entries with a
 # `related:` id feed each project's "Disseminated in". Edit in served mode on the Talks & Events tab.
 # Each entry has a `key`, its short name, unique in this file; a write and Edit in File address the entry by it.
+# A talk still to give has a folder of its own for its slides and notes: the poster's entry is the project.yml of talks/poster-robust-embeddings-under-shift/.
 title: Talks & Events
-schema:
-  - { field: key, type: text, primary_key: true, required: true, section: Core, help: "The event's short name, unique in this file; a write and Edit in File address the entry by it." }
-  - { field: title,    type: text,     display: 1, required: true, section: Core }
-  - { field: sub,      type: text,     label: "Subtitle", section: Core }
-  - { field: role,     type: select,   options: [present, attend], required: true, section: Core, help: "present = a talk/poster I give; attend = attending only" }
-  - { field: status,   type: select,   options: [upcoming, planned, completed, cancelled, not-attending], required: true, section: Core }
-  - { field: when,     type: period,   section: Dates, help: "When it happens: a year, a month, a day or a span, such as 2025-09/2026-09 or 2025/.." }
-  - { field: deadline, type: date,     section: Dates, help: "ISO date; shows on the Focus radar while live" }
-  - { field: meta,     type: metalist, section: Core }
-  - { field: tags,     type: tags, section: Core }
-  - { field: note,     type: textarea, section: Content }
-  - { field: link,     type: text, section: Core }
-  - { field: related,  type: tags,     section: Connections, help: "Project ids" }
 
 entries:
   - key: streaming-anomaly-detection-at-scale
@@ -25,16 +13,6 @@ entries:
     when: "2026-03-12"
     tags: [talk, streaming]
     related: [streaming-anomaly]
-
-  - key: poster-robust-embeddings-under-shift
-    title: "Poster: robust embeddings under shift"
-    sub: "MLShift Workshop"
-    role: present
-    status: upcoming
-    when: "2026-09-01"
-    deadline: "2026-07-25"
-    tags: [poster]
-    related: [robust-embeddings]
 
   - key: neurips-attending
     title: "NeurIPS (attending)"

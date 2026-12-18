@@ -110,17 +110,34 @@ export type FollowupAddWrite = {
 export type CareerWrite = { kind: 'career'; fields: Record<string, unknown> };
 
 /**
- * One new entry of one collection, and one new idea folder, each in the hub `root` names (when it
- * is absent, the primary, else for the page the one hub of the workspace, `homeOf` of
- * writes/hubs.ts).
+ * A folder by the workspace folder that holds it (its name, absent for the hub's own folder) and
+ * its path inside that folder.
+ */
+type FolderPlace = { root?: string; path: string };
+
+/**
+ * One new entry of one collection, a project included, in the hub `root` names (when it is absent,
+ * the primary, else for the page the one hub of the workspace, `homeOf` of writes/hubs.ts): a row
+ * of the collection's file, or with `folder` a folder of its own at that place holding its
+ * `project.yml`.
  */
 export type NewEntryWrite = {
     kind: 'new-entry';
     collection: string;
     fields: Record<string, unknown>;
     root?: string;
+    folder?: FolderPlace;
 };
-export type NewIdeaWrite = { kind: 'new-idea'; fields: Record<string, unknown>; root?: string };
+
+/**
+ * A record moved between its row and a folder of its own: Make Folder for Entry (`folder` the
+ * place to make, the collection's place followed by its key when absent), Attach Folder to
+ * Entry... (`folder` the folder there already) and Detach Folder. `id` is the record's id.
+ */
+export type FolderMoveWrite =
+    | { kind: 'make-folder'; collection: string; id: string; folder?: FolderPlace }
+    | { kind: 'attach-folder'; collection: string; id: string; folder: FolderPlace }
+    | { kind: 'detach-folder'; collection: string; id: string };
 
 /** One collection's entries in the order a drag left them: the identity values, all of them. */
 export type ReorderWrite = { kind: 'reorder'; collection: string; order: string[] };
@@ -393,12 +410,34 @@ const careerShape = z.object({
     fields: mapShape
 }) satisfies z.ZodType<CareerWrite>;
 
+const folderPlaceShape = z.object({
+    root: z.string().optional(),
+    path: z.string()
+}) satisfies z.ZodType<FolderPlace>;
+
 const newEntryShape = z.object({
     kind: z.literal('new-entry'),
     collection: wordShape,
     fields: mapShape,
-    root: z.string().optional()
+    root: z.string().optional(),
+    folder: folderPlaceShape.optional()
 }) satisfies z.ZodType<NewEntryWrite>;
+
+const folderMoveShape = z.discriminatedUnion('kind', [
+    z.object({
+        kind: z.literal('make-folder'),
+        collection: wordShape,
+        id: wordShape,
+        folder: folderPlaceShape.optional()
+    }),
+    z.object({
+        kind: z.literal('attach-folder'),
+        collection: wordShape,
+        id: wordShape,
+        folder: folderPlaceShape
+    }),
+    z.object({ kind: z.literal('detach-folder'), collection: wordShape, id: wordShape })
+]) satisfies z.ZodType<FolderMoveWrite>;
 
 const reorderShape = z.object({
     kind: z.literal('reorder'),
@@ -519,12 +558,6 @@ const undoShape = z.object({
     kind: z.literal('undo'),
     at: wordShape
 }) satisfies z.ZodType<UndoWrite>;
-
-const newIdeaShape = z.object({
-    kind: z.literal('new-idea'),
-    fields: unchanged(z.looseObject({ id: wordShape })),
-    root: z.string().optional()
-}) satisfies z.ZodType<NewIdeaWrite>;
 
 const auditMuteShape = z.object({
     kind: z.literal('audit-mute'),
@@ -714,9 +747,9 @@ export function undoWrite(body: unknown): UndoWrite | null {
     return readAs(undoShape, body);
 }
 
-/** The body as a new idea, or null when it is not one. */
-export function newIdea(body: unknown): NewIdeaWrite | null {
-    return readAs(newIdeaShape, body);
+/** The body as a move of a record between its row and a folder, or null when it is not one. */
+export function folderMoveWrite(body: unknown): FolderMoveWrite | null {
+    return readAs(folderMoveShape, body);
 }
 
 /**

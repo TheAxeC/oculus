@@ -1,0 +1,12 @@
+# ===========================================================================
+# schemas/collections/pillars/domains.yml
+# oculus's own configuration, the schema of every collection whose collections: entry carries `registry: domains`, whatever its key. A hub file's own `schema:` adds fields after these; a row of it naming one of these fields is a finding, but a row of `field` and `options` alone sets the choices of a select field below.
+# ===========================================================================
+
+domains:
+  schema:
+    - { field: key,              type: text,     primary_key: true, required: true, section: Core, help: "The domain's key, used by a project's domain." }
+    - { field: title,            type: text,     display: 1, required: true, section: Core, help: "Name, the label of a project card of the domain." }
+    - { field: blurb,            type: textarea, section: Content, help: "What it covers." }
+    - { field: color,            type: text,     section: Core, help: "The colour of a project card of the domain, as #rrggbb." }
+    - { field: expects_datasets, type: checkbox, section: Connections, help: "Whether an active project of the domain must list a dataset." }

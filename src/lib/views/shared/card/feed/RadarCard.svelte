@@ -5,20 +5,21 @@
     // Bucket.svelte), where the title and the strip's Page open the paper's page, and so does that
     // page (views/boards/entry/Entry.svelte), handing it `page`, where the title is words and the
     // paper's subtasks and follow-ups are listed. It receives the feed entry and project map and
-    // keeps only the optional idea form locally.
+    // keeps only the Add box of a project spun from the paper locally.
     //
     // The strip holds Dismiss, Restore once dismissed, and Page, or Edit on the page. The menu has
     // Page, Edit, which opens the editor beside the card (entry-actions.ts `editorRows`), the paper
     // and the projects the strip groups under none in its Open run, the Add run (entry-actions.ts
     // `feedDated`), the Status submenu with Dismiss or Restore, which set the entry's `dismissed`,
-    // then Idea, which opens the idea form, Save to Literature, which writes the paper to the
-    // Literature collection (literature-save.svelte.ts), and Delete, which asks first and removes
-    // the entry. The actions that write the paper are disabled, the words saying why as their
-    // title, while the radar file has unsaved text in a source tab or the paper's title addresses
-    // no write. A paper with no key has no page, so its title is words and it offers no Page. On
-    // the page of a paper of a file with no schema, which `held.schema` tells, the card writes
-    // nothing: the menu holds the paper and the projects alone, and in Lit Watch it keeps every
-    // action.
+    // then Idea, which opens the Add of the projects collection (`collectionAsk` of
+    // views/shared/forms/entry/entry-add.ts) with the paper's id, title and spark, Save to
+    // Literature, which writes the paper to the Literature collection (literature-save.svelte.ts),
+    // and Delete, which asks first and removes the entry. The actions that write the paper are
+    // disabled, the words saying why as their title, while the radar file has unsaved text in a
+    // source tab or the paper's title addresses no write. A paper with no key has no page, so its
+    // title is words and it offers no Page. On the page of a paper of a file with no schema, which
+    // `held.schema` tells, the card writes nothing: the menu holds the paper and the projects
+    // alone, and in Lit Watch it keeps every action.
     //
     // The source line (authors, venue, year) is one line, cut with an ellipsis where the card ends,
     // and its whole text is the line's tooltip; on the paper's page it is drawn whole. A web
@@ -30,7 +31,9 @@
     import LinkedText from '$lib/ui/display/text/LinkedText.svelte';
     import Glyph from '$lib/ui/display/Glyph.svelte';
     import FieldMarkdown from '$lib/views/shared/card/text/FieldMarkdown.svelte';
-    import NewIdeaForm from '$lib/views/shared/forms/NewIdeaForm.svelte';
+    import AddAsk from '$lib/views/shared/forms/entry/AddAsk.svelte';
+    import { collectionAsk, type Ask } from '$lib/views/shared/forms/entry/entry-add';
+    import { projectHolders, projectsKeyOf } from '$lib/state/shared/page/hub-lists';
     import {
         keylessFeedEntry,
         pageFault,
@@ -103,7 +106,8 @@
     /** How this component's Markdown fields draw their formulas, once KaTeX is in. */
     const cardMath = createCardMath();
     const htmlMemo = useHtmlMemo();
-    let spinning = $state(false);
+    /** The Add box of a project spun from the paper while it is open. */
+    let asking = $state<Ask | null>(null);
 
     /** True while the question before a delete is open. */
     let deleting = $state(false);
@@ -239,9 +243,9 @@
                           label: t('radar.idea'),
                           title: t('radar.idea_tip'),
                           glyph: 'spark',
-                          active: spinning,
+                          active: asking !== null,
                           onclick: () => {
-                              spinning = !spinning;
+                              asking = ideaAsk();
                           }
                       }
                   ]
@@ -276,6 +280,31 @@
 
     async function created(): Promise<void> {
         await mark(true);
+    }
+
+    /**
+     * The Add of a project spun from the paper, over every hub: its id typed from the paper's motif
+     * or title, and the paper's title and spark written as the project's title and words.
+     */
+    function ideaAsk(): Ask {
+        const seed = ideaSeed(entry);
+        const hubs = client.fs
+            .roots()
+            .filter((one) => one.hub === true)
+            .map((one) => one.key);
+        const vocabs = client.selectors.hubVocabs();
+        const key = projectsKeyOf(vocabs, client.fs.primary() ?? '');
+        return collectionAsk(client, key, undefined, t('board.new_project_ask'), {
+            held: projectHolders(vocabs, hubs, (hub) => client.selectors.projectSchema(hub)),
+            message: t('board.new_project_ask'),
+            board: { roles: null },
+            typed: { id: seed.id },
+            given: {
+                ...(identity === '' ? {} : { title: identity }),
+                ...(seed.eli5 === '' ? {} : { eli5: seed.eli5 })
+            },
+            oncreated: created
+        });
     }
 </script>
 
@@ -327,17 +356,6 @@
     {/if}
 {/snippet}
 
-{#snippet blocks()}
-    {#if spinning && identity !== ''}
-        <NewIdeaForm
-            seed={{ ...ideaSeed(entry), title: word('title') }}
-            onclose={() => (spinning = false)}
-            {onsaid}
-            oncreated={created}
-        />
-    {/if}
-{/snippet}
-
 {#snippet foot()}
     {#if candidate}
         <div class="row">
@@ -360,11 +378,12 @@
     {onsaid}
     {meta}
     {text}
-    {blocks}
     groups={linkGroups}
     {foot}
     deleting={deleting ? { collection: 'radar', id, onclose: () => (deleting = false) } : undefined}
 />
+
+<AddAsk ask={asking} onclose={() => (asking = null)} />
 
 <style>
     .sub,

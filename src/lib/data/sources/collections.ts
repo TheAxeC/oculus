@@ -26,9 +26,18 @@ import {
 } from '../helpers/hub-names.ts';
 import { engineDir } from '../places/engine-dir.ts';
 import { filledTextShape, itemsShape, mapShape, readAs } from '../shapes/shapes.ts';
+import {
+    FOLDER_KEY,
+    folderRuleOf,
+    folderRuleTakes,
+    mergedSchemaRows
+} from '../shapes/vocab-keys.ts';
+import { keyedSchema } from '../shapes/schema-field.ts';
 import { engineFile } from './config/folder.ts';
 import { textCatalog } from './config/merge/text.ts';
+import { COLLECTION_KEY, HUB_KEY, type FolderRecord, type IdClaim } from './records/manifests.ts';
 import { isAbsent, readYamlMap } from './yaml-file.ts';
+import { entryIdOf, primaryKeyOf, rowIdOf } from '../model/index.ts';
 import type {
     CollectionEntry,
     CollectionTraits,
@@ -36,7 +45,8 @@ import type {
     PortfolioConfig,
     RawCollection,
     ReadCollection,
-    RawEntry
+    RawEntry,
+    RecordFolder
 } from '../model/index.ts';
 
 /** The reader of a `collections:` list, which the page reads lists with too. */
@@ -125,14 +135,106 @@ function traitsOf(entry: CollectionEntry, index: number): CollectionTraits & { i
 }
 
 /**
- * One collection: its entries in file order with provenance, and every other top-level key as meta.
+ * The schema oculus ships for the collections of a registry word, its `schema:` rows and the
+ * `folder:` beside them, or undefined for a word it ships none for (`shippedSchema` of
+ * data/shapes/vocab-keys.ts over the merged config).
+ */
+export type Shipped = (
+    word: string | undefined
+) => { schema: readonly unknown[]; folder?: unknown } | undefined;
+
+/**
+ * The schema a collection file is read with: the rows oculus ships for its registry word with the
+ * file's own `schema:` rows added (`mergedSchemaRows`), the file's own alone when oculus ships
+ * none, and the `folder:` oculus ships beside them, the file's own when oculus ships none. A row of
+ * the file that restates a shipped field is a finding on the file, at the row, and the shipped
+ * field stands; so is a row that restates a field an earlier row of the file adds, and the earlier
+ * row stands, and a `folder:` of the file beside a shipped one, and the shipped one stands.
+ */
+function collectionSchema(
+    own: { schema: unknown; folder: unknown },
+    word: string | undefined,
+    shipped: Shipped,
+    file: { file: string; shown: string },
+    catalog: TextCatalog,
+    findings: Finding[]
+): { schema: unknown; folder: unknown } {
+    const held = shipped(word);
+    const { rows, clashes } = mergedSchemaRows(held?.schema, own.schema);
+    for (const clash of clashes) {
+        const message =
+            clash.repeated === true
+                ? findingText(
+                      catalog,
+                      'findings.collections.field_repeated',
+                      file.shown,
+                      clash.field
+                  )
+                : findingText(
+                      catalog,
+                      'findings.collections.shipped_field',
+                      file.shown,
+                      clash.field
+                  );
+        findings.push({ file: file.file, key: `schema[${clash.index}]`, message });
+    }
+    if (held?.folder === undefined) return { schema: rows, folder: own.folder };
+    if (own.folder !== undefined) {
+        findings.push({
+            file: file.file,
+            key: FOLDER_KEY,
+            message: findingText(catalog, 'findings.collections.shipped_folder', file.shown)
+        });
+    }
+    return { schema: rows, folder: held.folder };
+}
+
+/**
+ * The row checker of every collection file, the projects file among them: whether the row `raw` at
+ * `at` (`entries[3]`) of the file `file` (shown as `shown`) is read. A row whose value under the
+ * primary key `key` is there and is no usable id (`rowIdOf`) is a finding and is not read, and
+ * so is a row whose id an earlier row or record of the collection holds (`claim`). A row with no
+ * value there is read; the schema's `required:` on its primary key is what makes that a finding.
+ */
+export function rowRead(
+    raw: Record<string, unknown>,
+    key: string | null,
+    place: { collection: string; file: string; shown: string; at: string },
+    catalog: TextCatalog,
+    findings: Finding[],
+    claim: IdClaim | undefined
+): boolean {
+    const value = key === null ? undefined : raw[key];
+    if (value === undefined || value === null || value === '') return true;
+    const id = rowIdOf(value);
+    if (id === null) {
+        findings.push({
+            file: place.file,
+            key: place.at,
+            message: findingText(
+                catalog,
+                'findings.manifests.row_id_unusable',
+                `${place.shown} ${place.at}`,
+                JSON.stringify(value)
+            )
+        });
+        return false;
+    }
+    return claim === undefined || claim(place.collection, id, place.file, place.at);
+}
+
+/**
+ * One collection: its entries in file order with provenance, each a row `rowRead` reads, and every
+ * other top-level key as meta, its `schema` being the one `collectionSchema` gives.
  */
 function readCollection(
     hub: string,
     asked: CollectionEntry,
     catalog: TextCatalog,
     findings: Finding[],
-    unnamed: boolean
+    unnamed: boolean,
+    shipped: Shipped,
+    claim: IdClaim | undefined
 ): RawCollection {
     const file = join(hub, asked.file);
     const data = readYamlMap(file, catalog, findings, (error) =>
@@ -140,14 +242,20 @@ function readCollection(
             ? null
             : findingText(catalog, 'findings.collections.file_missing')
     );
-    if (data === null) return { key: asked.key, file, meta: {}, entries: [] };
+    const shown = { file, shown: asked.file };
     const listName = listKey(asked);
 
     // An own `__proto__` key is skipped: assigning to it would replace the new map's prototype.
     const meta: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(data)) {
+    for (const [key, value] of Object.entries(data ?? {})) {
         if (key !== listName && key !== '__proto__') meta[key] = value;
     }
+    const own = { schema: data?.schema, folder: data?.[FOLDER_KEY] };
+    const read = collectionSchema(own, asked.registry, shipped, shown, catalog, findings);
+    if (read.schema !== undefined) meta.schema = read.schema;
+    if (read.folder !== undefined) meta[FOLDER_KEY] = read.folder;
+    if (data === null) return { key: asked.key, file, meta, entries: [] };
+    const schema = read.schema;
 
     // A list key with nothing under it is an empty list: it is what a file holds after its last
     // entry is deleted, and what one holds that has only comments there.
@@ -161,17 +269,21 @@ function readCollection(
         return { key: asked.key, file, meta, entries: [] };
     }
 
+    const key = primaryKeyOf(keyedSchema(schema), asked.primary_key);
     const entries: RawEntry[] = [];
     list.forEach((item, index) => {
+        const at = `${listName}[${index}]`;
         const raw = readAs(mapShape, item);
         if (raw === null) {
             findings.push({
                 file,
-                key: `${listName}[${index}]`,
+                key: at,
                 message: findingText(catalog, 'findings.file.entry_not_a_map')
             });
             return;
         }
+        const place = { collection: asked.key, file, shown: asked.file, at };
+        if (!rowRead(raw, key, place, catalog, findings, claim)) return;
         entries.push({ ...raw, provenance: { file, index } });
     });
 
@@ -187,12 +299,17 @@ function readCollection(
  * finding and no record. Two entries for the same key is a finding on the second and the first
  * file is the one read, so the returned map has one collection per key. An entry `unnamed` answers
  * true for is one the hub's own config does not name, so its file being absent raises no finding.
+ * The projects file is read as every other collection file is; the build takes its rows as
+ * projects. Each file's schema is the one `collectionSchema` gives over `shipped`, and each row is
+ * read by `rowRead`, its id claimed by `claim` when it is given.
  */
 export function readCollections(
     hub: string,
     files: readonly CollectionEntry[],
     catalog: TextCatalog,
-    unnamed: (entry: CollectionEntry) => boolean = () => false
+    unnamed: (entry: CollectionEntry) => boolean = () => false,
+    shipped: Shipped = () => undefined,
+    claim?: IdClaim
 ): { collections: Record<string, ReadCollection>; findings: Finding[] } {
     const findings: Finding[] = [];
     const collections: Record<string, ReadCollection> = {};
@@ -211,8 +328,91 @@ export function readCollections(
             });
             return;
         }
-        const read = readCollection(hub, asked, catalog, findings, unnamed(asked));
+        const read = readCollection(hub, asked, catalog, findings, unnamed(asked), shipped, claim);
         collections[asked.key] = { ...read, ...traitsOf(asked, index) };
     });
     return { collections, findings };
+}
+
+/** The field a read collection's entries are keyed by, or null when its file names none. */
+export function collectionKey(collection: ReadCollection): string | null {
+    return primaryKeyOf(keyedSchema(collection.meta.schema), collection.primary_key);
+}
+
+/**
+ * The findings of the entries that are to have a folder of their own and have none: each entry of
+ * any collection whose schema's `folder:` takes it (`folderRuleTakes`), read from its collection
+ * file and not from a folder, filed at its row under the file's list name (`listKey`). The shipped
+ * events schema asks it of a talk to present that is still to come, since its slides and notes
+ * live in its folder; a hub's own collection asks it by a `folder:` beside its `schema:`. A
+ * `folder:` that does not read asks it of no entry; the schema run reports it.
+ */
+export function folderFindings(
+    collections: Record<string, ReadCollection>,
+    catalog: TextCatalog
+): Finding[] {
+    const findings: Finding[] = [];
+    for (const collection of Object.values(collections)) {
+        const rule = folderRuleOf(collection.meta[FOLDER_KEY]);
+        if (rule === null) continue;
+        const key = collectionKey(collection);
+        for (const entry of collection.entries) {
+            if (entry.provenance.folder !== undefined || !folderRuleTakes(rule, entry)) continue;
+            findings.push({
+                file: entry.provenance.file,
+                key: `${listKey(collection)}[${entry.provenance.index}]`,
+                message: findingText(
+                    catalog,
+                    'findings.collections.entry_no_folder',
+                    entryIdOf(entry, key)
+                )
+            });
+        }
+    }
+    return findings;
+}
+
+/**
+ * The fields of a record read from its own folder as an entry of its collection: every key of its
+ * folder file but `collection`, `hub` and `id`, which place the record, with its id under the
+ * collection's primary key `key`.
+ */
+export function folderFields(record: FolderRecord, key: string | null): Record<string, unknown> {
+    const placing = new Set([COLLECTION_KEY, HUB_KEY, 'id', '__proto__']);
+    const fields: Record<string, unknown> = {};
+    for (const [name, value] of Object.entries(record.data)) {
+        if (!placing.has(name)) fields[name] = value;
+    }
+    if (key !== null) fields[key] = record.id;
+    return fields;
+}
+
+/** Where a record read from its own folder lies, as an entry's provenance names it. */
+function folderOfRecord(record: FolderRecord): RecordFolder {
+    const own = record.workspaceFolder;
+    if (own === undefined) return { path: record.folder, dir: record.dir };
+    return { root: own.root, path: own.path, dir: record.dir };
+}
+
+/**
+ * The collections read, each with the records of `records` that name it added after the rows of
+ * its file, in the order walked: each an entry of the fields `folderFields` gives, whose
+ * provenance is its folder file, the index -1 and its folder. A record naming a collection that
+ * was not read is left out; its collection's reader reports why.
+ */
+export function withFolderRecords(
+    collections: Record<string, ReadCollection>,
+    records: readonly FolderRecord[]
+): Record<string, ReadCollection> {
+    const out = { ...collections };
+    for (const record of records) {
+        const held = byKey(out, record.collection);
+        if (held === undefined) continue;
+        const entry: RawEntry = {
+            ...folderFields(record, collectionKey(held)),
+            provenance: { file: record.file, index: -1, folder: folderOfRecord(record) }
+        };
+        out[record.collection] = { ...held, entries: [...held.entries, entry] };
+    }
+    return out;
 }

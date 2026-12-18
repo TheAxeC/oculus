@@ -86,10 +86,10 @@ const ROWS: {
         key: 'clusters.key_type',
         value: 'rsa',
         settings:
-            '# the keys of this hub\nscan:\n  - { dir: work }\nclusters:\n  key_type: ed25519  # the key type\n',
+            '# the keys of this hub\ncode_dir: work\nclusters:\n  key_type: ed25519  # the key type\n',
         file: (into) => join(into.hub, HUB_FILE),
         after: () =>
-            '# the keys of this hub\nscan:\n  - { dir: work }\nclusters:\n  key_type: ed25519  # the key type\n',
+            '# the keys of this hub\ncode_dir: work\nclusters:\n  key_type: ed25519  # the key type\n',
         back: { kind: 'config-key', field: 'clusters.key_type', before: 'rsa' }
     },
     {

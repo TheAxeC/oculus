@@ -15,10 +15,10 @@
     // Reopen, and Delete, which asks first. Applied opens the Applications file of a hub beside the
     // view the card is drawn in, with an entry filled from the lead, and the lead is set to the one
     // status carrying `lead_applied` once that entry is placed (lead-apply.ts beside this file).
-    // With more than one hub holding Applications, Applied is a menu of those hubs, in the strip
-    // and in the Status submenu, the primary first, and the hub picked takes the entry; with one, a
-    // press opens that hub's file. While the entry is being placed Applied waits, and a second
-    // press or pick does nothing.
+    // With more than one Applications collection, Applied is a menu of them, in the strip and in
+    // the Status submenu, the primary's first, each named by its hub, or by its rail name where its
+    // hub holds two, and the one picked takes the entry; with one, a press opens that file. While
+    // the entry is being placed Applied waits, and a second press or pick does nothing.
     //
     // The actions that write the lead are disabled, `blocked` as their title, while the leads file
     // has unsaved text in a source tab or the lead has no key to name it by. Decline is a status
@@ -54,7 +54,8 @@
     import { posting } from './posting';
     import { textOrNumber } from '$lib/data/shapes/shapes';
     import { feedEntryId, feedRoot } from '$lib/state/shared/page/idents';
-    import { chosenHub } from '$lib/state/shared/page/hubs';
+    import { chosenHub, targetWords } from '$lib/state/shared/page/hubs';
+    import { registrationLabel } from '$lib/state/workbench/navigation/registry';
     import RecordCard from '$lib/views/shared/card/record/RecordCard.svelte';
     import {
         pageAction,
@@ -73,7 +74,7 @@
     import type { WriteAnswer } from '$lib/state/client/writes.svelte';
     import { answerWords } from '$lib/views/shared/forms/answer-words';
     import { useState } from '$lib/state/client/use';
-    import { applyFromLead, applyHubs } from './lead-apply';
+    import { applyFromLead, applyTargets } from './lead-apply';
     import { vocabOf } from '$lib/state/shared/words/tones';
 
     const client = useState();
@@ -157,8 +158,8 @@
         if (focus === '' || fit === '') return focus || fit;
         return `${focus}${focus.includes('\n') ? '\n\n' : ' - '}${fit}`;
     });
-    /** The hubs whose Applications file an application from this lead can go to. */
-    const hubs = $derived(applyHubs(client));
+    /** The Applications collections an application from this lead can go to. */
+    const targets = $derived(applyTargets(client));
     const deadlineTail = $derived(
         expired ? (isClosed(vocab, status) ? status : t('leads.expired')) : ''
     );
@@ -190,11 +191,22 @@
         return blocked === '' && word === '' ? none : why(own);
     }
 
-    /** Applied: one action with one hub, a menu of the hubs with more than one. */
+    /** The name a collection's view is drawn by on the rail, its key for a view not registered. */
+    function railName(key: string): string {
+        const view = client.registry.viewFor(key);
+        return view === undefined ? key : registrationLabel(view);
+    }
+
+    /**
+     * Applied: one action with one Applications collection, a menu of them with more than one, each
+     * named by its hub, or by its rail name where its hub holds two.
+     */
     function appliedAction(): CardAction {
         const off = blocked !== '' || writes.applied === '';
-        const many = hubs.length > 1;
+        const many = targets.length > 1;
         const own = many ? t('leads.action.applied_hub_tip') : t('leads.action.applied_tip');
+        const hubs = [...new Set(targets.map((one) => one.hub))];
+        const alone = hubs.length === 1 ? targets[0] : undefined;
         return {
             id: 'applied',
             label: t('leads.action.applied'),
@@ -202,14 +214,14 @@
             turning: applying,
             disabled: off,
             items: many
-                ? hubs.map((hub) => ({
-                      id: `applied:${hub}`,
-                      label: hub,
+                ? targets.map((target) => ({
+                      id: `applied:${target.hub}:${target.collection}`,
+                      label: targetWords(target, targets, railName),
                       disabled: off || applying,
-                      onclick: () => apply(hub)
+                      onclick: () => apply(target.hub, target.collection)
                   }))
                 : undefined,
-            onclick: () => apply(chosenHub(hubs, client.fs.primary()) ?? '')
+            onclick: () => apply(chosenHub(hubs, client.fs.primary()) ?? '', alone?.collection)
         };
     }
 
@@ -302,11 +314,11 @@
      * Open the Applications file of the hub `hub` with an entry filled from this lead, and mark
      * the lead applied; a press or pick while one is placed does nothing.
      */
-    async function apply(hub: string): Promise<void> {
+    async function apply(hub: string, collection?: string): Promise<void> {
         if (applying) return;
         applying = true;
         try {
-            onsaid(await applyFromLead(client, entry, beside, hub));
+            onsaid(await applyFromLead(client, entry, beside, hub, collection));
         } finally {
             applying = false;
         }

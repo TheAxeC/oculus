@@ -11,13 +11,11 @@
 // It does not cover the box drawing its names as buttons, the tab a press opens or its title,
 // which the look does.
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Id, Person, Project, Snapshot, Venue } from '../../../../src/lib/data/model/index.ts';
 import { portfolioConfigFrom } from '../../../../src/lib/data/index.ts';
 import { HUB_FILE, holdersOf } from '../../../../src/lib/data/helpers/hub-names.ts';
-import { createIdea } from '../../../../src/lib/server/edit/writes/manifest.ts';
+import { projectStart } from '../../../../src/lib/server/edit/writes/manifest.ts';
 import { engineDir, loadConfig } from '../../../../src/lib/data/sources/config.ts';
 import { rolesOf } from '../../../../src/lib/data/shapes/boards/roles.ts';
 import { takeContext } from '../../../../src/lib/data/shapes/boards/takes.ts';
@@ -174,8 +172,6 @@ describe('New project on a board', () => {
             // carrying it, so a new project of `home` is written at `shelved` and sits on the
             // archive board.
             const settings = [
-                'scan: [ { dir: projects/ideas } ]',
-                'new_project_dir: { research: projects/ideas }',
                 'stages:',
                 '  nascent: { label: nascent, icon: white, color: "#7c5cff", idea: true, on_map: true }',
                 '  shelved: { label: shelved, icon: done, color: "#9ca3af", terminal: true, new_idea: true }',
@@ -209,13 +205,11 @@ describe('New project on a board', () => {
                 'personal',
                 'software'
             ]);
-            const out = createIdea(home, portfolioConfigFrom(read.config, read.from), {
+            const out = projectStart(portfolioConfigFrom(read.config, read.from), {
                 id: 'new-idea',
                 tier: 'research'
             });
-            expect(out.refused).toEqual([]);
-            const written = readFileSync(join(home, 'projects/ideas/new-idea/project.yml'), 'utf8');
-            expect(written).toContain('\nstage: shelved\n');
+            expect(out).toMatchObject({ fields: { id: 'new-idea', stage: 'shelved' } });
         }
     );
 });

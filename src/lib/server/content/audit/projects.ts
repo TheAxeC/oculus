@@ -9,8 +9,6 @@
 // conventions. A stage word or a form written as a chip, and a tier that is missing or no word of
 // `tiers`, are the manifest check's findings (data/snapshot/validate.ts and the manifest schema),
 // drawn in the Findings view, and are not scanned here.
-//
-// Whether a path lies in a folder is read from server/core/paths.ts (`below`).
 
 import { existsSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -20,7 +18,6 @@ import { localDate } from '../../../data/helpers/dates.ts';
 import { byKey, isMap } from '../../../data/helpers/guards.ts';
 import { bareId, HUB_FILE, resolvedId } from '../../../data/helpers/hub-names.ts';
 import { folderOnDisk } from '../../../data/places/folder-on-disk.ts';
-import { isHubPath } from '../../../data/places/hub-address.ts';
 import type { Project } from '../../../data/model/index.ts';
 import { projectRole } from '../../../data/shapes/boards/takes.ts';
 import { blockHolds, wordList, type WordBlock } from '../../../data/shapes/boards/words.ts';
@@ -40,7 +37,6 @@ import {
     printed,
     scalarShape
 } from './rules.ts';
-import { below } from '../../core/paths.ts';
 import { words } from '../../core/words.ts';
 
 /**
@@ -524,7 +520,6 @@ export function readability(input: AuditInput, add: (f: Raised) => void): void {
 const entryFieldsShape = z.object({
     status: scalarShape,
     when: scalarShape,
-    link: scalarShape,
     related: namesShape
 });
 
@@ -586,21 +581,6 @@ export function collections(input: AuditInput, add: (f: Raised) => void): void {
                     kind: 'data',
                     file: fileOf(input.hub, collection.file),
                     ...sentence('audit.msg_entry_related', related)
-                });
-            }
-            // A link is looked for on disk only when the card would open it as a file of the hub:
-            // trimmed as the card trims it, never a web address (the scan fetches nothing), and
-            // never a path that climbs out of the hub, which the card draws no file link for.
-            const link = fields.link.trim();
-            const path = resolve(input.hub, link);
-            const inHub = below(path, input.hub);
-            if (isHubPath(link) && inHub && !existsSync(path)) {
-                add({
-                    scope: bareId(collection),
-                    where: label,
-                    kind: 'data',
-                    file: fileOf(input.hub, collection.file),
-                    ...sentence('audit.msg_entry_link', link)
                 });
             }
         }

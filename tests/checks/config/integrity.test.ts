@@ -15,8 +15,8 @@
 // So the tree is counted a second way, without the code under test: a plain recursive walk for the
 // manifests, yaml.parse for each registry's entry list, and the collections config for the rest.
 
-import { globSync, readFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { existsSync, globSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { parse } from 'yaml';
 import { describe, expect } from 'vitest';
 import { portfolioConfigFrom } from '../../../src/lib/data/index.ts';
@@ -139,16 +139,27 @@ const REGISTRY_LISTS: Record<string, string> = {
 };
 
 /**
- * Every folder under `dir` that holds a `project.yml` or a `.oculus/project.yml`, at any depth,
- * found by walking the tree and nothing else, relative to `dir`.
+ * The id of every project whose folder lies under `dir`, found by walking the tree and nothing
+ * else: each folder at any depth holding a `project.yml` or a `.oculus/project.yml` whose `id:` is
+ * text and that names no `collection:` other than the projects', a folder inside another such
+ * folder left out and the folder `dir` itself too, since a hub's own folder holds no record.
  */
-function manifestFolders(dir: string, never: readonly string[]): string[] {
+function projectIds(dir: string, never: readonly string[]): string[] {
     const files = globSync(['**/project.yml', '**/.oculus/project.yml'], {
         cwd: dir,
         exclude: never.map((name) => `**/${name}`)
-    });
-    const folders = files.map((file) => dirname(file).replace(/(?:^|\/)\.oculus$/, ''));
-    return [...new Set(folders)];
+    }).sort();
+    const held = new Map<string, string>();
+    for (const file of files) {
+        const folder = dirname(file).replace(/(?:^|\/)\.oculus$/, '');
+        if (folder === '' || held.has(folder)) continue;
+        if ([...held.keys()].some((outer) => folder.startsWith(`${outer}/`))) continue;
+        const data: unknown = parse(readFileSync(join(dir, file), 'utf8'));
+        if (!isMap(data) || typeof data.id !== 'string') continue;
+        if (data.collection !== undefined && data.collection !== 'projects') continue;
+        held.set(folder, data.id);
+    }
+    return [...held.values()];
 }
 
 /** The length of one registry file's entry list, read straight out of the YAML. */
@@ -158,23 +169,27 @@ function countEntries(hub: string, relative: string, listKey: string): number {
     return Array.isArray(list) ? list.length : -1;
 }
 
-/** The scan folder whose projects carry the tier `personal`. */
+/** The rows of the hub's projects file, read straight out of the YAML; none when there is none. */
+function projectRows(hub: string, config: PortfolioConfig): number {
+    const entry = config.collections.find((one) => one.registry === 'projects');
+    if (entry === undefined || !existsSync(join(hub, entry.file))) return 0;
+    return Math.max(countEntries(hub, entry.file, 'entries'), 0);
+}
+
+/** The folder of the hub whose projects carry the tier `personal`. */
 const PERSONAL_DIR = 'side-projects';
 
-/** The name of every project folder under the personal folder, at any depth, sorted. */
+/** The id of every project under the personal folder, at any depth, sorted. */
 function countedPersonal(read: HubRead): string[] {
-    return manifestFolders(join(read.hub, PERSONAL_DIR), neverDescend(read.merged))
-        .map((folder) => basename(folder))
-        .sort();
+    return projectIds(join(read.hub, PERSONAL_DIR), neverDescend(read.merged)).sort();
 }
 
 function derivedCounts(read: HubRead): Record<string, number> {
     const { hub, config } = read;
-    const counts: Record<string, number> = { projects: 0 };
     const never = neverDescend(read.merged);
-    for (const rule of config.scan) {
-        counts.projects += manifestFolders(join(hub, rule.dir), never).length;
-    }
+    const counts: Record<string, number> = {
+        projects: projectIds(hub, never).length + projectRows(hub, config)
+    };
     for (const [name, listKey] of Object.entries(REGISTRY_LISTS)) {
         counts[name] = countEntries(
             hub,
@@ -183,8 +198,9 @@ function derivedCounts(read: HubRead): Record<string, number> {
         );
     }
     // The three editable registry files are collections beside their entity maps; every configured
-    // collection therefore reaches the snapshot, including funding and those three registries.
-    counts.collections = config.collections.length;
+    // collection therefore reaches the snapshot, including funding and those three registries, but
+    // the projects file, whose rows are projects.
+    counts.collections = config.collections.filter((one) => one.registry !== 'projects').length;
     return counts;
 }
 

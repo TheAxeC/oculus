@@ -1,7 +1,7 @@
 // Layer 2, route tests. Taking back a write to the project of a folder of the workspace: a folder
-// outside every hub, and a folder inside the primary hub or a second hub and outside every scan
-// folder. Each write lands in the folder's own `.oculus/project.yml` alone, and its undo puts that
-// file back as it was.
+// outside every hub, and a folder inside the primary hub or a second hub, whose record belongs to
+// the hub that holds it. Each write lands in the folder's own `.oculus/project.yml` alone, and its
+// undo puts that file back as it was.
 //
 // The hubs, the folders and the change log are the fixture beside undo.test.ts
 // (tests/routes/edit/write-fixture.ts), all under the system temporary directory, so no case here
@@ -63,105 +63,87 @@ describe('taking back a write to the project of a folder of the workspace', () =
     );
 
     /**
-     * The writes to the project of a folder of the workspace that lies inside a hub and outside
-     * every scan folder: a field of the manifest editor, a snooze, a follow-up done, Pin, a tick,
-     * an added line, an added follow-up, the people of the done note set, that note deleted, and
-     * the first note deleted, which the undo puts back before the other, each made with the folder
-     * inside the primary hub and inside a second hub.
+     * The writes to the project of a folder of the workspace that lies inside a hub, each addressed
+     * by the record's id `id` under the hub its folder lies in: a field of the manifest editor, a
+     * snooze, a follow-up done, Pin, a tick, an added line, an added follow-up, the people of the
+     * done note set, that note deleted, and the first note deleted, which the undo puts back before
+     * the other, each made with the folder inside the primary hub and inside a second hub.
      */
     const INSIDE_ROWS = [
         {
             name: 'a field of the manifest editor',
-            body: {
+            body: (id: string) => ({
                 kind: 'manifest',
-                id: `hub:${REPOSITORY_ID}`,
+                id,
                 fields: { 'status.line': 'a new line' }
-            }
+            })
         },
         {
             name: 'a snooze set',
-            body: { kind: 'manifest', id: `hub:${REPOSITORY_ID}`, fields: { snooze: '2026-12-01' } }
+            body: (id: string) => ({ kind: 'manifest', id, fields: { snooze: '2026-12-01' } })
         },
         {
             name: 'a follow-up done',
-            body: {
-                kind: 'followup',
-                target: { id: `hub:${REPOSITORY_ID}` },
-                key: '0',
-                action: 'done'
-            }
+            body: (id: string) => ({ kind: 'followup', target: { id }, key: '0', action: 'done' })
         },
         {
             name: 'Pin',
-            body: { kind: 'manifest', id: `hub:${REPOSITORY_ID}`, fields: { pin: true } }
+            body: (id: string) => ({ kind: 'manifest', id, fields: { pin: true } })
         },
         {
             name: 'a tick',
-            body: {
-                kind: 'subtask',
-                target: { id: `hub:${REPOSITORY_ID}` },
-                key: '0',
-                action: 'done'
-            }
+            body: (id: string) => ({ kind: 'subtask', target: { id }, key: '0', action: 'done' })
         },
         {
             name: 'an added line',
-            body: {
+            body: (id: string) => ({
                 kind: 'subtask-add',
-                target: { id: `hub:${REPOSITORY_ID}` },
+                target: { id },
                 fields: { do: 'test it' }
-            }
+            })
         },
         {
             name: 'an added follow-up',
-            body: {
+            body: (id: string) => ({
                 kind: 'followup-add',
-                target: { id: `hub:${REPOSITORY_ID}` },
+                target: { id },
                 fields: { do: 'call Ann' }
-            }
+            })
         },
         {
             name: 'a people write on a follow-up note',
-            body: {
+            body: (id: string) => ({
                 kind: 'followup',
-                target: { id: `hub:${REPOSITORY_ID}` },
+                target: { id },
                 key: '1',
                 action: 'supervisors',
                 value: ['ann', 'bob']
-            }
+            })
         },
         {
             name: 'a follow-up deleted',
-            body: {
-                kind: 'followup',
-                target: { id: `hub:${REPOSITORY_ID}` },
-                key: '1',
-                action: 'delete'
-            }
+            body: (id: string) => ({ kind: 'followup', target: { id }, key: '1', action: 'delete' })
         },
         {
             name: 'a follow-up deleted before another',
-            body: {
-                kind: 'followup',
-                target: { id: `hub:${REPOSITORY_ID}` },
-                key: '0',
-                action: 'delete'
-            }
+            body: (id: string) => ({ kind: 'followup', target: { id }, key: '0', action: 'delete' })
         }
     ];
 
+    // The record belongs to the hub whose folder holds its folder: `hub`, or the second hub `two`.
     const PLACED_ROWS = INSIDE_ROWS.flatMap((row) => [
-        { ...row, hub: 'the primary hub', second: false },
-        { ...row, hub: 'a second hub', second: true }
+        { ...row, hub: 'the primary hub', second: false, owner: 'hub' },
+        { ...row, hub: 'a second hub', second: true, owner: 'two' }
     ]);
 
     it.each(PLACED_ROWS)(
-        'writes the project of a folder of the workspace inside $hub and outside every scan folder in its own file, and takes it back: $name',
+        'writes the project of a folder of the workspace inside $hub in its own file, and takes it back: $name',
         { tags: ['slow'] },
         async (row) => {
             const { into, file } = insideHubTarget(undefined, row.second);
             const original = readFileSync(file, 'utf8');
-            const change = await made(into, row.body, row.name);
+            const body = row.body(`${row.owner}:${REPOSITORY_ID}`);
+            const change = await made(into, body, row.name);
             expect(resolve(change.file), row.name).toBe(resolve(file));
             expect(readFileSync(file, 'utf8'), row.name).not.toBe(original);
 

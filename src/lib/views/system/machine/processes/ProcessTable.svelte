@@ -1,12 +1,13 @@
 <script lang="ts">
-    // Layer 3, view partial. The Processes table: one body per oculus terminal, the terminal's name
-    // over the program it runs (the group's head, with Stop), the terminal's other processes under
-    // it, and its shells with what they started in a fold under them, closed until opened, its row
-    // saying how many processes it holds; then one body of the matched processes. A press on a
-    // column head sorts within each group's rows and within its fold, and within the matched rows,
-    // the groups keeping their place. The command is the first column and takes the width the
-    // others leave, the folder is last. The table primitive draws one sorted body, so this draws
-    // its own bodies and takes its ordering from the primitive's `order`.
+    // Layer 3, view partial. One table of the Processes view, with its own column heads and its
+    // own sort: for an oculus terminal (`group`), the program it runs first and bold, the
+    // terminal's other processes under it, and its shells with what they started in a fold under
+    // them, closed until opened, its row saying how many processes it holds; for the processes
+    // matched by name (`group` null), those rows. A press on a column head sorts this table alone,
+    // within the rows and within the fold, the program staying first. The terminal's name and Stop
+    // are on its group's strip (Processes.svelte). The command is the first column and takes the
+    // width the others leave, the folder is last. The table primitive draws one sorted body, so
+    // this draws its own body and takes its ordering from the primitive's `order`.
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import FoldControl from '$lib/ui/controls/heads/FoldControl.svelte';
     import { order } from '$lib/ui/display/table/table-rows';
@@ -14,22 +15,23 @@
     import { stamp } from '$lib/state/shared/words/format';
     import { plural, t } from '$lib/state/shared/words/text';
     import type {
-        Arranged,
         ProcessGroup,
         ProcessRow,
         ProcessesSort
     } from '$lib/state/system/machine/processes/processes';
 
     type Props = {
-        arranged: Arranged;
+        /** The terminal the table is of, or null for the processes matched by name. */
+        group: ProcessGroup | null;
+        /** The processes matched by name, the rows of a table of no terminal. */
+        matched?: ProcessRow[];
         sort: ProcessesSort;
         onsort: (key: ProcessesSort['key']) => void;
-        onstop: (group: ProcessGroup) => void;
-        /** Whether a group's fold of shells is open, and the press on its fold row. */
-        open: (group: ProcessGroup) => boolean;
-        ontoggle: (group: ProcessGroup) => void;
+        /** Whether the terminal's fold of shells is open, and the press on its fold row. */
+        open?: boolean;
+        ontoggle?: () => void;
     };
-    let { arranged, sort, onsort, onstop, open, ontoggle }: Props = $props();
+    let { group, matched = [], sort, onsort, open = false, ontoggle }: Props = $props();
 
     const columns: { key: ProcessesSort['key']; label: string; numeric?: boolean }[] = [
         { key: 'command', label: t('processes.col_command') },
@@ -53,8 +55,8 @@
     }
 </script>
 
-{#snippet line(row: ProcessRow, listed: boolean, group: ProcessGroup | null, inFold: boolean)}
-    <tr class:head={group !== null} data-pid={row.pid}>
+{#snippet line(row: ProcessRow, listed: boolean, head: boolean, inFold: boolean)}
+    <tr class:head data-pid={row.pid}>
         <td class="command-cell" class:folded={inFold}>
             <span class="command" title={row.command}>{row.command}</span>
         </td>
@@ -65,11 +67,6 @@
         <td class="numeric">{listed ? `${row.cpu.toFixed(1)}%` : ''}</td>
         <td class="numeric">{listed && row.memory > 0 ? humanSize(row.memory) : ''}</td>
         <td class="folder"><span class="command" title={row.folder}>{row.folder}</span></td>
-        <td class="actions">
-            {#if group?.stoppable === true}
-                <ToolButton small label={t('processes.stop')} onclick={() => onstop(group)} />
-            {/if}
-        </td>
     </tr>
 {/snippet}
 
@@ -86,52 +83,47 @@
                     <ToolButton plain label={column.label} onclick={() => onsort(column.key)} />
                 </th>
             {/each}
-            <th scope="col" class="actions" aria-label={t('processes.stop')}></th>
         </tr>
     </thead>
-    {#each arranged.groups as group (group.terminal)}
+    {#if group === null}
+        <tbody>
+            {#each sorted(matched) as row (row.pid)}
+                <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                {@render line(row, true, false, false)}
+            {/each}
+        </tbody>
+    {:else}
         {@const shells = plural('processes.shells', group.fold.length, group.fold.length)}
         <tbody data-terminal={group.terminal}>
-            <tr class="name">
-                <th scope="rowgroup" colspan="9">{group.name}</th>
-            </tr>
             {#if group.head.pid > 0}
                 <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                {@render line(group.head, group.listed, group, false)}
+                {@render line(group.head, group.listed, true, false)}
             {/if}
             {#each sorted(group.rows) as row (row.pid)}
                 <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                {@render line(row, true, null, false)}
+                {@render line(row, true, false, false)}
             {/each}
             {#if group.fold.length > 0}
                 <tr class="fold" data-fold={group.terminal}>
-                    <td colspan="9">
+                    <td colspan="8">
                         <span class="fold-line">
                             <FoldControl
                                 name={shells}
-                                open={open(group)}
-                                ontoggle={() => ontoggle(group)}
+                                {open}
+                                ontoggle={() => ontoggle?.()}
                                 chevron
                             />
                             <span>{shells}</span>
                         </span>
                     </td>
                 </tr>
-                {#if open(group)}
+                {#if open}
                     {#each sorted(group.fold) as row (row.pid)}
                         <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                        {@render line(row, true, null, true)}
+                        {@render line(row, true, false, true)}
                     {/each}
                 {/if}
             {/if}
-        </tbody>
-    {/each}
-    {#if arranged.matched.length > 0}
-        <tbody>
-            {#each sorted(arranged.matched) as row (row.pid)}
-                <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                {@render line(row, true, null, false)}
-            {/each}
         </tbody>
     {/if}
 </table>
@@ -164,7 +156,7 @@
     /* Over a wallpaper the heading paints nothing: the box that scrolls the table sideways never
        scrolls up or down, so the heading scrolls away with its rows and is read off the tinted
        box as they are. */
-    :global(body.wall) thead th:not(.actions) {
+    :global(body.wall) thead th {
         background: transparent;
     }
 
@@ -188,13 +180,7 @@
         border-bottom-style: dotted;
     }
 
-    /* The terminal's name over its head. */
-    .name th {
-        padding: 6px 8px 2px;
-        text-align: left;
-        font-weight: 700;
-    }
-
+    /* The program the terminal runs, first and bold. */
     .head td {
         font-weight: 700;
     }
@@ -240,22 +226,5 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-    }
-
-    /*
-     * Stop stays at the right edge of the pane while the other columns scroll under it, so a
-     * narrow pane still shows it; the cell paints the panel solid, with or without a wallpaper, as
-     * every strip of `tokens.css` that stays over scrolling cells does, so the scrolled text never
-     * shows through.
-     */
-    .actions {
-        position: sticky;
-        right: 0;
-        text-align: right;
-        background: var(--panel);
-    }
-
-    thead th.actions {
-        z-index: 2;
     }
 </style>

@@ -10,6 +10,7 @@ import type { ClientState } from '$lib/state/client/context';
 import { fileUnder, rootOf } from '$lib/state/shared/page/hubs';
 import {
     entryById,
+    entrySpot,
     identityFaults,
     type Collection,
     type Entry,
@@ -95,12 +96,12 @@ export function registryFile(client: ClientState, kind: RegistryKind): RegistryF
         faultOf: (id) => {
             const part = partOf(id);
             const entry = entryById(part?.collection, id);
-            return entry === null ? undefined : part?.faults.get(entry.index);
+            return entry === null ? undefined : part?.faults.get(entrySpot(entry));
         },
         add: () => {
             const key = registryKey(kind);
             const title = collection?.title ?? key;
-            asking = collectionAsk(client, key, collection?.schema, title, undefined, held);
+            asking = collectionAsk(client, key, collection?.schema, title, { held });
         },
         closeAsk: () => {
             asking = null;

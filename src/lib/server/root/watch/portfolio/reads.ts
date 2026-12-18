@@ -12,13 +12,14 @@ import { audited, folderAt, type WatchScope } from './audited.ts';
 
 /**
  * The hub files a rebuild actually reads: every registry, collection and YAML feed file, the career
- * file, every `project.yml` and `present.yml` under a scan tier, the Markdown files inside a
- * project's deck folder (the deck folders of `scope`, the hub's `deck_dir` and each project's own),
- * the `.yml` and `.md` files of the portfolio deck's folder, and under a scan tier the paths the
- * audit reads (`scope`, audited.ts). A `.yml` kept beside one of them (a note next to a registry,
- * a draft, a second file in a project folder) changes nothing the snapshot holds, so an event for
- * it is not a rebuild. The set is derived from the same config the build was made from, which is
- * why the predicate is built again at every rebuild rather than held as a constant.
+ * file, every `project.yml` and `present.yml` under a folder records sit in (`recordDirectories`),
+ * the Markdown files inside a project's deck folder (the deck folders of `scope`, the hub's
+ * `deck_dir` and each project's own), the `.yml` and `.md` files of the portfolio deck's folder,
+ * and under such a folder the paths the audit reads (`scope`, audited.ts). A `.yml` kept beside
+ * one of them (a note next to a registry, a draft, a second file in a project folder) changes
+ * nothing the snapshot holds, so an event for it is not a rebuild. The set is derived from the
+ * same config the build was made from, which is why the predicate is built again at every rebuild
+ * rather than held as a constant.
  */
 export function namedByConfig(
     hub: string,
@@ -37,7 +38,7 @@ export function namedByConfig(
         files.add(join(hub, file));
     }
     if (config.career !== null) files.add(join(hub, config.career));
-    const tiers = config.scan.map((rule) => join(hub, rule.dir) + sep);
+    const tiers = recordDirectories(hub, config).map((dir) => dir + sep);
     const deck = config.portfolioDeck === null ? null : join(hub, config.portfolioDeck) + sep;
     const perProject = [MANIFEST, DECK_FILE];
     return (path: string): boolean => {
@@ -94,6 +95,19 @@ export function watchedDirectories(
 }
 
 /**
+ * The folders a record of the hub at `hub` can sit in: the hub's own folder and, in a workspace,
+ * each workspace folder, since the walk for records (data/sources/records/manifests.ts) goes
+ * through all of them. A folder inside another of them is left out, its events being heard
+ * through the outer.
+ */
+export function recordDirectories(hub: string, config: PortfolioConfig): string[] {
+    const all = [hub, ...config.workspaceFolders.map((one) => one.dir)].filter((dir) => dir !== '');
+    return [...new Set(all)].filter(
+        (dir) => !all.some((other) => other !== dir && dir.startsWith(other + sep))
+    );
+}
+
+/**
  * The watched directories apart from the LinkedIn folder: the ones a recursive YAML watch serves.
  */
 export function roleDirectories(
@@ -103,7 +117,7 @@ export function roleDirectories(
 ): string[] {
     const dirs = new Set<string>();
     for (const root of roots) dirs.add(join(root.dir, ROOT_FOLDER));
-    for (const rule of config.scan) dirs.add(join(hub, rule.dir));
+    for (const dir of recordDirectories(hub, config)) dirs.add(dir);
     for (const file of Object.values(config.registries)) dirs.add(dirname(join(hub, file)));
     for (const file of config.collections) dirs.add(dirname(join(hub, file.file)));
     for (const file of [config.feeds.leads, config.feeds.radar]) {

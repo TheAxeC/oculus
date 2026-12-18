@@ -130,18 +130,10 @@ const ROWS: Row[] = [
     },
     {
         name: 'a collaborators value of a personal project manifest that names a person',
-        at: ['hub', 'side-projects/idea/project.yml', 3, 16],
+        at: ['hub', 'side-projects/idea/project.yml', 4, 16],
         hub: {
             'side-projects/idea/project.yml':
-                'title: An idea\ntier: personal\nstage: nascent\ncollaborators: [amir]\n'
-        },
-        engine: {
-            'defaults/sources.yml': [
-                'scan:',
-                '  - { dir: projects/manuscripts }',
-                '  - { dir: side-projects, optional: true }',
-                ''
-            ].join('\n')
+                'id: idea\ntitle: An idea\ntier: personal\nstage: nascent\ncollaborators: [amir]\n'
         },
         kind: 'reference',
         key: 'amir',
@@ -150,7 +142,7 @@ const ROWS: Row[] = [
             'hub:.oculus/data/research/statements.yml:5:13',
             'hub:projects/active/alpha/project.yml:6:13',
             'hub:projects/active/alpha/project.yml:7:16',
-            'hub:side-projects/idea/project.yml:3:16'
+            'hub:side-projects/idea/project.yml:4:16'
         ]
     },
     {

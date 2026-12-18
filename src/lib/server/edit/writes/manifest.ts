@@ -1,11 +1,12 @@
 // Layer 2, server. The manifest half of the write path: what a form value becomes, which paths may
-// be written at all, one project.yml edited, and one new idea folder scaffolded.
+// be written at all, one project.yml edited, and what a new project starts with.
 //
 // A manifest's path is the reader's, never the request's: the id names a manifest hubManifests
-// already found, under the hub's own scan directories or as the manifest of a workspace folder that
-// is a project, and insideHub (for a scan folder) or isFolderFile (for a workspace folder) checks
-// the resolved path again before the write. The fields a write may name are the fields of
-// `manifest_schema`, whatever the project's tier.
+// already found, by the walk of the workspace's folders, inside the hub's folder or as the
+// manifest of a workspace folder that is a project, and insideHub (inside the hub) or isFolderFile
+// (for a workspace folder) checks the resolved path again before the write. The fields a write may
+// name are the fields of the hub's project form (the shipped projects schema with the fields its
+// projects file adds), whatever the project's tier.
 //
 // Every reason a write refuses with is a line of config/text/server.yml under
 // `server.manifest_write`, worded with `words` from the configuration's text catalog, but a
@@ -13,8 +14,8 @@
 // `server.entries.type_period`, so both editors refuse a period in the same words.
 //
 // server/edit/writes.ts is the route and re-exports the writers an importer needs (`coerce`,
-// `createIdea`, `fieldTypes` and `writeManifest`); the undo imports `manifestValue`
-// from this file to read a manifest's value back before it writes.
+// `fieldTypes` and `writeManifest`); the undo imports `manifestValue` from this file to read a
+// manifest's value back before it writes.
 //
 // A write that clears a field puts the text it removed on that field's change record. The undo
 // hands it back to `writeManifest`, which puts it where it stood when it fits the file; otherwise
@@ -23,15 +24,13 @@
 //
 // Whether a path lies in a folder is read from server/core/paths.ts (`below`).
 
-import { existsSync, lstatSync, mkdirSync, readFileSync } from 'node:fs';
-import { basename, dirname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path';
-import { parse } from 'yaml';
+import { readFileSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
 import { z } from 'zod';
 import { readPeriod } from '../../../data/helpers/dates.ts';
 import { byKey, isMap } from '../../../data/helpers/guards.ts';
-import { ROOT_FOLDER, inScan, tierOf } from '../../../data/helpers/hub-names.ts';
+import { ROOT_FOLDER, tierOf } from '../../../data/helpers/hub-names.ts';
 import { hubPlaces } from '../../../data/sources/documents/places.ts';
-import { projectFileIn } from '../../../data/sources/manifests.ts';
 import { hubManifests } from '../../files/roots.ts';
 import { throughSchema } from '../../../data/snapshot/hubs/references.ts';
 import { fieldNames } from '../../../data/snapshot/validate.ts';
@@ -40,24 +39,23 @@ import { writeTextAtomic } from '../../core/json.ts';
 import { words } from '../../core/words.ts';
 import { mapShape, readAs } from '../../../data/shapes/shapes.ts';
 import { oneWordWith, vocabKeys } from '../../../data/shapes/vocab-keys.ts';
-import { roleFields, rolesOf } from '../../../data/shapes/boards/roles.ts';
 import { sameValue, setFields } from '../../core/files/yaml/yaml-edit.ts';
-import { renderScalar } from '../../../data/helpers/files/yaml/collection-text.ts';
 import { insertRemoved } from './restore.ts';
 import type { ChangeRecord, RemovedText } from '../../core/changes.ts';
 import type { Refusal, SetFieldsResult } from '../../core/files/yaml/yaml-edit.ts';
 import type { FieldValue, ScalarMap } from '../../core/files/yaml/yaml-values.ts';
 import type { PortfolioConfig, RawManifest, SchemaField } from '../../../data/model/index.ts';
 import type { WriteOutcome } from '../writes.ts';
-import { below, inside, realPath } from '../../core/paths.ts';
+import { below } from '../../core/paths.ts';
+import { projectsEntry } from '../../../data/index.ts';
+import { writeEntry } from './entries.ts';
 
 /** The name of the manifest file, which is the only name this module ever writes. */
 const MANIFEST = 'project.yml';
 
 /**
- * The fields no write touches. `id` is the name of the project's folder, or the key of its root,
- * which data/sources/manifests.ts reads it from, so writing it would put the file at odds with its
- * own location.
+ * The fields no write touches. `id` is the record's id, which every other record names it by and
+ * the walk (data/sources/records/manifests.ts) claims once, so a write never changes it.
  */
 const READ_ONLY = ['id'];
 
@@ -82,11 +80,11 @@ const fieldTypesShape = z
     .catch(() => ({}));
 
 /**
- * The field types, read out of the same `manifest_schema` the client's state/forms/schema.ts reads.
- * The two readers are separate because the boundary table lets `state/` import
- * `data/model` and `data/helpers/guards` and nothing else of layer 1, so a shared module would be a
- * boundary violation rather than a saving; what they share is the config file, which is the point
- * of config as data.
+ * The field types, read out of the same project form (`projectForm` of data/shapes/vocab-keys.ts)
+ * the client's state/forms/schema.ts reads. The two readers are separate because the boundary
+ * table lets `state/` import `data/model` and `data/helpers/guards` and nothing else of layer 1,
+ * so a shared module would be a boundary violation rather than a saving; what they share is the
+ * form the configuration gives, which is the point of config as data.
  */
 export function fieldTypes(schema: unknown): Record<string, string> {
     return fieldTypesShape.parse(schema);
@@ -103,7 +101,7 @@ const sourcedShape = z.looseObject({ type: z.string(), foreign_key: foreignKeySh
 
 /**
  * The fields of a manifest schema in the shape the walk of data/snapshot/hubs/references.ts reads,
- * from the `fields` map of `manifest_schema`.
+ * from the `fields` map of the project form.
  */
 const schemaFieldsShape = z
     .object({ fields: mapShape })
@@ -314,15 +312,16 @@ function isFolderFile(manifest: RawManifest): boolean {
 }
 
 /**
- * The manifest an id names, or null when there is none. It is found by hubManifests among the hub's
- * scan directories and the repositories among the workspace's folders that are projects.
+ * The manifest an id names, or null when there is none or the project is a row of the projects
+ * file, which the collection writer edits. It is found by hubManifests among the projects that
+ * belong to the hub.
  */
 function homeOf(hub: string, config: PortfolioConfig, id: string): Home | null {
     const manifest = hubManifests(hub, config).find((one) => one.id === id);
-    if (manifest === undefined) return null;
+    if (manifest === undefined || manifest.row !== undefined) return null;
     const own =
         manifest.workspaceFolder === undefined
-            ? insideHub(hub, config, manifest.file)
+            ? insideHub(hub, manifest.file)
             : isFolderFile(manifest);
     const refused =
         manifest.workspaceFolder === undefined
@@ -372,11 +371,10 @@ export function manifestValue(
     return { found: true, value: value === undefined ? null : value };
 }
 
-/** Whether a path is a manifest inside one of the hub's own scan directories. */
-function insideHub(hub: string, config: PortfolioConfig, file: string): boolean {
+/** Whether a path is a manifest inside the hub's folder. */
+function insideHub(hub: string, file: string): boolean {
     const path = resolve(file);
-    if (basename(path) !== MANIFEST) return false;
-    return config.scan.some((rule) => below(path, join(hub, rule.dir)));
+    return basename(path) === MANIFEST && below(path, resolve(hub));
 }
 
 /** The removed lines of a record: where they stood, what they said and the text after them. */
@@ -441,7 +439,14 @@ export function writeManifest(
     quoted: readonly string[] = []
 ): WriteOutcome {
     const manifest = homeOf(hub, config, id);
-    if (manifest === null) return { found: false, changed: [], refused: [] };
+    if (manifest === null) {
+        // A project that is a row of the projects file is edited as the entry it is.
+        const projects = projectsEntry(config.collections);
+        const row = hubManifests(hub, config).some((one) => one.id === id && one.row !== undefined);
+        return row && projects !== undefined
+            ? writeEntry(hub, config, projects.key, id, given, undefined, hubKey)
+            : { found: false, changed: [], refused: [] };
+    }
     if (manifest.refusal !== null) {
         return {
             found: true,
@@ -574,86 +579,15 @@ const trimmedShape = z
     .transform((raw) => raw.trim())
     .catch('');
 
-/** The text fields of the new-project form. */
-const ideaFormShape = z.object({
-    id: trimmedShape,
-    title: trimmedShape,
-    eli5: trimmedShape,
-    short: trimmedShape,
-    domain: trimmedShape,
-    tier: trimmedShape,
-    role_field: trimmedShape,
-    self: trimmedShape
-});
-
 /** One refused field of a new project, with the sentence of the text catalog that says why. */
 function ideaRefusal(field: string, reason: string): WriteOutcome {
     return { found: true, changed: [], refused: [{ field, reason }] };
 }
 
-/** The hub-relative folder as a path with forward slashes and no `.` or trailing slash. */
-function relativeFolder(text: string): string {
-    return normalize(text).split(sep).join('/').replace(/\/+$/, '');
-}
-
 /**
- * The first folder, from `folder` up to the hub, that is a project, hub-relative, or null. The walk
- * starts where the folder lands once every link on the way is followed, so a link into a project's
- * subfolder is walked up from its real place.
- */
-function projectAbove(hub: string, folder: string): string | null {
-    const home = intendedPath(hub);
-    const start = intendedPath(join(hub, folder));
-    if (home === null || start === null) return null;
-    for (let dir = start; below(dir, home); dir = dirname(dir)) {
-        if (projectFileIn(dir) !== null) return relative(home, dir).split(sep).join('/');
-    }
-    return null;
-}
-
-/**
- * Where a path ends up on disk, links followed: the real path of the deepest folder that exists on
- * the way to it, with the folders that do not exist yet added under it. Null when a link on the way
- * leads nowhere, since a folder made through it lands where nothing says.
- */
-function intendedPath(path: string): string | null {
-    const missing: string[] = [];
-    let at = resolve(path);
-    for (;;) {
-        const real = realPath(at, true);
-        if (real !== null) return join(real, ...missing.reverse());
-        try {
-            lstatSync(at);
-            return null;
-        } catch {
-            // Nothing is there: the folder is made, so the check goes one folder up.
-        }
-        const up = dirname(at);
-        if (up === at) return null;
-        missing.push(basename(at));
-        at = up;
-    }
-}
-
-/**
- * Whether a folder made at `folder` lands inside the hub and inside one of the scan folders once
- * every link on the way is followed, so a link in the typed folder cannot lead the write out of
- * either.
- */
-function reachesInside(folder: string, hub: string, scans: string[]): boolean {
-    const there = intendedPath(folder);
-    const home = intendedPath(hub);
-    if (there === null || home === null || !inside(there, home)) return false;
-    return scans.some((scan) => {
-        const place = intendedPath(scan);
-        return place !== null && inside(there, place);
-    });
-}
-
-/**
- * The README a new project gets: the name of the first `.md` document of its places that sits in
- * the project folder itself, or null when none does and no README is written. A new manifest sets
- * no `paths`, so its places are the hub's (`hubPlaces`).
+ * The README a new project's folder gets: the name of the first `.md` document of its places that
+ * sits in the project folder itself, or null when none does and no README is written. A new
+ * project sets no `paths`, so its places are the hub's (`hubPlaces`).
  */
 function readmeOf(config: PortfolioConfig): string | null {
     const row = hubPlaces(config.layout, config.merged).docs.find(
@@ -663,46 +597,32 @@ function readmeOf(config: PortfolioConfig): string | null {
 }
 
 /**
- * Scaffold one new project: `<folder>/<id>/project.yml` and the README `readmeOf` names beside it.
- * The manifest holds the project's `id`, its `tier`, as its `stage` the one word of `stages`
- * carrying `new_idea` (no `stage` line when no word carries it, or several do) and no chip, so a
- * project of any tier starts on the Focus board's Idea lane when that lane holds the stage, as the
- * shipped lanes do. Its status line, its `next` and its README are the words of
- * config/text/server.yml for that tier (`idea_status_<tier>`, `idea_next_<tier>`, a tier with no
- * `next` word gets no `next`), the README's `next` under the heading `idea_next_heading`.
- * `fields.tier` is the tier of the board that sent the form and `fields.folder` the folder it was
- * made in; a write that names neither is made in the default tier, the one word of `tiers` carrying
- * `default`, under that tier's `new_project_dir`, and is refused as naming no tier when no word
- * carries it or several do. `fields.role_field` is the field of the first of the board's `role:`
- * keys that has one, or of the first row of `roles:` that has one for a board naming no `role:` and
- * for Lit Watch, and `fields.self` the key of the user, the person the key `self` of the primary
- * hub's `local.yml` names, as it resolves in the hub written to (new-project.ts): the manifest
- * names that person in that field (`lead: [<self>]` on a lead board). A board offers the write only
- * when its rule takes the project it makes, so the new project is on the board it was made on. A
- * bad id, an id a project already holds, a tier that is no word of `tiers` or has no words, a role
- * field that is no field of `roles`, a hub that names no folder for the tier, an empty folder, a
- * folder outside every scan folder, a folder inside a project and a folder that is already there
- * are all refused, so nothing existing is ever written over. The outcome's `id` is the new
- * project's id.
+ * The fields a new project of the `new-entry` write starts with, a row of the projects file or a
+ * folder of its own alike: the fields sent, the id and the tier checked, and what the project of
+ * an idea starts with where the fields name nothing: as its `stage` the one word of `stages`
+ * carrying `new_idea` (none when no word carries it, or several do), so a project of any tier
+ * starts on the Focus board's Idea lane when that lane holds the stage, and as its status line
+ * and its `next` the words of config/text/server.yml for its tier (`idea_status_<tier>`,
+ * `idea_next_<tier>`, a tier with no `next` word getting no `next`), with no chip. `fields.tier`
+ * is the tier of the board the form was opened on; a write that names none is made in the default
+ * tier, the one word of `tiers` carrying `default`, and is refused as naming no tier when no word
+ * carries it or several do. An id that is not lower case letters, digits and hyphens and a tier
+ * that is no word of `tiers` or has no words are refused.
  */
-export function createIdea(
-    hub: string,
+export function projectStart(
     config: PortfolioConfig,
     fields: Record<string, unknown>
-): WriteOutcome {
+): { fields: Record<string, unknown> } | { refusal: WriteOutcome } {
     const catalog = config.text;
-    const form = ideaFormShape.parse(fields);
-    const { id } = form;
+    const id = trimmedShape.parse(fields.id);
     if (!IDEA_ID.test(id)) {
-        return ideaRefusal('id', words(catalog, 'server.manifest_write.idea_id'));
-    }
-    if (hubManifests(hub, config).some((one) => one.id === id)) {
-        return ideaRefusal('id', words(catalog, 'server.manifest_write.idea_id_taken', id));
+        return { refusal: ideaRefusal('id', words(catalog, 'server.manifest_write.idea_id')) };
     }
     const vocab = config.merged;
     const tiers = vocabKeys(vocab.tiers);
+    const named = trimmedShape.parse(fields.tier);
     const tier = tierOf(
-        fields.tier === undefined ? oneWordWith(vocab, 'tiers', 'default') : form.tier,
+        fields.tier === undefined ? oneWordWith(vocab, 'tiers', 'default') : named,
         tiers
     );
     const statusText =
@@ -710,115 +630,41 @@ export function createIdea(
             ? undefined
             : byKey(catalog, `server.manifest_write.idea_status_${tier}`);
     if (fields.tier === undefined && tier === undefined) {
-        return ideaRefusal('tier', words(catalog, 'server.manifest_write.idea_tier_none'));
+        const none = words(catalog, 'server.manifest_write.idea_tier_none');
+        return { refusal: ideaRefusal('tier', none) };
     }
     if (tier === undefined || statusText === undefined) {
-        return ideaRefusal('tier', words(catalog, 'server.manifest_write.idea_tier', form.tier));
+        const wrong = words(catalog, 'server.manifest_write.idea_tier', named);
+        return { refusal: ideaRefusal('tier', wrong) };
     }
-    const { role_field: roleField, self } = form;
-    if (roleField !== '' && (!roleFields(rolesOf(vocab)).includes(roleField) || self === '')) {
-        return ideaRefusal('role', words(catalog, 'server.manifest_write.idea_role', roleField));
-    }
-    const named =
-        fields.folder === undefined
-            ? config.newProjectDir[tier]
-            : trimmedShape.parse(fields.folder);
-    if (named === undefined) {
-        return ideaRefusal('folder', words(catalog, 'server.manifest_write.idea_no_folder', tier));
-    }
-    if (named === '') {
-        return ideaRefusal('folder', words(catalog, 'server.manifest_write.idea_folder_empty'));
-    }
-    const parent = relativeFolder(named);
-    if (
-        isAbsolute(parent) ||
-        parent.split('/').includes('..') ||
-        !inScan(
-            parent,
-            config.scan.map((rule) => rule.dir)
-        )
-    ) {
-        return ideaRefusal(
-            'folder',
-            words(catalog, 'server.manifest_write.idea_folder_outside', parent)
-        );
-    }
-    const scans = config.scan.map((rule) => join(hub, rule.dir));
-    if (!reachesInside(join(hub, parent), hub, scans)) {
-        return ideaRefusal(
-            'folder',
-            words(catalog, 'server.manifest_write.idea_folder_outside', parent)
-        );
-    }
-    const holder = projectAbove(hub, parent);
-    if (holder !== null) {
-        return ideaRefusal(
-            'folder',
-            words(catalog, 'server.manifest_write.idea_folder_in_project', parent, holder)
-        );
-    }
-    const folder = resolve(join(hub, parent, id));
-    if (existsSync(folder)) {
-        return ideaRefusal('id', words(catalog, 'server.manifest_write.idea_exists', parent, id));
-    }
-
     const nextText = byKey(catalog, `server.manifest_write.idea_next_${tier}`);
-    const title = form.title || id;
-    const eli5 = form.eli5 || title;
+    const started: Record<string, unknown> = { ...fields, id, tier };
     const stage = oneWordWith(vocab, 'stages', 'new_idea');
-    const lines = [`id: ${id}`, `tier: ${tier}`];
-    if (stage !== undefined) lines.push(`stage: ${renderScalar(stage)}`);
-    const { short, domain } = form;
-    if (short !== '') lines.push(`short: ${renderScalar(short)}`);
-    if (domain !== '') lines.push(`domain: ${renderScalar(domain)}`);
-    if (roleField !== '') lines.push(`${roleField}:`, `  - ${renderScalar(self)}`);
-    lines.push(`title: ${renderScalar(title)}`);
-    lines.push(
-        'status:',
-        '  chips: []',
-        `  line: ${renderScalar(statusText)}`,
-        `eli5: ${renderScalar(eli5)}`
-    );
-    if (nextText !== undefined) lines.push(`next: ${renderScalar(nextText)}`);
-    const manifest = `${lines.join('\n')}\n`;
-    let parsed: unknown;
-    try {
-        parsed = parse(manifest);
-    } catch {
-        parsed = undefined;
-    }
-    if (!isMap(parsed)) {
-        return ideaRefusal('', words(catalog, 'server.manifest_write.idea_unparsed'));
-    }
-    const heading = words(catalog, 'server.manifest_write.idea_next_heading');
-    const readme =
-        nextText === undefined
-            ? `# ${title}\n\n${eli5}\n`
-            : `# ${title}\n\n${eli5}\n\n## ${heading}\n\n${nextText}\n`;
-    const readmeName = readmeOf(config);
+    if (started.stage === undefined && stage !== undefined) started.stage = stage;
+    if (started.status === undefined) started.status = { chips: [], line: statusText };
+    if (started.next === undefined && nextText !== undefined) started.next = nextText;
+    return { fields: started };
+}
 
-    mkdirSync(dirname(folder), { recursive: true });
-    mkdirSync(folder);
-    writeTextAtomic(join(folder, MANIFEST), manifest);
-    if (readmeName !== null) writeTextAtomic(join(folder, readmeName), readme);
-    const changed = [`${parent}/${id}/${MANIFEST}`];
-    if (readmeName !== null) changed.push(`${parent}/${id}/${readmeName}`);
-    return {
-        found: true,
-        changed,
-        refused: [],
-        id,
-        // A scaffolded folder has no inverse writer, so the record says what was made and offers no
-        // way back: deleting a project folder is the researcher's own act, not a control of a list.
-        records: [
-            {
-                file: join(folder, MANIFEST),
-                key: id,
-                field: 'entries',
-                before: null,
-                after: parsed,
-                undo: 'none'
-            }
-        ]
-    };
+/**
+ * The README a new project's folder gets beside its `project.yml`, by the name `readmeOf` gives,
+ * or null when none is written: its title (its id when it has none), its `eli5` (its title when it
+ * has none) and, when it has one, its `next` under the heading `idea_next_heading`.
+ */
+export function projectReadme(
+    config: PortfolioConfig,
+    fields: Record<string, unknown>
+): { name: string; text: string } | null {
+    const name = readmeOf(config);
+    if (name === null) return null;
+    const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
+    const title = text(fields.title) || text(fields.id);
+    const eli5 = text(fields.eli5) || title;
+    const next = text(fields.next);
+    const heading = words(config.text, 'server.manifest_write.idea_next_heading');
+    const body =
+        next === ''
+            ? `# ${title}\n\n${eli5}\n`
+            : `# ${title}\n\n${eli5}\n\n## ${heading}\n\n${next}\n`;
+    return { name, text: body };
 }

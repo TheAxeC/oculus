@@ -277,7 +277,7 @@ describe('the collection a flag or a registry names', () => {
         collections,
         list: { file: '', value: collections },
         words: {},
-        new_project_dir: {},
+        new_entry_folders: { collections: {}, projects: {} },
         feeds: []
     });
 

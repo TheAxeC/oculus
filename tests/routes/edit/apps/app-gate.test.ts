@@ -19,7 +19,7 @@ import { MANIFEST, notesFiles, PAGE, routeSetup } from '../../apps/apps-fixture.
 import {
     changesOf,
     request,
-    PERSONAL_MANIFEST,
+    personalManifest,
     personalTarget,
     target,
     TOKEN,
@@ -236,8 +236,9 @@ const ROWS: Row[] = [
             const held = (id: 'idea' | 'r'): string => readFileSync(planted.files[id], 'utf8');
             return {
                 ...status,
-                hubWritten: held('idea') === PERSONAL_MANIFEST.replace('2026-11-01', '2026-12-01'),
-                rootKept: held('r') === PERSONAL_MANIFEST
+                hubWritten:
+                    held('idea') === personalManifest('idea').replace('2026-11-01', '2026-12-01'),
+                rootKept: held('r') === personalManifest('r')
             };
         },
         { hub: 200, root: 404, hubWritten: true, rootKept: true }

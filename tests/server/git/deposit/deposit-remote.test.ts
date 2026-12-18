@@ -156,7 +156,7 @@ test.beforeAll(() => {
     hub = join(dir, 'hub');
     mirrors = join(dir, 'mirrors');
     mkdirSync(mirrors, { recursive: true });
-    into = depositTarget(dir, hub, { scan: [{ dir: 'projects' }] });
+    into = depositTarget(dir, hub, {});
 });
 
 test.afterAll(() => {

@@ -25,7 +25,7 @@
 import { basename } from 'node:path';
 import { describe, expect } from 'vitest';
 import { portfolioConfigFrom } from '../../../src/lib/data/index.ts';
-import { buildOneHub, HUB_SCAN } from '../../fixtures/hubs/hub-build.ts';
+import { buildOneHub } from '../../fixtures/hubs/hub-build.ts';
 import { findingText } from '../../../src/lib/data/helpers/finding-text.ts';
 import { engineDir, loadConfig, textCatalog } from '../../../src/lib/data/sources/config.ts';
 import {
@@ -35,14 +35,21 @@ import {
 } from '../../../src/lib/data/snapshot/references/lookup.ts';
 import { it, plantScratch } from '../../fixtures/scratch.ts';
 
+/** The engine's own merged configuration. */
+const ENGINE = loadConfig(engineDir()).config;
+
 /**
- * The engine's configuration under a hub with the test hubs' scan rules that reads its leads and
- * radar registries as feeds.
+ * The engine's configuration under a hub that reads its leads and radar registries as feeds, with
+ * the projects schema the only one oculus ships, so each planted file's `schema:` is the whole
+ * schema of its collection, as for a collection oculus ships nothing for, and the rules this file
+ * checks are the ones that block states (the merge with a shipped schema is G168's).
  */
 const LOADED: Record<string, unknown> = {
-    ...loadConfig(engineDir()).config,
-    scan: HUB_SCAN,
-    feed_registries: ['leads', 'radar']
+    ...ENGINE,
+    feed_registries: ['leads', 'radar'],
+    collection_schemas: {
+        projects: (ENGINE.collection_schemas as Record<string, unknown>).projects
+    }
 };
 const CATALOG = textCatalog(LOADED);
 const CONFIG = portfolioConfigFrom(LOADED);
@@ -116,9 +123,14 @@ const ROWS: Row[] = [
         name: 'a key that stands twice in the referenced file',
         file: 'venues.yml',
         text: venues(['  - { id: v1, name: One }', '  - { id: v1, name: Two }']),
-        key: 'entries[1].id',
+        key: 'entries[1]',
         line: 8,
-        message: sentence('findings.schema.duplicate_key', 'v1')
+        message: sentence(
+            'findings.manifests.id_twice',
+            '.oculus/data/research/venues.yml entries[0]',
+            '.oculus/data/research/venues.yml entries[1]',
+            'v1'
+        )
     },
     {
         name: 'a value outside its options',
@@ -797,9 +809,12 @@ describe('the primary key, the foreign keys, the display ranks and the sort fiel
         expect(named('only-here')).toEqual([]);
     });
 
-    it.each(['projects', 'vocab.x'])(
-        'gives a finding naming a collection keyed %s, whose key a foreign key reads as its own target',
-        (key) => {
+    it.each([
+        { key: 'projects', view: true },
+        { key: 'vocab.x', view: false }
+    ])(
+        'gives a finding naming a collection keyed $key, whose key a foreign key reads as its own target',
+        ({ key, view }) => {
             const list = [
                 ...(LOADED.collections as unknown[]),
                 { key, file: '.oculus/data/academic/other.yml' }
@@ -809,8 +824,10 @@ describe('the primary key, the foreign keys, the display ranks and the sort fiel
             const found = buildOneHub(hub, config).snapshot.findings.filter(
                 (one) => one.key === `collections[${String(list.length - 1)}].key`
             );
+            // A plain collection keyed `projects` is also kept off the projects registry's view.
             expect(found.map((one) => one.message)).toEqual([
-                sentence('findings.collections.reserved_key', key)
+                sentence('findings.collections.reserved_key', key),
+                ...(view ? [sentence('findings.collections.view_id', key)] : [])
             ]);
         }
     );

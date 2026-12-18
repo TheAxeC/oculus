@@ -13,11 +13,18 @@ import type {
     RawPortfolio,
     SchemaField
 } from '../../model/index.ts';
-import { PROJECTS_TARGET, VOCAB_PREFIX, collectionFiles } from '../../helpers/hub-names.ts';
-import { fieldsOf } from './field.ts';
+import {
+    HUBS_TARGET,
+    PROJECTS_TARGET,
+    VOCAB_PREFIX,
+    collectionFiles
+} from '../../helpers/hub-names.ts';
+import { fieldsOf } from '../../shapes/schema-field.ts';
 import { fileSchema } from './hub.ts';
 import type { JsonSchema } from './json.ts';
 import { VOCAB_FILE_KEYS } from '../../shapes/catalog-files/vocab.ts';
+import { mapShape, readAs } from '../../shapes/shapes.ts';
+import { COLLECTION_SCHEMAS_KEY, projectForm, shippedSchema } from '../../shapes/vocab-keys.ts';
 import { vocabLists } from './lists.ts';
 import { manifestGroupProblems, manifestSchema } from './manifest.ts';
 import type { Context, Lists, SchemaProblem } from './record.ts';
@@ -34,22 +41,24 @@ function sections(value: unknown, lists: Lists, problems: SchemaProblem[] = []):
     return fileSchema(fields, { kind: 'sections', list: '', written: [], own: false }, ctx);
 }
 
-/** The schema files of config/schemas/, each with the merged key its content is read under. */
+/**
+ * The schema files of config/schemas/ other than the shipped collection schemas, each with the
+ * merged key its content is read under.
+ */
 export const SCHEMA_FILES = [
-    { key: 'manifest_schema', file: 'manifest-schema.yml' },
     { key: 'deck_schema', file: 'deck-schema.yml' },
     { key: 'cpp_schema', file: 'cpp-schema.yml' }
 ] as const;
 
 /**
- * Whether a `foreign_key:` target names a list: `projects`, a key of the merged `collections:`
- * list, or `vocab.<name>` where `<name>` is a list `vocabLists` reads from the merged
- * configuration, so `vocab.<key>` for a key of config/catalogs/vocab.yml set there and
+ * Whether a `foreign_key:` target names a list: `projects`, `hubs`, a key of the merged
+ * `collections:` list, or `vocab.<name>` where `<name>` is a list `vocabLists` reads from the
+ * merged configuration, so `vocab.<key>` for a key of config/catalogs/vocab.yml set there and
  * `vocab.<key>.<field>` for a field a row of that key carries as `true`. An empty target names no
  * list. Which keys a list holds on disk does not matter here.
  */
-export function namesList(target: string, merged: Record<string, unknown>): boolean {
-    if (target === PROJECTS_TARGET) return true;
+function namesList(target: string, merged: Record<string, unknown>): boolean {
+    if (target === PROJECTS_TARGET || target === HUBS_TARGET) return true;
     if (!target.startsWith(VOCAB_PREFIX)) {
         return collectionFiles(merged.collections).some((one) => one.key === target);
     }
@@ -59,27 +68,39 @@ export function namesList(target: string, merged: Record<string, unknown>): bool
 /**
  * What is wrong with the schema files themselves: a `foreign_key` that names no collection,
  * `projects` or vocab list, a `when` that names a field its record does not declare, and in the
- * manifest schema file a map of dotted fields with no help line in `groups:` or a line for no such
- * map. Which keys a target holds on disk does not matter here, so the check needs the merged
+ * shipped projects schema a map of dotted fields with no help line in `groups:` or a line for no
+ * such map. Each shipped collection schema is named by its registry word (`word`), the others by
+ * their file. Which keys a target holds on disk does not matter here, so the check needs the merged
  * configuration alone.
  */
 export function schemaFileProblems(
     merged: Record<string, unknown>
-): { file: string; problems: SchemaProblem[] }[] {
+): { file?: string; word?: string; problems: SchemaProblem[] }[] {
     const lists: Lists = (source) => (namesList(source, merged) ? [] : undefined);
-    return SCHEMA_FILES.map(({ key, file }) => {
+    const files = SCHEMA_FILES.map(({ key, file }) => {
         const problems: SchemaProblem[] = [];
-        const ctx: Context = { lists, problems, at: '' };
-        if (key === 'manifest_schema') {
-            manifestSchema(merged[key], ctx);
-            problems.push(...manifestGroupProblems(merged[key], merged.groups));
-        } else sections(merged[key], lists, problems);
+        sections(merged[key], lists, problems);
         return { file, problems };
     });
+    const shipped = Object.keys(readAs(mapShape, merged[COLLECTION_SCHEMAS_KEY]) ?? {}).map(
+        (word) => {
+            const problems: SchemaProblem[] = [];
+            const ctx: Context = { lists, problems, at: '' };
+            if (word === PROJECTS_TARGET) {
+                const form = projectForm(merged, []);
+                manifestSchema(form, ctx);
+                problems.push(...manifestGroupProblems(form, form?.groups));
+            } else {
+                sections(shippedSchema(merged, word)?.schema, lists, problems);
+            }
+            return { word, problems };
+        }
+    );
+    return [...files, ...shipped];
 }
 
 /**
- * The schemas of the decks, the `present.yml` of a project's deck folder under a scan folder (the
+ * The schemas of the decks, the `present.yml` of a project's deck folder anywhere in the hub (the
  * deck folder of the hub's places `hub`, which its caller resolves from the hub's `deck_dir`, and
  * the deck folder of each project's places in `raw`, its `paths.deck_dir`) and the portfolio
  * deck's, and the C++ file.
@@ -91,16 +112,13 @@ export function projectFileSchemas(
     hub: ProjectPlaces
 ): NamedSchema[] {
     const found: NamedSchema[] = [];
-    const scans = config.scan.map((rule) => rule.dir.replace(/\/+$/, ''));
     const deck = sections(config.merged.deck_schema, lists);
     if (deck !== null) {
         const folders = new Set([
             hub.deckDir,
             ...Object.values(raw.places).map((one) => one.deckDir)
         ]);
-        const decks = scans.flatMap((dir) =>
-            [...folders].map((folder) => `${dir}/**/${folder}/present.yml`)
-        );
+        const decks = [...folders].map((folder) => `**/${folder}/present.yml`);
         if (config.portfolioDeck !== null) decks.push(`${config.portfolioDeck}/present.yml`);
         found.push({ name: 'deck', schema: deck, rule: { hub: decks } });
     }

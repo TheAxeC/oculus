@@ -69,11 +69,19 @@ const REMOVED_HELP = "true takes oculus's entry with this row's key out of the l
 const NULL_HELP = "null takes oculus's entry of this key out of the map.";
 
 /**
- * The families whose records hold a value the options catalog cannot describe, a layout tree, and
- * whose own reader (data/sources/config/rail.ts) checks it. A text field of such a family takes any
- * value, and one with no `key` field is the single record the key holds, not a list of records.
+ * The families whose records hold a value the options catalog cannot describe, and whose own
+ * reader checks it: a layout tree (data/sources/config/rail.ts) and the setting of new entries,
+ * which holds a setting for a collection and a map of settings for the projects
+ * (data/sources/config/settings/folders.ts). A text field of such a family takes any value, the
+ * `value` of a key/value family among them, and one with no `key` field is the single record the
+ * key holds, not a list of records.
  */
-const OWN_READER = ['arrangements', 'workbench'];
+const OWN_READER = ['arrangements', 'workbench', 'new_entry_folders'];
+
+/** Whether a field of a family its own reader checks takes any value: a text with no fields. */
+function takesAny(spec: FieldSpec, loose: boolean): boolean {
+    return loose && spec.control === 'text' && spec.fields === undefined;
+}
 
 /** The words a choice or a multi takes, or null when a source it names is not held. */
 function wordsOf(spec: FieldSpec, lists: OptionLists): string[] | null {
@@ -268,8 +276,9 @@ export function recordSchema(
     const properties: Record<string, JsonSchema> = {};
     const rules: JsonSchema[] = [];
     for (const [name, spec] of Object.entries(fields)) {
-        const free = loose && spec.control === 'text' && spec.fields === undefined;
-        properties[name] = free ? described({}, spec.help) : fieldSchema(name, spec, lists, defs);
+        properties[name] = takesAny(spec, loose)
+            ? described({}, spec.help)
+            : fieldSchema(name, spec, lists, defs);
         rules.push(...pickedRules(name, spec, lists));
     }
     const schema: JsonSchema = { type: 'object', properties, additionalProperties: false };
@@ -341,7 +350,11 @@ function familySchema(
     // A key/value family is a map of one value a key, or of a list of such values where it holds
     // lists; a value that is a list already is the list. Any other keyed family that is a map holds
     // one record a key, its fields without the `key` the map names it by.
-    const value = pairs ? fieldSchema(name, fields.value, lists, defs) : null;
+    const value = !pairs
+        ? null
+        : takesAny(fields.value, loose)
+          ? described({}, fields.value.help)
+          : fieldSchema(name, fields.value, lists, defs);
     const wrapped = value !== null && entry.holds === 'lists' && fields.value.control !== 'list';
     const member: JsonSchema =
         value === null

@@ -21,10 +21,11 @@ import { json } from '@sveltejs/kit';
 import { readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { splitHubId } from '../../../data/helpers/hub-names.ts';
-import { manifestDir } from '../../../data/sources/manifests.ts';
+import { manifestDir } from '../../../data/sources/records/manifests.ts';
 import type { PortfolioConfig } from '../../../data/model/index.ts';
 import type { HubSettings } from '../../../data/index.ts';
 import { inside } from '../../core/paths.ts';
+import { words } from '../../core/words.ts';
 import type { OpenWorkspace } from '../workspace/open.ts';
 import { primaryConfig, hubManifests, hubTargets, type HubTarget } from '../roots.ts';
 import { fileIndexSettings } from '../../../data/sources/config.ts';
@@ -158,6 +159,10 @@ export function listFiles(into: FilesTarget, id: string): Response {
         return json({ error: `no project with the id ${id}` }, { status: 404, headers: NO_STORE });
     const { workspaceFolder } = manifest;
     const folder = manifestDir(owner.hub, manifest);
+    if (folder === null) {
+        const error = words(into.config.text, 'server.project_files.no_folder', id);
+        return json({ error }, { status: 404, headers: NO_STORE });
+    }
     if (workspaceFolder !== undefined) {
         return listIn(folder, workspaceFolder.dir, '', into.settings);
     }
@@ -180,7 +185,7 @@ export function filesTarget(
             open.primary === null || open.primaryDir === null
                 ? null
                 : { key: open.primary, dir: open.primaryDir },
-        config: primaryConfig(settings, open, hubSettings),
+        config: primaryConfig(settings, open),
         hubs: hubTargets(open, hubSettings),
         settings
     };

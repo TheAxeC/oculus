@@ -324,7 +324,8 @@ export function reorderEntries(
 /**
  * Take one entry's lines out of its file. The blank line a list written with a blank between its
  * records keeps under the entry goes with it, and the one over it when the entry is the last, so
- * removing a record leaves one blank between the two it sat between rather than two.
+ * removing a record leaves one blank between the two it sat between rather than two. The end of
+ * the file after its last newline is no blank line, so the file keeps that newline.
  */
 export function deleteEntry(
     source: string,
@@ -337,7 +338,7 @@ export function deleteEntry(
     const lines = source.split('\n');
     let from = found.range.start;
     let to = found.range.end;
-    if ((lines[to] ?? 'x').trim() === '') to += 1;
+    if (to < lines.length - 1 && lines[to].trim() === '') to += 1;
     else if (from > 0 && lines[from - 1].trim() === '') from -= 1;
     return withoutLines(source, found, from, to, catalog);
 }

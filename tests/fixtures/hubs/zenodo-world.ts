@@ -125,10 +125,7 @@ export function fixture(
         plantFile(hub, join('projects/alpha/code', name), Buffer.from(body));
     }
     const merged = loadConfig(engineDir(), { hub, parses: engineParses() }).config;
-    const target = depositTarget(dir, hub, {
-        ...portfolioConfigFrom(merged),
-        scan: [{ dir: 'projects' }]
-    });
+    const target = depositTarget(dir, hub, portfolioConfigFrom(merged));
     const history = join(dir, 'history');
     return {
         dir,
@@ -157,7 +154,7 @@ export function withLab(primary: ManifestSetup, setup: ManifestSetup): Fixture {
     const manifest = plantFile(lab, 'projects/alpha/project.yml', manifestText(setup));
     plantFile(lab, 'projects/alpha/code/README.md', '# The tools\n');
     const merged = loadConfig(engineDir(), { hub: lab, parses: engineParses() }).config;
-    const config = { ...portfolioConfigFrom(merged), scan: [{ dir: 'projects' }] };
+    const config = portfolioConfigFrom(merged);
     return { ...at, manifest, into: { ...at.into, hubs: [{ key: 'lab', hub: lab, config }] } };
 }
 

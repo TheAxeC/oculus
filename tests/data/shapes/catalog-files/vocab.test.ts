@@ -400,7 +400,7 @@ const OTHER_HUB_ROWS: OtherHubRow[] = [
         'stages: { drafting: { label: Drafting, color: "#16a34a" } }\n',
         []
     ],
-    ['no key of the vocabulary', 'scan: []\n', []],
+    ['no key of the vocabulary', 'code_dir: src\n', []],
     [
         'a category row naming no color beside two tiers carrying default',
         `categories:\n  - { key: x, label: { other: X }, stages: { words: [building] } }\n${TIERS}`,

@@ -11,11 +11,7 @@
 // with no word stays, a board's one-word `tier` or `role` becomes an empty list and a Focus lane's
 // `move_writes` loses the word; in a list or row the hub wrote, each such word is one finding
 // naming the hub's file at the word's place there. The options' defaults lose the word the same
-// way. `manifest_fields`, the fields the hub adds to the project form, is read row by row here: a
-// row is a field of `manifest_schema` under the key `field` it adds to project.yml, and a row that
-// would change a field oculus's form has, that the form cannot draw, or whose `foreign_key:` names
-// no collection of the hub, `projects` or vocab list once the hub's own values are laid in, is left
-// out. The lists of service rows oculus ships (`literature.sources`, `recover.sources`, `links`,
+// way. The lists of service rows oculus ships (`literature.sources`, `recover.sources`, `links`,
 // `sign_in` and `connections.failures`, in-place.ts's `ROW_SHAPES`) are laid over oculus's row by
 // row, with the same findings as `categories`. Every other key replaces oculus's value whole.
 
@@ -28,7 +24,7 @@ import { HUB_FILE } from '../../../helpers/hub-names.ts';
 import { hubFileOf, hubKeys, primaryOnly } from '../../../shapes/hub-keys.ts';
 import { issueText, shapeIssues } from '../../../shapes/shape-issues.ts';
 import { readAs } from '../../../shapes/shapes.ts';
-import { SOURCES, type Source } from '../../../shapes/catalog-words.ts';
+import { SOURCES, type Source } from '../../../shapes/catalog-files/words.ts';
 import { configItems } from '../catalog/options.ts';
 import {
     VOCAB_SHAPES,
@@ -41,9 +37,6 @@ import {
 } from './in-place.ts';
 import { categoriesOf } from '../../../shapes/boards/categories.ts';
 import { LOCAL_NAME } from '../local.ts';
-import { MANIFEST_WIDGETS, manifestFieldRow } from '../../../shapes/catalog-files/manifest.ts';
-import { MANIFEST_FIELDS_KEY } from '../../../shapes/vocab-keys.ts';
-import { namesList } from '../../../snapshot/schema/static.ts';
 import { keysShape, notAMap, unparsed, type PendingFinding } from './text.ts';
 import { setAt, valueAt } from './tree.ts';
 
@@ -387,140 +380,6 @@ function dropRemovedWords(
     config.options = described;
 }
 
-/** The sections and the field names of oculus's `manifest_schema` in the merged config. */
-function oculusForm(config: Record<string, unknown>): { sections: string[]; fields: string[] } {
-    const schema = isMap(config.manifest_schema) ? config.manifest_schema : {};
-    return {
-        sections: isMap(schema.sections) ? Object.keys(schema.sections) : [],
-        fields: isMap(schema.fields) ? Object.keys(schema.fields) : []
-    };
-}
-
-/**
- * A row of a hub's `manifest_fields` the form takes, its index in the hub's list, its
- * `foreign_key:`.
- */
-type TakenRow = { index: number; row: unknown; foreignKey: string | string[] | undefined };
-
-/**
- * The rows of a hub's `manifest_fields` the form takes, in the hub's order, each with its index in
- * the hub's list and checked against oculus's form: a row with no `field`, one naming a field
- * oculus's form has or an earlier row names, one whose `section` is not a section of the form, one
- * whose `type` is no widget the form draws, and one its row shape refuses otherwise are each a
- * finding naming the hub's file and the row's key (`manifest_fields.0.section`), and are left out.
- * A value that is no list is a finding, and no field is added. The rows' `foreign_key:` is checked
- * by `rowsNamingLists` once the hub's own values are laid in.
- */
-function readManifestFields(
-    value: unknown,
-    config: Record<string, unknown>,
-    file: string,
-    pending: PendingFinding[]
-): TakenRow[] {
-    const key = MANIFEST_FIELDS_KEY;
-    if (!Array.isArray(value)) {
-        pending.push(wrongKindFinding(file, key, key, 'list', value));
-        return [];
-    }
-    const form = oculusForm(config);
-    const named = new Set<string>();
-    const taken: TakenRow[] = [];
-    const say = (at: string, words: PendingFinding['words']): void => {
-        pending.push({ file, key: at, words });
-    };
-    value.forEach((row, index) => {
-        const at = `${key}.${index}`;
-        const field = isMap(row) && typeof row.field === 'string' ? row.field.trim() : '';
-        if (!isMap(row) || field === '') {
-            say(`${at}.field`, (catalog) =>
-                findingText(catalog, 'findings.config.manifest_field_none', `${at}.field`)
-            );
-            return;
-        }
-        if (form.fields.includes(field)) {
-            say(`${at}.field`, (catalog) =>
-                findingText(catalog, 'findings.config.manifest_field_held', `${at}.field`, field)
-            );
-            return;
-        }
-        if (named.has(field)) {
-            say(`${at}.field`, (catalog) =>
-                findingText(
-                    catalog,
-                    'findings.config.manifest_field_repeated',
-                    `${at}.field`,
-                    field
-                )
-            );
-            return;
-        }
-        named.add(field);
-        const section = typeof row.section === 'string' ? row.section : '';
-        if (!form.sections.includes(section)) {
-            say(`${at}.section`, (catalog) =>
-                findingText(
-                    catalog,
-                    'findings.config.manifest_field_section',
-                    `${at}.section`,
-                    section
-                )
-            );
-            return;
-        }
-        const type = typeof row.type === 'string' ? row.type : '';
-        if (!MANIFEST_WIDGETS.some((one) => one === type)) {
-            say(`${at}.type`, (catalog) =>
-                findingText(catalog, 'findings.config.manifest_field_type', `${at}.type`, type)
-            );
-            return;
-        }
-        const read = manifestFieldRow.safeParse(row);
-        if (!read.success) {
-            const step = read.error.issues[0]?.path.map(String).join('.') ?? '';
-            const where = step === '' ? at : `${at}.${step}`;
-            say(where, (catalog) =>
-                findingText(catalog, 'findings.config.manifest_field_shape', where)
-            );
-            return;
-        }
-        taken.push({ index, row, foreignKey: read.data.foreign_key });
-    });
-    return taken;
-}
-
-/**
- * The rows of `taken` whose `foreign_key:` names lists only, held to the lists of `config` with the
- * hub's own values laid in, so a collection, a vocab list or a flag the hub adds counts. A row
- * whose `foreign_key:` holds a target that names no collection of the hub, `projects` or vocab
- * list (`namesList`) is a finding naming the hub's file, the row's key as the hub wrote it
- * (`manifest_fields.2.foreign_key`) and the first such target, and is left out; a `foreign_key:`
- * that is an empty list, or whose first such target is the empty text, is the finding that it
- * names nothing. A row with no `foreign_key:` is kept.
- */
-function rowsNamingLists(
-    taken: readonly TakenRow[],
-    config: Record<string, unknown>,
-    file: string,
-    pending: PendingFinding[]
-): unknown[] {
-    return taken.flatMap(({ index, row, foreignKey }) => {
-        if (foreignKey === undefined) return [row];
-        const targets = typeof foreignKey === 'string' ? [foreignKey] : foreignKey;
-        const bad = targets.find((target) => !namesList(target, config));
-        if (targets.length > 0 && bad === undefined) return [row];
-        const at = `${MANIFEST_FIELDS_KEY}.${index}.foreign_key`;
-        pending.push({
-            file,
-            key: at,
-            words: (catalog) =>
-                bad === undefined || bad === ''
-                    ? findingText(catalog, 'findings.config.manifest_field_foreign_key_none', at)
-                    : findingText(catalog, 'findings.config.manifest_field_foreign_key', at, bad)
-        });
-        return [];
-    });
-}
-
 /** The key of the order a deck places the categories in. */
 const DECK_ORDER = 'deck_order';
 
@@ -551,23 +410,21 @@ function orderNamingRows(
 
 /**
  * The hub's settings file, read after oculus's config. A value the file holds at a path of the hub
- * list is laid over oculus's value at that path: a key of the vocabulary by its shape,
- * `manifest_fields` row by row, any other key whole. A map is walked only while its path is a
- * strict prefix of a listed path, so `slurm: { resource: x, poll_min: 3 }` applies `slurm.resource`
- * and names `slurm.poll_min`. A key outside the list is a finding that names the hub's file and the
- * key, and nothing of it is applied; a file that is empty, is no map or does not parse (a key twice
- * included) is a finding and oculus's values stand. The file is not required, and a hub without it
- * adds nothing. The merged values are checked against the shape of oculus's file their key belongs
- * to, and a list of the vocabulary replaced whole holding a row that shape refuses is not applied,
- * oculus's list standing, save `focus_clusters`, which its reader takes row by row. The rows of
- * `manifest_fields` whose `foreign_key:` names no list are taken out once the hub's values are laid
- * in, so a list the hub adds counts, and so is a key of the hub's own `deck_order` that no row of
- * the merged `categories:` holds, each with a finding. `from` names the hub's file for every key it
- * set, and for a map of the vocabulary, oculus's file for each of oculus's words the merged map
- * holds and the hub did not write. `text` is the file's text to read instead of the disk, null for
- * the file removed. `other` is the hub's name when it is not the workspace's primary: a key the
- * primary hub alone is read for (`primaryOnly`) is then a finding naming the hub, its file and the
- * key, and is not applied.
+ * list is laid over oculus's value at that path: a key of the vocabulary by its shape, any other
+ * key whole. A map is walked only while its path is a strict prefix of a listed path, so
+ * `slurm: { resource: x, poll_min: 3 }` applies `slurm.resource` and names `slurm.poll_min`. A key
+ * outside the list is a finding that names the hub's file and the key, and nothing of it is
+ * applied; a file that is empty, is no map or does not parse (a key twice included) is a finding
+ * and oculus's values stand. The file is not required, and a hub without it adds nothing. The
+ * merged values are checked against the shape of oculus's file their key belongs to, and a list of
+ * the vocabulary replaced whole holding a row that shape refuses is not applied, oculus's list
+ * standing, save `focus_clusters`, which its reader takes row by row. A key of the hub's own
+ * `deck_order` that no row of the merged `categories:` holds is taken out once the hub's values are
+ * laid in, with a finding. `from` names the hub's file for every key it set, and for a map of the
+ * vocabulary, oculus's file for each of oculus's words the merged map holds and the hub did not
+ * write. `text` is the file's text to read instead of the disk, null for the file removed. `other`
+ * is the hub's name when it is not the workspace's primary: a key the primary hub alone is read for
+ * (`primaryOnly`) is then a finding naming the hub, its file and the key, and is not applied.
  */
 export function mergeHub(
     hub: string,
@@ -630,16 +487,11 @@ export function mergeHub(
     const applied: Record<string, unknown> = {};
     const hubValues: Record<string, unknown> = {};
     const refused: Record<string, unknown> = {};
-    let fields: TakenRow[] | undefined;
     for (const path of listed) {
         const value = valueAt(written, path);
         if (value === undefined) continue;
         const oculus = valueAt(config, path);
-        let laid: { value: unknown; wrong?: true; refused?: true };
-        if (path === MANIFEST_FIELDS_KEY) {
-            fields = readManifestFields(value, config, file, pending);
-            laid = { value: fields.map((one) => one.row) };
-        } else laid = vocabValue(path, oculus, value, file, pending) ?? { value };
+        const laid = vocabValue(path, oculus, value, file, pending) ?? { value };
         setAt(applied, path, laid.value);
         if (laid.wrong === undefined) setAt(hubValues, path, value);
         if (laid.refused !== undefined) setAt(refused, path, value);
@@ -678,9 +530,6 @@ export function mergeHub(
     }
     const lost = gone(before, sourceWords(config));
     if (lost.size > 0) dropRemovedWords(config, hubValues, lost, file, pending);
-    if (fields !== undefined) {
-        setAt(config, MANIFEST_FIELDS_KEY, rowsNamingLists(fields, config, file, pending));
-    }
     if (Object.hasOwn(hubValues, DECK_ORDER)) {
         config[DECK_ORDER] = orderNamingRows(config[DECK_ORDER], config, file, pending);
     }

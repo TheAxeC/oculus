@@ -534,7 +534,8 @@ export function putBackEntry(
     const ident = held.ident;
     if (ident === null) return null;
     const text = putBack(held.source, put.data);
-    const back = text === null ? null : collectionText(held.file, text, own, held.named);
+    const back =
+        text === null ? null : collectionText(held.file, text, own, held.named, held.shipped);
     if (text === null || back === null) return null;
     const { key, entry } = taken;
     const others = (items: Record<string, unknown>[]) =>

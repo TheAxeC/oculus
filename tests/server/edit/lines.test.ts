@@ -22,7 +22,7 @@ import {
 import { FOLLOWUP } from '../../../src/lib/server/edit/entry-edit/index.ts';
 import { it } from '../../fixtures/scratch.ts';
 import { MANIFEST, SUBJECTS, fileOf, personalWorld, type Subject } from './writes-fixture.ts';
-import { PERSONAL_MANIFEST } from '../../routes/edit/write-fixture.ts';
+import { personalManifest } from '../../routes/edit/write-fixture.ts';
 
 /** A manifest as the YAML parser reads it, for its `followup:` value. */
 type Manifest = { followup?: unknown };
@@ -87,7 +87,7 @@ describe('writing one subtask line', () => {
             expect(readFileSync(file, 'utf8'), row.name).not.toContain('write it');
             for (const one of SUBJECTS.filter((other) => other !== row.subject))
                 expect(readFileSync(fileOf(world, one), 'utf8'), `${row.name}: ${one}`).toBe(
-                    one === 'alpha' ? MANIFEST : PERSONAL_MANIFEST
+                    one === 'alpha' ? MANIFEST : personalManifest(one)
                 );
             if (row.subject !== 'alpha')
                 expect(readFileSync(file, 'utf8'), row.name).toBe(original);

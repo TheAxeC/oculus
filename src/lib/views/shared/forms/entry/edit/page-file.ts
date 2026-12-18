@@ -4,7 +4,12 @@
 // address the entry.
 
 import type { ClientState } from '$lib/state/client/context';
-import { entryById, identityFaults, type IdentityFault } from '$lib/state/boards/collection';
+import {
+    entryById,
+    entrySpot,
+    identityFaults,
+    type IdentityFault
+} from '$lib/state/boards/collection';
 import { feedSchemaOf, isPageFeed, type PageEntry } from '$lib/state/forms/page-entry';
 import { fileUnder, keyOf } from '$lib/state/shared/page/hubs';
 import { feedIdCount } from '$lib/state/shared/page/idents';
@@ -86,5 +91,7 @@ export function pageFault(client: ClientState, page: PageEntry): IdentityFault |
     const entry = held === undefined ? null : entryById(held, page.key);
     return held === undefined || entry === null
         ? undefined
-        : identityFaults(held.entries, held.primary_key ?? null, held.key_fault).get(entry.index);
+        : identityFaults(held.entries, held.primary_key ?? null, held.key_fault).get(
+              entrySpot(entry)
+          );
 }

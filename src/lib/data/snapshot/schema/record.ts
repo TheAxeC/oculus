@@ -11,7 +11,10 @@
 // has neither, a `tags` field each of them as an item; a `text` takes its targets' keys as
 // suggestions only. A record allows no key it does not declare unless it is `open`, so a schema
 // field written with a key no field takes (a `from:` among them) is a finding of the schema of a
-// schema below.
+// schema below. A row may name any widget the one entry form draws, the same list for oculus's
+// schemas and for every hub file's, the projects file's among them; a widget that writes the value
+// of another type is read as that type (`valueType`): `lines` and `chips` as `tags`, `readonly`
+// and `keymap` as `raw`, and `rows` as `records` of the text fields it names.
 //
 // A `records` field holds a list of records, one record, or with `map: true` a map from a name to
 // one record (the groups of a deck). A condition (`when`, `required: { when }`) becomes an `if`
@@ -28,6 +31,7 @@ import {
     type SchemaField,
     type When
 } from '../../model/index.ts';
+import { SCHEMA_WIDGETS } from '../../shapes/catalog-files/manifest.ts';
 import { PERIOD_KEYWORD, TEXT_TYPES, type JsonSchema } from './json.ts';
 
 /**
@@ -87,19 +91,27 @@ export type Context = {
     unkeyed?: (target: string) => boolean;
 };
 
-/** The type words of the hub's schemas. A word outside them is read as `text`. */
-const FIELD_TYPES = [
-    'text',
-    'textarea',
-    'date',
-    'period',
-    'checkbox',
-    'select',
-    'tags',
-    'metalist',
-    'raw',
-    'records'
-];
+/**
+ * The value type each widget of the one entry form (`SCHEMA_WIDGETS`, every type word a schema row
+ * of oculus's or of a hub file may name) writes, for a widget that writes the value of another:
+ * `lines` and `chips` write a list as `tags` does, `readonly` and `keymap` hold whatever the file
+ * has as `raw` does, and `rows` writes a list of records of the text fields its `fields:` names.
+ * Every other widget is its own value type.
+ */
+const WIDGET_VALUES: Readonly<Record<string, string>> = {
+    lines: 'tags',
+    chips: 'tags',
+    readonly: 'raw',
+    keymap: 'raw',
+    rows: 'records'
+};
+
+/** The value type a widget word writes (`WIDGET_VALUES`); a word no widget is, `text`. */
+export function valueType(widget: string): string {
+    const known: readonly string[] = SCHEMA_WIDGETS;
+    if (!known.includes(widget)) return 'text';
+    return WIDGET_VALUES[widget] ?? widget;
+}
 
 /** Whether `foreign_key` is the map form, the target another field of the record picks. */
 function isPicked(targets: SchemaField['foreign_key']): targets is KeyPicked {
@@ -186,7 +198,7 @@ function tagWords(words: string[]): (string | null)[] {
 /** The schema of one field's value, without its title and description. */
 function valueSchema(field: SchemaField, ctx: Context): JsonSchema {
     const targets = listed(field, ctx);
-    switch (field.type) {
+    switch (valueType(field.type)) {
         case 'date':
             return { type: ['string', 'null'], pattern: ISO_DATE.source };
         case 'period':
@@ -293,7 +305,7 @@ const FOLLOWUP_NOTES: JsonSchema = {
 
 /** One field's schema: its value, the label as `title` and the help line as `description`. */
 export function fieldSchema(field: SchemaField, ctx: Context): JsonSchema {
-    const notes = field.field === FOLLOWUP && field.type === 'raw';
+    const notes = field.field === FOLLOWUP && valueType(field.type) === 'raw';
     const schema = notes ? structuredClone(FOLLOWUP_NOTES) : valueSchema(field, ctx);
     if (field.label !== undefined) schema.title = field.label;
     if (field.help !== undefined) schema.description = field.help;
@@ -324,7 +336,7 @@ export function recordSchema(fields: SchemaField[], ctx: Context): JsonSchema {
     const known = new Set(fields.map((one) => one.field));
     for (const field of fields) {
         properties[field.field] = fieldSchema(field, ctx);
-        if (field.map === true && field.type !== 'records') {
+        if (field.map === true && valueType(field.type) !== 'records') {
             ctx.problems.push({ key: `${ctx.at}${field.field}`, word: 'map', args: [field.field] });
         }
         if (field.required === true) required.push(field.field);
@@ -375,7 +387,7 @@ const SCHEMA_FIELD: JsonSchema = {
     properties: {
         field: { type: 'string', description: 'The key the field is written under.' },
         type: {
-            enum: FIELD_TYPES,
+            enum: [...SCHEMA_WIDGETS],
             description: 'What the field holds: how the form draws it and what the file may write.'
         },
         label: { type: 'string', description: 'The words the form draws over the field.' },
@@ -445,8 +457,8 @@ const SCHEMA_FIELD: JsonSchema = {
         },
         fields: {
             type: 'array',
-            items: { $ref: '#/definitions/field' },
-            description: 'The fields of each record of a records field.'
+            description:
+                'The fields of each record of a records field, or the names of the text fields of each row of a rows field.'
         },
         filter: {
             type: 'boolean',
@@ -455,13 +467,37 @@ const SCHEMA_FIELD: JsonSchema = {
         }
     },
     required: ['field', 'type'],
+    additionalProperties: false,
+    // A `rows` field names its rows' text fields; any other names its records' fields in full.
+    if: { properties: { type: { const: 'rows' } }, required: ['type'] },
+    then: { properties: { fields: { items: { type: 'string' } } } },
+    else: { properties: { fields: { items: { $ref: '#/definitions/field' } } } }
+};
+
+/**
+ * A row of a hub file's `schema:` that sets the choice list of a select field oculus ships for the
+ * collection: the field's name and its options, and nothing else.
+ */
+const CHOICES_ROW: JsonSchema = {
+    type: 'object',
+    properties: {
+        field: { type: 'string', description: 'The select field oculus ships for the collection.' },
+        options: {
+            type: 'array',
+            description: "The field's choice list in this hub, each a word or a { key, label } row."
+        }
+    },
+    required: ['field', 'options'],
     additionalProperties: false
 };
 
-/** The schema of a whole `schema:` block: a list of fields, defined at the root as `field`. */
+/**
+ * The schema of a whole `schema:` block: a list of fields, defined at the root as `field`, each
+ * row a field or a row setting the choice list of a field oculus ships.
+ */
 export const SCHEMA_BLOCK: JsonSchema = {
     type: 'array',
-    items: { $ref: '#/definitions/field' },
+    items: { if: { required: ['type'] }, then: { $ref: '#/definitions/field' }, else: CHOICES_ROW },
     description:
         "The fields the file's records may hold, each with its type, its words and the values it takes, which the form draws and the editor checks."
 };

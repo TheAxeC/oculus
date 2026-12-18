@@ -15,20 +15,11 @@ import { words } from '../../../src/lib/server/core/words.ts';
 import type { PortfolioConfig } from '../../../src/lib/data/model/index.ts';
 import { it, scratchDir } from '../../fixtures/scratch.ts';
 
-/** The head of the Literature file every case starts from, its schema the hub's. */
-const HEAD = `title: Literature
-schema:
-  - { field: key,      type: text,     primary_key: true, required: true }
-  - { field: title,    type: text,     display: 1, required: true }
-  - { field: authors,  type: tags }
-  - { field: venue,    type: text }
-  - { field: year,     type: text }
-  - { field: doi,      type: text }
-  - { field: url,      type: text }
-  - { field: abstract, type: textarea }
-  - { field: source,   type: select,   options: [search, lit-watch, hand] }
-  - { field: added,    type: date }
-`;
+/**
+ * The head of the Literature file every case starts from: no `schema:` of its own, so its schema is
+ * the one oculus ships for the `literature` registry.
+ */
+const HEAD = 'title: Literature\n';
 
 /** A paper saved with the fixture's `links` rows (tests/server/core/reader/rows.yml). */
 function saveLiterature(

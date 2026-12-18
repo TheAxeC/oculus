@@ -67,7 +67,8 @@ import { fileBytesUrl } from '../../data/helpers/files/address.ts';
 import { hasHiddenSegment } from '../../data/helpers/files/paths.ts';
 import { renderDocumentParts } from '../../data/prose/markdown/markdown.ts';
 import { keyFile, type ConfigWhere } from '../../data/sources/config.ts';
-import { readManifests } from '../../data/sources/manifests.ts';
+import { hubProjects } from '../../data/index.ts';
+import { manifestDir } from '../../data/sources/records/manifests.ts';
 import { isFinding, readDoc } from '../../data/sources/documents/docs.ts';
 import { hubPlaces, projectPlaces } from '../../data/sources/documents/places.ts';
 import { hubId, splitHubId } from '../../data/helpers/hub-names.ts';
@@ -143,26 +144,27 @@ function hubsOf(into: DocTarget): { key: string; dir: string }[] {
  * The names this route serves for the project `id` of the hub `into`: the Markdown files of its
  * places, the rows of the hub's `project_docs` at the project's own place for each, read when a
  * document is asked for, so an edit of the rows or of the manifest's `paths` is followed. The
- * project is the snapshot's, or the manifest the scan reader finds when the server has published
- * no portfolio yet. The other rows (a PDF and a LaTeX source in oculus's own list) are nothing
- * `marked` can render, so they are refused here rather than answered with rubbish, and a row the
- * rule refuses (a name outside the project folder among them) is no row, so its name is refused
- * too. readDoc splits the front matter off, so what this answers with is the body alone.
+ * project is the snapshot's, or the project the hub's reader finds (`hubProjects`) when the server
+ * has published no portfolio yet; a project with no folder has no document. The other rows (a
+ * PDF and a LaTeX source in oculus's own list) are nothing `marked` can render, so they are
+ * refused here rather than answered with rubbish, and a row the rule refuses (a name outside the
+ * project folder among them) is no row, so its name is refused too. readDoc splits the front
+ * matter off, so what this answers with is the body alone.
  */
 function markdownDocs(into: Scope, id: string): string[] {
     const hub = hubPlaces(into.config.layout, into.config.merged);
     const held = into.project?.(id)?.places;
     const found =
         held === undefined
-            ? readManifests(into.hub, into.config.scan, into.config.text).manifests.find(
-                  (one) => one.id === id
-              )
+            ? hubProjects(into.hub, into.config).find((one) => one.id === id)
             : undefined;
+    const dir = found === undefined ? null : manifestDir(into.hub, found);
+    if (found !== undefined && dir === null) return [];
     const docs =
         held?.docs ??
-        (found === undefined
+        (found === undefined || dir === null
             ? hub.docs
-            : projectPlaces(join(into.hub, found.folder), found.paths, hub).places.docs);
+            : projectPlaces(dir, found.paths, hub).places.docs);
     return docs.map((doc) => doc.name).filter((name) => name.endsWith('.md'));
 }
 
@@ -261,17 +263,15 @@ function escapes(path: string, hub: string): boolean {
 
 /**
  * The project's folder relative to the hub: the one the snapshot holds, or the folder of the
- * project the id names among the scan folders' projects when the server has published no portfolio
- * yet. The scan reader (data/sources/manifests.ts) is the one that decides what a project is, so a
- * folder it does not reach holds no document.
+ * project the id names among the hub's projects when the server has published no portfolio yet.
+ * The hub's reader (`hubProjects`) is the one that decides what a project is, so a folder it does
+ * not reach holds no document, and neither does a project with no folder.
  */
 function folderOf(into: Scope, id: string): string | null {
     const held = into.project?.(id) ?? null;
     if (held !== null && held.folder !== '') return held.folder;
-    const found = readManifests(into.hub, into.config.scan, into.config.text).manifests.find(
-        (one) => one.id === id
-    );
-    return found === undefined ? null : found.folder;
+    const found = hubProjects(into.hub, into.config).find((one) => one.id === id);
+    return found === undefined || found.folder === '' ? null : found.folder;
 }
 
 /**

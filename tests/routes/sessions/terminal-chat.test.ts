@@ -33,6 +33,7 @@ import {
     answer,
     worldOf,
     chatWorld,
+    plantedText,
     type ChatFolder
 } from './terminal-fixture.ts';
 
@@ -156,10 +157,13 @@ describe('POST /api/terminal, the chat action', () => {
         `## ${path}`,
         `planted: ${hub}/${path}`
     ];
-    /** The lines of a project of a hub's section: its folder's heading and its planted line. */
+    /** The lines a chat case planted at `path` of the folder `name`. */
+    const plantedLines = (name: string, path: string): string[] =>
+        plantedText(name, path).trimEnd().split('\n');
+    /** The lines of a project of a hub's section: its folder's heading and its planted lines. */
     const projectLines = (hub: string, name: string): string[] => [
         `### projects/active/${name}`,
-        `planted: ${hub}/${manifest(name)}`
+        ...plantedLines(hub, manifest(name))
     ];
     /**
      * The lines of the head's venue catalogue of the primary `hub`, headed by its absolute
@@ -252,7 +256,7 @@ describe('POST /api/terminal, the chat action', () => {
                 MANIFESTS,
                 ...projectLines('hub', 'alpha'),
                 `### ${at('tool')}`,
-                'planted: tool/project.yml'
+                ...plantedLines('tool', 'project.yml')
             ]
         },
         {
@@ -330,7 +334,7 @@ describe('POST /api/terminal, the chat action', () => {
                 '# WORKSPACE FOLDERS (no hub)',
                 MANIFESTS,
                 `### ${at('tool')}`,
-                'planted: tool/project.yml'
+                ...plantedLines('tool', 'project.yml')
             ]
         },
         {

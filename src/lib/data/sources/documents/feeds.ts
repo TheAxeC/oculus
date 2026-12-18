@@ -23,7 +23,7 @@ import {
     type Lead,
     type RawFeeds
 } from '../../model/index.ts';
-import { keyedSchema } from '../../snapshot/schema/field.ts';
+import { keyedSchema } from '../../shapes/schema-field.ts';
 import { ISO_DATE } from '../../helpers/dates.ts';
 import { feedPrimaryKey } from '../../helpers/hub-names.ts';
 // `str` here is the shared `text`: this file's reading of a missing or mistyped value has always

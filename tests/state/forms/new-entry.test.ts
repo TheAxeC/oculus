@@ -277,8 +277,57 @@ describe('addTask', () => {
         expect(calls).toEqual([
             ['tasks', { key: 'review-it', title: 'Review it', status: 'todo' }, 'research']
         ]);
-        expect(added).toEqual({ id: 'research:review-it', label: 'Review it', said: '' });
+        expect(added).toEqual({
+            id: 'research:review-it',
+            label: 'Review it',
+            collection: 'tasks',
+            said: ''
+        });
     });
+
+    /** A second tasks collection of one hub, keyed `chores`, beside its `tasks`. */
+    function chores(root = 'research'): Collection {
+        return { ...tasks([], root), id: 'chores', file: '/hub/.oculus/data/academic/chores.yml' };
+    }
+
+    it.each([
+        ['two tasks collections in one hub, none picked', [tasks([]), chores()], undefined, null],
+        [
+            'two tasks collections in one hub, the second picked',
+            [tasks([]), chores()],
+            'chores',
+            'chores'
+        ],
+        [
+            'two tasks collections in one hub, the first picked',
+            [tasks([]), chores()],
+            'tasks',
+            'tasks'
+        ],
+        ['one tasks collection, none picked', [tasks([])], undefined, 'tasks']
+    ])(
+        'with %s, writes to the collection picked or asks which',
+        async (_name, collections, picked, written) => {
+            const calls: string[] = [];
+            const added = await addTask(
+                'Review it',
+                collections,
+                'research',
+                ENGINE,
+                (collection) => {
+                    calls.push(collection);
+                    return Promise.resolve(answered({ id: 'research:review-it' }));
+                },
+                undefined,
+                undefined,
+                picked
+            );
+            expect(calls).toEqual(written === null ? [] : [written]);
+            expect(added.said).toBe(
+                written === null ? t('app.palette.task_add_which_collection', 'research') : ''
+            );
+        }
+    );
 
     it.each([
         ['an empty title', '', [tasks([])], 'app.palette.task_add_title'],
@@ -291,14 +340,19 @@ describe('addTask', () => {
             return Promise.resolve(answered({}));
         });
         expect(calls).toEqual([]);
-        expect(added).toEqual({ id: '', label: '', said: t(words) });
+        expect(added).toEqual({ id: '', label: '', collection: '', said: t(words) });
     });
 
     it('says the refusal of the write', async () => {
         const added = await addTask('Review it', [tasks([])], null, ENGINE, () =>
             Promise.resolve(answered({ ok: false, error: 'the file does not parse' }))
         );
-        expect(added).toEqual({ id: '', label: '', said: 'the file does not parse' });
+        expect(added).toEqual({
+            id: '',
+            label: '',
+            collection: '',
+            said: 'the file does not parse'
+        });
     });
 
     it('says the reason of a refused field', async () => {

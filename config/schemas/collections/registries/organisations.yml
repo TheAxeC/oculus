@@ -1,0 +1,12 @@
+# ===========================================================================
+# schemas/collections/registries/organisations.yml
+# oculus's own configuration, the schema of every collection whose collections: entry carries `registry: organisations`, whatever its key. A hub file's own `schema:` adds fields after these; a row of it naming one of these fields is a finding, but a row of `field` and `options` alone sets the choices of a select field below.
+# ===========================================================================
+
+organisations:
+  schema:
+    - { field: key,     type: text,   primary_key: true, required: true, section: Core, help: "The organisation's key." }
+    - { field: name,    type: text,   display: 1, required: true, section: Core, help: "Full name." }
+    - { field: kind,    type: select, options: [university, hospital, funder, company, other], required: true, section: Core, help: "Kind." }
+    - { field: country, type: text,   section: Core, help: "Two-letter country code." }
+    - { field: links,   type: tags,   section: Core, help: "Web addresses." }

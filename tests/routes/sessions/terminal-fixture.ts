@@ -6,7 +6,7 @@
 
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve, sep } from 'node:path';
+import { basename, dirname, join, resolve, sep } from 'node:path';
 import { expect } from 'vitest';
 import { stringify } from 'yaml';
 import { HUB_FILE } from '../../../src/lib/data/helpers/hub-names.ts';
@@ -25,7 +25,6 @@ import { hubPlaces } from '../../../src/lib/data/sources/documents/places.ts';
 import { Turns } from '../../../src/lib/server/machine/pty/latex/turns.ts';
 import { contextFixture } from '../../server/root/context-fixture.ts';
 import { noCredentials, pagePost } from '../../fixtures/doubles.ts';
-import { HUB_SCAN, HUB_SCAN_LINES } from '../../fixtures/hubs/hub-build.ts';
 import { plantHub, workspaceWith } from '../../fixtures/hubs/workspace.ts';
 
 export const HOST = '127.0.0.1:8791';
@@ -122,11 +121,8 @@ export function makeTaskConfig(): TaskConfig {
     };
 }
 
-/** oculus's defaults with the test hubs' scan rules, the settings a chat case's hub merges to. */
-export const BASE_CHAT_CONFIG: Record<string, unknown> = {
-    ...loadConfig(engineDir()).config,
-    scan: HUB_SCAN
-};
+/** oculus's defaults, the settings a chat case's hub merges to. */
+export const BASE_CHAT_CONFIG: Record<string, unknown> = loadConfig(engineDir()).config;
 
 export const CHAT_CONFIG = { ...BASE_CHAT_CONFIG, chat: { model: 'claude-opus-4-1' } };
 
@@ -267,12 +263,24 @@ export function worldOf(
 }
 
 /**
- * A folder of a chat case's workspace: its name, the settings its `.oculus/config.yml` holds after
- * the test hubs' scan rules when it is a hub (a folder with none is no hub), and the files it holds
- * by their paths relative to it. Each file holds the one line `planted: <name>/<path>`, so an index
- * that holds it says which folder's file it read.
+ * A folder of a chat case's workspace: its name, the settings its `.oculus/config.yml` holds when
+ * it is a hub (a folder with none is no hub), and the files it holds by their paths relative to
+ * it. Each file holds the line `planted: <name>/<path>`, so an index that holds it says which
+ * folder's file it read; a `project.yml` holds `id:` before it, the name of the folder it lies in
+ * (`plantedText`).
  */
 export type ChatFolder = { name: string; settings?: string; files: readonly string[] };
+
+/**
+ * The text a chat case plants at `path` of the folder `name`: `planted: <name>/<path>`, after
+ * `id:` the name of the folder the file lies in for a `project.yml`.
+ */
+export function plantedText(name: string, path: string): string {
+    const planted = `planted: ${name}/${path}\n`;
+    if (basename(path) !== 'project.yml') return planted;
+    const folder = dirname(path);
+    return `id: ${folder === '.' ? name : basename(folder)}\n${planted}`;
+}
 
 /** A chat case's workspace: where each folder lies, and what a request over it is given. */
 export type ChatWorld = {
@@ -301,8 +309,8 @@ export function chatWorld(folders: readonly ChatFolder[], primary?: string): Cha
         const dir = join(root, one.name);
         expect(resolve(dir).startsWith(root + sep)).toBe(true);
         mkdirSync(dir, { recursive: true });
-        if (one.settings !== undefined) plantHub(dir, `${HUB_SCAN_LINES}${one.settings}`);
-        for (const file of one.files) plantFile(dir, file, `planted: ${one.name}/${file}\n`);
+        if (one.settings !== undefined) plantHub(dir, one.settings);
+        for (const file of one.files) plantFile(dir, file, plantedText(one.name, file));
         dirs.set(one.name, dir);
     }
     const at = (name: string): string => {

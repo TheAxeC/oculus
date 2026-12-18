@@ -69,25 +69,13 @@ export type FeedFiles = {
 };
 
 /**
- * One scan rule, the shape of an entry under `scan:` in the layout config. `dir` is walked to any
- * depth: a folder holding a project.yml is a project and its subfolders are not walked.
- */
-export type ScanRule = {
-    /** Hub-relative directory, `projects/ideas`. */
-    dir: string;
-    /** True for a directory the hub need not have: absent, it is skipped rather than reported. */
-    optional?: boolean;
-};
-
-/**
- * A project.yml as it was read, plus provenance. Every key the YAML held is present untouched,
- * `tier` and `stage` included, except that the provenance names below are set by the reader: `id`
- * is the folder's basename (the root's key for a repository) and the manifest's own `id` is kept
- * as `manifestId`. A disagreement of `id` is a finding, never a repair.
+ * A project as it was read, from the project.yml of its folder or from a row of the projects
+ * collection file, plus provenance. Every key the YAML held is present untouched, `tier` and
+ * `stage` included, the provenance names below set by the reader; `id` is the record's own `id:`.
  */
 export type RawManifest = {
     [key: string]: unknown;
-    /** Absolute path of the project.yml. */
+    /** Absolute path of the project.yml, or of the projects file for a project that is a row. */
     file: string;
     /**
      * Last write of the project.yml in milliseconds, and absent when it could not be stat'ed. It
@@ -97,19 +85,23 @@ export type RawManifest = {
     fileMtime?: number;
     /**
      * Folder of the project relative to the hub, `projects/manuscripts/clinical-hccnet`; for a
-     * project of a repository, the repository's absolute path.
+     * project of a workspace folder, its absolute path; the empty text for a project that is a row.
      */
     folder: string;
-    /** The folder's basename, which is the project's id; for a repository, its root's key. */
+    /** The project's own `id:`. */
     id: Id;
-    /** The manifest's own `id` value, exactly as read, whatever its type. */
-    manifestId?: unknown;
     /**
-     * Set on the project of a repository that is a workspace folder: the name of that folder and
-     * its folder, which is where `<dir>/.oculus/project.yml` and the project's documents and deck
-     * are read from. A project of a scan folder has none.
+     * Set on a project that is a row of the projects collection file: the file and the row's place
+     * in its list. Such a project has no folder, so nothing is read from or written into one.
      */
-    workspaceFolder?: { root: string; dir: string };
+    row?: { file: string; index: number };
+    /**
+     * Set on a project read from a workspace folder that is no hub: the name of that folder, the
+     * project's own folder, which is where its `project.yml` and its documents and deck are read
+     * from, and that folder's path inside the workspace folder ('' when it is the workspace folder
+     * itself). A project of a hub's folder has none.
+     */
+    workspaceFolder?: { root: string; dir: string; path?: string };
     /** Set when the project's folder holds its code folder (`ProjectPlaces`): it has a deposit. */
     codeFolder?: true;
 };
@@ -153,9 +145,19 @@ export type RawRegistry = {
  */
 export type RawEntry = {
     [key: string]: unknown;
-    /** Absolute path of the collection file, and the entry's position in the file's entry list. */
-    provenance: { file: string; index: number };
+    /**
+     * Absolute path of the collection file, and the entry's position in the file's entry list; for
+     * an entry read from its own folder, the absolute path of its `project.yml`, the index -1 and
+     * `folder` (`RecordFolder`).
+     */
+    provenance: { file: string; index: number; folder?: RecordFolder };
 };
+
+/**
+ * The folder a record is read from: the workspace folder it lies in by name (`root`), absent for
+ * the hub's own folder, its path inside that folder, and its absolute place on disk (`dir`).
+ */
+export type RecordFolder = { root?: string; path: string; dir: string };
 
 /**
  * One collection as read: the file it came from, its entries in file order, and every top-level key
@@ -544,17 +546,20 @@ export type Project = Rooted & {
      */
     deckTags?: string[];
     /**
-     * Folder relative to the hub, except for a project of a repository, whose folder is the
-     * repository's absolute path; and the manifest's absolute path.
+     * Folder relative to the hub, except for a project of a workspace folder, whose folder is its
+     * absolute path, and the empty text for a project that is a row of the projects file; and the
+     * manifest's absolute path, or the projects file's for a row.
      */
     folder: string;
     file: string;
+    /** Set on a project that is a row of the projects file: its place in the file's list. */
+    row?: { index: number };
     /**
-     * Where the project's folder is when it is a repository served as a Files root of its own: the
-     * root's key and the repository's absolute path: a project read from a repository that is a
-     * workspace folder. A project of a hub folder has none.
+     * Where the project's folder is when it lies in a workspace folder that is no hub: the
+     * workspace folder's key, the project's absolute folder and its path inside the workspace
+     * folder ('' at its top). A project of a hub folder has none.
      */
-    workspaceFolder?: { root: string; dir: string };
+    workspaceFolder?: { root: string; dir: string; path?: string };
     /** The web addresses or paths the manifest's `links:` lists. */
     links?: string[];
     /** The words the manifest's `tags:` lists, which the board search reads. */
@@ -735,8 +740,6 @@ export type Person = Rooted & {
     email?: string;
     /** The person's addresses on the web, in the file's order. */
     links: PersonLink[];
-    /** A student's supervision folder, hub-relative, whose files the Person view lists. */
-    folder?: string;
     /**
      * True on the user, the person the key `self` of the primary hub's `local.yml` names
      * (data/snapshot/hubs/self.ts); absent on every other.
@@ -830,6 +833,9 @@ export type Funding = Rooted & {
  * browser's root, which the data layer cannot import.
  */
 export type RepositoryRoot = { key: string; dir: string };
+
+/** A folder of the workspace by its name, marked when it is a hub. */
+export type WorkspaceRoot = RepositoryRoot & { hub?: true };
 
 // ------------------------------------------------------------------ notes
 /** One link of a note to another file of its notes folder: the file, the line and its text. */

@@ -20,7 +20,7 @@ import {
     type FolderGlobs,
     type HeldGlob
 } from '../../../../data/sources/documents/folder-globs.ts';
-import { holdsProject } from '../../../../data/sources/manifests.ts';
+import { holdsProject } from '../../../../data/sources/records/manifests.ts';
 import { inside } from '../../../core/paths.ts';
 import { droppedKeys, movedFolder, type GlobEvent, type PathNow } from './glob-drop.ts';
 

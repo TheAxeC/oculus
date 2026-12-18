@@ -7,11 +7,10 @@
 
 import { z } from 'zod';
 import { ISO_DATE } from '../../helpers/dates.ts';
-import { str } from '../../helpers/guards.ts';
+import { compact, str } from '../../helpers/guards.ts';
 import type { Career } from '../../model/index.ts';
 import { itemsShape, optionalTextShape, readAs, readOr } from '../../shapes/shapes.ts';
-import { compact } from '../compact.ts';
-import { fieldsOf } from '../schema/field.ts';
+import { fieldsOf } from '../../shapes/schema-field.ts';
 
 /** A text, which a row of a list may be in place of a map. */
 const plainShape = z.string();

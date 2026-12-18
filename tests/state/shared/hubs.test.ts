@@ -2,10 +2,15 @@
 // one asks from: a new entry of a collection, a paper saved to Literature, a task, an application
 // and a new project. The holders are given as the selectors give them, in the workspace's folder
 // order: the collections of one key, each carrying its hub's name in `root`, or, for a new
-// project, the names of the workspace's hubs. The primary is `hub`.
+// project, the names of the workspace's hubs. The primary is `hub`. A hub holding two collections
+// of one kind (two flagged `tasks`, two flagged `lead_applications`) offers each, by its rail name.
 
 import { describe, expect, it } from 'vitest';
-import { hubsTaking } from '../../../src/lib/state/shared/page/hubs.ts';
+import {
+    hubsTaking,
+    targetWords,
+    writingTargets
+} from '../../../src/lib/state/shared/page/hubs.ts';
 
 describe('the hubs that could take a new record', () => {
     it.each([
@@ -53,5 +58,39 @@ describe('the hubs that could take a new record', () => {
         }
     ])('are $name (G8)', (row) => {
         expect(hubsTaking(row.holders, row.primary)).toEqual(row.hubs);
+    });
+
+    /** The rail name of each collection key, as the view registry gives it. */
+    const rail = (key: string): string => ({ tasks: 'Tasks', chores: 'Chores' })[key] ?? key;
+
+    it.each([
+        {
+            name: 'one collection per hub, each offered by its hub',
+            holders: [
+                { root: 'lab', id: 'lab:tasks' },
+                { root: 'hub', id: 'hub:tasks' }
+            ],
+            words: ['hub', 'lab']
+        },
+        {
+            name: 'two collections of one kind in one hub, each offered by its rail name',
+            holders: [
+                { root: 'hub', id: 'hub:tasks' },
+                { root: 'hub', id: 'hub:chores' }
+            ],
+            words: ['Tasks', 'Chores']
+        },
+        {
+            name: 'two in the primary beside one in another hub, the hub before the rail name',
+            holders: [
+                { root: 'lab', id: 'lab:tasks' },
+                { root: 'hub', id: 'hub:tasks' },
+                { root: 'hub', id: 'hub:chores' }
+            ],
+            words: ['hub | Tasks', 'hub | Chores', 'lab']
+        }
+    ])('offer the collections of $name (G8)', (row) => {
+        const targets = writingTargets(row.holders, 'hub');
+        expect(targets.map((one) => targetWords(one, targets, rail))).toEqual(row.words);
     });
 });

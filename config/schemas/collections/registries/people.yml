@@ -1,0 +1,25 @@
+# ===========================================================================
+# schemas/collections/registries/people.yml
+# oculus's own configuration, the schema of every collection whose collections: entry carries `registry: people`, whatever its key. A hub file's own `schema:` adds fields after these; a row of it naming one of these fields is a finding, but a row of `field` and `options` alone sets the choices of a select field below.
+# ===========================================================================
+
+people:
+  schema:
+    - { field: key,          type: text,     primary_key: true, required: true, section: Core, help: "The person's key." }
+    - { field: name,         type: text,     display: 1, required: true, section: Core, help: "Full name." }
+    - { field: family,       type: text,     section: Core, help: "The family name, the end of name." }
+    - { field: affiliations, type: tags,     foreign_key: organisations, section: Connections, help: "Organisation keys, the primary first." }
+    - { field: role,         type: text,     section: Core, help: "Who they are to you." }
+    - { field: orcid,        type: text,     section: Core, help: "ORCID." }
+    - { field: email,        type: text,     section: Core, help: "Email address." }
+    - field: links
+      type: records
+      section: Core
+      help: "Web addresses, in the order a CV prints them."
+      fields:
+        - { field: name,   type: text, required: true, help: "What the address is, such as LinkedIn." }
+        - { field: url,    type: text, required: true, help: "The full address." }
+        - { field: handle, type: text, help: "The account name a CV prints in place of the address." }
+    - { field: work,         type: text,     section: Content, help: "What the work with the person is about." }
+    - { field: tags,         type: tags,     section: Core, help: "Words that describe the person and the work with them." }
+    - { field: note,         type: textarea, section: Content, help: "Free notes on the person and the work with them." }

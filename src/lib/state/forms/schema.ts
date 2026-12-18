@@ -1,18 +1,20 @@
-// Layer 2, client state. The manifest edit form as data: what config/schemas/manifest-schema.yml
-// says a field is, and what a field of choices may be set to. Pure, so the editor is tested without
-// a browser and the form is changed in the config rather than in a component.
+// Layer 2, client state. The manifest edit form as data: what the projects schema oculus ships
+// (config/schemas/collections/projects/projects.yml) says a field is, and what a field of choices
+// may be set to. Pure, so the editor is tested without a browser and the form is changed in the
+// config rather than in a component.
 //
-// A project's form is the form of its own hub: oculus's `manifest_schema` with the hub's
-// `manifest_fields` laid into it (data/shapes/vocab-keys.ts, `withManifestFields`),
-// each added field after oculus's fields of its section, and a `vocab.<key>` list is the hub's own.
+// A project's form is the form of its own hub: oculus's projects schema with the rows of the hub's
+// `.oculus/data/projects/projects.yml` `schema:` laid into it (data/shapes/vocab-keys.ts,
+// `projectForm`), each added field after oculus's fields of its section, and a `vocab.<key>` list
+// is the hub's own.
 //
 // The `foreign_key` of a field names where its choices come from: a collection by its key in the
-// `collections:` list of the record's own hub, the projects themselves, or `vocab.<key>` for a list
-// of config/catalogs/vocab.yml. A choice stores the primary key of the entry it names and shows the
-// entry's display, the first filled field of the target's schema by `display:` rank; a collection
-// that carries a registry offers the entries of that registry's collection of every hub. That is
-// the only place a widget learns what to offer, so adding a venue to the registry adds it to the
-// form with no code change.
+// `collections:` list of the record's own hub, the projects themselves, the hubs of the workspace
+// (`hubs`), or `vocab.<key>` for a list of config/catalogs/vocab.yml. A choice stores the primary
+// key of the entry it names and shows the entry's display, the first filled field of the target's
+// schema by `display:` rank; a collection that carries a registry offers the entries of that
+// registry's collection of every hub. That is the only place a widget learns what to offer, so
+// adding a venue to the registry adds it to the form with no code change.
 //
 // The current values come from the snapshot's Project, which carries what the model declares and no
 // more. Five of the schema's fields are not in the model (NOT_IN_MODEL below), so the form opens
@@ -33,6 +35,7 @@ import {
     type Project,
     type RegistryWord,
     type Resource,
+    type SchemaField,
     type SchemaOption,
     type Snapshot
 } from '../../data/model/index.ts';
@@ -41,6 +44,7 @@ import { readPeriod } from '../../data/helpers/dates.ts';
 import { byKey } from '../../data/helpers/guards.ts';
 import { asList, asText, fieldDiffers, payloadOf, toEdit } from './record-values.ts';
 import {
+    HUBS_TARGET,
     PROJECTS_TARGET,
     VOCAB_PREFIX,
     bareId,
@@ -50,10 +54,11 @@ import {
     rootOf
 } from '../../data/helpers/hub-names.ts';
 import {
-    MANIFEST_FIELDS_KEY,
+    PROJECT_FIELDS_KEY,
+    projectForm,
+    projectSchemaRows,
     vocabKeys,
-    vocabSource,
-    withManifestFields
+    vocabSource
 } from '../../data/shapes/vocab-keys.ts';
 import { t } from '../shared/words/text.ts';
 import {
@@ -64,14 +69,17 @@ import {
     stringItemsShape
 } from '../../data/shapes/shapes.ts';
 
-/** One field of the form, in the order config/schemas/manifest-schema.yml lists it. */
+/**
+ * One field of the form, in the order the project form lists it (the shipped projects schema,
+ * config/schemas/collections/projects/projects.yml, with the hub's added rows laid in).
+ */
 export type FormField = {
     field: string;
     label: string;
     help?: string;
     /** The widget: readonly, select, text, tags, chips, textarea, lines, date, checkbox, keymap. */
     type: string;
-    /** One of the sections of `manifest_schema.sections`. */
+    /** One of the sections of the project form's `sections`. */
     section: string;
     /**
      * Where the choices come from, when they are data: one `foreign_key:` target or several
@@ -129,8 +137,8 @@ function filled(value: unknown): string | undefined {
 }
 
 /**
- * The two maps of the `manifest_schema` of the merged config: the sections, and the fields keyed by
- * their name. A part that is no map reads as absent.
+ * The two maps of the project form (`projectForm` of data/shapes/vocab-keys.ts): the sections, and
+ * the fields keyed by their name. A part that is no map reads as absent.
  */
 const manifestSchemaShape = z.object({
     sections: mapShape.optional().catch(undefined),
@@ -138,15 +146,27 @@ const manifestSchemaShape = z.object({
 });
 
 /**
- * The `manifest_schema` of the merged config as its two maps, either absent, with the
- * `manifest_fields` of `words`, the words of the project's hub, laid into it.
+ * The project form as its two maps, either absent: the projects schema oculus ships in the merged
+ * config with the rows the project's hub adds, the `project_fields` of `words`, laid into it.
  */
 function schemaOf(
     config: Record<string, unknown>,
-    words: Record<string, unknown> = config
+    words: Record<string, unknown> = {}
 ): z.infer<typeof manifestSchemaShape> {
-    const form = withManifestFields(config.manifest_schema, words[MANIFEST_FIELDS_KEY]);
+    const form = projectForm(config, words[PROJECT_FIELDS_KEY]);
     return readAs(manifestSchemaShape, form) ?? {};
+}
+
+/**
+ * The project form as the rows of a collection's schema (`projectSchemaRows`): the projects schema
+ * oculus ships in the merged config with the rows the project's hub adds, the `project_fields` of
+ * `words`, a row that does not read left out alone.
+ */
+export function projectSchema(
+    config: Record<string, unknown>,
+    words: Record<string, unknown> = {}
+): SchemaField[] {
+    return projectSchemaRows(config, words[PROJECT_FIELDS_KEY]);
 }
 
 /** The section names, in the order the schema lists them, under whatever they are displayed as. */
@@ -164,6 +184,7 @@ const fieldRowShape = z.object({
     foreign_key: filledTextShape,
     primary_key: z.literal(true).optional().catch(undefined),
     display: z.number().int().min(1).optional().catch(undefined),
+    required: z.literal(true).optional().catch(undefined),
     options: rowsShape(z.string()).optional().catch(undefined),
     fields: rowsShape(z.string()).optional().catch(undefined)
 });
@@ -206,7 +227,8 @@ export function formFields(
             options: row.options,
             ...(rows ? { fields: rowFields(row.fields ?? []) } : {}),
             ...(row.primary_key === undefined ? {} : { primary_key: true }),
-            ...(row.display === undefined ? {} : { display: row.display })
+            ...(row.display === undefined ? {} : { display: row.display }),
+            ...(row.required === undefined ? {} : { required: true })
         });
     }
     return found;
@@ -385,9 +407,18 @@ function targetCollection(
 }
 
 /**
- * The choices a `foreign_key:` target offers: the projects, a vocab list's words by their labels,
- * or the entries of the collection the record's hub keys so, joined over every hub's collection of
- * the registry it carries; nothing for a key no collection has.
+ * The hubs of the workspace by their names: the hubs the snapshot's collections belong to, every
+ * hub holding a collections list, in the order the snapshot holds them.
+ */
+function hubChoices(snapshot: Snapshot | null): Choice[] {
+    const names = Object.values(snapshot?.entities.collections ?? {}).map((one) => rootOf(one));
+    return [...new Set(names)].filter((name) => name !== '').map((id) => ({ id, label: id }));
+}
+
+/**
+ * The choices a `foreign_key:` target offers: the projects, the hubs, a vocab list's words by
+ * their labels, or the entries of the collection the record's hub keys so, joined over every hub's
+ * collection of the registry it carries; nothing for a key no collection has.
  */
 function targetChoices(
     target: string,
@@ -398,6 +429,7 @@ function targetChoices(
     if (target === PROJECTS_TARGET) {
         return recordChoices(snapshot?.entities.projects, projectDisplay(config), root);
     }
+    if (target === HUBS_TARGET) return hubChoices(snapshot);
     if (target.startsWith(VOCAB_PREFIX)) {
         return vocabChoices(config, target.slice(VOCAB_PREFIX.length));
     }

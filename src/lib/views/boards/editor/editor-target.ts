@@ -4,15 +4,15 @@
 // which write, what the answer does to the draft and how it is worded (`editorTarget`).
 // Editor.svelte draws every kind from an `EditorTarget`, so it names no kind's rule.
 //
-// A project is the manifest: its fields are the form of config/schemas/manifest-schema.yml, its
-// save a `manifest` write whose taken values this file holds over the project's own
-// (state/forms/settled.svelte.ts), a refused field is a line under the form, and it has no required
-// reminder and no block on Save. Every other record is a page entry (state/forms/page-entry.ts): an
-// entry of a collection, a person, a lead or a Lit Watch paper, or the career file. Its fields are
-// its file's own `schema:`, its save is `savePage`, Save is off while a source tab holds unsaved
-// text of its file or a write cannot address it, a refused field keeps its edit and shows the
-// reason under it, and a feed entry's save refused as a whole after some fields were written drops
-// those fields from the draft and says both.
+// A project is the manifest: its fields are the project form (the shipped projects schema with the
+// hub's added rows), its save a `manifest` write whose taken values this file holds over the
+// project's own (state/forms/settled.svelte.ts), a refused field is a line under the form, and it
+// has no required reminder and no block on Save. Every other record is a page entry
+// (state/forms/page-entry.ts): an entry of a collection, a person, a lead or a Lit Watch paper, or
+// the career file. Its fields are its file's own `schema:`, its save is `savePage`, Save is off
+// while a source tab holds unsaved text of its file or a write cannot address it, a refused field
+// keeps its edit and shows the reason under it, and a feed entry's save refused as a whole after
+// some fields were written drops those fields from the draft and says both.
 
 import type { ClientState } from '$lib/state/client/context';
 import type { WriteAnswer } from '$lib/state/client/writes.svelte';

@@ -70,6 +70,11 @@ function plantLiterature(hub: string, path = '.oculus/data/literature/literature
 /** A paper saved by DOI, as Literature's Add sends it. */
 const PAPER = { kind: 'literature-save', source: 'hand', paper: { doi: '10.1000/route.paper' } };
 
+/** The fields of a new task titled `title`, keyed by its title. */
+function task(title: string): Record<string, string> {
+    return { key: title, title, status: 'todo' };
+}
+
 /** The primary hub with `lab` as another hub, both holding the same ids. */
 function twoHubs(): { into: PrimaryTarget; first: string; lab: string } {
     const first = target();
@@ -272,7 +277,7 @@ describe('a write to a record of the second hub', () => {
         const { into, first, lab } = twoHubs();
         const before = { first: filesOf(first), lab: filesOf(lab) };
         const response = await handleWrite(
-            request({ kind: 'new-entry', collection: 'tasks', fields: { title: 'A third task' } }),
+            request({ kind: 'new-entry', collection: 'tasks', fields: task('A third task') }),
             TOKEN,
             into
         );
@@ -293,7 +298,7 @@ describe('a write to a record of the second hub', () => {
                 kind: 'new-entry',
                 collection: 'tasks',
                 root: 'lab',
-                fields: { title: 'A lab task' }
+                fields: task('A lab task')
             }),
             TOKEN,
             into
@@ -315,7 +320,7 @@ describe('a write to a record of the second hub', () => {
             hubs: [{ ...held, config: { ...held.config, collections } }]
         };
         const before = { first: filesOf(first), lab: filesOf(lab) };
-        const body = { kind: 'new-entry', collection: 'tasks', fields: { title: 'A lab task' } };
+        const body = { kind: 'new-entry', collection: 'tasks', fields: task('A lab task') };
         const unlisted = await handleWrite(request({ ...body, root: 'lab' }), TOKEN, narrowed);
         expect(unlisted.status).toBe(404);
         expect(await unlisted.json()).toEqual({
@@ -578,7 +583,7 @@ describe('a write that makes a record', () => {
         ['a lead', { kind: 'lead-add', fields: { title: 'A new lead' } }, 'hub:A new lead'],
         [
             'an entry of the primary',
-            { kind: 'new-entry', collection: 'tasks', fields: { title: 'A third task' } },
+            { kind: 'new-entry', collection: 'tasks', fields: task('A third task') },
             'hub:A third task'
         ],
         [
@@ -586,7 +591,7 @@ describe('a write that makes a record', () => {
             {
                 kind: 'new-entry',
                 collection: 'tasks',
-                fields: { title: 'A third task' },
+                fields: task('A third task'),
                 root: 'lab'
             },
             'lab:A third task'
@@ -623,7 +628,7 @@ describe('a write that makes a record', () => {
 
     it.each([
         ['a lead', { kind: 'lead-add', fields: { title: 'A new lead' } }],
-        ['a new entry', { kind: 'new-entry', collection: 'tasks', fields: { title: 'A task' } }],
+        ['a new entry', { kind: 'new-entry', collection: 'tasks', fields: task('A task') }],
         [
             'a paper saved to Literature',
             { kind: 'literature-save', source: 'hand', paper: { url: 'https://example.org/p' } }
@@ -651,8 +656,14 @@ describe('a write that makes a record', () => {
 });
 
 describe('the hub a new project is written to', () => {
-    /** The files a new project `new-idea` makes under a hub's `new_project_dir` for projects. */
+    /** The files a new project `new-idea` makes in its own folder at `projects/ideas/new-idea`. */
     const MADE = ['projects/ideas/new-idea/README.md', 'projects/ideas/new-idea/project.yml'];
+    const body = {
+        kind: 'new-entry',
+        collection: 'projects',
+        fields: { id: 'new-idea', tier: 'personal' },
+        folder: { path: 'projects/ideas/new-idea' }
+    };
 
     it.each([
         {
@@ -664,7 +675,6 @@ describe('the hub a new project is written to', () => {
     ])('writes the project into $name (G8)', async (row) => {
         const { into, first, lab } = twoHubs();
         const before = { first: filesOf(first), lab: filesOf(lab) };
-        const body = { kind: 'new-idea', fields: { id: 'new-idea' } };
         const response = await handleWrite(
             request(row.root === undefined ? body : { ...body, root: row.root }),
             TOKEN,
@@ -680,11 +690,7 @@ describe('the hub a new project is written to', () => {
     it('refuses a new project for a hub no workspace folder carries, and writes nothing (G8)', async () => {
         const { into, first, lab } = twoHubs();
         const before = { first: filesOf(first), lab: filesOf(lab) };
-        const response = await handleWrite(
-            request({ kind: 'new-idea', fields: { id: 'new-idea' }, root: 'nowhere' }),
-            TOKEN,
-            into
-        );
+        const response = await handleWrite(request({ ...body, root: 'nowhere' }), TOKEN, into);
         expect(response.status).toBe(404);
         expect(await response.json()).toEqual({
             error: words(into.config.text, 'server.workspace.no_hub_named', 'nowhere')

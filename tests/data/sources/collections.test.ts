@@ -364,18 +364,13 @@ describe('the fields of a collections entry', () => {
         expect(collectionFiles(list, WORDS)[0].registry).toBeUndefined();
     });
 
-    it('reads the first of two entries flagged tasks as the task file (case 7)', () => {
+    it('reads both of two entries flagged tasks as task files, with no finding (case 7)', () => {
         const list = [
             { key: 'tasks', file: 'tasks.yml', tasks: true },
             { key: 'todo', file: 'todo.yml', tasks: true }
         ];
-        expect(findingsOf(list)).toEqual([
-            {
-                key: 'collections[1].tasks',
-                message: 'tasks is already set on the entry tasks; that entry is the one read'
-            }
-        ]);
-        expect(collectionFiles(list, WORDS).map((one) => one.tasks)).toEqual([true, undefined]);
+        expect(findingsOf(list)).toEqual([]);
+        expect(collectionFiles(list, WORDS).map((one) => one.tasks)).toEqual([true, true]);
     });
 
     it('leaves out a label naming no word of the catalog, as a finding (case 8)', () => {
@@ -508,21 +503,15 @@ describe('the fields of a collections entry', () => {
         expect(collectionFiles(list, WORDS)[0]).toEqual({ key: 'grants', file: 'grants.yml' });
     });
 
-    it('reads the first of two entries flagged lead_applications as the one a lead writes into', () => {
+    it('reads both of two entries flagged lead_applications as ones a lead can write into, with no finding', () => {
         const list = [
             { key: 'jobs', file: 'jobs.yml', lead_applications: true },
             { key: 'applications', file: 'applications.yml', lead_applications: true }
         ];
-        expect(findingsOf(list)).toEqual([
-            {
-                key: 'collections[1].lead_applications',
-                message:
-                    'lead_applications is already set on the entry jobs; that entry is the one read'
-            }
-        ]);
+        expect(findingsOf(list)).toEqual([]);
         expect(collectionFiles(list, WORDS).map((one) => one.lead_applications)).toEqual([
             true,
-            undefined
+            true
         ]);
     });
 });

@@ -5,11 +5,11 @@
 
 import { describe, expect } from 'vitest';
 import { portfolioConfigFrom } from '../../../src/lib/data/index.ts';
-import { buildOneHub, HUB_SCAN } from '../../fixtures/hubs/hub-build.ts';
+import { buildOneHub } from '../../fixtures/hubs/hub-build.ts';
 import { engineDir, loadConfig } from '../../../src/lib/data/sources/config.ts';
 import { it, plantScratch } from '../../fixtures/scratch.ts';
 
-const CONFIG = portfolioConfigFrom({ ...loadConfig(engineDir()).config, scan: HUB_SCAN });
+const CONFIG = portfolioConfigFrom(loadConfig(engineDir()).config);
 
 type Row = {
     name: string;
@@ -47,7 +47,7 @@ const ROWS: Row[] = [
 describe('a manifest with a tier or a stage outside its words', () => {
     it.each(ROWS)('shows the project of $name with a finding', (row) => {
         const hub = plantScratch('oculus-tier-stage-', {
-            'projects/ideas/x/project.yml': `title: X\n${row.manifest}`
+            'projects/ideas/x/project.yml': `id: x\ntitle: X\n${row.manifest}`
         });
         const { snapshot } = buildOneHub(hub, CONFIG);
         const file = `${hub}/projects/ideas/x/project.yml`;

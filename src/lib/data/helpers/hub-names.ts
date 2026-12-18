@@ -3,10 +3,9 @@
 // name, the five tier words and the folder of a repository that holds oculus's own files, how a
 // record of the merged portfolio names the hub it was read from, how each registry file names its
 // entry list (an entry's id is its file's primary key, read from the file's schema), the targets a
-// `foreign_key:` names that are no collection, and which folders the project scan walks: the scan
-// reader (data/sources/manifests.ts), the `new_project_dir` check
-// (data/sources/config/settings/scan.ts) and the new project form
-// (state/boards/board/new-project.ts) share those, so they agree on what is scanned.
+// `foreign_key:` names that are no collection, and which folders the walk for records enters: the
+// walk (data/sources/records/manifests.ts) and the check of the places of `new_entry_folders`
+// (data/sources/config/settings/folders.ts) share it, so they agree on what is walked.
 //
 // A workspace lists folders, and the ones that hold `.oculus/config.yml` are hubs. Every record of
 // the merged portfolio, the primary hub's included, carries the name of its hub in `root` and has
@@ -114,18 +113,6 @@ export function collectionsOf(collections: Record<Id, Collection>, key: string):
 export { COLLECTION_FLAGS, REGISTRY_WORDS, type CollectionFlag, type RegistryWord };
 
 /**
- * The flags that name one file of a hub, a write's target: on a second entry of one list the flag
- * is a finding and the first entry is the one read.
- */
-const SINGLE_FLAGS = ['lead_applications', 'tasks'] as const;
-
-/** Take a single flag off an entry that a second entry of its list carried. */
-function dropFlag(entry: CollectionEntry, flag: (typeof SINGLE_FLAGS)[number]): void {
-    if (flag === 'tasks') delete entry.tasks;
-    else delete entry.lead_applications;
-}
-
-/**
  * The registries one of oculus's own views draws, by that view's id. Their entries get no card-list
  * view, and a plain collection keyed by one of those ids gets none either, since its view would
  * take the id oculus's view holds.
@@ -135,6 +122,7 @@ export const REGISTRY_VIEWS: Partial<Record<RegistryWord, string>> = {
     venues: 'venues',
     pillars: 'pillars',
     domains: 'domains',
+    projects: 'projects',
     leads: 'leads',
     radar: 'radar'
 };
@@ -359,34 +347,49 @@ function entryOf(
 /** The `foreign_key:` target that names the project manifests, which no collection takes. */
 export const PROJECTS_TARGET = 'projects';
 
+/**
+ * The key a hub lists its projects collection under: the key of the entry of its `collections:`
+ * list that carries the registry word `projects`, whatever that key is, else that word, the key
+ * oculus's own list gives the entry. The server writes a new project under it and the page sends
+ * it, so the two agree.
+ */
+export function projectsKeyIn(
+    collections: readonly Pick<CollectionEntry, 'key' | 'registry'>[]
+): string {
+    return collections.find((one) => one.registry === PROJECTS_TARGET)?.key ?? PROJECTS_TARGET;
+}
+
+/** The `foreign_key:` target that names the hubs of the workspace, by their names. */
+export const HUBS_TARGET = 'hubs';
+
 /** The prefix of a `foreign_key:` target that names a list of config/catalogs/vocab.yml. */
 export const VOCAB_PREFIX = 'vocab.';
 
 /**
- * Whether a key is a `foreign_key:` target with a meaning of its own: `projects`, or a vocabulary
- * list. A collection keyed so is a problem of its list, and a foreign key naming the key names the
- * manifests or the list.
+ * Whether a key is a `foreign_key:` target with a meaning of its own: `projects`, `hubs`, or a
+ * vocabulary list. A collection keyed so is a problem of its list, and a foreign key naming the
+ * key names the manifests, the hubs or the list.
  */
 export function reservedTarget(key: string): boolean {
-    return key === PROJECTS_TARGET || key.startsWith(VOCAB_PREFIX);
+    return key === PROJECTS_TARGET || key === HUBS_TARGET || key.startsWith(VOCAB_PREFIX);
 }
 
 /**
- * A `collections:` list as its entries. A registry word an earlier entry already names, and a flag
- * of `SINGLE_FLAGS` an earlier entry already carries, is left off the later entry, the first being
- * the one read; a plain collection keyed by the id of the view of one of oculus's registries, and a
- * collection keyed by a reserved `foreign_key:` target (`reservedTarget`), is kept, and is a
- * problem, since the one gets no card-list view and the other's key names the manifests or a list;
- * so is, in `taken`, an entry drawn as a card list under a key `views` holds. Anything that is no
- * list names no entry, and an item with no text key or file is none.
+ * A `collections:` list as its entries. A registry word an earlier entry already names is left off
+ * the later entry, the first being the one read; a flag may be carried by several entries, and a
+ * feature writing into the flagged collection asks which one. A plain collection keyed by the id of
+ * the view of one of oculus's registries, and a collection keyed by a reserved `foreign_key:`
+ * target (`reservedTarget`) other than the projects collection, is kept, and is a problem, since
+ * the one gets no card-list view and the other's key names the manifests or a list; so is, in
+ * `taken`, an entry drawn as a card list under a key `views` holds. Anything that is no list names
+ * no entry, and an item with no text key or file is none.
  */
 function readList(value: unknown, words?: ListWords, views?: ReadonlySet<string>): ReadList {
     const entries: CollectionEntry[] = [];
     const problems: ListProblem[] = [];
     const taken: ListProblem[] = [];
-    // The key of the first entry that names each registry word, and that carries each single flag.
+    // The key of the first entry that names each registry word.
     const registries = new Map<string, string>();
-    const flags = new Map<string, string>();
     (Array.isArray(value) ? value : []).forEach((item: unknown, index) => {
         const raw = parsed(entryShape, item);
         if (raw === null) return;
@@ -405,21 +408,7 @@ function readList(value: unknown, words?: ListWords, views?: ReadonlySet<string>
                 });
             }
         }
-        for (const flag of SINGLE_FLAGS) {
-            if (entry[flag] !== true) continue;
-            const first = flags.get(flag);
-            if (first === undefined) flags.set(flag, entry.key);
-            else {
-                dropFlag(entry, flag);
-                problems.push({
-                    index,
-                    field: flag,
-                    word: 'findings.collections.flag_twice',
-                    values: [flag, first]
-                });
-            }
-        }
-        if (reservedTarget(entry.key)) {
+        if (reservedTarget(entry.key) && entry.registry !== PROJECTS_TARGET) {
             problems.push({
                 index,
                 field: 'key',
@@ -665,6 +654,19 @@ export function offerAlong(
 }
 
 /**
+ * Whether a folder offers Attach Folder to Entry..., read down a tree as `offerAlong` reads it: a
+ * folder that is no record's own folder (it holds no `project.yml`), no hub's folder, lies inside
+ * no record's folder on the way down and is not the home folder, the state folder or under it.
+ */
+export function attachAlong(top: FolderMarks, below: readonly FolderMarks[]): boolean {
+    const way = [top, ...below];
+    const marks = way[way.length - 1];
+    const inside = way.slice(0, -1).some((one) => one.project === true || one.state === true);
+    const closed = marks.home === true || marks.state === true;
+    return !closed && !inside && marks.project !== true && marks.hub !== true;
+}
+
+/**
  * The `wallpaper.image` value of a merged config as text, empty when it holds none: the image the
  * wallpaper route serves, and the key the page's wallpaper layer asks for it by.
  */
@@ -695,31 +697,14 @@ export const REGISTRY_SHAPES: Record<RegistryName, { list: string; idRequired: b
 };
 
 /** The folder name no walk enters besides the dot folders: a package tree holds no project. */
-const PACKAGES = 'node_modules';
+export const PACKAGES = 'node_modules';
 
 /** Whether the walk enters a folder of this name: not a dot folder and not a package tree. */
 export function entersFolder(name: string): boolean {
     return !name.startsWith('.') && name !== PACKAGES;
 }
 
-/** A folder as the scan rules write it: no leading `./` and no trailing slash. */
+/** A folder as a setting writes it: no leading `./` and no trailing slash. */
 export function folderOf(path: string): string {
     return path.replace(/^\.\//, '').replace(/\/+$/, '');
-}
-
-/**
- * Whether a hub-relative folder is one of the scan folders, or lies inside one on a path the scan
- * walks, so a project made there is read.
- */
-export function inScan(folder: string, dirs: readonly string[]): boolean {
-    const path = folderOf(folder);
-    return dirs.some((entry) => {
-        const dir = folderOf(entry);
-        if (path === dir) return true;
-        if (!path.startsWith(`${dir}/`)) return false;
-        return path
-            .slice(dir.length + 1)
-            .split('/')
-            .every(entersFolder);
-    });
 }

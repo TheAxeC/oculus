@@ -16,10 +16,9 @@
 // the folder the Repositories view looks for repositories, -1 meaning no limit. Any other value is
 // a finding on the entry and the global `repository_scan_depth` applies to the folder.
 //
-// A folder that is no hub and holds `project.yml` or `.oculus/project.yml` is a project of the
-// workspace wherever it lies, inside a hub or holding one included; a manifest the scan of a hub
-// reads too is that hub's one project (`readHubManifests` of data/sources/manifests.ts for the
-// primary's scan, `repositoriesOf` of server/files/roots.ts for another hub's).
+// A folder that is no hub and holds `project.yml` or `.oculus/project.yml` is a record of the
+// workspace wherever it lies, read once by the walk for records (`readHubRecords` of
+// data/sources/records/manifests.ts), which gives it the hub it belongs to.
 
 import { statSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -27,7 +26,7 @@ import { basename, isAbsolute, join, resolve } from 'node:path';
 import { parse } from 'yaml';
 import type { EngineConfigIn } from '../../../data/index.ts';
 import { SCAN_DEPTH } from '../../../data/sources/config/merge/workspace-file.ts';
-import { isHubFolder } from '../../../data/sources/manifests.ts';
+import { isHubFolder } from '../../../data/sources/records/manifests.ts';
 import { below, realPath } from '../../core/paths.ts';
 import type { StateFolder } from './state.ts';
 
@@ -37,8 +36,8 @@ export type WorkspaceFinding = { file: string; key: string; id: string; args: st
 /**
  * One directory the server may serve files from: the name a URL names it by, and where it is. A
  * root marked `hub` holds `.oculus/config.yml`. A root that is no hub and holds `project.yml` or
- * `.oculus/project.yml` is a project of the workspace, read once whether or not it lies in a hub
- * (`readHubManifests` of data/sources/manifests.ts, `repositoriesOf` of server/files/roots.ts).
+ * `.oculus/project.yml` is a record of the workspace, read once whether or not it lies in a hub
+ * (`readHubRecords` of data/sources/records/manifests.ts).
  */
 export type Root = {
     key: string;

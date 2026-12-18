@@ -83,6 +83,7 @@
         NO_FUNDING,
         TITLE_COLUMN,
         entryColumns,
+        entrySpot,
         identityFaults,
         identityValue,
         joinedRegistries,
@@ -302,7 +303,8 @@
      * `literature` registry while one does, the key for any other.
      */
     function addAsk(): Ask {
-        const plain = (chosen?: string): Ask => collectionAsk(client, key, schema, title(), chosen);
+        const plain = (chosen?: string): Ask =>
+            collectionAsk(client, key, schema, title(), { chosen });
         return joined.literature.length > 0
             ? literatureAsk(client, plain, joined.literature)
             : plain();
@@ -433,7 +435,7 @@
                 />
             {:else}
                 <CardGrid role="list">
-                    {#each shown as { entry, part } (`${rootOf(entry)}:${entry.index}`)}
+                    {#each shown as { entry, part } (entrySpot(entry))}
                         <Reveal
                             id={entry.id}
                             wanted={held.reveal}
@@ -447,7 +449,7 @@
                                 projects={all}
                                 statuses={lifecycle}
                                 file={part.file}
-                                fault={part.faults.get(entry.index)}
+                                fault={part.faults.get(entrySpot(entry))}
                                 onsaid={(words: string) => (said = words)}
                                 lead={filtered.lead(entry)}
                                 keeps={filtered.strip}

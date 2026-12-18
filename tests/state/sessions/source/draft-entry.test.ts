@@ -6,7 +6,11 @@
 import { describe, expect, it } from 'vitest';
 import type { KeyFault } from '../../../../src/lib/data/model/model-collections.ts';
 import { engineDir, loadConfig, textCatalog } from '../../../../src/lib/data/sources/config.ts';
-import { identityFaults, type Entry } from '../../../../src/lib/state/boards/collection/index.ts';
+import {
+    entrySpot,
+    identityFaults,
+    type Entry
+} from '../../../../src/lib/state/boards/collection/index.ts';
 import {
     noPrimaryKeyLine,
     placeEntry
@@ -50,7 +54,7 @@ describe('a file with no primary key', () => {
             index: 0
         };
         const faults = identityFaults([entry], null, { cause: 'missing' });
-        expect(faults.get(0)).toEqual({
+        expect(faults.get(entrySpot(entry))).toEqual({
             kind: 'unkeyed',
             field: '',
             value: '',

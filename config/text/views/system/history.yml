@@ -61,7 +61,9 @@ text:
         kind_deck_key: deck key
         kind_deck_order: deck order
         kind_deck_slides: deck group
-        kind_new_idea: idea scaffolded
+        kind_make_folder: entry given a folder
+        kind_attach_folder: folder attached to an entry
+        kind_detach_folder: folder detached from an entry
         kind_audit_mute: audit mute
         kind_rail: rail list
         kind_app_setting: app setting

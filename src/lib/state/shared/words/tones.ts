@@ -199,7 +199,7 @@ function wordsOf(hub: string | undefined): Words {
 }
 
 /**
- * The words of config/catalogs/vocab.yml and `manifest_fields` a record of the hub `hub` is read
+ * The words of config/catalogs/vocab.yml and the project form a record of the hub `hub` is read
  * under, as `wordsOf` picks them: what a pure helper of data/shapes/vocab-keys.ts or a reader of
  * a list (`categories`, `roles`, `focus_lanes`) is given in place of the merged config.
  */

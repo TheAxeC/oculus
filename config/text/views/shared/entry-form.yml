@@ -33,6 +33,17 @@ text:
         row_value_placeholder: value
         add_hub: Hub
         add_hub_none: (pick a hub)
+        give_folder: Give it a folder
+        folder: Folder
+        folder_path_none: its top
+        make_folder: Make Folder for Entry
+        make_folder_glyph: folder
+        make_folder_ask: 'Make Folder for {0}'
+        make_folder_verb: Create
+        detach_folder: Detach Folder
+        detach_folder_glyph: dismiss
+        detach_folder_ask: 'Detach the folder {0} from {1}? The entry goes back into {2}; the folder and its files stay, and its project.yml goes to the Trash.'
+        detach_folder_verb: Detach
         add_literature_ask: 'Add a paper to Literature by its DOI or its address, or leave it empty to give its key yourself'
         add_literature_value: DOI or address
         add_literature_failed: 'No source answered ({0}), so nothing was saved; try again'

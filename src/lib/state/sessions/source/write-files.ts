@@ -3,22 +3,25 @@
 // file a source tab holds unsaved text of before the write is sent, with the refusal it is answered
 // with (`unsavedAnswer`).
 //
-// A write that creates its file (a new idea, a LinkedIn idea, a picture on the Memories wall, a
-// deck made in a folder) names none, since no tab can hold unsaved text of a file not yet written,
-// and neither does a write whose file the page cannot name from what the write carries: the session
-// overrides, the open workspace's folders and the git, open and deposit endpoints. A write that
-// names a record changes the file of the hub the record's id names, as the server routes it
-// (server/edit/writes/hubs.ts), the primary's as any other, and an id that names no hub names no
-// file. A write that adds a record and names no hub changes the file of the hub the server gives it
-// (`chosenHub` of state/shared/page/hubs.ts, the rule of `homeOf` in server/edit/writes/hubs.ts):
-// the primary's, else the workspace's one hub's, and for Save to Literature the primary's when it
-// holds the Literature collection, else the one other hub's that does, under each hub's key of the
-// `literature` registry; with several hubs and none chosen it names no file, and the server refuses
-// the write with the sentence asking which hub. A Settings write lands where the server places it
-// (server/edit/writes/config/config-place.ts): a key of the hub list in the settings file of the
-// hub the write names, the primary's when it names none, any other option, the rail and the
-// audit's mute list in the open workspace file, which is named under the workspace folder of its
-// hub, so the unsaved workspace and a workspace file outside every folder name none.
+// A write that creates its file (a new entry given a folder of its own, a LinkedIn idea, a picture
+// on the Memories wall, a deck made in a folder) names none, since no tab can hold unsaved text of
+// a file not yet written, and neither does a write whose file the page cannot name from what the
+// write carries: the session overrides, the open workspace's folders and the git, open and deposit
+// endpoints. A move of an entry between its row and a folder (Make Folder for Entry, Attach Folder
+// to Entry..., Detach Folder) names its collection file, which it takes the row out of or puts it
+// back in. A write that names a record changes the file of the hub the record's id names, as the
+// server routes it (server/edit/writes/hubs.ts), the primary's as any other, and an id that names
+// no hub names no file. A write that adds a record and names no hub changes the file of the hub the
+// server gives it (`chosenHub` of state/shared/page/hubs.ts, the rule of `homeOf` in
+// server/edit/writes/hubs.ts): the primary's, else the workspace's one hub's, and for Save to
+// Literature the primary's when it holds the Literature collection, else the one other hub's that
+// does, under each hub's key of the `literature` registry; with several hubs and none chosen it
+// names no file, and the server refuses the write with the sentence asking which hub. A Settings
+// write lands where the server places it (server/edit/writes/config/config-place.ts): a key of the
+// hub list in the settings file of the hub the write names, the primary's when it names none, any
+// other option, the rail and the audit's mute list in the open workspace file, which is named under
+// the workspace folder of its hub, so the unsaved workspace and a workspace file outside every
+// folder name none.
 
 import { fields } from '../../../data/helpers/guards.ts';
 import {
@@ -199,7 +202,11 @@ export function writtenFile(
         case 'delete-entry':
             return holding(body.collection, body.id);
         case 'new-entry':
-            return collection(home(body.root), body.collection);
+            return body.folder === undefined ? collection(home(body.root), body.collection) : null;
+        case 'make-folder':
+        case 'attach-folder':
+        case 'detach-folder':
+            return holding(body.collection, body.id);
         case 'literature-save':
             return literature(text(body.root) || literatureHome());
         case 'reorder':

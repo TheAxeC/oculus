@@ -27,7 +27,7 @@ import type {
     RawManifest
 } from '../../model/index.ts';
 import { PLACE_KEYS, projectDocList, type ProjectDoc } from '../config/settings/hub-rows.ts';
-import { manifestDir } from '../manifests.ts';
+import { manifestDir } from '../records/manifests.ts';
 import { projectDocs } from './docs.ts';
 
 /**
@@ -211,6 +211,12 @@ export function withPlaces(
     const findings: Finding[] = [];
     const marked = manifests.map((manifest): RawManifest => {
         const folder = manifestDir(dir, manifest);
+        // A project that is a row of the projects file has no folder, so no places and no
+        // documents.
+        if (folder === null) {
+            docs[manifest.id] = [];
+            return manifest;
+        }
         const read = projectPlaces(folder, manifest.paths, hub);
         places[manifest.id] = read.places;
         docs[manifest.id] = projectDocs(folder, read.places.docs);

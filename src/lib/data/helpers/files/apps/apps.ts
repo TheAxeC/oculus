@@ -143,7 +143,9 @@ const OPEN_WRITES = [
     'radar-add',
     'linkedin-idea',
     'linkedin-post',
-    'new-idea'
+    'make-folder',
+    'attach-folder',
+    'detach-folder'
 ] as const;
 
 /**
@@ -185,7 +187,9 @@ const CLOSED_WRITES = [
 export const CONFIRMED_WRITES: readonly string[] = [
     'delete-entry',
     'feed-delete',
-    'new-idea',
+    'make-folder',
+    'attach-folder',
+    'detach-folder',
     'linkedin-idea',
     'linkedin-post'
 ];

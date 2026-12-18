@@ -11,10 +11,12 @@
     // the rail list, and the page layouts row the editor of its trees with Reset all pages under
     // it. A setting an app declares has its control (other-rows/AppControl.svelte). This machine's
     // `clusters:` row has its family editor with a row's cluster picked from the clusters of
-    // `slurm.resource` no row holds (other-rows/ClusterRows.svelte). A list or a family whose value
-    // is in a shape its editor does not draw has no control and says which key holds which value;
-    // no row opens the user's file. A row of the primary's `port` says when the server could not
-    // move to the port the file names.
+    // `slurm.resource` no row holds (other-rows/ClusterRows.svelte). The hub's `new_entry_folders:`
+    // row has the New entries lines, one per collection and per tier of projects, each with its
+    // Folder and its box (other-rows/NewEntryRows.svelte). A list or a family whose value is in a
+    // shape its editor does not draw has no control and says which key holds which value; no row
+    // opens the user's file. A row of the primary's `port` says when the server could not move to
+    // the port the file names.
     //
     // Each item is a stop the search's Down key can move the focus to, and the gear is drawn only
     // while the pointer is over the item or the focus is inside it, and only on a row whose menu
@@ -46,6 +48,7 @@
     } from '$lib/state/system/config/editors/slots';
     import { PAGES_ROW, RAIL_ROW, type Row } from '$lib/state/system/config/groups';
     import { CLUSTERS_ROW } from '$lib/state/system/config/other-rows/cluster-rows';
+    import { NEW_ENTRIES_ROW } from '$lib/state/system/config/other-rows/entry-folder-rows';
     import { mismatchMessage, writtenWhole } from '$lib/state/system/config/rows';
     import type { RowWriter } from '$lib/state/system/config/scopes/write';
     import { settingsQuery, withTypedText } from '$lib/state/system/config/typed';
@@ -58,6 +61,7 @@
     import RailEditor from '../RailEditor.svelte';
     import AppControl from './other-rows/AppControl.svelte';
     import ClusterRows from './other-rows/ClusterRows.svelte';
+    import NewEntryRows from './other-rows/NewEntryRows.svelte';
     import WallpaperPicker from './other-rows/WallpaperPicker.svelte';
     import Control from './Control.svelte';
     import Gear from './Gear.svelte';
@@ -85,8 +89,11 @@
     /** Whether the clipboard refused the last copy of this setting's id. */
     let copyRefused = $state(false);
 
+    /** Whether the row is New entries, which draws a control of its own. */
+    const newEntries = $derived(row.id === NEW_ENTRIES_ROW);
+
     /** The sentence of a value in a shape its editor does not draw, or null. */
-    const undrawn = $derived(row.kind === 'config' ? undrawnMessage(row) : null);
+    const undrawn = $derived(row.kind === 'config' && !newEntries ? undrawnMessage(row) : null);
 
     /** The kind of control the item draws, which the markup names. */
     const control = $derived.by(() => {
@@ -135,7 +142,7 @@
         if (row.blocked !== undefined) found.push(said(row.blocked));
         if (row.note !== undefined) found.push(said(row.note));
         if (undrawn !== null) found.push(said(undrawn));
-        const mismatch = mismatchMessage(row);
+        const mismatch = newEntries ? null : mismatchMessage(row);
         if (mismatch !== null) found.push(said(mismatch));
         const written = writer.said(row);
         if (written !== null) found.push(said(written));
@@ -203,7 +210,7 @@
     {#if row.kind === 'app'}
         <AppControl {row} {lists} />
     {:else}
-        {#if control === 'family' || control === 'rail'}
+        {#if (control === 'family' && !newEntries) || control === 'rail'}
             {#if fields.length > 0}
                 <Fold
                     {id}
@@ -225,6 +232,8 @@
             <RailEditor {id} {row} {kept} />
         {:else if row.key === WALLPAPER_KEY}
             <WallpaperPicker {row} {writer} />
+        {:else if row.kind === 'config' && newEntries && row.unread === undefined}
+            <NewEntryRows {row} {writer} />
         {:else if row.id === CLUSTERS_ROW && drawsEditor(row) && row.unread === undefined}
             <ClusterRows {row} {id} {editors} {lists} {kept} />
         {:else if control !== 'none' && row.unread === undefined}

@@ -167,7 +167,7 @@ const ARXIV_ROWS: { name: string; query: Record<string, string>; asks: [string, 
 
 describe('case 15: a primary hub with no literature.sources', () => {
     it('lists the sources oculus ships, in their order, and sends nothing for the list', async () => {
-        const hub = plantScratch('oculus-reader-shipped-', { '.oculus/config.yml': 'scan: []\n' });
+        const hub = plantScratch('oculus-reader-shipped-', { '.oculus/config.yml': '{}\n' });
         const rows = literatureRows(loadConfig(engineDir(), { hub }).config);
         const { fetcher, sent } = standIn(() => ({ body: {} }));
         const answer = await asked('sources', optionsOf(fetcher, { rows }));

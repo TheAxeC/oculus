@@ -25,7 +25,7 @@ import { HUB_FILE, USER_KEY, ofHub } from '../../../../data/helpers/hub-names.ts
 import { hubFileOf, readPerHub } from '../../../../data/shapes/hub-keys.ts';
 import { LOCAL_NAME, loadConfig, textCatalog } from '../../../../data/sources/config.ts';
 import { localFile } from '../../../../data/sources/config/local.ts';
-import { isHubFolder } from '../../../../data/sources/manifests.ts';
+import { isHubFolder } from '../../../../data/sources/records/manifests.ts';
 import type { ReplacedFile } from '../../../../data/sources/config.ts';
 import {
     catalogOf,
@@ -254,7 +254,8 @@ function sourcesOf(into: WriteTarget): SourceInputs {
         hub: into.hub,
         primary: into.primary,
         projects: into.projects,
-        entities: into.entities
+        entities: into.entities,
+        folders: into.config.workspaceFolders
     };
 }
 

@@ -44,7 +44,8 @@ import type {
     DeckEditAct,
     FollowupAction,
     FollowupAddFields,
-    NewIdeaFields,
+    EntryPlace,
+    FolderMove,
     SendOptions,
     SessionFields,
     SubtaskAction,
@@ -354,21 +355,36 @@ export function createWrites(
      * Add one entry to a collection of the hub `root` names, else of the hub the server picks (the
      * primary, else the one hub of the workspace). The answer's `id` is the new entry's id in the
      * portfolio, the hub the server wrote and the key it gave the entry, which its page is opened
-     * with and the entry is shown by until the snapshot holds it.
+     * with and the entry is shown by until the snapshot holds it. With `folder`, a place as a
+     * workspace folder by its name (none for the hub's own) and a path in it, the entry is made in
+     * a folder of its own there, its `project.yml`, and no row is written.
      */
     async function newEntry(
         collection: string,
         fields: Record<string, unknown>,
-        root?: string
+        root?: string,
+        folder?: EntryPlace
     ): Promise<WriteAnswer> {
         const seq = settle.begin();
-        const answer = await send(
-            root === undefined
-                ? { kind: 'new-entry', collection, fields }
-                : { kind: 'new-entry', collection, fields, root }
-        );
+        const answer = await send({
+            kind: 'new-entry',
+            collection,
+            fields,
+            ...(root === undefined ? {} : { root }),
+            ...(folder === undefined ? {} : { folder })
+        });
         if (answer.ok && answer.id !== undefined) settle.added(collection, answer.id, fields, seq);
         return answer;
+    }
+
+    /**
+     * Move an entry between its row and a folder of its own, in the hub its id (`id`, its id in
+     * the portfolio) names: Make Folder for Entry (`make-folder`, at `folder` or at its
+     * collection's place followed by its key), Attach Folder to Entry... (`attach-folder`, the
+     * folder there) or Detach Folder (`detach-folder`, the entry back into its collection file).
+     */
+    async function folderMove(move: FolderMove): Promise<WriteAnswer> {
+        return send(move);
     }
 
     /**
@@ -613,16 +629,6 @@ export function createWrites(
     }
 
     /**
-     * Scaffold one new project: a manifest and a README under `<folder>/<id>`, in the hub `root`
-     * names, else in the hub the server picks (the primary, else the one hub). `tier` and `folder`
-     * are the board's; a call that names no folder is made under the `new_project_dir` of its tier,
-     * the tier `projects` when it names none, in the settings of the hub written to.
-     */
-    async function newIdea(fields: NewIdeaFields, root?: string): Promise<WriteAnswer> {
-        return send({ kind: 'new-idea', fields, ...(root === undefined ? {} : { root }) });
-    }
-
-    /**
      * Take one recorded change back. The server checks that the file still holds what the change
      * wrote before it writes the earlier value, and answers `moved` when it does not, so an undo
      * never writes over an edit made since.
@@ -820,6 +826,7 @@ export function createWrites(
         addFollowup,
         writeCareer,
         newEntry,
+        folderMove,
         deleteEntry,
         addLead,
         reorderEntries,
@@ -838,7 +845,6 @@ export function createWrites(
         resetConfig,
         muteFinding,
         addMemory,
-        newIdea,
         undoWrite,
         writeGit,
         writeDeposit,

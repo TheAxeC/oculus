@@ -107,13 +107,14 @@ const NO_FILES = Object.fromEntries(REGISTRIES.map((name) => [name, ''])) as Rec
 >;
 
 /**
- * The build of the project folders of a workspace with no primary, one part per project, each of
- * the hub named by its folder; the findings of the build ride on the first.
+ * The build of the project folders of a workspace with no primary, one part per project, each
+ * named by the workspace folder that holds it (its id when no workspace folder does); the findings
+ * of the build ride on the first.
  */
 function folderParts(build: HubBuild): HubPart[] {
     const { snapshot } = build;
     return Object.values(snapshot.entities.projects).map((project, at) => ({
-        key: project.id,
+        key: project.workspaceFolder?.root ?? project.id,
         files: NO_FILES,
         snapshot: {
             ...snapshot,
@@ -153,18 +154,13 @@ export function buildHubs(
                 : [
                       {
                           ...primary,
-                          read: readHubBeforeDecks(
-                              primary.dir,
-                              primary.portfolio,
-                              primary.portfolio.repositories,
-                              primary.key
-                          )
+                          read: readHubBeforeDecks(primary.dir, primary.portfolio, primary.key)
                       }
                   ]),
             ...read.others.map((one) => ({
                 ...one,
                 workspace: null,
-                read: readHubBeforeDecks(one.dir, one.portfolio, [], one.key)
+                read: readHubBeforeDecks(one.dir, one.portfolio, one.key)
             }))
         ],
         globs

@@ -16,18 +16,17 @@
 // because the seed becomes an argument of a process and the name a tmux option; the line feeds
 // between the lines are the seed's own.
 
-import { statSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { relative } from 'node:path';
 import { scalar, str, strings } from '../../../../data/helpers/guards.ts';
 import { PROMPT_MAX } from '../../../../data/helpers/run/schedules.ts';
 import { entryTitleOf } from '../../../../data/model/index.ts';
 import type { PortfolioConfig, TaskRef } from '../../../../data/model/index.ts';
 import { collectionSchema } from '../../../../data/snapshot/normalise.ts';
 import { checklistLineShape, keyedRowsShape, readAs } from '../../../../data/shapes/shapes.ts';
-import { manifestDir } from '../../../../data/sources/manifests.ts';
+import { walkedRecords } from '../../../../data/sources/records/hub.ts';
+import { manifestDir } from '../../../../data/sources/records/manifests.ts';
 import { hubManifests } from '../../../files/roots.ts';
 import { entryOf, identityOf, readCollection } from '../../../files/fs/collections.ts';
-import { inside, realPath } from '../../../core/paths.ts';
 import { words } from '../../../core/words.ts';
 import { NAME_MAX } from '../../pty/sessions.ts';
 
@@ -59,7 +58,7 @@ type Host = {
     lines: Line[];
     fields: Record<string, unknown>;
     file: string;
-    /** The absolute folder of the project the host is, or the empty string for an entry. */
+    /** The host's own absolute folder, the empty string for an entry that is a row of its file. */
     folder: string;
 };
 
@@ -73,7 +72,8 @@ function plain(value: string): string {
 function projectFolders(hub: string, config: PortfolioConfig): Record<string, string> {
     const found: Record<string, string> = {};
     for (const manifest of hubManifests(hub, config)) {
-        found[manifest.id] = manifestDir(hub, manifest);
+        const dir = manifestDir(hub, manifest);
+        if (dir !== null) found[manifest.id] = dir;
     }
     return found;
 }
@@ -89,14 +89,24 @@ function hostOf(ref: TaskRef, hub: string, config: PortfolioConfig): Host | null
             lines: linesOf(manifest.subtasks),
             fields: manifest,
             file: manifest.file,
-            folder: manifestDir(hub, manifest)
+            folder: manifestDir(hub, manifest) ?? ''
         };
     }
     const held = readCollection(hub, config, ref.collection);
     if (held === null) return null;
     const identity = identityOf(held, ref.id);
     const entry = identity === null ? undefined : entryOf(held, identity);
-    if (identity === null || entry === undefined) return null;
+    if (identity === null || entry === undefined) {
+        const record = folderRecord(hub, config, ref.collection, ref.id);
+        if (record === undefined) return null;
+        return {
+            title: entryTitleOf(record.data, collectionSchema(held.schema), held.ident) || ref.id,
+            lines: linesOf(record.data.subtasks),
+            fields: record.data,
+            file: record.file,
+            folder: record.dir
+        };
+    }
     return {
         title: entryTitleOf(entry, collectionSchema(held.schema), held.ident) || identity,
         lines: linesOf(entry.subtasks),
@@ -107,35 +117,31 @@ function hostOf(ref: TaskRef, hub: string, config: PortfolioConfig): Host | null
 }
 
 /**
- * The folder a funding scheme's `link:` names, or null: a folder inside the hub, or the folder of
- * a file inside it. A URL, a missing path and a path that leaves the hub name none.
+ * The record of the collection `collection` whose id is `id` read from a folder of its own that
+ * belongs to the hub, or undefined for none.
  */
-function linkFolder(hub: string, link: unknown): string | null {
-    const named = typeof link === 'string' ? link.trim() : '';
-    if (named === '' || /^[a-z][a-z0-9+.-]*:/i.test(named)) return null;
-    const top = realPath(hub);
-    const full = realPath(resolve(hub, named));
-    if (top === null || full === null || !inside(full, top)) return null;
-    let folder = full;
-    try {
-        if (!statSync(full).isDirectory()) folder = dirname(full);
-    } catch {
-        return null;
-    }
-    return inside(folder, top) ? join(hub, relative(top, folder)) : null;
+function folderRecord(
+    hub: string,
+    config: PortfolioConfig,
+    collection: string,
+    id: string
+): ReturnType<typeof walkedRecords>['records'][number] | undefined {
+    const keys = config.collections.map((one) => one.key);
+    return walkedRecords(hub, config, keys).records.find(
+        (one) => one.collection === collection && one.id === id
+    );
 }
 
 /**
- * The folder the agent starts in: the project's, the scheme's (the entries of the collection whose
- * entry names the `funding` registry name their folder in `link:`), or the hub root.
+ * The folder the agent starts in: the host's own folder (a project's, or an entry read from a
+ * folder of its own) for a subtask of it, or the hub root.
  */
 function folderOf(ref: TaskRef, host: Host, hub: string, config: PortfolioConfig): string {
-    if (host.folder !== '') return host.folder;
     const listed = config.collections.find((one) => one.key === ref.collection);
     if (listed?.registry === 'funding') {
-        if (ref.subtask === undefined) return hub;
-        return linkFolder(hub, host.fields.link) ?? hub;
+        return ref.subtask === undefined || host.folder === '' ? hub : host.folder;
     }
+    if (host.folder !== '') return host.folder;
     const projects = projectFolders(hub, config);
     const named = strings(host.fields.related).filter((id) => Object.hasOwn(projects, id));
     const only = new Set(named);

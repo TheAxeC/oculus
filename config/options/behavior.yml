@@ -163,7 +163,7 @@ options:
     website.paper_fields:
         heading: sources
         section: Website
-        help: "The fields an entry of the website's publications writes, in the order the file lists them. A row without a from writes the publication record's own field of its key. A key must start with a lower-case letter and hold only lower-case letters, digits, _ and -; a key that breaks this, a from no word names and a key an earlier row holds are findings. A key of publication: the manifest schema does not name needs a row in the hub's manifest_fields. A hub with no row stops Write the website. This is a setting of the primary hub, kept in its .oculus/config.yml."
+        help: "The fields an entry of the website's publications writes, in the order the file lists them. A row without a from writes the publication record's own field of its key. A key must start with a lower-case letter and hold only lower-case letters, digits, _ and -; a key that breaks this, a from no word names and a key an earlier row holds are findings. A key of publication: the shipped projects schema does not name needs a row in the schema: of the hub's projects file. A hub with no row stops Write the website. This is a setting of the primary hub, kept in its .oculus/config.yml."
         fields:
             key:
                 help: the key the entry writes in the publications' file

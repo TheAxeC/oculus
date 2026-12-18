@@ -8,28 +8,31 @@
 // its key, a project or an entry the reader found. Only then does yaml-edit touch the bytes, and
 // only then, and only when something actually changed, is the file written.
 //
-// What the schema does to a field differs by what is written. A manifest field must be one
-// manifest-schema.yml names, and one it does not name is refused. A collection entry's text,
-// textarea, select, date or checkbox field is checked against the type its own file's schema
-// declares, so a value that does not fit is refused while the other fields of the request are
-// written; a tags, metalist or raw field is checked by yaml-edit's own vocabulary, and a field the
-// file's schema does not declare at all is written as it was given. The one write that stops whole
-// is a registry entry whose key field is cleared or moved onto another entry's value, since the
-// registry keys its entities by it.
+// What the schema does to a field differs by what is written. A manifest field must be one the
+// hub's project form names (the shipped projects schema, config/schemas/collections/projects/,
+// with the rows the hub's projects file adds), and one it does not name is refused. A collection
+// entry's text, textarea, select, date or checkbox field is checked against the type its own
+// file's schema declares, so a value that does not fit is refused while the other fields of the
+// request are written; a tags, metalist or raw field is checked by yaml-edit's own vocabulary, and
+// a field the file's schema does not declare at all is written as it was given. The one write that
+// stops whole is a registry entry whose key field is cleared or moved onto another entry's value,
+// since the registry keys its entities by it.
 //
-// The work is in the modules below it, one concern each: writes/manifest.ts for a project.yml and a
-// new idea, edit/feeds/feed-route.ts for the feed writes and Save to Literature
-// (edit/feeds/feeds.ts and edit/feeds/literature.ts write them), writes/entries.ts for a collection
-// file, writes/subtasks.ts for a subtask line, a follow-up note and the career file,
+// The work is in the modules below it, one concern each: writes/manifest.ts for a project.yml and
+// what a new project starts with, edit/feeds/feed-route.ts for the feed writes and Save to
+// Literature (edit/feeds/feeds.ts and edit/feeds/literature.ts write them), writes/entries.ts for a
+// collection file, records/records.ts for a new entry (a row, or a folder of its own) and the moves
+// of an entry between its row and a folder (Make Folder for Entry, Attach Folder to Entry...,
+// Detach Folder), writes/subtasks.ts for a subtask line, a follow-up note and the career file,
 // writes/bodies.ts for the body parsers (one per kind of write), writes/file-undo.ts for taking
 // back a file operation, and the writers of configuration files, in writes/config/: deck.ts for a
 // deck group's slides, audit-mute.ts for the audit's mute list, rail.ts for the rail list,
 // folders.ts for the open workspace's folders, config-key.ts for one option of oculus's defaults
 // files, config-value.ts for one list or family of one and config-reset.ts for taking one out
-// again, each written in the open workspace file or a hub's settings file, the primary's or the
-// one of the hub the write names (config-place.ts, config-write.ts). What an importer of this
-// module needs of them is re-exported here, so an importer may name this module or the one that
-// holds the function.
+// again, each written in the open workspace file or a hub's settings file, the primary's or the one
+// of the hub the write names (config-place.ts, config-write.ts). What an importer of this module
+// needs of them is re-exported here, so an importer may name this module or the one that holds the
+// function.
 
 import { json } from '@sveltejs/kit';
 import { join, resolve } from 'node:path';
@@ -51,7 +54,9 @@ import type { Hub } from '../core/channels.ts';
 import type { HubLike } from '../sessions/stores/hooks.ts';
 import { setFlag, setOverride } from '../sessions/overrides.ts';
 import { glyphNames } from '../../data/sources/config/rail.ts';
-import { createIdea, writeManifest } from './writes/manifest.ts';
+import { writeManifest } from './writes/manifest.ts';
+import { folderMove, writeNewEntry } from './records/records.ts';
+import { isFolderAct, undoFolderMove } from './records/record-undo.ts';
 import { configWrite } from './writes/config/config-write.ts';
 import { writeDeckEdit } from './writes/config/lists/deck/deck-acts.ts';
 import { undoDeckEdit } from './writes/config/lists/deck/deck-undo.ts';
@@ -72,7 +77,7 @@ import {
 } from './writes/hubs.ts';
 import { primaryConfig, hubManifests, hubTargets, type HubTarget } from '../files/roots.ts';
 import { filesTargetOf, undoFiles, type FilesDeps, type FilesTarget } from './writes/file-undo.ts';
-import { createEntry, removeEntry, reorderCollection, writeEntry } from './writes/entries.ts';
+import { removeEntry, reorderCollection, writeEntry } from './writes/entries.ts';
 import {
     careerRules,
     writeCareer,
@@ -90,8 +95,8 @@ import {
     followupAdd,
     followupWrite,
     manifestWrite,
+    folderMoveWrite,
     newEntry,
-    newIdea,
     reorderWrite,
     sessionWrite,
     subtaskAdd,
@@ -229,7 +234,7 @@ export type WriteOutcome = {
 };
 
 // The writers and the parsers, re-exported under their own names.
-export { coerce, createIdea, fieldTypes, writeManifest } from './writes/manifest.ts';
+export { coerce, fieldTypes, writeManifest } from './writes/manifest.ts';
 export { writeDeckSlides } from './writes/config/lists/deck/deck.ts';
 export { createEntry, removeEntry, reorderCollection, writeEntry } from './writes/entries.ts';
 export { collectionFile } from '../files/fs/collections.ts';
@@ -257,7 +262,6 @@ export {
     linkedinIdeaWrite,
     linkedinPostWrite,
     newEntry,
-    newIdea,
     railWrite,
     reorderWrite,
     rootsWrite,
@@ -331,7 +335,7 @@ export function target(
     return {
         hub: open.primaryDir,
         primary: open.primary,
-        config: primaryConfig(merged, open, settings),
+        config: primaryConfig(merged, open),
         engine,
         engineConfig: () => defaults().config,
         career: careerRules(merged),
@@ -587,13 +591,7 @@ export async function handleWrite(
             );
             return json({ error }, { status: 404 });
         }
-        const outcome = createEntry(
-            home.hub,
-            home.config,
-            fresh.collection,
-            fresh.fields,
-            home.bookmarks
-        );
+        const outcome = writeNewEntry(home, fresh.collection, fresh.fields, fresh.folder);
         if (!outcome.found) {
             const error = words(
                 into.config.text,
@@ -681,17 +679,23 @@ export async function handleWrite(
         return answer(configured.outcome, configured.kind, into);
     }
 
-    const idea = newIdea(body);
-    if (idea !== null) {
-        const home = rootedHome(into, idea.root, app, () => homeOf(into, app));
-        if (home instanceof Response) return home;
-        return answer(
-            withHubId(createIdea(home.hub, home.config, idea.fields), home),
-            'new-idea',
-            into,
-            undefined,
-            app ?? undefined
-        );
+    const move = folderMoveWrite(body);
+    if (move !== null) {
+        const off = routeRefusal(into, [move.id]);
+        if (off !== null) return off;
+        const at = routedEntry(into, move.collection, move.id, app);
+        const outcome = at === null ? NOT_FOUND : await folderMove(at.into, move, at.id, deps);
+        if (!outcome.found) {
+            const error = words(
+                into.config.text,
+                'server.write_route.no_entry',
+                keyOf(move.id),
+                move.collection
+            );
+            return json({ error }, { status: 404 });
+        }
+        const homed = at === null ? outcome : withHubId(outcome, at.into);
+        return answer(homed, move.kind, into, undefined, app ?? undefined);
     }
 
     const undo = undoWrite(body);
@@ -704,7 +708,9 @@ export async function handleWrite(
                 ? await undoFiles(into, change, deps)
                 : change.kind === DECK_EDIT
                   ? await undoDeckEdit(into, change, deps)
-                  : undoChange(into, change);
+                  : isFolderAct(into, change)
+                    ? await undoFolderMove(into, change, deps.trash)
+                    : undoChange(into, change);
         if ('error' in outcome) {
             if (outcome.error === 'refused') {
                 return json({ error: outcome.error, refused: outcome.refused }, { status: 400 });

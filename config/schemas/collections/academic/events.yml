@@ -1,0 +1,30 @@
+# ===========================================================================
+# schemas/collections/academic/events.yml
+# oculus's own configuration, the schema of every collection whose collections: entry carries `registry: events`, whatever its key. A hub file's own `schema:` adds fields after these; a row of it naming one of these fields is a finding, but a row of `field` and `options` alone sets the choices of a select field below. `folder:` names the entries that are each to have a folder of their own, those whose fields hold, for every field its `when` names, one of the words it gives: an event you present that is upcoming or planned keeps its slides and notes in its folder, and one without a folder is a finding. A hub file of these events does not change it.
+# ===========================================================================
+
+events:
+  folder: { when: { role: present, status: [upcoming, planned] } }
+  schema:
+    - { field: key,      type: text,     primary_key: true, required: true, section: Core, help: "Short name." }
+    - { field: title,    type: text,     display: 1, required: true, section: Core, help: "Event." }
+    - { field: sub,      type: text,     section: Core, help: "Place." }
+    - { field: role,     type: select,   options: [present, co-present, attend, media], required: true, section: Core, help: "Your role; media is an article or a video about your work." }
+    - { field: status,   type: select,   options: [upcoming, planned, completed, cancelled, not-attending], required: true, section: Core, help: "Where it stands." }
+    - { field: when,     type: period,   section: Dates, help: "When it happens: a year, a month, a day or a span, such as 2025-09/2026-09 or 2025/.." }
+    - { field: deadline, type: date,     section: Dates, help: "Shows on Focus while live." }
+    - { field: meta,     type: metalist, section: Core, help: "Label and value rows." }
+    - { field: tags,     type: tags,     section: Core, help: "Filter words." }
+    - { field: note,     type: textarea, section: Content, help: "Notes." }
+    - { field: related,  type: tags,     foreign_key: projects, section: Connections, help: "Project ids." }
+    - { field: followup, type: text,     section: Dates, help: "A standing reminder." }
+    - { field: lead,          type: tags,     foreign_key: people, section: Connections, help: "Who leads it." }
+    - { field: collaborators, type: tags,     foreign_key: people, section: Connections, help: "Who works on it with the lead." }
+    - { field: supervisors,   type: tags,     foreign_key: people, section: Connections, help: "Who supervises it." }
+    - { field: cv_section, type: text,     label: "CV section", section: Website, help: "The CV section the event is listed in, such as news; none keeps it off the CV." }
+    - { field: cv_weight,  type: text,     label: "CV weight", section: Website, help: "The entry's weight in its CV section, a whole number; higher comes first." }
+    - { field: cv_title,   type: text,     label: "CV title", section: Website, help: "The title the CV prints, when it is not the title." }
+    - { field: cv_url,     type: text,     label: "CV address", section: Website, help: "The address the CV links." }
+    - { field: location,   type: text,     label: "Location", section: Website, help: "Where, as the CV prints it." }
+    - { field: about,      type: textarea, label: "CV text", section: Website, help: "What the CV prints under it." }
+    - { field: hide,       type: checkbox, label: "Hidden on the CV", section: Website, help: "Kept off the CV while it stays listed." }

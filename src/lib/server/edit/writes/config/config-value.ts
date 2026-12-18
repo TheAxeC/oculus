@@ -48,12 +48,15 @@ import { isAlias, isMap as isYamlMap, isScalar, isSeq, parseDocument } from 'yam
 import type { Document, Pair } from 'yaml';
 import { isMap, sameInOrder } from '../../../../data/helpers/guards.ts';
 import { LOCAL_NAME } from '../../../../data/sources/config.ts';
+import { newEntryFoldersProblem } from '../../../../data/index.ts';
+import type { RepositoryRoot } from '../../../../data/model/index.ts';
+import { NEW_ENTRY_FOLDERS } from '../../../../data/sources/config/settings/folders.ts';
 import { catalogOf, type CatalogEntry } from '../../../../data/sources/config/catalog/options.ts';
 import { inPlaceOf, inPlaceOverride } from '../../../../data/sources/config/merge/in-place.ts';
 import { familyOverride, recordsOverride } from '../../../../data/sources/config/merge/keyed.ts';
 import { familyKind } from '../../../../data/sources/config/merge/workspace-layer.ts';
 import { words } from '../../../core/words.ts';
-import { setBlock } from '../../block-edit.ts';
+import { setBlock } from '../../block/block-edit.ts';
 import { isCollection, valueProblem } from './config-fit.ts';
 import { sourcesFor, type SourceInputs } from './config-sources.ts';
 import { insertKey, kept, mergedAt, refusedBy, replacedShape, written } from './config-checks.ts';
@@ -79,6 +82,23 @@ const RESERVED = ['__proto__', 'constructor', 'prototype'];
 
 /** The option with a write of its own, the rail's list (lists/rail.ts). */
 const OWN_WRITE = ['rail'];
+
+/**
+ * The defaults file of `new_entry_folders:`, whose value the reader of the setting checks
+ * (`newEntryFoldersProblem`) in place of the catalog: a collection's place is a record and the
+ * projects' a map of one per tier, which a key/value table of the catalog does not describe.
+ */
+const SOURCES = 'sources.yml';
+
+/** The hub and the workspace's folders a place of a setting is checked against, when known. */
+function placesOf(
+    inputs: SourceInputs | undefined
+): { hub: string; folders: readonly RepositoryRoot[] } | undefined {
+    if (inputs?.hub === null || inputs?.hub === undefined || inputs.folders === undefined) {
+        return undefined;
+    }
+    return { hub: inputs.hub, folders: inputs.folders };
+}
 
 /** The collection a key names in a file's text: its parsed value, or why there is none. */
 type Held =
@@ -243,7 +263,10 @@ export function writeConfigValue(
     if (options.stored !== true && options.own !== true) {
         const { inputs } = options;
         const sources = inputs === undefined ? null : sourcesFor(inputs, before.config);
-        const unfit = valueProblem(entry, shown, value, { text, sources });
+        const unfit =
+            file === SOURCES && key === NEW_ENTRY_FOLDERS
+                ? newEntryFoldersProblem(value, before.config, placesOf(inputs))
+                : valueProblem(entry, shown, value, { text, sources });
         if (unfit !== null) return refuse(unfit);
     }
     const stored =

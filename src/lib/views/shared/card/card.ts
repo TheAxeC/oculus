@@ -1,8 +1,8 @@
 // Layer 3, view helpers. Project-card path, label and deadline calculations, the words of the day a
 // paper was submitted, the glyph each fact of the card's top row is drawn with, what a session
-// press on the card opens, the page a press on a tag or a fact that names an entry opens, and the
-// shape of a card's control, live here because pure display rules change independently of Svelte
-// markup.
+// press on the card opens, the page a press on a tag or a fact that names an entry opens, the
+// Deposits tab a project's Deposit item shows, and the shape of a card's control, live here
+// because pure display rules change independently of Svelte markup.
 
 import { DEADLINE_SOON, daysUntil, type BoardItem, type BoardTag } from '$lib/state/boards/board';
 import { pausesCountdown, type Submitted } from '$lib/state/boards/focus';
@@ -20,6 +20,7 @@ import { hasGlyph, plural, t } from '$lib/state/shared/words/text';
 import { resourceGlyph } from '$lib/state/forms/schema';
 import { entryPage, pageLookup, venuePage, type EntryPage } from '$lib/state/forms/page-entry';
 import { openPage } from '../explorer/opening';
+import { DEPOSITS_VIEW, limitState, limitedTab } from '$lib/state/system/deposit.svelte';
 
 export type Translate = (key: string, ...args: (string | number)[]) => string;
 
@@ -163,6 +164,28 @@ export function openWorkbench(client: ClientState, item: BoardItem, tab: string)
     const first = { view: 'project', state: recordState(item.id, tab) };
     const { root, path } = placeOf(item.project);
     client.folders.open({ root, path }, { label: item.project.title, item: first });
+}
+
+/**
+ * Show the Deposits view limited to the project `id`: a Deposits tab already limited to it is
+ * focused, wherever a page or a float holds it, and the page that holds it is shown; otherwise a
+ * new tab limited to it opens, its own `id` making it another tab than any open one, so no tab
+ * listing every deposit is narrowed.
+ */
+export function showDeposit(client: ClientState, id: string): void {
+    const { activateInstance, hosts, openView, switchPage } = client.layout;
+    const { instanceState, setInstanceState } = client.ui;
+    const tabs = hosts().flatMap((host) =>
+        tabsOf(host.workbench.root).map((tab) => ({ id: tab.id, view: tab.view, host: host.id }))
+    );
+    const held = limitedTab(tabs, instanceState, id);
+    if (held !== null) {
+        switchPage(held.host);
+        activateInstance(held.id, held.host);
+        return;
+    }
+    const shown = openView(DEPOSITS_VIEW, { id: `${id}@${Date.now()}` });
+    if (shown !== '') setInstanceState(shown, limitState(instanceState(shown), id));
 }
 
 /**

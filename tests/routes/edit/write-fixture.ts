@@ -35,18 +35,24 @@ import { fixtureProject } from '../../fixtures/entities-fixture.ts';
 import { plantHub, plantSaved, workspaceWith } from '../../fixtures/hubs/workspace.ts';
 import { hubTargets, primaryConfig } from '../../../src/lib/server/files/roots.ts';
 
+/** The folder of the synthetic hub a new project of the tier `research` is made in. */
+export const IDEAS = 'projects/ideas';
+
 export const MANIFEST =
     'id: alpha\ntier: research\nstage: exploring\ntitle: "A title"\nstatus:\n  line: "the line"\n';
 
-/** A collection file and a career file, at the hub paths config/defaults/sources.yml names. */
+/**
+ * A collection file and a career file, at the hub paths config/defaults/sources.yml names. The
+ * tasks, venues and data files are read with the schemas oculus ships for them: a task is keyed by
+ * its `key`, here its title, and the tasks file adds the field `meta`.
+ */
 const TASKS =
-    'title: Tasks\nschema:\n  - { field: title, type: text, primary_key: true }\n  - { field: meta, type: metalist }\nentries:\n  - title: "Review the draft"\n    status: open\n    subtasks:\n      - { do: read it }\n\n  - title: "Another task"\n    status: open\n';
+    'title: Tasks\nschema:\n  - { field: meta, type: metalist }\nentries:\n  - key: "Review the draft"\n    title: "Review the draft"\n    status: todo\n    subtasks:\n      - { do: read it }\n\n  - key: "Another task"\n    title: "Another task"\n    status: todo\n';
 
-const VENUES =
-    'title: Venues\nschema:\n  - { field: name, type: text, display: 1 }\n  - { field: id, type: text, primary_key: true }\nvenues:\n  - name: Existing Venue\n    id: existing\n';
+const VENUES = 'title: Venues\nvenues:\n  - name: Existing Venue\n    id: existing\n';
 
 const DATA =
-    'title: Data\nschema:\n  - { field: key, type: text, primary_key: true }\n  - { field: retrieval, type: raw }\ndatasets:\n  - key: mimic-iv\n    retrieval:\n      method: curl\n';
+    'title: Data\ndatasets:\n  - key: mimic-iv\n    retrieval:\n      - { kind: library, call: "curl" }\n';
 
 const CAREER = [
     'title: Career',
@@ -61,7 +67,7 @@ const RADAR =
 const LEADS = `meta: {}
 schema:
   - { field: title, type: text, primary_key: true }
-  - { field: status, type: select, options: [open, applied, declined, dismissed] }
+  - { field: status, type: select, options: [open, applied, closed, dismissed, declined] }
   - { field: date, type: date }
   - { field: fit, type: textarea }
 entries:
@@ -137,8 +143,8 @@ export function warmConfig(): void {
 
 /**
  * The write target over a synthetic hub whose overrides file, bookmarks and change log were
- * checked to be inside it, over the engine's own configuration with two scanned folders and the
- * folder a new project of the tier `research` is made in.
+ * checked to be inside it, over the engine's own configuration with the hub as the one folder of
+ * its workspace and the place a new project of the tier `research` is made in.
  */
 export function targetOver(
     dir: string,
@@ -153,8 +159,13 @@ export function targetOver(
         primary: 'hub',
         config: {
             ...real,
-            scan: [{ dir: 'projects/manuscripts' }, { dir: 'projects/ideas', optional: true }],
-            newProjectDir: { research: 'projects/ideas' },
+            workspaceFolders: [{ key: 'hub', dir, hub: true }],
+            hubKey: 'hub',
+            primaryHub: 'hub',
+            newEntryFolders: {
+                collections: {},
+                projects: { research: { place: { path: IDEAS }, folderByDefault: true } }
+            },
             // The hub names its LinkedIn ideas by the prefix `xx-`, as its settings file sets it.
             layout: { ...real.layout, linkedinIdeaPrefix: 'xx-' }
         },
@@ -353,8 +364,16 @@ export function deckTarget(): PrimaryTarget {
 }
 
 /**
- * The manifest of each personal project `plantPersonal` plants, with the research keys a write
- * takes.
+ * The manifest of the personal project `id` that `plantPersonal` plants: its id, then
+ * `PERSONAL_MANIFEST`.
+ */
+export function personalManifest(id: string): string {
+    return `id: ${id}\n${PERSONAL_MANIFEST}`;
+}
+
+/**
+ * The keys of each personal project `plantPersonal` plants after its id, with the research keys a
+ * write takes.
  */
 export const PERSONAL_MANIFEST = [
     'tier: personal',
@@ -370,8 +389,8 @@ export const PERSONAL_MANIFEST = [
     ''
 ].join('\n');
 
-/** The scan rule that names the hub's folder of personal projects. */
-export const PERSONAL_SCAN = { dir: 'side-projects' };
+/** The folder of the synthetic hub that holds its personal projects. */
+export const PERSONAL_FOLDER = 'side-projects';
 
 /**
  * The name of the folder `personalTarget` adds to the workspace, which is also the id of its
@@ -388,45 +407,48 @@ export type PlantedPersonal = {
 };
 
 /**
- * Two personal projects planted, both holding `PERSONAL_MANIFEST`: `idea` in the `side-projects/`
- * folder of `hubDir`, and `r` at `.oculus/project.yml` of a served root under the system temporary
- * directory. Every path is asserted to be inside the folder it is planted in.
+ * Two personal projects planted, each holding `personalManifest` of its id: `idea` in the
+ * `side-projects/` folder of `hubDir`, and `r` at `.oculus/project.yml` of a served root under
+ * the system temporary directory. Every path is asserted to be inside the folder it is planted in.
  */
 export function plantPersonal(hubDir: string): PlantedPersonal {
     const served = scratchDir('oculus-served-');
     const files = {
-        idea: join(hubDir, 'side-projects', 'idea', 'project.yml'),
+        idea: join(hubDir, PERSONAL_FOLDER, 'idea', 'project.yml'),
         r: join(served, '.oculus', 'project.yml')
     };
     for (const [id, file] of Object.entries(files)) {
         const inside = id === 'r' ? served : hubDir;
         expect(resolve(file).startsWith(resolve(inside) + sep)).toBe(true);
         mkdirSync(join(file, '..'), { recursive: true });
-        writeFileSync(file, PERSONAL_MANIFEST);
+        writeFileSync(file, personalManifest(id));
     }
     return { served, files };
 }
 
 /**
- * The configuration of a target with one more folder of the workspace read as a project: the folder
- * joins the repositories the server reads from the workspace's folders.
+ * The configuration of a target with one more folder of the workspace, no hub: the folder joins
+ * the workspace's folders the walk for records goes through, and the repositories.
  */
 function withRoot(base: PrimaryTarget, entry: { key: string; dir: string }): PortfolioConfig {
-    return { ...base.config, repositories: [...base.config.repositories, entry] };
+    return {
+        ...base.config,
+        repositories: [...base.config.repositories, entry],
+        workspaceFolders: [...base.config.workspaceFolders, entry]
+    };
 }
 
 /** What `personalTarget` plants: the target, and the manifest file of each project by its id. */
 type PersonalTarget = { into: PrimaryTarget; files: PlantedPersonal['files'] };
 
 /**
- * The target with the two personal projects of `plantPersonal` planted, its scan naming the hub's
- * `side-projects/` folder and the served folder `r` among the workspace's folders.
+ * The target with the two personal projects of `plantPersonal` planted, the served folder `r`
+ * among the workspace's folders.
  */
 export function personalTarget(base: PrimaryTarget = target()): PersonalTarget {
     const { served, files } = plantPersonal(base.hub);
-    const scan = [...base.config.scan, PERSONAL_SCAN];
     const rooted = withRoot(base, { key: PERSONAL_ROOT, dir: served });
-    return { into: { ...base, config: { ...rooted, scan } }, files };
+    return { into: { ...base, config: rooted }, files };
 }
 
 /**
@@ -443,8 +465,14 @@ export function secondHubPersonal(
     const file = join(second, 'side-projects', 'idea', 'project.yml');
     expect(resolve(file).startsWith(resolve(second) + sep)).toBe(true);
     mkdirSync(join(file, '..'), { recursive: true });
-    writeFileSync(file, PERSONAL_MANIFEST);
-    const config = { ...first.into.config, scan: [PERSONAL_SCAN], repositories: [] };
+    writeFileSync(file, personalManifest('idea'));
+    const config: PortfolioConfig = {
+        ...first.into.config,
+        repositories: [],
+        workspaceFolders: [{ key: 'two', dir: second, hub: true }],
+        hubKey: 'two',
+        primaryHub: 'two'
+    };
     return {
         into: { ...first.into, hubs: [{ key: 'two', hub: second, config }] },
         files: first.files,
@@ -452,11 +480,12 @@ export function secondHubPersonal(
     };
 }
 
-/** The id of the project `repositoryTarget` plants, which is the name of its folder. */
+/** The id of the project `repositoryTarget` plants. */
 export const REPOSITORY_ID = 'gamma';
 
 /** The manifest of the repository `repositoryTarget` plants. */
 const REPOSITORY_MANIFEST = [
+    `id: ${REPOSITORY_ID}`,
     'tier: personal',
     'stage: building',
     'title: "A repository"',
@@ -498,8 +527,8 @@ export function repositoryTarget(
 const INSIDE_MANIFEST = `${REPOSITORY_MANIFEST}followup:\n  - { do: ask about the tool }\n  - { do: chase the reply, done: true, lead: [ann], supervisors: [ann] }\n`;
 
 /**
- * The target with a folder of the workspace inside a hub and outside every scan folder, holding
- * `.oculus/project.yml`, as oculus's own folder lies in a hub: `tools/oculus` of the primary hub,
+ * The target with a folder of the workspace inside a hub, holding `.oculus/project.yml`, as
+ * oculus's own folder lies in a hub, its record the hub's: `tools/oculus` of the primary hub,
  * or with `second` of a second hub `two` of the workspace, listed under the name REPOSITORY_ID
  * after the hubs. The folders the target reads as projects, and the other hubs, are the ones
  * `primaryConfig` and `hubTargets` read from that workspace, as the server's writes do.
@@ -521,8 +550,9 @@ export function insideHubTarget(base: PrimaryTarget = target(), second = false):
     const open = workspaceWith(folders, 'hub').open();
     const settings = (hub: string): ReturnType<typeof loadConfig> =>
         loadConfig(engineDir(), { hub, parses: engineParses() });
-    const { repositories } = primaryConfig(engineConfigCopy(), open, settings);
-    const config = { ...base.config, repositories };
+    const read = primaryConfig(engineConfigCopy(), open);
+    const config = { ...base.config, repositories: read.repositories };
+    config.workspaceFolders = read.workspaceFolders;
     return { into: { ...base, config, hubs: hubTargets(open, settings) }, dir, file };
 }
 

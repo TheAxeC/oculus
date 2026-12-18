@@ -23,7 +23,7 @@ import { feedPrimaryKey } from '../../../data/helpers/hub-names.ts';
 import { primaryKeyOf } from '../../../data/model/index.ts';
 import { keyFaultOf } from '../../../data/model/model-collections.ts';
 import { collectionSchema } from '../../../data/snapshot/normalise.ts';
-import { keyedSchema } from '../../../data/snapshot/schema/field.ts';
+import { keyedSchema } from '../../../data/shapes/schema-field.ts';
 import { fieldNames } from '../../../data/snapshot/validate.ts';
 import { plain } from '../../core/changes.ts';
 import { writeTextAtomic } from '../../core/json.ts';

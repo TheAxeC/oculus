@@ -96,8 +96,8 @@ describe('the config folder of an engine', () => {
     it('is the folder a finding about one of its keys names', () => {
         // A run over a copy never reaches the checkout's own folder.
         const engine = scratch();
-        writeDefaults(engine, 'sources.yml', 'scan: []\n');
-        expect(sourceFile(engine, engine, loadConfig(engine).from, 'scan')).toBe(
+        writeDefaults(engine, 'sources.yml', 'code_dir: src\n');
+        expect(sourceFile(engine, engine, loadConfig(engine).from, 'code_dir')).toBe(
             join(engine, 'config', 'defaults', 'sources.yml')
         );
     });
@@ -295,8 +295,8 @@ describe("loadConfig with the hub's settings file", () => {
                 'slurm:',
                 '  resource: [other]',
                 'memories_dir: .oculus/photos',
-                'scan:',
-                '  - { dir: work }',
+                'project_docs:',
+                '  - { name: README.md, label: README }',
                 'career_file: other/career.yml',
                 'app_settings:',
                 '  notes.width: 100',
@@ -311,7 +311,7 @@ describe("loadConfig with the hub's settings file", () => {
             (loadConfig(engine).config.slurm as Record<string, unknown>).poll_min
         );
         expect(config.memories_dir).toBe('.oculus/photos');
-        expect(config.scan).toEqual([{ dir: 'work' }]);
+        expect(config.project_docs).toEqual([{ name: 'README.md', label: 'README' }]);
         expect(config.career_file).toBe('other/career.yml');
         expect(config.app_settings).toEqual({ 'notes.width': 100 });
         expect(from['slurm.resource']).toBe(HUB_FILE);

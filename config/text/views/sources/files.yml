@@ -97,6 +97,7 @@ text:
         make_collection_line_organisations: The universities, hospitals, funders and companies people belong to.
         make_collection_line_people: The people of the hub's projects, you among them.
         make_collection_line_pillars: The research pillars the projects are grouped under.
+        make_collection_line_projects: The projects that have no folder of their own, and the fields the hub adds to every project.
         make_collection_line_radar: Papers found by Lit Watch, the literature radar.
         make_collection_line_resources: The clusters, machines and storage the projects compute on.
         make_collection_line_statements: Statements kept word for word for manuscripts, such as data availability.
@@ -149,6 +150,13 @@ text:
         menu_delete: Delete
         menu_download: Download...
         menu_find: Find in Folder...
+        menu_attach_folder: Attach Folder to Entry...
+        menu_detach_folder: Detach Folder
+        attach_title: 'Attach Folder to Entry: {0}'
+        attach_placeholder: Pick the entry to give this folder
+        attach_empty: Every entry has a folder
+        points: Show What Points Here
+        points_project: Project
         menu_make_git: Make Folder a Git Repository
         menu_make_hub: Make Folder a Hub...
         menu_make_project: Make Folder a Project

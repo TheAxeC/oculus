@@ -1,10 +1,12 @@
 // Layer 4, tree check. docs/templates.md against the lists whose keys its templates show: the
 // config.yml template holds every key a hub's settings file may set (`hubKeys` of
 // data/shapes/hub-keys.ts) and no other, the local.yml template every key the options folder
-// lists for local.yml (config/options/local.yml), and the project.yml template every field of
-// config/schemas/manifest-schema.yml but the read-only ones, which the project's folder gives and
-// no file holds. A key added to a list without its template line, or a template line whose key is
-// gone from its list, fails its case. tests/checks/config/template-keys.ts reads the blocks.
+// lists for local.yml (config/options/local.yml), and the project.yml template every field of the
+// projects schema oculus ships (config/schemas/collections/projects/projects.yml) a file holds,
+// `id` and every field that is not read-only, with the `collection:` key the walk reads of a folder
+// file (data/sources/records/manifests.ts). A key added to a list without its template line, or a
+// template line whose key is gone from its list, fails its case. tests/checks/config/template-keys
+// .ts reads the blocks.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,6 +14,7 @@ import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
 import { engineDir } from '../../../src/lib/data/sources/config.ts';
 import { hubKeys } from '../../../src/lib/data/shapes/hub-keys.ts';
+import { COLLECTION_KEY } from '../../../src/lib/data/sources/records/manifests.ts';
 import { keyDifference, templateBlock, templateKeys } from './template-keys.ts';
 
 const ENGINE = engineDir();
@@ -32,8 +35,8 @@ describe('the keys of a template', () => {
         const block = [
             '# A sentence: with a colon in it.',
             'tier: research          # set',
-            '# scan:',
-            '#   - { dir: projects }',
+            '# collections:',
+            '#   - { key: funding }',
             '# slurm:',
             '#   resource: ""',
             '# docs: []',
@@ -43,8 +46,8 @@ describe('the keys of a template', () => {
             '#   image: ""'
         ].join('\n');
         expect(templateKeys(block)).toEqual([
+            'collections',
             'docs',
-            'scan',
             'slurm.resource',
             'tier',
             'wallpaper.image'
@@ -53,7 +56,10 @@ describe('the keys of a template', () => {
 
     it('differ from a list by the keys each lacks', () => {
         expect(
-            keyDifference(['scan', 'slurm.resource', 'gone'], ['scan', 'slurm.resource', 'new'])
+            keyDifference(
+                ['collections', 'slurm.resource', 'gone'],
+                ['collections', 'slurm.resource', 'new']
+            )
         ).toEqual({ missing: ['gone'], extra: ['new'] });
     });
 });
@@ -71,13 +77,17 @@ describe('docs/templates.md', () => {
         expect(keyDifference(listed, shown)).toEqual({ missing: [], extra: [] });
     });
 
-    it('shows every field of the manifest schema a file holds in the project.yml template', () => {
-        const schema = engineYaml('config/schemas/manifest-schema.yml').manifest_schema as {
-            fields: Record<string, { type?: string }>;
+    it('shows every field of the projects schema a file holds in the project.yml template', () => {
+        const shipped = engineYaml('config/schemas/collections/projects/projects.yml').projects as {
+            schema: { field: string; type?: string }[];
         };
-        const held = Object.entries(schema.fields)
-            .filter(([, field]) => field.type !== 'readonly')
-            .map(([key]) => key);
+        const held = [
+            ...shipped.schema
+                .filter((row) => row.type !== 'readonly' || row.field === 'id')
+                .map((row) => row.field),
+            COLLECTION_KEY
+        ];
+        expect(held).toContain('id');
         const shown = templateKeys(templateBlock(PAGE, '## project.yml'));
         expect(keyDifference(held, shown)).toEqual({ missing: [], extra: [] });
     });

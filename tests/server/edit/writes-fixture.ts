@@ -12,7 +12,7 @@ import { portfolioConfigFrom } from '../../../src/lib/data/index.ts';
 import { engineDir, loadConfig } from '../../../src/lib/data/sources/config.ts';
 import type { PortfolioConfig } from '../../../src/lib/data/model/index.ts';
 import { scratchDir } from '../../fixtures/scratch.ts';
-import { PERSONAL_ROOT, PERSONAL_SCAN, plantPersonal } from '../../routes/edit/write-fixture.ts';
+import { PERSONAL_FOLDER, PERSONAL_ROOT, plantPersonal } from '../../routes/edit/write-fixture.ts';
 import type { PlantedPersonal } from '../../routes/edit/write-fixture.ts';
 
 export const MANIFEST = [
@@ -30,21 +30,19 @@ export const MANIFEST = [
 ].join('\n');
 
 /**
- * The real schema and vocabulary over a scan of the research folder, the folders a new research
- * project is made in, and the folder of personal projects, with the hub's `new_project_dir` for
- * the tiers `research` and `personal`.
+ * The real schema and vocabulary, with the hub's `new_entry_folders` placing a new project of the
+ * tier `research` in `projects/ideas` and one of the tier `personal` in the folder of personal
+ * projects.
  */
 export function configFor(): PortfolioConfig {
     const real = portfolioConfigFrom(loadConfig(engineDir()).config);
+    const place = (path: string) => ({ place: { path }, folderByDefault: true });
     return {
         ...real,
-        scan: [
-            { dir: 'projects/manuscripts' },
-            { dir: 'projects/ideas', optional: true },
-            { dir: 'projects/archive', optional: true },
-            { ...PERSONAL_SCAN, optional: true }
-        ],
-        newProjectDir: { research: 'projects/ideas', personal: 'side-projects' }
+        newEntryFolders: {
+            collections: {},
+            projects: { research: place('projects/ideas'), personal: place(PERSONAL_FOLDER) }
+        }
     };
 }
 
@@ -85,32 +83,29 @@ export function tasksPath(root: string): string {
 }
 
 /**
- * A collection file at the hub path config/defaults/sources.yml gives the `tasks` key, whose
- * primary key is its `title`.
+ * A collection file at the hub path config/defaults/sources.yml gives the `tasks` key, read with
+ * the tasks schema oculus ships, whose primary key is `key`, here the task's title; the file adds
+ * the field `meta`.
  */
 export const TASKS = [
     'title: Tasks',
     'schema:',
-    '  - { field: title, type: text, primary_key: true }',
-    '  - { field: status, type: select }',
     '  - { field: meta, type: metalist }',
     'entries:',
-    '  - title: "Review the draft"',
-    '    status: open',
+    '  - key: "Review the draft"',
+    '    title: "Review the draft"',
+    '    status: todo',
     '    subtasks:',
     '      - { do: read it }',
     ''
 ].join('\n');
 
 /**
- * A venues file with one venue, named `Existing Venue` and identified as `existing`; its primary
- * key `id` is its second field and its display is `name`.
+ * A venues file with one venue, named `Existing Venue` and identified as `existing`, read with the
+ * venues schema oculus ships: its primary key is `id`, and it is shown by its `name`.
  */
 export const VENUES = [
     'title: Venues',
-    'schema:',
-    '  - { field: name, type: text, display: 1 }',
-    '  - { field: id, type: text, primary_key: true }',
     'venues:',
     '  - name: Existing Venue',
     '    id: existing',
@@ -150,20 +145,28 @@ export function tasksOf(root: string): string {
 export type PersonalWorld = PlantedPersonal & {
     /** The hub, with its research project and a personal project at `side-projects/idea`. */
     root: string;
-    /** The portfolio configuration, scanning the research folder and the personal folder. */
+    /** The portfolio configuration, in a workspace of the hub and the served root. */
     config: PortfolioConfig;
 };
 
 /**
  * A hub with a personal project in its `side-projects/` folder and a served root with another at
- * `.oculus/project.yml`, both holding `PERSONAL_MANIFEST`.
+ * `.oculus/project.yml`, each holding `personalManifest` of its id, the hub and the served root
+ * the folders of the workspace.
  */
 export function personalWorld(): PersonalWorld {
     const root = hub();
     const planted = plantPersonal(root);
     const base = configFor();
-    const repositories = [{ key: PERSONAL_ROOT, dir: planted.served }];
-    return { root, config: { ...base, repositories }, ...planted };
+    const served = { key: PERSONAL_ROOT, dir: planted.served };
+    const config: PortfolioConfig = {
+        ...base,
+        repositories: [served],
+        workspaceFolders: [{ key: 'hub', dir: root, hub: true }, served],
+        hubKey: 'hub',
+        primaryHub: 'hub'
+    };
+    return { root, config, ...planted };
 }
 
 /**
@@ -204,18 +207,10 @@ export function hubLinkedToEngine(engine: string): { hub: string; local: string 
     return { hub, local };
 }
 
-/** A tasks file whose primary key is `key`, holding one entry, `held`. */
-export const KEYED = [
-    'title: Tasks',
-    'schema:',
-    '  - { field: key, type: text, primary_key: true }',
-    '  - { field: title, type: text, display: 1, required: true }',
-    '  - { field: status, type: select, options: [todo, done] }',
-    'entries:',
-    '  - key: held',
-    '    title: Held',
-    ''
-].join('\n');
+/** A tasks file read with the shipped tasks schema, keyed by `key`, holding one entry, `held`. */
+export const KEYED = ['title: Tasks', 'entries:', '  - key: held', '    title: Held', ''].join(
+    '\n'
+);
 
 /** A hub of this suite with a file planted at a path inside it. */
 export function plant(root: string, path: string, body: string): string {

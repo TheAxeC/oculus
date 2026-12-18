@@ -164,7 +164,7 @@ test.beforeAll(async () => {
     mkdirSync(mirrors, { recursive: true });
     writeAlpha(dir, hub);
     write(code(), 'f.py', 'print("head")\n');
-    into = depositTarget(dir, hub, { scan: [{ dir: 'projects/manuscripts' }] });
+    into = depositTarget(dir, hub, {});
     expect((await adopt(ID, TEXT, options())).ok).toBe(true);
     // The first commit, made by Stage All and Commit, and sent by Publish to GitHub so
     // `origin/main` holds it.

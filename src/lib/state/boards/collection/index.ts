@@ -49,7 +49,6 @@ import {
 } from '../../../data/model/index.ts';
 import { fileBytesUrl } from '../../sources/fs-transport.ts';
 import { normalisePath } from '../../sources/fs.ts';
-import { dirOf } from '../../sources/repositories/change-tree.ts';
 import { entryPageState } from '../../forms/page-entry.ts';
 import { t } from '../../shared/words/text.ts';
 import { wordOf } from '../../shared/words/key-titles.ts';
@@ -70,10 +69,6 @@ export type {
 export { optionKeys, optionLabel, primaryKeyOf } from '../../../data/model/index.ts';
 export { joinedRegistries } from './joined.ts';
 export { websiteSection } from '../../../data/sources/config/settings/files.ts';
-
-// The address rule lives in the data layer, where the Audit reads it too; a view reaches it from
-// here, since the boundary table keeps `views/` out of `data/`.
-export { isHubPath };
 
 /** The entry of a collection by its id; null when there is no collection or no such entry. */
 export function entryById(
@@ -264,7 +259,15 @@ const stringShape = z.string();
 
 const CHIP_FIELDS = ['tags', 'related'];
 const BODY_FIELDS = ['note', 'statement'];
-const LINK_FIELDS = ['link', 'url'];
+
+/** The field that may name a file of the hub or a web address. */
+const LINK_FIELD = 'link';
+
+/** The field that names a web address and nothing else. */
+const URL_FIELD = 'url';
+
+/** The fields drawn as a line of their own that opens what they name. */
+const LINK_FIELDS = [LINK_FIELD, URL_FIELD];
 
 /** What a label-value pair of a `metalist` reads as on one chip. */
 const PAIR = ': ';
@@ -549,13 +552,16 @@ export function drawnFields(
 /** The scheme put in front of a web address written without one. */
 const HOSTED_SCHEME = 'https://';
 
+/** A value that starts with a scheme (`https:`, `mailto:`). */
+const SCHEMED = /^[a-z][a-z0-9+.-]*:/i;
+
 /**
- * Where a `link` or `url` field goes. A value with a scheme (`https:`, `mailto:`) or a leading
- * slash is an address and is kept; one whose first segment is a host is the same address written
- * without its scheme and gets one; anything else is a path inside the hub, which the seven files
- * write as `network/<event>/deck.html` and the like, and is served through api/file under the
- * folder `root` names (the folder of the hub the record is of), so a click opens the file rather
- * than a 404 under the page's own address.
+ * Where a `link` field goes. A value with a scheme (`https:`, `mailto:`) or a leading slash is an
+ * address and is kept; one whose first segment is a host is the same address written without its
+ * scheme and gets one; anything else is a path inside the hub, which the seven files write as
+ * `network/<event>/deck.html` and the like, and is served through api/file under the folder `root`
+ * names (the folder of the hub the record is of), so a click opens the file rather than a 404
+ * under the page's own address.
  */
 export function hrefOf(value: string, root: string): string {
     if (ADDRESSED.test(value)) return value;
@@ -563,69 +569,38 @@ export function hrefOf(value: string, root: string): string {
     return fileBytesUrl(root, value);
 }
 
-/** The fields of an entry that hold a path of the hub when their value is not an address. */
-const PATH_FIELDS = ['link', 'url', 'folder'];
-
 /**
- * The fields whose value is a path of the hub whatever its first segment looks like. A `folder`
- * names a folder and never a web address, and a hub may hold a folder whose name is host-shaped
- * (a website's checkout named after its address, such as `user.github.io`), which the address rule
- * would otherwise read as a site.
+ * Where a field drawn as a link goes: a `url` is a web address only, kept with its scheme and given
+ * `https://` without one, whatever it looks like, and never a file of the hub; any other field
+ * goes where `hrefOf` says.
  */
-const HUB_ONLY_FIELDS = ['folder'];
-
-/**
- * The hub paths an entry's fields name, each once, in field order, which is what a card offers to
- * show in the Files view. A `link` or a `url` counts when isHubPath says it is not an address; a
- * `folder` counts unless it carries a scheme or a leading slash, since it names a folder either
- * way. Then, by its segments, it must name something under the hub: not the hub itself and nothing
- * above it. Whether anything is there is decided when the file browser opens it.
- */
-export function hubPathsOf(fields: Record<string, unknown>): string[] {
-    const found: string[] = [];
-    for (const field of PATH_FIELDS) {
-        const value = readAs(stringShape, fields[field]);
-        if (value === null) continue;
-        const held = value.trim();
-        const path = HUB_ONLY_FIELDS.includes(field)
-            ? held !== '' && !ADDRESSED.test(held)
-                ? normalisePath(held)
-                : ''
-            : isHubPath(held)
-              ? normalisePath(held)
-              : '';
-        if (path === '' || path === '..' || path.startsWith('../')) continue;
-        if (!found.includes(path)) found.push(path);
-    }
-    return found;
-}
-
-/** The entries of one folder of the hub, as the file store lists it: a name and what it is. */
-type FolderListing = (folder: string) => readonly { name: string; kind: string }[];
-
-/**
- * Whether a hub path names a folder, by the listing of the folder that holds it. The listing is
- * the file store's own, held and listed again when something in the folder changes, so a folder
- * made or removed after the caller drew gives or takes the answer with no reload. A path whose
- * parent has not been listed yet, or is not there, names no folder.
- */
-export function listsAsFolder(path: string, listed: FolderListing): boolean {
-    if (path === '') return false;
-    const name = path.slice(path.lastIndexOf('/') + 1);
-    return listed(dirOf(path)).some((one) => one.name === name && one.kind === 'dir');
+export function linkHrefOf(field: string, value: string, root: string): string {
+    if (field !== URL_FIELD) return hrefOf(value, root);
+    return SCHEMED.test(value) ? value : `${HOSTED_SCHEME}${value.replace(/^\/+/, '')}`;
 }
 
 /**
- * The hub folder an entry's `link` names, which is the folder its page is about, or undefined when
- * the link is no path of the hub or names a file, an address, a folder that is not there or one
- * the listing leaves out.
+ * Whether the value of a field drawn as a link may name a file of the hub, which the card then
+ * offers as a document or hands to an application: only a `link` field's value that is a path
+ * (`isHubPath`); a `url` names a web address and never a file.
  */
-export function pageFolder(
-    fields: Record<string, unknown>,
-    listed: FolderListing
-): string | undefined {
-    const path = hubPathsOf({ link: fields.link }).at(0);
-    return path !== undefined && listsAsFolder(path, listed) ? path : undefined;
+export function namesHubFile(field: string, value: string): boolean {
+    return field === LINK_FIELD && isHubPath(value);
+}
+
+/**
+ * The hub path a venue's `link` names, the one field of a record that may name a file of the hub,
+ * when isHubPath says it is not an address and, by its segments, it names something under the hub:
+ * not the hub itself and nothing above it; an empty list otherwise. A `url` is a web address only,
+ * and a record's folder is its own (`Entry.folder`), never a field. Whether anything is there is
+ * decided when the file browser opens it.
+ */
+export function hubPathsOf(fields: { link?: unknown }): string[] {
+    const value = readAs(stringShape, fields.link);
+    if (value === null) return [];
+    const held = value.trim();
+    const path = isHubPath(held) ? normalisePath(held) : '';
+    return path === '' || path === '..' || path.startsWith('../') ? [] : [path];
 }
 
 /** The state an entry's page is opened with (state/forms/page-entry.ts). */
@@ -688,7 +663,17 @@ export type IdentityFault = {
 };
 
 /**
- * The faults of one file's entries, by `entry.index`, for the file's primary key `primaryKey`
+ * Where an entry is read from, unique among every entry of the portfolio: its file and its place
+ * in that file. A row's file is its collection file and its place its index; an entry read from a
+ * folder of its own has that folder's `project.yml` as its file and the index -1, so the index
+ * alone repeats across the folder entries of one collection.
+ */
+export function entrySpot(entry: Pick<Entry, 'file' | 'index'>): string {
+    return `${entry.file}\n${entry.index}`;
+}
+
+/**
+ * The faults of one collection's entries, by `entrySpot`, for the file's primary key `primaryKey`
  * (`Collection.primary_key`, null when it has none) and the cause `cause` of its having none
  * (`Collection.key_fault`). Every entry of a file with no primary key has the `unkeyed` fault
  * with that cause. An entry with an empty value of the primary key has its own fault, and so
@@ -700,12 +685,12 @@ export function identityFaults(
     entries: Entry[],
     primaryKey: string | null,
     cause?: KeyFault
-): Map<number, IdentityFault> {
-    const faults = new Map<number, IdentityFault>();
+): Map<string, IdentityFault> {
+    const faults = new Map<string, IdentityFault>();
     if (primaryKey === null) {
         const unkeyed = { kind: 'unkeyed', field: '', value: '', own: true } as const;
         for (const entry of entries) {
-            faults.set(entry.index, { ...unkeyed, ...(cause === undefined ? {} : { cause }) });
+            faults.set(entrySpot(entry), { ...unkeyed, ...(cause === undefined ? {} : { cause }) });
         }
         return faults;
     }
@@ -717,11 +702,11 @@ export function identityFaults(
     entries.forEach((entry, at) => {
         const value = values[at];
         if (value === '') {
-            faults.set(entry.index, { kind: 'empty', field, value: '', own: true });
+            faults.set(entrySpot(entry), { kind: 'empty', field, value: '', own: true });
         } else if (held(value)) {
-            faults.set(entry.index, { kind: 'shared', field, value, own: true });
+            faults.set(entrySpot(entry), { kind: 'shared', field, value, own: true });
         } else if (shared !== undefined) {
-            faults.set(entry.index, { kind: 'shared', field, value: shared, own: false });
+            faults.set(entrySpot(entry), { kind: 'shared', field, value: shared, own: false });
         }
     });
     return faults;

@@ -1,9 +1,10 @@
 // Layer 2, route tests. A record id names the hub a write goes to (G8): every record of every hub,
 // the primary's included, is `<hub>:<key>`, so a bare key is refused as a write that lacks the
-// record's hub and a hub no workspace folder carries answers not found. A rename of a key reaches
-// every hub's reference that resolves to the renamed record and no other. Each case plants a hub
-// of its own under the system temporary directory and compares the files byte for byte after the
-// write.
+// record's hub and a hub no workspace folder carries answers not found; with no primary hub, a
+// record of a workspace folder outside every hub belongs to no hub and its write is refused
+// naming the record and its folder. A rename of a key reaches every hub's reference that resolves
+// to the renamed record and no other. Each case plants a hub of its own under the system temporary
+// directory and compares the files byte for byte after the write.
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,6 +22,7 @@ import { words } from '../../../src/lib/server/core/words.ts';
 import { noCredentials } from '../../fixtures/doubles.ts';
 import { it, scratchDir, test } from '../../fixtures/scratch.ts';
 import { copies, indexedOnce } from '../../data/hubs/hubs-fixture.ts';
+import { workspaceWith } from '../../fixtures/hubs/workspace.ts';
 import {
     MANIFEST,
     TOKEN,
@@ -43,6 +45,23 @@ function plantLab(): { dir: string; file: string } {
     return { dir, file };
 }
 
+/**
+ * The target over the primary hub of `base` and the second hub `lab` at `lab`, in a workspace of
+ * the two: the second hub's settings are the primary's, read as the settings of `lab`.
+ */
+function withLab(base: PrimaryTarget, lab: string): PrimaryTarget {
+    const workspaceFolders = [
+        { key: 'hub', dir: base.hub, hub: true as const },
+        { key: 'lab', dir: lab, hub: true as const }
+    ];
+    const config = { ...base.config, workspaceFolders, hubKey: 'lab', primaryHub: 'hub' };
+    return {
+        ...base,
+        config: { ...base.config, workspaceFolders },
+        hubs: [{ key: 'lab', hub: lab, config }]
+    };
+}
+
 const edit = (into: WriteTarget, id: string) =>
     handleWrite(
         request({ kind: 'manifest', id, fields: { 'status.line': 'a routed line' } }),
@@ -52,12 +71,8 @@ const edit = (into: WriteTarget, id: string) =>
 
 describe('a write routed by the id of a record', () => {
     it('changes the primary hub and the other hub each for the id of its hub and its key', async () => {
-        const base = target();
         const lab = plantLab();
-        const into: PrimaryTarget = {
-            ...base,
-            hubs: [{ key: 'lab', hub: lab.dir, config: base.config }]
-        };
+        const into = withLab(target(), lab.dir);
         const primaryBefore = manifestOf(into);
         const labBefore = readFileSync(lab.file, 'utf8');
 
@@ -91,9 +106,8 @@ describe('a write routed by the id of a record', () => {
 
 /** A target over the primary hub of `target()` and the second hub `lab` of `plantLab`. */
 function twoHubs(): { into: PrimaryTarget; lab: { dir: string; file: string } } {
-    const base = target();
     const lab = plantLab();
-    return { into: { ...base, hubs: [{ key: 'lab', hub: lab.dir, config: base.config }] }, lab };
+    return { into: withLab(target(), lab.dir), lab };
 }
 
 describe('a write names its record by its hub and its key', () => {
@@ -124,6 +138,32 @@ describe('a write names its record by its hub and its key', () => {
         expect(changesOf(into)).toEqual([]);
     });
 
+    it('refuses a record that belongs to no hub in a workspace with no primary, naming the record and its folder, and writes nothing (C16)', async () => {
+        const base = target();
+        const tool = scratchDir('oculus-tool-');
+        const file = join(tool, 'project.yml');
+        writeFileSync(file, MANIFEST.replace('id: alpha', 'id: tool'));
+        const workspace = workspaceWith([
+            { name: 'research-hub', dir: base.hub },
+            { name: 'tool', dir: tool }
+        ]).open();
+        const into: WriteTarget = {
+            ...base,
+            hub: null,
+            primary: null,
+            workspace,
+            hubs: [{ key: 'research-hub', hub: base.hub, config: base.config }]
+        };
+        const before = readFileSync(file, 'utf8');
+        const response = await edit(into, 'tool:tool');
+        expect(response.status).toBe(409);
+        expect(await response.json()).toEqual({
+            error: words(into.config.text, 'server.workspace.record_no_hub', 'tool', 'tool')
+        });
+        expect(readFileSync(file, 'utf8')).toBe(before);
+        expect(changesOf(into)).toEqual([]);
+    });
+
     it('reaches the manifest of a project of the primary and of another hub for a deposit (C14)', () => {
         const { into } = twoHubs();
         const mirrors = scratchDir('oculus-mirrors-');
@@ -151,7 +191,7 @@ function plantPaper(hub: string, id: string, venue: string): string {
     mkdirSync(join(hub, 'projects', 'ideas', id), { recursive: true });
     writeFileSync(
         join(hub, path),
-        `title: ${id}\ntier: research\nstage: nascent\nvenue: ${venue}\n`
+        `id: ${id}\ntitle: ${id}\ntier: research\nstage: nascent\nvenue: ${venue}\n`
     );
     return path;
 }

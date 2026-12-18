@@ -8,10 +8,12 @@
 // (server/edit/writes/entries.ts), and are shown as it words them.
 
 import { slugOf } from '../../data/helpers/guards.ts';
-import { bareId, keyOf, rootOf } from '../../data/helpers/hub-names.ts';
-import { chosenHub, hubsTaking } from '../shared/page/hubs.ts';
+import { VOCAB_PREFIX, bareId, keyOf, rootOf } from '../../data/helpers/hub-names.ts';
+import { chosenHub, hubsTaking, writingTargets, type WritingTarget } from '../shared/page/hubs.ts';
 import { oneWordWith, type WordsOf } from '../../data/shapes/vocab-keys.ts';
 import { displayFields } from '../../data/model/index.ts';
+
+export { targetWords, type WritingTarget } from '../shared/page/hubs.ts';
 import type { Collection, SchemaField } from '../../data/model/index.ts';
 import { t } from '../shared/words/text.ts';
 import type { WriteAnswer } from '../shared/stores/shapes.ts';
@@ -51,6 +53,30 @@ export function askFields(
     );
     const named = primaryKey !== null && !own.some((one) => one.field === primaryKey);
     return named ? [{ field: primaryKey, type: 'text' }, ...asked] : asked;
+}
+
+/** The flag of a vocabulary word that marks the word a new entry's field starts at. */
+const START_FLAG = 'new_idea';
+
+/**
+ * The fields a new entry starts at without its Add box asking them: each field of `schema` whose
+ * `foreign_key` names one vocab list (`vocab.<key>`) of which exactly one word carries `new_idea`,
+ * at that word, read from the words `config` of the hub the entry is written to. The projects
+ * schema's `stage` names `vocab.stages`, so a new project starts at the stage carrying it.
+ */
+export function startWords(
+    schema: readonly SchemaField[] | undefined,
+    config: Record<string, unknown>
+): Record<string, string> {
+    const start: Record<string, string> = {};
+    for (const one of schema ?? []) {
+        const keys = Array.isArray(one.foreign_key) ? one.foreign_key : [];
+        const [list] = keys;
+        if (keys.length !== 1 || !list.startsWith(VOCAB_PREFIX)) continue;
+        const word = oneWordWith(config, list.slice(VOCAB_PREFIX.length), START_FLAG);
+        if (word !== undefined) start[one.field] = word;
+    }
+    return start;
 }
 
 /**
@@ -145,19 +171,34 @@ export function taskTitleRefusal(title: string): string {
 }
 
 /**
- * The hubs a task can be added to: the hubs of the tasks collections given, the primary first and
- * then the workspace's order (`hubsTaking`). The palette's hub list of `:task-add` reads it.
+ * The tasks collections a task can be added to, each with its hub: in the hubs' order, the primary
+ * first and then the workspace's (`writingTargets`), a hub holding two offering each. The palette's
+ * list of `:task-add` reads it, and words each by `targetWords`.
  */
-export function taskHubOrder(collections: readonly Collection[], primary: string | null): string[] {
-    return hubsTaking(collections, primary);
+export function taskTargets(
+    collections: readonly Collection[],
+    primary: string | null
+): WritingTarget[] {
+    return writingTargets(collections, primary);
+}
+
+/** The collections of `collections` whose key in their hub is `key`. */
+export function collectionsKeyed(collections: readonly Collection[], key: string): Collection[] {
+    return collections.filter((one) => bareId(one) === key);
 }
 
 /**
  * What `:task-add` did: the id in the portfolio of the task written, which the write answers with,
- * or the sentence saying why it wrote none.
+ * and the key in its hub of the collection it went to, or the sentence saying why it wrote none.
  */
 export type TaskAdded =
-    { id: string; label: string; said: '' } | { id: ''; label: ''; said: string };
+    | { id: string; label: string; collection: string; said: '' }
+    | { id: ''; label: ''; collection: ''; said: string };
+
+/** What `:task-add` answers when it writes no task, with the sentence saying why. */
+function noTask(said: string): TaskAdded {
+    return { id: '', label: '', collection: '', said };
+}
 
 /**
  * Add the task a title makes (`taskFields`) with `write`, which is the `new-entry` write of the
@@ -166,8 +207,10 @@ export type TaskAdded =
  * the hub `chosenHub` gives: the one hub holding tasks, else the primary when it holds them. A
  * refusal of the title, of the key or of the collection, and a refusal of the write, come back as
  * the sentence to say; a hub named that holds no tasks collection is said by its name, no hub
- * holding one by the workspace, and several holding one with none chosen by asking which. The
- * status is read in the words of that hub, given as `wordsOf`, and in `config` without it.
+ * holding one by the workspace, and several holding one with none chosen by asking which. A hub
+ * holding two tasks collections takes the task in the one `collection` names (its key in the
+ * hub); with none named it is asked which, so the second is never passed over. The status is read
+ * in the words of that hub, given as `wordsOf`, and in `config` without it.
  */
 export async function addTask(
     title: string,
@@ -180,14 +223,18 @@ export async function addTask(
         root: string
     ) => Promise<WriteAnswer>,
     hub?: string,
-    wordsOf?: WordsOf
+    wordsOf?: WordsOf,
+    collection?: string
 ): Promise<TaskAdded> {
-    const offered = taskHubOrder(collections, primary);
+    const offered = hubsTaking(collections, primary);
     const chosen = hub ?? chosenHub(offered, primary);
-    if (chosen === undefined && offered.length > 1) {
-        return { id: '', label: '', said: refusalWords('hub') };
+    if (chosen === undefined && offered.length > 1) return noTask(refusalWords('hub'));
+    const held = collections.filter((one) => rootOf(one) === chosen);
+    if (collection === undefined && held.length > 1) {
+        return noTask(t('app.palette.task_add_which_collection', chosen ?? ''));
     }
-    const home = collections.find((one) => rootOf(one) === chosen);
+    const home =
+        collection === undefined ? held.at(0) : held.find((one) => bareId(one) === collection);
     const words = home === undefined ? config : (wordsOf?.(rootOf(home)) ?? config);
     const made = taskFields(title, home, words);
     if ('refusal' in made) {
@@ -195,13 +242,13 @@ export async function addTask(
             made.refusal === 'collection' && hub !== undefined
                 ? t('app.palette.task_hub_collection', hub)
                 : refusalWords(made.refusal);
-        return { id: '', label: '', said };
+        return noTask(said);
     }
     const answer = await write(made.collection, made.fields, made.hub);
-    if (!answer.ok) return { id: '', label: '', said: answer.error ?? t('editor.failed', '') };
+    if (!answer.ok) return noTask(answer.error ?? t('editor.failed', ''));
     const refused = answer.refused.map((one) => one.reason).join('; ');
-    if (refused !== '' || answer.id === undefined) return { id: '', label: '', said: refused };
-    return { id: answer.id, label: title.trim(), said: '' };
+    if (refused !== '' || answer.id === undefined) return noTask(refused);
+    return { id: answer.id, label: title.trim(), collection: made.collection, said: '' };
 }
 
 /**

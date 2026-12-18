@@ -27,7 +27,7 @@ import { LOCAL_NAME } from '../../../../data/sources/config.ts';
 import { catalogOf } from '../../../../data/sources/config/catalog/options.ts';
 import { words } from '../../../core/words.ts';
 import { readBack } from '../../list-edit.ts';
-import { setBlock } from '../../block-edit.ts';
+import { setBlock } from '../../block/block-edit.ts';
 import {
     cutTopPair,
     mergedAt,

@@ -38,8 +38,8 @@ export { catalogOf } from '../../../data/sources/config/catalog/options.ts';
 
 /**
  * The files the options folder describes that the Settings view lists, in the order of their rows:
- * the defaults files, the hub's vocabulary and project form fields, the catalogs a workspace sets,
- * and the workspace's own words.
+ * the defaults files, the hub's vocabulary, the catalogs a workspace sets, and the workspace's own
+ * words.
  */
 export const FILES: readonly string[] = [
     'appearance.yml',
@@ -48,7 +48,6 @@ export const FILES: readonly string[] = [
     'present.yml',
     'sources.yml',
     'catalogs/vocab.yml',
-    'schemas/manifest-schema.yml',
     'catalogs/agents.yml',
     'catalogs/file-nesting.yml',
     'catalogs/glyphs.yml',
@@ -211,8 +210,6 @@ function fileTitle(file: string): string {
             return t('settings.title_sources');
         case 'catalogs/vocab.yml':
             return t('settings.title_vocab');
-        case 'schemas/manifest-schema.yml':
-            return t('settings.title_manifest_schema');
         case 'catalogs/agents.yml':
             return t('settings.title_agents');
         case 'catalogs/file-nesting.yml':

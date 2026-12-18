@@ -1,7 +1,8 @@
 // Layer 2, client state. The Processes view's pure parts: the rows read out of a kept payload, the
 // arrangement of those rows into one group per oculus terminal and the matched processes, the head
-// line, the sort a column head sets, and the groups whose shells a pane shows. No runes and no
-// store here, so each is tested directly.
+// line, the sort a column head sets in each table, the key each group keeps its sort and its fold
+// under, how many processes a group holds, and the groups whose shells a pane shows. No runes and
+// no store here, so each is tested directly.
 //
 // A group is named as the Sessions view names its terminal: the title of the session that runs in
 // it, else the terminal's label, else its id. Its head is the program it runs: the pane process
@@ -212,10 +213,32 @@ const SORT_KEYS = ['pid', 'ppid', 'user', 'started', 'cpu', 'memory', 'command',
 export type ProcessesSort = { key: (typeof SORT_KEYS)[number]; direction: 'asc' | 'desc' };
 
 /**
- * What one Processes pane holds: the sort, and the names of the groups whose fold of shells is
- * open, every fold being closed until its group is named here.
+ * What one Processes pane holds: the sort of each table, by the name of its terminal's group and
+ * by `OTHER_GROUP` for the table of the processes matched by name, and the names of the groups
+ * whose fold of shells is open, every fold being closed until its group is named here.
  */
-type ProcessesViewState = { sort: ProcessesSort; shells: string[] };
+type ProcessesViewState = { sorts: Record<string, ProcessesSort>; shells: string[] };
+
+/**
+ * The key the table of the processes matched by name keeps its sort and its fold under. Every
+ * terminal's group has a key that starts with `terminal:` (`groupKey`), so none is this one.
+ */
+export const OTHER_GROUP = 'other';
+
+/** The key a terminal's group keeps its sort and its fold under. */
+export function groupKey(group: Pick<ProcessGroup, 'name'>): string {
+    return `terminal:${group.name}`;
+}
+
+/** The sort of the table under `key`, the default sort for a table not sorted yet. */
+export function sortOf(state: ProcessesViewState, key: string): ProcessesSort {
+    return state.sorts[key] ?? defaultSort();
+}
+
+/** How many processes a group holds: its program, the rows under it and its fold. */
+export function groupSize(group: ProcessGroup): number {
+    return (group.head.pid > 0 ? 1 : 0) + group.rows.length + group.fold.length;
+}
 
 /** The sort a pane starts with, the busiest process first; a new object for each pane. */
 function defaultSort(): ProcessesSort {
@@ -227,15 +250,17 @@ const sortShape = z.object({ key: z.enum(SORT_KEYS), direction: z.enum(['asc', '
 const shellsShape = z.array(z.string());
 
 /**
- * The state a pane holds, each part read on its own: the default sort for a sort that does not
- * read, and no open fold for a list that does not.
+ * The state a pane holds, each part read on its own: a table's sort that does not read is left
+ * out, so the table sorts by the default, and a list of open folds that does not read is none.
  */
 export function parseProcessesState(raw: unknown): ProcessesViewState {
     const held = isMap(raw) ? raw : {};
-    return {
-        sort: readOr(sortShape, held.sort, defaultSort()),
-        shells: readOr(shellsShape, held.shells, [])
-    };
+    const sorts: Record<string, ProcessesSort> = {};
+    for (const [key, value] of Object.entries(isMap(held.sorts) ? held.sorts : {})) {
+        const read = sortShape.safeParse(value);
+        if (read.success) sorts[key] = read.data;
+    }
+    return { sorts, shells: readOr(shellsShape, held.shells, []) };
 }
 
 /** The names of the groups whose fold is open after a press on the fold of `name`. */

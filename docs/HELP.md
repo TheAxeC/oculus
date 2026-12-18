@@ -126,7 +126,7 @@ The projects a board's rule takes, as cards or as a list: Projects, Supervision,
 - A click on a value in a filter group's list includes it; the minus button at the row's end, or Shift+Enter, excludes it, and Alt-click excludes a slice of the second line.
 - Within a group a project is kept when it carries an included value and hidden when it carries an excluded one, an exclude winning; the groups combine, and the Present view, the Map and a collection page filter the same way.
 - A filter group whose one value every project of the bar holds, before any filter, is not drawn while none of its values is included or excluded: Role on a board where you lead every project, Tier on a board of one tier. The Present view, the Map and a collection page's Projects section draw their groups by the same rule.
-- New project writes the project's manifest, `<folder>/<id>/project.yml`, with a README, the board's tier and you in the field of the board's role, in the folder `new_project_dir` gives for the tier. It is on the boards whose rule takes the project it writes.
+- New project opens the Add box of a project: the fields of the projects schema, the hub when the board takes projects of more than one, then the box "Give it a folder" and the Folder. The box is ticked at first when the tier's row of the hub's `new_entry_folders` says so, and the Folder starts at that row's place followed by the id typed. Ticked, it writes the project's `project.yml` with a README in that folder; clear, it writes the project as a row of the hub's projects file. Either way it writes the board's tier, the stage carrying `new_idea`, and you in the field of the board's role. It is on the boards whose rule takes the project it writes.
 - A project card's title opens the project page beside the board as a preview tab, which the next project opened from the board replaces.
 - A project no board takes, a manifest without `lead:` and a `tier` that is no word of `tiers` are findings.
 
@@ -141,7 +141,7 @@ One project's page, in the layout every record page shares: the card with its fi
 
 The form of one record: a project, an entry, a person, a lead, a Lit Watch paper or the career file. Edit, on a card's menu and on a record's page, opens it.
 
-- It has one control per field of the file's `schema:` (for a project, of `manifest-schema.yml` and the hub's `manifest_fields`), grouped by the `section:` of each field.
+- It has one control per field of the record's schema: the fields oculus ships for its collection with the fields the `schema:` of its file adds (for a project, the projects schema oculus ships with the rows of the hub's projects file), grouped by the `section:` of each field.
 - F2 on the primary key in the file renames it everywhere it is named.
 - Save writes only the changed fields and keeps the file's other lines and comments. A refused field keeps what you typed, and unsaved edits survive a tab switch and a reload.
 - A field that picks people offers Add person with the typed name when no person matches, and writes the person to the people file of the record's hub.
@@ -203,7 +203,10 @@ The folders of the workspace as a tree, with Open Editors, Outline, Backlinks, T
 - `[[name]]` links to a note of the same hub, and renaming or moving a note rewrites every link that names it in its hub.
 - A note's name is refused when it is empty, starts with a dot, is over 200 characters, or holds a control character or one of `/ \ : [ ] # ^ |`.
 - A pasted picture is saved to `attachments/` of the hub's notes folder, up to 32 MB.
-- Make Folder a Hub..., Make Folder a Project, Make Folder a Git Repository and Add Repository Configuration..., in a folder's menu, write the files the [Data map](data-map.md#the-files) names, from their templates. Make Folder a Hub... writes nothing when a file it would write is there already, and names that file.
+- Make Folder a Hub..., Make Folder a Project, Make Folder a Git Repository and Add Repository Configuration..., in a folder's menu, write the files the [Data map](data-map.md#the-files) names, from their templates. Make Folder a Hub... writes nothing when a file it would write is there already, and names that file. Make Folder a Project writes the folder's name as the project's id, and writes nothing when the name holds `/` or `:` or a project of the folder's hub holds that id already.
+- Attach Folder to Entry..., in the menu of a folder no record owns, picks an entry that is a row of its collection file, grouped under each collection's name as the rail shows it, and gives it the folder: the folder's `project.yml` takes the row's fields and the row leaves the file. It is not offered on a hub's folder or a folder inside a record's folder.
+- Detach Folder, in the menu of a record's own folder and of its card, moves the record back into a row of its collection file once asked: the folder and its files stay, and its `project.yml` goes to the Trash. It is refused when the `project.yml` holds a field the collection file has no place for, such as `repository:`.
+- Show What Points Here, on the toolbar, shows beside each folder a record owns the name of its collection as the rail shows it, or Project for a project, muted. It is kept per tab.
 - The private folders, the `secrets` folder of every hub and `~/.oculus`, are left out of search, the language servers, linter fixes and apps.
 - `files.folder_arrows` draws the Files view's folder arrows as the icon theme says (theme, the default), always (shown) or never (hidden); with them hidden an open folder draws an open-folder icon.
 
@@ -453,7 +456,7 @@ The datasets of the `data` file, with their provenance and the sources each come
 
 ### Person
 
-The page of a person, laid out as a project's page. The row counts the projects whose `lead:`, `collaborators:` or `supervisors:` name them, then "<n> waiting on <name>" for the projects whose `waiting-on:` names them. A student's supervision folder is its block.
+The page of a person, laid out as a project's page. The row counts the projects whose `lead:`, `collaborators:` or `supervisors:` name them, then "<n> waiting on <name>" for the projects whose `waiting-on:` names them.
 
 ### Recover
 
@@ -511,6 +514,7 @@ The options by scope, with a search over them.
 - A change is held as unsaved until Save, and a save is one write of the file, its comments and its other keys kept.
 - A field whose text breaks its form is marked, with the sentence saying what it must be, and holds no change, so Save writes nothing for it until the text fits.
 - Reset takes your value out of its file. An entry of oculus's you remove is written as `removed: true` in a list or `null` in a map.
+- New entries, in a hub's sources, has one row per collection the hub lists, its feeds left out, and for the projects one per tier ("Projects, research"), each with the place its Folder starts at and the box "Give it a folder", which ticks that box in Add at first: the hub's `new_entry_folders`.
 - The value of a `downloads` secret stays on the server.
 
 ### Account setup
@@ -550,6 +554,8 @@ The writes oculus made on this machine, newest first, each with Undo.
 ### Processes
 
 The terminals, the processes matching `processes.patterns` and the app programs, the program of each app whose `app.yml` names a `host`.
+
+- App programs come first, then one group per terminal, its head "<terminal> | <n> processes" with Stop, then Other processes. Each group has its own table and sort, and folds; a fold is kept per tab.
 
 ### Live HPC
 

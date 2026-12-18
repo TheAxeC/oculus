@@ -1,16 +1,16 @@
 // Layer 3, view part, pure. What Group by Owner (state/sources/repositories/changes/owners.ts)
 // reads out of the client: the snapshot's projects and collections, the feeds' data files each
 // hub's `collections:` list names, by the hub's feed words, that no collection holds (from the
-// config payload's `hubs`), the hubs of the workspace and the real paths of their folders, the hub
-// paths a collection entry names (`hubPathsOf` of state/boards/collection), the words a project's
-// card is named by (`labelOf` of state/boards/focus.ts), and the collection views in the order the
-// view catalogue lists them (state/workbench/navigation/catalogue.ts `arrange`, the order the Views
-// view draws), each named as the catalogue names it (`registrationLabel`). It is in the view layer
-// because the catalogue and the collection boards stand above the sources folder of the state
-// layer, which the owners module is in. A record is placed by the real path of its folder, the path
-// git names a repository by, through the workspace folder that holds it.
+// config payload's `hubs`), the hubs of the workspace and the real paths of their folders, the
+// words a project's card is named by (`labelOf` of state/boards/focus.ts), and the collection
+// views in the order the view catalogue lists them (state/workbench/navigation/catalogue.ts
+// `arrange`, the order the Views view draws), each named as the catalogue names it
+// (`registrationLabel`). It is in the view layer because the catalogue and the collection boards
+// stand above the sources folder of the state layer, which the owners module is in. A record is
+// placed by the real path of its folder, the path git names a repository by, through the
+// workspace folder that holds it.
 
-import { hubPathsOf, type Collection, type Project } from '$lib/state/boards/collection';
+import type { Collection, Project } from '$lib/state/boards/collection';
 import { labelOf } from '$lib/state/boards/focus';
 import { bareId, collectionFiles, hubId } from '$lib/state/shared/page/hubs';
 import { arrange, listedViews, readGroups } from '$lib/state/workbench/navigation/catalogue';
@@ -74,7 +74,6 @@ export function ownerInput(sources: OwnerSources): OwnerInput {
         labelOf,
         hubs: sources.folders.filter((one) => one.hub === true),
         real: (path) => realRoot(path, sources.folders),
-        pathsOf: hubPathsOf,
         catalogue,
         files
     };

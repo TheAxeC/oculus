@@ -167,19 +167,19 @@ describe('the deck route', () => {
         const rows: { row: string; layer: string; path: string; state: string }[] = [
             {
                 row: 'a hub that names no deck',
-                layer: 'scan:\n  - { dir: . }\n',
+                layer: '{}\n',
                 path: 'deck',
                 state: 'unnamed'
             },
             {
                 row: 'a hub that names the deck',
-                layer: 'scan:\n  - { dir: . }\nportfolio_deck: deck\n',
+                layer: 'portfolio_deck: deck\n',
                 path: 'deck',
                 state: 'missing'
             },
             {
                 row: 'another folder of a hub that names no deck',
-                layer: 'scan:\n  - { dir: . }\n',
+                layer: '{}\n',
                 path: 'talks',
                 state: 'missing'
             }

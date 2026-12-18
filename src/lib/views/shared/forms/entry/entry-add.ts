@@ -8,16 +8,16 @@
 //
 // A collection's Add asks each field by its type, its choices those of the hub the box opens on
 // (`fieldChoices`): a `select` as a pick of its options or its `foreign_key`'s entries or words,
-// with an empty choice; a `tags` field with a `foreign_key` or options as a multi-pick of them, a
-// people field offering the hub's people; a field of any other type with a `foreign_key` as a pick;
-// every other field as a typed line. A pick or a multi-pick with no choice in that hub (Lead in a
-// hub with no people collection) is a typed line, a multi-pick's split on commas, so the Add stays
-// possible. Lead starts with the user picked where the choices hold the user's key in its own hub.
-// A field the schema marks `required: true` is required in the box, a typed line among them, so
-// the yes stays off until each holds an answer; a field required under a condition is asked as an
-// optional one, the box not checking the condition. The body holds a pick as its id, a multi-pick
-// as its list of ids and a typed line trimmed, and leaves out a field that is not required and is
-// left empty, so the file gets what was asked and nothing else.
+// with an empty choice; a `tags` or `chips` field with a `foreign_key` or options as a multi-pick,
+// a people field offering the hub's people; a field of any other type with a `foreign_key` as a
+// pick; every other field as a typed line. A pick or a multi-pick with no choice in that hub (Lead
+// in a hub with no people collection) is a typed line, a multi-pick's split on commas, so the Add
+// stays possible. Lead starts with the user picked where the choices hold the user's key in its
+// own hub. A field the schema marks `required: true` is required in the box, a typed line among
+// them, so the yes stays off until each holds an answer; a field required under a condition is
+// asked as an optional one, the box not checking the condition. The body holds a pick as its id, a
+// multi-pick as its list of ids and a typed line trimmed, and leaves out a field that is not
+// required and is left empty, so the file gets what was asked and nothing else.
 //
 // A collection's Add, Literature's Add and Lit Watch's Add write to a hub that could take the
 // entry, by the rule every path that makes a record reads (`hubsTaking` and `chosenHub` of
@@ -36,6 +36,13 @@
 //
 // A journal browser hit's Add is the venues registry's own Add, its typed lines starting from the
 // hit's fields, and it writes the hit's name, ISSNs, fee and open-access status into the entry.
+//
+// New project and a Lit Watch idea's Promote to Project are the same Add, of the projects
+// collection of each hub that could take it (`projectHolders` of state/shared/page/hub-lists.ts,
+// each under the key its hub lists it by): the schema asked from is the projects schema of the hub
+// the box opens on, and the fields an Add gives without asking are read from that schema and the
+// board's settings by the same code for every collection (`givenIn`): the stage the hub's words
+// mark `new_idea`, the tier the board writes and the user in the field of the board's roles.
 
 import type { PromptField } from '$lib/ui/forms/prompt';
 import type { BrowserHit } from '$lib/state/sources/registries/browser';
@@ -53,7 +60,8 @@ import {
     rootOf,
     type RegistryWord
 } from '$lib/state/shared/page/hubs';
-import { askFields } from '$lib/state/forms/new-entry';
+import type { AddHolder } from '$lib/state/shared/page/hub-lists';
+import { askFields, startWords } from '$lib/state/forms/new-entry';
 import { radarBuckets } from '$lib/state/feeds/radar';
 import { vocabOf } from '$lib/state/shared/words/tones';
 import { lookUp, lookupOf, sourcesAsked } from '$lib/state/feeds/literature/lookup';
@@ -61,18 +69,21 @@ import { hitPaper } from '$lib/state/feeds/literature/saved';
 import { orderOf } from '$lib/state/feeds/literature/merge';
 import { t } from '$lib/state/shared/words/text';
 import { refusalWords } from '../answer-words';
+import { folderAsk } from './entry-folder';
 
 /** What an Add box asks, and what its yes does with the typed values and the picks. */
 export type Ask = {
     message: string;
     fields: PromptField[];
+    /** The words of the yes, Add when absent. */
+    verb?: string;
     /**
-     * Write the entry from each field's text (`values`) and each field's picks (`picked`, a
-     * multi-pick's ids by the field's place, none for an Add that asks no multi-pick): the
-     * sentence of a refusal, the empty text once the page is open, or another Add for the box to
-     * ask in its place.
+     * Write the entry from each field's text (`values`), each field's picks (`picked`, a
+     * multi-pick's ids by the field's place, none for an Add that asks no multi-pick) and each
+     * field's workspace folder (`roots`, the Folder's by its place): the sentence of a refusal, the
+     * empty text once the page is open, or another Add for the box to ask in its place.
      */
-    submit: (values: string[], picked?: string[][]) => Promise<string | Ask>;
+    submit: (values: string[], picked?: string[][], roots?: string[]) => Promise<string | Ask>;
 };
 
 /**
@@ -110,7 +121,7 @@ function userPicked(self: ReadonlySet<string>, choices: readonly Choice[], hub: 
 
 /**
  * How the Add asks one schema field in the hub `hub`, its choices read there: a select as a pick,
- * a tags field with a `foreign_key` or options as a multi-pick, any other field with a
+ * a tags or chips field with a `foreign_key` or options as a multi-pick, any other field with a
  * `foreign_key` as a pick, each a typed line where the hub offers no choice; every other field a
  * typed line, starting from `typed` (what was typed in it in another hub's box). Each is required
  * in the box, a typed line or a list included, when the schema marks it `required: true`.
@@ -120,7 +131,8 @@ function questionOf(client: ClientState, one: SchemaField, hub: string, typed = 
     const required = one.required === true;
     const [form] = formFieldsOf([one], {});
     const keyed = form.foreign_key !== undefined;
-    const multi = one.type === 'tags' && (keyed || (one.options ?? []).length > 0);
+    const several = one.type === 'tags' || one.type === 'chips';
+    const multi = several && (keyed || (one.options ?? []).length > 0);
     const single = !multi && (one.type === 'select' || keyed);
     const line: PromptField = required
         ? { label, value: typed, required }
@@ -199,7 +211,7 @@ function hubField(client: ClientState, names: string[], chosen?: string): Prompt
  */
 function hubAsk(
     client: ClientState,
-    held: Collection[],
+    held: readonly AddHolder[],
     chosen?: string
 ): { fields: PromptField[]; rootOf: (answer: string | undefined) => string | undefined } {
     const hubs = hubsTaking(held, client.fs.primary());
@@ -228,46 +240,122 @@ function bodyOf(
 }
 
 /**
- * The Add of a collection: the fields `askFields` gives, each asked by its type (`questionOf`)
- * with the choices of the hub the box opens on, and the hub to write the entry in when more than
- * one hub holds the collection, `chosen` chosen when it is one of them, else the primary when it
- * is, else none (`hubField`). The box opens on `chosen` when it is one of them, else on the hub
- * the Add would write to, else on the primary. `held` is the collection of each hub that holds it,
- * those of the key `collection` unless given (a registry's, whose key each hub's list gives); the
- * entry is written under the key of the chosen hub's collection. Answered with a hub other than
- * the one it opened on, the Add writes nothing and answers with the Add of the hub answered, the
- * typed lines carried over by field (`typed`, by field name). `given` holds the values of fields
- * the box does not ask, written into the entry beside the answers (a journal browser hit's).
+ * What a board's New project gives an Add beside the answers, read from the board's settings: the
+ * tier it writes in each hub (`newProjectTier`), and its `role:` keys, the user named in the field
+ * of the first that has one, null for a board naming none and for Lit Watch, which names the user
+ * as lead (`newProjectPerson`, which names the user only where their key resolves to them).
+ */
+type AddBoard = {
+    tierOf?: (hub: string) => string | undefined;
+    roles: readonly string[] | null;
+};
+
+/** What an Add starts from beside its collection, each part optional. */
+export type AddFrom = {
+    /** The hub the box opens on, when it is one of the hubs that hold the collection. */
+    chosen?: string;
+    /**
+     * The collection of each hub that could take the entry, the collections of the key given
+     * unless named: a registry's, whose key each hub's list gives, or the projects collection of
+     * each hub a board offers (`projectHolders`).
+     */
+    held?: readonly AddHolder[];
+    /** What the typed lines start with, by field. */
+    typed?: Record<string, string>;
+    /**
+     * The values of fields written beside the answers: a field also in `typed` is asked, starting
+     * from it (a journal browser hit's), and any other is not asked (Lit Watch's title and words).
+     */
+    given?: Record<string, string | string[]>;
+    /** The board whose New project opened the box. */
+    board?: AddBoard;
+    /** What the box asks, the collection's Add words when absent. */
+    message?: string;
+    /** Run once the entry is written, before its page opens. */
+    oncreated?: () => void | Promise<void>;
+};
+
+/**
+ * The values an Add writes in the hub `hub` without asking them: those `from` gives, the field
+ * values a new entry of the schema `schema` starts at in that hub (`startWords`, a project's
+ * stage), and for a board the tier it writes there and the user in the field of its roles.
+ */
+function givenIn(
+    client: ClientState,
+    from: AddFrom,
+    hub: string,
+    schema: SchemaField[] | undefined
+): Record<string, string | string[]> {
+    const at = hub === '' ? undefined : hub;
+    const tier = from.board?.tierOf?.(hub);
+    const person =
+        from.board === undefined ? null : client.selectors.newProjectPerson(from.board.roles, at);
+    return {
+        ...(from.given ?? {}),
+        ...startWords(schema, vocabOf(at)),
+        ...(tier === undefined ? {} : { tier }),
+        ...(person === null ? {} : { [person.role_field]: [person.self] })
+    };
+}
+
+/**
+ * The Add of a collection, the one Add of every collection, the projects among them: the fields
+ * `askFields` gives of the schema of the hub the box opens on (the schema its collection there
+ * carries, else `schema`), each asked by its type (`questionOf`) with that hub's choices, less the
+ * fields the Add gives without asking (`givenIn`), and the hub to write the entry in when more
+ * than one hub holds the collection, `chosen` chosen when it is one of them, else the primary when
+ * it is, else none (`hubField`). The box opens on `chosen` when it is one of them, else on the hub
+ * the Add would write to, else on the primary. The entry is written under the key of the chosen
+ * hub's collection. Answered with a hub other than the one it opened on, the Add writes nothing
+ * and answers with the Add of the hub answered, the typed lines carried over by field. After the
+ * hub come the box "Give it a folder" and the Folder of the hub it opens on (entry-folder.ts), a
+ * project's of the tier its board writes; with the box ticked the entry is made in a folder of its
+ * own at the Folder, and with it clear it is a row of the collection file. Once written, the
+ * entry's page opens (`pageView`, a project's the Project view).
  */
 export function collectionAsk(
     client: ClientState,
     collection: string,
     schema: SchemaField[] | undefined,
     title: string,
-    chosen?: string,
-    held: Collection[] = client.selectors.collectionsOfKey(collection),
-    typed: Record<string, string> = {},
-    given: Record<string, string | string[]> = {}
+    from: AddFrom = {}
 ): Ask {
-    const named = held.find((one) => one.primary_key !== undefined)?.primary_key ?? null;
-    const asked = askFields(schema, schema === undefined ? named : primaryKeyOf(schema));
-    const hub = hubAsk(client, held, chosen);
+    const held = from.held ?? client.selectors.collectionsOfKey(collection);
+    const typed = from.typed ?? {};
+    const hub = hubAsk(client, held, from.chosen);
     const taking = hubsTaking(held, client.fs.primary());
     const first = hub.fields.at(0)?.value;
     const opened =
-        chosen !== undefined && taking.includes(chosen)
-            ? chosen
+        from.chosen !== undefined && taking.includes(from.chosen)
+            ? from.chosen
             : (hub.rootOf(first === '' ? undefined : first) ?? client.fs.primary() ?? '');
+    const own = held.find((each) => rootOf(each) === opened);
+    const fields = own?.schema ?? schema;
+    const named = (own ?? held.find((one) => one.primary_key !== undefined))?.primary_key ?? null;
+    const ident = fields === undefined ? named : primaryKeyOf(fields);
+    const given = givenIn(client, from, opened, fields);
+    const asked = askFields(fields, ident).filter(
+        (one) => !(one.field in given) || one.field in typed
+    );
     const questions = asked.map((one) => questionOf(client, one, opened, typed[one.field]));
     /** The key the hub `root` names the collection by, `collection` for none. */
     const keyIn = (root: string | undefined): string => {
         const one = held.find((each) => rootOf(each) === root);
         return one === undefined ? collection : bareId(one);
     };
+    const keyAt = asked.findIndex((one) => one.field === ident);
+    const tier = from.board?.tierOf?.(opened);
+    const folder = folderAsk(client, {
+        hub: opened,
+        collection: keyIn(opened),
+        ...(tier === undefined ? {} : { tier }),
+        ...(keyAt < 0 ? {} : { keyAt }),
+        at: asked.length + hub.fields.length
+    });
     return {
-        message: t('entry_form.add_ask', title),
-        fields: [...questions.map((one) => one.prompt), ...hub.fields],
-        submit: async (values, picked = []) => {
+        message: from.message ?? t('entry_form.add_ask', title),
+        fields: [...questions.map((one) => one.prompt), ...hub.fields, ...folder.fields],
+        submit: async (values, picked = [], roots = []) => {
             const root = hub.rootOf(values.at(asked.length));
             if (root !== undefined && root !== opened && taking.includes(root)) {
                 const carried = Object.fromEntries(
@@ -276,7 +364,11 @@ export function collectionAsk(
                         .filter(([one]) => one.as === 'line' || one.as === 'list')
                         .map(([one, text]) => [one.field.field, text])
                 );
-                return collectionAsk(client, collection, schema, title, root, held, carried, given);
+                return collectionAsk(client, collection, schema, title, {
+                    ...from,
+                    chosen: root,
+                    typed: carried
+                });
             }
             const key = keyIn(root);
             const unasked = Object.entries(given).filter(
@@ -285,10 +377,12 @@ export function collectionAsk(
             const answer = await client.writes.newEntry(
                 key,
                 { ...Object.fromEntries(unasked), ...bodyOf(questions, values, picked) },
-                root
+                root,
+                folder.placeOf(values, roots)
             );
             const sentence = refusalWords(answer);
             if (sentence === '' && answer.id !== undefined) {
+                await from.oncreated?.();
                 const into = held.find((each) => rootOf(each) === root);
                 openPage(client, key, answer.id, into?.registry);
             }
@@ -387,7 +481,7 @@ export function browserHitAsk(
             Array.isArray(value) ? value.join(`${LIST_SEPARATOR} `) : value
         ])
     );
-    return collectionAsk(client, collection, schema, title, chosen, held, typed, given);
+    return collectionAsk(client, collection, schema, title, { chosen, held, typed, given });
 }
 
 /**

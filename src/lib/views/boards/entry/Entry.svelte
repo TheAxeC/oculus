@@ -22,14 +22,14 @@
     // The frame is views/shared/card/record/RecordPage.svelte, the frame of every record's page. An
     // entry of a collection shows its card, opened out, then the row of count buttons of the
     // projects that name it (views/shared/card/record/RecordCounts.svelte; none for an entry no
-    // project names), and, when its `link` names a folder of the hub, the folder's documents,
-    // files and sessions (EntryFolder.svelte). The people, the funding schemes and the setting
-    // that name the entry are a line of tags on its card (state/forms/referrers.ts `referrersOf`,
-    // its projects left to the row). A lead or a Lit Watch paper shows its card, opened out, with
-    // no row: the card its feed's view draws (views/shared/card/feed/), with every control it has
-    // there, its title as words. The page holds no form: the card's Edit opens the editor beside
-    // it (views/boards/editor/Editor.svelte). Delete asks first, naming the records that refer to
-    // the entry, and an entry that is gone says so; it is shown again when Undo brings it back.
+    // project names), and, when the entry is read from a folder of its own, the folder's documents,
+    // files and sessions (EntryFolder.svelte). The people, the funding schemes and the setting that
+    // name the entry are a line of tags on its card (state/forms/referrers.ts `referrersOf`, its
+    // projects left to the row). A lead or a Lit Watch paper shows its card, opened out, with no
+    // row: the card its feed's view draws (views/shared/card/feed/), with every control it has
+    // there, its title as words. The page holds no form: the card's Edit opens the editor beside it
+    // (views/boards/editor/Editor.svelte). Delete asks first, naming the records that refer to the
+    // entry, and an entry that is gone says so; it is shown again when Undo brings it back.
     //
     // An entry of a file with no `schema:` list that reads, which the page tells by `page.schema`,
     // draws the same card under a line saying the file has no schema. With nothing to build a form
@@ -45,9 +45,8 @@
     // words.
     //
     // A toolbar action opens the workbench of the entry's folder with this page in its documents
-    // pane (state/workbench/layout/open/float/folder-opener.ts). Whether the entry has a folder is
-    // the file store's listing of the folder that holds its link, as the card decides it, so the
-    // blocks come and go with the folder.
+    // pane (state/workbench/layout/open/float/folder-opener.ts). The entry has a folder when it is
+    // read from one, as the card decides it, so the blocks come and go with the record's folder.
 
     import Empty from '$lib/ui/frame/Empty.svelte';
     import Surface from '$lib/ui/frame/Surface.svelte';
@@ -65,13 +64,8 @@
     import { literatureCardActions } from '$lib/views/shared/card/feed/literature-card';
     import { blockedBy } from '../../shared/forms/entry-file';
     import SourceButton from '../../shared/links/SourceButton.svelte';
-    import {
-        entryById,
-        hubPathsOf,
-        identityFaults,
-        pageFolder,
-        pageState
-    } from '$lib/state/boards/collection';
+    import { entryById, entrySpot, identityFaults, pageState } from '$lib/state/boards/collection';
+    import { ownFolder } from '../../shared/forms/entry/entry-actions';
     import { entryPageState, revealState } from '$lib/state/forms/page-entry';
     import { isExpired, localDate } from '$lib/state/feeds/leads';
     import { isDismissed } from '$lib/state/feeds/radar';
@@ -185,20 +179,11 @@
               )
     );
 
-    /** The entries of one folder of the hub, from the file store's listing of it. */
-    const listingOf = (folder: string): ReturnType<typeof listing> =>
-        hub === null ? { entries: [], error: '', loading: false } : listing(hub, folder);
-    const listed = (folder: string): ReturnType<typeof listing>['entries'] =>
-        listingOf(folder).entries;
-
-    /** The folder the entry's link names, undefined while the listing of its parent is read. */
-    const folder = $derived(entry === null ? undefined : pageFolder(entry.fields, listed));
-    const link = $derived(
-        entry === null ? undefined : hubPathsOf({ link: entry.fields.link }).at(0)
-    );
-    const reading = $derived(
-        folder === undefined && link !== undefined && listingOf(dirOf(link)).loading
-    );
+    /** The entry's own folder as a root and a path in it, undefined for a row of its file. */
+    const own = $derived(entry === null || hub === null ? undefined : ownFolder(entry, hub));
+    const folder = $derived(own?.path);
+    /** True while the listing of the folder that holds the entry's folder is read. */
+    const reading = $derived(own !== undefined && listing(own.root, dirOf(own.path)).loading);
 
     // A save that gave the entry a new key or a new title moves the tab to them, so the page and
     // the tab's title follow the saved words from the first frame.
@@ -257,9 +242,9 @@
 
     /** Open the workbench of the entry's folder, with this entry's page in its documents pane. */
     function openWorkbench(): void {
-        if (entry === null || folder === undefined || hub === null) return;
+        if (entry === null || own === undefined) return;
         folders.open(
-            { root: hub, path: folder },
+            { root: own.root, path: own.path },
             { label: title(), item: { view: 'entry', state: pageState(collectionKey, entry) } }
         );
     }
@@ -276,12 +261,12 @@
                 onclick={() => openView(collectionKey, revealState(collectionKey, key))}
             />
         {/if}
-        {#if folder !== undefined && hub !== null && folders.served(hub)}
+        {#if own !== undefined && folders.served(own.root)}
             <ToolButton
                 bare
                 label={t('entry.open_workbench')}
                 glyph="app_view"
-                title={t('entry.open_workbench_tip', folder)}
+                title={t('entry.open_workbench_tip', own.path)}
                 onclick={openWorkbench}
             />
         {/if}
@@ -335,7 +320,7 @@
                     projects={projects()}
                     statuses={[]}
                     {file}
-                    fault={faults.get(entry.index)}
+                    fault={faults.get(entrySpot(entry))}
                     onsaid={say}
                     more
                     page
@@ -370,8 +355,8 @@
         {/if}
     {/snippet}
 
-    {#if page !== null && entry !== null && hub !== null && link !== undefined}
-        <EntryFolder instance={instance.id} {hub} {folder} {reading} />
+    {#if page !== null && own !== undefined}
+        <EntryFolder instance={instance.id} hub={own.root} {folder} {reading} />
     {/if}
 </RecordPage>
 

@@ -5,7 +5,7 @@
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
 import { findingText } from '../../../src/lib/data/helpers/finding-text.ts';
-import { sourcesFindings } from '../../../src/lib/data/index.ts';
+import { portfolioConfigFrom, sourcesFindings } from '../../../src/lib/data/index.ts';
 import { hubFolderIn } from '../../../src/lib/data/helpers/files/paths.ts';
 import { engineDir, loadConfig, textCatalog } from '../../../src/lib/data/sources/config.ts';
 import type { HubPictures } from '../../../src/lib/server/content/images.ts';
@@ -103,10 +103,9 @@ describe('a wallpaper_dir that leaves its hub', () => {
         const found = hubFolderIn(hub, '../outside', WALLPAPER_DIR);
         expect(found).toEqual({ dir: join(hub, WALLPAPER_DIR), problem: 'outside' });
         const findings = sourcesFindings(
-            { ...config, wallpaper_dir: '../outside' },
+            portfolioConfigFrom({ ...config, wallpaper_dir: '../outside' }),
             {
-                scan: 'sources.yml',
-                newProjectDir: 'sources.yml',
+                newEntryFolders: 'sources.yml',
                 wallpaperDir: 'sources.yml',
                 memoriesDir: 'sources.yml'
             },

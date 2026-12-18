@@ -3,14 +3,14 @@
 // key path, and `groups:`, the help line of each group of its dotted options. A file at the top
 // describes the defaults file of its name (and local.yml, a hub's machine file); `catalogs/` and
 // `schemas/` describe the catalog and schema files of their name (`catalogs/vocab.yml`, whose words
-// a hub lays over oculus's by shape, and `schemas/manifest-schema.yml`); `text.yml` describes the
-// workspace's words, `text`. The folder is read on its own, after oculus's other files, into three
-// keys of the merged map: `options`, which maps each described file's name (the file's path under
-// config/options/) to its entries, `option_groups`, which maps it to what its `groups:` holds, and
-// `option_descriptions`, which maps it to its `descriptions:`, the field records its fields name.
-// Each entry is given oculus's own value at its path as its `default`, since the shipped file is
-// the one place a shipped value is written; local.yml has no shipped file and its entries carry
-// none, and neither does `text`, whose default would be the whole text catalog sent twice.
+// a hub lays over oculus's by shape); `text.yml` describes the workspace's words, `text`. The
+// folder is read on its own, after oculus's other files, into three keys of the merged map:
+// `options`, which maps each described file's name (the file's path under config/options/) to its
+// entries, `option_groups`, which maps it to what its `groups:` holds, and `option_descriptions`,
+// which maps it to its `descriptions:`, the field records its fields name. Each entry is given
+// oculus's own value at its path as its `default`, since the shipped file is the one place a
+// shipped value is written; local.yml has no shipped file and its entries carry none, and neither
+// does `text`, whose default would be the whole text catalog sent twice.
 //
 // Each file is parsed with its whole-file shape (data/shapes/catalog-files/), and every issue the
 // shape finds is a finding; what the options reader words itself is left to it

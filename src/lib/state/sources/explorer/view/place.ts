@@ -9,6 +9,7 @@
 
 import { z } from 'zod';
 import {
+    attachAlong,
     offerAlong,
     type FolderMarks,
     type MakeItems
@@ -107,6 +108,18 @@ export function heldOffer(
     path: string,
     listed: (path: string) => FsEntry[] | null
 ): MakeItems | null {
+    const below = marksBelow(path, listed);
+    return below === null ? null : offerAlong(root.marks ?? {}, root.above === true, below);
+}
+
+/**
+ * The marks of each folder on the way from a workspace folder's top down to `path`, its own last,
+ * from the listings the page holds; null while one of them is not held.
+ */
+function marksBelow(
+    path: string,
+    listed: (path: string) => FsEntry[] | null
+): FolderMarks[] | null {
     const below: FolderMarks[] = [];
     const names = path === '' ? [] : path.split('/');
     for (let at = 0; at < names.length; at += 1) {
@@ -116,7 +129,21 @@ export function heldOffer(
         if (found === undefined) return null;
         below.push(found.marks ?? {});
     }
-    return offerAlong(root.marks ?? {}, root.above === true, below);
+    return below;
+}
+
+/**
+ * Whether the folder `path` of the workspace folder `root` offers Attach Folder to Entry..., from
+ * the marks the page holds of it and of each folder above it (`attachAlong`); null while a listing
+ * on the way to the folder is not held.
+ */
+export function heldAttach(
+    root: FsRoot,
+    path: string,
+    listed: (path: string) => FsEntry[] | null
+): boolean | null {
+    const below = marksBelow(path, listed);
+    return below === null ? null : attachAlong(root.marks ?? {}, below);
 }
 
 /**

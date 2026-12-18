@@ -1,0 +1,22 @@
+# ===========================================================================
+# schemas/collections/academic/applications.yml
+# oculus's own configuration, the schema of every collection whose collections: entry carries `registry: applications`, whatever its key. A hub file's own `schema:` adds fields after these; a row of it naming one of these fields is a finding, but a row of `field` and `options` alone sets the choices of a select field below.
+# ===========================================================================
+
+applications:
+  schema:
+    - { field: key,      type: text,     primary_key: true, required: true, section: Core, help: "Short name." }
+    - { field: title,    type: text,     display: 1, required: true, section: Core, help: "Position." }
+    - { field: sub,      type: text,     section: Core, help: "Institution." }
+    - { field: status,   type: select,   options: [active, applied, interview, offered, accepted, not-applied, declined, rejected, withdrawn], required: true, section: Core, help: "Where it stands." }
+    - { field: when,     type: period,   section: Dates, help: "When you applied: a year, a month or a day." }
+    - { field: meta,     type: metalist, section: Core, help: "Label and value rows." }
+    - { field: tags,     type: tags,     section: Core, help: "Filter words." }
+    - { field: note,     type: textarea, section: Content, help: "Notes." }
+    - { field: url,      type: text,     section: Core, help: "The posting's web address." }
+    - { field: related,  type: tags,     foreign_key: projects, section: Connections, help: "Project ids." }
+    - { field: deadline, type: date,     section: Dates, help: "The deadline, if any." }
+    - { field: followup, type: text,     section: Dates, help: "A standing reminder." }
+    - { field: lead,          type: tags,     foreign_key: people, section: Connections, help: "Who leads it." }
+    - { field: collaborators, type: tags,     foreign_key: people, section: Connections, help: "Who works on it with the lead." }
+    - { field: supervisors,   type: tags,     foreign_key: people, section: Connections, help: "Who supervises it." }

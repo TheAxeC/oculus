@@ -21,10 +21,10 @@ import { handleWrite } from '../../../src/lib/server/edit/writes.ts';
 import {
     GOOD,
     MANIFEST,
-    PERSONAL_MANIFEST,
     REPOSITORY_ID,
     TOKEN,
     manifestOf,
+    personalManifest,
     personalTarget,
     repositoryTarget,
     request,
@@ -69,10 +69,10 @@ describe('the write endpoint', () => {
         const response = await handleWrite(request(body), TOKEN, planted.into);
         expect(response.status).toBe(200);
         expect(readFileSync(planted.second, 'utf8')).toBe(
-            PERSONAL_MANIFEST.replace('2026-11-01', '2026-12-01')
+            personalManifest('idea').replace('2026-11-01', '2026-12-01')
         );
-        expect(readFileSync(planted.files.idea, 'utf8')).toBe(PERSONAL_MANIFEST);
-        expect(readFileSync(planted.files.r, 'utf8')).toBe(PERSONAL_MANIFEST);
+        expect(readFileSync(planted.files.idea, 'utf8')).toBe(personalManifest('idea'));
+        expect(readFileSync(planted.files.r, 'utf8')).toBe(personalManifest('r'));
     });
 
     it('writes a project of any tier in its own file and no other, and answers an app not found for a repository', async () => {

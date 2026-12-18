@@ -54,7 +54,7 @@ import { imageSize } from 'image-size';
 import mime from 'mime';
 import { PICTURE_EXTENSIONS } from '../../data/file-ops.ts';
 import { hubFolderIn } from '../../data/helpers/files/paths.ts';
-import { pictureDefault } from '../../data/sources/config/settings/scan.ts';
+import { pictureDefault } from '../../data/sources/config/settings/folders.ts';
 import { inside } from '../core/paths.ts';
 import type { HubTarget } from '../files/roots.ts';
 

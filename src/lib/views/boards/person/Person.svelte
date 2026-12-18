@@ -16,8 +16,7 @@
 <script lang="ts">
     // Layer 3, view. One human as their own tab, in the frame of every record's page
     // (views/shared/card/record/RecordPage.svelte), drawn from the joins state/boards/person.ts
-    // makes: the person's card, the row of count buttons under it, and a student's supervision
-    // folder.
+    // makes: the person's card and the row of count buttons under it.
     //
     // The row (views/shared/card/record/RecordCounts.svelte) counts the projects of whose team the
     // person is (whose `lead:`, `collaborators:` or `supervisors:` name them) by row of
@@ -36,12 +35,6 @@
     // One instance per person, and the person it is for is the `key` in its instance state, the way
     // the project tab reads its own `id`.
     //
-    // The folder block is views/shared/links/FolderFiles.svelte, which lists the folder through the
-    // file store rather than carrying it in the snapshot and opens a file in the source tab exactly
-    // as a file browser row does; the entry page draws it for the folder an entry's link names. It
-    // is drawn under its small label (views/shared/card/record/RecordField.svelte) with the
-    // folder's controls beside the label, and does not fold.
-    //
     // A person of any hub has a "this is me" button in the toolbar, pressed on the person the key
     // `self` of the primary hub's `.oculus/local.yml` names; pressing it on another person writes
     // that person's key there (state/workbench/ui.svelte.ts, `setSelf`). The key is read from the
@@ -52,7 +45,6 @@
     // (RootChip.svelte), and a person whose chip names no hub has no bar
     // (state/shared/page/hubs.ts, `otherRoot`).
 
-    import type { Snippet } from 'svelte';
     import Empty from '$lib/ui/frame/Empty.svelte';
     import Surface from '$lib/ui/frame/Surface.svelte';
     import Toolbar from '$lib/ui/frame/toolbar/Toolbar.svelte';
@@ -61,11 +53,9 @@
     import EntryCard from '../../shared/forms/entry/card/EntryCard.svelte';
     import { pageFault, pageFile } from '../../shared/forms/entry/edit/page-file';
     import { blockedBy } from '../../shared/forms/entry-file';
-    import FolderFiles from '../../shared/links/FolderFiles.svelte';
     import SourceButton from '../../shared/links/SourceButton.svelte';
-    import RecordField from '../../shared/card/record/RecordField.svelte';
     import RecordPage from '../../shared/card/record/RecordPage.svelte';
-    import { entryById, hubPathsOf, identityFaults } from '$lib/state/boards/collection';
+    import { entryById, entrySpot, identityFaults } from '$lib/state/boards/collection';
     import { personJoin, selfStanding } from '$lib/state/boards/person';
     import { recordRow } from '$lib/state/boards/record-board';
     import { stateRecord } from '$lib/state/shared/page/records';
@@ -106,9 +96,6 @@
     let deleting = $state(false);
     /** What the card's last write answered, the one outcome line this tab holds. */
     let said = $state('');
-    const folder = $derived(join.folder);
-    /** The folder as a path of the hub, or nothing for one outside it. */
-    const folderPath = $derived(hubPathsOf({ folder }).at(0));
     /** The key of the hub the person is of. */
     const hub = $derived(rootOf(join.person ?? {}));
     /** Whether the chip of the person's hub draws a name, which is when the page has a bar. */
@@ -286,29 +273,13 @@
                 projects={projects()}
                 statuses={[]}
                 file={source}
-                fault={faults.get(entry.index)}
+                fault={faults.get(entrySpot(entry))}
                 onsaid={say}
                 more
                 page
             />
         {/if}
     {/snippet}
-
-    {#if join.person !== null && folder !== ''}
-        <FolderFiles folder={folderPath} root={hub}>
-            {#snippet heading(controls: Snippet, body: Snippet)}
-                <Surface>
-                    <RecordField
-                        data-block="folder"
-                        label={t('person.folder', folder)}
-                        actions={controls}
-                    >
-                        {@render body()}
-                    </RecordField>
-                </Surface>
-            {/snippet}
-        </FolderFiles>
-    {/if}
 </RecordPage>
 
 {#if deleting && page !== null}

@@ -11,7 +11,7 @@ import {
     localDefaults,
     worktreesDir
 } from '../../src/lib/data/sources/config.ts';
-import { readManifests } from '../../src/lib/data/sources/manifests.ts';
+import { readHubRecords } from '../../src/lib/data/sources/records/manifests.ts';
 import { readRegistries } from '../../src/lib/data/sources/registries.ts';
 import { readCollections } from '../../src/lib/data/sources/collections.ts';
 import { projectDocs } from '../../src/lib/data/sources/documents/docs.ts';
@@ -50,14 +50,17 @@ console.log(`hub: ${hub}`);
 // The hub's layout as the copied config/ describes it. Nothing is typed by hand here any more.
 const config = loadConfig(engine, { hub });
 const portfolio = portfolioConfigFrom(config.config);
-const SCAN = portfolio.scan;
 const COLLECTIONS = portfolio.collections;
 
-const { manifests, findings } = readManifests(hub, SCAN, portfolio.text);
+const { manifests, findings } = readHubRecords(
+    hub,
+    { folders: [], own: '', primary: null },
+    portfolio.text,
+    { collections: { keys: COLLECTIONS.map((one) => one.key), projects: 'projects' } }
+);
 console.log(`manifests: ${manifests.length}`);
-for (const rule of SCAN) {
-    const tier = rule.dir.split('/').pop();
-    console.log(`  ${tier}: ${manifests.filter((m) => m.tier === tier).length}`);
+for (const tier of new Set(manifests.map((one) => String(one.tier)))) {
+    console.log(`  ${tier}: ${manifests.filter((one) => String(one.tier) === tier).length}`);
 }
 report('manifest', findings);
 

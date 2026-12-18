@@ -20,7 +20,7 @@ import type {
     Vocabulary
 } from '../model/index.ts';
 import { domainColorOf, primaryKeyOf } from '../model/index.ts';
-import { keyedSchema } from './schema/field.ts';
+import { keyedSchema } from '../shapes/schema-field.ts';
 import { z } from 'zod';
 import { findingText, type TextCatalog } from '../helpers/finding-text.ts';
 import {
@@ -61,9 +61,10 @@ const listNamesShape = z.union([
 
 /**
  * The field names the schema holds, whatever shape the config gives it: a list of names, a list of
- * maps with a `field` key, a map with a `fields` map inside (what the hub's manifest-schema.yml
- * has), or a plain map of names. A schema that names nothing leaves every key unnamed, and every
- * key of every manifest is then a finding; there is no quiet path where the check does not run.
+ * maps with a `field` key, a map with a `fields` map inside (what the project form, `projectForm`
+ * of data/shapes/vocab-keys.ts, gives), or a plain map of names. A schema that names nothing
+ * leaves every key unnamed, and every key of every manifest is then a finding; there is no quiet
+ * path where the check does not run.
  */
 export function fieldNames(schema: unknown): string[] {
     const list = readAs(listNamesShape, schema);

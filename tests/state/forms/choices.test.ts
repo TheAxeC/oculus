@@ -15,19 +15,29 @@ import { engineDir, loadConfig } from '../../../src/lib/data/sources/config.ts';
 import { buildHubs } from '../../../src/lib/server/root/watch/build.ts';
 import { choicesFor, type Choice, type FormField } from '../../../src/lib/state/forms/schema.ts';
 import { it, plantScratch } from '../../fixtures/scratch.ts';
-import { HUB_SCAN_LINES } from '../../fixtures/hubs/hub-build.ts';
 
-/** The venues file every venue row reads: one venue with a `short`, one without. */
-function venues(short: number, name: number): string {
+/** The entries of every venue row: one venue with a `short`, one without. */
+const VENUE_ENTRIES = [
+    'entries:',
+    '  - { id: jbi, short: JBI, name: Journal of Biomedical Informatics }',
+    '  - { id: jmlr, name: Journal of Machine Learning Research }',
+    ''
+];
+
+/**
+ * The venues file of the venues registry, read with the schema oculus ships for it, which ranks
+ * `short` 1 and `name` 2.
+ */
+const VENUES = VENUE_ENTRIES.join('\n');
+
+/** A file of a plain collection holding the venues, whose own schema ranks `short` and `name`. */
+function ranked(short: number, name: number): string {
     return [
         'schema:',
         '  - { field: id, type: text, primary_key: true }',
         `  - { field: short, type: text, display: ${short} }`,
         `  - { field: name, type: text, display: ${name} }`,
-        'entries:',
-        '  - { id: jbi, short: JBI, name: Journal of Biomedical Informatics }',
-        '  - { id: jmlr, name: Journal of Machine Learning Research }',
-        ''
+        ...VENUE_ENTRIES
     ].join('\n');
 }
 
@@ -51,24 +61,14 @@ const NOTES = [
     ''
 ].join('\n');
 
-/** A people file named by `file`, holding one person. */
+/** A file of the people registry holding one person, read with the schema oculus ships. */
 function people(key: string, name: string): string {
-    return [
-        'schema:',
-        '  - { field: key, type: text, primary_key: true }',
-        '  - { field: name, type: text, display: 1 }',
-        'entries:',
-        `  - { key: ${key}, name: ${name} }`,
-        ''
-    ].join('\n');
+    return ['entries:', `  - { key: ${key}, name: ${name} }`, ''].join('\n');
 }
 
-/**
- * The settings file of a hub with the test hubs' scan rules whose `collections:` list holds the
- * given rows.
- */
+/** The settings file of a hub whose `collections:` list holds the given rows. */
 function settings(rows: string[]): string {
-    return `${HUB_SCAN_LINES}collections:\n${rows.map((row) => `  - ${row}`).join('\n')}\n`;
+    return `collections:\n${rows.map((row) => `  - ${row}`).join('\n')}\n`;
 }
 
 /** A built workspace: its snapshot, the primary hub's merged config, and the primary's name. */
@@ -112,7 +112,7 @@ const VENUES_ROW = '{ key: venues, file: lists/venues.yml, registry: venues }';
 const EVENTS_ROW = '{ key: events, file: lists/events.yml }';
 const NOTES_ROW = '{ key: notes, file: lists/notes.yml }';
 
-/** The venue choices of a schema ranking `short` 1 and `name` 2. */
+/** The venue choices of a schema ranking `short` 1 and `name` 2, as the shipped one does. */
 const BY_SHORT: Choice[] = [
     { id: 'jbi', label: 'JBI' },
     { id: 'jmlr', label: 'Journal of Machine Learning Research' }
@@ -122,17 +122,17 @@ describe('offers the entries of the collection a reference names', () => {
     it('shows a venue by its short, one with no short by its name, and stores its id (G132)', () => {
         const at = built({
             [HUB_FILE]: settings([VENUES_ROW]),
-            'lists/venues.yml': venues(1, 2)
+            'lists/venues.yml': VENUES
         });
         expect(offered(at, 'venues')).toEqual(BY_SHORT);
     });
 
-    it('shows a venue by its name when the venues schema ranks name 1 (G132)', () => {
+    it("shows an entry by its name when its collection's own schema ranks name 1 (G132)", () => {
         const at = built({
-            [HUB_FILE]: settings([VENUES_ROW]),
-            'lists/venues.yml': venues(2, 1)
+            [HUB_FILE]: settings(['{ key: journals, file: lists/journals.yml }']),
+            'lists/journals.yml': ranked(2, 1)
         });
-        expect(offered(at, 'venues')).toEqual([
+        expect(offered(at, 'journals')).toEqual([
             { id: 'jbi', label: 'Journal of Biomedical Informatics' },
             { id: 'jmlr', label: 'Journal of Machine Learning Research' }
         ]);
@@ -141,7 +141,7 @@ describe('offers the entries of the collection a reference names', () => {
     it('offers the same venues when the hub keys the venues collection journals (G132)', () => {
         const at = built({
             [HUB_FILE]: settings(['{ key: journals, file: lists/venues.yml, registry: venues }']),
-            'lists/venues.yml': venues(1, 2)
+            'lists/venues.yml': VENUES
         });
         expect(offered(at, 'journals')).toEqual(BY_SHORT);
     });

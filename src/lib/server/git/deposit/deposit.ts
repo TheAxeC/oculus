@@ -27,7 +27,7 @@
 
 import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { manifestDir } from '../../../data/sources/manifests.ts';
+import { manifestDir } from '../../../data/sources/records/manifests.ts';
 import {
     holdsCodeFolder,
     hubPlaces,
@@ -255,12 +255,15 @@ export function depositFor(
     const manifest = hubManifests(home.into.hub, home.into.config).find(
         (one) => one.id === home.id
     );
-    return manifest === undefined ? null : depositOf(id, home, manifest, held);
+    const folder = manifest === undefined ? null : manifestDir(home.into.hub, manifest);
+    return manifest === undefined || folder === null
+        ? null
+        : depositOf(id, home, { manifest, folder }, held);
 }
 
 /**
- * The deposit of every project the hubs hold, each hub's manifests read once, in the order
- * `projectIds` lists them.
+ * The deposit of every project the hubs hold that has a folder, each hub's manifests read once, in
+ * the order `projectIds` lists them; a project with no folder holds no code to deposit.
  */
 export function everyDeposit(options: DepositOptions, text?: Record<string, string>): Deposit[] {
     const held = settings(options, text);
@@ -268,7 +271,9 @@ export function everyDeposit(options: DepositOptions, text?: Record<string, stri
         hubManifests(hub, config).flatMap((manifest) => {
             const id = hubId(key, manifest.id);
             const home = routed(held.into, id, null);
-            return home === null ? [] : [depositOf(id, home, manifest, held)];
+            const folder = manifestDir(hub, manifest);
+            if (home === null || folder === null) return [];
+            return [depositOf(id, home, { manifest, folder }, held)];
         })
     );
 }
@@ -304,11 +309,14 @@ export async function depositRows(options: DepositOptions): Promise<DepositRow[]
     return rows;
 }
 
-/** The deposit of the project `id`, read from its manifest in the hub `home` names. */
+/**
+ * The deposit of the project `id`, read from its manifest in the hub `home` names, its project's
+ * folder `folder`.
+ */
 function depositOf(
     id: string,
     home: Routed,
-    manifest: RawManifest,
+    { manifest, folder }: { manifest: RawManifest; folder: string },
     { mirrors, where }: Pick<ReturnType<typeof settings>, 'mirrors' | 'where'>
 ): Deposit {
     const { into: at, id: inner } = home;
@@ -322,7 +330,6 @@ function depositOf(
     const named = code.repo;
     const repo = named !== '' ? named : url !== '' ? repoNameOf(url) : inner;
     const description = code.description;
-    const folder = manifestDir(at.hub, manifest);
     const hub = hubPlaces(at.config.layout, at.config.merged);
     const { places } = projectPlaces(folder, manifest.paths, hub);
     return {

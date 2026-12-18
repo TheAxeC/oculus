@@ -1,27 +1,17 @@
-// Layer 2, client state. What the new-project form starts with and sends beyond its fields: the
-// folder, in the primary hub the `new_project_dir` entry of the board's tier when it is a folder
-// inside a scan folder (an entry that is not, which the hub reports as a finding, is not used, and
-// the form starts with an empty folder) and in another hub the folder its vocabulary carries for
-// the tier, the one the server's write there reads, and the person the new manifest names, the
-// user in the field of the first of the board's roles that has one, or of the first row of `roles:`
-// that has one on a board naming no `role:`, and the tier it is written in: the board's one tier,
-// else the default tier of `tiers` when the board names none or names it among several. A board
-// offers New project only when it has that tier and the project that write makes is one the
-// board's rule takes (data/shapes/boards/takes.ts), so a new project is on the board it was made
-// on. The tiers, the stages and the roles read are those of the hub the project is written to. The
-// user is named only where their key, written into that hub's manifest, resolves there to them: a
-// hub that holds a person of the user's key of its own names that person by it, so it is offered
-// no New project.
+// Layer 2, client state. What a board's New project writes beyond what its Add box asks (the Add of
+// every collection, `collectionAsk` of views/shared/forms/entry/entry-add.ts): the person the new
+// project names, the user in the field of the first of the board's roles that has one, or of the
+// first row of `roles:` that has one on a board naming no `role:`, and the tier it is written in:
+// the board's one tier, else the default tier of `tiers` when the board names none or names it
+// among several. A board offers New project only when it has that tier and the project that write
+// makes is one the board's rule takes (data/shapes/boards/takes.ts), so a new project is on the
+// board it was made on. The tiers, the stages and the roles read are those of the hub the project
+// is written to. The user is named only where their key, written into that hub's manifest,
+// resolves there to them: a hub that holds a person of the user's key of its own names that person
+// by it, so it is offered no New project.
 
-import type { HubVocabs, Id, Project } from '../../../data/model/index.ts';
-import { byKey, fields, text as str } from '../../../data/helpers/guards.ts';
-import {
-    folderOf,
-    inScan,
-    keyOf,
-    resolvedId,
-    type Holders
-} from '../../../data/helpers/hub-names.ts';
+import type { Id, Project } from '../../../data/model/index.ts';
+import { keyOf, resolvedId, type Holders } from '../../../data/helpers/hub-names.ts';
 import { selfField, type Role } from '../../../data/shapes/boards/roles.ts';
 import {
     boardTakes,
@@ -30,41 +20,6 @@ import {
     type TakeContext
 } from '../../../data/shapes/boards/takes.ts';
 import { oneWordWith } from '../../../data/shapes/vocab-keys.ts';
-import { readAs, rowsShape, wordShape } from '../../../data/shapes/shapes.ts';
-import { z } from 'zod';
-
-/** One `scan:` entry: its folder. */
-const scanDirShape = z.object({ dir: wordShape });
-
-/** The folders of the `scan:` list of the merged config. */
-const scanDirsShape = rowsShape(scanDirShape);
-
-/**
- * The hub a new project is written to, the primary hub's key (null in a workspace with none), and
- * the vocabulary of every hub.
- */
-type NewProjectWhere = { hub?: string; primary: string | null; vocabs: HubVocabs | null };
-
-/**
- * The folder the form of one tier starts with in the hub `where.hub`, the primary when absent, or
- * the empty text where none is named for the tier. The primary's is the tier's `new_project_dir`
- * entry of its merged config `config` when that is a folder inside a scan folder. Another hub's is
- * the folder that hub's vocabulary carries for the tier (`HubVocab.new_project_dir`), the one the
- * server's write there reads.
- */
-export function newProjectFolder(
-    config: Record<string, unknown>,
-    tier: string,
-    where: NewProjectWhere
-): string {
-    if (where.hub !== undefined && where.hub !== where.primary) {
-        return byKey(where.vocabs?.lists ?? {}, where.hub)?.new_project_dir[tier] ?? '';
-    }
-    const folder = folderOf(str(byKey(fields(config.new_project_dir), tier)));
-    if (folder === '') return '';
-    const dirs = (readAs(scanDirsShape, config.scan) ?? []).map((row) => row.dir);
-    return inScan(folder, dirs) ? folder : '';
-}
 
 /** The field a new project names the user in, and the user's key, as the write sends them. */
 export type NewProjectPerson = { role_field: string; self: string };
@@ -120,6 +75,14 @@ export function newProjectTier(
 }
 
 /**
+ * The stage a new project is written at, read by the words `config` of the hub it is written to:
+ * the one stage carrying `new_idea`, and none when no stage carries it or two do.
+ */
+function newProjectStage(config: Record<string, unknown>): string | undefined {
+    return oneWordWith(config, 'stages', 'new_idea');
+}
+
+/**
  * Whether a board offers New project: whether it has a tier to write (`newProjectTier`) and its
  * rule takes the project the board's write makes, of that tier, naming the user in the field
  * `newProjectPerson` gives, at the one stage carrying `new_idea`, with no chip, no form and no
@@ -148,7 +111,7 @@ export function offersNewProject(
         id: '',
         title: '',
         tier,
-        stage: oneWordWith(config, 'stages', 'new_idea'),
+        stage: newProjectStage(config),
         chips: [],
         results: [],
         ideas: [],

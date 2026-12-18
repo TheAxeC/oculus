@@ -9,9 +9,6 @@
 import {
     entryFollowups,
     entrySubtasks,
-    hubPathsOf,
-    listsAsFolder,
-    pageFolder,
     type Entry,
     type IdentityFault,
     type SchemaField
@@ -61,6 +58,10 @@ export type EntryActionInput = {
     onpin: () => void;
     onedit: () => void;
     ondelete: () => void;
+    /** Whether the entry is read from a folder of its own rather than a row of its file. */
+    folder: boolean;
+    /** Ask Make Folder for Entry or Detach Folder (`folderAction`). */
+    onmove: (kind: 'make' | 'detach') => void;
 };
 
 /** The action that asks before an entry is deleted; disabled, with the reason, while blocked. */
@@ -153,10 +154,10 @@ function statusRows(input: EntryActionInput): RecordAction[] {
 }
 
 /**
- * The card's actions: Page, Edit, the pin, Edit in File, Delete, the Status submenu, and the Show
- * in Files actions, then the actions the collection passes in. A file with no schema has no
- * identity to write by, so its cards carry the file's lifecycle statuses and no Edit, pin, Edit in
- * File or Delete.
+ * The card's actions: Page, Edit, the pin, Edit in File, Make Folder for Entry or Detach Folder,
+ * Delete, the Status submenu, and the Show in Files actions, then the actions the collection
+ * passes in. A file with no schema has no identity to write by, so its cards carry the file's
+ * lifecycle statuses and no Edit, pin, Edit in File, folder move or Delete.
  */
 export function entryActions(input: EntryActionInput): RecordAction[] {
     const page: RecordAction[] = input.onpage === undefined ? [] : [pageAction(input.onpage)];
@@ -182,6 +183,7 @@ export function entryActions(input: EntryActionInput): RecordAction[] {
             glyph: t('collection.edit_glyph'),
             onclick: input.onedit
         },
+        folderAction(input.folder, input.blocked, input.onmove),
         deleteAction(input.blocked, input.ondelete),
         ...statusRows(input)
     ];
@@ -268,55 +270,89 @@ export function feedDated(
 /** What the Show in Files actions of a card are made from. */
 export type ShowInput = {
     entry: Entry;
-    /** The root of the hub the entry is of, which every path of its fields is under. */
+    /** The root of the hub the entry is of, which a folder in the hub's own folder lies under. */
     root: string;
-    /** The entries of one folder of the hub, from the file store's listing of it. */
-    listed: Parameters<typeof listsAsFolder>[1];
-    /** Whether the hub is served, which Open Workbench needs. */
-    served: boolean;
-    /** Show a path in a Files tab; `folder` says whether the path is a folder. */
-    onfiles: (path: string, folder: boolean) => void;
-    /** Open the workbench of a folder; `own` says it is the folder the entry's page is for. */
-    onworkbench: (path: string, own: boolean) => void;
+    /** Whether a root is served, which Open Workbench needs. */
+    served: (root: string) => boolean;
+    /** Show the folder `path` of the workspace folder `root` in a Files tab. */
+    onfiles: (path: string, root: string) => void;
+    /** Open the workbench of the folder `path` of `root`, the folder the entry's page is for. */
+    onworkbench: (path: string, root: string) => void;
 };
 
-/**
- * One Show in Files action per hub path the entry's `link`, `url` or `folder` names, each naming
- * its path: a folder opens a Files tab rooted at it and a file is selected in the page's Files tab.
- * A folder of a served hub also gets Open Workbench, with the entry's page in its documents pane
- * when the folder is the one the entry's page is for.
- */
-export function showActions(input: ShowInput): RecordAction[] {
-    return hubPathsOf(input.entry.fields).flatMap((path): RecordAction[] => {
-        const folder = listsAsFolder(path, input.listed);
-        const show: RecordAction = {
-            id: `files:${path}`,
-            label: t('collection.show_in_files'),
-            row: t('collection.show_path_in_files', path),
-            title: folder
-                ? t('folder_files.show_in_files_tip', path)
-                : t('collection.show_in_files_tip', path),
-            glyph: 'show_in_files',
-            onclick: () => input.onfiles(path, folder)
-        };
-        if (!folder || !input.served) return [show];
-        const own = pageFolder(input.entry.fields, input.listed) === path;
-        return [
-            show,
-            {
-                id: `workbench:${path}`,
-                label: t('collection.open_workbench'),
-                row: t('collection.open_path_workbench', path),
-                title: t('collection.open_workbench_tip', path),
-                glyph: 'app_view',
-                onclick: () => input.onworkbench(path, own)
-            }
-        ];
-    });
+/** The entry's own folder as a root and a path in it, undefined for a row of its file. */
+export function ownFolder(
+    entry: Pick<Entry, 'folder'>,
+    root: string
+): { root: string; path: string } | undefined {
+    const held = entry.folder;
+    return held === undefined ? undefined : { root: held.root ?? root, path: held.path };
 }
 
-/** The id of the Open Workbench action of the folder the entry's page is for, '' for none. */
-export function ownWorkbench(input: Pick<ShowInput, 'entry' | 'listed'>): string {
-    const own = pageFolder(input.entry.fields, input.listed);
-    return own === undefined ? '' : `workbench:${own}`;
+/**
+ * Show in Files of the entry's own folder, which opens a Files tab rooted at it, and Open
+ * Workbench of it when its root is served, with the entry's page in its documents pane. An entry
+ * that is a row of its collection file has no folder and no action; a path another field names
+ * gives none.
+ */
+export function showActions(input: ShowInput): RecordAction[] {
+    const own = ownFolder(input.entry, input.root);
+    if (own === undefined) return [];
+    const { root, path } = own;
+    const show: RecordAction = {
+        id: `files:${path}`,
+        label: t('collection.show_in_files'),
+        row: t('collection.show_path_in_files', path),
+        title: t('folder_files.show_in_files_tip', path),
+        glyph: 'show_in_files',
+        onclick: () => input.onfiles(path, root)
+    };
+    if (!input.served(root)) return [show];
+    return [
+        show,
+        {
+            id: `workbench:${path}`,
+            label: t('collection.open_workbench'),
+            row: t('collection.open_path_workbench', path),
+            title: t('collection.open_workbench_tip', path),
+            glyph: 'app_view',
+            onclick: () => input.onworkbench(path, root)
+        }
+    ];
+}
+
+/**
+ * Make Folder for Entry, for an entry that is a row of its collection file (`folder` false), or
+ * Detach Folder, for one read from a folder of its own: each disabled with the words of `blocked`
+ * while the file cannot be written.
+ */
+export function folderAction(
+    folder: boolean,
+    blocked: string,
+    onmove: (kind: 'make' | 'detach') => void
+): RecordAction {
+    const title = blocked === '' ? undefined : blocked;
+    if (!folder) {
+        return {
+            id: 'make-folder',
+            label: t('entry_form.make_folder'),
+            title,
+            glyph: t('entry_form.make_folder_glyph'),
+            disabled: blocked !== '',
+            onclick: () => onmove('make')
+        };
+    }
+    return {
+        id: 'detach-folder',
+        label: t('entry_form.detach_folder'),
+        title,
+        glyph: t('entry_form.detach_folder_glyph'),
+        disabled: blocked !== '',
+        onclick: () => onmove('detach')
+    };
+}
+
+/** The id of the Open Workbench action of the entry's own folder, '' for none. */
+export function ownWorkbench(entry: Pick<Entry, 'folder'>): string {
+    return entry.folder === undefined ? '' : `workbench:${entry.folder.path}`;
 }

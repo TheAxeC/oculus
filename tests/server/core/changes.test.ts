@@ -16,7 +16,12 @@ import { join, resolve, sep } from 'node:path';
 import { describe, expect } from 'vitest';
 import { handleWrite } from '../../../src/lib/server/edit/writes.ts';
 import { undoChange } from '../../../src/lib/server/edit/writes/undo.ts';
-import { logChanges, readChanges, writtenWith } from '../../../src/lib/server/core/changes.ts';
+import {
+    actWith,
+    logChanges,
+    readChanges,
+    writtenWith
+} from '../../../src/lib/server/core/changes.ts';
 import { fsWrites } from '../../../src/lib/server/core/json.ts';
 import { mintToken } from '../../../src/lib/server/core/auth.ts';
 import type { Hub } from '../../../src/lib/server/core/channels.ts';
@@ -35,13 +40,11 @@ const MANIFEST =
     'id: alpha\ntier: research\nstage: exploring\ntitle: "A title"\nstatus:\n  line: "the line"\n';
 
 const TASKS =
-    'title: Tasks\nschema:\n  - { field: title, type: text, primary_key: true }\nentries:\n  - title: "Review the draft"\n    status: open\n    subtasks:\n      - { do: read it }\n\n  - title: "Another task"\n    status: open\n';
+    'title: Tasks\nentries:\n  - key: "Review the draft"\n    title: "Review the draft"\n    status: todo\n    subtasks:\n      - { do: read it }\n\n  - key: "Another task"\n    title: "Another task"\n    status: todo\n';
 
-const VENUES =
-    'title: Venues\nschema:\n  - { field: name, type: text, display: 1 }\n  - { field: id, type: text, primary_key: true }\nvenues:\n  - name: Existing Venue\n    id: existing\n';
+const VENUES = 'title: Venues\nvenues:\n  - name: Existing Venue\n    id: existing\n';
 
-const LITERATURE =
-    'title: Literature\nschema:\n  - { field: key, type: text, primary_key: true, required: true }\n  - { field: title, type: text, display: 1, required: true }\n  - { field: authors, type: tags }\n  - { field: year, type: text }\n  - { field: doi, type: text }\n  - { field: url, type: text }\n  - { field: source, type: select, options: [search, lit-watch, hand] }\n  - { field: added, type: date }\nentries: []\n';
+const LITERATURE = 'title: Literature\nentries: []\n';
 
 const CAREER = 'title: Career\ngoal: "Assistant professor"\n';
 const RADAR =
@@ -212,7 +215,7 @@ describe('what each writer records', { tags: ['slow'] }, () => {
         await written(into, {
             kind: 'new-entry',
             collection: 'tasks',
-            fields: { title: 'A third task' }
+            fields: { key: 'A third task', title: 'A third task', status: 'todo' }
         });
         await written(into, {
             kind: 'reorder',
@@ -230,20 +233,22 @@ describe('what each writer records', { tags: ['slow'] }, () => {
             ['new-entry', 'entries', 'create'],
             ['entry', 'status', 'field']
         ]);
-        expect(rows[0].before).toMatchObject({ title: 'A third task' });
+        expect(rows[0].before).toMatchObject({ key: 'A third task', title: 'A third task' });
         expect(rows[0].after).toBe(null);
         expect(rows[1].before).toEqual(['Review the draft', 'Another task', 'A third task']);
         expect(rows[1].after).toEqual(['Another task', 'Review the draft', 'A third task']);
         expect(rows[2].before).toBe(null);
-        expect(rows[3]).toMatchObject({ key: 'Review the draft', before: 'open', after: 'done' });
+        expect(rows[3]).toMatchObject({ key: 'Review the draft', before: 'todo', after: 'done' });
 
         // A field the renderer leaves out of the file is left out of the record of a new entry.
         const emptied = await written(into, {
             kind: 'new-entry',
             collection: 'tasks',
-            fields: { title: 'A fourth task', status: '' }
+            fields: { key: 'A fourth task', title: 'A fourth task', status: 'todo', kind: '' }
         });
-        expect.soft(emptied[0].after).toEqual({ title: 'A fourth task' });
+        expect
+            .soft(emptied[0].after)
+            .toEqual({ key: 'A fourth task', title: 'A fourth task', status: 'todo' });
 
         // Every record of a rename is keyed by the identity the file lists the entry under after
         // the write and carries the one before it, so the undo of any one of them finds the entry.
@@ -251,7 +256,7 @@ describe('what each writer records', { tags: ['slow'] }, () => {
             kind: 'entry',
             collection: 'tasks',
             id: 'hub:Another task',
-            fields: { status: 'done', title: 'A renamed task' }
+            fields: { status: 'done', key: 'A renamed task' }
         });
         expect
             .soft(
@@ -260,8 +265,8 @@ describe('what each writer records', { tags: ['slow'] }, () => {
                     .map((row) => [row.field, row.key, row.was, row.before, row.after])
             )
             .toEqual([
-                ['title', 'A renamed task', 'Another task', 'Another task', 'A renamed task'],
-                ['status', 'A renamed task', 'Another task', 'open', 'done']
+                ['key', 'A renamed task', 'Another task', 'Another task', 'A renamed task'],
+                ['status', 'A renamed task', 'Another task', 'todo', 'done']
             ]);
     });
 
@@ -457,16 +462,22 @@ describe('what each writer records', { tags: ['slow'] }, () => {
         expect(rows[0].file).toBe(join(into.hub, DECK_PATH));
     });
 
-    it('records a scaffolded idea with no way back', async () => {
+    it('records a new project made in a folder of its own, its project.yml and its README, as one act', async () => {
         const into = target();
-        const rows = await written(into, { kind: 'new-idea', fields: { id: 'fresh-idea' } });
-        expect(rows[0]).toMatchObject({
-            kind: 'new-idea',
-            file: join(into.hub, 'projects', 'ideas', 'fresh-idea', 'project.yml'),
-            key: 'fresh-idea',
-            before: null,
-            undo: 'none'
+        const folder = join(into.hub, 'projects', 'ideas', 'fresh-idea');
+        const rows = await written(into, {
+            kind: 'new-entry',
+            collection: 'projects',
+            fields: { id: 'fresh-idea', tier: 'research' },
+            folder: { path: 'projects/ideas/fresh-idea' }
         });
+        expect(rows).toHaveLength(2);
+        expect(rows.map((row) => [row.kind, row.file, row.key, row.before, row.undo])).toEqual([
+            ['new-entry', join(folder, 'README.md'), 'fresh-idea', null, 'create'],
+            ['new-entry', join(folder, 'project.yml'), 'fresh-idea', null, 'create']
+        ]);
+        expect(actWith(logOf(into), rows[0])).toEqual([rows[1], rows[0]]);
+        expect(rows[1].after).toMatchObject({ id: 'fresh-idea', tier: 'research' });
     });
 });
 

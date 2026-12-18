@@ -73,6 +73,8 @@ export type FilesView = FilesForms & {
     filter: string;
     fuzzy: boolean;
     nesting: boolean;
+    /** Whether Show What Points Here is on: a record's own folder shows its collection's name. */
+    points: boolean;
     collapsed: string[];
     opened: string[];
     /**
@@ -217,6 +219,7 @@ const filesViewShape = z
         anchor: selectedShape.nullable().catch(null),
         fuzzy: z.boolean().catch(false),
         nesting: z.boolean().catch(false),
+        points: z.boolean().catch(false),
         opened: fieldItemsShape,
         top: selectedShape.nullable().catch(null),
         outside: z.string().catch(''),
@@ -259,6 +262,7 @@ function emptyFilesView(): FilesView {
         anchor: null,
         fuzzy: false,
         nesting: false,
+        points: false,
         opened: [],
         top: null,
         outside: '',

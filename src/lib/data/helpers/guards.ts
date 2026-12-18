@@ -6,7 +6,9 @@
 // this a map, what map is it with an empty one for anything else, is this a string, what string is
 // it with a fallback, what text is this scalar, which items of this list are strings, and what does
 // a record or a list hold under a key or at a position it may not have, and are two values equal
-// with the keys of every map in the same order, and what key does a title make. The contracts here
+// with the keys of every map in the same order, what key does a title make, and the object with
+// its undefined keys dropped (`compact`), so a record the snapshot builds survives a JSON round
+// trip unchanged and a field that is absent stays absent. The contracts here
 // are the ones their readers agreed on: nothing trims, nothing coerces a number to text, and a
 // value of the wrong shape is dropped rather than repaired, so a bad line of a config file loses
 // that line and nothing else.
@@ -104,4 +106,14 @@ export function slugOf(source: string, max = Number.POSITIVE_INFINITY): string {
         .replace(/^-+/, '')
         .slice(0, max)
         .replace(/-+$/, '');
+}
+
+/** Drop the keys whose value is undefined, so the object survives JSON round-tripping unchanged. */
+export function compact<T extends object>(value: T): T {
+    const record = value as Record<string, unknown>;
+    for (const key of Object.keys(record)) {
+        // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- a Map here would change the shape every reader of this record depends on
+        if (record[key] === undefined) delete record[key];
+    }
+    return value;
 }

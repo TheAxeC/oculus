@@ -102,7 +102,7 @@ describe('the secrets folder of a hub', () => {
     it('is no private folder in a folder that holds .oculus/config/ and no .oculus/config.yml', () => {
         const base = realpathSync(
             plantScratch('oculus-hub-secrets-plain-', {
-                'plain/.oculus/config/sources.yml': 'scan: []\n',
+                'plain/.oculus/config/sources.yml': '{}\n',
                 'plain/secrets/s.yml': TEXT
             })
         );

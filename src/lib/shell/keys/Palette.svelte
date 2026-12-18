@@ -80,7 +80,7 @@
     import ArgumentRows from '$lib/shell/keys/rows/ArgumentRows.svelte';
     import { argumentChoices } from '$lib/shell/keys/lists/argument-list.svelte';
     import { createModeLists } from '$lib/shell/keys/lists/mode-lists.svelte';
-    import { taskHubs } from '$lib/shell/keys/lists/task-hub-list.svelte';
+    import { taskTargets } from '$lib/shell/keys/lists/task-hub-list.svelte';
     import SymbolRows from '$lib/shell/keys/rows/SymbolRows.svelte';
     import WorkspaceRows from '$lib/shell/keys/rows/WorkspaceRows.svelte';
     import { createFileList } from '$lib/shell/keys/lists/files/file-list.svelte';
@@ -240,7 +240,7 @@
         arguments: () =>
             argumentChoices(client, knownViews, tab, current.snapshot?.entities.projects),
         hint: (name) => listedCommands.find((one) => one.name === name)?.hint ?? '',
-        taskHubs: () => taskHubs(client),
+        taskTargets: () => taskTargets(client),
         first: () => values.at(0),
         select: (value) => (chosen = value)
     });

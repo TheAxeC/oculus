@@ -21,7 +21,8 @@ import { addressKey, normalDoi, plainText, samePaper } from '../../../data/prose
 import { collectionFiles } from '../../../data/helpers/hub-names.ts';
 import { primaryKeyOf } from '../../../data/model/index.ts';
 import { keyFaultOf } from '../../../data/model/model-collections.ts';
-import { keyedSchema } from '../../../data/snapshot/schema/field.ts';
+import { keyedSchema } from '../../../data/shapes/schema-field.ts';
+import { mergedSchemaRows, shippedSchema } from '../../../data/shapes/vocab-keys.ts';
 import { fieldNames } from '../../../data/snapshot/validate.ts';
 import { inside } from '../../core/paths.ts';
 import { words } from '../../core/words.ts';
@@ -40,6 +41,9 @@ import type { WriteOutcome } from '../writes.ts';
 /** The field a saved paper's citation key, made by literature-key.ts, is written under. */
 const CITATION = 'key';
 
+/** The registry word of the collection a paper is saved to. */
+const REGISTRY = 'literature';
+
 /** Where a saved paper came from, one of the options of the file's `source` field. */
 type LiteratureSource = LiteratureSaveWrite['source'];
 
@@ -48,8 +52,7 @@ type LiteratureSource = LiteratureSaveWrite['source'];
  * Literature file, the file of its entry of the `literature` registry, if it names one.
  */
 export function engineLiteraturePath(engineConfig: Record<string, unknown>): string | undefined {
-    return collectionFiles(engineConfig.collections).find((one) => one.registry === 'literature')
-        ?.file;
+    return collectionFiles(engineConfig.collections).find((one) => one.registry === REGISTRY)?.file;
 }
 
 /**
@@ -62,8 +65,7 @@ export function literatureFile(
     config: PortfolioConfig,
     enginePath: string | undefined
 ): string | null {
-    const named =
-        config.collections.find((one) => one.registry === 'literature')?.file ?? enginePath;
+    const named = config.collections.find((one) => one.registry === REGISTRY)?.file ?? enginePath;
     if (named === undefined) return null;
     const path = resolve(join(hub, named));
     return inside(path, hub) && existsSync(path) ? path : null;
@@ -85,14 +87,18 @@ type Read = { schema: unknown; entries: Record<string, unknown>[]; listed: boole
 
 /**
  * A Literature file's text as it reads, or null when it is no map or its entries are no list of
- * maps. An `entries:` with nothing under it, or no `entries:` at all, holds no entry.
+ * maps. An `entries:` with nothing under it, or no `entries:` at all, holds no entry. Its schema
+ * is the one oculus ships for the `literature` registry with the file's own rows added
+ * (`mergedSchemaRows`), as the collection reader reads it.
  */
-function readText(text: string): Read | null {
+function readText(text: string, config: PortfolioConfig): Read | null {
     const held: unknown = parse(text);
     if (!isMap(held)) return null;
     const list: unknown = held.entries ?? [];
     if (!Array.isArray(list) || !list.every(isMap)) return null;
-    return { schema: held.schema, entries: list, listed: Array.isArray(held.entries) };
+    const shipped = shippedSchema(config.merged, REGISTRY)?.schema;
+    const schema = mergedSchemaRows(shipped, held.schema).rows;
+    return { schema, entries: list, listed: Array.isArray(held.entries) };
 }
 
 /** A write that changed nothing, with the one reason it was refused. */
@@ -110,7 +116,7 @@ function primaryOf(read: Read, config: PortfolioConfig): string | null {
 
 /** The primary key the hub's entry of the `literature` registry in `config` names, if any. */
 function namedOf(config: PortfolioConfig): string | undefined {
-    return config.collections.find((one) => one.registry === 'literature')?.primary_key;
+    return config.collections.find((one) => one.registry === REGISTRY)?.primary_key;
 }
 
 /** Whether an entry of the file is the paper with these identifiers. */
@@ -141,7 +147,7 @@ export function saveLiterature(
     const text = readFileSync(file, 'utf8');
     let read: Read | null;
     try {
-        read = readText(text);
+        read = readText(text, config);
     } catch {
         read = null;
     }
@@ -207,7 +213,7 @@ export function saveLiterature(
     if (edit.changed.length === 0) return { found: true, changed: [], refused: edit.refused };
     let reread: Read | null;
     try {
-        reread = readText(edit.text);
+        reread = readText(edit.text, config);
     } catch {
         reread = null;
     }
@@ -246,7 +252,7 @@ export function literatureEntry(
     key: string,
     config: PortfolioConfig
 ): Record<string, unknown> | undefined {
-    const read = readText(readFileSync(file, 'utf8'));
+    const read = readText(readFileSync(file, 'utf8'), config);
     const primary = read === null ? null : primaryOf(read, config);
     if (primary === null) return undefined;
     return read?.entries.find((entry) => scalar(entry[primary]) === key);
@@ -268,7 +274,7 @@ export function removeLiterature(
     const text = readFileSync(file, 'utf8');
     let read: Read | null;
     try {
-        read = readText(text);
+        read = readText(text, config);
     } catch {
         read = null;
     }
@@ -282,7 +288,7 @@ export function removeLiterature(
         const back = `${text.slice(0, offset)}${before}${text.slice(offset + after.length)}`;
         let reread: Read | null;
         try {
-            reread = readText(back);
+            reread = readText(back, config);
         } catch {
             reread = null;
         }

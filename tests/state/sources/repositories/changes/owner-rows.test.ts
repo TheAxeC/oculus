@@ -47,7 +47,6 @@ function owners(): OwnerIndex {
         labelOf: (project) => project.title,
         hubs: [{ key: 'hub', dir: HUB }],
         real: (path) => path,
-        pathsOf: () => [],
         catalogue: [],
         files: []
     });

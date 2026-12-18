@@ -1,20 +1,22 @@
-// Layer 1, data. The `manifest_schema` of config/schemas/manifest-schema.yml as the JSON Schema of
-// a project.yml. The schema is the project.yml edit form as data, so each widget is read as the
-// type of value it writes: a `select` and a `chips` field are held to the primary keys of the
-// targets their `foreign_key:` names and their `options`, `readonly` and `keymap` fields hold
-// whatever the file has, a `rows` field holds a list of records of the text fields its `fields:`
-// names, and a dotted name (`status.chips`) is a key inside a map the file holds under its first
-// part. Each such map is described by its help line in the file's top-level `groups:`. The field
-// flagged `primary_key: true` is a project's id, and the `display:` ranks say which field a
-// reference to a project shows.
+// Layer 1, data. The project form (the shipped projects schema of
+// config/schemas/collections/projects/projects.yml with the hub's added rows, `projectForm` of
+// data/shapes/vocab-keys.ts) as the JSON Schema of a project.yml. The schema is the project.yml
+// edit form as data, so each widget is read as the type of value it writes (`valueType` of
+// record.ts, the one reading of a widget for every schema): a `select` and a `chips` field are
+// held to the primary keys of the targets their `foreign_key:` names and their `options`,
+// `readonly` and `keymap` fields hold whatever the file has, a `rows` field holds a list of records
+// of the text fields its `fields:` names, and a dotted name (`status.chips`) is a key inside a map
+// the file holds under its first part. Each such map is described by its help line in the file's
+// top-level `groups:`. The field flagged `primary_key: true` is a project's id, and the `display:`
+// ranks say which field a reference to a project shows.
 
 import { z } from 'zod';
 import type { CollectionEntry, SchemaField } from '../../model/index.ts';
 import { filledTextShape, optionalItemsShape, readAs } from '../../shapes/shapes.ts';
-import { displayShape, primaryKeyShape } from './field.ts';
+import { displayShape, primaryKeyShape } from '../../shapes/schema-field.ts';
 import type { JsonSchema } from './json.ts';
 import { targetRegistry } from './lists.ts';
-import { fieldSchema, type Context, type SchemaProblem } from './record.ts';
+import { fieldSchema, valueType, type Context, type SchemaProblem } from './record.ts';
 
 /** One row of the schema's `fields:` map, each part absent unless it is the kind it should be. */
 const rowShape = z.object({
@@ -35,29 +37,8 @@ const rowShape = z.object({
 /** The `fields:` map of the schema, a row for each name. */
 const fieldsShape = z.object({ fields: z.record(z.string(), rowShape) });
 
-/** The record type of the hub's schemas each widget of the form is read as. */
-const WIDGET_TYPES: Record<string, string> = {
-    text: 'text',
-    textarea: 'textarea',
-    lines: 'tags',
-    select: 'select',
-    chips: 'tags',
-    tags: 'tags',
-    date: 'date',
-    period: 'period',
-    checkbox: 'checkbox',
-    readonly: 'raw',
-    keymap: 'raw',
-    rows: 'records'
-};
-
 /** A map the file holds, or a key it leaves empty. */
 const CONTAINER_TYPES = ['object', 'null'];
-
-/** The record type a widget word is read as, and `text` for a word the form does not know. */
-function recordType(widget: string): string {
-    return WIDGET_TYPES[widget] ?? 'text';
-}
 
 /** The text fields of each row of a `rows` widget, by the names its `fields:` lists. */
 function rowFields(names: readonly string[]): SchemaField[] {
@@ -72,7 +53,7 @@ export function manifestFields(schema: unknown): SchemaField[] {
         const keys = row.foreign_key === undefined ? undefined : [row.foreign_key].flat();
         return {
             field: name,
-            type: recordType(row.type ?? 'text'),
+            type: valueType(row.type ?? 'text'),
             ...(row.label === undefined ? {} : { label: row.label }),
             ...(row.help === undefined ? {} : { help: row.help }),
             ...(row.options === undefined ? {} : { options: row.options }),

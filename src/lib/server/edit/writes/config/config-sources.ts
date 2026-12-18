@@ -16,7 +16,7 @@
 // the pieces of the write target through SourceInputs.
 
 import { codeThemeIds, CODE_TOKENS } from '../../../../data/helpers/editor/code-themes.ts';
-import type { Project } from '../../../../data/model/index.ts';
+import type { Project, RepositoryRoot } from '../../../../data/model/index.ts';
 import { vscodeRuleIds } from '../../../../data/places/code-rules.ts';
 import { registered } from '../../../../data/prose/languages.ts';
 import {
@@ -43,6 +43,8 @@ export type SourceInputs = {
     projects: () => Project[];
     /** One entity map of that portfolio, or null while it holds none. */
     entities?: (kind: 'domains' | 'resources' | 'people') => Record<string, unknown> | null;
+    /** The workspace's folders, which a place a setting names must lie in; none for no check. */
+    folders?: readonly RepositoryRoot[];
 };
 
 /** The lists of one write, over the merged configuration the write was made against. */

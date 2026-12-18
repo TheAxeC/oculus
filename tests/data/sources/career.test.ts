@@ -11,7 +11,7 @@ import { engineDefaults } from '../../../src/lib/data/sources/collections.ts';
 import { engineDir, loadConfig, textCatalog } from '../../../src/lib/data/sources/config.ts';
 import { career } from '../../../src/lib/data/snapshot/normalise-parts/career.ts';
 import type { Career, Snapshot } from '../../../src/lib/data/model/index.ts';
-import { fieldsOf } from '../../../src/lib/data/snapshot/schema/field.ts';
+import { fieldsOf } from '../../../src/lib/data/shapes/schema-field.ts';
 import { careerShown } from '../../../src/lib/state/forms/career-view.ts';
 import {
     CAREER as CAREER_PAGE,

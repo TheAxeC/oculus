@@ -128,12 +128,15 @@ test.beforeAll(() => {
     write(folderNested, join('code', 'nested.py'), 'print("nested")\n');
     write(folderNested, join('.oculus', 'code', 'wrong.py'), 'print("wrong")\n');
 
+    const folders = [
+        { key: 'top', dir: folderTop },
+        { key: 'nested', dir: folderNested }
+    ];
     into = depositTarget(dir, hub, {
-        scan: [{ dir: 'projects' }],
-        repositories: [
-            { key: 'top', dir: folderTop },
-            { key: 'nested', dir: folderNested }
-        ]
+        repositories: folders,
+        workspaceFolders: [{ key: 'hub', dir: hub, hub: true }, ...folders],
+        hubKey: 'hub',
+        primaryHub: 'hub'
     });
 });
 
@@ -190,7 +193,7 @@ describe('Fetch', () => {
 });
 
 describe('the projects that have a deposit', () => {
-    it('names a project of a scan folder in either placement and a workspace folder project in either', () => {
+    it("names a project of the hub's folder in either placement and a workspace folder project in either", () => {
         expect(projectIds(options()).sort()).toEqual([
             'hub:alpha',
             'hub:beta',

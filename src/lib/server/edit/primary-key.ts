@@ -29,7 +29,7 @@ import { isMap } from '../../data/helpers/guards.ts';
 import { CHOSEN_KEY_CAUSES, keyChoices } from '../../data/model/index.ts';
 import type { PortfolioConfig } from '../../data/model/index.ts';
 import { keyFaultOf } from '../../data/model/model-collections.ts';
-import { keyedSchema } from '../../data/snapshot/schema/field.ts';
+import { keyedSchema } from '../../data/shapes/schema-field.ts';
 import { tokenedBody } from '../core/auth.ts';
 import { words } from '../core/words.ts';
 import { readCollection } from '../files/fs/collections.ts';

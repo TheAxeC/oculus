@@ -16,29 +16,28 @@ import { CV_FIELD_ROLES } from '../model/index.ts';
  * not applied. A key of config/catalogs/vocab.yml is laid over oculus's value by its shape
  * (data/sources/config/merge/in-place.ts): a map by its words in oculus's place, `categories` by
  * its rows' `key`, `focus_clusters`, `focus_lanes`, `fund_stages`, `position_stages`,
- * `teaching_stages`, `roles`, `venue_categories`, `pillar_kinds`, `venue_tiers`,
- * `venue_biennial`, `venue_no_jif`, `radar_buckets` and `deck_order` whole, and `rail_color` as a
- * colour written `#rrggbb`; `manifest_fields`, the fields the hub adds to the project form, is
- * read row by row; the service rows oculus ships (`literature.sources`, `recover.sources`, `links`
- * and `sign_in` by their `key`, `connections.failures` by its `kind`) are laid over oculus's row by
+ * `teaching_stages`, `roles`, `venue_categories`, `pillar_kinds`, `venue_tiers`, `venue_biennial`,
+ * `venue_no_jif`, `radar_buckets` and `deck_order` whole, and `rail_color` as a colour written
+ * `#rrggbb`; the service rows oculus ships (`literature.sources`, `recover.sources`, `links` and
+ * `sign_in` by their `key`, `connections.failures` by its `kind`) are laid over oculus's row by
  * row, so a hub adds, changes or removes one row; every other key replaces oculus's value whole,
  * oculus's value standing where the hub sets none. They are the keys that describe this hub rather
  * than the engine: its folders and the files of its records, which of its registries are feeds and
- * the word its leads feed records a scout run by, the update tasks its tray offers, the documents
- * a project card marks, the folders a project keeps its code and its deck in, its LinkedIn folder
- * and the start of the name of an idea in it, its folder of secrets (`secrets_dir`) and its notes
+ * the word its leads feed records a scout run by, the update tasks its tray offers, the documents a
+ * project card marks, the folders a project keeps its code and its deck in, its LinkedIn folder and
+ * the start of the name of an idea in it, its folder of secrets (`secrets_dir`) and its notes
  * folder (`notes_dir`), which of its records a chat's index holds, where the reader's bookmarks,
  * the schedules and the machine's apps are kept, the clusters its jobs run on, the folder a Submit
  * copies a project's code to on a cluster, the files it leaves out, the folders a finished job's
  * log is looked for in and each cluster's scratch folder (`slurm.`), the key Account setup makes
- * for each cluster, the rows that tell a failed connection apart, the providers its readers sign
- * in with, where Recover downloads Node.js from, the folder under the home folder its datasets
- * live in and the partition its jobs ask for on each cluster (`recover.`), the files its writing
- * rules skip or let draw arrows, the conventions its audit holds its projects to (`audit:`: the
- * files and sections it requires, the folders a stage keeps a project in, the open markers it looks
- * for, the mark of a result that is not final, the folders it never reads and its website's feed),
- * the website its files are written into (`website:`, each of the four paths of `website.files` a
- * key of its own, so a hub that sets one keeps oculus's other three, and each of the three words of
+ * for each cluster, the rows that tell a failed connection apart, the providers its readers sign in
+ * with, where Recover downloads Node.js from, the folder under the home folder its datasets live in
+ * and the partition its jobs ask for on each cluster (`recover.`), the files its writing rules skip
+ * or let draw arrows, the conventions its audit holds its projects to (`audit:`: the files and
+ * sections it requires, the folders a stage keeps a project in, the open markers it looks for, the
+ * mark of a result that is not final, the folders it never reads and its website's feed), the
+ * website its files are written into (`website:`, each of the four paths of `website.files` a key
+ * of its own, so a hub that sets one keeps oculus's other three, and each of the three words of
  * `website.cv_words` a key of its own the same way, with the schema section of the fields that feed
  * it, `website.schema_section`), the values its apps' settings hold, the counts its tabs draw, its
  * vocabulary (every list of vocab.yml) and the fields it adds to the project form, the reader rows
@@ -51,7 +50,6 @@ import { CV_FIELD_ROLES } from '../model/index.ts';
  * the primary's alone, is `OWN_HUB_KEYS` below.
  */
 const HUB_LIST: readonly { key: string; file: string }[] = [
-    { key: 'scan', file: 'sources.yml' },
     { key: 'portfolio_deck', file: 'sources.yml' },
     { key: 'collections', file: 'sources.yml' },
     { key: 'chat_context', file: 'sources.yml' },
@@ -61,7 +59,7 @@ const HUB_LIST: readonly { key: string; file: string }[] = [
     { key: 'project_docs', file: 'sources.yml' },
     { key: 'code_dir', file: 'sources.yml' },
     { key: 'deck_dir', file: 'sources.yml' },
-    { key: 'new_project_dir', file: 'sources.yml' },
+    { key: 'new_entry_folders', file: 'sources.yml' },
     { key: 'linkedin_dir', file: 'sources.yml' },
     { key: 'linkedin_idea_prefix', file: 'sources.yml' },
     { key: 'career_file', file: 'sources.yml' },
@@ -108,7 +106,6 @@ const HUB_LIST: readonly { key: string; file: string }[] = [
     { key: 'radar_buckets', file: 'catalogs/vocab.yml' },
     { key: 'radar_relevance', file: 'catalogs/vocab.yml' },
     { key: 'ticker_categories', file: 'catalogs/vocab.yml' },
-    { key: 'manifest_fields', file: 'schemas/manifest-schema.yml' },
     { key: 'slurm.resource', file: 'behavior.yml' },
     { key: 'slurm.cluster_folder', file: 'behavior.yml' },
     { key: 'slurm.unsent', file: 'behavior.yml' },
@@ -187,7 +184,6 @@ export function hubFileOf(key: string): string | undefined {
 
 /** The keys of the hub list each hub's own settings file is read for, in the hub list's order. */
 export const OWN_HUB_KEYS: readonly string[] = [
-    'scan',
     'collections',
     'chat_context',
     'feed_registries',
@@ -196,7 +192,7 @@ export const OWN_HUB_KEYS: readonly string[] = [
     'project_docs',
     'code_dir',
     'deck_dir',
-    'new_project_dir',
+    'new_entry_folders',
     'linkedin_dir',
     'linkedin_idea_prefix',
     'memories_dir',
@@ -236,7 +232,6 @@ export const OWN_HUB_KEYS: readonly string[] = [
     'radar_buckets',
     'radar_relevance',
     'ticker_categories',
-    'manifest_fields',
     'slurm.cluster_folder',
     'slurm.unsent',
     'audit.required_files',

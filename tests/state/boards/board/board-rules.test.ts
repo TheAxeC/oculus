@@ -753,18 +753,12 @@ describe('a saved slice filter', () => {
 });
 
 describe('the roles of a collection', () => {
-    /** A tasks file whose schema declares `lead`, required or not, with the entries given. */
-    function tasks(required: boolean, entries: string[]): string {
-        return [
-            'schema:',
-            '  - { field: title, type: text, primary_key: true }',
-            '  - { field: status, type: text }',
-            '  - { field: deadline, type: date }',
-            `  - { field: lead, type: tags, foreign_key: people${required ? ', required: true' : ''} }`,
-            'entries:',
-            ...entries,
-            ''
-        ].join('\n');
+    /**
+     * A tasks file with the entries given, read with the schema oculus ships for tasks, which
+     * declares `lead`.
+     */
+    function tasks(entries: string[]): string {
+        return ['title: Tasks', 'entries:', ...entries, ''].join('\n');
     }
 
     /** The collection `tasks` of a hub holding the file, and the findings on it. */
@@ -788,9 +782,9 @@ describe('the roles of a collection', () => {
 
     scratchIt('case 20: the Lead badge, Mine only and the Role facet', () => {
         const { entries } = built(
-            tasks(false, [
-                `  - { title: One, status: todo, lead: [${SELF}] }`,
-                '  - { title: Two, status: todo, lead: [someone] }'
+            tasks([
+                `  - { key: one, title: One, status: todo, lead: [${SELF}] }`,
+                '  - { key: two, title: Two, status: todo, lead: [someone] }'
             ])
         );
         const roles = entryRoles(CONFIG, [SCHEMA_LEAD], MINE, entries, ON);
@@ -818,7 +812,7 @@ describe('the roles of a collection', () => {
     });
 
     scratchIt('case 21a: an entry naming no one is no finding and is kept by Mine only', () => {
-        const { entries, found } = built(tasks(false, ['  - { title: One, status: todo }']));
+        const { entries, found } = built(tasks(['  - { key: one, title: One, status: todo }']));
         expect(found).toBe(0);
         const roles = entryRoles(CONFIG, [SCHEMA_LEAD], MINE, entries, ON);
         expect(entries.map((one) => roles.keeps(one))).toEqual([true]);

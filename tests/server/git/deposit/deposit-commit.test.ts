@@ -122,7 +122,7 @@ test.beforeAll(async () => {
     bare = join(dir, 'remote', 'alpha-code.git');
     mkdirSync(mirrors, { recursive: true });
     writeAlpha(dir, hub);
-    into = depositTarget(dir, hub, { scan: [{ dir: 'projects/manuscripts' }] });
+    into = depositTarget(dir, hub, {});
     expect((await adopt(ID, TEXT, options())).ok).toBe(true);
 });
 

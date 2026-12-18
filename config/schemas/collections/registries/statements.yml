@@ -1,0 +1,13 @@
+# ===========================================================================
+# schemas/collections/registries/statements.yml
+# oculus's own configuration, the schema of every collection whose collections: entry carries `registry: statements`, whatever its key. A hub file's own `schema:` adds fields after these; a row of it naming one of these fields is a finding, but a row of `field` and `options` alone sets the choices of a select field below.
+# ===========================================================================
+
+statements:
+  schema:
+    - { field: key,       type: text,     primary_key: true, required: true, section: Core, help: "Short name." }
+    - { field: title,     type: text,     display: 1, required: true, section: Core, help: "Name." }
+    - { field: status,    type: select,   options: [draft, ready], required: true, section: Core, help: "Draft or ready." }
+    - { field: tags,      type: tags,     section: Core, help: "Filter words." }
+    - { field: note,      type: textarea, section: Content, help: "Where it is used." }
+    - { field: statement, type: textarea, section: Content, help: "The verbatim text." }

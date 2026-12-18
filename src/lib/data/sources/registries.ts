@@ -7,7 +7,10 @@ import { join } from 'node:path';
 import { findingText, type TextCatalog } from '../helpers/finding-text.ts';
 import { REGISTRY_SHAPES } from '../helpers/hub-names.ts';
 import { itemsShape, mapShape, readAs } from '../shapes/shapes.ts';
-import { keyedSchema } from '../snapshot/schema/field.ts';
+import { mergedSchemaRows } from '../shapes/vocab-keys.ts';
+import { keyedSchema } from '../shapes/schema-field.ts';
+import { rowRead } from './collections.ts';
+import { idClaims, type FolderRecord } from './records/manifests.ts';
 import { isAbsent, readYamlMap } from './yaml-file.ts';
 import { entryIdOf, primaryKeyOf } from '../model/index.ts';
 import type {
@@ -67,7 +70,10 @@ export function registryKeys(
  * One registry: its entries in file order with provenance, and every other top-level key as meta.
  * An entry's `key` is the value of the file's primary key (`primaryKeyOf`, over its schema and
  * `named`, the key its `collections:` entry names); a file with no primary key keys no entry, and
- * the schema run's finding names it once rather than each entry.
+ * the schema run's finding names it once rather than each entry. Each row is read by the row
+ * checker of every collection file (`rowRead` of collections.ts), so a row with an unusable id or
+ * an id an earlier row holds is no entry; when the file is `collected`, read by the collection
+ * reader too, that reader's findings name those rows and this one's are not given a second time.
  */
 function readRegistry(
     hub: string,
@@ -76,7 +82,9 @@ function readRegistry(
     catalog: TextCatalog,
     findings: Finding[],
     unnamed: boolean,
-    named: string | undefined
+    named: string | undefined,
+    shipped: readonly unknown[] | undefined,
+    collected: boolean
 ): RawRegistry {
     const shape = REGISTRY_SHAPES[name];
     const file = join(hub, relPath);
@@ -103,19 +111,26 @@ function readRegistry(
         return { entries: [], meta };
     }
 
-    const primaryKey = primaryKeyOf(keyedSchema(data.schema), named);
+    const schema = mergedSchemaRows(shipped, data.schema).rows;
+    if (schema !== undefined) meta.schema = schema;
+    const primaryKey = primaryKeyOf(keyedSchema(schema), named);
     const entries: RawRegistryEntry[] = [];
+    // A file the collection reader reads too has its rows' findings from there, once.
+    const said = collected ? [] : findings;
+    const claim = idClaims(hub, catalog, said);
     list.forEach((item, index) => {
         const where = `${shape.list}[${index}]`;
         const raw = readAs(mapShape, item);
         if (raw === null) {
-            findings.push({
+            said.push({
                 file,
                 key: where,
                 message: findingText(catalog, 'findings.file.entry_not_a_map')
             });
             return;
         }
+        const place = { collection: name, file, shown: relPath, at: where };
+        if (!rowRead(raw, primaryKey, place, catalog, said, claim)) return;
         const key = entryIdOf(raw, primaryKey);
         if (primaryKey !== null && key === '' && shape.idRequired) {
             findings.push({
@@ -136,20 +151,62 @@ function readRegistry(
  * entry. A file that is missing, does not parse, is not a map, or has no entry list gives an empty
  * list and one finding; nothing here throws and no entry is repaired. A registry in `unnamed`, one
  * the hub's own config does not name, raises no finding when its file is absent. `keys` holds the
- * primary key each registry's `collections:` entry names (`registryKeys`).
+ * primary key each registry's `collections:` entry names (`registryKeys`). A registry's schema is
+ * the one oculus ships for it (`shipped`) with the file's own rows added, as a collection's is;
+ * the collection reader reports a row that restates a shipped field. `collected` holds the paths,
+ * against the hub, of the files the collection reader reads as well.
  */
 export function readRegistries(
     hub: string,
     files: RegistryFiles,
     catalog: TextCatalog,
     unnamed: readonly RegistryName[] = [],
-    keys: Partial<Record<RegistryName, string>> = {}
+    keys: Partial<Record<RegistryName, string>> = {},
+    shipped: (word: string) => readonly unknown[] | undefined = () => undefined,
+    collected: ReadonlySet<string> = new Set()
 ): Record<RegistryName, RawRegistry> & { findings: Finding[] } {
     const findings: Finding[] = [];
     const out = {} as Record<RegistryName, RawRegistry>;
     for (const name of REGISTRY_NAMES) {
         const unread = unnamed.includes(name);
-        out[name] = readRegistry(hub, name, files[name], catalog, findings, unread, keys[name]);
+        out[name] = readRegistry(
+            hub,
+            name,
+            files[name],
+            catalog,
+            findings,
+            unread,
+            keys[name],
+            shipped(name),
+            collected.has(files[name])
+        );
     }
     return { ...out, findings };
+}
+
+/**
+ * The registries with the records read from their own folders added after the rows of their file:
+ * each record whose collection's `collections:` entry carries a registry word, as an entry of that
+ * registry keyed by the record's id. `fieldsOf` gives a record's fields as its collection's entry.
+ */
+export function withFolderEntries(
+    registries: Record<RegistryName, RawRegistry>,
+    records: readonly FolderRecord[],
+    collections: readonly CollectionEntry[],
+    fieldsOf: (record: FolderRecord) => Record<string, unknown>
+): Record<RegistryName, RawRegistry> {
+    const out = { ...registries };
+    for (const record of records) {
+        const word = collections.find((one) => one.key === record.collection)?.registry;
+        const name = REGISTRY_NAMES.find((one) => one === word);
+        if (name === undefined) continue;
+        const entry: RawRegistryEntry = {
+            ...fieldsOf(record),
+            registry: name,
+            key: record.id,
+            file: record.file
+        };
+        out[name] = { ...out[name], entries: [...out[name].entries, entry] };
+    }
+    return out;
 }

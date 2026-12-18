@@ -10,11 +10,13 @@
 // one reads (a collection's Add, Literature's Add, Save to Literature, Add Task, the apply control
 // of a lead and New Project), so the hub is asked the same way everywhere: with more than one, the
 // path asks which, the primary first and chosen when it is among them, and none chosen otherwise
-// (`chosenHub`); with one, it writes there, primary or not. The hubs a Hub list offers to filter by
-// come in the same order (`hubList`). The hub a record's mark names, its own unless it is the
-// primary, is `otherRoot`.
+// (`chosenHub`); with one, it writes there, primary or not. A hub holding two collections of the
+// kind a task or a lead's application goes to is asked the same way, each collection named by its
+// rail name (`writingTargets`, `targetWords`). The hubs a Hub list offers to filter by come in the
+// same order (`hubList`). The hub a record's mark names, its own unless it is the primary, is
+// `otherRoot`.
 
-import { rootOf } from '../../../data/helpers/hub-names.ts';
+import { bareId, rootOf } from '../../../data/helpers/hub-names.ts';
 
 export {
     addressOfId,
@@ -23,6 +25,7 @@ export {
     holdersOf,
     hubId,
     keyOf,
+    PROJECTS_TARGET,
     REGISTRY_VIEWS,
     resolvedId,
     rootOf,
@@ -58,6 +61,49 @@ export function hubsTaking(
 export function chosenHub(offered: readonly string[], primary: string | null): string | undefined {
     if (offered.length === 1) return offered[0];
     return primary !== null && offered.includes(primary) ? primary : undefined;
+}
+
+/**
+ * One collection a new record of one kind can be written into: its hub, its key in that hub, and
+ * whether that hub holds another collection of the kind, when the choice names the collection.
+ */
+export type WritingTarget = { hub: string; collection: string; shared: boolean };
+
+/**
+ * The collections a new record of one kind can be written into, from the collections of the hubs
+ * carrying the kind's flag (`holders`, each carrying its hub's name in `root`): in the order of
+ * their hubs (`hubsTaking`, the primary first), each hub's in the order given. A hub holding two
+ * collections of the kind, two flagged `tasks` or two flagged `lead_applications`, offers each, so
+ * a path that writes one asks which as it asks the hub, and the second receives an entry when it is
+ * picked; a hub holding one offers it alone, named by its hub.
+ */
+export function writingTargets(
+    holders: readonly { root?: string; id: string }[],
+    primary: string | null
+): WritingTarget[] {
+    const targets: WritingTarget[] = [];
+    for (const hub of hubsTaking(holders, primary)) {
+        const own = holders.filter((one) => rootOf(one) === hub);
+        for (const one of own) {
+            targets.push({ hub, collection: bareId(one), shared: own.length > 1 });
+        }
+    }
+    return targets;
+}
+
+/**
+ * The words a writing target is offered by: its hub's name for a hub holding one collection of the
+ * kind; for a hub holding several, the collection's name as the rail shows it (`rail`), with its
+ * hub's name before it when more than one hub is offered.
+ */
+export function targetWords(
+    target: WritingTarget,
+    targets: readonly WritingTarget[],
+    rail: (collection: string) => string
+): string {
+    if (!target.shared) return target.hub;
+    const hubs = new Set(targets.map((one) => one.hub));
+    return hubs.size > 1 ? `${target.hub} | ${rail(target.collection)}` : rail(target.collection);
 }
 
 /**

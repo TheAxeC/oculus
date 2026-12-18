@@ -309,6 +309,27 @@ export function writtenWith(log: ChangeLog, change: Change): Change[] {
     );
 }
 
+/** Whether two lines are records of one act: the same kind and key, taking back the same change. */
+function oneAct(left: Change, right: Change): boolean {
+    return left.kind === right.kind && left.key === right.key && left.undoes === right.undoes;
+}
+
+/**
+ * The records of the one write `change` is a record of, in the order they were written: the run
+ * of lines around it of its kind and key that took back the same change, which one write appends
+ * together. Two writes of one kind and key are told apart by a line of another write between them.
+ */
+export function actWith(log: ChangeLog, change: Change): Change[] {
+    const all = allOf(log);
+    const at = all.findIndex((one) => one.at === change.at);
+    if (at < 0) return [change];
+    let first = at;
+    while (first > 0 && oneAct(all[first - 1], change)) first -= 1;
+    let last = at;
+    while (last + 1 < all.length && oneAct(all[last + 1], change)) last += 1;
+    return all.slice(first, last + 1);
+}
+
 /** The time of the last line, as milliseconds, or zero when the file holds none. */
 function lastMoment(lines: string[]): number {
     for (let at = lines.length - 1; at >= 0; at -= 1) {
@@ -320,13 +341,24 @@ function lastMoment(lines: string[]): number {
     return 0;
 }
 
-/** The kind whose records of one write share a key and are taken back together. */
-const ACT_KIND = 'deck-edit';
+/**
+ * The kinds whose records of one write share a key and are taken back together: the acts on a
+ * deck's files, and the writes that move a record between a row and a folder of its own
+ * (server/edit/records/records.ts). A new entry in a folder is of the kind `new-entry`, whose
+ * other writes are one record each, so its acts are kept whole as well.
+ */
+const ACT_KINDS: readonly string[] = [
+    'deck-edit',
+    'new-entry',
+    'make-folder',
+    'attach-folder',
+    'detach-folder'
+];
 
 /**
  * Where a cut of the lines at `cut` keeps whole acts: the cut itself, or the first line of the act
- * it falls inside. An act is the run of lines of kind `deck-edit` with one key and `undoes`, as
- * `writtenWith` takes it, so a kept act is never missing its first records.
+ * it falls inside. An act is the run of lines of one kind of `ACT_KINDS` with one key and
+ * `undoes`, as `actWith` takes it, so a kept act is never missing its first records.
  */
 function actStart(lines: string[], cut: number): number {
     let at = Math.max(0, cut);
@@ -336,10 +368,8 @@ function actStart(lines: string[], cut: number): number {
         const inside =
             before !== null &&
             after !== null &&
-            before.kind === ACT_KIND &&
-            before.kind === after.kind &&
-            before.key === after.key &&
-            before.undoes === after.undoes;
+            ACT_KINDS.includes(before.kind) &&
+            oneAct(before, after);
         if (!inside) break;
         at -= 1;
     }

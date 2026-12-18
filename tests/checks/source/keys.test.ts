@@ -8,7 +8,7 @@
 import { statusWordKey } from '../../../src/lib/state/sources/repositories/repositories.ts';
 import { registered } from '../../../src/lib/state/shared/words/languages.ts';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve, sep } from 'node:path';
+import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect } from 'vitest';
 import { parse } from 'yaml';
@@ -131,20 +131,17 @@ const WHOLE_FINDING_KEY = /^(['"])findings\.[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+\1$
 
 /**
  * The `findingText` calls whose key is not a whole literal, each with the file and the argument
- * text: the audit's collector words a key its rules named through `sentence(`, the deck reader and
- * the readers of the `scan:` and `new_project_dir:` values
- * (lib/data/sources/config/settings/scan.ts) word the key their callers name as a whole literal in
- * each `raise(` call, and the readers of an app's `contributes` and of the settings stored for apps
- * word the key their callers name as a whole literal in each call, which the reader scan holds, and
- * the open workspace's findings, which carry the key their readers
- * (lib/server/files/workspace/folders.ts, open.ts) named as a whole literal, and the findings of a
- * `collections:` list (lib/data/helpers/hub-names.ts `listFindings`), which carry the key the list
- * reader in the same file named as a whole literal.
+ * text: the audit's collector words a key its rules named through `sentence(`, the deck reader
+ * words the key its callers name as a whole literal in each `raise(` call, and the readers of an
+ * app's `contributes` and of the settings stored for apps word the key their callers name as a
+ * whole literal in each call, which the reader scan holds, and the open workspace's findings,
+ * which carry the key their readers (lib/server/files/workspace/folders.ts, open.ts) named as a
+ * whole literal, and the findings of a `collections:` list (lib/data/helpers/hub-names.ts
+ * `listFindings`), which carry the key the list reader in the same file named as a whole literal.
  */
 const COMPUTED_FINDING_KEYS = [
     { file: 'lib/server/content/audit/rules.ts', key: 'key' },
     { file: 'lib/data/sources/deck/read.ts', key: 'id' },
-    { file: 'lib/data/sources/config/settings/scan.ts', key: 'id' },
     { file: 'lib/server/machine/apps/read/contributes/reader.ts', key: 'key' },
     { file: 'lib/server/machine/apps/read/across/stored.ts', key: 'text' },
     { file: 'lib/server/files/workspace/words.ts', key: 'one.id' },
@@ -360,18 +357,21 @@ const COMPUTED_PREFIXES = [
             ])
     },
     {
-        // One description per file of the engine's defaults, catalogs and schemas folders and per
-        // options file at the top of config/options/ (text.yml among them), keyed by the file's
-        // own name. The machine's own file is named whether or not this checkout holds one, since
-        // it is described for every machine and a clone that has not made one still reads the
-        // key. The hub's settings file has one of its own.
+        // One description per file of the engine's defaults, catalogs and schemas folders, the
+        // shipped collection schemas in the subfolders of schemas/ among them, as the Settings view
+        // lists them, and per options file at the top of config/options/ (text.yml among them),
+        // keyed by the file's own name. The machine's own file is named whether or not this
+        // checkout holds one, since it is described for every machine and a clone that has not made
+        // one still reads the key. The hub's settings file has one of its own.
         file: 'lib/state/system/config/config-files.ts',
         start: 'lookup(descriptionKey(',
         keys: () => {
             const names = [
                 ...readdirSync(join(engineDir(), 'config', 'defaults')),
                 ...readdirSync(join(engineDir(), 'config', CATALOGS)),
-                ...readdirSync(join(engineDir(), 'config', SCHEMAS)),
+                ...readdirSync(join(engineDir(), 'config', SCHEMAS), { recursive: true }).map(
+                    (path) => basename(String(path))
+                ),
                 ...readdirSync(join(engineDir(), 'config', 'options'))
             ].filter((name) => name.endsWith('.yml'));
             return [...new Set([...names, LOCAL_NAME, HUB_FILE])].map((name) =>

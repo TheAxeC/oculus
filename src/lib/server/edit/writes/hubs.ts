@@ -60,10 +60,20 @@ export function primaryOf(into: WriteTarget): PrimaryTarget | null {
 }
 
 /**
+ * The name of the workspace folder `name` that is no hub, or undefined when the workspace has no
+ * such folder: a record read in it while the workspace has no primary belongs to no hub.
+ */
+function folderNamed(into: WriteTarget, name: string): string | undefined {
+    return into.workspace?.folders.some((one) => one.name === name) === true ? name : undefined;
+}
+
+/**
  * The refusal of a write whose record ids reach no hub, or null when each id has a hub part that a
  * hub of the workspace carries. An id with no hub part is a bad request (400): the write needs the
- * record's hub. A hub part no workspace folder carries names no hub (404). Neither sentence shows a
- * joined id: the first names the key, the second the hub.
+ * record's hub. A hub part no workspace folder carries names no hub (404). A hub part that is a
+ * workspace folder and no hub, in a workspace with no primary, names a record that belongs to no
+ * hub (the reader's rule of records/manifests.ts, `ownerOf`), and the write is refused naming the
+ * record and its folder (409). No sentence shows a joined id.
  */
 export function routeRefusal(into: WriteTarget, ids: readonly string[]): Response | null {
     const keys = hubKeysOf(into);
@@ -74,8 +84,12 @@ export function routeRefusal(into: WriteTarget, ids: readonly string[]): Respons
             return json({ error }, { status: 400 });
         }
         if (!keys.includes(hub)) {
-            const error = words(into.config.text, 'server.workspace.no_hub_named', hub);
-            return json({ error }, { status: 404 });
+            const folder = into.primary === null ? folderNamed(into, hub) : undefined;
+            const error =
+                folder === undefined
+                    ? words(into.config.text, 'server.workspace.no_hub_named', hub)
+                    : words(into.config.text, 'server.workspace.record_no_hub', key, folder);
+            return json({ error }, { status: folder === undefined ? 404 : 409 });
         }
     }
     return null;

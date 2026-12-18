@@ -34,7 +34,7 @@ import {
     repositoryTarget,
     request,
     personalTarget,
-    PERSONAL_MANIFEST,
+    personalManifest,
     target,
     tasksOf,
     undoneBack,
@@ -70,7 +70,7 @@ const FIELD_ROWS = [
             field: 'snooze',
             now: '2026-12-01',
             was: '2026-11-01',
-            original: PERSONAL_MANIFEST,
+            original: personalManifest(id),
             read: (_into: PrimaryTarget, files: Files): string => readFileSync(files[id], 'utf8')
         },
         {
@@ -79,7 +79,7 @@ const FIELD_ROWS = [
             field: 'snooze',
             now: null,
             was: '2026-11-01',
-            original: PERSONAL_MANIFEST,
+            original: personalManifest(id),
             read: (_into: PrimaryTarget, files: Files): string => readFileSync(files[id], 'utf8')
         }
     ])
@@ -117,18 +117,21 @@ const LINE_ROWS = [
     ])
 ];
 
-/** Two tasks with quoted values and an empty quoted field, a blank line between them. */
+/**
+ * Two tasks with quoted values and an empty quoted field, a blank line between them, the second on
+ * one line, so the lines a delete or an add of the first replaces hold its funding.
+ */
 const QUOTED_TASKS = [
     'title: Tasks',
     'schema:',
-    '  - { field: title, type: text, primary_key: true }',
     '  - { field: funding, type: text }',
     'entries:',
-    '  - title: "First task"',
+    '  - key: "first-task"',
+    '    title: "First task"',
+    '    status: todo',
     '    funding: ""',
     '',
-    '  - title: "Second task"',
-    '    funding: "ZonMw"',
+    '  - { key: "second-task", title: "Second task", status: "todo", funding: "ZonMw" }',
     ''
 ].join('\n');
 
@@ -149,8 +152,12 @@ const QUOTED_LEADS = [
     ''
 ].join('\n');
 
-const DELETE_TASK = { kind: 'delete-entry', collection: 'tasks', id: 'hub:First task' };
-const ADD_TASK = { kind: 'new-entry', collection: 'tasks', fields: { title: 'A third task' } };
+const DELETE_TASK = { kind: 'delete-entry', collection: 'tasks', id: 'hub:first-task' };
+const ADD_TASK = {
+    kind: 'new-entry',
+    collection: 'tasks',
+    fields: { key: 'third-task', title: 'A third task', status: 'todo' }
+};
 const DELETE_LEAD = { kind: 'feed-delete', feed: 'leads', id: 'hub:First lead' };
 
 /** The titles of a file's entries, in order, and the value of `field` of the one titled `title`. */
@@ -309,11 +316,7 @@ describe('taking a change back', () => {
 
     it('takes a created entry out again and puts a deleted one back', async () => {
         const into = target();
-        const created = await made(into, {
-            kind: 'new-entry',
-            collection: 'tasks',
-            fields: { title: 'A third task' }
-        });
+        const created = await made(into, ADD_TASK);
         expect(created.undo).toBe('create');
         expect(
             (await handleWrite(request({ kind: 'undo', at: created.at }), TOKEN, into)).status
@@ -334,7 +337,7 @@ describe('taking a change back', () => {
         const emptied = await made(into, {
             kind: 'new-entry',
             collection: 'tasks',
-            fields: { title: 'A fourth task', status: '' }
+            fields: { key: 'fourth-task', title: 'A fourth task', status: 'todo', kind: '' }
         });
         expect(tasksOf(into)).toContain('A fourth task');
         expect((await undone(into, emptied)).status).toBe(200);
@@ -368,16 +371,16 @@ describe('taking a change back', () => {
             file,
             [
                 'title: Tasks',
-                'schema:',
-                '  - { field: title, type: text, primary_key: true }',
                 'entries:',
-                '  - title: "With subtasks"',
-                '    status: open',
+                '  - key: "with-subtasks"',
+                '    title: "With subtasks"',
+                '    status: todo',
                 '    subtasks:',
                 '      - { do: a, done: true }',
                 '      - { do: b, deadline: 2026-11-01 }',
-                '  - title: "Another task"',
-                '    status: open',
+                '  - key: "another-task"',
+                '    title: "Another task"',
+                '    status: todo',
                 ''
             ].join('\n')
         );
@@ -387,7 +390,7 @@ describe('taking a change back', () => {
         const removed = await made(into, {
             kind: 'delete-entry',
             collection: 'tasks',
-            id: 'hub:With subtasks'
+            id: 'hub:with-subtasks'
         });
         expect(entries().map((one) => one.title)).toEqual(['Another task']);
         expect((await undone(into, removed)).status).toBe(200);
@@ -433,7 +436,7 @@ describe('taking a change back', () => {
             kind: 'entry',
             collection: 'tasks',
             id: 'hub:Review the draft',
-            fields: { title: 'Renamed draft' }
+            fields: { key: 'Renamed draft' }
         });
         const renamed = tasksOf(into);
         expect(renamed).toContain('Renamed draft');
@@ -448,12 +451,12 @@ describe('taking a change back', () => {
             kind: 'entry',
             collection: 'tasks',
             id: 'hub:Another task',
-            fields: { title: 'Second task', status: 'done' }
+            fields: { key: 'Second task', status: 'done' }
         });
-        const [status, title] = changesOf(into);
-        expect([status.field, title.field]).toEqual(['status', 'title']);
+        const [status, key] = changesOf(into);
+        expect([status.field, key.field]).toEqual(['status', 'key']);
         expect.soft((await undone(into, status)).status).toBe(200);
-        expect.soft((await undone(into, title)).status).toBe(200);
+        expect.soft((await undone(into, key)).status).toBe(200);
         expect.soft(tasksOf(into)).toBe(both);
 
         // The records of a rename are undone in the order the reader presses them: the rename
@@ -462,7 +465,7 @@ describe('taking a change back', () => {
             kind: 'entry',
             collection: 'tasks',
             id: 'hub:Another task',
-            fields: { title: 'Second task', status: 'done' }
+            fields: { key: 'Second task', status: 'done' }
         });
         const [later, renaming] = changesOf(into);
         expect.soft((await undone(into, renaming)).status).toBe(200);
@@ -475,7 +478,7 @@ describe('taking a change back', () => {
             kind: 'entry',
             collection: 'tasks',
             id: 'hub:Another task',
-            fields: { title: null, status: 'done' }
+            fields: { key: null, status: 'done' }
         });
         expect(refused.field).toBe('status');
         expect.soft((await undone(into, refused)).status).toBe(200);

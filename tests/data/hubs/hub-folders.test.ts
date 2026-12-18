@@ -50,7 +50,7 @@ function world(): At {
     const lab = join(base, 'lab');
     plantHub(lab);
     const folderOnly = join(base, 'folder-only');
-    writeFileSync(join(folder(folderOnly, '.oculus', 'config'), 'sources.yml'), 'scan: []\n');
+    writeFileSync(join(folder(folderOnly, '.oculus', 'config'), 'sources.yml'), '{}\n');
     const cathedra = join(base, 'cathedra');
     writeFileSync(
         join(folder(cathedra, '.oculus'), 'project.yml'),

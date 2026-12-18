@@ -10,8 +10,9 @@
 // of the catalog is read: a value the rule refuses is left out of its picker, and a picker whose
 // flag is not one the CLI takes, or whose default is not one of its values, is left out whole, so
 // the composer never offers a choice the start would then refuse. The flags each agent may be given
-// are held in data/shapes/catalog-words.ts, and a start builds its argv from the parsed catalog and
-// nothing else: a pick is an id, and the words that reach the command line are the catalog's.
+// are held in data/shapes/catalog-files/words.ts, and a start builds its argv from the parsed
+// catalog and nothing else: a pick is an id, and the words that reach the command line are the
+// catalog's.
 //
 // A workspace never takes away a question oculus asks before a start (confirmedAgents): a value
 // oculus marks `confirm: true` keeps it, and a value the workspace adds, or whose passed word or
@@ -32,7 +33,7 @@ import type {
     AgentChoicesWhy,
     AgentId
 } from '../../../model/index.ts';
-import { AGENT_FLAGS, AGENTS } from '../../../shapes/catalog-words.ts';
+import { AGENT_FLAGS, AGENTS } from '../../../shapes/catalog-files/words.ts';
 import { AGENT_FILE_KEYS } from '../../../shapes/catalog-files/agents.ts';
 import { findingText, type TextCatalog } from '../../../helpers/finding-text.ts';
 import { isMap } from '../../../helpers/guards.ts';

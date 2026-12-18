@@ -209,11 +209,11 @@ describe("the words of each hub's records", () => {
                 '  - { key: blank, glyph: "", color: "#0d9488", label: Blank }\n' +
                 '  - { key: specialist, color: "#0891b2", label: Specialist }\n',
             '.oculus/data/research/venues.yml':
-                'schema:\n  - { field: id, type: text, primary_key: true }\n  - { field: name, type: text, display: 1 }\n  - { field: tier, type: text }\nentries:\n  - { id: bspc, name: Signal Processing, tier: strong }\n'
+                'entries:\n  - { id: bspc, name: Signal Processing, tier: strong }\n'
         });
         const home = plantScratch('oculus-hub-words-', {
             'projects/ideas/paper/project.yml':
-                'title: Paper\ntier: research\nstage: nascent\nvenue: bspc\n'
+                'id: paper\ntitle: Paper\ntier: research\nstage: nascent\nvenue: bspc\n'
         });
         const parse = install(
             [
@@ -222,7 +222,7 @@ describe("the words of each hub's records", () => {
             ],
             'home'
         );
-        const portfolio = { ...portfolioConfigFrom(OWN.config), scan: [{ dir: 'projects/ideas' }] };
+        const portfolio = portfolioConfigFrom(OWN.config);
         const primary = { key: 'home', dir: home, portfolio, workspace: null };
         const others = [readOtherHub({ key: 'lab', dir: lab }, parse(lab))];
         const read = { primary, others, config: portfolio, order: ['home', 'lab'], self: '' };

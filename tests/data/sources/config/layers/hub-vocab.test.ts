@@ -26,7 +26,7 @@ import {
     failuresFor,
     toldFailure
 } from '../../../../../src/lib/data/sources/config/settings/connectors.ts';
-import { buildOneHub, HUB_SCAN_LINES } from '../../../../fixtures/hubs/hub-build.ts';
+import { buildOneHub } from '../../../../fixtures/hubs/hub-build.ts';
 import { it, plantScratch } from '../../../../fixtures/scratch.ts';
 import {
     HUB,
@@ -77,8 +77,8 @@ describe("the vocabulary a hub lays over oculus's", () => {
         expect(said(read)).toEqual([]);
         expect(Object.hasOwn(mapOf(read.config, 'stages'), 'nascent')).toBe(false);
         const hub = plantScratch('oculus-hub-vocab-', {
-            [HUB_FILE]: `${HUB_SCAN_LINES}${text}`,
-            'projects/ideas/x/project.yml': 'title: X\ntier: research\nstage: nascent\n'
+            [HUB_FILE]: text,
+            'projects/ideas/x/project.yml': 'id: x\ntitle: X\ntier: research\nstage: nascent\n'
         });
         const settings = loadConfig(engineDir(), { hub });
         const { snapshot } = buildOneHub(hub, portfolioConfigFrom(settings.config, settings.from));
@@ -440,20 +440,19 @@ describe("the vocabulary a hub lays over oculus's", () => {
             `${FILE} | locale | key locale is not one the hub's settings file takes; it is not applied`
         ]);
         const workspace = withSettings(
-            '  stages: { exploring: { label: X } }\n  manifest_fields: []\n'
+            '  stages: { exploring: { label: X } }\n  new_entry_folders: {}\n'
         );
         const hubKey = (key: string) =>
             `${WORKSPACE} | settings.${key} | ${key} is a key of the hub's settings file, .oculus/config.yml, which a workspace file does not set; it is not applied`;
-        expect(said(workspace)).toEqual([hubKey('stages'), hubKey('manifest_fields')]);
+        expect(said(workspace)).toEqual([hubKey('stages'), hubKey('new_entry_folders')]);
         expect(workspace.config.stages).toEqual(OCULUS.stages);
     });
 
-    it('reads oculus alone with no finding, every word as vocab.yml ships it, no form field and English', () => {
+    it('reads oculus alone with no finding, every word as vocab.yml ships it, and English', () => {
         const read = loadConfig(engineDir());
         expect(said(read)).toEqual([]);
         expect(read.from.stages).toBe('catalogs/vocab.yml');
         expect(read.from.categories).toBe('catalogs/vocab.yml');
-        expect(read.config.manifest_fields).toEqual([]);
         expect(read.config.locale).toBe('en');
     });
 

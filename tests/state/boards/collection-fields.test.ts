@@ -1,11 +1,15 @@
 // Layer 2, client state test. Which fields of a collection entry a card draws
 // (state/boards/collection `drawnFields`): the fields of the section `website.schema_section`
 // names are left out, and with that setting empty, or before the configuration has reached the
-// page, every field of the schema is drawn.
+// page, every field of the schema is drawn. A `url` is drawn as a web link and names no file of
+// the hub (`namesHubFile`, `linkHrefOf`), whatever it reads like; a `link` holding a path is the
+// hub file.
 
 import { describe, expect } from 'vitest';
 import {
     drawnFields,
+    linkHrefOf,
+    namesHubFile,
     type Entry,
     type SchemaField
 } from '../../../src/lib/state/boards/collection';
@@ -35,5 +39,38 @@ describe('the fields a card draws', () => {
             ['summary', 'site_blurb'],
             ['summary', 'site_blurb']
         ]);
+    });
+});
+
+/** A funding entry holding a `url` and a `link` that both read as paths inside the hub. */
+const FUNDING: Entry = {
+    id: 'nwo',
+    title: 'NWO',
+    fields: { title: 'NWO', url: 'calls/nwo.html', link: 'calls/nwo.html' },
+    file: '/hub/.oculus/data/academic/funding.yml',
+    index: 0
+};
+
+/** The funding fields the entry fills. */
+const FUNDING_SCHEMA: SchemaField[] = [
+    { field: 'title', type: 'text', display: 1 },
+    { field: 'url', type: 'text' },
+    { field: 'link', type: 'text' }
+];
+
+describe('a url is a web address only', () => {
+    it('draws url calls/nwo.html as a link line that names no hub file and goes to the web, and link calls/nwo.html as the hub file', () => {
+        const drawn = drawnFields(FUNDING, FUNDING_SCHEMA, null).map((one) => [
+            one.field,
+            one.kind,
+            namesHubFile(one.field, one.values[0] ?? ''),
+            linkHrefOf(one.field, one.values[0] ?? '', 'hub')
+        ]);
+        expect(drawn).toEqual([
+            ['url', 'link', false, 'https://calls/nwo.html'],
+            ['link', 'link', true, linkHrefOf('link', 'calls/nwo.html', 'hub')]
+        ]);
+        expect(linkHrefOf('link', 'calls/nwo.html', 'hub')).not.toMatch(/^https:/);
+        expect(linkHrefOf('url', 'https://nwo.nl/calls', 'hub')).toBe('https://nwo.nl/calls');
     });
 });

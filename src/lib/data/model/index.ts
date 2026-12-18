@@ -21,8 +21,8 @@ import type {
     RepositoryRoot,
     Resource,
     Rooted,
-    ScanRule,
-    Venue
+    Venue,
+    WorkspaceRoot
 } from './model-entities.ts';
 import type {
     Career,
@@ -31,6 +31,7 @@ import type {
     FeedKind,
     Feeds,
     HubVocabs,
+    NewEntryFolders,
     RawFeeds,
     ReadCollection,
     Vocabulary
@@ -111,16 +112,29 @@ export type HubLayout = {
 
 /** Everything a portfolio build needs: where to read, and what to check what it read against. */
 export type PortfolioConfig = {
-    scan: ScanRule[];
     /**
-     * The workspace folders this hub reads as projects, one `project.yml` or `.oculus/project.yml`
-     * each: the folders of the workspace that can be projects. The server sets them for the primary
-     * hub (server/files/roots.ts, `primaryConfig`); a hub built without them, a second hub among
-     * them, reads none.
+     * The workspace folders that are no hub. The server sets them for the primary hub
+     * (server/files/roots.ts, `primaryConfig`); a hub built without them, a second hub among them,
+     * has none.
      */
     repositories: RepositoryRoot[];
-    /** The folder a new project of each tier is made in, `new_project_dir:` of sources.yml. */
-    newProjectDir: Partial<Record<string, string>>;
+    /**
+     * The workspace's folders by name, each hub marked, in the workspace's order: the folders the
+     * walk for records goes through (data/sources/records/manifests.ts), each record going to the
+     * hub `hubOwner` names, and the folders a place of `new_entry_folders` names by `root`. The
+     * server sets them; a hub built without them walks only its own folder and takes no `root`.
+     */
+    workspaceFolders: WorkspaceRoot[];
+    /**
+     * The name of this hub among the workspace's folders, the hub a record's `hub:` key names it
+     * by; null for the records of no hub, read in a workspace with no primary hub; the empty text
+     * for a hub read outside a workspace.
+     */
+    hubKey: string | null;
+    /** The name of the workspace's primary hub, or null for a workspace with none. */
+    primaryHub: string | null;
+    /** Where a new entry of each collection goes, `new_entry_folders:` of sources.yml. */
+    newEntryFolders: NewEntryFolders;
     registries: RegistryFiles;
     /** The hub's `collections:` list minus its feeds, each entry with every field it sets. */
     collections: CollectionEntry[];
@@ -133,8 +147,9 @@ export type PortfolioConfig = {
     /** The career file, hub-relative, or null for a hub whose career is not read. */
     career: string | null;
     /**
-     * The merged `manifest_schema` with the hub's `manifest_fields` laid into it, the form the
-     * manifest's JSON Schema is made from and the manifest write reads.
+     * The project form: the projects schema oculus ships with the `schema:` rows of the hub's
+     * projects file laid in (`projectForm` of data/shapes/vocab-keys.ts), the form the manifest's
+     * JSON Schema is made from and the manifest write reads.
      */
     schema: unknown;
     vocab: Vocabulary;
@@ -420,13 +435,14 @@ export type {
     RegistryName,
     RepositoryBlock,
     RepositoryRoot,
+    RecordFolder,
     RecoverSource,
     Reproduced,
     Resource,
     Rooted,
-    ScanRule,
     Subtask,
-    Venue
+    Venue,
+    WorkspaceRoot
 } from './model-entities.ts';
 
 export type * from './machine/model-recover.ts';
@@ -461,9 +477,12 @@ export type {
     CollectionFlag,
     CollectionTraits,
     Entry,
+    EntryPlace,
     Feeds,
     KeyPicked,
     Lead,
+    NewEntryFolder,
+    NewEntryFolders,
     RawFeeds,
     ReadCollection,
     RegistryWord,
@@ -598,14 +617,21 @@ export { queueIsCurrent } from './machine/model-hpc.ts';
 export { DECK_GAP, FACT_FIELDS, SLIDE_PAGE_PT, SLIDE_SHAPE, slideHeight } from './model-deck.ts';
 export { AGENT_IDS, confirmValues } from './model-agents.ts';
 export { CV_FIELD_ROLES, domainColorOf, statedKind } from './model-entities.ts';
-export { COLLECTION_FLAGS, FILTERED_TYPES, REGISTRY_WORDS } from './model-collections.ts';
+export {
+    COLLECTION_FLAGS,
+    FILTERED_TYPES,
+    REGISTRY_WORDS,
+    newEntryFolder
+} from './model-collections.ts';
 export {
     CHOSEN_KEY_CAUSES,
     displayFields,
     entryIdOf,
     entryTitleOf,
     keyChoices,
-    primaryKeyOf
+    primaryKeyOf,
+    recordIdOf,
+    rowIdOf
 } from './model-collections.ts';
 export { optionKey, optionKeys, optionLabel } from './model-collections.ts';
 export type {

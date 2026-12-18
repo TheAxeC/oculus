@@ -1,11 +1,11 @@
 // Layer 2, server. The private portfolio index given to an interactive chat terminal: every hub of
-// the open workspace in a section of its own, each read by its own settings (its scan rules, its
-// collection paths and the collection keys its `chat_context` names), so the index describes the
-// same hubs the page loaded, while missing optional files contribute nothing. The primary's venue
-// catalogue and pillars registry open it, each headed by its absolute path, so a chat that runs in
-// another hub finds the primary's file. A project of a workspace folder is headed by the folder's
-// absolute path, every other folder and file of a section by its path relative to the hub of its
-// section.
+// the open workspace in a section of its own, each read by its own settings (the records that
+// belong to it, its collection paths and the collection keys its `chat_context` names), so the
+// index describes the same hubs the page loaded, while missing optional files contribute nothing.
+// The primary's venue catalogue and pillars registry open it, each headed by its absolute path, so
+// a chat that runs in another hub finds the primary's file. A project of a workspace folder is
+// headed by the folder's absolute path, every other folder and file of a section by its path
+// relative to the hub of its section.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,7 +13,6 @@ import type { HubSettings } from '../../../../data/index.ts';
 import type { RawManifest } from '../../../../data/model/index.ts';
 import { chatContext } from '../../../../data/sources/config.ts';
 import { collectionFiles } from '../../../../data/sources/collections.ts';
-import { readHubManifests } from '../../../../data/sources/manifests.ts';
 import { allHubs, hubManifests, primaryConfig, type HubTarget } from '../../../files/roots.ts';
 import type { OpenWorkspace } from '../../../files/workspace/open.ts';
 
@@ -90,8 +89,7 @@ export function portfolioContext(
     }
     for (const target of hubs) addHub(parts, target);
     if (primary === undefined) {
-        const { repositories, text } = primaryConfig(merged, open, settings);
-        const folders = readHubManifests('', [], repositories, text).manifests;
+        const folders = hubManifests('', primaryConfig(merged, open));
         if (folders.length > 0) {
             parts.push('# WORKSPACE FOLDERS (no hub)\n');
             addManifests(parts, folders);

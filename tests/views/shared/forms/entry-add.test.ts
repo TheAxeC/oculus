@@ -14,18 +14,24 @@
 // starting at the user, and a body that holds a pick as its id, a multi-pick as its list of ids, a
 // typed line trimmed and no field left empty that is not required; the Add of the hub asked handed
 // back when it is not the hub whose choices the box offered; and whether the box's yes is on
-// (`answered`), off while a required field, a typed line among them, is unanswered; and the Add of
-// a journal browser hit, which is the venues registry's Add with its name typed from the hit and
-// the hit's ISSNs, fee and open-access status written beside the answers, its body handed to the
-// write route over a hub of the write fixture's (tests/routes/edit/write-fixture.ts), which adds
-// one entry and one History record and leaves the file's other bytes as they were.
+// (`answered`), off while a required field, a typed line among them, is unanswered; the box "Give
+// it a folder" and the Folder after the fields, starting from the setting of the hub the box opens
+// on, the place sent only while the box is ticked; and the Add of a journal browser hit, which is
+// the venues registry's Add with its name typed from the hit and the hit's ISSNs, fee and
+// open-access status written beside the answers, its body handed to the write route over a hub of
+// the write fixture's (tests/routes/edit/write-fixture.ts), which adds one entry and one History
+// record and leaves the file's other bytes as they were.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
 import { engineDir, loadConfig, textCatalog } from '../../../../src/lib/data/sources/config.ts';
-import type { BrowserHit, SchemaField } from '../../../../src/lib/data/model/index.ts';
+import type {
+    BrowserHit,
+    NewEntryFolders,
+    SchemaField
+} from '../../../../src/lib/data/model/index.ts';
 import { handleWrite } from '../../../../src/lib/server/edit/writes.ts';
 import { TOKEN, changesOf, request, target } from '../../../routes/edit/write-fixture.ts';
 import type { ClientState } from '../../../../src/lib/state/client/context.ts';
@@ -45,8 +51,14 @@ setCatalog(textCatalog(loadConfig(engineDir()).config));
 /** The primary hub's name. */
 const PRIMARY = 'main';
 
-/** One write the stub was asked to make: the collection or source, the fields, the hub. */
-type Sent = { what: string; fields: unknown; root: string | undefined };
+/**
+ * One write the stub was asked to make: the collection or source, the fields, the hub, and the
+ * place of the entry's own folder, absent for a row.
+ */
+type Sent = { what: string; fields: unknown; root: string | undefined; place?: unknown };
+
+/** The labels of the two fields every collection Add asks after its own: the box and the Folder. */
+const FOLDER_LABELS = [t('entry_form.give_folder'), t('entry_form.folder')];
 
 /** The people each hub's people collection holds, by key, as a person pick offers them. */
 const PEOPLE: Record<string, { id: string; label: string }[]> = {
@@ -60,14 +72,25 @@ const PEOPLE: Record<string, { id: string; label: string }[]> = {
 /**
  * A client whose portfolio holds the collection in the hubs named, each carrying its hub's name,
  * the Literature collection keyed `literature` and naming the `literature` registry, whose user is
- * `self` and whose field choices are a field's options and each hub's people, and whose writes
- * record what they were asked and answer an entry written.
+ * `self` and whose field choices are a field's options and each hub's people, whose workspace
+ * folders are the primary and the hubs named, whose hubs' `new_entry_folders:` are `folders` (none
+ * set when absent), and whose writes record what they were asked and answer an entry written.
  */
-function clientOf(hubs: string[], sent: Sent[], self: string[] = [`${PRIMARY}:axel`]): ClientState {
+function clientOf(
+    hubs: string[],
+    sent: Sent[],
+    self: string[] = [`${PRIMARY}:axel`],
+    folders: Record<string, NewEntryFolders> = {}
+): ClientState {
+    const roots = [...new Set([PRIMARY, ...hubs])].map((key) => ({ key, hub: true }));
+    const lists = Object.fromEntries(
+        Object.entries(folders).map(([hub, held]) => [hub, { new_entry_folders: held }])
+    );
     const client = {
-        fs: { primary: () => PRIMARY },
+        fs: { primary: () => PRIMARY, roots: () => roots },
         entities: { config: () => null },
         selectors: {
+            hubVocabs: () => ({ lists }),
             collectionsOfKey: (key: string) =>
                 hubs.map((name) => ({ id: `${name}:${key}`, root: name })),
             registryCollections: (registry: string) =>
@@ -85,8 +108,13 @@ function clientOf(hubs: string[], sent: Sent[], self: string[] = [`${PRIMARY}:ax
         },
         writes: {
             writeToken: () => 'token',
-            newEntry: (collection: string, fields: unknown, root?: string) => {
-                sent.push({ what: collection, fields, root });
+            newEntry: (collection: string, fields: unknown, root?: string, place?: unknown) => {
+                sent.push({
+                    what: collection,
+                    fields,
+                    root,
+                    ...(place === undefined ? {} : { place })
+                });
                 return Promise.resolve({ ok: true, id: 'k1', refused: [] });
             },
             saveLiterature: (source: string, paper: unknown, root?: string) => {
@@ -122,8 +150,15 @@ const TASKS: SchemaField[] = [
     ...PEOPLE_FIELDS
 ];
 
-/** How a box asks one field: a typed line, a pick or a multi-pick, and what it holds. */
+/**
+ * How a box asks one field: a box to tick, a typed line, a pick or a multi-pick, and what it
+ * holds; a line asked only while a box is ticked names that box's place and its workspace folder.
+ */
 function asked(field: PromptField): Record<string, unknown> {
+    if (field.check === true) return { label: field.label, check: field.value };
+    if (field.when !== undefined) {
+        return { label: field.label, line: field.value, when: field.when, root: field.root };
+    }
     if (field.picked !== undefined) {
         return {
             label: field.label,
@@ -163,8 +198,8 @@ describe('the hub an Add writes to', () => {
                 EDUCATION,
                 'Education'
             );
-            expect(ask.fields.map((one) => one.label)).toEqual(['title']);
-            expect(await ask.submit(['A course'])).toBe('');
+            expect(ask.fields.map((one) => one.label)).toEqual(['title', ...FOLDER_LABELS]);
+            expect(await ask.submit(['A course', '', ''])).toBe('');
             expect(sent).toEqual([
                 { what: 'education', fields: { title: 'A course' }, root: row.root }
             ]);
@@ -197,15 +232,17 @@ describe('the hub an Add writes to', () => {
         const sent: Sent[] = [];
         const client = clientOf([PRIMARY, 'lab'], sent);
         const ask = literatureAsk(client, (chosen) =>
-            collectionAsk(client, 'literature', EDUCATION, 'Literature', chosen)
+            collectionAsk(client, 'literature', EDUCATION, 'Literature', { chosen })
         );
         const plain = await ask.submit(['', 'lab']);
         if (typeof plain === 'string') throw new Error(`expected an Add, got "${plain}"`);
         expect(plain.fields.map((one) => [one.label, one.value])).toEqual([
             ['title', ''],
-            [t('entry_form.add_hub'), 'lab']
+            [t('entry_form.add_hub'), 'lab'],
+            [t('entry_form.give_folder'), ''],
+            [t('entry_form.folder'), '']
         ]);
-        expect(await plain.submit(['A paper', 'lab'])).toBe('');
+        expect(await plain.submit(['A paper', 'lab', '', ''])).toBe('');
         expect(sent).toEqual([{ what: 'literature', fields: { title: 'A paper' }, root: 'lab' }]);
     });
 
@@ -236,11 +273,13 @@ describe('what a collection Add asks and writes', () => {
             },
             { label: 'lead', multi: people, picked: ['axel'], required: true },
             { label: 'collaborators', multi: people, picked: [], required: false },
-            { label: 'supervisors', multi: people, picked: [], required: false }
+            { label: 'supervisors', multi: people, picked: [], required: false },
+            { label: t('entry_form.give_folder'), check: '' },
+            { label: t('entry_form.folder'), line: '', when: 6, root: PRIMARY }
         ]);
         const answer = await ask.submit(
-            [' t1 ', 'T', 'todo', '', '', ''],
-            [[], [], [], ['axel'], [], ['amir']]
+            [' t1 ', 'T', 'todo', '', '', '', '', ''],
+            [[], [], [], ['axel'], [], ['amir'], [], []]
         );
         expect(answer).toBe('');
         expect(sent).toEqual([
@@ -262,8 +301,8 @@ describe('what a collection Add asks and writes', () => {
         const sent: Sent[] = [];
         const ask = collectionAsk(clientOf([PRIMARY, 'lab'], sent), 'tasks', TASKS, 'Tasks');
         const answer = await ask.submit(
-            ['t1', 'T', 'todo', '', '', '', 'lab'],
-            [[], [], [], ['axel'], [], [], []]
+            ['t1', 'T', 'todo', '', '', '', 'lab', '', ''],
+            [[], [], [], ['axel'], [], [], [], [], []]
         );
         if (typeof answer === 'string') throw new Error(`expected an Add, got "${answer}"`);
         expect(sent).toEqual([]);
@@ -284,7 +323,49 @@ describe('what a collection Add asks and writes', () => {
                 pick: [PRIMARY, 'lab'],
                 value: 'lab',
                 required: true
-            }
+            },
+            { label: t('entry_form.give_folder'), check: '' },
+            { label: t('entry_form.folder'), line: '', when: 7, root: 'lab' }
+        ]);
+    });
+
+    it("asks the box and the Folder from the setting of the hub the box opens on, and sends the place only while the box is ticked, the hub's own folder named by no root (G134)", async () => {
+        const sent: Sent[] = [];
+        const setting: NewEntryFolders = {
+            collections: { tasks: { place: { path: 'work/' }, folderByDefault: true } },
+            projects: {}
+        };
+        const ask = collectionAsk(
+            clientOf([PRIMARY, 'lab'], sent, undefined, { [PRIMARY]: setting }),
+            'tasks',
+            TASKS,
+            'Tasks',
+            { chosen: PRIMARY }
+        );
+        expect(ask.fields.slice(-2).map(asked)).toEqual([
+            { label: t('entry_form.give_folder'), check: 'true' },
+            { label: t('entry_form.folder'), line: 'work', when: 7, root: PRIMARY }
+        ]);
+        const picked = [[], [], [], ['axel'], [], [], [], [], []];
+        const values = (box: string, path: string): string[] => [
+            't1',
+            'T',
+            'todo',
+            '',
+            '',
+            '',
+            PRIMARY,
+            box,
+            path
+        ];
+        const roots = (root: string): string[] => ['', '', '', '', '', '', '', '', root];
+        await ask.submit(values('true', 'work/t1'), picked, roots(PRIMARY));
+        await ask.submit(values('true', ' notes/t1 '), picked, roots('lab'));
+        await ask.submit(values('', 'work/t1'), picked, roots(PRIMARY));
+        expect(sent.map((one) => one.place)).toEqual([
+            { path: 'work/t1' },
+            { root: 'lab', path: 'notes/t1' },
+            undefined
         ]);
     });
 
@@ -329,9 +410,9 @@ describe('what a collection Add asks and writes', () => {
 
     it("keeps a tasks Add's yes off while its key or title is empty or only spaces, and turns it on once both hold text (G134)", () => {
         const ask = collectionAsk(clientOf([PRIMARY], [] as Sent[]), 'tasks', TASKS, 'Tasks');
-        const picked = [[], [], [], ['axel'], [], []];
+        const picked = [[], [], [], ['axel'], [], [], [], []];
         const yes = (key: string, title: string): boolean =>
-            answered(ask.fields, [key, title, 'todo', '', '', ''], picked);
+            answered(ask.fields, [key, title, 'todo', '', '', '', '', ''], picked);
         expect({
             keyEmpty: yes('', 'T'),
             keySpaces: yes('  ', 'T'),
@@ -355,11 +436,12 @@ describe('what a collection Add asks and writes', () => {
             'status',
             'lead',
             'collaborators',
-            'supervisors'
+            'supervisors',
+            ...FOLDER_LABELS
         ]);
         const none = ask.fields.map(() => []);
         const yes = (lead: string): boolean =>
-            answered(ask.fields, ['t1', 'T', 'todo', lead, '', ''], none);
+            answered(ask.fields, ['t1', 'T', 'todo', lead, '', '', '', ''], none);
         expect({
             empty: yes(''),
             spaces: yes('  '),
@@ -465,9 +547,11 @@ describe("a journal browser hit's Add", () => {
         const ask = browserHitAsk(client, HIT, 'venues', VENUE_SCHEMA, 'Venues', held, PRIMARY);
         expect(ask.fields.map(asked)).toEqual([
             { label: 'name', line: 'NeuroImage' },
-            { label: 'id', line: '' }
+            { label: 'id', line: '' },
+            { label: t('entry_form.give_folder'), check: '' },
+            { label: t('entry_form.folder'), line: '', when: 2, root: PRIMARY }
         ]);
-        expect(await ask.submit(['NeuroImage', 'neuroimage'])).toBe('');
+        expect(await ask.submit(['NeuroImage', 'neuroimage', '', ''])).toBe('');
         const fields = {
             id: 'neuroimage',
             name: 'NeuroImage',
@@ -495,7 +579,7 @@ describe("a journal browser hit's Add", () => {
         const held = client.selectors.collectionsOfKey('venues');
         const bare: BrowserHit = { title: 'A Journal', issn: [], fee: 'none' };
         const ask = browserHitAsk(client, bare, 'venues', VENUE_SCHEMA, 'Venues', held, PRIMARY);
-        expect(await ask.submit(['A Journal', 'a-journal'])).toBe('');
+        expect(await ask.submit(['A Journal', 'a-journal', '', ''])).toBe('');
         expect(sent).toEqual([
             {
                 what: 'venues',

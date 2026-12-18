@@ -1,0 +1,18 @@
+# ===========================================================================
+# schemas/collections/academic/tasks.yml
+# oculus's own configuration, the schema of every collection whose collections: entry carries `registry: tasks`, whatever its key. A hub file's own `schema:` adds fields after these; a row of it naming one of these fields is a finding, but a row of `field` and `options` alone sets the choices of a select field below.
+# ===========================================================================
+
+tasks:
+  schema:
+    - { field: key,      type: text,     primary_key: true, required: true, section: Core, help: "Short name." }
+    - { field: title,    type: text,     display: 1, required: true, section: Core, help: "What to do." }
+    - { field: status,   type: select,   options: [doing, todo, done, dropped], required: true, section: Core, help: "Where it stands." }
+    - { field: deadline, type: date,     section: Dates, help: "Shows on Focus while live." }
+    - { field: kind,     type: text,     section: Core, help: "Review, admin, teaching." }
+    - { field: note,     type: textarea, section: Content, help: "Notes." }
+    - { field: tags,     type: tags,     section: Core, help: "Filter words." }
+    - { field: followup, type: text,     section: Dates, help: "A standing reminder." }
+    - { field: lead,          type: tags,     foreign_key: people, section: Connections, help: "Who leads it." }
+    - { field: collaborators, type: tags,     foreign_key: people, section: Connections, help: "Who works on it with the lead." }
+    - { field: supervisors,   type: tags,     foreign_key: people, section: Connections, help: "Who supervises it." }

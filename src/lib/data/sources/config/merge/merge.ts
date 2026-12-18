@@ -1,15 +1,16 @@
 // Layer 1, data. The merge of the config, in three layers and a language. First oculus's own
 // folder: the shipped values of config/defaults/, the catalogs/ and schemas/ files and every text
 // fragment under text/, read in name order into one map (a key defined twice named as a finding),
-// then the descriptions of config/options/ (options-folder.ts). Then the hub's own layer,
-// `<hub>/.oculus/config.yml`, whose values at the keys of the hub list (data/shapes/hub-keys.ts)
-// are laid over oculus's, a key of the vocabulary by its shape and any other key whole
-// (hub-layer.ts). Then the open workspace file's `settings:`, the reader's own values of the other
-// options, of oculus's catalogs and of its words (workspace-layer.ts). Last the display language
-// the merged `locale` names, laid over the English words under the workspace's own (language.ts).
-// The text catalog is folded out of the fragments (text.ts). A catalog or text file is also parsed
-// with its whole-file shape (data/shapes/catalog-files/), and each issue of the shape is a finding;
-// the merge keeps every key the file holds, as the readers expect.
+// the shipped collection schemas of schemas/collections/ gathered under `collection_schemas` by
+// registry word, then the descriptions of config/options/ (options-folder.ts). Then the hub's own
+// layer, `<hub>/.oculus/config.yml`, whose values at the keys of the hub list
+// (data/shapes/hub-keys.ts) are laid over oculus's, a key of the vocabulary by its shape and any
+// other key whole (hub-layer.ts). Then the open workspace file's `settings:`, the reader's own
+// values of the other options, of oculus's catalogs and of its words (workspace-layer.ts). Last the
+// display language the merged `locale` names, laid over the English words under the workspace's own
+// (language.ts). The text catalog is folded out of the fragments (text.ts). A catalog or text file
+// is also parsed with its whole-file shape (data/shapes/catalog-files/), and each issue of the
+// shape is a finding; the merge keeps every key the file holds, as the readers expect.
 //
 // Parsing oculus's folder is most of what a load costs, so a load hands back the parse of each of
 // its files with the text it was made of (`parses`), and a caller that keeps them and hands them to
@@ -23,6 +24,7 @@ import { parse } from 'yaml';
 import { findingText } from '../../../helpers/finding-text.ts';
 import { HUB_FILE, fromHubFile } from '../../../helpers/hub-names.ts';
 import { hubKeys } from '../../../shapes/hub-keys.ts';
+import { COLLECTION_SCHEMAS_KEY } from '../../../shapes/vocab-keys.ts';
 import type { Finding } from '../../../model/index.ts';
 import { DEFAULTS_DIR, configDir, engineFile } from '../folder.ts';
 import { mergeHub } from './hub-layer.ts';
@@ -46,6 +48,43 @@ export const SCHEMAS_DIR = 'schemas';
 
 /** The folder under config/ holding the text fragments, whose `text` keys are folded together. */
 const TEXT_DIR = 'text';
+
+/**
+ * The folder under config/schemas/ holding the schema oculus ships for each kind of collection, in
+ * subfolders named for the rail group of the collections they hold; each file holds one or more
+ * schemas, each under the registry word of its kind.
+ */
+const COLLECTIONS_DIR = `${SCHEMAS_DIR}/collections`;
+
+/**
+ * Lay the schemas of one file of config/schemas/collections/ under `collection_schemas`, each by
+ * its registry word: a word an earlier file holds is a finding naming both files, and the later
+ * file wins, as for any key of oculus's folder.
+ */
+function layShipped(
+    config: Record<string, unknown>,
+    top: Record<string, unknown>,
+    at: { file: string; name: string; from: Record<string, string>; pending: PendingFinding[] }
+): void {
+    const held = config[COLLECTION_SCHEMAS_KEY];
+    const schemas: Record<string, unknown> =
+        typeof held === 'object' && held !== null ? (held as Record<string, unknown>) : {};
+    config[COLLECTION_SCHEMAS_KEY] = schemas;
+    for (const [word, value] of Object.entries(top)) {
+        const key = `${COLLECTION_SCHEMAS_KEY}.${word}`;
+        if (Object.hasOwn(schemas, word)) {
+            const earlier = at.from[key];
+            at.pending.push({
+                file: at.file,
+                key,
+                words: (catalog) =>
+                    findingText(catalog, 'findings.config.defined_twice', key, earlier, at.name)
+            });
+        }
+        schemas[word] = value;
+        at.from[key] = at.name;
+    }
+}
 
 /**
  * The files of oculus's config the first layer reads, named relative to config/ and sorted: every
@@ -239,6 +278,10 @@ export function loadConfig(
         const name = logicalName(path);
         const top = readConfigFile(source, name, pending, {});
         if (top === null) continue;
+        if (name.startsWith(`${COLLECTIONS_DIR}/`)) {
+            layShipped(config, top, { file, name, from, pending });
+            continue;
+        }
         for (const [key, value] of Object.entries(top)) {
             if (key === TEXT_KEY) {
                 mergeText(config, value, name, file, from, pending);

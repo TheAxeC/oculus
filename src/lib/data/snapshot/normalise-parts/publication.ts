@@ -10,9 +10,8 @@
 // check.
 
 import { z } from 'zod';
-import { isMap } from '../../helpers/guards.ts';
+import { compact, isMap } from '../../helpers/guards.ts';
 import type { NamedLink, PersonLink, ProjectCv, Publication } from '../../model/index.ts';
-import { compact } from '../compact.ts';
 
 /** A text, the empty one included. */
 const textShape = z.string();

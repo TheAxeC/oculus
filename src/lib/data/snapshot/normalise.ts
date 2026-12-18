@@ -13,8 +13,7 @@
 // normalise-parts/links.ts, and both are handed on from here.
 
 import { z } from 'zod';
-import { compact } from './compact.ts';
-import { fieldsOf, keyedSchema } from './schema/field.ts';
+import { fieldsOf, keyedSchema } from '../shapes/schema-field.ts';
 import { career } from './normalise-parts/career.ts';
 import { docFlags } from './normalise-parts/folder.ts';
 import { retrievalOf } from './normalise-parts/retrieval.ts';
@@ -56,7 +55,7 @@ import type {
 import { domainColorOf, entryIdOf, entryTitleOf, primaryKeyOf } from '../model/index.ts';
 import { keyFaultOf } from '../model/model-collections.ts';
 import { periodYear } from '../helpers/dates.ts';
-import { isMap, scalar, str, strings } from '../helpers/guards.ts';
+import { compact, isMap, scalar, str, strings } from '../helpers/guards.ts';
 import { collectionFiles, hasCardList, placedKeys, tierOf } from '../helpers/hub-names.ts';
 import type { FactRecords } from '../shapes/project-facts.ts';
 import { vocabKeys } from '../shapes/vocab-keys.ts';
@@ -282,9 +281,9 @@ export function manifestProject(
         form: str(manifest.form),
         title: str(manifest.title) ?? '',
         short: str(manifest.short),
-        // `year` is a period (config/schemas/manifest-schema.yml): the project's year is the year
-        // it starts in, a whole number whether the manifest writes `2025` or `"2025-09"`, and the
-        // value as written is kept for the form that edits it.
+        // `year` is a period (config/schemas/collections/projects/projects.yml): the project's year
+        // is the year it starts in, a whole number whether the manifest writes `2025` or
+        // `"2025-09"`, and the value as written is kept for the form that edits it.
         year: periodYear(manifest.year),
         yearWritten: writtenYear(manifest.year),
         pin: manifest.pin === true ? true : undefined,
@@ -326,6 +325,7 @@ export function manifestProject(
         deckTags: deck !== undefined && deck.tags.length > 0 ? deck.tags : undefined,
         folder: manifest.folder,
         file: manifest.file,
+        row: manifest.row === undefined ? undefined : { index: manifest.row.index },
         workspaceFolder: manifest.workspaceFolder,
         links: Array.isArray(manifest.links) ? strings(manifest.links) : undefined,
         tags: Array.isArray(manifest.tags) ? strings(manifest.tags) : undefined
@@ -419,7 +419,6 @@ function person(entry: RawRegistryEntry): Person {
         orcid: str(entry.orcid),
         email: str(entry.email),
         links: personLinks(entry.links),
-        folder: str(entry.folder),
         projectIds: []
     });
 }
@@ -545,25 +544,24 @@ function funding(entry: RawRegistryEntry): Funding {
 
 /**
  * One collection entry: its id, the value of its file's primary key (`primaryKey`), its display
- * over the file's schema, and every field the YAML gave it apart from the provenance.
+ * over the file's schema, every field the YAML gave it apart from the provenance, and its place in
+ * its file, the index of its row there, which a write addresses it by, even when a row before it
+ * was not read.
  */
-function entry(
-    raw: RawEntry,
-    index: number,
-    schema: SchemaField[] | undefined,
-    primaryKey: string | null
-): Entry {
+function entry(raw: RawEntry, schema: SchemaField[] | undefined, primaryKey: string | null): Entry {
     // An own `__proto__` key is skipped: assigning to it would replace the new map's prototype.
     const fields: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(raw)) {
         if (key !== 'provenance' && key !== '__proto__') fields[key] = value;
     }
+    const folder = raw.provenance.folder;
     return {
         id: entryIdOf(fields, primaryKey),
         title: entryTitleOf(fields, schema, primaryKey),
         fields,
         file: raw.provenance.file,
-        index
+        index: folder === undefined ? raw.provenance.index : -1,
+        ...(folder === undefined ? {} : { folder: { ...folder } })
     };
 }
 
@@ -595,7 +593,7 @@ function collection(raw: ReadCollection): Collection {
         schema,
         primary_key: primaryKey ?? undefined,
         key_fault: keyFaultOf(keyed, named) ?? undefined,
-        entries: entries.map((item, index) => entry(item, index, schema, primaryKey))
+        entries: entries.map((item) => entry(item, schema, primaryKey))
     });
 }
 

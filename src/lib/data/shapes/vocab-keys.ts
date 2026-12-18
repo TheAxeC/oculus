@@ -12,14 +12,18 @@
 // Every helper reads the config or the value its caller passes, with no state of its own: a caller
 // drawing one record passes the words of that record's hub, and a caller drawing a list over the
 // records of several hubs passes their union (`unionWords`), each word once with the row of the
-// first hub that holds it. The fields a hub adds to the project form (`manifest_fields`) are among
-// a hub's words, and the form of that hub's projects is oculus's with them laid in
-// (`withManifestFields`), which the page's form, the schema of the hub's project.yml files and the
-// manifest write all read.
+// first hub that holds it. The fields a hub adds to its projects (`project_fields`, the `schema:`
+// of its projects file) are among a hub's words.
+//
+// The schemas oculus ships for its collections are read here too: a collection's schema is the
+// shipped rows with the rows of the hub file's own `schema:` added (`mergedSchemaRows`), and the
+// project form is the shipped projects schema so merged, as the map the page's form, the schema of
+// project.yml and the manifest write read (`projectForm`).
 
 import { z } from 'zod';
-import { rootOf } from '../helpers/hub-names.ts';
-import type { Rooted } from '../model/index.ts';
+import { PROJECTS_TARGET, rootOf } from '../helpers/hub-names.ts';
+import type { Rooted, SchemaField } from '../model/index.ts';
+import { fieldsOf } from './schema-field.ts';
 import { mapShape, readAs, readOr, rowsShape } from './shapes.ts';
 
 /**
@@ -249,7 +253,7 @@ const UNION_FIELD: Readonly<Record<string, string>> = {
     fund_stages: 'label',
     position_stages: 'label',
     teaching_stages: 'label',
-    manifest_fields: 'field'
+    project_fields: 'field'
 };
 
 /** What a row of a list is told apart by in a union: its field's value, or the row as text. */
@@ -338,34 +342,215 @@ export function closestWord(word: string, words: readonly string[]): string | un
     return best !== undefined && best.distance <= bound ? best.word : undefined;
 }
 
-/** The key of the fields a hub adds to the project form of its own projects. */
-export const MANIFEST_FIELDS_KEY = 'manifest_fields';
+/**
+ * The key of the merged config holding the schemas oculus ships, one per kind of collection by its
+ * registry word, each read from a file of config/schemas/collections/.
+ */
+export const COLLECTION_SCHEMAS_KEY = 'collection_schemas';
 
 /**
- * The `manifest_schema` value with the rows of a hub's `manifest_fields` laid into its `fields`
- * map: each row under its `field` key, as the row less `field`, after the last of the form's fields
- * of its section and after the rows before it of that section, in the hub's order. A row with no
- * text `field`, or naming a field the map or an earlier row holds, is left out, as the hub layer
- * leaves it out with its finding. A value that is no map, and rows that are no list, give the value
- * back.
+ * The key of a hub's words holding the fields the hub adds to its projects: the `schema:` rows of
+ * its projects collection file.
  */
-export function withManifestFields(schema: unknown, rows: unknown): unknown {
-    const form = readAs(mapShape, schema);
-    const fields = readAs(mapShape, form?.fields);
-    if (form === null || fields === null || !Array.isArray(rows) || rows.length === 0) {
-        return schema;
+export const PROJECT_FIELDS_KEY = 'project_fields';
+
+/**
+ * One schema oculus ships: its `schema:` rows in the shape of a collection file's `schema:`, the
+ * `folder:` beside them as written (`folderRuleOf` reads it), and for the projects the editor's
+ * sections in their order and the help line of each map a dotted field lies in (`groups`).
+ */
+export type ShippedSchema = {
+    schema: unknown[];
+    folder?: unknown;
+    sections: string[];
+    groups: Record<string, unknown>;
+};
+
+/** A shipped schema as its file writes it. */
+const shippedShape = z.object({
+    schema: z.array(z.unknown()),
+    folder: z.unknown().optional(),
+    sections: z.array(z.string()).optional().catch(undefined),
+    groups: mapShape.optional().catch(undefined)
+});
+
+/**
+ * The `folder:` of a collection's schema: the entries of the collection that are each to have a
+ * folder of their own, those whose fields hold, for every field `when` names, one of the values it
+ * gives that field. A value is one word or a list of words.
+ */
+export type FolderRule = { when: Record<string, string[]> };
+
+/** The key of a collection's schema, beside its `schema:`, that holds its `FolderRule`. */
+export const FOLDER_KEY = 'folder';
+
+/** `folder:` as a schema writes it: a map of `when` alone, each field naming a word or a list. */
+const folderRuleShape = z.strictObject({
+    when: z.record(z.string(), z.union([z.string(), z.array(z.string())]))
+});
+
+/** A schema's `folder:` value read as its rule, or null for one that does not read. */
+export function folderRuleOf(value: unknown): FolderRule | null {
+    const read = readAs(folderRuleShape, value);
+    if (read === null) return null;
+    const when = Object.entries(read.when).map(([field, words]) => [
+        field,
+        typeof words === 'string' ? [words] : words
+    ]);
+    return { when: Object.fromEntries(when) as Record<string, string[]> };
+}
+
+/** Whether the fields of an entry hold, for every field the rule names, one of its words. */
+export function folderRuleTakes(rule: FolderRule, fields: Record<string, unknown>): boolean {
+    return Object.entries(rule.when).every(([field, words]) => {
+        const value = fields[field];
+        const text = typeof value === 'number' ? String(value) : value;
+        return typeof text === 'string' && words.includes(text);
+    });
+}
+
+/**
+ * The schema oculus ships for the collections that carry the registry word `word`, out of the
+ * merged config; undefined for a word it ships none for and for a value that does not read.
+ */
+export function shippedSchema(
+    config: Readonly<Record<string, unknown>>,
+    word: string | undefined
+): ShippedSchema | undefined {
+    if (word === undefined) return undefined;
+    const all = readAs(mapShape, config[COLLECTION_SCHEMAS_KEY]);
+    const read = all === null ? null : readAs(shippedShape, all[word]);
+    if (read === null) return undefined;
+    const held = { schema: read.schema, sections: read.sections ?? [], groups: read.groups ?? {} };
+    return read.folder === undefined ? held : { ...held, folder: read.folder };
+}
+
+/**
+ * A hub row left out of a collection's schema: its place in the hub's rows, the field, and whether
+ * it restates a field an earlier row of the hub's own adds (`repeated`) rather than one oculus
+ * ships.
+ */
+export type ShippedClash = { index: number; field: string; repeated?: true };
+
+/** The keys a hub row may hold beside `field` when it names a shipped field: its choice list. */
+const OPTIONS_ROW = ['field', 'options'];
+
+/** The field a schema row names, when it is a map naming one by a text. */
+function rowField(row: unknown): string | undefined {
+    const name = readAs(mapShape, row)?.field;
+    return typeof name === 'string' ? name : undefined;
+}
+
+/**
+ * A collection's schema: the rows oculus ships, then the rows of the hub file's own `schema:` that
+ * name no shipped field, in the file's order. A hub row naming a shipped `select` field with
+ * `options` and nothing else sets that field's choice list; any other row naming a shipped field is
+ * a clash, and the shipped field stands. A hub row naming a field an earlier row of its own adds is
+ * a clash too, and the earlier row stands. With nothing shipped the file's own `schema:` is the
+ * schema, less such repeated rows; a file `schema:` that is no list is the schema as written, and
+ * adds nothing to a shipped one.
+ */
+export function mergedSchemaRows(
+    shipped: readonly unknown[] | undefined,
+    own: unknown
+): { rows: unknown; clashes: ShippedClash[] } {
+    if (shipped === undefined && !Array.isArray(own)) return { rows: own, clashes: [] };
+    const rows = (shipped ?? []).map((row) => row);
+    const clashes: ShippedClash[] = [];
+    const at = new Map<string, number>();
+    rows.forEach((row, index) => {
+        const name = rowField(row);
+        if (name !== undefined) at.set(name, index);
+    });
+    const added = new Set<string>();
+    (Array.isArray(own) ? own : []).forEach((row: unknown, index) => {
+        const map = readAs(mapShape, row);
+        const name = rowField(row);
+        if (name !== undefined && added.has(name)) {
+            clashes.push({ index, field: name, repeated: true });
+            return;
+        }
+        const place = name === undefined ? undefined : at.get(name);
+        if (map === null || name === undefined || place === undefined) {
+            if (name !== undefined) added.add(name);
+            rows.push(row);
+            return;
+        }
+        const base = readAs(mapShape, rows[place]) ?? {};
+        const choices = Object.keys(map).every((key) => OPTIONS_ROW.includes(key));
+        if (choices && base.type === 'select' && Array.isArray(map.options)) {
+            rows[place] = { ...base, options: map.options };
+        } else {
+            clashes.push({ index, field: name });
+        }
+    });
+    return { rows, clashes };
+}
+
+/**
+ * The project form: the schema oculus ships for the projects (`shippedSchema` of `projects`) with
+ * the hub's added rows laid in (`mergedSchemaRows`), as the map the form, the schema of project.yml
+ * and the write read: `sections` each name under itself in order, `fields` each row under its
+ * `field` key less `field`, and `groups`. An added field is placed after the last field of its
+ * section and after the rows before it of that section, in the hub's order, and a section the
+ * shipped list does not hold is added after it, in the order the added rows first name it, so a
+ * row the hub adds is drawn whatever section it names, as a row added to any collection is. A row
+ * is checked by the schema run as every collection file's `schema:` is. Undefined when oculus ships
+ * no projects schema.
+ */
+export function projectForm(
+    config: Readonly<Record<string, unknown>>,
+    rows: unknown
+):
+    | { sections: Record<string, string>; fields: Record<string, unknown>; groups: unknown }
+    | undefined {
+    const shipped = shippedSchema(config, PROJECTS_TARGET);
+    if (shipped === undefined) return undefined;
+    // The merged rows are the shipped rows, a choice list a hub sets laid in, then the added rows.
+    const all = readOr(z.array(z.unknown()), mergedSchemaRows(shipped.schema, rows).rows, []);
+    const count = shipped.schema.length;
+    const placed: [string, unknown][] = [];
+    const entryOf = (map: Record<string, unknown>): Record<string, unknown> =>
+        Object.fromEntries(Object.entries(map).filter(([key]) => key !== 'field'));
+    for (const row of all.slice(0, count)) {
+        const map = readAs(mapShape, row);
+        if (map !== null && typeof map.field === 'string') placed.push([map.field, entryOf(map)]);
     }
-    const placed = Object.entries(fields);
-    const named = new Set(Object.keys(fields));
-    for (const row of rows) {
-        const own = readAs(mapShape, row);
-        const name = own?.field;
-        if (own === null || typeof name !== 'string' || named.has(name)) continue;
-        named.add(name);
-        const entry = Object.fromEntries(Object.entries(own).filter(([key]) => key !== 'field'));
-        const section = own.section;
-        const last = placed.findLastIndex(([, one]) => readAs(mapShape, one)?.section === section);
-        placed.splice(last < 0 ? placed.length : last + 1, 0, [name, entry]);
+    const named = new Set(placed.map(([name]) => name));
+    const sections = [...shipped.sections];
+    for (const row of all.slice(count)) {
+        const map = readAs(mapShape, row);
+        if (map === null || typeof map.field !== 'string' || named.has(map.field)) continue;
+        named.add(map.field);
+        if (typeof map.section === 'string' && !sections.includes(map.section)) {
+            sections.push(map.section);
+        }
+        const last = placed.findLastIndex(
+            ([, one]) => readAs(mapShape, one)?.section === map.section
+        );
+        placed.splice(last < 0 ? placed.length : last + 1, 0, [map.field, entryOf(map)]);
     }
-    return { ...form, fields: Object.fromEntries(placed) };
+    return {
+        sections: Object.fromEntries(sections.map((name) => [name, name])),
+        fields: Object.fromEntries(placed),
+        groups: shipped.groups
+    };
+}
+
+/**
+ * The project form (`projectForm`) as the rows of a collection's schema, each under its field, read
+ * by the reader every collection's schema is read with (`fieldsOf`), so the form a page draws and
+ * the schema the build reads are one. None when a row does not read, as for any collection whose
+ * schema does not read; the projects file's `schema:` key carries the finding.
+ */
+export function projectSchemaRows(
+    config: Readonly<Record<string, unknown>>,
+    rows: unknown
+): SchemaField[] {
+    const form = projectForm(config, rows);
+    const all = Object.entries(form?.fields ?? {}).map(([field, row]) => ({
+        ...(readAs(mapShape, row) ?? {}),
+        field
+    }));
+    return fieldsOf(all) ?? [];
 }

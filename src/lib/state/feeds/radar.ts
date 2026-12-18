@@ -172,7 +172,7 @@ export function radarSearch(entries: RadarEntry[], search: string): RadarEntry[]
     });
 }
 
-/** The fields used to pre-fill NewIdea from a Lit Watch spark. */
+/** The fields a Lit Watch spark's Idea gives the Add box of a new project. */
 export function ideaSeed(entry: RadarEntry): { id: string; eli5: string } {
     // The motif seeds the id when it slugs to something; a motif of punctuation alone falls back
     // to the title, so a usable title never yields an empty id.

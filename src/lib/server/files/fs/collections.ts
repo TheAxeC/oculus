@@ -21,7 +21,8 @@ import { entryIdOf, primaryKeyOf } from '../../../data/model/index.ts';
 import type { PortfolioConfig } from '../../../data/model/index.ts';
 import { keyFaultOf, type KeyFault } from '../../../data/model/model-collections.ts';
 import { anyNumberShape } from '../../../data/shapes/shapes.ts';
-import { keyedSchema } from '../../../data/snapshot/schema/field.ts';
+import { mergedSchemaRows, shippedSchema } from '../../../data/shapes/vocab-keys.ts';
+import { keyedSchema } from '../../../data/shapes/schema-field.ts';
 import { below } from '../../core/paths.ts';
 import { BOOKMARKS, ensureBookmarksFile } from './bookmarks.ts';
 
@@ -80,6 +81,8 @@ export type Collection = {
      * with again (`collectionText`).
      */
     named?: string;
+    /** The rows of the schema oculus ships for the collection, which `schema` holds first. */
+    shipped?: readonly unknown[];
 };
 
 /** The collection file one key names, read, or null when it is not there or does not parse. */
@@ -97,20 +100,25 @@ export function readCollection(
     } catch {
         return null;
     }
-    const named = config.collections.find((one) => one.key === key)?.primary_key;
-    return collectionText(file, source, own, file === own ? undefined : named);
+    const entry = config.collections.find((one) => one.key === key);
+    const shipped = shippedSchema(config.merged, entry?.registry)?.schema;
+    const named = file === own ? undefined : entry?.primary_key;
+    return collectionText(file, source, own, named, file === own ? undefined : shipped);
 }
 
 /**
  * One collection file's text read as readCollection reads the file, or null when it does not parse:
  * what an undo that puts text back reads its result through before it writes it. `named` is the
- * primary key the file's `collections:` entry names, which a file with no schema is addressed by.
+ * primary key the file's `collections:` entry names, which a file with no schema is addressed by,
+ * and `shipped` the rows of the schema oculus ships for the collection, which the file's own
+ * `schema:` rows are added to (`mergedSchemaRows`), as the reader of the hub reads them.
  */
 export function collectionText(
     file: string,
     source: string,
     own?: string,
-    named?: string
+    named?: string,
+    shipped?: readonly unknown[]
 ): Collection | null {
     const doc = parseDocument(source);
     if (doc.errors.length > 0 || !isYamlMap(doc.contents)) return null;
@@ -130,17 +138,19 @@ export function collectionText(
     const empty = found === null ? emptyListKey(doc.contents) : null;
     if (found === null && file !== own && empty === null) return null;
     const held = found === null ? undefined : data[found.key];
-    const schema = keyedSchema(data.schema);
+    const rows = mergedSchemaRows(shipped, data.schema).rows;
+    const schema = keyedSchema(rows);
     return {
         file,
         source,
-        schema: data.schema,
+        schema: rows,
         list: found?.key ?? '',
         starts: empty ?? LIST,
         items: Array.isArray(held) ? held.filter(isMap) : [],
         ident: primaryKeyOf(schema, named),
         fault: keyFaultOf(schema, named),
-        ...(named === undefined ? {} : { named })
+        ...(named === undefined ? {} : { named }),
+        ...(shipped === undefined ? {} : { shipped })
     };
 }
 

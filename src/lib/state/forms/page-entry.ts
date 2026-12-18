@@ -136,11 +136,18 @@ export function revealState(collection: string, id: string): Record<string, unkn
     return { reveal };
 }
 
+/** The view that is the page of a record of a registry word that has a view of its own. */
+const RECORD_VIEWS: Partial<Record<RegistryWord, string>> = {
+    people: 'person',
+    projects: 'project'
+};
+
 /**
  * The view that is the page of the entry of the internal id `id` and the state it is opened with:
- * the Person view for a person, an entry of the collection whose entry names the `people` registry
- * (`registry`, the registry the collection's entry names), and the `entry` view for every other
- * entry of a collection or a feed. Either state names the entry by its hub and its key.
+ * the Person view for a person and the Project view for a project, an entry of the collection
+ * whose entry names the `people` or the `projects` registry (`registry`, the registry the
+ * collection's entry names), and the `entry` view for every other entry of a collection or a
+ * feed. Either state names the entry by its hub and its key.
  */
 export function pageView(
     collection: string,
@@ -148,9 +155,10 @@ export function pageView(
     label: string,
     registry?: RegistryWord
 ): EntryPage {
-    return registry === 'people'
-        ? { view: 'person', state: { ...addressOfId(id), label } }
-        : { view: 'entry', state: entryPageState(collection, id, label) };
+    const view = registry === undefined ? undefined : RECORD_VIEWS[registry];
+    return view === undefined
+        ? { view: 'entry', state: entryPageState(collection, id, label) }
+        : { view, state: { ...addressOfId(id), label } };
 }
 
 /** A view to open and the state it is opened with: the page of one entry. */

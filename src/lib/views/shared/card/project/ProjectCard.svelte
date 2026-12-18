@@ -38,7 +38,8 @@
     // names, a repository's own Files root for a project read from a repository. The card of a
     // project whose folder holds its code folder carries the Deposit item in its menu, which shows
     // the Deposits view limited to the project: the tab already limited to it, or a new one
-    // (state/system/deposit.svelte.ts `limitedTab`, `limitState`). The team
+    // (card.ts `showDeposit`). A project that is a row of the projects file carries Make Folder
+    // for Entry, and one read from its own folder Detach Folder (FolderMoveAsk.svelte). The team
     // is the TEAM row of tags (CardLinks.svelte) alone, and a project whose `lead:` names the
     // person marked `self: true`, the user, carries the Lead badge.
     import type { Snippet } from 'svelte';
@@ -56,9 +57,10 @@
     import CardSessions from './CardSessions.svelte';
     import PressBox from './PressBox.svelte';
     import CommandBar from '../../sessions/CommandBar.svelte';
-    import { deadline, deckOf, entryOpener, openWorkbench } from '../card';
+    import { deadline, deckOf, entryOpener, openWorkbench, showDeposit } from '../card';
     import type { RecordAction } from '../record/record-menu';
     import { placeOf, rootOf } from '$lib/state/shared/page/hubs';
+    import { projectsKeyOf } from '$lib/state/shared/page/hub-lists';
     import { isStale, newestDocDate, type BoardItem } from '$lib/state/boards/board';
     import { isBlocked } from '$lib/state/boards/focus';
     import { contextText } from '$lib/state/boards/project-context';
@@ -68,13 +70,10 @@
     import { useState } from '$lib/state/client/use';
     import { absoluteOf } from '$lib/state/workbench/navigation/pages';
     import { recordField, recordState } from '$lib/state/shared/page/records';
-    import {
-        DEPOSITS_VIEW,
-        hasDeposit,
-        limitState,
-        limitedTab
-    } from '$lib/state/system/deposit.svelte';
-    import { tabsOf } from '$lib/state/workbench/layout/instance';
+    import { hasDeposit } from '$lib/state/system/deposit.svelte';
+    import FolderMoveAsk from '../../forms/entry/FolderMoveAsk.svelte';
+    import { folderAction } from '../../forms/entry/entry-actions';
+    import type { FolderMoveOf } from '../../forms/entry/entry-folder';
 
     const client = useState();
 
@@ -82,19 +81,10 @@
         clone: { cloneProject, cloning },
         entities: { portfolio },
         folders,
-        layout: {
-            activateInstance,
-            hosts,
-            openBeside,
-            openView,
-            showDeck,
-            showFolderInFiles,
-            switchPage
-        },
+        layout: { openBeside, openView, showDeck, showFolderInFiles },
         selection: { select },
         selectors: { configMap, gitRoots, hubDirOf },
         terminals: { showTerminal, startChat },
-        ui: { instanceState, setInstanceState },
         writes: { openFolder, writeManifest }
     } = client;
     type Props = {
@@ -141,6 +131,8 @@
         onmore
     }: Props = $props();
     let copied = $state(false);
+    /** The folder move asked from the menu, while its question is open. */
+    let moving = $state<FolderMoveOf | null>(null);
     let copyTimer: ReturnType<typeof setTimeout> | undefined;
     const snapshot = $derived(portfolio());
     const stale = $derived(isStale(item, staleLag));
@@ -244,9 +236,18 @@
                 id: 'deposit',
                 label: t('project.card.deposit'),
                 glyph: t('project.card.deposit_glyph'),
-                onclick: showDeposit
+                onclick: () => showDeposit(client, item.id)
             });
         }
+        rows.push(
+            folderAction(item.project.folder !== '', '', (kind) => {
+                const title = item.project.title || item.project.id;
+                const hub = rootOf(item.project);
+                const collection = projectsKeyOf(client.selectors.hubVocabs(), hub);
+                moving = { kind, collection, id: item.id, title, hub };
+                if (kind === 'detach') moving.folder = item.project.folder;
+            })
+        );
         if (!page) {
             rows.push({
                 id: 'page',
@@ -351,30 +352,6 @@
             onsaid(t('project.card.copy_failed'));
         }
     }
-    /**
-     * Show the Deposits view limited to the project: a Deposits tab already limited to it is
-     * focused, wherever a page or a float holds it, and the page that holds it is shown; otherwise
-     * a new tab limited to it opens, its own `id` making it another tab than any open one, so no
-     * tab listing every deposit is narrowed.
-     */
-    function showDeposit(): void {
-        const tabs = hosts().flatMap((host) =>
-            tabsOf(host.workbench.root).map((tab) => ({
-                id: tab.id,
-                view: tab.view,
-                host: host.id
-            }))
-        );
-        const held = limitedTab(tabs, instanceState, item.id);
-        if (held !== null) {
-            switchPage(held.host);
-            activateInstance(held.id, held.host);
-            return;
-        }
-        const shown = openView(DEPOSITS_VIEW, { id: `${item.id}@${Date.now()}` });
-        if (shown !== '') setInstanceState(shown, limitState(instanceState(shown), item.id));
-    }
-
     /** Ask the host to reveal the project's folder. */
     async function showFolder(): Promise<void> {
         const answer =
@@ -494,6 +471,8 @@
     {details}
     groups={related}
 />
+
+<FolderMoveAsk move={moving} {onsaid} onclose={() => (moving = null)} />
 
 <style>
     .row {

@@ -78,4 +78,9 @@ export type TreeProps = {
      * its tree and its Notes section; a tree given none draws the arrows.
      */
     arrowsHidden?: boolean;
+    /**
+     * The words of the record whose own folder a row is, null for a row that is none; a tree
+     * given none, Show What Points Here being off, draws none.
+     */
+    pointsOf?: (root: string, path: string) => string | null;
 };

@@ -1,9 +1,9 @@
 // Layer 2, client state. One person, joined to everything the hub knows about them: the registry
 // entry, the organisations they are affiliated to, the projects of whose team they are (whose
 // `lead:`, `collaborators:` or `supervisors:` name them), the projects whose `waiting-on:` names
-// them, and a student's supervision folder; what the person's "this is me" button can do, which the
-// key `self` of the primary hub's `local.yml` decides (`selfStanding`); and the names of the people
-// a dated line names (`lineNames`).
+// them; what the person's "this is me" button can do, which the key `self` of the primary hub's
+// `local.yml` decides (`selfStanding`); and the names of the people a dated line names
+// (`lineNames`).
 //
 // Pure, so the Person view is tested without a browser: every join reads the snapshot it is given
 // and nothing else. The joins go through the relation tables rather than by scanning, since the
@@ -34,8 +34,6 @@ export type PersonJoin = {
     projects: Project[];
     /** The projects whose `waiting-on:` names this person, by project id. */
     waitingOn: Project[];
-    /** A student's supervision folder, hub-relative, and the empty string for anyone else. */
-    folder: string;
 };
 
 /**
@@ -87,7 +85,7 @@ export function personName(snapshot: Snapshot | null, id: Id): string {
     return personWords(held?.name ?? '', keyOf(id));
 }
 
-/** One person, by their id, joined to their organisations, projects and folder. */
+/** One person, by their id, joined to their organisations and projects. */
 export function personJoin(snapshot: Snapshot | null, id: Id): PersonJoin {
     const person = snapshot === null ? undefined : byKey(snapshot.entities.people, id);
     if (snapshot === null || person === undefined) {
@@ -95,8 +93,7 @@ export function personJoin(snapshot: Snapshot | null, id: Id): PersonJoin {
             person: null,
             organisations: [],
             projects: [],
-            waitingOn: [],
-            folder: ''
+            waitingOn: []
         };
     }
     const organisations = person.affiliations
@@ -111,8 +108,7 @@ export function personJoin(snapshot: Snapshot | null, id: Id): PersonJoin {
         projects,
         waitingOn: Object.values(snapshot.entities.projects).filter((project) =>
             project.waitingOn.includes(id)
-        ),
-        folder: person.folder ?? ''
+        )
     };
 }
 

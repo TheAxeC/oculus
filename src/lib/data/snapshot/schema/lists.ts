@@ -6,30 +6,28 @@
 // with no value of its primary key adds nothing. A registry offers the keys the other hubs of the
 // workspace hold beside its own (`joinedLists`), since a reference resolves in any hub; a target
 // names a collection by its key in the hub's own `collections:` list, which is read as the
-// registry it carries (`targetLists`). A key that stands twice in one registry file is reported
-// with the file and the key, since a reference to it could mean either entry.
+// registry it carries (`targetLists`). A key that stands twice in one file is no key of a second
+// entry: the reader of every collection file reads the first and reports the second
+// (data/sources/collections.ts `rowRead`).
 
 import { basename, join } from 'node:path';
-import { LineCounter, isSeq, parseDocument } from 'yaml';
 import {
     primaryKeyOf,
     type CollectionEntry,
-    type Finding,
     type RawPortfolio,
     type RegistryName
 } from '../../model/index.ts';
-import { itemWith } from '../../helpers/files/yaml/collection-text.ts';
-import { findingText, type TextCatalog } from '../../helpers/finding-text.ts';
 import { mapShape, readAs, textOrNumberOnlyShape } from '../../shapes/shapes.ts';
 import { vocabKeys } from '../../shapes/vocab-keys.ts';
 import {
+    HUBS_TARGET,
     MANIFEST,
     PROJECTS_TARGET,
     REGISTRY_SHAPES,
     VOCAB_PREFIX
 } from '../../helpers/hub-names.ts';
 import { keptResources } from '../normalise.ts';
-import { keyedSchema } from './field.ts';
+import { keyedSchema } from '../../shapes/schema-field.ts';
 import type { Lists } from './record.ts';
 
 /**
@@ -137,9 +135,17 @@ export function listsOf(
     };
 }
 
-/** Whether a `foreign_key:` target names itself: `projects`, or a vocabulary list. */
+/** Whether a `foreign_key:` target names itself: `projects`, `hubs`, or a vocabulary list. */
 function selfNamed(target: string): boolean {
-    return target === PROJECTS_TARGET || target.startsWith(VOCAB_PREFIX);
+    return target === PROJECTS_TARGET || target === HUBS_TARGET || target.startsWith(VOCAB_PREFIX);
+}
+
+/**
+ * The lists `lists` gives, with the target `hubs` giving the names `hubs`: the hubs of the
+ * workspace a record may name in its `hub:`.
+ */
+export function withHubs(lists: Lists, hubs: readonly string[]): Lists {
+    return (target) => (target === HUBS_TARGET ? [...hubs] : lists(target));
 }
 
 /**
@@ -198,56 +204,4 @@ export function targetLists(
             .map((entry) => readAs(textOrNumberOnlyShape, entry[key]) ?? '')
             .filter((value) => value !== '');
     };
-}
-
-/** The line of the n-th (from 0) item of a file's list whose `field` is `key`, or undefined. */
-function lineOfItem(
-    text: string,
-    list: string,
-    field: string,
-    key: string,
-    nth: number
-): number | undefined {
-    const lines = new LineCounter();
-    const doc = parseDocument(text, { lineCounter: lines });
-    const seq = doc.get(list, true);
-    if (!isSeq(seq)) return undefined;
-    const found = itemWith(seq, field, key, nth);
-    return found?.held.range == null ? undefined : lines.linePos(found.held.range[0]).line;
-}
-
-/**
- * One finding for each key a registry file holds twice in its primary key, on the second place it
- * stands. `textOf` gives the text of a registry file, which the line is read from.
- */
-export function duplicateKeys(
-    raw: RawPortfolio,
-    catalog: TextCatalog,
-    textOf: (file: string) => string | undefined
-): Finding[] {
-    const findings: Finding[] = [];
-    for (const name of REGISTRIES) {
-        const shape = REGISTRY_SHAPES[name];
-        const field = raw.registries[name].primaryKey;
-        if (field === undefined) continue;
-        const seen = new Map<string, number>();
-        raw.registries[name].entries.forEach((entry, index) => {
-            if (entry.key === '') return;
-            const before = seen.get(entry.key) ?? 0;
-            seen.set(entry.key, before + 1);
-            if (before === 0) return;
-            const text = textOf(entry.file);
-            const line =
-                text === undefined
-                    ? undefined
-                    : lineOfItem(text, shape.list, field, entry.key, before);
-            findings.push({
-                file: entry.file,
-                key: `${shape.list}[${index}].${field}`,
-                message: findingText(catalog, 'findings.schema.duplicate_key', entry.key),
-                ...(line === undefined ? {} : { line })
-            });
-        });
-    }
-    return findings;
 }

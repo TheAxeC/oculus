@@ -40,7 +40,7 @@ import {
     type SchemaField
 } from '../../model/index.ts';
 import { REGISTRY_SHAPES, reservedTarget } from '../../helpers/hub-names.ts';
-import { fieldsOf } from '../schema/field.ts';
+import { fieldsOf } from '../../shapes/schema-field.ts';
 import { manifestFields } from '../schema/manifest.ts';
 import type { ReadTexts } from '../schema/run.ts';
 import { REGISTRIES, targetName } from '../schema/lists.ts';

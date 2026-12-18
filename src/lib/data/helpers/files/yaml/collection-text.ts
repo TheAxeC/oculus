@@ -122,10 +122,10 @@ function holds(when: When, values: Record<string, unknown>): boolean {
 
 /**
  * The n-th (from 0) map of a list whose `field` holds `value` read as text, with the node of that
- * value. This is the one walk that finds an entry by its identity: the line of a repeated registry
- * key and the place an Edit opens at both come from it.
+ * value. This is the one walk that finds an entry by its identity, and the place an Edit opens at
+ * comes from it.
  */
-export function itemWith(
+function itemWith(
     seq: YAMLSeq,
     field: string,
     value: string,

@@ -25,7 +25,7 @@ import { parse } from 'yaml';
 import { ROOT_FOLDER, WORKSPACES_FOLDER } from '../../../data/helpers/hub-names.ts';
 import { isMap } from '../../../data/helpers/guards.ts';
 import { workspaceFileShape } from '../../../data/sources/config/merge/workspace-file.ts';
-import { isHubFolder } from '../../../data/sources/manifests.ts';
+import { isHubFolder } from '../../../data/sources/records/manifests.ts';
 import { realPath } from '../../core/paths.ts';
 import {
     readFolders,

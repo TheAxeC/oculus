@@ -152,7 +152,7 @@ test.beforeAll(() => {
     hubs.off = join(dir, 'off');
     mkdirSync(mirrors, { recursive: true });
     writeInside(dir, hubs.off, '.oculus/config.yml', 'audit:\n  deposit_freshness: false\n');
-    into = depositTarget(dir, hubs.hub, { scan: [{ dir: 'projects' }] });
+    into = depositTarget(dir, hubs.hub, {});
     into.hubs = [{ key: 'off', hub: hubs.off, config: into.config }];
 
     // The rows.

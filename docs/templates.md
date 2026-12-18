@@ -37,26 +37,25 @@ These have no template, since they hold pictures or oculus writes them:
 
 ## config.yml
 
-The hub's own settings. A key of oculus's `config/catalogs/vocab.yml` set here is laid over oculus's value by its shape: a map word by word, `categories` row by row by `key`, and a list whose order is its meaning whole. `manifest_fields` adds fields to the form of this hub's projects. Any other key set here replaces oculus's value for this hub. A key not shown here is a finding.
+The hub's own settings. A key of oculus's `config/catalogs/vocab.yml` set here is laid over oculus's value by its shape: a map word by word, `categories` row by row by `key`, and a list whose order is its meaning whole. Any other key set here replaces oculus's value for this hub. A key not shown here is a finding. The fields the hub adds to the form of its projects are the `schema:` rows of its projects file (`.oculus/data/projects/projects.yml`).
+
+oculus finds the hub's records by walking every folder of the workspace: a folder holding `project.yml`, or `.oculus/project.yml`, is a record's folder, at any depth; the walk skips dot folders, `node_modules` and links, and never enters them. A record's folder is never walked further, so a record inside another record's folder is never read.
 
 ```yaml
-# Where projects are found: folders relative to the hub. A project is a folder holding project.yml
-# or .oculus/project.yml, at any depth below a dir. `optional: true` means a missing folder is fine.
-# oculus names none, so a hub with no rule has no projects.
-# scan: []
+# Where a new entry of each collection goes, keyed by the collection's key: `place`, the folder its
+# own folder is made in, a workspace folder by its name (`root`, none for the hub's own folder) and
+# a path inside it (`path`); and `folder_by_default`, whether the Add form's box "Give it a folder"
+# starts ticked. With the box ticked, Add makes `<place>/<key>/project.yml` holding the entry; with
+# it clear, Add writes a row of the collection's file. The projects have one setting per tier. A
+# place outside the workspace's folders, inside a record's folder or under a dot folder is a
+# finding, and the default is used: the hub's own folder, the box ticked for the projects and
+# clear for every other collection.
+# new_entry_folders: { projects: { research: { place: { path: "" }, folder_by_default: true }, personal: { place: { path: "" }, folder_by_default: true }, software: { place: { path: "" }, folder_by_default: true } } }
 #   example:
-#   - { dir: projects/ideas }
-#   - { dir: side-projects, optional: true }
-#   - { dir: projects/active }
-#   - { dir: projects/manuscripts }
-#   - { dir: projects/software, optional: true }
-#   - { dir: projects/coauthor }
-#   - { dir: projects/archive }
-
-# The folder a new project is made in, per tier (research, personal, software).
-# Each folder is a scan folder or lies under one.
-# new_project_dir: {}
-#   example: { research: projects/ideas, personal: side-projects }
+#   projects:
+#     research: { place: { path: projects/ideas }, folder_by_default: true }
+#     personal: { place: { path: side-projects }, folder_by_default: true }
+#   funding: { place: { root: research-hub, path: funding }, folder_by_default: true }
 
 # The folder of the hub's own deck, opened by the Present view when no deck is named.
 # portfolio_deck: deck
@@ -87,18 +86,19 @@ The hub's own settings. A key of oculus's `config/catalogs/vocab.yml` set here i
 #   - { key: venues, file: ".oculus/data/research/venues.yml", registry: venues, ticker: { category: conference }, about: files.make_collection_line_venues }
 #   - { key: pillars, file: ".oculus/data/pillars/pillars.yml", registry: pillars, about: files.make_collection_line_pillars }
 #   - { key: domains, file: ".oculus/data/pillars/domains.yml", registry: domains, about: files.make_collection_line_domains }
-#   - { key: statements, file: ".oculus/data/research/statements.yml", sort: [status, title], group: registries, order: 3, label: views.statements, glyph: views.statements_glyph, about: files.make_collection_line_statements }
+#   - { key: statements, file: ".oculus/data/research/statements.yml", registry: statements, sort: [status, title], group: registries, order: 3, label: views.statements, glyph: views.statements_glyph, about: files.make_collection_line_statements }
 #   - { key: people, file: ".oculus/data/people/people.yml", registry: people, sort: [name], group: registries, order: 4, label: views.people, glyph: views.people_glyph, about: files.make_collection_line_people }
 #   - { key: organisations, file: ".oculus/data/people/organisations.yml", registry: organisations, sort: [name], group: registries, order: 5, label: views.organisations, glyph: views.organisations_glyph, about: files.make_collection_line_organisations }
 #   - { key: resources, file: ".oculus/data/research/resources.yml", registry: resources, sort: [kind, name], group: registries, order: 6, label: views.resources, glyph: views.resources_glyph, about: files.make_collection_line_resources }
 #   - { key: funding, file: ".oculus/data/academic/funding.yml", registry: funding, ticker: { category: funding }, sort: [status, when, deadline], group: academic, order: 0, label: views.funding, glyph: views.funding_glyph, about: files.make_collection_line_funding }
-#   - { key: events, file: ".oculus/data/academic/events.yml", dissemination: true, dissemination_skip: { role: attend }, ticker: { category: event }, sort: [status, when], group: academic, order: 1, label: views.events, glyph: views.events_glyph, about: files.make_collection_line_events }
-#   - { key: education, file: ".oculus/data/academic/education.yml", band_teaching: true, dissemination: true, ticker: { category: teaching }, sort: [status, when], group: academic, order: 2, label: views.education, glyph: views.education_glyph, about: files.make_collection_line_education }
-#   - { key: applications, file: ".oculus/data/academic/applications.yml", band_positions: true, awaiting: true, open_badge: true, lead_applications: true, dissemination: true, ticker: { category: position }, sort: [status, deadline, when], group: academic, order: 3, label: views.applications, glyph: views.applications_glyph, about: files.make_collection_line_applications }
-#   - { key: tasks, file: ".oculus/data/academic/tasks.yml", tasks: true, ticker: { category: task, undated: true }, sort: [status, deadline], group: academic, order: 5, label: views.tasks, glyph: views.tasks_glyph, about: files.make_collection_line_tasks }
+#   - { key: events, file: ".oculus/data/academic/events.yml", registry: events, dissemination: true, dissemination_skip: { role: attend }, ticker: { category: event }, sort: [status, when], group: academic, order: 1, label: views.events, glyph: views.events_glyph, about: files.make_collection_line_events }
+#   - { key: education, file: ".oculus/data/academic/education.yml", registry: education, band_teaching: true, dissemination: true, ticker: { category: teaching }, sort: [status, when], group: academic, order: 2, label: views.education, glyph: views.education_glyph, about: files.make_collection_line_education }
+#   - { key: applications, file: ".oculus/data/academic/applications.yml", registry: applications, band_positions: true, awaiting: true, open_badge: true, lead_applications: true, dissemination: true, ticker: { category: position }, sort: [status, deadline, when], group: academic, order: 3, label: views.applications, glyph: views.applications_glyph, about: files.make_collection_line_applications }
+#   - { key: tasks, file: ".oculus/data/academic/tasks.yml", registry: tasks, tasks: true, ticker: { category: task, undated: true }, sort: [status, deadline], group: academic, order: 5, label: views.tasks, glyph: views.tasks_glyph, about: files.make_collection_line_tasks }
 #   - { key: literature, file: ".oculus/data/literature/literature.yml", registry: literature, sort: [title], group: literature, order: 2, label: views.literature, glyph: views.literature_glyph, about: files.make_collection_line_literature }
 #   - { key: leads, file: ".oculus/data/academic/leads.yml", registry: leads, ticker: { category: lead }, about: files.make_collection_line_leads }
 #   - { key: radar, file: ".oculus/data/literature/radar.yml", registry: radar, about: files.make_collection_line_radar }
+#   - { key: projects, file: ".oculus/data/projects/projects.yml", registry: projects, about: files.make_collection_line_projects }
 
 # The keys of the collections list whose files a chat's index holds for this hub, in this order.
 # chat_context: [funding, events, education, applications, tasks]
@@ -883,18 +883,6 @@ The hub's own settings. A key of oculus's `config/catalogs/vocab.yml` set here i
 # deck_order: [publications, other-outputs, in-review, in-flight, released, umbrella, idea, dead-ends]
 #   example:
 #   deck_order: [idea, in-flight, publications]
-
-# The fields this hub adds to the form of its own projects. A row is a field of the form with
-# `field:`, the key of project.yml it adds, beside its `label`, `type`, `section`, `help` and, where
-# its widget takes them, `foreign_key`, `options` and `required`. The field is drawn after oculus's
-# fields of its section, in this order, and is a known key of this hub's manifests only. A row with
-# no field, naming a field the form already has or an earlier row names, a section the form lacks,
-# a type the form does not draw or a `foreign_key` that names no collection of the hub, `projects`
-# or vocab list is a finding, and the row is left out.
-# manifest_fields: []
-#   example:
-#   manifest_fields:
-#     - { field: grant_id, label: Grant, type: text, section: Core, help: "The grant number." }
 ```
 
 ## local.yml
@@ -1025,7 +1013,7 @@ primary: my-hub
 
 # The workspace's own values of oculus's options, keyed as oculus's config/defaults/ files key
 # them, with no file names. The Settings view writes them. A key of a hub's config.yml (the
-# wallpaper image, the scan folders and the other hub settings) is set there and not here.
+# wallpaper image, the places of new entries and the other hub settings) is set there and not here.
 # A scalar or a list without a key field replaces oculus's value whole. A keyed list (rail by
 # `page`, floats by `view`, themes, latex.recipes and latex.tools by `name`,
 # code_themes.vscode by `class`, code_themes.shiki by `id`) overrides oculus's entry with the
@@ -1239,10 +1227,16 @@ tags: []                # the note's tags, each a word: [paper, review]
 
 ## project.yml
 
-One project. `tier` and `stage` are required, and a project naming no `lead` is an Audit finding. Every other key is optional.
+One project, or one record of another collection. `id`, `tier` and `stage` are required, and a project naming no `lead` is an Audit finding. Every other key is optional. A record of another collection names it in `collection:`, by the key of the hub's collections list, and holds that collection's fields, its primary key's value in `id`; the fields below are a project's.
 
 ```yaml
 # --- Core
+id: my-project          # the record's id, which every other record names it by: any text without
+                        # `/` or `:`; two records with one id are a finding, and the second is
+                        # not read
+# hub: my-hub           # the hub the record belongs to, by its name in the workspace file; with
+                        # none, the nearest hub whose folder holds this folder, else the primary
+# collection: funding   # the collection of a record that is no project, by its key
 tier: research          # research, personal or software: the kind of project, which with your
                         # role and the stage puts it on its boards
 stage: nascent          # nascent, scoping, umbrella, de-risking, exploring, in-prep, building,
@@ -1322,8 +1316,8 @@ stage: nascent          # nascent, scoping, umbrella, de-risking, exploring, in-
 # publication:          # the paper's entry in the website's publications; the rows of
                         # website.paper_fields say which of its fields an entry writes and which
                         # value comes from the rest of the manifest (a key not below is held too,
-                        # and needs a row in the hub's manifest_fields, since the manifest schema
-                        # does not name it)
+                        # and needs a row in the schema: of the hub's projects file, since the
+                        # projects schema does not name it)
 #   authors: ""         # the authors as the website prints them
 #   book: ""            # the venue as the website prints it
 #   program: []         # research lines, keys of the map website.site_programs names in the website's own file
@@ -1348,7 +1342,7 @@ stage: nascent          # nascent, scoping, umbrella, de-risking, exploring, in-
 # paths: {}             # code_dir, deck_dir, cluster and a project_docs label, each when not the hub's
 ```
 
-`id` is the folder's name and is never written. `subtasks` and `snooze` are written by the card.
+`id` is written once, when the record is made, and no edit changes it. `subtasks` and `snooze` are written by the card.
 
 ## settings.yml
 
@@ -1450,7 +1444,7 @@ bridge: 1
 
 ## The hub's data files
 
-Every data file has the same shape: an optional `title:`, a `schema:` that lists its fields, and the entries. The one field of the schema flagged `primary_key: true` is the one an entry is found by: every entry holds a value there, no two entries hold the same one, and a reference to the entry from another file stores it. A schema that flags no field, or two, is a finding, and its entries are drawn but take no edit, Add or remove. The fields carrying `display:` ranks are what a card heading and a reference to the entry show: the filled field of the lowest rank, else the primary key. Each template ends with one entry, commented, holding every field; uncomment it and fill it in.
+Every data file has the same shape: an optional `title:`, a `schema:` that lists its fields, and the entries. The schema of a file whose `collections:` entry carries a registry word oculus ships a schema for is that shipped schema (config/schemas/collections/), with the rows of the file's own `schema:` added after it: the file's own rows hold only the fields the hub adds, and a row naming a shipped field is a finding, but for a row of `field` and `options` alone, which sets the choices of a shipped select field. The templates below hold only such added rows; the commented entry of each lists every field it takes. The one field of the schema flagged `primary_key: true` is the one an entry is found by: every entry holds a value there, no two entries hold the same one, and a reference to the entry from another file stores it. A schema that flags no field, or two, is a finding, and its entries are drawn but take no edit, Add or remove. The fields carrying `display:` ranks are what a card heading and a reference to the entry show: the filled field of the lowest rank, else the primary key. A record of a collection can also live in a folder of its own, its `project.yml` naming the collection in `collection:` (the project.yml template above). Each template ends with one entry, commented, holding every field; uncomment it and fill it in.
 
 A new entry is written into the file of the hub that lists its collection. With more than one hub listing the collection, Add asks which hub's file takes it, and the `new-entry` write names that hub by its `root`; an app's `new-entry` reaches the primary hub alone.
 
@@ -1477,26 +1471,7 @@ A schema line takes these keys:
 ```yaml
 title: Venues
 schema:
-  - { field: name,           type: text,     display: 2, required: true, section: Core, help: "The venue's full name." }
-  - { field: id,             type: text,     primary_key: true, section: Core, help: "The id a project's venue names." }
-  - { field: short,          type: text,     display: 1, section: Core, help: "Short name or acronym." }
-  - { field: category,       type: select,   foreign_key: vocab.venue_categories, section: Core, help: "journal, conference, thesis or meeting." }
-  - { field: jif,            type: text,     section: Indexing, help: "Impact factor." }
-  - { field: quartile,       type: text,     section: Indexing, help: "Quartile in its category." }
-  - { field: tier,           type: select,   foreign_key: vocab.venue_tiers, section: Core, help: "flagship, strong or specialist." }
-  - { field: wos,            type: text,     section: Indexing, help: "Web of Science indexing." }
-  - { field: scopus,         type: text,     section: Indexing, help: "Scopus indexing." }
-  - { field: format,         type: text,     section: Core, help: "LaTeX class or template." }
-  - { field: free,           type: text,     section: Core, help: "Open-access and charge note." }
-  - { field: wants,          type: textarea, section: Content, help: "What it publishes." }
   - { field: themes,         type: tags,     options: [{ key: core-ml, label: "Core ML" }, { key: clinical, label: "Clinical" }], section: Content, help: "Theme words: core-ml or clinical." }
-  - { field: link,           type: text,     section: Core, help: "Web address." }
-  - { field: timing,         type: text,     section: Dates, help: "When submissions are open." }
-  - { field: deadline,       type: date,     section: Dates, help: "Next submission deadline." }
-  - { field: deadline_month, type: text,     when: { category: conference }, section: Dates, help: "Usual deadline month, such as Aug." }
-  - { field: held_month,     type: text,     when: { category: conference }, section: Dates, help: "Usual month it is held." }
-  - { field: call,           type: text,     section: Dates, help: "Call-for-papers address." }
-  - { field: email,          type: text,     section: Core, help: "Editorial office address." }
 entries:
 #  - name: Neurocomputing         # required; renaming it keeps every project's venue
 #    id: neucom                   # required; what a project's venue names
@@ -1527,57 +1502,7 @@ The datasets are listed under `datasets:`, not `entries:`.
 ```yaml
 title: Data
 schema:
-  - { field: key,         type: text,     primary_key: true, required: true, section: Core, help: "The dataset's key, used by a project's datasets." }
-  - { field: name,        type: text,     display: 1, required: true, section: Core, help: "Full name." }
-  - { field: modality,    type: text,     section: Core, help: "Kind of data." }
   - { field: themes,      type: tags,     options: [{ key: eeg, label: "EEG" }, { key: ecg, label: "ECG" }], section: Core, help: "Theme words: eeg or ecg." }
-  - { field: description, type: textarea, section: Content, help: "What it holds and why it is used." }
-  - { field: size,        type: text,     section: Core, help: "How large it is." }
-  - { field: path,        type: text,     label: "Folder", section: Recovery, help: "The dataset's folder under ~/data, the same on this Mac and on the cluster; Recover fetches into it." }
-  - { field: access,      type: select,   foreign_key: vocab.data_access, section: Core, help: "open, registration, credentialed or private." }
-  - { field: source,      type: text,     section: Core, help: "Source address." }
-  - { field: notes,       type: textarea, section: Content, help: "What a reader of the set should know, and the steps a person follows that no source states." }
-  - field: retrieval
-    type: records
-    section: Recovery
-    help: "How the set comes back: its sources, each with a kind and the fields that kind takes, fetched in the order written."
-    fields:
-      - { field: kind,       type: select, options: [physionet, zenodo, figshare, dandi, huggingface, stanford, geo, kaggle, tcia, synapse, url, library, request, derived], required: true, help: "Where the files come from. physionet to url are downloads Recover runs; library, request and derived are stated on the card." }
-      - { field: project,    type: text,   when: { kind: physionet }, required: { when: { kind: physionet } }, help: "The PhysioNet project's slug, as in physionet.org/content/<project>/." }
-      - { field: version,    type: text,   when: { kind: [physionet, dandi] }, required: { when: { kind: [physionet, dandi] } }, help: "The project's or dandiset's version, written as text." }
-      - { field: archive,    type: checkbox, when: { kind: physionet }, help: "Whether the set comes as PhysioNet's one zip of the whole project; it is checked by its size." }
-      - { field: throttle,   type: text,   when: { kind: physionet }, help: "The rate the download is held to, as curl's --limit-rate takes it (5M is five megabytes a second)." }
-      - { field: record,     type: text,   when: { kind: zenodo }, required: { when: { kind: zenodo } }, help: "The Zenodo record number." }
-      - { field: collection, type: text,   when: { kind: [figshare, tcia] }, required: { when: { kind: tcia } }, help: "The figshare collection id, or the TCIA collection name." }
-      - { field: article,    type: text,   when: { kind: figshare }, help: "The figshare article id, for a set that is one article." }
-      - { field: files,      type: tags,   when: { kind: [physionet, zenodo, figshare, stanford, geo] }, required: { when: { kind: geo } }, help: "The file names to fetch; every file of the source when absent." }
-      - { field: dandiset,   type: text,   when: { kind: dandi }, required: { when: { kind: dandi } }, help: "The DANDI dandiset number." }
-      - { field: assets,     type: tags,   when: { kind: dandi }, help: "The asset paths to fetch; every asset when absent." }
-      - { field: repo,       type: text,   when: { kind: huggingface }, required: { when: { kind: huggingface } }, help: "The Hugging Face dataset, as owner/name." }
-      - { field: patterns,   type: tags,   when: { kind: huggingface }, help: "The file patterns to fetch (* matches within a folder, ** across folders); every file when absent." }
-      - { field: druid,      type: text,   when: { kind: stanford }, required: { when: { kind: stanford } }, help: "The Stanford Digital Repository druid." }
-      - { field: accession,  type: text,   when: { kind: geo }, required: { when: { kind: geo } }, help: "The GEO series accession, such as GSE180759." }
-      - { field: dataset,    type: text,   when: { kind: kaggle }, required: { when: { kind: kaggle } }, help: "The Kaggle dataset, as owner/slug." }
-      - { field: series,     type: tags,   when: { kind: tcia }, help: "The series instance UIDs to fetch; every series of the collection when absent." }
-      - { field: ids,        type: tags,   when: { kind: synapse }, required: { when: { kind: synapse } }, help: "The Synapse entity ids (syn...) whose files are fetched." }
-      - field: urls
-        type: records
-        when: { kind: url }
-        required: { when: { kind: url } }
-        help: "The files of a url source, each an address with its sha256 or its md5 when the entry knows one; a row gives at most one of the two."
-        fields:
-          - { field: url,    type: text, required: true, help: "The file's web address." }
-          - { field: sha256, type: text, help: "The file's sha256, checked after the download; not beside md5." }
-          - { field: md5,    type: text, help: "The file's md5, checked after the download, for a source that publishes no sha256; not beside sha256." }
-          - { field: name,   type: text, help: "The name the file is saved under; the address's last part when absent." }
-      - { field: call,       type: text,   when: { kind: library }, required: { when: { kind: library } }, help: "The library call that fetches the set." }
-      - { field: contact,    type: text,   when: { kind: request }, required: { when: { kind: request } }, help: "Who grants access to the set." }
-      - { field: from,       type: tags,   foreign_key: data, when: { kind: derived }, required: { when: { kind: derived } }, help: "The datasets the set is built from." }
-      - { field: script,     type: text,   when: { kind: derived }, required: { when: { kind: derived } }, help: "The project script that builds the set, as its path in the hub." }
-      - { field: into,       type: text,   when: { kind: [physionet, zenodo, figshare, dandi, huggingface, stanford, geo, kaggle, tcia, synapse, url] }, help: "A folder below the dataset's folder that the source's files land in; the folder itself when absent." }
-      - { field: unpack,     type: checkbox, when: { kind: [physionet, zenodo, figshare, dandi, huggingface, stanford, geo, kaggle, tcia, synapse, url] }, help: "Whether the source's archives are unpacked into their folder after the check." }
-      - { field: strip,      type: text,   when: { kind: [physionet, zenodo, figshare, dandi, huggingface, stanford, geo, kaggle, tcia, synapse, url] }, help: "How many leading folders the unpack drops of every path an archive holds, counted below folder when the source names one." }
-      - { field: folder,     type: text,   label: "Folder in the archive", when: { kind: [physionet, zenodo, figshare, dandi, huggingface, stanford, geo, kaggle, tcia, synapse, url] }, help: "A folder inside each archive; the unpack takes only its contents, which land in the archive's folder, and strip counts below it." }
 datasets:
 #  - key: my-eeg                  # required; what a project's datasets names
 #    name: "My EEG set"           # required
@@ -1606,14 +1531,6 @@ datasets:
 
 ```yaml
 title: Pillars
-schema:
-  - { field: key,     type: text,     primary_key: true, required: true, section: Core, help: "The pillar's key, used by a project's pillars." }
-  - { field: title,   type: text,     display: 1, required: true, section: Core, help: "Name." }
-  - { field: kind,    type: select,   foreign_key: vocab.pillar_kinds, section: Core, help: "The line's kind, a key of pillar_kinds." }
-  - { field: goal,    type: textarea, section: Content, help: "One-line aim." }
-  - { field: color,   type: text,     section: Core, help: "A hex colour of the palette." }
-  - { field: funding, type: text,     section: Connections, help: "Granted support only." }
-  - { field: blurb,   type: textarea, section: Content, help: "What it covers." }
 entries:
 #  - key: tensor                  # required; what a project's pillars name
 #    title: "Tensor methods"      # required
@@ -1628,12 +1545,6 @@ entries:
 
 ```yaml
 title: Domains
-schema:
-  - { field: key,              type: text,     primary_key: true, required: true, section: Core, help: "The domain's key, used by a project's domain." }
-  - { field: title,            type: text,     display: 1, required: true, section: Core, help: "Name, the label of a project card of the domain." }
-  - { field: blurb,            type: textarea, section: Content, help: "What it covers." }
-  - { field: color,            type: text,     section: Core, help: "The colour of a project card of the domain, as #rrggbb." }
-  - { field: expects_datasets, type: checkbox, section: Connections, help: "Whether an active project of the domain must list a dataset." }
 entries:
 #  - key: heart                   # required; what a project's domain names
 #    title: "Heart"               # required
@@ -1648,26 +1559,6 @@ Your own entry is the one whose key `self` names in the primary hub's `.oculus/l
 
 ```yaml
 title: People
-schema:
-  - { field: key,          type: text,     primary_key: true, required: true, section: Core, help: "The person's key." }
-  - { field: name,         type: text,     display: 1, required: true, section: Core, help: "Full name." }
-  - { field: family,       type: text,     section: Core, help: "The family name, the end of name." }
-  - { field: affiliations, type: tags,     foreign_key: organisations, section: Connections, help: "Organisation keys, the primary first." }
-  - { field: role,         type: text,     section: Core, help: "Who they are to you." }
-  - { field: orcid,        type: text,     section: Core, help: "ORCID." }
-  - { field: email,        type: text,     section: Core, help: "Email address." }
-  - field: links
-    type: records
-    section: Core
-    help: "Web addresses, in the order a CV prints them."
-    fields:
-      - { field: name,   type: text, required: true, help: "What the address is, such as LinkedIn." }
-      - { field: url,    type: text, required: true, help: "The full address." }
-      - { field: handle, type: text, help: "The account name a CV prints in place of the address." }
-  - { field: work,         type: text,     section: Content, help: "What the work with the person is about." }
-  - { field: tags,         type: tags,     section: Core, help: "Words that describe the person and the work with them." }
-  - { field: note,         type: textarea, section: Content, help: "Free notes on the person and the work with them." }
-  - { field: folder,       type: text,     section: Connections, help: "A student's supervision folder." }
 entries:
 #  - key: me                      # required
 #    name: "Your Name"            # required
@@ -1678,21 +1569,15 @@ entries:
 #    email: you@example.org
 #    links:
 #      - { name: LinkedIn, url: "https://www.linkedin.com/in/you", handle: you }
+#    work: ""
 #    tags: []
 #    note: ""
-#    folder: ""                   # a student's supervision folder
 ```
 
 ### .oculus/data/people/organisations.yml
 
 ```yaml
 title: Organisations
-schema:
-  - { field: key,     type: text,   primary_key: true, required: true, section: Core, help: "The organisation's key." }
-  - { field: name,    type: text,   display: 1, required: true, section: Core, help: "Full name." }
-  - { field: kind,    type: select, options: [university, hospital, funder, company, other], required: true, section: Core, help: "Kind." }
-  - { field: country, type: text,   section: Core, help: "Two-letter country code." }
-  - { field: links,   type: tags,   section: Core, help: "Web addresses." }
 entries:
 #  - key: my-uni                  # required
 #    name: "My University"        # required
@@ -1705,13 +1590,6 @@ entries:
 
 ```yaml
 title: Resources
-schema:
-  - { field: key,    type: text,     primary_key: true, required: true, section: Core, help: "The resource's key, used by compute and slurm.resource." }
-  - { field: name,   type: text,     display: 1, required: true, section: Core, help: "Name." }
-  - { field: kind,   type: select,   options: [cluster, machine, storage], required: true, section: Core, help: "Kind." }
-  - { field: host,   type: text,     section: Core, help: "The host ssh connects to for a cluster or remote machine: an ssh alias, a DNS name or an address, with no user name." }
-  - { field: access, type: textarea, section: Core, help: "How it is reached." }
-  - { field: links,  type: tags,     section: Core, help: "Web addresses." }
 entries:
 #  - key: my-cluster              # required; what compute and slurm.resource name
 #    name: "My cluster"           # required
@@ -1725,13 +1603,6 @@ entries:
 
 ```yaml
 title: Statements
-schema:
-  - { field: key,       type: text,     primary_key: true, required: true, section: Core, help: "Short name." }
-  - { field: title,     type: text,     display: 1, required: true, section: Core, help: "Name." }
-  - { field: status,    type: select,   options: [draft, ready], required: true, section: Core, help: "Draft or ready." }
-  - { field: tags,      type: tags,     section: Core, help: "Filter words." }
-  - { field: note,      type: textarea, section: Content, help: "Where it is used." }
-  - { field: statement, type: textarea, section: Content, help: "The verbatim text." }
 entries:
 #  - key: data-availability       # required
 #    title: "Data availability"   # required
@@ -1745,34 +1616,6 @@ entries:
 
 ```yaml
 title: Funding
-schema:
-  - { field: key,       type: text,     primary_key: true, required: true, section: Core, help: "The key a project's funding names." }
-  - { field: title,     type: text,     display: 1, required: true, section: Core, help: "Scheme or application." }
-  - { field: sub,       type: text,     section: Core, help: "Scheme or role." }
-  - { field: funder,    type: select,   foreign_key: organisations, section: Core, help: "The funder's organisation key." }
-  - { field: award,     type: text,     section: Core, help: "The funder's number of the award, which a Zenodo deposit names with the title." }
-  - { field: status,    type: select,   options: [in-prep, planned, submitted, contributing, awarded, rejected, withdrawn, stopped], required: true, section: Core, help: "Where it stands." }
-  - { field: when,      type: period,   section: Dates, help: "When it happens: a year, a month, a day or a span, such as 2025-09/2026-09 or 2025/.." }
-  - { field: deadline,  type: date,     section: Dates, help: "Shows on Focus while live." }
-  - { field: meta,      type: metalist, section: Core, help: "Label and value rows." }
-  - { field: tags,      type: tags,     section: Core, help: "Filter words." }
-  - { field: note,      type: textarea, section: Content, help: "Notes." }
-  - { field: statement, type: textarea, section: Content, help: "The funder's acknowledgment, verbatim." }
-  - { field: link,      type: text,     section: Core, help: "A path in the hub." }
-  - { field: url,       type: text,     section: Core, help: "The call's address." }
-  - { field: followup,  type: text,     section: Dates, help: "A standing reminder." }
-  - { field: lead,          type: tags,     foreign_key: people, required: true, section: Connections, help: "Who leads it." }
-  - { field: collaborators, type: tags,     foreign_key: people, section: Connections, help: "Who works on it with the lead." }
-  - { field: supervisors,   type: tags,     foreign_key: people, section: Connections, help: "Who supervises it." }
-  - { field: cv_section, type: text,     label: "CV section", section: Website, help: "The CV section the grant is listed in, such as grants; none keeps it off the CV." }
-  - { field: cv_weight,  type: text,     label: "CV weight", section: Website, help: "The entry's weight in its CV section, a whole number; higher comes first." }
-  - { field: cv_title,   type: text,     label: "CV title", section: Website, help: "The title the CV prints, when it is not the title." }
-  - { field: cv_url,     type: text,     label: "CV address", section: Website, help: "The address the CV links, when it is not the url." }
-  - { field: cv_status,  type: text,     label: "CV status", section: Website, help: "The status the CV prints for the grant." }
-  - { field: role,       type: text,     label: "CV role", section: Website, help: "Your role as the CV prints it." }
-  - { field: location,   type: text,     label: "Location", section: Website, help: "Where, as the CV prints it." }
-  - { field: about,      type: textarea, label: "CV text", section: Website, help: "What the CV prints under it." }
-  - { field: hide,       type: checkbox, label: "Hidden on the CV", section: Website, help: "Kept off the CV while it stays listed." }
 entries:
 #  - key: my-grant                # required; what a project's funding names
 #    title: "My grant"            # required
@@ -1788,7 +1631,6 @@ entries:
 #    tags: []
 #    note: ""
 #    statement: ""                # required when awarded or contributing
-#    link: funding/2026-my-call   # a path in the hub
 #    url: https://example.org/call
 #    followup: ""
 #    lead: [my-key]               # required; people keys
@@ -1800,30 +1642,8 @@ entries:
 
 ```yaml
 title: Talks & Events
-schema:
-  - { field: key,      type: text,     primary_key: true, required: true, section: Core, help: "Short name." }
-  - { field: title,    type: text,     display: 1, required: true, section: Core, help: "Event." }
-  - { field: sub,      type: text,     section: Core, help: "Place." }
-  - { field: role,     type: select,   options: [present, co-present, attend, media], required: true, section: Core, help: "Your role; media is an article or a video about your work." }
-  - { field: status,   type: select,   options: [upcoming, planned, completed, cancelled, not-attending], required: true, section: Core, help: "Where it stands." }
-  - { field: when,     type: period,   section: Dates, help: "When it happens: a year, a month, a day or a span, such as 2025-09/2026-09 or 2025/.." }
-  - { field: deadline, type: date,     section: Dates, help: "Shows on Focus while live." }
-  - { field: meta,     type: metalist, section: Core, help: "Label and value rows." }
-  - { field: tags,     type: tags,     section: Core, help: "Filter words." }
-  - { field: note,     type: textarea, section: Content, help: "Notes." }
-  - { field: link,     type: text,     required: { when: { role: present, status: [upcoming, planned] } }, section: Core, help: "Slides of a talk you are still to give." }
-  - { field: related,  type: tags,     foreign_key: projects, section: Connections, help: "Project ids." }
-  - { field: followup, type: text,     section: Dates, help: "A standing reminder." }
-  - { field: lead,          type: tags,     foreign_key: people, required: true, section: Connections, help: "Who leads it." }
-  - { field: collaborators, type: tags,     foreign_key: people, section: Connections, help: "Who works on it with the lead." }
-  - { field: supervisors,   type: tags,     foreign_key: people, section: Connections, help: "Who supervises it." }
-  - { field: cv_section, type: text,     label: "CV section", section: Website, help: "The CV section the event is listed in, such as news; none keeps it off the CV." }
-  - { field: cv_weight,  type: text,     label: "CV weight", section: Website, help: "The entry's weight in its CV section, a whole number; higher comes first." }
-  - { field: cv_title,   type: text,     label: "CV title", section: Website, help: "The title the CV prints, when it is not the title." }
-  - { field: cv_url,     type: text,     label: "CV address", section: Website, help: "The address the CV links." }
-  - { field: location,   type: text,     label: "Location", section: Website, help: "Where, as the CV prints it." }
-  - { field: about,      type: textarea, label: "CV text", section: Website, help: "What the CV prints under it." }
-  - { field: hide,       type: checkbox, label: "Hidden on the CV", section: Website, help: "Kept off the CV while it stays listed." }
+# A talk you present that is upcoming or planned has a folder of its own for its slides and notes
+# (Make Folder for Entry gives it one); without one it is a finding.
 entries:
 #  - key: my-talk                 # required
 #    title: "My talk"             # required
@@ -1836,7 +1656,6 @@ entries:
 #    meta: []
 #    tags: []
 #    note: ""
-#    link: network/my-talk        # required when role is present
 #    related: []                  # project ids
 #    followup: ""
 #    lead: [my-key]               # required; people keys
@@ -1848,39 +1667,6 @@ entries:
 
 ```yaml
 title: Education & Service
-schema:
-  - { field: key,      type: text,     primary_key: true, required: true, section: Core, help: "Short name." }
-  - { field: title,    type: text,     display: 1, required: true, section: Core, help: "Course or role." }
-  - { field: sub,      type: text,     section: Core, help: "Institution and role." }
-  - { field: status,   type: select,   options: [ongoing, planned, completed], required: true, section: Core, help: "Where it stands." }
-  - { field: when,     type: period,   section: Dates, help: "When it happens: a year, a month, a day or a span, such as 2025-09/2026-09 or 2025/.." }
-  - { field: deadline, type: date,     section: Dates, help: "Shows on Focus while live." }
-  - { field: meta,     type: metalist, section: Core, help: "Label and value rows." }
-  - { field: tags,     type: tags,     section: Core, help: "Filter words." }
-  - { field: note,     type: textarea, section: Content, help: "Notes." }
-  - { field: link,     type: text,     section: Core, help: "A path in the hub." }
-  - { field: related,  type: tags,     foreign_key: projects, section: Connections, help: "Project ids." }
-  - { field: followup, type: text,     section: Dates, help: "A standing reminder." }
-  - { field: lead,          type: tags,     foreign_key: people, required: true, section: Connections, help: "Who leads it." }
-  - { field: collaborators, type: tags,     foreign_key: people, section: Connections, help: "Who works on it with the lead." }
-  - { field: supervisors,   type: tags,     foreign_key: people, section: Connections, help: "Who supervises it." }
-  - { field: cv_section, type: text,     label: "CV section", section: Website, help: "The CV section the entry is listed in, such as academic; none keeps it off the CV." }
-  - { field: cv_weight,  type: text,     label: "CV weight", section: Website, help: "The entry's weight in its CV section, a whole number; higher comes first." }
-  - { field: cv_title,   type: text,     label: "CV title", section: Website, help: "The title the CV prints, when it is not the title." }
-  - { field: cv_url,     type: text,     label: "CV address", section: Website, help: "The address the CV links." }
-  - { field: location,   type: text,     label: "Location", section: Website, help: "Where, as the CV prints it." }
-  - { field: about,      type: textarea, label: "CV text", section: Website, help: "What the CV prints under it." }
-  - { field: hide,       type: checkbox, label: "Hidden on the CV", section: Website, help: "Kept off the CV while it stays listed." }
-  - field: students
-    type: records
-    label: "Students"
-    section: Connections
-    help: "The students supervised, each a row of the CV's students in place of the entry."
-    fields:
-      - { field: person, type: text, required: true, foreign_key: people, help: "The student, by key." }
-      - { field: topic,  type: text, help: "The topic, as the CV prints it." }
-      - { field: degree, type: text, help: "The degree, as the CV prints it." }
-      - { field: when,   type: period, help: "When the student was supervised, where it differs from the entry's." }
 entries:
 #  - key: ml-course               # required
 #    title: "Machine learning"    # required
@@ -1891,7 +1677,6 @@ entries:
 #    meta: []
 #    tags: []
 #    note: ""
-#    link: education/courses/ml   # a path in the hub
 #    related: []                  # project ids
 #    followup: ""
 #    lead: [my-key]               # required; people keys
@@ -1903,23 +1688,6 @@ entries:
 
 ```yaml
 title: Applications
-schema:
-  - { field: key,      type: text,     primary_key: true, required: true, section: Core, help: "Short name." }
-  - { field: title,    type: text,     display: 1, required: true, section: Core, help: "Position." }
-  - { field: sub,      type: text,     section: Core, help: "Institution." }
-  - { field: status,   type: select,   options: [active, applied, interview, offered, accepted, not-applied, declined, rejected, withdrawn], required: true, section: Core, help: "Where it stands." }
-  - { field: when,     type: period,   section: Dates, help: "When you applied: a year, a month or a day." }
-  - { field: meta,     type: metalist, section: Core, help: "Label and value rows." }
-  - { field: tags,     type: tags,     section: Core, help: "Filter words." }
-  - { field: note,     type: textarea, section: Content, help: "Notes." }
-  - { field: link,     type: text,     section: Core, help: "A path in the hub." }
-  - { field: url,      type: text,     section: Core, help: "The posting." }
-  - { field: related,  type: tags,     foreign_key: projects, section: Connections, help: "Project ids." }
-  - { field: deadline, type: date,     section: Dates, help: "The deadline, if any." }
-  - { field: followup, type: text,     section: Dates, help: "A standing reminder." }
-  - { field: lead,          type: tags,     foreign_key: people, required: true, section: Connections, help: "Who leads it." }
-  - { field: collaborators, type: tags,     foreign_key: people, section: Connections, help: "Who works on it with the lead." }
-  - { field: supervisors,   type: tags,     foreign_key: people, section: Connections, help: "Who supervises it." }
 entries:
 #  - key: my-postdoc              # required
 #    title: "Postdoc position"    # required
@@ -1930,7 +1698,6 @@ entries:
 #    meta: []
 #    tags: []
 #    note: ""
-#    link: applications/my-postdoc
 #    url: https://example.org/job
 #    related: []                  # project ids
 #    deadline: YYYY-MM-DD
@@ -1944,18 +1711,6 @@ entries:
 
 ```yaml
 title: Tasks
-schema:
-  - { field: key,      type: text,     primary_key: true, required: true, section: Core, help: "Short name." }
-  - { field: title,    type: text,     display: 1, required: true, section: Core, help: "What to do." }
-  - { field: status,   type: select,   options: [doing, todo, done, dropped], required: true, section: Core, help: "Where it stands." }
-  - { field: deadline, type: date,     section: Dates, help: "Shows on Focus while live." }
-  - { field: kind,     type: text,     section: Core, help: "Review, admin, teaching." }
-  - { field: note,     type: textarea, section: Content, help: "Notes." }
-  - { field: tags,     type: tags,     section: Core, help: "Filter words." }
-  - { field: followup, type: text,     section: Dates, help: "A standing reminder." }
-  - { field: lead,          type: tags,     foreign_key: people, required: true, section: Connections, help: "Who leads it." }
-  - { field: collaborators, type: tags,     foreign_key: people, section: Connections, help: "Who works on it with the lead." }
-  - { field: supervisors,   type: tags,     foreign_key: people, section: Connections, help: "Who supervises it." }
 entries:
 #  - key: review-paper            # required
 #    title: "Review a paper"      # required
@@ -1976,20 +1731,6 @@ The papers kept for reading and citing. Save to Literature on a card of the Lite
 
 ```yaml
 title: Literature
-schema:
-  - { field: key,      type: text,     primary_key: true, required: true, section: Core, help: "The citation key: the first author's surname, the year and the first word of the title." }
-  - { field: title,    type: text,     display: 1, required: true, section: Core, help: "The paper's title." }
-  - { field: authors,  type: tags,     filter: true, section: Core, help: "The authors in order, one name per entry." }
-  - { field: venue,    type: text,     filter: true, section: Core, help: "The journal or conference; a venue of the venues registry by this name opens from it." }
-  - { field: year,     type: period,   filter: true, section: Core, help: "The year it appeared." }
-  - { field: doi,      type: text,     section: Core, help: "The DOI, without the address in front of it." }
-  - { field: url,      type: text,     section: Core, help: "The paper's address." }
-  - { field: abstract, type: textarea, section: Content, help: "The abstract, as plain text." }
-  - { field: keywords, type: tags,     filter: true, section: Content, help: "Words the paper is found by." }
-  - { field: projects, type: tags,     foreign_key: projects, filter: true, section: Connections, help: "The projects the paper is for." }
-  - { field: source,   type: select,   options: [search, lit-watch, hand], filter: true, section: Core, help: "Where it came from: search, lit-watch or hand." }
-  - { field: added,    type: date,     section: Dates, help: "The day it was saved." }
-  - { field: note,     type: textarea, section: Content, help: "Notes on the paper." }
 entries:
 #  - key: smith2024blockterm      # required; the citation key
 #    title: "Block-term tensor regression for ECoG"   # required
@@ -2004,6 +1745,23 @@ entries:
 #    source: search               # search, lit-watch or hand
 #    added: YYYY-MM-DD
 #    note: ""
+```
+
+### .oculus/data/projects/projects.yml
+
+The projects that have no folder of their own, one row each under `entries:`. A project with a folder keeps its fields in the folder's `project.yml` (the project.yml template above), which takes the same fields; Make Folder for Entry moves a row into a folder, and Detach Folder moves it back. The file's `schema:` holds the fields the hub adds to every project, wherever it lives.
+
+```yaml
+title: Projects
+schema: []                        # the fields the hub adds to a project, one row each
+entries:
+#  - id: my-idea                  # required; what every other record names it by
+#    tier: research               # required: research, personal or software
+#    stage: nascent               # required
+#    title: "My idea"
+#    status: { chips: [], line: "" }
+#    lead: [my-key]               # people keys
+#    next: ""
 ```
 
 ### .oculus/data/academic/leads.yml

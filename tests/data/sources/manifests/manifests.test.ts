@@ -1,83 +1,107 @@
-// Layer 1, data tests. The scan and the workspace folders read into projects (readHubManifests
-// through buildHubs and buildOneHub) against a synthetic hub in a temporary directory. Nothing
-// outside it is read or written. A project is any folder holding a project.yml at its top or a
-// .oculus/project.yml, whichever scan folder or workspace folder it lies in, and the manifest's own
-// `tier` and `stage` say where it is shown.
+// Layer 1, data tests. The walk of a workspace for records (readHubRecords through buildHubs and
+// buildOneHub) against a synthetic hub in a temporary directory, under G32. Nothing outside it is
+// read or written. A record is any folder holding a project.yml at its top or a
+// .oculus/project.yml, wherever it lies in the hub's folder or a workspace folder; its `id:` is its
+// id, its `collection:` its collection (none for a project), and a project's own `tier` and
+// `stage` say where it is shown. A project with no folder is a row of the projects file.
 // @module-tag slow: its slowest case takes 664 ms in a run of its own, and its cases time out under
 // the load of a full run.
 
 import { symlinkSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 import { describe, expect } from 'vitest';
-import { hubVocabOf, portfolioConfigFrom, readOtherHub } from '../../../../src/lib/data/index.ts';
+import { readOtherHub } from '../../../../src/lib/data/index.ts';
 import { buildHubs } from '../../../../src/lib/server/root/watch/build.ts';
-import { buildOneHub, HUB_SCAN, HUB_SCAN_LINES } from '../../../fixtures/hubs/hub-build.ts';
-import { readCollections } from '../../../../src/lib/data/sources/collections.ts';
 import { engineDir, loadConfig, textCatalog } from '../../../../src/lib/data/sources/config.ts';
 import { findingText } from '../../../../src/lib/data/helpers/finding-text.ts';
 import { createChecker } from '../../../../src/lib/data/snapshot/schema/check.ts';
 import { folderGlobs } from '../../../../src/lib/data/sources/documents/folder-globs.ts';
-import type { PortfolioConfig, Snapshot } from '../../../../src/lib/data/model/index.ts';
+import type { Snapshot } from '../../../../src/lib/data/model/index.ts';
 import type { OpenWorkspace } from '../../../../src/lib/server/files/workspace/open.ts';
 import { primaryConfig } from '../../../../src/lib/server/files/roots.ts';
+import { boardItems } from '../../../../src/lib/state/boards/board/items.ts';
+import { presetFor } from '../../../../src/lib/state/boards/board/presets.ts';
 import { it, plantFile, plantScratch } from '../../../fixtures/scratch.ts';
 import { plantHub, workspaceWith, type FolderSpec } from '../../../fixtures/hubs/workspace.ts';
 
 const MERGED = loadConfig(engineDir()).config;
 
-/** The folders of a workspace the primary reads as projects, each other hub with its settings. */
-function repositoriesOf(open: OpenWorkspace): ReturnType<typeof primaryConfig>['repositories'] {
-    return primaryConfig(MERGED, open, (hub) => loadConfig(engineDir(), { hub })).repositories;
-}
-
 /**
- * The portfolio the watcher builds over the primary `hub` of the workspace `open`, read with
- * `config`, and the second hub `lab` when there is one.
+ * The portfolio the watcher builds over the primary `hub` of the workspace `open`, read with the
+ * settings `merged`, and the second hub `lab` when there is one.
  */
 function built(
     hub: string,
-    config: PortfolioConfig,
+    merged: Record<string, unknown>,
     open: OpenWorkspace,
     lab: string | null
 ): Snapshot {
-    const portfolio = { ...config, repositories: repositoriesOf(open) };
+    const portfolio = primaryConfig(merged, open);
     const others =
         lab === null
             ? []
-            : [readOtherHub({ key: 'lab', dir: lab }, loadConfig(engineDir(), { hub: lab }))];
+            : [
+                  readOtherHub(
+                      { key: 'lab', dir: lab },
+                      loadConfig(engineDir(), { hub: lab }),
+                      portfolio
+                  )
+              ];
     const order = open.folders.map((one) => one.name);
     const primary = { key: 'hub', dir: hub, portfolio, workspace: null };
-    const read = { primary, others, config, order, self: '' };
+    const read = { primary, others, config: portfolio, order, self: '' };
     return buildHubs(read, 0, createChecker(), null, folderGlobs()).snapshot;
 }
+
+/** A project's manifest: its id, tier and stage, and `extra` lines after them. */
+const project = (id: string, tier = 'research', stage = 'nascent', extra = ''): string =>
+    `id: ${id}\ntier: ${tier}\nstage: ${stage}\n${extra}`;
 
 /** The hub every row is read over: two registries at oculus's own paths, and three projects. */
 const HUB_FILES: Record<string, string> = {
     '.oculus/data/research/venues.yml':
-        'schema:\n  - { field: id, type: text, primary_key: true }\n  - { field: name, type: text, display: 1 }\nentries:\n  - { id: jmlr, name: Journal of Machine Learning }\n',
-    '.oculus/data/people/people.yml':
-        'schema:\n  - { field: key, type: text, primary_key: true }\n  - { field: name, type: text, display: 1 }\nentries:\n  - { key: rivera, name: Ana Rivera }\n',
-    'projects/ideas/tensor-spark/project.yml':
-        'title: Tensor spark\ntier: research\nstage: nascent\n',
-    'projects/ideas/beta/project.yml': 'title: Beta\ntier: research\nstage: nascent\n',
-    'projects/active/loewner/project.yml':
-        'title: Loewner layers\ntier: research\nstage: exploring\n'
+        'entries:\n  - { id: jmlr, name: Journal of Machine Learning }\n',
+    '.oculus/data/people/people.yml': 'entries:\n  - { key: rivera, name: Ana Rivera }\n',
+    'projects/ideas/tensor-spark/project.yml': project(
+        'tensor-spark',
+        'research',
+        'nascent',
+        'title: Tensor spark\n'
+    ),
+    'projects/ideas/beta/project.yml': project('beta', 'research', 'nascent', 'title: Beta\n'),
+    'projects/active/loewner/project.yml': project(
+        'loewner',
+        'research',
+        'exploring',
+        'title: Loewner layers\n'
+    )
 };
 
 /** A workspace folder's manifest: a personal project with a venue, a collaborator and a link. */
 const PERSONAL =
-    'title: Alpha\ntier: personal\nstage: building\nstatus:\n  chips: []\nlinks: [https://example.org]\nvenue: jmlr\ncollaborators: [rivera]\n';
+    'id: alpha\ntitle: Alpha\ntier: personal\nstage: building\nstatus:\n  chips: []\nlinks: [https://example.org]\nvenue: jmlr\ncollaborators: [rivera]\n';
 
 const NESTED_FILE = '.oculus/project.yml';
 const TOP_FILE = 'project.yml';
 
-/** The ids of the hub's own projects, which no row removes unless it sets its own scan. */
+/** The projects file of a hub, at the path oculus's collections list gives it. */
+const PROJECTS_FILE = '.oculus/data/projects/projects.yml';
+
+/** The funding file of a hub, at the path oculus's collections list gives it. */
+const FUNDING_FILE = '.oculus/data/academic/funding.yml';
+
+/** The events file of a hub, at the path oculus's collections list gives it. */
+const EVENTS_FILE = '.oculus/data/academic/events.yml';
+
+/** The ids of the hub's own projects. */
 const HUB_IDS = ['hub:beta', 'hub:loewner', 'hub:tensor-spark'];
 
 /** Where a row's folders are. */
 type Places = {
     /** The repository folder. */
     repo: string;
+    /** The folder the repository folder lies in. */
+    parent: string;
     hub: string;
     /** A symbolic link to the repository folder. */
     repoLink: string;
@@ -85,8 +109,6 @@ type Places = {
 
 type Row = {
     name: string;
-    /** The scan list the row is read with, the test hubs' HUB_SCAN unless a row sets its own. */
-    scan?: unknown[];
     /** The folders of the workspace besides the hub, which is its primary. */
     entries?: (at: Places) => FolderSpec[];
     /** The workspace folder's manifest, or null for a folder with none. */
@@ -132,21 +154,27 @@ function said(key: string, ...values: (string | number)[]): string {
     return findingText(textCatalog(MERGED), `findings.manifests.${key}`, ...values);
 }
 
-/** A file of the hub's projects folder written in a row. */
+/** The keys of the entries of a collection of a read, sorted. */
+function entryKeys(read: Read, collection: string): string[] {
+    const held = read.snapshot.entities.collections[`hub:${collection}`] as
+        { entries: { fields: Record<string, unknown> }[] } | undefined;
+    return (held?.entries ?? []).map((one) => String(one.fields.key)).sort();
+}
+
+/** A file of the hub written in a row. */
 function plain(...files: [string, string][]): Record<string, string> {
     return Object.fromEntries(files);
 }
 
 const ROWS: Row[] = [
     {
-        name: 'a scan of the folder above the stages, each manifest with its own tier and stage and no personal map',
-        scan: [{ dir: 'projects' }, { dir: 'side-projects', optional: true }],
+        name: "projects anywhere in the hub's folder, each with its own tier and stage",
         hub: plain(
-            ['projects/x/a/project.yml', 'tier: research\nstage: nascent\ntitle: A\n'],
-            ['projects/b/project.yml', 'tier: research\nstage: published\ntitle: B\n'],
+            ['projects/x/a/project.yml', project('a', 'research', 'nascent', 'title: A\n')],
+            ['projects/b/project.yml', project('b', 'research', 'published', 'title: B\n')],
             [
                 'side-projects/c/project.yml',
-                'tier: personal\nstage: building\ntitle: C\nstatus:\n  chips: []\n'
+                project('c', 'personal', 'building', 'title: C\nstatus:\n  chips: []\n')
             ]
         ),
         check: (read) => {
@@ -164,23 +192,22 @@ const ROWS: Row[] = [
                 stage: 'building',
                 chips: []
             });
-            expect(read.snapshot.entities).not.toHaveProperty('personal');
         }
     },
     {
         name: 'a folder with no manifest as a folder with no record of its own, and a project below it',
-        hub: plain(['projects/ideas/d/e/project.yml', 'tier: research\nstage: nascent\n']),
+        hub: plain(['projects/ideas/d/e/project.yml', project('e')]),
         check: (read) => {
             expect(idsOf(read)).toEqual(withHub('e'));
             expect(read.snapshot.entities.projects['hub:e'].folder).toBe('projects/ideas/d/e');
         }
     },
     {
-        name: 'a manifest inside a project as no project, and a link to a project folder not entered',
+        name: "a record's folder inside another record's folder as no record, and a link to a project folder not entered",
         hub: plain(
-            ['projects/active/f/project.yml', 'tier: research\nstage: exploring\n'],
-            ['projects/active/f/code/project.yml', 'tier: research\nstage: exploring\n'],
-            ['projects/active/f/sub/project.yml', 'tier: research\nstage: exploring\n']
+            ['projects/active/f/project.yml', project('f')],
+            ['projects/active/f/code/project.yml', project('g')],
+            ['projects/active/f/sub/project.yml', project('h')]
         ),
         setup: (at) => {
             symlinkSync(join(at.hub, 'projects/ideas/beta'), join(at.hub, 'projects/ideas/linked'));
@@ -192,53 +219,178 @@ const ROWS: Row[] = [
     {
         name: 'a dot folder and node_modules as folders the walk does not enter',
         hub: plain(
-            ['projects/ideas/.hidden/project.yml', 'tier: research\nstage: nascent\n'],
-            ['projects/ideas/node_modules/pkg/project.yml', 'tier: research\nstage: nascent\n']
+            ['projects/ideas/.hidden/project.yml', project('hidden')],
+            ['projects/ideas/node_modules/pkg/project.yml', project('pkg')]
         ),
         check: (read) => {
             expect(idsOf(read)).toEqual(withHub());
         }
     },
     {
-        name: 'two folders of one name as one project, the first in folder order, and one finding naming both files',
+        name: 'two folders holding one id as one project, the first the walk meets, and one finding naming both files',
         hub: plain(
-            ['projects/ideas/z/project.yml', 'tier: research\nstage: nascent\ntitle: First\n'],
             [
                 'projects/archive/old/z/project.yml',
-                'tier: research\nstage: stopped\ntitle: Second\n'
+                project('z', 'research', 'stopped', 'title: First\n')
+            ],
+            ['projects/ideas/z/project.yml', project('z', 'research', 'nascent', 'title: Second\n')]
+        ),
+        check: (read) => {
+            expect(idsOf(read)).toEqual(withHub('z'));
+            expect(read.snapshot.entities.projects['hub:z'].title).toBe('First');
+            expect(findingsOn(read, 'id')).toEqual([
+                said(
+                    'id_twice',
+                    'projects/archive/old/z/project.yml',
+                    'projects/ideas/z/project.yml',
+                    'z'
+                )
+            ]);
+            expect(findingsOn(read, 'id', 'projects/ideas/z/project.yml')).toHaveLength(1);
+        }
+    },
+    {
+        name: 'a project.yml with no id as no record and the finding that it has no id',
+        hub: plain(['projects/ideas/n/project.yml', 'tier: research\nstage: nascent\ntitle: N\n']),
+        check: (read) => {
+            expect(idsOf(read)).toEqual(withHub());
+            expect(findingsOn(read, 'id', 'projects/ideas/n/project.yml')).toEqual([
+                said('no_id', 'projects/ideas/n/project.yml')
+            ]);
+        }
+    },
+    {
+        name: 'a project.yml whose id holds a slash as no record and a finding naming the id',
+        hub: plain(['projects/ideas/s/project.yml', project('a/b')]),
+        check: (read) => {
+            expect(idsOf(read)).toEqual(withHub());
+            expect(findingsOn(read, 'id', 'projects/ideas/s/project.yml')).toEqual([
+                said('id_unusable', 'projects/ideas/s/project.yml', '"a/b"')
+            ]);
+        }
+    },
+    {
+        name: 'a project.yml whose id is the number 2026 as no record and a finding naming the id',
+        hub: plain(['projects/ideas/m/project.yml', project('2026')]),
+        check: (read) => {
+            expect(idsOf(read)).toEqual(withHub());
+            expect(findingsOn(read, 'id', 'projects/ideas/m/project.yml')).toEqual([
+                said('id_unusable', 'projects/ideas/m/project.yml', '2026')
+            ]);
+        }
+    },
+    {
+        name: 'a project.yml whose id is not its folder name as the record of its id, with no finding',
+        hub: plain([
+            'projects/ideas/y/project.yml',
+            project('x', 'research', 'nascent', 'title: X\n')
+        ]),
+        check: (read) => {
+            expect(idsOf(read)).toEqual(withHub('x'));
+            expect(read.snapshot.entities.projects['hub:x'].folder).toBe('projects/ideas/y');
+            expect(read.snapshot.findings.filter((one) => one.file.includes('/y/'))).toEqual([]);
+        }
+    },
+    {
+        name: 'a funding folder naming its collection as an entry of the funding collection beside its rows',
+        hub: plain(
+            [
+                FUNDING_FILE,
+                'entries:\n  - { key: a, title: A, status: planned }\n  - { key: b, title: B, status: planned }\n'
+            ],
+            [
+                'funding/2026-x/project.yml',
+                'id: x\ncollection: funding\ntitle: X\nstatus: planned\n'
+            ],
+            [
+                'funding/2026-y/project.yml',
+                'id: y\ncollection: funding\ntitle: Y\nstatus: planned\n'
             ]
         ),
         check: (read) => {
-            const first = join(read.at.hub, 'projects/ideas/z/project.yml');
-            const second = join(read.at.hub, 'projects/archive/old/z/project.yml');
-            expect(idsOf(read)).toEqual(withHub('z'));
-            expect(read.snapshot.entities.projects['hub:z'].title).toBe('First');
-            expect(findingsOn(read, 'id')).toEqual([said('id_twice', 'z', first, second)]);
-            expect(findingsOn(read, 'id', second)).toHaveLength(1);
+            expect(entryKeys(read, 'funding')).toEqual(['a', 'b', 'x', 'y']);
+            expect(idsOf(read)).toEqual(withHub());
+            expect(read.snapshot.findings.filter((one) => one.file.includes('/funding/'))).toEqual(
+                []
+            );
         }
     },
     {
-        name: 'a scan entry on a project folder as that one project, its subfolders not read',
-        scan: [{ dir: 'projects/x' }],
+        name: 'an event to present with no folder as a finding, and one with a folder as none',
         hub: plain(
-            ['projects/x/project.yml', 'tier: research\nstage: exploring\ntitle: X\n'],
-            ['projects/x/sub/project.yml', 'tier: research\nstage: exploring\n']
+            [
+                EVENTS_FILE,
+                'entries:\n  - { key: talk, title: Talk, role: present, status: upcoming }\n  - { key: went, title: Went, role: present, status: completed }\n  - { key: seen, title: Seen, role: attend, status: planned }\n'
+            ],
+            [
+                'talks/poster/project.yml',
+                'id: poster\ncollection: events\ntitle: Poster\nrole: present\nstatus: planned\n'
+            ]
         ),
         check: (read) => {
-            expect(idsOf(read)).toEqual(['hub:x']);
+            expect(entryKeys(read, 'events')).toEqual(['poster', 'seen', 'talk', 'went']);
+            expect(findingsOn(read, 'entries[0]', EVENTS_FILE)).toEqual([
+                findingText(textCatalog(MERGED), 'findings.collections.entry_no_folder', 'talk')
+            ]);
+            expect(
+                read.snapshot.findings.filter(
+                    (one) => one.file.endsWith(EVENTS_FILE) || one.file.includes('/talks/')
+                )
+            ).toHaveLength(1);
         }
     },
     {
-        name: 'a scan entry above another one as each project read once, with no duplicate finding',
-        scan: [{ dir: 'projects' }, { dir: 'projects/ideas' }],
+        name: 'a folder naming a collection the hub does not list as no record and a finding naming it',
+        hub: plain(['grants/g/project.yml', 'id: g\ncollection: nosuch\ntitle: G\n']),
         check: (read) => {
             expect(idsOf(read)).toEqual(withHub());
-            expect(findingsOn(read, 'id')).toEqual([]);
+            expect(findingsOn(read, 'collection', 'grants/g/project.yml')).toEqual([
+                said('collection_unlisted', 'grants/g/project.yml', 'nosuch')
+            ]);
+        }
+    },
+    {
+        name: 'a row of the projects file as a project with no folder, on the board of its tier',
+        hub: plain([
+            PROJECTS_FILE,
+            `entries:\n  - { id: rowed, title: Rowed, tier: personal, stage: building }\n`
+        ]),
+        check: (read) => {
+            const rowed = read.snapshot.entities.projects['hub:rowed'];
+            expect(idsOf(read)).toEqual(withHub('rowed'));
+            expect(rowed).toMatchObject({ title: 'Rowed', tier: 'personal', stage: 'building' });
+            const board = boardItems(read.snapshot, presetFor('personal', MERGED));
+            expect(board.map((one) => one.id)).toContain('hub:rowed');
+            expect(
+                read.snapshot.findings.filter((one) => one.file.endsWith(PROJECTS_FILE))
+            ).toEqual([]);
+        }
+    },
+    {
+        name: 'a row of the projects file and a folder of its id as the row, with the finding on the folder',
+        hub: plain([
+            PROJECTS_FILE,
+            'entries:\n  - { id: beta, title: Row beta, tier: research, stage: nascent }\n'
+        ]),
+        check: (read) => {
+            expect(idsOf(read)).toEqual(withHub());
+            expect(read.snapshot.entities.projects['hub:beta'].title).toBe('Row beta');
+            expect(findingsOn(read, 'id', 'projects/ideas/beta/project.yml')).toEqual([
+                said(
+                    'id_twice',
+                    `${PROJECTS_FILE} entries[0]`,
+                    'projects/ideas/beta/project.yml',
+                    'beta'
+                )
+            ]);
         }
     },
     {
         name: 'a manifest whose tier is no word of tiers as a project with no tier and a finding naming the word',
-        hub: plain(['projects/ideas/u/project.yml', 'tier: projects\nstage: nascent\ntitle: U\n']),
+        hub: plain([
+            'projects/ideas/u/project.yml',
+            project('u', 'projects', 'nascent', 'title: U\n')
+        ]),
         check: (read) => {
             expect(read.snapshot.entities.projects['hub:u'].tier).toBeUndefined();
             const found = findingsOn(read, 'tier', 'projects/ideas/u/project.yml');
@@ -248,24 +400,14 @@ const ROWS: Row[] = [
     },
     {
         name: 'a manifest with no tier as a project with no tier and a finding on the key',
-        hub: plain(['projects/ideas/n/project.yml', 'stage: nascent\ntitle: N\n']),
+        hub: plain(['projects/ideas/n/project.yml', 'id: n\nstage: nascent\ntitle: N\n']),
         check: (read) => {
             expect(read.snapshot.entities.projects['hub:n'].tier).toBeUndefined();
             expect(findingsOn(read, 'tier', 'projects/ideas/n/project.yml')).toHaveLength(1);
         }
     },
     {
-        name: 'a manifest with the tier personal inside the ideas folder as a personal project',
-        hub: plain(['projects/ideas/p/project.yml', 'tier: personal\nstage: nascent\ntitle: P\n']),
-        check: (read) => {
-            expect(read.snapshot.entities.projects['hub:p']).toMatchObject({
-                tier: 'personal',
-                stage: 'nascent'
-            });
-        }
-    },
-    {
-        name: 'a repository whose manifest says personal as a personal project under the folder name, with its links',
+        name: 'a repository whose manifest says personal as a personal project of the primary hub, with its links',
         entries: entry,
         manifest: PERSONAL,
         check: (read) => {
@@ -285,13 +427,12 @@ const ROWS: Row[] = [
             expect(alpha.root).toBe('hub');
             expect(alpha.file).toBe(join(read.at.repo, NESTED_FILE));
             expect(idsOf(read)).toEqual(withHub('alpha'));
-            expect(read.snapshot.entities).not.toHaveProperty('personal');
         }
     },
     {
         name: 'a repository whose manifest says software as a software project',
         entries: entry,
-        manifest: 'title: Alpha\ntier: software\nstage: in-prep\n',
+        manifest: project('alpha', 'software', 'in-prep', 'title: Alpha\n'),
         check: (read) => {
             expect(read.snapshot.entities.projects['hub:alpha']).toMatchObject({
                 tier: 'software',
@@ -301,15 +442,17 @@ const ROWS: Row[] = [
         }
     },
     {
-        name: 'a scan folder holding a top project.yml in one folder and a .oculus/project.yml in another as two projects with no finding',
-        scan: [{ dir: 'side-projects' }],
+        name: 'a top project.yml in one folder and a .oculus/project.yml in another as two projects with no finding',
         hub: plain(
-            ['side-projects/a/project.yml', 'title: A\ntier: personal\nstage: nascent\n'],
-            ['side-projects/b/.oculus/project.yml', 'title: B\ntier: personal\nstage: nascent\n']
+            ['side-projects/a/project.yml', project('a', 'personal', 'nascent', 'title: A\n')],
+            [
+                'side-projects/b/.oculus/project.yml',
+                project('b', 'personal', 'nascent', 'title: B\n')
+            ]
         ),
         check: (read) => {
             const { projects } = read.snapshot.entities;
-            expect(Object.keys(projects).sort()).toEqual(['hub:a', 'hub:b']);
+            expect(idsOf(read)).toEqual(withHub('a', 'b'));
             expect(projects['hub:a'].file).toBe(join(read.at.hub, 'side-projects/a', TOP_FILE));
             expect(projects['hub:b'].file).toBe(join(read.at.hub, 'side-projects/b', NESTED_FILE));
             expect(projects['hub:b'].folder).toBe('side-projects/b');
@@ -319,7 +462,7 @@ const ROWS: Row[] = [
         }
     },
     {
-        name: 'a workspace folder holding only a top project.yml as the project of its name',
+        name: 'a workspace folder holding only a top project.yml as the project of its id',
         entries: entry,
         manifest: PERSONAL,
         placement: 'top',
@@ -350,13 +493,13 @@ const ROWS: Row[] = [
         }
     },
     {
-        name: 'a hub that scans its own folder as no project of its own, with the projects below it read',
-        scan: [{ dir: '.' }],
-        hub: plain(['.oculus/project.yml', 'title: The hub\ntier: research\nstage: nascent\n']),
+        name: "a hub's own .oculus/project.yml as no project, with the projects below it read",
+        hub: plain([
+            '.oculus/project.yml',
+            project('the-hub', 'research', 'nascent', 'title: The hub\n')
+        ]),
         check: (read) => {
-            const ids = idsOf(read);
-            expect(ids).toEqual(expect.arrayContaining(HUB_IDS));
-            expect(ids).not.toContain(basename(read.at.hub));
+            expect(idsOf(read)).toEqual(withHub());
             expect(
                 Object.values(read.snapshot.entities.projects).map((one) => one.title)
             ).not.toContain('The hub');
@@ -376,7 +519,7 @@ const ROWS: Row[] = [
         }
     },
     {
-        name: 'a folder with a manifest as a project of the primary hub alone, never of a second hub',
+        name: 'a folder outside every hub as a project of the primary hub alone, never of a second hub',
         entries: entry,
         manifest: PERSONAL,
         second: true,
@@ -398,12 +541,39 @@ const ROWS: Row[] = [
         }
     },
     {
-        name: 'a folder name equal to a project folder of the scan as the folder project, with one finding naming both manifests',
+        name: 'a workspace folder inside another as its records read once',
+        entries: (at) => [
+            { name: 'outer', dir: at.parent },
+            { name: 'alpha', dir: at.repo }
+        ],
+        manifest: PERSONAL,
+        check: (read) => {
+            expect(idsOf(read)).toEqual(withHub('alpha'));
+            expect(read.snapshot.findings.filter((one) => one.key === 'id')).toEqual([]);
+        }
+    },
+    {
+        name: 'a folder holding .oculus/config.yml inside a workspace folder as a folder walked through, its records found',
+        entries: (at) => [{ name: 'outer', dir: at.parent }],
+        manifest: null,
+        setup: (at) => {
+            plantFile(at.parent, 'inner-hub/.oculus/config.yml', '{}\n');
+            plantFile(at.parent, 'inner-hub/work/p/project.yml', project('p'));
+        },
+        check: (read) => {
+            expect(idsOf(read)).toEqual(withHub('p'));
+            expect(read.snapshot.entities.projects['hub:p'].file).toBe(
+                join(read.at.parent, 'inner-hub/work/p/project.yml')
+            );
+        }
+    },
+    {
+        name: "a workspace folder holding the id of a hub project as the hub's project, with one finding naming both manifests",
         entries: entry,
         manifest: PERSONAL,
         hub: plain([
             'projects/ideas/alpha/project.yml',
-            'tier: research\nstage: nascent\ntitle: Hub alpha\n'
+            project('alpha', 'research', 'nascent', 'title: Hub alpha\n')
         ]),
         check: (read) => {
             const alpha = read.snapshot.entities.projects['hub:alpha'];
@@ -412,21 +582,10 @@ const ROWS: Row[] = [
             expect(findingsOn(read, 'id', join(read.at.repo, NESTED_FILE))).toEqual([
                 said(
                     'id_twice',
-                    'alpha',
-                    join(read.at.hub, 'projects/ideas/alpha/project.yml'),
-                    join(read.at.repo, NESTED_FILE)
+                    'projects/ideas/alpha/project.yml',
+                    join(read.at.repo, NESTED_FILE),
+                    'alpha'
                 )
-            ]);
-        }
-    },
-    {
-        name: 'a manifest whose id is another as a project, with the id finding and its own id kept',
-        entries: entry,
-        manifest: 'id: other\ntitle: Alpha\ntier: personal\nstage: exploring\n',
-        check: (read) => {
-            expect(read.snapshot.entities.projects['hub:alpha']).toBeDefined();
-            expect(findingsOn(read, 'id', join(read.at.repo, NESTED_FILE))).toEqual([
-                said('id_not_folder', '"other"', 'alpha')
             ]);
         }
     },
@@ -436,7 +595,12 @@ const ROWS: Row[] = [
         manifest: PERSONAL,
         hub: plain([
             'projects/active/loewner/project.yml',
-            'title: Loewner layers\ntier: research\nstage: exploring\nrelated: [alpha]\nwaiting-on: [alpha]\n'
+            project(
+                'loewner',
+                'research',
+                'exploring',
+                'title: Loewner layers\nrelated: [alpha]\nwaiting-on: [alpha]\n'
+            )
         ]),
         check: (read) => {
             expect(findingsOn(read, 'related')).toEqual([]);
@@ -449,13 +613,12 @@ const ROWS: Row[] = [
     },
     {
         name: 'a project folder that holds a code folder as having a code folder, and one that holds a file named code or nothing as having none',
-        scan: [{ dir: 'side-projects' }],
         hub: plain(
-            ['side-projects/p/project.yml', 'title: P\ntier: personal\nstage: exploring\n'],
+            ['side-projects/p/project.yml', project('p', 'personal', 'exploring')],
             ['side-projects/p/code/main.py', 'print(1)\n'],
-            ['side-projects/q/project.yml', 'title: Q\ntier: personal\nstage: exploring\n'],
+            ['side-projects/q/project.yml', project('q', 'personal', 'exploring')],
             ['side-projects/q/code', 'a file, not a folder\n'],
-            ['side-projects/r/project.yml', 'title: R\ntier: personal\nstage: exploring\n']
+            ['side-projects/r/project.yml', project('r', 'personal', 'exploring')]
         ),
         check: (read) => {
             const { 'hub:p': p, 'hub:q': q, 'hub:r': r } = read.snapshot.entities.projects;
@@ -466,16 +629,20 @@ const ROWS: Row[] = [
     },
     {
         name: "a workspace folder whose repository's origin is a hub project's repository url, as that project's clone: one project, the hub's, and no finding",
-        scan: [{ dir: 'side-projects' }],
         entries: entry,
         placement: 'top',
         hub: plain([
             'side-projects/p/project.yml',
-            'title: P\ntier: personal\nstage: exploring\nrepository:\n  url: https://github.com/theaxec/p\n'
+            project(
+                'p',
+                'personal',
+                'exploring',
+                'repository:\n  url: https://github.com/theaxec/p\n'
+            )
         ]),
         setup: (at) => origin(at.repo, 'git@github.com:TheAxeC/p.git'),
         check: (read) => {
-            expect(idsOf(read)).toEqual(['hub:p']);
+            expect(idsOf(read)).toEqual(withHub('p'));
             expect(read.snapshot.entities.projects['hub:p'].folder).toBe('side-projects/p');
             expect(read.snapshot.findings.filter((one) => one.file.includes('alpha'))).toEqual([]);
             expect(read.snapshot.findings.filter((one) => one.key === 'id')).toEqual([]);
@@ -483,67 +650,93 @@ const ROWS: Row[] = [
     },
     {
         name: "a workspace folder whose repository's origin is no project's url, as a project of its own",
-        scan: [{ dir: 'side-projects' }],
         entries: entry,
         placement: 'top',
         hub: plain([
             'side-projects/p/project.yml',
-            'title: P\ntier: personal\nstage: exploring\nrepository:\n  url: https://github.com/theaxec/p\n'
+            project(
+                'p',
+                'personal',
+                'exploring',
+                'repository:\n  url: https://github.com/theaxec/p\n'
+            )
         ]),
         setup: (at) => origin(at.repo, 'https://github.com/theaxec/other'),
         check: (read) => {
-            expect(idsOf(read)).toEqual(['hub:alpha', 'hub:p']);
+            expect(idsOf(read)).toEqual(withHub('alpha', 'p'));
         }
     },
     {
-        name: "a scan folder whose repository's origin is another scan project's url, as that project's clone",
-        scan: [{ dir: 'side-projects' }],
+        name: "a folder whose repository's origin is another project's url, as that project's clone",
         hub: plain(
             [
                 'side-projects/p/project.yml',
-                'title: P\ntier: personal\nstage: exploring\nrepository:\n  url: ssh://git@github.com/theaxec/p\n'
+                project(
+                    'p',
+                    'personal',
+                    'exploring',
+                    'repository:\n  url: ssh://git@github.com/theaxec/p\n'
+                )
             ],
-            ['side-projects/c/project.yml', 'title: C\ntier: personal\nstage: exploring\n'],
+            ['side-projects/c/project.yml', project('c', 'personal', 'exploring')],
             [
                 'side-projects/c/.git/config',
                 '[remote "origin"]\n\turl = https://github.com/TheAxeC/p.git\n'
             ]
         ),
         check: (read) => {
-            expect(idsOf(read)).toEqual(['hub:p']);
+            expect(idsOf(read)).toEqual(withHub('p'));
             expect(read.snapshot.findings.filter((one) => one.file.includes('/c/'))).toEqual([]);
         }
     },
     {
-        name: 'two scan folders that are clones of each other as one project, the first',
-        scan: [{ dir: 'side-projects' }],
+        name: 'two folders that are clones of each other as one project, the first',
         hub: plain(
             [
                 'side-projects/a/project.yml',
-                'title: A\ntier: personal\nstage: exploring\nrepository:\n  url: https://example.org/o/r\n'
+                project(
+                    'a',
+                    'personal',
+                    'exploring',
+                    'repository:\n  url: https://example.org/o/r\n'
+                )
             ],
             ['side-projects/a/.git/config', '[remote "origin"]\n\turl = https://example.org/o/r\n'],
             [
                 'side-projects/b/project.yml',
-                'title: B\ntier: personal\nstage: exploring\nrepository:\n  url: https://example.org/o/r.git\n'
+                project(
+                    'b',
+                    'personal',
+                    'exploring',
+                    'repository:\n  url: https://example.org/o/r.git\n'
+                )
             ],
             ['side-projects/b/.git/config', '[remote "origin"]\n\turl = https://example.org/o/r\n']
         ),
         check: (read) => {
-            expect(idsOf(read)).toEqual(['hub:a']);
+            expect(idsOf(read)).toEqual(withHub('a'));
         }
     },
     {
-        name: 'two scan folders, one a linked worktree of the repository of the other, as one project read from the main checkout',
-        scan: [{ dir: 'side-projects' }],
+        name: 'two folders, one a linked worktree of the repository of the other, as one project read from the main checkout',
         hub: plain(
             [
                 'side-projects/early/project.yml',
-                'title: P\ntier: personal\nstage: exploring\nrepository:\n  url: https://example.org/o/p\n'
+                project(
+                    'early',
+                    'personal',
+                    'exploring',
+                    'repository:\n  url: https://example.org/o/p\n'
+                )
             ],
             [
                 'side-projects/late/project.yml',
-                'title: P\ntier: personal\nstage: exploring\nrepository:\n  url: https://example.org/o/p\n'
+                project(
+                    'late',
+                    'personal',
+                    'exploring',
+                    'repository:\n  url: https://example.org/o/p\n'
+                )
             ],
             [
                 'side-projects/late/.git/config',
@@ -558,7 +751,7 @@ const ROWS: Row[] = [
             plantFile(at.hub, 'side-projects/early/.git', `gitdir: ${named}\n`);
         },
         check: (read) => {
-            expect(idsOf(read)).toEqual(['hub:late']);
+            expect(idsOf(read)).toEqual(withHub('late'));
             expect(read.snapshot.entities.projects['hub:late'].file).toBe(
                 join(read.at.hub, 'side-projects/late/project.yml')
             );
@@ -566,10 +759,9 @@ const ROWS: Row[] = [
     },
     {
         name: 'a project folder that is not a clone of anything with a repository block, as cloned nowhere until the watcher lists repositories',
-        scan: [{ dir: 'side-projects' }],
         hub: plain([
             'side-projects/q/project.yml',
-            'title: Q\ntier: personal\nstage: exploring\nrepository:\n  url: https://example.org/q\n'
+            project('q', 'personal', 'exploring', 'repository:\n  url: https://example.org/q\n')
         ]),
         check: (read) => {
             expect(read.snapshot.entities.projects['hub:q'].repository).toEqual({
@@ -590,8 +782,12 @@ function plant(row: Row): Places {
             : row.placement === 'both'
               ? {
                     [`alpha/${TOP_FILE}`]: manifest ?? '',
-                    [`alpha/${NESTED_FILE}`]:
-                        'title: Nested alpha\ntier: personal\nstage: nascent\n'
+                    [`alpha/${NESTED_FILE}`]: project(
+                        'alpha',
+                        'personal',
+                        'nascent',
+                        'title: Nested alpha\n'
+                    )
                 }
               : { [`alpha/${NESTED_FILE}`]: manifest ?? '' };
     const parent = plantScratch(
@@ -604,7 +800,7 @@ function plant(row: Row): Places {
                   'alpha/README.md': '# alpha\n'
               }
     );
-    const at = { repo: join(parent, 'alpha'), hub, repoLink: join(parent, 'repo-link') };
+    const at = { repo: join(parent, 'alpha'), parent, hub, repoLink: join(parent, 'repo-link') };
     symlinkSync(at.repo, at.repoLink);
     row.setup?.(at);
     return at;
@@ -614,22 +810,18 @@ function plant(row: Row): Places {
 function read(row: Row): Read {
     const at = plant(row);
     plantHub(at.hub);
-    const merged = { ...MERGED, scan: row.scan ?? HUB_SCAN };
-    const config = portfolioConfigFrom(merged);
     const lab =
-        row.second === true
-            ? plantHub(plantScratch('oculus-repository-lab-', HUB_FILES), HUB_SCAN_LINES)
-            : null;
+        row.second === true ? plantHub(plantScratch('oculus-repository-lab-', HUB_FILES)) : null;
     const folders: FolderSpec[] = [
         { name: 'hub', dir: at.hub },
         ...(lab === null ? [] : [{ name: 'lab', dir: lab }]),
         ...(row.entries?.(at) ?? [])
     ];
     const open = workspaceWith(folders, 'hub').open();
-    return { snapshot: built(at.hub, config, open, lab), at };
+    return { snapshot: built(at.hub, MERGED, open, lab), at };
 }
 
-describe("the scan and the manifest's own tier and stage", () => {
+describe("the walk for records and the manifest's own tier and stage", () => {
     it.each(ROWS)('reads $name', (row) => {
         row.check(read(row));
     });
@@ -646,7 +838,6 @@ function joinedWith(
         '.oculus/config.yml': sources,
         ...files
     });
-    const config = portfolioConfigFrom({ ...MERGED, scan: HUB_SCAN });
     const open = workspaceWith(
         [
             { name: 'hub', dir: hub },
@@ -654,17 +845,17 @@ function joinedWith(
         ],
         'hub'
     ).open();
-    return { snapshot: built(hub, config, open, lab), lab };
+    return { snapshot: built(hub, MERGED, open, lab), lab };
 }
 
 describe('a hub reports only the files its own configuration names', () => {
     const PROJECTS = {
-        'one/project.yml': 'title: One\ntier: personal\nstage: exploring\n',
-        'two/project.yml': 'title: Two\ntier: personal\nstage: exploring\n'
+        'one/project.yml': project('one', 'personal', 'exploring', 'title: One\n'),
+        'two/project.yml': project('two', 'personal', 'exploring', 'title: Two\n')
     };
 
     it('raises no finding for a registry, collection or deck it inherits and does not hold', () => {
-        const { snapshot, lab } = joinedWith('scan:\n  - { dir: . }\n', PROJECTS);
+        const { snapshot, lab } = joinedWith('{}\n', PROJECTS);
         expect(Object.keys(snapshot.entities.projects).sort()).toEqual(
             [...HUB_IDS, 'lab:one', 'lab:two'].sort()
         );
@@ -673,7 +864,7 @@ describe('a hub reports only the files its own configuration names', () => {
 
     it('raises the finding for a registry its own collections list names and does not hold', () => {
         const { snapshot, lab } = joinedWith(
-            'scan:\n  - { dir: . }\ncollections:\n  - { key: venues, file: lists/venues.yml, registry: venues }\n',
+            'collections:\n  - { key: venues, file: lists/venues.yml, registry: venues }\n',
             PROJECTS
         );
         expect(
@@ -683,101 +874,6 @@ describe('a hub reports only the files its own configuration names', () => {
         ).toEqual([
             ['/lists/venues.yml', 'registry file does not exist'],
             ['/lists/venues.yml', 'collection file does not exist']
-        ]);
-    });
-
-    it('reads a registry from the collections entry that names it and leaves the others unnamed', () => {
-        const hub = plantScratch('oculus-collections-named-', {
-            '.oculus/config.yml':
-                'collections:\n  - { key: venues, file: elsewhere/venues.yml, registry: venues }\n'
-        });
-        const { config, from } = loadConfig(engineDir(), { hub });
-        const named = portfolioConfigFrom(config, from);
-        const own = portfolioConfigFrom(MERGED);
-        expect(named.registries.venues).toBe('elsewhere/venues.yml');
-        expect(named.registries.people).toBe(own.registries.people);
-        expect(named.registries.funding).toBe(own.registries.funding);
-        expect(named.unnamed?.registries).toContain('people');
-        expect(named.unnamed?.registries).not.toContain('venues');
-    });
-
-    it('reads a feed from the collections entry that names it, as no collection, and finds a named file that is not there', () => {
-        const hub = plantScratch('oculus-collections-feed-', {
-            '.oculus/config.yml':
-                'feed_registries: [leads, radar]\ncollections:\n  - { key: radar, file: elsewhere/radar.yml, registry: radar }\n  - { key: leads, file: gone/leads.yml, registry: leads }\n',
-            'elsewhere/radar.yml': 'meta:\n  last_run: the last pass\nentries: []\n'
-        });
-        const { config, from } = loadConfig(engineDir(), { hub });
-        const portfolio = portfolioConfigFrom(config, from);
-        expect(portfolio.feeds.radar).toBe('elsewhere/radar.yml');
-        expect(portfolio.feeds.leads).toBe('gone/leads.yml');
-        expect(portfolio.unnamed?.feeds).toEqual([]);
-        const built = buildOneHub(hub, portfolio);
-        expect(Object.keys(built.snapshot.entities.collections)).toEqual([]);
-        expect(built.snapshot.entities.feeds.radar).toEqual({ lastRun: 'the last pass' });
-        const missing = built.snapshot.findings.filter(
-            (one) => one.file === join(hub, 'gone/leads.yml')
-        );
-        expect(missing.map((one) => one.message)).toEqual([
-            findingText(textCatalog(config), 'findings.registries.file_missing')
-        ]);
-    });
-
-    it.each([
-        ['holds the file there', true],
-        ['holds none', false]
-    ])(
-        "reads Literature from the engine's path when its list names none and it %s",
-        (_name, held) => {
-            const hub = plantScratch('oculus-collections-literature-', {
-                '.oculus/config.yml':
-                    'collections:\n  - { key: venues, file: lists/venues.yml, registry: venues }\n',
-                'lists/venues.yml': 'entries: []\n',
-                ...(held
-                    ? {
-                          '.oculus/data/literature/literature.yml':
-                              'schema:\n  - { field: key, type: text, primary_key: true }\n  - { field: title, type: text, display: 1 }\nentries:\n  - { key: a24, title: A }\n'
-                      }
-                    : {})
-            });
-            const { config, from } = loadConfig(engineDir(), { hub });
-            const portfolio = portfolioConfigFrom(config, from);
-            const built = buildOneHub(hub, portfolio);
-            const literature = built.snapshot.entities.collections.literature as
-                { file: string; entries: { fields: Record<string, unknown> }[] } | undefined;
-            expect({
-                file: literature?.file,
-                titles: literature?.entries.map((one) => one.fields.title),
-                listed: hubVocabOf(hub, portfolio).collections.some(
-                    (one) => one.registry === 'literature'
-                ),
-                findings: built.snapshot.findings.filter((one) =>
-                    one.file.endsWith('literature.yml')
-                )
-            }).toEqual(
-                held
-                    ? {
-                          file: join(hub, '.oculus/data/literature/literature.yml'),
-                          titles: ['A'],
-                          listed: true,
-                          findings: []
-                      }
-                    : { file: undefined, titles: undefined, listed: false, findings: [] }
-            );
-        }
-    );
-
-    it('reads the first of two collections entries for one key and names the key in a finding', () => {
-        const hub = plantScratch('oculus-collections-twice-', {
-            '.oculus/config.yml':
-                'collections:\n  - { key: venues, file: one.yml, registry: venues }\n  - { key: venues, file: two.yml, registry: venues }\n'
-        });
-        const { config, from } = loadConfig(engineDir(), { hub });
-        const portfolio = portfolioConfigFrom(config, from);
-        expect(portfolio.registries.venues).toBe('one.yml');
-        const read = readCollections(hub, portfolio.collections, textCatalog(config));
-        expect(read.findings.filter((one) => one.key === 'venues').map((one) => one.file)).toEqual([
-            join(hub, 'two.yml')
         ]);
     });
 });

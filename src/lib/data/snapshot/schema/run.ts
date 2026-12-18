@@ -22,6 +22,7 @@ import { join } from 'node:path';
 import { LineCounter, isNode, parse, parseDocument } from 'yaml';
 import { findingText, type TextCatalog } from '../../helpers/finding-text.ts';
 import { VOCAB_FILE_KEYS } from '../../shapes/catalog-files/vocab.ts';
+import { mergedSchemaRows, shippedSchema } from '../../shapes/vocab-keys.ts';
 import {
     FILTERED_TYPES,
     displayFields,
@@ -30,17 +31,28 @@ import {
     type PortfolioConfig,
     type ProjectPlaces,
     type RawPortfolio,
-    type ScanRule,
     type SchemaField
 } from '../../model/index.ts';
 import { UNKEYED_TYPES } from '../../model/model-collections.ts';
-import { MANIFEST, ROOT_FOLDER, feedPrimaryKey, reservedTarget } from '../../helpers/hub-names.ts';
+import {
+    MANIFEST,
+    PROJECTS_TARGET,
+    ROOT_FOLDER,
+    feedPrimaryKey,
+    reservedTarget
+} from '../../helpers/hub-names.ts';
 import { checkDocument, isWords, type Checker, type SchemaDoc } from './check.ts';
-import { fileSchema, writtenFields, type FileKind } from './hub.ts';
+import { entriesSchema, fileSchema, writtenFields, type FileKind } from './hub.ts';
 import { schemaText, type JsonSchema } from './json.ts';
-import { duplicateKeys, hubLists, joinedLists, listsOf, targetLists, vocabLists } from './lists.ts';
+import { hubLists, joinedLists, listsOf, targetLists, vocabLists, withHubs } from './lists.ts';
 import { manifestFields, manifestSchema } from './manifest.ts';
-import { displayShape, fieldsOf, keyedSchema, readOptions, type OptionProblem } from './field.ts';
+import {
+    displayShape,
+    fieldsOf,
+    keyedSchema,
+    readOptions,
+    type OptionProblem
+} from '../../shapes/schema-field.ts';
 import { problemText, type Context, type SchemaProblem } from './record.ts';
 import type { SchemaRule, SchemaSet } from './set.ts';
 import { projectFileSchemas } from './static.ts';
@@ -81,6 +93,8 @@ type HubFile = {
     collection: boolean;
     named?: string;
     sort?: string[];
+    /** The registry word its `collections:` entry carries, which finds the schema oculus ships. */
+    word?: string;
 };
 
 /** The hub's data files: the registries, the collections, the feeds and the career file. */
@@ -92,24 +106,26 @@ function hubFiles(config: PortfolioConfig): HubFile[] {
             ...file,
             collection: file.collection || (held?.collection ?? false),
             named: file.named ?? held?.named,
-            sort: file.sort ?? held?.sort
+            sort: file.sort ?? held?.sort,
+            word: file.word ?? held?.word
         });
     };
     const listOf = (path: string): string =>
         path === config.registries.datasets ? 'datasets' : 'entries';
     for (const [name, path] of Object.entries(config.registries)) {
         const named = config.collections.find((one) => one.registry === name)?.primary_key;
-        add({ path, kind: 'entries', list: listOf(path), collection: false, named });
+        add({ path, kind: 'entries', list: listOf(path), collection: false, named, word: name });
     }
     for (const one of config.collections) {
-        const { primary_key: named, sort } = one;
+        const { primary_key: named, sort, registry: word } = one;
         add({
             path: one.file,
             kind: 'entries',
             list: listOf(one.file),
             collection: true,
             named,
-            sort
+            sort,
+            word
         });
     }
     for (const feed of ['leads', 'radar'] as const) {
@@ -161,11 +177,6 @@ function ownBlock(text: string): SchemaField[] | undefined {
  */
 function keyOf(data: Record<string, unknown>, named: string | undefined): string | null {
     return primaryKeyOf(keyedSchema(data.schema), named);
-}
-
-/** A scan rule's directory without its trailing slash. */
-function dirOf(rule: ScanRule): string {
-    return rule.dir.replace(/\/+$/, '');
 }
 
 /** The name a hub data file's schema goes by: its path without the extension. */
@@ -455,6 +466,13 @@ function displayNone(
     });
 }
 
+/** The names of the hubs of the workspace a hub is read in, its own name among them. */
+function hubNames(config: PortfolioConfig): string[] {
+    const named = config.workspaceFolders.filter((one) => one.hub === true).map((one) => one.key);
+    const own = config.hubKey;
+    return own === null || named.includes(own) ? named : [own, ...named];
+}
+
 /**
  * Generate the schemas of one build and check the hub against them. `checker` holds the validators
  * compiled so far, so a build whose schemas did not change compiles nothing. `unread` names the
@@ -477,18 +495,28 @@ export function runSchemas(
     const findings: Finding[] = [];
     const docs: SchemaDoc[] = [];
     const read: ReadTexts = { hub: [], manifests: [] };
-    const lists = targetLists(
-        raw,
-        config.collections,
-        listsOf(
-            joinedLists(hubLists(raw), others),
-            vocabLists(config.merged, VOCAB_FILE_KEYS),
-            unread
-        )
+    const lists = withHubs(
+        targetLists(
+            raw,
+            config.collections,
+            listsOf(
+                joinedLists(hubLists(raw), others),
+                vocabLists(config.merged, VOCAB_FILE_KEYS),
+                unread
+            )
+        ),
+        hubNames(config)
     );
+    // A file's schema is the one oculus ships for its registry word with the file's own rows added,
+    // as the collection reader reads it (`mergedSchemaRows`).
     const files = hubFiles(config).flatMap((file) => {
         const text = readText(join(hub, file.path));
-        return text === undefined ? [] : [{ ...file, text, data: dataOf(text) }];
+        if (text === undefined) return [];
+        const data = dataOf(text);
+        const shipped = shippedSchema(config.merged, file.word)?.schema;
+        const schema = mergedSchemaRows(shipped, data?.schema).rows;
+        const merged = data === undefined || schema === undefined ? data : { ...data, schema };
+        return [{ ...file, text, data: merged }];
     });
     // The paths of the read files of entries that have no primary key, which a foreign key naming
     // their collection is a finding of.
@@ -509,17 +537,17 @@ export function runSchemas(
         rules.push({ name, ...rule });
     };
 
-    const scans = config.scan.map(dirOf);
+    // Every `project.yml` of the hub is a record's folder file. The project form is the schema of
+    // the projects' own; a record of another collection is checked by the reader of its collection.
     const manifest = context('');
     if (config.schema !== undefined) {
         add('manifest', manifestSchema(config.schema, manifest, config.merged.groups), {
-            hub: scans.flatMap((dir) => [
-                `${dir}/**/${MANIFEST}`,
-                `${dir}/**/${ROOT_FOLDER}/${MANIFEST}`
-            ]),
+            hub: [`**/${MANIFEST}`, `**/${ROOT_FOLDER}/${MANIFEST}`],
             every: [MANIFEST, `${ROOT_FOLDER}/${MANIFEST}`]
         });
-        for (const one of raw.manifests) docs.push({ name: 'manifest', file: one.file, text: '' });
+        for (const one of raw.manifests) {
+            if (one.row === undefined) docs.push({ name: 'manifest', file: one.file, text: '' });
+        }
     }
 
     // Each file of entries that is a target of a foreign key, by its path, with the field met first
@@ -542,12 +570,17 @@ export function runSchemas(
         const { text, data: held } = file;
         const path = join(hub, file.path);
         const own = { path: file.path, text, kind: file.kind, list: file.list };
+        // The projects file is checked as every collection file is, its rows held to the project
+        // form as a `project.yml` is; its rows are projects, so the reference index reads them as
+        // projects and not as entries of a collection.
+        const form = file.word === PROJECTS_TARGET ? config.schema : undefined;
         if (held === undefined) {
             read.hub.push({ ...own, fields: undefined, keyed: undefined });
             continue;
         }
         const fields = held.schema === undefined ? undefined : fieldsOf(held.schema);
-        read.hub.push({ ...own, fields, keyed: keyedSchema(held.schema) });
+        const indexed = form === undefined ? { fields, keyed: keyedSchema(held.schema) } : {};
+        read.hub.push({ fields: undefined, keyed: undefined, ...own, ...indexed });
         if (held.schema === undefined) {
             if (file.kind === 'entries' && file.named === undefined) {
                 const words = findingText(config.text, 'findings.schema.key_missing');
@@ -570,11 +603,11 @@ export function runSchemas(
         const ctx = context('schema.');
         const written = file.collection ? writtenFields(config.text) : [];
         const name = nameOf(file.path);
-        add(
-            name,
-            fileSchema(fields, { kind: file.kind, list: file.list, written, own: true }, ctx),
-            { hub: [file.path] }
-        );
+        const schema =
+            form === undefined
+                ? fileSchema(fields, { kind: file.kind, list: file.list, written, own: true }, ctx)
+                : entriesSchema(manifestSchema(form, ctx, config.merged.groups), file.list);
+        add(name, schema, { hub: [file.path] });
         findings.push(...ctx.problems.map((problem) => problemFinding(config, path, problem)));
         const block = held.schema as unknown[];
         findings.push(...fieldFindings(config, path, text, block, fields));
@@ -615,7 +648,6 @@ export function runSchemas(
         if (doc.name === 'manifest') read.manifests.push({ file: doc.file, text });
         findings.push(...checkDocument({ ...doc, text }, texts, checker, config.text));
     }
-    findings.push(...duplicateKeys(raw, config.text, readText));
     checker.keepOnly(new Set(Object.values(texts)));
     return { set: { rules, texts }, findings, read };
 }

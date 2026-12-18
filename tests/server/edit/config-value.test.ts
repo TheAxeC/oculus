@@ -290,13 +290,13 @@ describe("the machine's own file", { tags: ['slow'] }, () => {
         const outcome = writeConfigValue(
             engine,
             'sources.yml',
-            'scan',
-            [{ dir: 'x' }],
+            'project_docs',
+            [{ name: 'x.md', label: 'X' }],
             [],
             { hub },
             { hubs: [hub] }
         );
-        expect(refusalOf(outcome, 'sources.yml:scan')).toBe(why('local'));
+        expect(refusalOf(outcome, 'sources.yml:project_docs')).toBe(why('local'));
         expect(readFileSync(local, 'utf8')).toBe('port: 8791\n');
     });
 });
@@ -410,21 +410,17 @@ const LAB_ROWS: {
             )
     },
     {
-        row: 'a field added to the project form',
-        file: 'schemas/manifest-schema.yml',
-        key: 'manifest_fields',
-        value: () => [{ field: 'grant_id', label: 'Grant', type: 'text', section: 'Core' }],
-        holds: (stored) =>
-            expect(stored).toEqual([
-                { field: 'grant_id', label: 'Grant', type: 'text', section: 'Core' }
-            ])
-    },
-    {
-        row: "a scan folder that lab's folder alone holds",
+        row: "a place of new funding entries that lab's settings alone hold",
         file: 'sources.yml',
-        key: 'scan',
-        value: () => [{ dir: 'pictures' }],
-        holds: (stored) => expect(stored).toEqual([{ dir: 'pictures' }])
+        key: 'new_entry_folders',
+        value: (held) => ({
+            ...(held as Record<string, unknown>),
+            funding: { place: { path: 'grants' }, folder_by_default: true }
+        }),
+        holds: (stored) =>
+            expect(stored).toMatchObject({
+                funding: { place: { path: 'grants' }, folder_by_default: true }
+            })
     },
     {
         row: 'a file every project of lab must hold, under audit',
@@ -469,18 +465,20 @@ describe('a list or family written into the hub the write names', { tags: ['slow
 
     it("refuses a base lab's merge does not give, and a lab file that does not parse", () => {
         const made = labTarget();
-        const held = hubValue(made.into.engine, made.lab, 'scan');
-        const body = { kind: 'config-value', file: 'sources.yml', key: 'scan', root: LAB };
+        const key = 'project_docs';
+        const held = hubValue(made.into.engine, made.lab, key);
+        const body = { kind: 'config-value', file: 'sources.yml', key, root: LAB };
+        const value = [{ name: 'x.md', label: 'X' }];
         const stale = dispatched(made.into, {
             ...body,
-            value: [{ dir: 'pictures' }],
-            base: [{ dir: 'gone' }]
+            value,
+            base: [{ name: 'gone.md', label: 'GONE' }]
         });
-        expect(refusalOf(stale, 'sources.yml:scan')).toBe(why('changed'));
-        writeFileSync(join(made.lab, '.oculus', 'config.yml'), 'scan: [\n');
-        const broken = dispatched(made.into, { ...body, value: [{ dir: 'pictures' }], base: held });
-        expect(refusalOf(broken, 'sources.yml:scan')).toBe(why('not_parsed'));
-        expect(readFileSync(join(made.lab, '.oculus', 'config.yml'), 'utf8')).toBe('scan: [\n');
+        expect(refusalOf(stale, `sources.yml:${key}`)).toBe(why('changed'));
+        writeFileSync(join(made.lab, '.oculus', 'config.yml'), `${key}: [\n`);
+        const broken = dispatched(made.into, { ...body, value, base: held });
+        expect(refusalOf(broken, `sources.yml:${key}`)).toBe(why('not_parsed'));
+        expect(readFileSync(join(made.lab, '.oculus', 'config.yml'), 'utf8')).toBe(`${key}: [\n`);
     });
 
     it("resets a key lab's file sets, and answers a key it does not set with nothing changed", () => {

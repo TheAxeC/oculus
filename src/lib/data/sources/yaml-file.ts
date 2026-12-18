@@ -8,7 +8,7 @@
 // itself and hands the text to `parseYamlMap`.
 
 import { readFileSync } from 'node:fs';
-import { parse } from 'yaml';
+import { LineCounter, isNode, parse, parseDocument } from 'yaml';
 import { findingText, type TextCatalog } from '../helpers/finding-text.ts';
 import type { Finding } from '../model/index.ts';
 import { mapShape, readAs } from '../shapes/shapes.ts';
@@ -69,4 +69,29 @@ export function parseYamlMap(
         findings.push({ file, key: '', message: findingText(catalog, 'findings.file.not_a_map') });
     }
     return map;
+}
+
+/** A row's key as a reader names it, `entries[3]`: the list's name and the row's place in it. */
+const ROW_KEY = /^([^[\]]+)\[(\d+)\]$/;
+
+/**
+ * The line (from 1) the row a reader names by `at` (`entries[3]`) starts on in the file `file`, so
+ * a finding on the row opens the file there; undefined when the file cannot be read or holds no
+ * such row.
+ */
+export function rowLine(file: string, at: string): number | undefined {
+    const parts = ROW_KEY.exec(at);
+    if (parts === null) return undefined;
+    let text: string;
+    try {
+        text = readFileSync(file, 'utf8');
+    } catch {
+        return undefined;
+    }
+    const lines = new LineCounter();
+    const node = parseDocument(text, { lineCounter: lines }).getIn(
+        [parts[1], Number(parts[2])],
+        true
+    );
+    return isNode(node) && node.range ? lines.linePos(node.range[0]).line : undefined;
 }

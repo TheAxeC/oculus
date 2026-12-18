@@ -8,7 +8,10 @@
     // repositories. A row may draw a glyph before its words and a description dimmed after them,
     // and the typed text is matched against the words and the description; in a list where some
     // rows draw a glyph, a row without one keeps the glyphs' column, so every row's words start at
-    // one place.
+    // one place. A row given a group is listed under that group's words, drawn as a head above the
+    // first row of each run of rows of one group, as VS Code draws a quick pick's separator with a
+    // label; the head is no choice and the arrow keys pass it. A box given `empty` says it in the
+    // list's place while no row is shown.
     //
     // The box holds the typed text and the row in force and nothing else: the choices are the
     // caller's, already worded, and a pick is handed out by the id the choice carries.
@@ -25,9 +28,11 @@
         choices: readonly Choice[];
         onpick: (id: string) => void;
         onclose: () => void;
+        /** What the box says while no row is shown; a box given none draws an empty list. */
+        empty?: string;
     };
 
-    let { title, placeholder, choices, onpick, onclose }: Props = $props();
+    let { title, placeholder, choices, onpick, onclose, empty }: Props = $props();
 
     let box: HTMLDivElement | undefined = $state();
     let query = $state('');
@@ -73,8 +78,16 @@
         >
             <p class="heading">{title}</p>
             <TextInput value={query} label={placeholder} {placeholder} oninput={typed} />
+            {#if empty !== undefined && shown.length === 0}
+                <p class="empty">{empty}</p>
+            {/if}
             <ul class="list" role="listbox" aria-label={title}>
                 {#each shown as choice, index (choice.id)}
+                    {#if choice.group !== undefined && choice.group !== shown[index - 1]?.group}
+                        <li class="group" role="presentation">
+                            {choice.group}
+                        </li>
+                    {/if}
                     <li
                         role="option"
                         aria-selected={index === at}
@@ -147,6 +160,26 @@
         padding: 0;
         overflow: auto;
         list-style: none;
+    }
+
+    /* A group's head: its words small and muted, a rule above every head after the first. */
+    .group {
+        padding: 2px 6px 0;
+        color: var(--muted-txt, var(--muted));
+        font-size: var(--fs-xs);
+    }
+
+    .group:not(:first-child) {
+        margin-top: 4px;
+        padding-top: 4px;
+        border-top: 1px solid var(--line);
+    }
+
+    .empty {
+        margin: 0;
+        padding: 0 6px;
+        color: var(--muted-txt, var(--muted));
+        font-size: var(--fs-md);
     }
 
     li.rule {

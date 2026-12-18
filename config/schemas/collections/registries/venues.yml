@@ -1,0 +1,26 @@
+# ===========================================================================
+# schemas/collections/registries/venues.yml
+# oculus's own configuration, the schema of every collection whose collections: entry carries `registry: venues`, whatever its key. A hub file's own `schema:` adds fields after these; a row of it naming one of these fields is a finding, but a row of `field` and `options` alone sets the choices of a select field below.
+# ===========================================================================
+
+venues:
+  schema:
+    - { field: name,           type: text,     display: 2, required: true, section: Core, help: "The venue's full name." }
+    - { field: id,             type: text,     primary_key: true, section: Core, help: "The id a project's venue names." }
+    - { field: short,          type: text,     display: 1, section: Core, help: "Short name or acronym." }
+    - { field: category,       type: select,   foreign_key: vocab.venue_categories, section: Core, help: "journal, conference, thesis or meeting." }
+    - { field: jif,            type: text,     section: Indexing, help: "Impact factor." }
+    - { field: quartile,       type: text,     section: Indexing, help: "Quartile in its category." }
+    - { field: tier,           type: select,   foreign_key: vocab.venue_tiers, section: Core, help: "flagship, strong or specialist." }
+    - { field: wos,            type: text,     section: Indexing, help: "Web of Science indexing." }
+    - { field: scopus,         type: text,     section: Indexing, help: "Scopus indexing." }
+    - { field: format,         type: text,     section: Core, help: "LaTeX class or template." }
+    - { field: free,           type: text,     section: Core, help: "Open-access and charge note." }
+    - { field: wants,          type: textarea, section: Content, help: "What it publishes." }
+    - { field: link,           type: text,     section: Core, help: "Web address." }
+    - { field: timing,         type: text,     section: Dates, help: "When submissions are open." }
+    - { field: deadline,       type: date,     section: Dates, help: "Next submission deadline." }
+    - { field: deadline_month, type: text,     when: { category: conference }, section: Dates, help: "Usual deadline month, such as Aug." }
+    - { field: held_month,     type: text,     when: { category: conference }, section: Dates, help: "Usual month it is held." }
+    - { field: call,           type: text,     section: Dates, help: "Call-for-papers address." }
+    - { field: email,          type: text,     section: Core, help: "Editorial office address." }

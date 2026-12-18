@@ -387,7 +387,7 @@ test.beforeAll(() => {
             writeInside(dir, folder, join('code', path), body);
         }
     }
-    into = depositTarget(dir, hubs.hub, { scan: [{ dir: 'projects' }] });
+    into = depositTarget(dir, hubs.hub, {});
     into.hubs = [
         { key: 'off', hub: hubs.off, config: into.config },
         { key: 'odd', hub: hubs.odd, config: into.config }
