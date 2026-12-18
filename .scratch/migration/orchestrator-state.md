@@ -30,11 +30,13 @@ dispatch:           # steps in flight, up to six (Z632)
   executor: agent
   worker: claude:opus (ordo-high)
   session_id: af976bc3ef345c484 (claude-opus-5-5)
+  paused: 2026-12-18 02:15 on Axel's word, resumed 2026-12-18 11:27 on his word
   launched: 2026-12-17
   report: .scratch/migration/agents/reviews/O229-report.md
-  builder_usage: 278166 tokens, 68 tool uses, 8 min 12 s; after the cases ruling 354810 tokens, 1296 tool uses, 1 h 51 min 26 s
+  builder_usage: 278166 tokens, 68 tool uses, 8 min 12 s; after the cases ruling 354810 tokens, 1296 tool uses, 1 h 51 min 26 s; after the send-back 311749 tokens, 1756 tool uses, 2 h 41 min 10 s
   cases: .scratch/migration/agents/briefs/O229-cases.md
-  round: 0
+  round: 1 (agents/briefs/O229-round-1.md, sent 2026-12-18)
+  reviewer_report: .scratch/migration/agents/reviews/O229-refuter.md (a4416055595b62d0d, claude-opus-5-5, 321353 tokens, 107 tool uses, 23 min 34 s)
   brief_check: .scratch/migration/agents/reviews/O229-brief-check.md (a33c6d1a6ad1c6444, claude-opus-5-5, 240451 tokens, 66 tool uses, 7 min 55 s)
   shared_paths: docs/diagrams/layer-views.dot, layer-views.svg, layers.dot and layers.svg, with step O233 of this plan; generated files, rebuilt by the diagram generator at the later landing
   landing: not-started
@@ -192,13 +194,16 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
-- Open item 942 (2026-12-18, O232): the homes of the findings outside 910's five, before and after lines for Axel's yes: a board left out and a finding in oculus's config files under their setting in Settings; an app's finding as its state on its row in the Apps view and listed on the app's page; a slide too tall marked on that slide in Present's slide list.
-- Open item 945 (2026-12-18, O232): a finding on a project or entry card, before and after for Axel's yes: a count "2 findings" in the error colour in the card's head, its tooltip listing each finding's message; each listed on the page.
-- Open item 946 (2026-12-18, O232): before and after lines of the findings' homes for Axel's yes (the page's Findings section, a setting's finding, a missing collection file, the website's, the Findings view's removal, the status bar's count).
-- Open item 947 (2026-12-18, O230): a hub's card, before and after for Axel's yes: its title, key, folder (a workspace folder and a path), a mark when it is the primary hub, its records per collection, and its findings.
-- Open item 949 (2026-12-18, O230): Make Folder a Hub, before and after lines for Axel's yes.
+- Open item 958 (2026-12-18, O234): Focus's heading "Needs attention" holds lines that need nothing of Axel. Axel: the days since the last LinkedIn post stay under Needs attention (he must post); a group of one item is not wanted; one renamed group or events moved into Deadlines are not wanted. Recommendation: two groups. Needs attention: a session waiting on a permission prompt, the inbox threads waiting on an answer, the days since the last LinkedIn post. A second group, "At a glance": the events left today, the repositories and deposits with work not pushed, a venue carrying too many papers in flight. Each group drawn only when it has a line. Built in O234. Waits on Axel's ruling on the second group's name and on where the venue line goes.
+- Open item 959 (2026-12-18, O234): a defect: `needsInput` (`src/lib/state/sessions/folds.ts:128-130`) counts any notification hook as waiting, so a session that only finished its turn (`idle_prompt`) is shown as waiting for an answer on Focus, the Sessions badge and the Session list. The fix counts a permission prompt only (`waitsOnReader`, `src/lib/state/sessions/hooks.ts:47-49`). Recommendation: built in O234 with open item 958. Waits on Axel's word on the step.
 
 ## Closed items
+- Open item 956 (2026-12-18, O229): ruled (a) by Axel the same day: the events schema states the condition and the code reads it; (b), words in code, was the lazy option. Goes into O229's repair round (plan.md Rulings).
+- Open item 957 (2026-12-18, O229): ruled (a) by Axel the same day: the builder's HELP.md and data-map.md lines are kept and made true in O229's repair round; (b), removing them, was the lazy option (plan.md Rulings).
+- Open item 942, 945, 946 (2026-12-18, O232): ruled by Axel the same day as sketched, each finding on its own line under what it is about, an app's under its state line, a slide's under its tile's caption (plan.md Rulings, open item 953).
+- Open item 947 and 949 (2026-12-18, O230): ruled by Axel the same day as sketched (plan.md Rulings).
+- Open item 950 (2026-12-18, O229): no shipped leads schema; statuses open, applied, closed, dismissed and declined; O229 sent back (plan.md Rulings).
+- Open item 951 to 952 (2026-12-18): step O234 added for O233's defects and the heading changes; a folder's path editable in Settings in O230 (plan.md Rulings).
 - Open item 941 (2026-12-18, O232 read ahead of /spec): 908 (a) puts three work findings (deposit behind, reproduction behind, CV entry left out) as one-line rows in the command center, chosen by a settings list; 910 (a) gathers every finding in a findings section on Focus. (a) the findings section alone, those three kinds rows in it under their project, no settings list; (b) both, the command center keeping its rows for the three kinds, fixed by oculus. Recommended (a). Closed: withdrawn by the session: rulings 908 (a) and 910 (a) both stand, the command center's rows for the work findings and the findings section; no choice left.
 - Open item 943 (2026-12-18, O232): muting a finding (`audit_ignore:`) lives in the Findings view's Audit section, which 910 removes. (a) the mute control on every finding row wherever it shows, the muted ones in a folded group "Muted" at the end of Focus's findings section; (b) muted findings listed in Settings beside `audit_ignore`. Recommended (a). Closed: ruled by Axel 2026-12-18: (a), the mute control on every finding row wherever it shows, the muted ones in a folded group "Muted" at the end of Focus's findings section.
 - Open item 944 (2026-12-18, O232): the Findings view's search goes with the view. (a) a search box in the head of Focus's findings section; (b) no search. Recommended (a). Closed: withdrawn by the session: the Findings view's search moves to Focus's findings section, since nothing the view does is lost; no choice.
