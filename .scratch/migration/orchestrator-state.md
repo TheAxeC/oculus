@@ -24,6 +24,8 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
+- step: O230
+  landing: preparing
 ```
 
 ## The standing demands (from Axel, in force)
@@ -178,45 +180,17 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
-- Open item 963 (2026-12-19, O230, raised by its brief check, `agents/reviews/O230-brief-check.md`): two choices the rulings leave open, with the step's visible changes.
-  - Question 1, how a place is edited in Settings. Ruling 932 (3) stores every place as `{ root, path }`, a workspace folder and a path inside it; no ruling says what its Settings row looks like. Before: a single text box holding a path relative to the hub (Portfolio deck `deck`, Website folder `side-projects/theaxec.github.io`).
-    - (a) Two parts: a pick list of the workspace's folders, then a text box for the path inside the folder picked, and Choose opening the folder panel, which fills both. After: `Portfolio deck   [research-hub v] [ deck ] Choose`. Pro: the row shows exactly what is stored; a folder inside another folder (theaxec.github.io inside research-hub) is never guessed. Con: two controls per place.
-    - (b) One path box from `~`, with Choose, like a folder's row (952); oculus splits it into the innermost workspace folder holding it and the rest when it saves. After: `Portfolio deck   [ ~/workspace/research-hub/deck ] Choose`. Pro: one box, the same as the folder rows. Con: the stored folder is not shown, and a path inside two nested folders is stored under the inner one by a rule the row does not show.
-    - Recommended (a): what the row shows is what is stored. The lazy option is (b), one control instead of two.
-  - Question 2, renaming a workspace folder that places name as `root:`. Today a rename carries `primary:` with it; after this step `primary:` names a hub's key, and the places name folders.
-    - (a) The rename rewrites every `root:` naming the old name, in every hub's settings and in the workspace file, in the same Save. Pro: a rename never breaks a setting. Con: one Save writes several files.
-    - (b) The rename writes only the workspace file; each place naming the old name becomes a finding on its setting until it is edited. Pro: one file written. Con: every rename leaves settings broken.
-    - Recommended (a). The lazy option is (b).
-  - The visible changes of O230, the ruled ones as sketched (947, 949, 952):
-    - Settings, a folder's row. Before: its name in a box. After: its name, then its path in a box (`~/workspace/cathedra`) with Choose; a path that does not exist, is no folder or is another folder's is refused under the row with the reason.
-    - Settings, the primary row. Before: the hub folders by name (`research-hub`). After: the hubs by key (`main`).
-    - Settings, a place row: as question 1 rules.
-    - The collections' views. Before: no Hubs view. After: a Hubs view, one card per hub, with Add and each hub's page.
-    - A hub's card, as sketched: its title and the primary mark, `key: main`, `folder: research-hub / hubs/main`, the record count per collection, and `! 2 findings` with the messages on hover.
-    - A hub's page. Before: none. After: a Findings section, one line per finding of the hub's settings, data and website files, each opening its place.
-    - Make Folder a Hub. Before: the files and collections to tick. After: a Key box above them, starting from the folder's name; Make also writes `project.yml`. Offered inside a hub's folder too.
-- Open item 962 (2026-12-19, O234, raised at /spec): how Live HPC's Files section (item 12, ruling 954) reaches the cluster's files: listing, reading, writing, renaming and deleting over ssh. oculus reaches the cluster today only by running the system `ssh` program with its own arguments (`src/lib/server/machine/hpc/ssh.ts`, `sshArgs`), which reads `~/.ssh/config`, so `ssh utwente`, its keys and its agent work as in a terminal. Two libraries could do the file part (`npm view`, 2026-12-19):
-  - `ssh2` 2.0.0 (maintainer mscdex, last release 2026-12-18; its package names no license, the 1.x line is MIT; optional native parts `cpu-features` and `nan`), and `ssh2-sftp-client` 13.0.1 (Apache-2.0, maintainer theophilusx, last release 2026-12-01, needs Node 22.12 or later, built on `ssh2` 1.x).
-  - (a) Written in oculus over the system `ssh`: each list, read, write, rename and delete is one `ssh` run with `sshArgs` (a write sends the text on its input). Pro: the same connection, keys, agent and `~/.ssh/config` as every other Live HPC feature; no new dependency. Con: one `ssh` run per action, so a large folder lists more slowly than over a held connection.
-  - (b) `ssh2-sftp-client` (with `ssh2`): one held SFTP connection per cluster. Pro: fast listing and a tested file protocol. Con: it reads no `~/.ssh/config`, so the host alias, the key, the agent and any jump host must be given to it by oculus, a second way to reach the cluster beside the one every HPC feature uses; `ssh2`'s native parts must be built for the app's Electron; `ssh2` 2.0.0's package names no license.
-  - Recommended (a): the Files section then reaches the cluster exactly as Live HPC's polls and Submit do, and nothing about how the cluster is reached is set in two places. The lazy option is (b), which writes less code now and leaves two ways to connect.
-- Open item 961 (2026-12-19, O232, raised at /spec): where the three work findings of ruling 908 (a) (a deposit behind, a reproduction behind, a CV entry left out) go on Focus's command center, now that ruling 958 (O234) makes the command center two groups, Needs attention and At a glance, each ordered by a list in `config/defaults/layout.yml`, and names neither these rows nor a group for them. 908 (a) also asks for a settings list choosing which kinds count.
-  - (a) Each such finding is one line in Needs attention, naming its project and opening the finding, and the kinds that count are rows of the Needs attention list in `layout.yml` (for example `finding: deposit_behind`), so there is one list and no new setting. O232 then builds after O234, which makes that list; it still runs beside O230. Pro: one list orders and chooses everything in the group; a finding is a state to fix, which is what Needs attention holds. Con: O232 waits for O234.
-  - (b) The same lines in Needs attention, the kinds chosen by a setting of their own, `focus.finding_rows`, a list of finding kinds. O232 and O234 run side by side. Pro: no wait. Con: two lists decide one group (the order list and the kinds list), and both steps rewrite the command center's lines at once.
-  - Recommended (a): one list for one group, and the order of the steps costs only O232's start. The lazy option is (b), which saves the wait and leaves two lists over one group.
-  - The visible changes O232 makes, all ruled as sketched (942, 945, 946, 953), for the record:
-    - Project or entry card head. Before: no findings. After: "! 2 findings" in the error colour; hovering it lists each message.
-    - A project's or entry's page. Before: no findings. After: a "Findings" section at the top, one line per finding, a press opening the place it is fixed.
-    - A setting in Settings. Before: nothing under the row. After: each finding's message on its own line under the setting, in the error colour.
-    - A collection whose file is missing. Before: only in the Findings view. After: a line at the top of that collection's view.
-    - Write the website in Career. Before: nothing. After: one line per website file that differs, under the button.
-    - An app in the Apps view. Before: its state line only. After: each finding on its own line under the state line; the app's page lists them in full.
-    - A slide in Present's overview. Before: only in the Findings view. After: the finding under the tile's caption, the full message as hover words.
-    - Focus. Before: no findings section. After: a findings section grouping every finding by its record and each hub's settings, data and website files under that hub, with a search box in its head and a folded "Muted" group at its end; a mute control on every finding row wherever it shows.
-    - The System page. Before: Settings, Status, Findings, History. After: Settings, Status, History.
-    - The status bar's findings count. Before: opens the Findings view. After: opens Focus's findings section.
+- Open item 961 (2026-12-19, O232, raised at /spec; rewritten the same day on Axel's question whether these should be a third group): where ruling 908 (a)'s three work findings (a deposit behind, a reproduction behind, a CV entry left out) go on Focus's command center, now that ruling 958 (O234) makes it two groups, Needs attention (what comes in and waits on Axel: inbox threads, the LinkedIn days, sessions on a permission prompt) and At a glance (information), each ordered by its own list in `config/defaults/layout.yml`. 908 (a) also asks for a settings list choosing which kinds count.
+  - (a) A line each in Needs attention, the kinds being rows of that group's list.
+  - (b) The same lines in Needs attention, the kinds chosen by a setting of their own, `focus.finding_rows`.
+  - (c) A third group, "To fix", between Needs attention and At a glance, drawn only when it has a line: one line per such finding, naming its project and opening the finding; the group's own list in `layout.yml` orders it and says which kinds count, as the other two groups' lists do. Pro: a state of a project to fix is a different thing from what comes in and waits on an answer, and each group keeps one meaning; 908's "which kinds count" is that group's list, with no new setting. Con: a third heading on the command center; the findings section below (910) also lists these findings under their records.
+  - Recommended (c). The lazy option is (b), two lists over one group.
+  - With (a) or (c), O232 builds after O234, which makes the groups and their lists; it still runs beside O230. With (b) they run side by side.
+  - O232's visible changes, all ruled as sketched (942, 945, 946, 953): project or entry card head, "! 2 findings" in the error colour with the messages on hover; a project's or entry's page, a "Findings" section at the top; a setting's finding on its own line under the setting; a missing collection file, a line at the top of its view; Write the website, one line per differing file under the button; an app, each finding under its state line; a slide, under its tile's caption with the full message on hover; Focus, a findings section grouped by record and hub with a search box and a folded "Muted" group, a mute control on every finding row; the System page loses Findings; the status bar's findings count opens Focus's findings section.
 
 ## Closed items
+- Open item 962 (2026-12-19, O234): how Live HPC's Files section reaches the cluster's files. Closed: ruled (a) by Axel 2026-12-19, the system `ssh` with `sshArgs`, no library (plan.md Rulings).
+- Open item 963 (2026-12-19, O230): a place's Settings row and a folder rename. Closed: ruled (1) (a) and (2) (a) by Axel 2026-12-19 (plan.md Rulings).
 - Open item 956 (2026-12-18, O229): ruled (a) by Axel the same day: the events schema states the condition and the code reads it; (b), words in code, was the lazy option. Goes into O229's repair round (plan.md Rulings).
 - Open item 957 (2026-12-18, O229): ruled (a) by Axel the same day: the builder's HELP.md and data-map.md lines are kept and made true in O229's repair round; (b), removing them, was the lazy option (plan.md Rulings).
 - Open item 958 (2026-12-18, O234): ruled by Axel the same day: Focus's Needs attention is what he works to keep empty, each line gone once he acts; a second group "At a glance" is information. Each group's order is a list in `config/defaults/layout.yml`, the list in `command-lines.ts` removed. Needs attention: the inbox threads, the LinkedIn days, the sessions on a permission prompt. At a glance: the events left today, the repositories with work not pushed, the deposits with work not pushed, the venue load. Pure rail order (a) was rejected as it breaks his order; a list in code is never an option. The lines of projects behind their documents and of projects on no lane leave Focus as defects, each a finding. Built in O234 (plan.md Rulings).

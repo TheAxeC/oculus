@@ -171,7 +171,9 @@ Raised to Axel in one stop, open item 963 (the brief cannot take them without a 
 - Cases and checks, the missing before and after lines, and Names, the place control: how a place setting is edited in Settings, with every visible change of the step as before and after lines.
 - Implied inputs, renaming a workspace folder that places name as `root:`: whether the rename carries every `root:` with it or leaves each a finding.
 
-Closed in the brief at the next `/spec` of O230, which does not run the check again:
+Closed by Axel's ruling on 963, (1) (a) and (2) (a), 2026-12-19: item 7 of the brief draws the place row as a folder pick list, a path box and Choose filling both, with its sketch; item 9 has a folder rename rewrite every `root:` naming it in the same Save; the cases hold both. The brief's before and after lines are in the state file's open item 963 and the visible parts in items 5, 6, 7 and 9.
+
+Closed in the brief at the `/spec` of O230 after the ruling, which does not run the check again:
 - Names, `README.md:92`: `README.md` lines 92-93 join "Paths this step writes", item 6 rewriting them.
 - Names, `utils/shots/hub.mjs:340`: the demo hub's hubs record has `id: demo`, so `primary: demo` holds; `utils/shots/hub.mjs` joins the write list for any line the change makes false.
 - Names and Case 7, `config/text/findings.yml:44-45`: `primary_not_hub` is reworded to say the primary names no hub's key; Case 7 expects the reworded finding.
