@@ -1,5 +1,5 @@
 In flight (1 of 6 slots in use):
-- O230 (hubs as records with their cards and findings, research-hub's hub moved to hubs/main, every settings place as folder and path, a folder's path editable in Settings with Choose, the status bar's repository) (rulings 947, 949, 952); ruled on 963 2026-12-19, being prepared.
+- O230 (hubs as records with their cards and findings, research-hub's hub moved to hubs/main, every settings place as folder and path, a folder's path editable in Settings with Choose, the status bar's repository) (rulings 947, 949, 952); ruled on 963 2026-12-19, builder running.
 
 Queued, in order (2 steps):
 - O232 (findings on their records, each on its own line under what it is about, Settings and the website, grouped on Focus), beside O230 (rulings 940, 953); stopped at /spec on open item 961 (where ruling 908's work findings go on the command center after ruling 958).
