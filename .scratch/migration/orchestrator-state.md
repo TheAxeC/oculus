@@ -32,7 +32,7 @@ dispatch:           # steps in flight, up to six (Z632)
   session_id: af976bc3ef345c484 (claude-opus-5-5)
   launched: 2026-12-17
   report: .scratch/migration/agents/reviews/O229-report.md
-  builder_usage: 278166 tokens, 68 tool uses, 8 min 12 s
+  builder_usage: 278166 tokens, 68 tool uses, 8 min 12 s; after the cases ruling 354810 tokens, 1296 tool uses, 1 h 51 min 26 s
   cases: .scratch/migration/agents/briefs/O229-cases.md
   round: 0
   brief_check: .scratch/migration/agents/reviews/O229-brief-check.md (a33c6d1a6ad1c6444, claude-opus-5-5, 240451 tokens, 66 tool uses, 7 min 55 s)
@@ -192,7 +192,17 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
+- Open item 942 (2026-12-18, O232): the homes of the findings outside 910's five, before and after lines for Axel's yes: a board left out and a finding in oculus's config files under their setting in Settings; an app's finding as its state on its row in the Apps view and listed on the app's page; a slide too tall marked on that slide in Present's slide list.
+- Open item 945 (2026-12-18, O232): a finding on a project or entry card, before and after for Axel's yes: a count "2 findings" in the error colour in the card's head, its tooltip listing each finding's message; each listed on the page.
+- Open item 946 (2026-12-18, O232): before and after lines of the findings' homes for Axel's yes (the page's Findings section, a setting's finding, a missing collection file, the website's, the Findings view's removal, the status bar's count).
+- Open item 947 (2026-12-18, O230): a hub's card, before and after for Axel's yes: its title, key, folder (a workspace folder and a path), a mark when it is the primary hub, its records per collection, and its findings.
+- Open item 949 (2026-12-18, O230): Make Folder a Hub, before and after lines for Axel's yes.
+
 ## Closed items
+- Open item 941 (2026-12-18, O232 read ahead of /spec): 908 (a) puts three work findings (deposit behind, reproduction behind, CV entry left out) as one-line rows in the command center, chosen by a settings list; 910 (a) gathers every finding in a findings section on Focus. (a) the findings section alone, those three kinds rows in it under their project, no settings list; (b) both, the command center keeping its rows for the three kinds, fixed by oculus. Recommended (a). Closed: withdrawn by the session: rulings 908 (a) and 910 (a) both stand, the command center's rows for the work findings and the findings section; no choice left.
+- Open item 943 (2026-12-18, O232): muting a finding (`audit_ignore:`) lives in the Findings view's Audit section, which 910 removes. (a) the mute control on every finding row wherever it shows, the muted ones in a folded group "Muted" at the end of Focus's findings section; (b) muted findings listed in Settings beside `audit_ignore`. Recommended (a). Closed: ruled by Axel 2026-12-18: (a), the mute control on every finding row wherever it shows, the muted ones in a folded group "Muted" at the end of Focus's findings section.
+- Open item 944 (2026-12-18, O232): the Findings view's search goes with the view. (a) a search box in the head of Focus's findings section; (b) no search. Recommended (a). Closed: withdrawn by the session: the Findings view's search moves to Focus's findings section, since nothing the view does is lost; no choice.
+- Open item 948 (2026-12-18, O230): where hub cards are shown. (a) a Hubs view among the collections' views, drawn as any collection's view; (b) only as Focus's groups and in Settings. Recommended (a). Closed: withdrawn by the session: hubs are a collection, and every collection has its view (O229's one reader); no choice.
 
 - Open item 937 (2026-12-17, step O233, its review, finding Spec S3 in `agents/reviews/O233-refuter.md`): O233's builder ran two print-only Python programs under `.agents/scratch/` to find the comment paragraphs it then rewrapped by hand. The brief builds no script, and no ruling approves them. They wrote no file and are gone; the reviewer's own check (`tests/checks/source/comment-width.test.ts` passing, and a greedy-wrap reading of the three new short lines) finds the rewraps correct. Ruled by Axel the same day: (a), and standing for every such finding.
   - (a) Record the two programs; nothing they printed is used as evidence, and the rewraps stand on the reviewer's own check. Pro: the step's diff is judged on evidence that does not come from them. Con: none in the diff.

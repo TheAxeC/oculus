@@ -1,265 +1,108 @@
-# O229 builder report
+# O229 report
 
-NOT done: nothing of items 1 to 16 is built. The first run of the cases shows a case the brief's rules get wrong (the project form from the shipped projects schema), and item 4 cannot be built as written for three collections of oculus's own list, so the step stops here, before any code change, as the brief's Cases section and the builder prompt require. Two decisions are handed back below (H1, H2), with a numbering clash in `agents/guarded.md` (H3). No file of the step's write list was changed.
+NOT DONE: the brief is not finished. The data layer (the walk, the hub rule, the shipped schemas, the schema merge, the new findings, the link and person-folder removal) is built and its new tests pass, but these are not built: the one Add form (item 7), the new-entry / make-folder / attach-folder / detach-folder writes and their apps API (items 7, 12), every UI part of open item 934 except the person page and the entry page's folder (Settings "New entries" rows, the Files folder menu, the Attach picker, Show What Points Here, the card and page Make Folder / Detach items, the Processes groups, the section-heads audit), the two-writing-collections question, the shipped leads schema, `docs/templates.md`, `docs/apps.md`, `README.md` 92-93, `npm run diagrams`, and the rewrite of the tests that still encode `manifest_fields` and `new_project_dir`. 119 tests in 28 files are red on this tree (listed below). The step needs another builder round.
 
-## Open items of the state file, verbatim
+## Open items of the state file
 
-`.scratch/migration/orchestrator-state.md` lines 191-194, the section "Open items", holds no item:
+Not repeated here: this round did not open `orchestrator-state.md` (the brief's paths exclude the ledger beyond this report), so no open item is quoted from it. Not verified.
 
-> An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
+## The cases' first run (on the base tree 16f162022)
 
-## Handed back
+Every new test file was copied into a copy of the base tree laid by a case-run program (`git show 16f162022:<path>`) and run there with vitest before the code it tests was changed.
 
-### H1. A shipped schema cannot be found by a registry or a flag for `statements`, `events` and `projects` (item 4, ruling 936 (4) (a), G131)
-
-The brief, item 4: "A shipped schema is found by the registry or flag its collection's `collections:` entry carries, never by the collection's key (936 (4) (a), guarded G131)", and "oculus ships the schema of every collection it knows, projects included (921 (c))". Three collections of oculus's own list carry no registry word and no flag that names them alone:
-
-- `statements`: `config/defaults/sources.yml:34` is `{ key: statements, file: ".oculus/data/research/statements.yml", sort: [status, title], group: registries, order: 3, label: ..., glyph: ..., about: ... }`, no `registry:` and no flag.
-- `events`: `config/defaults/sources.yml:39` carries one flag, `dissemination: true`, which `education` (line 40) and `applications` (line 41) carry too; a schema found by `dissemination` would reach all three, so the events fields (`role` among them) cannot be shipped to events alone. Ruling 936 (9) (a), "a presented upcoming or planned event has a folder", needs the same handle to know which collection holds events.
-- `projects`: item 3 adds `{ key: projects, file: .oculus/data/projects/projects.yml }` to the list with no registry; `REGISTRY_WORDS` (`src/lib/data/model/model-collections.ts:12-24`) is `datasets, venues, pillars, domains, funding, people, organisations, resources, literature, leads, radar`, and `COLLECTION_FLAGS` (lines 34-42) is `band_positions, band_teaching, awaiting, open_badge, lead_applications, dissemination, tasks`. Neither list has a word for projects.
-
-The case this breaks (brief, Cases): "A collection file's `schema:` adding a field `grant`: ... the project form is the shipped projects schema and the `schema:` of `projects.yml`". Under the brief's rule the projects entry has no registry or flag, so no shipped projects schema is found and the project form is the `schema:` of `projects.yml` alone. The ruling's own text names "events" as a registry or flag ("(funding, events, tasks ...)"), which the tree does not hold.
-
-Every option adds a user-visible shape (a word of a `collections:` entry) or departs from ruling 936 (4) (a), so the choice is not the builder's:
-
-- (a) A registry word for each collection oculus ships a schema for and that has none: `statements`, `events`, `education`, `applications`, `tasks` and `projects` join `REGISTRY_WORDS`, oculus's list (`config/defaults/sources.yml`) and the test hubs' lists carry them, and each shipped schema file is named by exactly one registry word; the flags keep naming features only. Pro: one handle per shipped schema, no merge rule between schemas, G131 kept, the events rule of 936 (9) reads `registry: events`. Con: six new words in the `registry:` vocabulary, and "one registry word on two entries is a finding" then holds for them (a hub with two event files has its second one a finding); the demo hub's own list gets the words, and a hub that names no list follows oculus's (whether the research hub names one is not verified here; the brief check says it does not, `agents/reviews/O229-brief-check.md`, item (e)).
-- (b) Shipped schemas by registry and by flag, merged: a collection gets every shipped schema its registry and its flags name, plus a shipped base schema of the fields oculus reads in every collection (title, status, when, deadline, pin, snooze, subtasks, followup); statements then get the base alone, events the base and the `dissemination` fields, and projects still need a registry word `projects`. Pro: no new word but `projects`. Con: a merge rule between shipped schemas, the events fields reach education and applications, and the 936 (9) rule still has no handle for events.
-- (c) The collection's key for the three collections that carry none. Pro: no new word. Con: breaks G131 and ruling 936 (4) (a) for them; a hub that keys its events file `talks` gets no events schema.
-
-Recommended (a): it is the only option that keeps G131 for every shipped schema and gives 936 (9) its handle. Lazy: (c).
-
-### H2. The options of a shipped select field, `status` above all (item 4, 932 (7) (a), 936 (5) withdrawn)
-
-oculus's code reads `status` by name in every collection (`src/lib/state/boards/focus.ts:780`, `src/lib/state/boards/ticker.ts:336`), and orders cards by the order of the status field's options (`src/lib/state/boards/collection/card-order.ts:3`, `:53`; `config/defaults/sources.yml:25`, "The status field goes in the order of its options"). Today each hub file sets its own list (the demo hub's funding `[in-prep, planned, submitted, awarded, rejected]`, its events `[upcoming, planned, completed, cancelled, not-attending]`). Item 4 makes `status` a shipped field and "a hub row naming a field oculus ships is a finding, and the shipped field stands", so the hub can no longer set the list. No ruling says where the options of a shipped select come from; whichever is built changes what every collection editor's status select offers and the order of the cards, which no before and after line names.
-
-- (a) The shipped `status` names no options and takes the words of the `statuses` vocabulary (`foreign_key: vocab.statuses`, `config/catalogs/vocab.yml:112`). Pro: no list per collection; 936 (5)'s withdrawal text already relies on every funding status being a word of `statuses`. Con: every status select offers all 46 words of `statuses` (`awk` over `config/catalogs/vocab.yml` lines 113-168 counts 46), and the cards of a collection sort by the vocabulary's order.
-- (b) Each shipped schema lists its own options, oculus's lists. Pro: a short select per collection. Con: a hub cannot add a status word to one collection.
-- (c) A hub file's `schema:` may hold a row `{ field: status, options: [...] }` that sets only the options of the shipped field; any other key on such a row is a finding. Pro: each hub keeps its lists and its card order, nothing visible changes. Con: an exception to "a hub row naming a shipped field is a finding".
-
-Recommended (c): nothing a reader sees changes, and the field oculus reads stays oculus's. Lazy: (a).
-
-### H3. G162 is taken twice in `agents/guarded.md`
-
-The brief names the schema merge "guarded G162", and ruling 936 (11) numbered it G162. `grep -n "^- G162\." .scratch/migration/agents/guarded.md` prints two entries, line 249 (the Stage and Discard writes under `git.untracked_changes`) and line 503 (the schema merge). The orchestrator renumbers one of them; no builder edits the ledger.
-
-## The cases' first run, on the unchanged tree
-
-Run: `TMPDIR=$PWD/.agents/scratch GIT_CEILING_DIRECTORIES=$PWD/.agents/scratch node .agents/scratch/cases-base.ts` from the worktree root at base 16f162022 (source below, removed with `.agents/scratch/` before this report). Output:
-
-```
-1 demo with scan: ["bench-suite","demo-toolkit","early-benchmark","failed-quantization","graph-bandits","graph-transfer","online-clustering","robust-embeddings","sparse-attention","spectral-clustering-collab","streaming-anomaly","tensor-sketch","tensorkit-tensor-decomposition-toolkit"]
-1 demo scan removed: []
-2 records: [{"id":"noid","file":"/p/noid/project.yml"},{"id":"y","file":"/p/y/project.yml"},{"id":"z","file":"/p/z/project.yml"}]
-2 findings: ["/p/y/project.yml id \"x\" is not the folder name y","/p/z/project.yml id \"x2\" is not the folder name z"]
-3 funding entries: ["a","b"]
-4 records: ["outer"]
-5 records from the workspace folder: []
-6 records: ["inner"]
-7 schema of funding: ["grant"]
-7 schema of grants: ["grant"]
-7 schema of mine: ["key","colour"]
-7 project form has grant_id: true
-7 projects.yml schema read: "no reader of .oculus/data/projects/projects.yml in src"
-8/Y findings on the hub settings: ["new_entry_folders: key new_entry_folders is not one the hub's settings file takes; it is not applied"]
-17/18 projects: ["x"]
-19 records: ["n"]
-19 findings: ["key collection is not declared by the schema of this file"]
-22 findings on events.yml: []
-```
-
-Every case by its name:
-
-- The demo hub with `scan:` removed: no project (`1 demo scan removed: []`); with `scan:` the 13 projects, the two manifests with no `id:` named by their folders.
-- A `project.yml` with no `id:`: read as the record `noid` (its folder's name), no finding. `id: x` in folder `y`: the record `y` and the finding "id "x" is not the folder name y". The same with `collection: funding`: read as the project `z`, the finding on the id, `collection:` not read.
-- `funding/2026-x/` with `collection: funding`, rows `a` and `b`: the funding collection holds `a` and `b`.
-- A record's folder inside another record's folder: only `outer` is read.
-- A hub folder inside a workspace folder: no record of it is found (a workspace folder is read for its own top manifest only).
-- A workspace folder inside another: `inner` read once, as its own workspace folder; the outer folder's `deep/q` is not read.
-- A collection file's `schema:` adding `grant`: the schema is the file's rows alone (`["grant"]`); the project form takes `manifest_fields` (`grant_id` is in it); no `projects.yml` is read; a hub's own collection: its file's schema alone.
-- `new_entry_folders: { funding: ... }`: the finding "key new_entry_folders is not one the hub's settings file takes; it is not applied"; the Add form has no box (`grep -rlF "Give it a folder" src config` lists 0 files).
-- Add with the box clear: no box exists; the collection's Add writes one row (`src/lib/views/shared/forms/entry/entry-add.ts:242`, `collectionAsk`).
-- Make Folder for Entry on a row: not in the tree (`grep -rlF "Make Folder for" src config`: 0 files).
-- Detach Folder: not in the tree (`grep -rlF "Detach Folder" src config`: 0 files).
-- Attach Folder to Entry...: not in the tree (`grep -rlF "Attach Folder to Entry" src config`: 0 files).
-- Show What Points Here: not in the tree (`grep -rlF "Show What Points Here" src config`: 0 files).
-- A venue with `link: https://...`: drawn as the site link (`src/lib/views/shared/card/record/registry/VenueCard.svelte:18-22`, a `link` told a path from an address by the collection cards' rule).
-- Processes with two terminals and a matched process: one table, each terminal a bold row, the matched processes after the last terminal with no heading (`src/lib/views/system/machine/processes/Processes.svelte:21`, `:120`); "Other processes" is in no file (`grep -rlF "Other processes" src config`: 0 files).
-- Every view drawing GroupHead or TreeSection: 33 files name GroupHead under `src/lib/views` and 25 name TreeSection under `src/lib/views` and `src/lib/ui` (`grep -rl GroupHead src/lib/views`, `grep -rl TreeSection src/lib/views src/lib/ui`); not checked against the rule, the step having stopped.
-- Add with the box ticked: no box exists.
-- Attach on a free folder, an entry picked: not in the tree.
-- A project that is only a row of `projects.yml`: not read (`17/18 projects: ["x"]`, the `x` being the folder's).
-- A row `x` in `projects.yml` and a folder with `id: x`: one project `x`, read from the folder; the row is not read, no finding.
-- `collection: nosuch`: read as the project `n`, with the finding "key collection is not declared by the schema of this file".
-- A hub file keyed `grants` with `registry: funding`: its file's schema alone (`["grant"]`).
-- A hub row naming a shipped field: no shipped collection schema exists (`ls config/schemas`: `cpp-schema.yml deck-schema.yml manifest-schema.yml`).
-- An event with `role: present`, status upcoming, no folder: no finding in the demo hub (its events schema sets no `required` on `link`).
-- Detach on a `project.yml` holding `repository:`: not in the tree.
-- Make Folder for Entry on an existing path: not in the tree.
-- A person's page: `state/boards/person.ts` reads `folder` (`:38`, `:115`), and `views/boards/person/Person.svelte` draws the folder block (`:39-43`).
-- Make Folder a Project: writes `.oculus/project.yml` from the `## project.yml` template of `docs/templates.md` (`:1240` on), which holds no `id:` line.
-- A hub whose settings hold `scan:` or `new_project_dir`: no finding (`8/Y` lists only `new_entry_folders`).
-
-Source of the program, `.agents/scratch/cases-base.ts`:
-
-```ts
-// Case-run program for O229, first run on the unchanged tree. Prints one result per case; writes
-// only inside .agents/scratch/.
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { engineDir, loadConfig } from '../../src/lib/data/sources/config.ts';
-import { portfolioConfigFrom } from '../../src/lib/data/index.ts';
-import { readHubManifests } from '../../src/lib/data/sources/manifests.ts';
-import { readCollections } from '../../src/lib/data/sources/collections.ts';
-import { fieldsOf } from '../../src/lib/data/snapshot/schema/field.ts';
-import { buildOneHub } from '../../tests/fixtures/hubs/hub-build.ts';
-
-const SCRATCH = join(process.cwd(), '.agents/scratch');
-const tmp = (name: string): string => mkdtempSync(join(SCRATCH, `${name}-`));
-const put = (dir: string, rel: string, text: string): void => {
-    mkdirSync(dirname(join(dir, rel)), { recursive: true });
-    writeFileSync(join(dir, rel), text);
-};
-const config = (hub: string) => {
-    const l = loadConfig(engineDir(), { hub });
-    return { ...l, portfolio: portfolioConfigFrom(l.config, l.from) };
-};
-const projectIds = (hub: string): string[] => {
-    const b = buildOneHub(hub, config(hub).portfolio);
-    return Object.values(b.snapshot.entities.projects).map((p) => p.id).sort();
-};
-const show = (name: string, value: unknown): void => console.log(`${name}: ${JSON.stringify(value)}`);
-const text = config(join(process.cwd(), 'tests/fixtures/hubs/demo')).portfolio.text;
-
-// 1. The demo hub with and without scan:.
-const demo = tmp('demo');
-cpSync('tests/fixtures/hubs/demo', demo, { recursive: true });
-show('1 demo with scan', projectIds(demo));
-const settings = readFileSync(join(demo, '.oculus/config.yml'), 'utf8');
-writeFileSync(join(demo, '.oculus/config.yml'), settings.replace(/^scan:\n(  - .*\n)+/m, ''));
-show('1 demo scan removed', projectIds(demo));
-
-// 2. A project.yml with no id, one with id x in folder y, and one with collection: funding.
-const scanned = 'scan:\n  - { dir: p }\n';
-const two = tmp('ids');
-put(two, '.oculus/config.yml', scanned);
-put(two, 'p/noid/project.yml', 'title: No id\ntier: research\nstage: nascent\n');
-put(two, 'p/y/project.yml', 'id: x\ntitle: Y\ntier: research\nstage: nascent\n');
-put(two, 'p/z/project.yml', 'id: x2\ncollection: funding\ntitle: Z\n');
-const read2 = readHubManifests(two, config(two).portfolio.scan, [], text);
-show('2 records', read2.manifests.map((m) => ({ id: m.id, file: m.file.slice(two.length) })));
-show('2 findings', read2.findings.map((f) => `${f.file.slice(two.length)} ${f.message}`));
-
-// 3. funding/2026-x/project.yml with collection: funding, the funding file holding a and b.
-const three = tmp('funding');
-put(three, '.oculus/config.yml', scanned);
-put(three, '.oculus/data/academic/funding.yml', 'schema:\n  - { field: key, type: text, primary_key: true }\n  - { field: title, type: text }\nentries:\n  - { key: a, title: A }\n  - { key: b, title: B }\n');
-put(three, 'funding/2026-x/project.yml', 'collection: funding\nid: x\ntitle: X\n');
-const c3 = config(three).portfolio;
-const read3 = readCollections(three, c3.collections.filter((one) => one.key === 'funding'), text);
-show('3 funding entries', read3.collections.funding.entries.map((e) => e.key));
-
-// 4. A record folder inside another.
-const four = tmp('nested');
-put(four, '.oculus/config.yml', scanned);
-put(four, 'p/outer/project.yml', 'id: outer\ntier: research\nstage: nascent\n');
-put(four, 'p/outer/inner/project.yml', 'id: inner\ntier: research\nstage: nascent\n');
-show('4 records', readHubManifests(four, config(four).portfolio.scan, [], text).manifests.map((m) => m.id));
-
-// 5. A hub folder inside a workspace folder (the workspace folder is no hub).
-const five = tmp('ws');
-put(five, 'lab/.oculus/config.yml', '');
-put(five, 'lab/work/a/project.yml', 'id: a\ntier: research\nstage: nascent\n');
-const r5 = readHubManifests('', [], [{ key: 'ws', dir: five }], text);
-show('5 records from the workspace folder', r5.manifests.map((m) => m.id));
-
-// 6. A workspace folder inside another.
-const six = tmp('ws2');
-put(six, 'inner/project.yml', 'id: inner\ntier: research\nstage: nascent\n');
-put(six, 'deep/q/project.yml', 'id: q\ntier: research\nstage: nascent\n');
-const r6 = readHubManifests('', [], [{ key: 'outer', dir: six }, { key: 'inner', dir: join(six, 'inner') }], text);
-show('6 records', r6.manifests.map((m) => m.id));
-
-// 7. A collection file's schema adding grant; the project form; a hub's own collection.
-const seven = tmp('schema');
-put(seven, '.oculus/config.yml', 'collections:\n  - { key: funding, file: f.yml, registry: funding }\n  - { key: grants, file: g.yml, registry: funding }\n  - { key: mine, file: m.yml }\nmanifest_fields:\n  - { field: grant_id, label: Grant, type: text, section: Core, help: "x" }\n');
-put(seven, 'f.yml', 'schema:\n  - { field: grant, type: text }\nentries: []\n');
-put(seven, 'g.yml', 'schema:\n  - { field: grant, type: text }\nentries: []\n');
-put(seven, 'm.yml', 'schema:\n  - { field: key, type: text, primary_key: true }\n  - { field: colour, type: text }\nentries: []\n');
-const c7 = config(seven).portfolio;
-const r7 = readCollections(seven, c7.collections, text);
-for (const key of ['funding', 'grants', 'mine']) {
-    show(`7 schema of ${key}`, (fieldsOf(r7.collections[key]?.meta.schema) ?? []).map((f) => f.field));
-}
-const form = c7.schema as { fields?: Record<string, unknown> };
-show('7 project form has grant_id', Object.hasOwn(form.fields ?? {}, 'grant_id'));
-show('7 projects.yml schema read', 'no reader of .oculus/data/projects/projects.yml in src');
-
-// 8 and Y. A hub's settings holding new_entry_folders, scan and new_project_dir.
-const eight = tmp('settings');
-put(eight, '.oculus/config.yml', 'new_entry_folders:\n  funding: { place: { root: research-hub, path: funding }, folder_by_default: true }\nscan: []\nnew_project_dir: {}\n');
-show('8/Y findings on the hub settings', config(eight).findings.map((f) => `${f.key}: ${f.message}`));
-
-// 17. A project row in projects.yml, and a row x with a folder id x.
-const nine = tmp('rows');
-put(nine, '.oculus/config.yml', scanned);
-put(nine, '.oculus/data/projects/projects.yml', 'entries:\n  - { id: x, title: Row X, tier: research, stage: nascent }\n');
-put(nine, 'p/x/project.yml', 'id: x\ntier: research\nstage: nascent\n');
-show('17/18 projects', projectIds(nine));
-
-// 19. collection: nosuch.
-const ten = tmp('nosuch');
-put(ten, '.oculus/config.yml', scanned);
-put(ten, 'p/n/project.yml', 'id: n\ncollection: nosuch\ntier: research\nstage: nascent\n');
-const b10 = buildOneHub(ten, config(ten).portfolio);
-show('19 records', Object.values(b10.snapshot.entities.projects).map((p) => p.id));
-show('19 findings', b10.snapshot.findings.filter((f) => f.file.includes('p/n')).map((f) => f.message));
-
-// 22. An event with role present, status upcoming, and no link or folder, in the demo hub's schema.
-const eleven = tmp('event');
-cpSync('tests/fixtures/hubs/demo', eleven, { recursive: true });
-const events = join(eleven, '.oculus/data/academic/events.yml');
-const eventText = readFileSync(events, 'utf8').replace(/^entries:\n/m, 'entries:\n  - { key: talk, title: Talk, role: present, status: upcoming }\n');
-writeFileSync(events, eventText);
-const b11 = buildOneHub(eleven, config(eleven).portfolio);
-show('22 findings on events.yml', b11.snapshot.findings.filter((f) => f.file.endsWith('events.yml')).map((f) => `${f.key}: ${f.message}`));
-```
+- Which hub a record belongs to, the six cases (`owner-cases.ts` on the base copy, run earlier in this task): 1 and 2 gave `["research-hub:tool"]` with no finding, the project inside research-hub's folder not read at all; 3 (`hub: other`) and 4 (`hub: nosuch`) gave the record under research-hub with the finding "hub: key hub is not declared by the schema of this file"; 5 (inner hub) gave `["research-hub:tool"]`, `inner:q` not read; 6 (no primary) gave `["tool:tool"]`, its write refused only because `routeRefusal` (server/edit/writes/hubs.ts) knows no hub `tool`.
+- `tests/data/hubs/workspace-projects.test.ts` on base: 4 failed, e.g. "is the hub's one project, read once, when the hub's walk meets it first, the folder named directly".
+- `tests/data/sources/manifests/manifests.test.ts` on base: every walk row failed; the failing line of the hub rows is `AssertionError: expected [] to deeply equal [ 'hub:a', 'hub:b', 'hub:beta', ...]` (base finds no project without `scan:`); the funding folder row `expected [ 'a', 'b' ] to deeply equal [ 'a', 'b', 'x', 'y' ]`; the event row `expected [ 'seen', 'talk', 'went' ] to deeply equal [ 'poster', 'seen', 'talk', 'went' ]`; the no-tier rows `TypeError: Cannot read properties of undefined (reading 'tier')`.
+- `tests/data/sources/collection-schema.test.ts` (G168) on base: `TypeError: shippedSchema is not a function` (the base has no shipped schemas).
+- `tests/data/sources/new-entry-folders.test.ts` (G13) on base: the file fails to load (base has `scan.ts`, no `new_entry_folders`).
+- H2 cases (`cases-added.ts` on base, earlier in this task): the row `{ field: status, options: [a, b] }` gave no status field; with `type: text` it gave `{"field":"status","type":"text","options":["a","b"]}`.
+- Two `tasks` collections (base): flagged `["tasks"]` with the finding "tasks is already set on the entry tasks; that entry is the one read". The question to the user is not built.
 
 ## DONE / NOT DONE
 
 | Item | State | Proof |
 |---|---|---|
-| First run of every case on the unchanged tree | DONE | the run above, 18 lines of output, and the greps named per case |
-| 1 to 16 | NOT DONE | stopped before any code change on H1 and H2; `git status --short` prints only `?? .scratch/migration/agents/reviews/O229-report.md` |
-| Verify list (prettier, eslint, ASCII gate, `npm run check`, `utils/unused-exports.sh`, `tests/checks/`, the importing tests, `npm run diagrams`) | NOT RUN | no file changed; the last round of checks ran 0 times; no whole-suite command was run |
+| H1 registry words, shipped schemas found by word | done | `npx vitest run tests/data/sources/collection-schema.test.ts`: 7 passed |
+| H2 choice lists per kind, options-only row, other keys a finding | done (leads not shipped, see below) | collection-schema.test.ts rows 4 and 5 pass |
+| H2 leads `open, applied, declined` | NOT DONE | see "wrong or impossible" |
+| H3 G168 test | done | collection-schema.test.ts |
+| Which hub a record belongs to (walk and collection reader) | done | `tests/data/hubs/workspace-projects.test.ts`, 6 hub cases pass |
+| No-primary write refused naming the record | NOT DONE | refused today only by `routeRefusal` ("server.workspace.no_hub_named"), which names the hub part, not the record |
+| `hub` field on the shipped project schema, choices the hubs | done | `foreign_key: hubs`; workspace-projects.test.ts case 3 |
+| Item 1 ids and the findings `no_id`, `id_unusable`, `id_twice`, `collection_unlisted` | done | manifests.test.ts rows |
+| Item 1 Make Folder a Project writes `id:` | NOT DONE | no Make Folder write exists |
+| Item 5 `link:` removed but venues; `url` web only; entry page reads its own folder | done | `npm run check` 0 errors; `showActions`/`ownFolder` in entry-actions.ts |
+| Item 5 person `folder` removed, box removed | done | `grep -n folder src/lib/state/boards/person.ts` prints nothing |
+| Item 5 presented event with no folder is a finding | done | manifests.test.ts "an event to present..." |
+| Item 7 one Add form | NOT DONE | |
+| Item 12 apps API | NOT DONE | |
+| Item 13 demo hub | done | `tests/checks/config/integrity.test.ts`: 7 passed |
+| Item 13 tests encoding `manifest_fields`, `new_project_dir` | NOT DONE | manifest-fields.test.ts, writes.test.ts:188, hub-vocab.test.ts, board-new-project.test.ts, config-value.test.ts:414, templates.test.ts:75, markdown-created.test.ts:218, keys.test.ts:135 |
+| Item 14 data change | listed below, not applied (no hub data is written by a builder) | |
+| Item 15 docs | NOT DONE | `docs/templates.md` still holds `scan:` (line 46), `new_project_dir` (58), `manifest_fields` (894) |
+| Item 16 comments | partly | the stale `data/sources/manifests.ts` and scan comments named in this report's file list are fixed; `manifest_schema` comments remain in writes.ts:12, writes/manifest.ts:8,89,110, state/forms/schema.ts:71,78,136, selectors.svelte.ts:571, validate.ts:64, snapshot/schema/manifest.ts:1, editor-target.ts:7, payload.ts:7, tones.ts:202, new-project.ts:2, writes.svelte.ts:618, NewIdeaForm.svelte:19,22,86 |
+| UI of open item 934 | NOT DONE except the person page and the entry page's folder | |
+| prettier | done | `prettier --write` then `--check` on the changed .ts/.svelte files |
+| eslint | done | `npx eslint` on the changed files: no output |
+| ASCII gate | done | the gate printed 0 lines |
+| `npm run check` | done | `COMPLETED 4812 FILES 0 ERRORS 0 WARNINGS` |
+| `sh utils/unused-exports.sh` | not run | |
+| `npm run diagrams` | not run | tests/checks/diagrams/diagrams.test.ts: 3 failed |
+| Related tests | RED | `npx vitest run tests/data tests/checks tests/state/boards tests/state/sources tests/routes/docs tests/views/shared tests/views/boards tests/routes/sessions tests/state/forms`: Test Files 28 failed, 111 passed; Tests 119 failed, 2099 passed, 9 skipped |
 
-## Files
+Red files of that run, with their failing counts: schema-rules.test.ts 42, hub-portfolio.test.ts 15, imports/order.test.ts 7, terminal-chat.test.ts 6, manifest-fields.test.ts 6, references.test.ts 6, compose.test.ts 5, decks.test.ts 5, tree/size.test.ts 3, diagrams.test.ts 3, board/items.test.ts 2, hub-vocab.test.ts 2, collections.test.ts 2, tree/boundaries.test.ts 2, templates.test.ts 2, config.test.ts 2, and one each in choices.test.ts, board-rules.test.ts, board-new-project.test.ts, resources.test.ts, catalog-files/vocab.test.ts, self.test.ts, source/keys.test.ts, source/history.test.ts, source/comment-width.test.ts, source/catalog-file-keys.test.ts, imports/cycles.test.ts, diagrams/palette.test.ts. Their causes were not read in this round. Number of runs of the last round: 1.
 
-None of the step's write list changed. `git status --short` in the worktree prints one line, `?? .scratch/migration/agents/reviews/O229-report.md`, this report; `.agents/scratch/` (git-ignored) is removed.
+## Files with line counts
 
-Two edits of this report were made with `sed -i ''` rather than the Edit tool (the status count in H2 and the line above); the spec counts that as a script, and it changed this report alone.
+`git diff --stat 16f162022`: 131 files changed, 2105 insertions, 2760 deletions, plus the new files. New: config/schemas/collections/ (15 files), src/lib/data/sources/config/settings/folders.ts 220, src/lib/data/sources/records/hub.ts 209, src/lib/data/sources/records/manifests.ts 667, tests/data/sources/collection-schema.test.ts 156, tests/data/sources/new-entry-folders.test.ts 153, tests/fixtures/hubs/demo/.oculus/data/projects/projects.yml 6, tests/fixtures/hubs/demo/talks/poster-robust-embeddings-under-shift/project.yml 10. Removed: config/schemas/manifest-schema.yml, config/options/schemas/manifest-schema.yml, src/lib/data/sources/config/settings/scan.ts, src/lib/data/sources/manifests.ts, tests/data/sources/scan.test.ts. Largest changed sources: data/index.ts 861, server/content/docs.ts 863, portfolio.ts 865, selectors.svelte.ts 876, model-entities.ts 874, tests manifests.test.ts 863; none over the 880 / 520 limits (`wc -l` over the changed files). The ledger files briefs/O229.md, briefs/O229-cases.md and guarded.md differ from the base in the worktree; this round did not write them.
 
-## Data change
+## Data change (research hub and repositories; not applied)
 
-Not written: it depends on H1 (the registry words a hub's list carries) and H2 (what a hub file's `schema:` keeps of a shipped field).
+- Each `project.yml` with no `id:` gets `id: <its folder name>`.
+- `scan:` and `new_project_dir` in `.oculus/config.yml` are replaced by `new_entry_folders` (projects research, personal, software at their present places; funding at `funding/` with `folder_by_default: true`).
+- Each `link:` naming a folder moves: the folder gets a `project.yml` with `id:`, `collection:` and the entry's fields, and the row leaves the collection file.
+- The five people's `folder:` is removed.
+- Collection `schema:` blocks keep only hub-added fields and options-only rows.
+- `.oculus/data/projects/projects.yml` is made with the rows of `manifest_fields` as its `schema:`.
+- `tools/manuscript` gets a `project.yml` with `tier: software`.
+- The bioinformatics runs are split per open item 932 (2); ENW-XS gets `funding/2026-nwo-enw-xs/` (932 D3).
+- Each upcoming or planned event with `role: present` gets a folder, or it becomes the new finding.
 
-## Doc text
+## Doc text (docs/HELP.md, docs/data-map.md; never written)
 
-Not written, no code changed.
+- HELP.md:129 says New project writes `<folder>/<id>/project.yml` under the tier's folder; the place is now `new_entry_folders`.
+- HELP.md:144 names `manifest-schema.yml` and `manifest_fields`; the form is the shipped projects schema plus the `schema:` of projects.yml.
+- HELP.md:456 describes the person page; its supervision folder block is gone.
+- data-map.md:67 `scan:`, :77 `new_project_dir:`, :124 `manifest_fields:` are removed keys.
+- data-map.md:390 says manifests are found by walking `scan:`; the walk goes through the hub and every workspace folder.
+- data-map.md:392 says an entry names its folder in `link:`; a record's folder is its own folder.
+- data-map.md:394 names `manifest-schema.yml` and `manifest_fields`.
 
-## The section heads
+## Section heads
 
-Not checked; the 33 GroupHead and 25 TreeSection files are listed in the first run above.
+Not checked in this round.
 
-## Judgment calls the brief left open
+## Judgment calls
 
-H1 and H2, handed back above with options and a recommendation each; no other choice was taken.
+- A row of `projects.yml` wins over a folder with the same id; the folder gets the `id_twice` finding.
+- `readOtherHub` takes only `workspaceFolders` and `primaryHub` from the workspace it is given; the server passed the whole primary portfolio, which overwrote the other hub's own collections list.
+- The projects file is checked by the schema check as a list of projects held to the project form; a hub `schema:` row may be an options-only row `{field, options}`.
+- `findings.manifests` words: "{0} has no id"; "{0} and {1} both hold the id {2}; {1} is not read"; "{0} names the collection {1}, which this hub does not list".
+- The `new_entry_folders` place findings name the setting only.
+- An event's folder finding: "the event {0} is one to present and has no folder for its slides and notes; Make Folder for Entry gives it one".
+- The audit's "link path missing" check is removed with `link:`.
+- A hub task's agent starts in the host's own folder when the entry is read from one (a funding scheme's subtask included); the funding `link:` folder is gone.
+- Group by Owner places a collection entry at its own folder only.
+- `lead` is not required in the shipped academic schemas; `themes` is not shipped for venues or datasets.
+- The rest stand as in the earlier hand-back: each hub's build walks the whole workspace and keeps its own records; a hub folder is never a record; the watcher watches every workspace folder.
 
-## Host- or user-visible changes
+## Visible changes
 
-None.
+- Person page: before, a "Supervision folder (path)" block under the card for a person with `folder:`; after, no block.
+- Entry page and card: before, Show in Files and Open Workbench for every path in `link`, `url` or `folder`, a file selected in the page's Files tab; after, one Show in Files and one Open Workbench for the entry's own folder, none for an entry that is a row.
+- Findings: before, a `project.yml` whose id was not its folder name was a finding; after, it is the record of its id, and "{file} has no id" is new.
+- Audit: before, "link path missing: {path}"; after, gone.
 
 ## Wrong or impossible in the brief
 
-- Item 4 and ruling 936 (4) (a): `statements`, `events` and `projects` carry no registry word or flag that names them alone (H1), proven by `config/defaults/sources.yml:34`, `:39-41` and `src/lib/data/model/model-collections.ts:12-42`.
-- Item 4: the options of a shipped select field have no ruling (H2).
-- "Guarded G162" names two entries of `agents/guarded.md` (lines 249 and 503) (H3).
+- H2 leads: leads are a feed whose file a scout writes with no schema, addressed by the `primary_key:` its collections entry names (`feedPrimaryKey`). A shipped leads schema merged into that file makes `keyFaultOf` (model-collections.ts) return `{ cause: 'none', named }`, so every lead write would be refused. The vocabulary `lead_statuses` (config/catalogs/vocab.yml:169) also holds `closed` and `dismissed`, which the ruled list leaves out. Shipping the leads schema needs a ruling on how a feed with a shipped schema is keyed.

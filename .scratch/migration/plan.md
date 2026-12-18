@@ -4219,6 +4219,8 @@ Independent of each other; two may run side by side under R9's rule when their b
 - Open item 929 (2026-12-17): the work of 927 is item 6 of O227, sent to its builder while it builds; step O233 removed (the user).
 - Open item 928 (2026-12-17): screen-list approvals end; visible changes go in the open items as short before and after lines, and a step waits only on a visible choice the rulings do not decide (the user).
 
+- Open item 950 (2026-12-18): O229's leads statuses: no shipped schema for leads; the lead statuses are open, applied, closed and dismissed, plus declined, in `lead_statuses` of `config/catalogs/vocab.yml`; O229's report is sent back to its builder to finish the whole brief (the user).
+
 ## Agents
 - ab612da9e5553177e: brief check of step O221, claude-opus-5-5
 - a2cad59e6adecc4cd: builder of step O221, claude-opus-5-5
