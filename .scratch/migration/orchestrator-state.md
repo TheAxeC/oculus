@@ -35,6 +35,9 @@ dispatch:           # steps in flight, up to six (Z632)
   report: .scratch/migration/agents/reviews/O230-report.md
   round: 0
   brief_check: .scratch/migration/agents/reviews/O230-brief-check.md (a948d56294a2b9fe8, claude-opus-5-5, 190435 tokens, 70 tool uses, 397 s)
+- step: O234
+  landing: preparing
+  brief_check: "running: a3d5a0f30f36bcb42"
 ```
 
 ## The standing demands (from Axel, in force)
@@ -189,15 +192,17 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
-- Open item 961 (2026-12-19, O232, raised at /spec; rewritten the same day on Axel's question whether these should be a third group): where ruling 908 (a)'s three work findings (a deposit behind, a reproduction behind, a CV entry left out) go on Focus's command center, now that ruling 958 (O234) makes it two groups, Needs attention (what comes in and waits on Axel: inbox threads, the LinkedIn days, sessions on a permission prompt) and At a glance (information), each ordered by its own list in `config/defaults/layout.yml`. 908 (a) also asks for a settings list choosing which kinds count.
-  - (a) A line each in Needs attention, the kinds being rows of that group's list.
-  - (b) The same lines in Needs attention, the kinds chosen by a setting of their own, `focus.finding_rows`.
-  - (c) A third group, "To fix", between Needs attention and At a glance, drawn only when it has a line: one line per such finding, naming its project and opening the finding; the group's own list in `layout.yml` orders it and says which kinds count, as the other two groups' lists do. Pro: a state of a project to fix is a different thing from what comes in and waits on an answer, and each group keeps one meaning; 908's "which kinds count" is that group's list, with no new setting. Con: a third heading on the command center; the findings section below (910) also lists these findings under their records.
-  - Recommended (c). The lazy option is (b), two lists over one group.
-  - With (a) or (c), O232 builds after O234, which makes the groups and their lists; it still runs beside O230. With (b) they run side by side.
-  - O232's visible changes, all ruled as sketched (942, 945, 946, 953): project or entry card head, "! 2 findings" in the error colour with the messages on hover; a project's or entry's page, a "Findings" section at the top; a setting's finding on its own line under the setting; a missing collection file, a line at the top of its view; Write the website, one line per differing file under the button; an app, each finding under its state line; a slide, under its tile's caption with the full message on hover; Focus, a findings section grouped by record and hub with a search box and a folded "Muted" group, a mute control on every finding row; the System page loses Findings; the status bar's findings count opens Focus's findings section.
+- Open item 964 (2026-12-19, O232 at /spec): three visible parts of O232 its rulings do not decide. The tree: Focus draws the sections `focus.sections` lists (`config/defaults/behavior.yml:108`, `[command_center, tasks, quick_add, awaiting, band, lanes]`), with no findings section; the findings count is drawn on the Findings view's tab and on the System rail button (`config/defaults/layout.yml:331`, `findings: { tab: true, rail: true }`), and Focus has no row in `counts`; the config check also reports findings in the open workspace file and in oculus's own `config/` files, which belong to no hub.
+  - Q1, where Focus's findings section sits. (a) after Tasks: `command_center, tasks, findings, quick_add, awaiting, band, lanes`; the section is written `findings` in `focus.sections`, so a hub can move or drop it. Pro: it sits with the other work the reader has to do. (b) last, after the lanes. Pro: the board's top stays as it is; con: findings sit below the long lanes and are easy to miss. Recommended (a). The lazy option is (b).
+    - Before: `Command center / Tasks / Quick add / Awaiting / Band / Lanes`. After (a): `Command center / Tasks / Findings / Quick add / Awaiting / Band / Lanes`.
+  - Q2, where the findings count goes once the Findings view is removed. (a) Focus's tab and the Focus rail button draw the count of open findings, a `focus: { tab: true, rail: true }` row in `counts`, and the System rail button no longer counts them. Pro: the count stays on the rail, beside where the findings now are. Con: Focus's count then counts findings only, not the command center's lines. (b) no tab or rail count; the status bar's item is the only count. Con: a new finding shows nowhere on the rail. Recommended (a). The lazy option is (b).
+    - Before: System rail button `2`, Findings tab `Findings 2`. After (a): Focus rail button `2`, Focus tab `Focus 2`.
+  - Q3, where a finding goes on Focus when it is about no record and no hub: one in the open workspace file, or one in oculus's own `config/` files. (a) two groups of their own, after the hub groups: "Workspace" for the open workspace file's, "oculus" for oculus's own files. Pro: each group is fixed in one place (Settings' workspace scope; the oculus repository). (b) both under the primary hub's group. Con: the group names a hub whose files do not hold the finding. Recommended (a). The lazy option is (b).
+    - After (a): `Findings / BTTD source EEG (2) / Research hub (1) / Workspace (1) / oculus (0, not drawn) / Muted (folded)`.
+  - Every other part of O232 is decided by rulings 908, 910, 924 (2), 940, 942, 943, 944, 945, 946 and 953.
 
 ## Closed items
+- Open item 961 (2026-12-19, O232): where ruling 908's three work findings go on Focus. Closed: ruled (c) by Axel 2026-12-19, a third group "To fix" with its own list in `layout.yml`, built in O234 with the other two groups; O232 does not wait on O234 (plan.md Rulings).
 - Open item 962 (2026-12-19, O234): how Live HPC's Files section reaches the cluster's files. Closed: ruled (a) by Axel 2026-12-19, the system `ssh` with `sshArgs`, no library (plan.md Rulings).
 - Open item 963 (2026-12-19, O230): a place's Settings row and a folder rename. Closed: ruled (1) (a) and (2) (a) by Axel 2026-12-19 (plan.md Rulings).
 - Open item 956 (2026-12-18, O229): ruled (a) by Axel the same day: the events schema states the condition and the code reads it; (b), words in code, was the lazy option. Goes into O229's repair round (plan.md Rulings).
