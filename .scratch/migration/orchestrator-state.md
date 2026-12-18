@@ -24,9 +24,6 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
-- step: O230
-  landing: preparing
-  brief_check: "running: a948d56294a2b9fe8"
 ```
 
 ## The standing demands (from Axel, in force)
@@ -181,6 +178,23 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
+- Open item 963 (2026-12-19, O230, raised by its brief check, `agents/reviews/O230-brief-check.md`): two choices the rulings leave open, with the step's visible changes.
+  - Question 1, how a place is edited in Settings. Ruling 932 (3) stores every place as `{ root, path }`, a workspace folder and a path inside it; no ruling says what its Settings row looks like. Before: a single text box holding a path relative to the hub (Portfolio deck `deck`, Website folder `side-projects/theaxec.github.io`).
+    - (a) Two parts: a pick list of the workspace's folders, then a text box for the path inside the folder picked, and Choose opening the folder panel, which fills both. After: `Portfolio deck   [research-hub v] [ deck ] Choose`. Pro: the row shows exactly what is stored; a folder inside another folder (theaxec.github.io inside research-hub) is never guessed. Con: two controls per place.
+    - (b) One path box from `~`, with Choose, like a folder's row (952); oculus splits it into the innermost workspace folder holding it and the rest when it saves. After: `Portfolio deck   [ ~/workspace/research-hub/deck ] Choose`. Pro: one box, the same as the folder rows. Con: the stored folder is not shown, and a path inside two nested folders is stored under the inner one by a rule the row does not show.
+    - Recommended (a): what the row shows is what is stored. The lazy option is (b), one control instead of two.
+  - Question 2, renaming a workspace folder that places name as `root:`. Today a rename carries `primary:` with it; after this step `primary:` names a hub's key, and the places name folders.
+    - (a) The rename rewrites every `root:` naming the old name, in every hub's settings and in the workspace file, in the same Save. Pro: a rename never breaks a setting. Con: one Save writes several files.
+    - (b) The rename writes only the workspace file; each place naming the old name becomes a finding on its setting until it is edited. Pro: one file written. Con: every rename leaves settings broken.
+    - Recommended (a). The lazy option is (b).
+  - The visible changes of O230, the ruled ones as sketched (947, 949, 952):
+    - Settings, a folder's row. Before: its name in a box. After: its name, then its path in a box (`~/workspace/cathedra`) with Choose; a path that does not exist, is no folder or is another folder's is refused under the row with the reason.
+    - Settings, the primary row. Before: the hub folders by name (`research-hub`). After: the hubs by key (`main`).
+    - Settings, a place row: as question 1 rules.
+    - The collections' views. Before: no Hubs view. After: a Hubs view, one card per hub, with Add and each hub's page.
+    - A hub's card, as sketched: its title and the primary mark, `key: main`, `folder: research-hub / hubs/main`, the record count per collection, and `! 2 findings` with the messages on hover.
+    - A hub's page. Before: none. After: a Findings section, one line per finding of the hub's settings, data and website files, each opening its place.
+    - Make Folder a Hub. Before: the files and collections to tick. After: a Key box above them, starting from the folder's name; Make also writes `project.yml`. Offered inside a hub's folder too.
 - Open item 962 (2026-12-19, O234, raised at /spec): how Live HPC's Files section (item 12, ruling 954) reaches the cluster's files: listing, reading, writing, renaming and deleting over ssh. oculus reaches the cluster today only by running the system `ssh` program with its own arguments (`src/lib/server/machine/hpc/ssh.ts`, `sshArgs`), which reads `~/.ssh/config`, so `ssh utwente`, its keys and its agent work as in a terminal. Two libraries could do the file part (`npm view`, 2026-12-19):
   - `ssh2` 2.0.0 (maintainer mscdex, last release 2026-12-18; its package names no license, the 1.x line is MIT; optional native parts `cpu-features` and `nan`), and `ssh2-sftp-client` 13.0.1 (Apache-2.0, maintainer theophilusx, last release 2026-12-01, needs Node 22.12 or later, built on `ssh2` 1.x).
   - (a) Written in oculus over the system `ssh`: each list, read, write, rename and delete is one `ssh` run with `sshArgs` (a write sends the text on its input). Pro: the same connection, keys, agent and `~/.ssh/config` as every other Live HPC feature; no new dependency. Con: one `ssh` run per action, so a large folder lists more slowly than over a held connection.
