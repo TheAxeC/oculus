@@ -35,9 +35,6 @@ dispatch:           # steps in flight, up to six (Z632)
   report: .scratch/migration/agents/reviews/O230-report.md
   round: 0
   brief_check: .scratch/migration/agents/reviews/O230-brief-check.md (a948d56294a2b9fe8, claude-opus-5-5, 190435 tokens, 70 tool uses, 397 s)
-- step: O232
-  landing: preparing
-  brief_check: "running: aa2be37842e08a3e7"
 - step: O234
   base: cd3df40e0
   worktree: .agents/worktrees/migration-O234
@@ -204,7 +201,30 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
-None.
+- Open item 968 (2026-12-19, O232 at its brief check, a step that does not converge: its third choice after 961 and 964): three visible parts the rulings leave open. The two rulings given on O232 are 961 (c) and 964 (Q1 (a), Q2 (b), Q3 (a)); these are the choices left. The brief closing every other finding of the check is ready (`/private/tmp/claude-502/s/422489677454/scratchpad/O232-brief-closed.md`); the check's report is `agents/reviews/O232-brief-check.md`.
+  - Q1, which Focus group holds a finding whose file is in a workspace folder that is no hub, or in `~/.oculus/`. Such findings exist: a root app (an app folder in any workspace folder) whose fault makes it no app (`docs/apps.md:119`), and a page state file of `~/.oculus/` that cannot be read (`findings.workspace.page_state_unreadable`, `src/lib/server/files/workspace/page-state/routes.ts:46`; `findings.workspace.state_unreadable`, `open.ts:238`).
+    - (a) A group per such workspace folder, named by the folder's name, after the hub groups; the `~/.oculus/` page state findings in "Workspace", since that state is the open workspace's. Pros: each finding sits under the folder it is about, as every other group does. Cons: one more kind of group.
+    - (b) All of them in "Workspace". Pros: no new kind of group. Cons: "Workspace" then holds files that are not the workspace file, so its name says less. This is the lazy option.
+    - Recommended: (a).
+  - Q2, where a folder whose fault makes it no app is drawn in the Apps view, which today lists only apps (942 puts an app's finding under its row).
+    - (a) A row for the folder, named by the folder, its state "not an app", the finding on the line under it. Pros: the reader fixes it where the apps are. Cons: Apps lists something that is no app.
+    - (b) No row; the finding shows only on Focus. Pros: Apps lists only apps. Cons: the place where an app is looked for says nothing about the broken one. This is the lazy option.
+    - Recommended: (a).
+  - Q3, what the status bar's findings item does when the hub's `focus.sections` leaves the findings section out (964 Q2 (b) makes the press open that section).
+    - (a) The press opens Focus with the findings section drawn at its default place for as long as the tab is open, though the setting leaves it out. Pros: the count always leads to its findings. Cons: the setting is overridden while it lasts.
+    - (b) The item shows its count with no press, its hover saying that Focus's findings section is turned off in `focus.sections`. Pros: the setting holds and the reader is told why. Cons: the findings are reached only by changing the setting.
+    - Recommended: (b), since a setting the reader chose is not overridden behind their back. Lazy option: neither; opening Focus at its top would be one, and is not offered.
+  - Before and after lines of O232's visible parts (for reading; the brief carries them word for word):
+    - A record's card: before, nothing about its findings; after, "2 findings" in the error colour in its head, the messages on hover.
+    - A record's page: before, no findings; after, a section "Findings" above the card, one line per finding with its mute control.
+    - Focus: before, no findings; after, a section "Findings" after Tasks with its count, a search box, groups by record, hub, "Workspace", "Oculus", and "Muted" folded.
+    - Settings: before, a setting's findings only in the Findings view; after, each on its own line under its setting's row.
+    - Apps: before, an app's findings only on its page and in the Findings view; after, each on its own line under the app's state.
+    - Present's overview: before, a "Too tall" chip beside the slide's place; after, the finding's message on its own line under the tile's caption.
+    - A collection whose file is missing: after, a line at the top of its view.
+    - Career: after, the website's findings one line each at the top of the pane, under Write the website.
+    - The System page: before, a pinned Findings tab with its count; after, no Findings tab and no findings count on any tab or rail button.
+    - The status bar: before, its findings item opened the Findings view; after, it opens Focus at its findings section.
 
 ## Closed items
 - Open item 967 (2026-12-19, O234 at its /spec, its third choice): how Focus's three lists are written in `config/defaults/layout.yml`. Closed: ruled by Axel 2026-12-19, (a), one key `command_center:` with the lists `needs_attention`, `to_fix` (kind words `deposit_behind`, `reproduction_behind`, `cv_left_out`) and `at_a_glance` (plan.md Rulings).
