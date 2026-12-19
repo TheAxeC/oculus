@@ -57,8 +57,8 @@ dispatch:           # steps in flight, up to six (Z632)
   session_id: adbadd2653a9d6eaa (claude-opus-5-5)
   launched: 2026-12-19
   report: .scratch/migration/agents/reviews/O232-report.md
-  builder_usage: 193560 tokens, 1254 tool uses, 6149 s (the completion notice, across the pause)
-  reviewer_report: .scratch/migration/agents/reviews/O232-refuter.md (aa9483e75259eb9f1, claude-opus-5-5, 181791 tokens, 97 tool uses, 842 s); a0f239fd36adfbc06 (claude-opus-5-5, stopped), dispatched before /refute was invoked for O232, its report not used
+  builder_usage: 193560 tokens, 1254 tool uses, 6149 s (the completion notice, across the pause); round 1: 368100 tokens, 410 tool uses, 2353 s
+  reviewer_report: .scratch/migration/agents/reviews/O232-refuter.md (aa9483e75259eb9f1, claude-opus-5-5, 181791 tokens, 97 tool uses, 842 s); over round 1: af2b2c2eb7b68200f, claude-opus-5-5, 281129 tokens, 95 tool uses, 688 s; a0f239fd36adfbc06 (claude-opus-5-5, stopped), dispatched before /refute was invoked for O232, its report not used
   round: 1 (agents/briefs/O232-round-1.md, sent 2026-12-19; snapshot .agents/worktrees/migration-O232-round-1)
   brief_check: .scratch/migration/agents/reviews/O232-brief-check.md (aa2be37842e08a3e7, claude-opus-5-5, 233475 tokens, 102 tool uses, 517 s)
   shared_paths: "O230 (this plan) and O234 (this plan): src/**, config/defaults/layout.yml, config/text/**, tests/**, docs/diagrams/**; O234 also src/lib/views/apps/Apps.svelte, settings/List.svelte, the Focus views, rail-badges.svelte.ts, src/lib/server/content/audit. Simple: each side changes named functions and separate keys (this step: owner.ts with hubOfFinding, FindingsMark.svelte, the page's findings section, the Focus findings section, a setting's finding line, the Apps finding line and its not-an-app row, the usage refresher's logged_out state); the Apps row is a hand merge of its markup with O234's row layout; catalog files and tests are additive; docs/diagrams is a rerun of npm run diagrams."
@@ -220,6 +220,18 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
+
+- Open item 971 (2026-12-19, O232 review over round 1): two choices before O232 lands.
+  - Q1, five test files that no entry of `agents/guarded.md` names (spec.md: a test exists only as the test of a guarded entry; a step needing a new entry asks Axel). The O232 brief and its round asked for `tests/server/machine/usage/logged-out.test.ts` and the owner test without booking an entry. The files: `logged-out.test.ts` (a logged-out account's refresher sends no `/usage`, the status bar word and hover, a logged-out account still checked each tick), `tests/state/findings/owner.test.ts` (which group a finding lands in), `tests/state/findings/apps.test.ts` and `tests/server/machine/apps/manifest/app-folder.test.ts` (which Apps row a finding lands on), `tests/state/findings/settings.test.ts` (which Settings line a finding lands on).
+    - (a) A new guarded entry for the logged-out refresher, keeping `logged-out.test.ts`; the other four files deleted at landing. Pro: the refresher test guards a cost (keystrokes sent into a logged-out Claude Code session, and the status bar reading "down" for a healthy setup); the other four guard where a line is drawn, whose failure costs no work, installation or configuration. Con: the placement rules have no test; a wrong group is seen only on the page.
+    - (b) New guarded entries for all five. Pro: every rule of the step has a test. Con: four tests of drawing places, against the rule that a test exists only for behaviour whose failure costs something.
+    - (c) All five deleted. Con: the refresher's keystroke guard goes too. The lazy option for the logged-out file.
+    - Recommended (a).
+  - Q2, the edge and heading of the two findings sections, which no ruling names. Focus's findings section: before, no section (the step adds it); after, a 3px red left edge, as Focus's Tasks section has a 3px teal one and the lane cards a coloured one. A record's page, its findings section: before, none; after, a 3px red left edge and the heading "FINDINGS" in small red capitals.
+    - (a) Red edge on both, and the red capital heading on the page, as built. Pro: red is the colour of every finding line, and Focus's sections already carry a coloured left edge. Con: the page's heading is coloured where its other sections' headings are not.
+    - (b) Red edge on both, the page's heading drawn as the page's other section headings. Pro: the edge marks the findings; the heading matches its page. Con: none found.
+    - (c) No edge on either, plain headings. Con: Focus's findings section is then the only Focus section with no edge.
+    - Recommended (b).
 
 ## Closed items
 
