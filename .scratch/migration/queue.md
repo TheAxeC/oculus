@@ -1,3 +1,5 @@
+PAUSED 2026-12-19 by Axel ("please pause"): the three builders below are stopped, their partial work kept in their worktrees, until Axel lifts the pause.
+
 In flight (3 of 6 slots in use):
 - O230 (hubs as records with their cards and findings, research-hub's hub moved to hubs/main, every settings place as folder and path, a folder's path editable in Settings with Choose, the status bar's repository) (rulings 947, 949, 952); ruled on 963 2026-12-19, builder running.
 - O234 (headings and narrow rows: Live HPC's narrow jobs as labelled blocks under Pending, Running and Finished sections with the explorer heading, every finished job of the days window with a days box, a Files section by the Files tree over ssh; Settings' sub-sections as nested strips and one box per file; no title line on collection views, which group by status; the Views catalogue as thin headings and rows; the Apps state line, Debug's buttons and Recover's Log; Focus's two command center groups, a session waiting only on a permission prompt, the deposits line) (rulings 951, 954, 955, 958, 959, 960, 967); building since 2026-12-19 (base cd3df40e0).

@@ -175,6 +175,8 @@ dispatch:           # steps in flight, up to six (Z632)
 
 ## The pause
 
+In force from 2026-12-19 by Axel: "please pause". The builders of O230 (ab6928d0afe1ae036), O234 (aa472fa515b795fe0) and O232 (adbadd2653a9d6eaa) were stopped through the runner before writing a report; their worktrees keep the partial work (O230: 174 changed paths, O234: 31, O232: 0, `git status --short | wc -l`). Nothing is dispatched, resumed, refuted, landed or prepared until Axel lifts the pause; on the lift, each builder is resumed by message with its context in its worktree.
+
 Lifted 2026-12-16 by Axel: "please resume". The builders of O223 and O224 are resumed by message with their context, in their worktrees.
 
 In force from 2026-12-16 by Axel: "please pause both agents". The builders of O223 (a118703777ac2fe69) and O224 (a7ba2a399b16b5b56) were stopped through the runner before writing a report; their worktrees keep the partial work (O223: 27 changed paths, O224: 24, `git status --short | wc -l`). Nothing is dispatched until Axel lifts the pause; on the lift, each builder is resumed by message with its context.
