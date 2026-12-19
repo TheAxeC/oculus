@@ -48,7 +48,17 @@ dispatch:           # steps in flight, up to six (Z632)
   shared_paths: "O230 (this plan): rooted-tree.svelte.ts, Collection.svelte, config/defaults/layout.yml, config/options/layout.yml, config/text, tests, docs/diagrams; O232 (this plan): settings/List.svelte, rail-badges.svelte.ts, the Focus views, config/defaults/layout.yml, src/lib/server/content/audit, config/text, tests, docs/diagrams. Simple: each side changes named functions and separate keys (O230 the tree model's roots and the hubs collection, O232 the findings count, the findings section and each finding's owner, O234 the tree's transport input, the status strips, depositLines and command_center); catalog files and tests are additive; docs/diagrams is a rerun of npm run diagrams; the audit's new unplaced finding takes O232's owner field at the later landing."
   landing: not-started
 - step: O232
-  landing: preparing
+  base: b310b49ee
+  worktree: .agents/worktrees/migration-O232
+  executor: agent
+  worker: claude:opus (ordo-high)
+  session_id: adbadd2653a9d6eaa (claude-opus-5-5)
+  launched: 2026-12-19
+  report: .scratch/migration/agents/reviews/O232-report.md
+  round: 0
+  brief_check: .scratch/migration/agents/reviews/O232-brief-check.md (aa2be37842e08a3e7, claude-opus-5-5, 233475 tokens, 102 tool uses, 517 s)
+  shared_paths: "O230 (this plan) and O234 (this plan): src/**, config/defaults/layout.yml, config/text/**, tests/**, docs/diagrams/**; O234 also src/lib/views/apps/Apps.svelte, settings/List.svelte, the Focus views, rail-badges.svelte.ts, src/lib/server/content/audit. Simple: each side changes named functions and separate keys (this step: owner.ts with hubOfFinding, FindingsMark.svelte, the page's findings section, the Focus findings section, a setting's finding line, the Apps finding line and its not-an-app row, the usage refresher's logged_out state); the Apps row is a hand merge of its markup with O234's row layout; catalog files and tests are additive; docs/diagrams is a rerun of npm run diagrams."
+  landing: not-started
 ```
 
 ## The standing demands (from Axel, in force)
