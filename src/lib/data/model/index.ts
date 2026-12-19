@@ -6,7 +6,6 @@ import type {
     DocPresence,
     Domain,
     FeedFiles,
-    Finding,
     Funding,
     Id,
     Organisation,
@@ -23,7 +22,8 @@ import type {
     Rooted,
     Venue,
     WorkspaceRoot
-} from './model-entities.ts';
+} from './entities/model-entities.ts';
+import type { Finding, FindingRecord } from './entities/model-findings.ts';
 import type {
     Career,
     Collection,
@@ -353,15 +353,16 @@ export type ConfigPayload = {
 export type AuditKind = 'todo' | 'data' | 'conform' | 'manifest' | 'readability' | 'publink';
 
 /**
- * One thing a hub is missing. `hub` is the name of the hub it is of, which the Audit section of
- * Findings draws as the chip beside the scope. `scope` is the project folder (the key of its root
- * for a project read from a repository), the collection key or the website, with no hub in it,
- * `where` the file, field or entry it is about, `file` the path of the file it is about relative to
- * the folder its `root` names (the empty text when there is none, which the signature does not
- * read), and `signature` the twelve hex characters the mute list `audit_ignore:` holds, read with
- * the hub's name in front of the scope for a hub other than the primary, so the same place in two
- * hubs has two signatures. `root` is the Files root `file` is relative to: the hub's, and the
- * repository's key for a finding that names a file of a project read from a repository.
+ * One thing a hub is missing. `hub` is the name of the hub it is of, which owns a finding about no
+ * record. `scope` is the project folder (the key of its root for a project read from a
+ * repository), the collection key or the website, with no hub in it, `where` the file, field or
+ * entry it is about, `file` the path of the file it is about relative to the folder its `root`
+ * names (the empty text when there is none, which the signature does not read), and `signature`
+ * the twelve hex characters the mute list `audit_ignore:` holds, read with the hub's name in front
+ * of the scope for a hub other than the primary, so the same place in two hubs has two
+ * signatures. `root` is the Files root `file` is relative to: the hub's, and the repository's key
+ * for a finding that names a file of a project read from a repository. `record` is the project or
+ * the entry the finding is about, set by the rule that raises it.
  */
 export type AuditFinding = Rooted & {
     hub: string;
@@ -372,8 +373,10 @@ export type AuditFinding = Rooted & {
     kind: AuditKind;
     message: string;
     signature: string;
-    /** What the Audit section offers to set the finding right: `website`, Write the website. */
+    /** What a row of the finding offers to set it right: `website`, Write the website. */
     action?: 'website';
+    /** The record the finding is about, absent for one about no record. */
+    record?: FindingRecord;
 };
 
 /** The payload of the `audit` channel: what the scan found, and what the reader has parked. */
@@ -405,7 +408,6 @@ export type {
     DocPresence,
     Domain,
     FeedFiles,
-    Finding,
     Followup,
     Funding,
     HubNotes,
@@ -443,8 +445,9 @@ export type {
     Subtask,
     Venue,
     WorkspaceRoot
-} from './model-entities.ts';
+} from './entities/model-entities.ts';
 
+export type { Finding, FindingRecord } from './entities/model-findings.ts';
 export type * from './machine/model-recover.ts';
 export { MAC_TARGET } from './machine/model-recover.ts';
 export type * from './machine/model-deposits.ts';
@@ -616,7 +619,7 @@ export { queueIsCurrent } from './machine/model-hpc.ts';
 
 export { DECK_GAP, FACT_FIELDS, SLIDE_PAGE_PT, SLIDE_SHAPE, slideHeight } from './model-deck.ts';
 export { AGENT_IDS, confirmValues } from './model-agents.ts';
-export { CV_FIELD_ROLES, domainColorOf, statedKind } from './model-entities.ts';
+export { CV_FIELD_ROLES, domainColorOf, statedKind } from './entities/model-entities.ts';
 export {
     COLLECTION_FLAGS,
     FILTERED_TYPES,

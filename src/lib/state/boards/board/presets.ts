@@ -18,7 +18,7 @@
 
 import { z } from 'zod';
 import type { Finding, Id, Project, Resource, Venue } from '../../../data/model/index.ts';
-import { findingText, type TextCatalog } from '../../../data/helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../../../data/helpers/findings/finding-text.ts';
 import { boardsGroup } from '../../../data/sources/config/rail.ts';
 // `str` here is the shared `text`: a config value of the wrong type reads as the empty string.
 import { text as str } from '../../../data/helpers/guards.ts';

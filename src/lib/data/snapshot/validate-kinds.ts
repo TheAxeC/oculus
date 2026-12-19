@@ -7,12 +7,27 @@
 // registry read leaves out (`leftOutSources` of normalise-parts/retrieval.ts, the read normalise
 // uses) is one finding, since a set holding one is no set Recover runs and the schema check states
 // neither the form of an archive's folder nor a field that holds only beside another. Like validate
-// it is pure and repairs nothing.
+// it is pure and repairs nothing. Each finding names the entry it is about (`registryRecord`).
 
-import { findingText, type TextCatalog } from '../helpers/finding-text.ts';
-import type { Finding, RawPortfolio } from '../model/index.ts';
+import { findingText, type TextCatalog } from '../helpers/findings/finding-text.ts';
+import type { Finding, FindingRecord, RawPortfolio, RawRegistryEntry } from '../model/index.ts';
+import { recordAbout, recordPart } from '../helpers/findings/record.ts';
 import { resourceFaults } from './normalise.ts';
 import { leftOutSources } from './normalise-parts/retrieval.ts';
+
+/**
+ * The record a registry's entry is: the key of the collection whose file it was read from and the
+ * entry's own key. None for an entry with no key, and none for a file no collection of the hub
+ * reads, which no page draws.
+ */
+export function registryRecord(
+    raw: RawPortfolio,
+    entry: Pick<RawRegistryEntry, 'file' | 'key'>
+): FindingRecord | undefined {
+    if (entry.key === '') return undefined;
+    const collection = Object.values(raw.collections).find((one) => one.file === entry.file);
+    return collection === undefined ? undefined : recordAbout(collection.key, entry.key);
+}
 
 /**
  * A resource's key is not a reserved word. Normalise leaves out an entry with a reserved key, and a
@@ -22,10 +37,16 @@ export function checkResources(raw: RawPortfolio, catalog: TextCatalog, findings
     const entries = raw.registries.resources.entries;
     resourceFaults(entries).forEach((faults, index) => {
         if (!faults.includes('reserved')) return;
+        const record = registryRecord(raw, entries[index]);
         findings.push({
             file: entries[index].file,
             key: `entries[${index}].key`,
-            message: findingText(catalog, 'findings.validate.resource_reserved', entries[index].key)
+            message: findingText(
+                catalog,
+                'findings.validate.resource_reserved',
+                entries[index].key
+            ),
+            ...recordPart(record)
         });
     });
 }
@@ -43,8 +64,10 @@ export function checkDatasetSources(
 ): void {
     raw.registries.datasets.entries.forEach((entry, index) => {
         if (entry.key.length === 0) return;
+        const record = registryRecord(raw, entry);
         for (const { at, kind } of leftOutSources(entry.retrieval)) {
             findings.push({
+                ...recordPart(record),
                 file: entry.file,
                 key: `entries[${index}].retrieval[${at}]`,
                 message: findingText(

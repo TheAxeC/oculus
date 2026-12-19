@@ -1,7 +1,7 @@
 <script lang="ts">
     // Layer 3, shared view. The row of count buttons a record's page draws under the record's card
-    // (RecordPage.svelte beside this file): one button per row of `categories:` that holds one of
-    // the record's projects, in the rows' order and "other" last, each the count and the row's
+    // (page/RecordPage.svelte beside this file): one button per row of `categories:` that holds one
+    // of the record's projects, in the rows' order and "other" last, each the count and the row's
     // label in the form of the count ("1 publication", "3 publications"), in the row's colour as a
     // board's section heading is; then the total, "1 project" or "<n> projects"; then, for a person
     // whom projects wait on, "<n> waiting on <name>". The row is the record's join of

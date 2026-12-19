@@ -10,16 +10,25 @@
 //
 // The line comes from the `yaml` document the file was parsed into: the error's path is walked in
 // the document and the offset of the node it reaches is turned into a line. An error about a key
-// that is not allowed is put on the key.
+// that is not allowed is put on the key. The record an error is about is the one the document's
+// `owner` gives for the error's path, so a check of a collection file names the entry it found.
 
 import Ajv from 'ajv';
 import type { ErrorObject, ValidateFunction } from 'ajv';
 import { LineCounter, isCollection, isMap, isPair, isScalar, parseDocument } from 'yaml';
 import type { Document, Node } from 'yaml';
-import { findingText, type TextCatalog } from '../../helpers/finding-text.ts';
-import type { Finding } from '../../model/index.ts';
+import { findingText, type TextCatalog } from '../../helpers/findings/finding-text.ts';
+import type { Finding, FindingRecord } from '../../model/index.ts';
+import { recordPart } from '../../helpers/findings/record.ts';
 import { ISO_DATE, readPeriod } from '../../helpers/dates.ts';
 import { ANNOTATIONS, PERIOD_KEYWORD, type JsonSchema } from './json.ts';
+
+/**
+ * The record an error at the path `at` of the document `data` is about, undefined for none: the
+ * project of a manifest whatever the path, the entry at a path that reaches one of a file of
+ * entries.
+ */
+export type DocOwner = (at: readonly string[], data: unknown) => FindingRecord | undefined;
 
 /** A file read and parsed once, with the schema that governs it. */
 export type SchemaDoc = {
@@ -28,6 +37,8 @@ export type SchemaDoc = {
     /** Absolute path of the file. */
     file: string;
     text: string;
+    /** The record each error of the file is about; none names no record. */
+    owner?: DocOwner;
 };
 
 /** The compiled validators of the schemas seen so far, by the text of each schema. */
@@ -98,17 +109,6 @@ function shown(value: unknown): string {
     return typeof value === 'string' ? value : JSON.stringify(value);
 }
 
-/** The longest list of allowed words a sentence writes out before it stops. */
-const WORDS_SHOWN = 10;
-
-/** A list of allowed words, cut after the first few. */
-function wordsOf(allowed: unknown[]): string {
-    const words = allowed.filter((one) => one !== null).map(shown);
-    return words.length <= WORDS_SHOWN
-        ? words.join(', ')
-        : `${words.slice(0, WORDS_SHOWN).join(', ')}, ...`;
-}
-
 /** A condition as the sentence names it: `role is present`, `role is present or attend`. */
 function conditionOf(when: unknown): string {
     if (typeof when !== 'object' || when === null) return '';
@@ -163,23 +163,15 @@ function keyWords(
 ): { key: string; message: string } {
     const key = keyOf([...segmentsOf(error.instancePath), name]);
     if (error.keyword === 'enum') {
-        const allowed = (error.params as { allowedValues: unknown[] }).allowedValues;
         return {
             key,
-            message: findingText(
-                catalog,
-                'findings.schema.not_allowed',
-                key,
-                name,
-                wordsOf(allowed)
-            )
+            message: findingText(catalog, 'findings.schema.not_allowed', key, name)
         };
     }
     if (error.keyword === 'pattern') {
-        const pattern = (error.params as { pattern: string }).pattern;
         return {
             key,
-            message: findingText(catalog, 'findings.schema.not_form', key, name, pattern)
+            message: findingText(catalog, 'findings.schema.not_form', key, name)
         };
     }
     return { key, message: findingText(catalog, 'findings.schema.invalid', key) };
@@ -260,13 +252,11 @@ function worded(error: ErrorObject, catalog: TextCatalog): { key: string; messag
                     catalog,
                     'findings.schema.not_allowed',
                     here,
-                    shown(error.data),
-                    shown((error.params as { allowedValue: unknown }).allowedValue)
+                    shown(error.data)
                 )
             };
         case 'enum': {
             const from = annotation(error, 'x-from');
-            const allowed = (error.params as { allowedValues: unknown[] }).allowedValues;
             return {
                 key: here,
                 message:
@@ -282,8 +272,7 @@ function worded(error: ErrorObject, catalog: TextCatalog): { key: string; messag
                               catalog,
                               'findings.schema.not_allowed',
                               here,
-                              shown(error.data),
-                              wordsOf(allowed)
+                              shown(error.data)
                           )
             };
         }
@@ -299,13 +288,7 @@ function worded(error: ErrorObject, catalog: TextCatalog): { key: string; messag
                               here,
                               shown(error.data)
                           )
-                        : findingText(
-                              catalog,
-                              'findings.schema.not_form',
-                              here,
-                              shown(error.data),
-                              pattern
-                          )
+                        : findingText(catalog, 'findings.schema.not_form', here, shown(error.data))
             };
         }
         case PERIOD_KEYWORD:
@@ -402,7 +385,8 @@ export function checkDocument(
     const lines = new LineCounter();
     const parsed = parseDocument(doc.text, { lineCounter: lines });
     if (parsed.errors.length > 0) return [];
-    if (validate(parsed.toJS())) return [];
+    const data: unknown = parsed.toJS();
+    if (validate(data)) return [];
     const found: Finding[] = [];
     for (const error of surfaced(validate.errors ?? [])) {
         const said = worded(error, catalog);
@@ -411,7 +395,8 @@ export function checkDocument(
             file: doc.file,
             key: said.key,
             message: said.message,
-            line: lines.linePos(offsetOf(parsed, error)).line
+            line: lines.linePos(offsetOf(parsed, error)).line,
+            ...recordPart(doc.owner?.(segmentsOf(error.instancePath), data))
         });
     }
     return found;

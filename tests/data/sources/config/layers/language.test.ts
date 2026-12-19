@@ -9,7 +9,10 @@
 
 import { describe, expect } from 'vitest';
 import { engineDir, loadConfig, textCatalog } from '../../../../../src/lib/data/sources/config.ts';
-import { LOCALE_ENTRY, pluralText } from '../../../../../src/lib/data/helpers/finding-text.ts';
+import {
+    LOCALE_ENTRY,
+    pluralText
+} from '../../../../../src/lib/data/helpers/findings/finding-text.ts';
 import type { AppsHeld } from '../../../../../src/lib/server/machine/apps/read/held.ts';
 import {
     languageSource,
@@ -115,7 +118,7 @@ describe('the display language', () => {
         expect(catalog['ui.close_tab']).toBe(ENGLISH['ui.close_tab']);
         expect(Object.keys(catalog).sort()).toEqual([...Object.keys(ENGLISH), LOCALE_ENTRY].sort());
         expect(said(read)).toEqual([
-            "text.nosuch.key | text.nosuch.key is not a key of oculus's text catalog; the display language nl of the app Dutch words does not use it"
+            'text.nosuch.key | Dutch words nl: no text key text.nosuch.key'
         ]);
         expect(read.findings[0].file.endsWith('notes/i18n/nl/words.yml')).toBe(true);
     });
@@ -131,7 +134,7 @@ describe('the display language', () => {
     it('words a locale no approved, enabled app gives, and draws English', () => {
         const unknown = withLanguages('  locale: fr\n', heldApp());
         expect(said(unknown)).toEqual([
-            'settings.locale | settings.locale names fr, a display language no approved and enabled app contributes; English is used'
+            'settings.locale | settings.locale: no display language fr'
         ]);
         expect(unknown.findings[0].file).toBe(FILE);
         expect(textCatalog(unknown.config)).toEqual(ENGLISH);
@@ -141,9 +144,7 @@ describe('the display language', () => {
             apps: held.apps.map((one) => ({ ...one, row: { ...one.row, disabled: true } }))
         };
         const off = withLanguages('  locale: nl\n', disabled);
-        expect(said(off)).toEqual([
-            'settings.locale | settings.locale names nl, a display language no approved and enabled app contributes; English is used'
-        ]);
+        expect(said(off)).toEqual(['settings.locale | settings.locale: no display language nl']);
         expect(textCatalog(off.config)).toEqual(ENGLISH);
     });
 
@@ -153,7 +154,7 @@ describe('the display language', () => {
         expect(textCatalog(read.config)['views.settings']).toBe('Hello');
         const unknown = withLanguages("  text: { 'no.such.key': x }\n", heldApp());
         expect(said(unknown)).toEqual([
-            "settings.text.no.such.key | settings.text.no.such.key is not a key of oculus's text catalog; it is not applied"
+            'settings.text.no.such.key | settings.text.no.such.key: no such text key'
         ]);
         const list = withLanguages("  text: { 'views.settings': [a, b] }\n", heldApp());
         expect(said(list)).toHaveLength(1);
@@ -204,7 +205,7 @@ describe('the display language', () => {
             'words a form outside the six plural forms',
             '    cites:\n      several: "{0} cytowan"\n',
             [
-                "text.literature.cites.several | text.literature.cites.several is not a key of oculus's text catalog; the display language pl of the app Polish words does not use it"
+                'text.literature.cites.several | Polish words pl: no text key text.literature.cites.several'
             ]
         ]
     ])('%s', (_title, words, findings) => {
@@ -224,7 +225,7 @@ describe('the display language', () => {
             polishApp('text:\n  views:\n    settings:\n      few: Ustawienia\n')
         );
         expect(said(read)).toEqual([
-            "text.views.settings.few | text.views.settings.few is not a key of oculus's text catalog; the display language pl of the app Polish words does not use it"
+            'text.views.settings.few | Polish words pl: no text key text.views.settings.few'
         ]);
     });
 
@@ -238,8 +239,6 @@ describe('the display language', () => {
         const held = heldApp(manifest('{ id: other, path: i18n/nl }'));
         expect(held.apps.map((one) => one.row.contributes.localizations)).toEqual([[]]);
         const read = withLanguages('  locale: nl\n', held);
-        expect(said(read)).toEqual([
-            'settings.locale | settings.locale names nl, a display language no approved and enabled app contributes; English is used'
-        ]);
+        expect(said(read)).toEqual(['settings.locale | settings.locale: no display language nl']);
     });
 });

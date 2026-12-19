@@ -1,5 +1,5 @@
 // Layer 2, client state. The choice of a data file's primary key that the finding of a file with
-// none offers (server/edit/primary-key.ts): which finding of the Findings view offers it, the
+// none offers (server/edit/primary-key.ts): which finding of a data file offers it, the
 // fields it offers, and the write. A finding offers it when it is about the schema of a collection
 // file (`key_none`, `key_two`, `key_beside`) or about the whole of one that has no schema
 // (`key_missing`), and the file's cause of no primary key is one a chosen field mends

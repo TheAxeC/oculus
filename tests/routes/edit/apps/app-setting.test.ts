@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
 import { HUB_FILE } from '../../../../src/lib/data/helpers/hub-names.ts';
-import { findingText } from '../../../../src/lib/data/helpers/finding-text.ts';
+import { findingText } from '../../../../src/lib/data/helpers/findings/finding-text.ts';
 import { APP_HEADER, KIND_HEADER } from '../../../../src/lib/data/helpers/files/apps/apps.ts';
 import {
     appSettingValues,

@@ -84,16 +84,12 @@ describe("the vocabulary a hub lays over oculus's", () => {
         const { snapshot } = buildOneHub(hub, portfolioConfigFrom(settings.config, settings.from));
         const file = `${hub}/projects/ideas/x/project.yml`;
         const on = snapshot.findings.filter((one) => one.file === file && one.key === 'stage');
-        expect(on.map((one) => one.message)).toEqual([
-            'stage "nascent" is not a word of the stages list'
-        ]);
+        expect(on.map((one) => one.message)).toEqual(['stage "nascent" unknown']);
     });
 
     it("words a null naming a stage oculus does not hold, and keeps oculus's stages", () => {
         const read = withHub('stages: { nope: null }\n');
-        expect(said(read)).toEqual([
-            `${FILE} | stages.nope | stages sets nope to null, which oculus's map does not hold`
-        ]);
+        expect(said(read)).toEqual([`${FILE} | stages.nope | stages: nulls unknown nope`]);
         expect(read.config.stages).toEqual(OCULUS.stages);
     });
 
@@ -137,7 +133,7 @@ describe("the vocabulary a hub lays over oculus's", () => {
                 'stages: { nascent: null }\ncategories: [ { key: idea, label: { other: idea }, color: "#7c5cff", stages: { words: [nascent] } } ]\n'
             );
             expect(everything(own)).toEqual([
-                `${FILE} | categories[0].stages.words | categories[0].stages.words names nascent, which the hub's words no longer hold; it is not read`
+                `${FILE} | categories[0].stages.words | categories[0].stages.words: no word nascent`
             ]);
             expect(row(own.config, 'categories', 'idea')).toEqual({
                 key: 'idea',
@@ -160,7 +156,7 @@ describe("the vocabulary a hub lays over oculus's", () => {
                 'chips: { blocked: null }\nfocus_lanes: [ { key: b, label: B, color: "#dc2626", cluster: parked, chips: [blocked] } ]\n'
             );
             expect(everything(lane)).toEqual([
-                `${FILE} | focus_lanes[0].chips | focus_lanes[0].chips names blocked, which the hub's words no longer hold; it is not read`
+                `${FILE} | focus_lanes[0].chips | focus_lanes[0].chips: no word blocked`
             ]);
             expect((lane.config.focus_lanes as Record<string, unknown>[])[0].chips).toEqual([]);
             const roles = withHub('roles: [ { key: lead, label: Lead, field: lead } ]\n');
@@ -257,7 +253,7 @@ describe("the vocabulary a hub lays over oculus's", () => {
             row: '{ key: run, label: Run, color: "#16a34a", cluster: now, stages: [exploring] }',
             wrong: '{ key: run, label: 5, color: "#16a34a", cluster: now, stages: [exploring] }',
             field: 'label',
-            also: ['focus_lanes.1.stages | focus_lanes.1.stages is not a value this key takes']
+            also: ['focus_lanes.1.stages | focus_lanes.1.stages: value not taken']
         },
         {
             key: 'roles',
@@ -318,7 +314,7 @@ describe("the vocabulary a hub lays over oculus's", () => {
             expect(bad.config[key]).toEqual(OCULUS[key]);
             const twice = withHub(`${key}: [ ${row}, ${row} ]\n`);
             expect(said(twice)).toEqual([
-                `${FILE} | ${key}.1 | ${key}.1 names ${name}, which an earlier row names; none of the list is applied and oculus's list stands`,
+                `${FILE} | ${key}.1 | ${key}.1: ${name} named twice`,
                 ...also.map((line) => `${FILE} | ${line}`)
             ]);
             expect(twice.config[key]).toEqual(OCULUS[key]);
@@ -330,7 +326,7 @@ describe("the vocabulary a hub lays over oculus's", () => {
             'position_stages: [ { label: Open, color: 5, statuses: [active] }, { label: Open, color: "#000000", statuses: [applied] }, { label: Third, color: "#111111", statuses: 7 } ]\n'
         );
         expect(said(read)).toEqual([
-            `${FILE} | position_stages.1 | position_stages.1 names Open, which an earlier row names; none of the list is applied and oculus's list stands`,
+            `${FILE} | position_stages.1 | position_stages.1: Open named twice`,
             `${FILE} | position_stages.0.color | position_stages.0.color must be a text`,
             `${FILE} | position_stages.2.statuses | position_stages.2.statuses must be a list`
         ]);
@@ -366,7 +362,7 @@ describe("the vocabulary a hub lays over oculus's", () => {
         expect(read.config.rail_color).toBe('#2563eb');
         const wrong = withHub('rail_color: 3\n');
         expect(said(wrong)).toEqual([
-            `${FILE} | rail_color | rail_color must be a colour written #rrggbb, not 3; oculus's value stands`
+            `${FILE} | rail_color | rail_color must be a colour written #rrggbb`
         ]);
         expect(wrong.config.rail_color).toBe(OCULUS.rail_color);
     });
@@ -399,16 +395,12 @@ describe("the vocabulary a hub lays over oculus's", () => {
 
     it("words a removal of a category oculus lacks and a category named twice, and keeps oculus's rows", () => {
         const removal = withHub('categories: [ { key: nope, removed: true } ]\n');
-        expect(said(removal)).toEqual([
-            `${FILE} | categories | categories takes nope out, which oculus's list does not hold`
-        ]);
+        expect(said(removal)).toEqual([`${FILE} | categories | categories: removes unknown nope`]);
         expect(removal.config.categories).toEqual(OCULUS.categories);
         const twice = withHub(
             'categories: [ { key: idea, label: one }, { key: idea, label: two } ]\n'
         );
-        expect(said(twice)).toEqual([
-            `${FILE} | categories | categories names idea in more than one entry; none of them is applied and oculus's entry stands`
-        ]);
+        expect(said(twice)).toEqual([`${FILE} | categories | categories: idea named twice`]);
         expect(twice.config.categories).toEqual(OCULUS.categories);
     });
 
@@ -427,23 +419,21 @@ describe("the vocabulary a hub lays over oculus's", () => {
 
     it("words a list where a map is merged, and keeps oculus's stages", () => {
         const read = withHub('stages: [a, b]\n');
-        expect(said(read)).toEqual([
-            `${FILE} | stages | stages must be a map, not ["a","b"]; oculus's value stands`
-        ]);
+        expect(said(read)).toEqual([`${FILE} | stages | stages must be a map`]);
         expect(read.config.stages).toEqual(OCULUS.stages);
     });
 
     it("words a workspace catalog in the hub's file and a hub word in a workspace file", () => {
         const hub = withHub('glyphs: { red: R }\nlocale: nl\n');
         expect(said(hub)).toEqual([
-            `${FILE} | glyphs | key glyphs is not one the hub's settings file takes; it is not applied`,
-            `${FILE} | locale | key locale is not one the hub's settings file takes; it is not applied`
+            `${FILE} | glyphs | unknown key glyphs`,
+            `${FILE} | locale | unknown key locale`
         ]);
         const workspace = withSettings(
             '  stages: { exploring: { label: X } }\n  new_entry_folders: {}\n'
         );
         const hubKey = (key: string) =>
-            `${WORKSPACE} | settings.${key} | ${key} is a key of the hub's settings file, .oculus/config.yml, which a workspace file does not set; it is not applied`;
+            `${WORKSPACE} | settings.${key} | ${key} belongs in the hub's config.yml`;
         expect(said(workspace)).toEqual([hubKey('stages'), hubKey('new_entry_folders')]);
         expect(workspace.config.stages).toEqual(OCULUS.stages);
     });
@@ -522,7 +512,7 @@ describe("the service lists a hub lays over oculus's rows", () => {
             `literature: { sources: ${JSON.stringify([{ key: first.key, removed: true }, first])} }\n`
         );
         expect(said(read)).toEqual([
-            `${FILE} | literature.sources | literature.sources names ${String(first.key)} in more than one entry; none of them is applied and oculus's entry stands`
+            `${FILE} | literature.sources | literature.sources: ${String(first.key)} named twice`
         ]);
         expect(rowsAt(read.config, 'literature.sources')).toEqual(shipped);
     });

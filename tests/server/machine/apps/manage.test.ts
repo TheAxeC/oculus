@@ -67,7 +67,7 @@ describe('keeps the disabled apps in apps.json, machine-wide and per workspace',
         });
         expect({
             disabled: row.disabled,
-            named: finding?.message.includes('apps.json'),
+            named: finding?.message === 'apps state unreadable; every app disabled',
             enable: change.ok ? 'ok' : change.error,
             disable: off.ok ? 'ok' : off.error,
             left: readFileSync(stateFile(w), 'utf8')

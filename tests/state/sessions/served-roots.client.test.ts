@@ -39,6 +39,7 @@ function read(roots: FsRoot[]): WorkspacesState {
         folders: roots,
         primary: null,
         engine: null,
+        config: '',
         recent: [],
         available: [],
         machine: { set: [], defaults: {}, values: {}, hubs: {}, portRefused: null, files: {} },

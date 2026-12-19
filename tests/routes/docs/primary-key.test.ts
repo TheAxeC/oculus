@@ -5,9 +5,9 @@
 // again by the reader every write of an entry goes through (`readCollection`).
 //
 // One row per finding (`key_none`, `key_two`, `key_beside`, `key_missing`), the refusal of a
-// field the file cannot be found by, and the choices the Findings view offers (`keyChoicesOf`):
+// field the file cannot be found by, and the choices a finding's row offers (`keyChoicesOf`):
 // which finding of a file carries one and which fields it offers. What this does NOT cover: the
-// drawing of the Findings row and its press, which no test here mounts.
+// drawing of the finding's row and its press, which no test here mounts.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,7 +21,7 @@ import {
     type PrimaryKeyOptions
 } from '../../../src/lib/server/edit/primary-key.ts';
 import { readCollection } from '../../../src/lib/server/files/fs/collections.ts';
-import { keyChoicesOf } from '../../../src/lib/state/boards/collection/key-choice.ts';
+import { keyChoicesOf } from '../../../src/lib/state/system/findings/key-choice.ts';
 import { pagePost } from '../../fixtures/doubles.ts';
 import { WriteLog } from '../write-log.ts';
 
@@ -221,7 +221,7 @@ function held(file: string, fault: Collection['key_fault'], fields: Record<strin
     } as unknown as Collection;
 }
 
-describe('the choices the Findings view offers', () => {
+describe("the choices a finding's row offers", () => {
     it('offers a file its choice once, on its first finding of the key, with no list or map field', () => {
         const fields = [
             { title: 'One', tags: ['x'], meta: { a: 1 } },

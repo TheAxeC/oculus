@@ -9,8 +9,8 @@
     // the strip's Page open the domain's page; the menu holds Page, the Add run, Edit, Edit in File
     // and Delete (views/shared/forms/registry/registry-card.svelte.ts). On the page the heading is
     // words, the strip holds Edit, the blurb is the left of the two columns of a record's page
-    // under its small label (views/shared/card/record/RecordDetails.svelte), and the card draws no
-    // strip of projects, which the row under the page's card counts.
+    // under its small label (views/shared/card/record/page/RecordDetails.svelte), and the card
+    // draws no strip of projects, which the row under the page's card counts.
 
     import Tag from '$lib/ui/controls/Tag.svelte';
     import FieldMarkdown from '$lib/views/shared/card/text/FieldMarkdown.svelte';
@@ -29,6 +29,7 @@
     import { domainTone, vocabOf } from '$lib/state/shared/words/tones';
     import { useState } from '$lib/state/client/use';
     import { rootOf } from '$lib/state/shared/page/hubs';
+    import { findingAbout } from '$lib/state/system/findings/owner';
 
     type Props = RegistryCardProps & { domain: Domain };
     let {
@@ -101,6 +102,7 @@
         titleHtml={inlineMarkdown(domain.title, cardMath(domain.title), htmlMemo)}
         tone={domainTone(domain.id)}
         record={domain}
+        findingsOf={findingAbout(collection, domain)}
         actions={card.actions}
         {onsaid}
         {meta}

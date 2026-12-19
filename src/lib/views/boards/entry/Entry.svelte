@@ -19,17 +19,18 @@
     // instance state (state/forms/page-entry.ts's entryPageState), the three together making one
     // entry one tab, and the same key in two collections or two hubs two.
     //
-    // The frame is views/shared/card/record/RecordPage.svelte, the frame of every record's page. An
-    // entry of a collection shows its card, opened out, then the row of count buttons of the
-    // projects that name it (views/shared/card/record/RecordCounts.svelte; none for an entry no
-    // project names), and, when the entry is read from a folder of its own, the folder's documents,
-    // files and sessions (EntryFolder.svelte). The people, the funding schemes and the setting that
-    // name the entry are a line of tags on its card (state/forms/referrers.ts `referrersOf`, its
-    // projects left to the row). A lead or a Lit Watch paper shows its card, opened out, with no
-    // row: the card its feed's view draws (views/shared/card/feed/), with every control it has
-    // there, its title as words. The page holds no form: the card's Edit opens the editor beside it
-    // (views/boards/editor/Editor.svelte). Delete asks first, naming the records that refer to the
-    // entry, and an entry that is gone says so; it is shown again when Undo brings it back.
+    // The frame is views/shared/card/record/page/RecordPage.svelte, the frame of every record's
+    // page. An entry of a collection shows its card, opened out, then the row of count buttons of
+    // the projects that name it (views/shared/card/record/RecordCounts.svelte; none for an entry
+    // no project names), and, when the entry is read from a folder of its own, the folder's
+    // documents, files and sessions (EntryFolder.svelte). The people, the funding schemes and the
+    // setting that name the entry are a line of tags on its card (state/forms/referrers.ts
+    // `referrersOf`, its projects left to the row). A lead or a Lit Watch paper shows its card,
+    // opened out, with no row: the card its feed's view draws (views/shared/card/feed/), with
+    // every control it has there, its title as words. The page holds no form: the card's Edit
+    // opens the editor beside it (views/boards/editor/Editor.svelte). Delete asks first, naming
+    // the records that refer to the entry, and an entry that is gone says so; it is shown again
+    // when Undo brings it back.
     //
     // An entry of a file with no `schema:` list that reads, which the page tells by `page.schema`,
     // draws the same card under a line saying the file has no schema. With nothing to build a form
@@ -58,7 +59,7 @@
     import DeleteAsk from '../../shared/forms/entry/DeleteAsk.svelte';
     import EntryCard from '../../shared/forms/entry/card/EntryCard.svelte';
     import { pageFault, pageFile } from '../../shared/forms/entry/edit/page-file';
-    import RecordPage from '../../shared/card/record/RecordPage.svelte';
+    import RecordPage from '../../shared/card/record/page/RecordPage.svelte';
     import RegistryPageCard from '../../shared/card/record/registry/RegistryPageCard.svelte';
     import { taskCardActions } from '$lib/views/shared/forms/entry/task-card';
     import { literatureCardActions } from '$lib/views/shared/card/feed/literature-card';
@@ -67,6 +68,7 @@
     import { entryById, entrySpot, identityFaults, pageState } from '$lib/state/boards/collection';
     import { ownFolder } from '../../shared/forms/entry/entry-actions';
     import { entryPageState, revealState } from '$lib/state/forms/page-entry';
+    import { findingAbout } from '$lib/state/system/findings/owner';
     import { isExpired, localDate } from '$lib/state/feeds/leads';
     import { isDismissed } from '$lib/state/feeds/radar';
     import { asText } from '$lib/state/forms/schema';
@@ -291,6 +293,9 @@
     {instance}
     toolbar={tools}
     said={page === null ? '' : said}
+    findingsOf={page === null
+        ? undefined
+        : findingAbout(collectionKey, { id: key, root: page.root })}
     {row}
     data-entry={key}
     data-collection={collectionKey}

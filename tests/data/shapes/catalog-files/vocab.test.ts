@@ -72,16 +72,14 @@ describe("the vocabulary's words past its shape", () => {
         [
             'words a category whose label holds no other form, and draws it by its key',
             '{ one: idea }',
-            [
-                `${FILE} | categories[3].label | categories[3].label is a map of plural forms with no other form, which every such map holds`
-            ],
+            [`${FILE} | categories[3].label | categories[3].label: no other form`],
             'idea'
         ],
         [
             'words a form of a category label outside the six plural forms, and reads the others',
             '{ one: idea, several: ideas, other: ideas }',
             [
-                `${FILE} | categories[3].label.several | categories[3].label.several is not a plural form: the forms are zero, one, two, few, many and other`
+                `${FILE} | categories[3].label.several | categories[3].label.several not a plural form`
             ],
             'ideas'
         ],
@@ -107,8 +105,8 @@ describe("the vocabulary's words past its shape", () => {
             ''
         ].join('\n');
         expect(said(text)).toEqual([
-            `${FILE} | focus_lanes[2] | the Focus lane lost names the cluster nowhere, which no readable row of focus_clusters has; the lane is not drawn`,
-            `${FILE} | focus_lanes[3] | the Focus lane loose names no cluster; the lane is not drawn`
+            `${FILE} | focus_lanes[2] | lane lost: no cluster nowhere`,
+            `${FILE} | focus_lanes[3] | lane loose: no cluster`
         ]);
     });
 
@@ -119,10 +117,10 @@ describe("the vocabulary's words past its shape", () => {
         );
         const lanes = ['scope', 'derisk', 'build'].map(
             (lane, at) =>
-                `${OCULUS_VOCAB} | focus_lanes[${String(at + 6)}] | the Focus lane ${lane} names the cluster incubate, which no readable row of focus_clusters has; the lane is not drawn`
+                `${OCULUS_VOCAB} | focus_lanes[${String(at + 6)}] | lane ${lane}: no cluster incubate`
         );
         expect(said(text)).toEqual([
-            `${FILE} | focus_clusters.2.layout | focus_clusters.2.layout must be one of columns, full_width`,
+            `${FILE} | focus_clusters.2.layout | focus_clusters.2.layout: not an allowed value`,
             ...lanes
         ]);
         expect(clusters(withHub(text).config).map((one) => one.key)).toEqual([
@@ -150,10 +148,10 @@ describe("the vocabulary's words past its shape", () => {
             ['idea', 'idea']
         ].map(
             ([lane, cluster], at) =>
-                `${OCULUS_VOCAB} | focus_lanes[${String(at)}] | the Focus lane ${lane} names the cluster ${cluster}, which no readable row of focus_clusters has; the lane is not drawn`
+                `${OCULUS_VOCAB} | focus_lanes[${String(at)}] | lane ${lane}: no cluster ${cluster}`
         );
         expect(said(text)).toEqual([
-            `${FILE} | focus_clusters.0.layout | focus_clusters.0.layout must be one of columns, full_width`,
+            `${FILE} | focus_clusters.0.layout | focus_clusters.0.layout: not an allowed value`,
             ...lanes
         ]);
     });
@@ -163,24 +161,24 @@ describe("the vocabulary's words past its shape", () => {
             'focus_clusters: [ { key: now, label: focus.nosuch, muted: false, layout: grid } ]\n';
         const lines = said(text);
         expect(lines.slice(0, 2)).toEqual([
-            `${FILE} | focus_clusters.0.layout | focus_clusters.0.layout must be one of columns, full_width`,
-            `${FILE} | focus_clusters[0].label | the label of the Focus cluster now names focus.nosuch, which the text catalog lacks; it reads as absent`
+            `${FILE} | focus_clusters.0.layout | focus_clusters.0.layout: not an allowed value`,
+            `${FILE} | focus_clusters[0].label | cluster now label: no word focus.nosuch`
         ]);
         const repeated = clustersWith('label: focus.cluster_incubate, ').replace(
             '  - { key: idea,',
             '  - { key: now, muted: false, layout: grid }\n  - { key: idea,'
         );
         expect(said(repeated)).toEqual([
-            `${FILE} | focus_clusters.4.layout | focus_clusters.4.layout must be one of columns, full_width`,
-            `${FILE} | focus_clusters[4] | a second row of focus_clusters has the key now; the row is not read`
+            `${FILE} | focus_clusters.4.layout | focus_clusters.4.layout: not an allowed value`,
+            `${FILE} | focus_clusters[4] | focus_clusters: now twice`
         ]);
     });
 
     it("words a cluster's label and glyph naming no word of the text catalog", () => {
         const text = clustersWith('label: focus.nosuch, glyph: focus.nosuch_glyph, ');
         expect(said(text)).toEqual([
-            `${FILE} | focus_clusters[2].label | the label of the Focus cluster incubate names focus.nosuch, which the text catalog lacks; it reads as absent`,
-            `${FILE} | focus_clusters[2].glyph | the glyph of the Focus cluster incubate names focus.nosuch_glyph, which the text catalog lacks; it reads as absent`
+            `${FILE} | focus_clusters[2].label | cluster incubate label: no word focus.nosuch`,
+            `${FILE} | focus_clusters[2].glyph | cluster incubate glyph: no word focus.nosuch_glyph`
         ]);
     });
 
@@ -189,15 +187,13 @@ describe("the vocabulary's words past its shape", () => {
             '  - { key: idea,',
             `  - ${cluster('now', '')}\n  - { key: idea,`
         );
-        expect(said(text)).toEqual([
-            `${FILE} | focus_clusters[4] | a second row of focus_clusters has the key now; the row is not read`
-        ]);
+        expect(said(text)).toEqual([`${FILE} | focus_clusters[4] | focus_clusters: now twice`]);
     });
 
     it('case 7: words two tiers carrying default, and the one-word reader gives none', () => {
         const read = withHub('tiers: { personal: { label: Personal, default: true } }\n');
         expect(findingLines(readerFindings(read, HUB))).toEqual([
-            `${FILE} | tiers.personal | research, personal each carry default, which one word carries at most; none of them is read for it`
+            `${FILE} | tiers.personal | default on more than one word`
         ]);
         expect(oneWordWith(read.config, 'tiers', 'default')).toBe(undefined);
     });
@@ -206,12 +202,12 @@ describe("the vocabulary's words past its shape", () => {
         expect(
             said(laneWith('cluster: now, stages: [scoping], move_writes: { stage: building }'))
         ).toEqual([
-            `${FILE} | focus_lanes[0].move_writes | the move_writes of the Focus lane s names building, which the lane does not list; the lane takes no move`
+            `${FILE} | focus_lanes[0].move_writes | lane s: move_writes building not in the lane`
         ]);
         expect(
             said(laneWith('cluster: now, stages: [scoping], move_writes: { chip: blocked }'))
         ).toEqual([
-            `${FILE} | focus_lanes[0].move_writes | the move_writes of the Focus lane s names a chip, and the lane is placed by its stages; the lane takes no move`
+            `${FILE} | focus_lanes[0].move_writes | lane s: move_writes a chip, lane placed by stages`
         ]);
     });
 
@@ -219,7 +215,7 @@ describe("the vocabulary's words past its shape", () => {
         const both =
             'cluster: now, stages: [scoping], move_writes: { stage: scoping, chip: blocked }';
         expect(said(laneWith(both))).toEqual([
-            `${FILE} | focus_lanes[0].move_writes | the move_writes of the Focus lane s names both a stage and a chip; the lane takes no move`
+            `${FILE} | focus_lanes[0].move_writes | lane s: move_writes names a stage and a chip`
         ]);
         const config = {
             ...OCULUS,
@@ -229,14 +225,14 @@ describe("the vocabulary's words past its shape", () => {
         };
         const findings = vocabFindings(config, () => 'vocab.yml', textCatalog(OCULUS));
         expect(findingLines(findings)).toEqual([
-            'vocab.yml | focus_lanes[0].move_writes | the move_writes of the Focus lane s names nosuch, which is no word of stages; the lane takes no move'
+            'vocab.yml | focus_lanes[0].move_writes | lane s: move_writes nosuch not in stages'
         ]);
     });
 
     it('case 12: words default_task on two statuses, and the one-word reader gives none', () => {
         const read = withHub('statuses: { doing: { color: "#16a34a", default_task: true } }\n');
         expect(findingLines(readerFindings(read, HUB))).toEqual([
-            `${FILE} | statuses.doing | todo, doing each carry default_task, which one word carries at most; none of them is read for it`
+            `${FILE} | statuses.doing | default_task on more than one word`
         ]);
         expect(oneWordWith(read.config, 'statuses', 'default_task')).toBe(undefined);
     });
@@ -252,8 +248,8 @@ describe("the vocabulary's words past its shape", () => {
             ].join('\n')
         );
         expect(findingLines(readerFindings(read, HUB))).toEqual([
-            `${FILE} | pillar_kinds[1] | pillar, offpillar each carry archival, which one word carries at most; none of them is read for it`,
-            `${FILE} | radar_relevance.far | med, far each carry default, which one word carries at most; none of them is read for it`
+            `${FILE} | pillar_kinds[1] | archival on more than one word`,
+            `${FILE} | radar_relevance.far | default on more than one word`
         ]);
         expect(oneWordWith(read.config, 'pillar_kinds', 'archival')).toBe(undefined);
         expect(oneWordWith(read.config, 'radar_relevance', 'default')).toBe(undefined);
@@ -266,7 +262,7 @@ describe("the vocabulary's words past its shape", () => {
             expect(tickedStatus(withHub('').config)).toBe('done');
             const read = withHub('statuses: { closed: { color: "#0ea5e9", task_done: true } }\n');
             expect(findingLines(readerFindings(read, HUB))).toEqual([
-                `${FILE} | statuses.closed | done, closed each carry task_done, which one word carries at most; none of them is read for it`
+                `${FILE} | statuses.closed | task_done on more than one word`
             ]);
             expect(tickedStatus(read.config)).toBe(undefined);
             const renamed = withHub(
@@ -282,7 +278,7 @@ describe("the vocabulary's words past its shape", () => {
             'lead_statuses: { closed: { lead_closed: true, lead_applied: true } }\n'
         );
         expect(findingLines(readerFindings(read, HUB))).toEqual([
-            `${FILE} | lead_statuses.closed | applied, closed each carry lead_applied, which one word carries at most; none of them is read for it`
+            `${FILE} | lead_statuses.closed | lead_applied on more than one word`
         ]);
         expect(appliedWord(read.config)).toBe('');
     });
@@ -293,7 +289,7 @@ describe("the vocabulary's words past its shape", () => {
         );
         expect(read.from['stages.nascent']).toBe('catalogs/vocab.yml');
         expect(findingLines(readerFindings(read, HUB))).toEqual([
-            `${FILE} | stages.scoping | nascent, scoping each carry new_idea, which one word carries at most; none of them is read for it`
+            `${FILE} | stages.scoping | new_idea on more than one word`
         ]);
         expect(oneWordWith(read.config, 'stages', 'new_idea')).toBe(undefined);
     });
@@ -303,10 +299,7 @@ describe("the vocabulary's words past its shape", () => {
 const TIERS = 'tiers: { personal: { label: Personal, default: true } }\n';
 
 /** The finding of the two tiers carrying `default`, as its key and sentence. */
-const TIERS_SAID: [string, string] = [
-    'tiers.personal',
-    'research, personal each carry default, which one word carries at most; none of them is read for it'
-];
+const TIERS_SAID: [string, string] = ['tiers.personal', 'default on more than one word'];
 
 /** The lanes of oculus's whose cluster a hub's list holding only `now` leaves out, by index. */
 const LEFT_OUT = [
@@ -320,7 +313,7 @@ const LEFT_OUT = [
     ['idea', 'idea']
 ].map(([lane, cluster], at): [string, string] => [
     `focus_lanes[${String(at + 3)}]`,
-    `the Focus lane ${lane} names the cluster ${cluster}, which no readable row of focus_clusters has; the lane is not drawn`
+    `lane ${lane}: no cluster ${cluster}`
 ]);
 
 /**
@@ -335,65 +328,34 @@ const OTHER_HUB_ROWS: OtherHubRow[] = [
     [
         'two statuses carrying default_task',
         'statuses: { doing: { color: "#16a34a", default_task: true } }\n',
-        [
-            [
-                'statuses.doing',
-                'todo, doing each carry default_task, which one word carries at most; none of them is read for it'
-            ]
-        ],
+        [['statuses.doing', 'default_task on more than one word']],
         ['statuses', 'default_task']
     ],
     [
         'two stages carrying new_idea',
         'stages: { scoping: { label: Scoping, idea: true, new_idea: true } }\n',
-        [
-            [
-                'stages.scoping',
-                'nascent, scoping each carry new_idea, which one word carries at most; none of them is read for it'
-            ]
-        ],
+        [['stages.scoping', 'new_idea on more than one word']],
         ['stages', 'new_idea']
     ],
     [
         'a lane naming a cluster no row has',
         laneWith('cluster: nowhere, stages: [scoping]'),
-        [
-            [
-                'focus_lanes[0]',
-                'the Focus lane s names the cluster nowhere, which no readable row of focus_clusters has; the lane is not drawn'
-            ]
-        ]
+        [['focus_lanes[0]', 'lane s: no cluster nowhere']]
     ],
     [
         'a lane moving onto a stage it does not list',
         laneWith('cluster: now, stages: [scoping], move_writes: { stage: building }'),
-        [
-            [
-                'focus_lanes[0].move_writes',
-                'the move_writes of the Focus lane s names building, which the lane does not list; the lane takes no move'
-            ]
-        ]
+        [['focus_lanes[0].move_writes', 'lane s: move_writes building not in the lane']]
     ],
     [
         'a lane moving onto a stage the vocabulary lacks',
         laneWith('cluster: now, stages: [nosuch], move_writes: { stage: nosuch }'),
-        [
-            [
-                'focus_lanes[0].move_writes',
-                'the move_writes of the Focus lane s names nosuch, which is no word of stages; the lane takes no move'
-            ]
-        ]
+        [['focus_lanes[0].move_writes', 'lane s: move_writes nosuch not in stages']]
     ],
     [
         "a cluster whose label names no catalog word, the list leaving oculus's other clusters out",
         `focus_clusters: [ ${cluster('now', 'label: nosuch.word, ')} ]\n`,
-        [
-            [
-                'focus_clusters[0].label',
-                'the label of the Focus cluster now names nosuch.word, which the text catalog lacks; it reads as absent'
-            ],
-            ...LEFT_OUT
-        ]
+        [['focus_clusters[0].label', 'cluster now label: no word nosuch.word'], ...LEFT_OUT]
     ],
     [
         'a stage word the hub adds',
@@ -404,12 +366,12 @@ const OTHER_HUB_ROWS: OtherHubRow[] = [
     [
         'a category row naming no color beside two tiers carrying default',
         `categories:\n  - { key: x, label: { other: X }, stages: { words: [building] } }\n${TIERS}`,
-        [['categories[8]', 'categories[8] names no color, so it is drawn in no colour'], TIERS_SAID]
+        [['categories[8]', 'categories[8]: no color'], TIERS_SAID]
     ],
     [
         'a lane naming no stages, which the merge refuses',
         laneWith('cluster: now'),
-        [['focus_lanes.0', 'focus_lanes.0 is not a value this key takes']]
+        [['focus_lanes.0', 'focus_lanes.0: value not taken']]
     ]
 ];
 

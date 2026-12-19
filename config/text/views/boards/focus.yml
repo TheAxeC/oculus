@@ -87,6 +87,36 @@ text:
         days_ago: '{0}d ago'
         empty_glyph: circle_empty
         filter_pillar_in: '{0} ({1})'
+        findings:
+            heading: Findings
+            heading_glyph: warn
+            search: 'Search findings ...'
+            records_label: Records
+            records_glyph: cards
+            places_label: Hubs and folders
+            places_glyph: folder
+            count:
+                one: '{0} finding'
+                other: '{0} findings'
+            on_record: 'on'
+            in_place: 'in {0}'
+            muted: '{0} muted'
+            no_muted: no muted findings
+            record_glyph: page
+            hub_glyph: data
+            workspace_glyph: folder_open
+            oculus_glyph: settings
+            folder_glyph: folder
+            muted_glyph: bell_quiet
+            group_workspace: Workspace
+            group_oculus: Oculus
+            none: 'No findings: every id resolves, every status is in the vocabulary, and the audit has nothing open.'
+            none_match: No finding matches the search.
+            record_tip: 'Open the page of {0}'
+            key_pick: Primary key
+            key_none: Pick a field
+            key_set: Set as primary key
+            key_help: 'The field each entry of this file is found by. It is written as primary_key: true on that field of the schema, or on the collections entry of a file with no schema, and History lists the write.'
         fold: Fold {0}
         funding_glyph: coin
         funding_lane: Funding

@@ -46,6 +46,10 @@
     // from the stores the page holds (settings/scopes/lists.svelte.ts), the Hub scope's hub
     // offering its own folders and records; one that is not there yet is drawn as loading.
     //
+    // The open findings of the scope are placed once (state/system/config/view/findings.ts): the
+    // list draws those under a row or a file's line, the scope bar those of the scope's file that
+    // no row covers.
+    //
     // The query, the text being typed in a box, the drafts of the list, multi and family editors
     // and the rail list being edited are the tab's instance state, so they are there again after a
     // tab switch or a reload, a text and a draft of a hub other than the primary kept under that
@@ -70,7 +74,13 @@
     import { OCULUS_CONFIG_ROOT } from '$lib/state/sources/fs';
     import { t } from '$lib/state/shared/words/text';
     import { appSettingRows } from '$lib/state/system/config/other-rows/app-rows';
-    import { CATALOGS, SCHEMAS, workspaceFilePlace } from '$lib/state/system/config/config-files';
+    import {
+        CATALOGS,
+        SCHEMAS,
+        openTarget,
+        workspaceFilePlace
+    } from '$lib/state/system/config/config-files';
+    import { settingsFindings } from '$lib/state/system/config/view/findings';
     import { movedFrom } from '$lib/state/system/config/editors/draft';
     import {
         savedBase,
@@ -123,6 +133,7 @@
         appShell,
         autosave,
         entities: { config, message },
+        findings,
         fs: { fileText, listing, primary, refresh, roots, saveWorkspace, workspaces },
         layout: { instanceLayoutState, restateInstance },
         ui,
@@ -311,6 +322,14 @@
         )
     );
 
+    /** The open findings of the scope: under a row, a file's line or the scope bar's file. */
+    const placed = $derived(
+        settingsFindings(findings.open(), groups, {
+            target: (row) => openTarget(row.place.root, row.place.path, workspaces()),
+            config: workspaces().config
+        })
+    );
+
     // The config channel's push moves a row's value; each editor learns the value now in force. A
     // row that says why it writes nothing holds no value of its file to learn yet.
     $effect(() => {
@@ -416,7 +435,7 @@
             showing={place.over}
             ontoggle={() => (contentsOpen = contentsAfter(contentsOpen, 'toggle', width))}
         />
-        <ScopeBar {scope} {ground} {scopes} file={files.read(scope)} onpick={pickScope} />
+        <ScopeBar {scope} {ground} {scopes} file={files.read(scope)} {placed} onpick={pickScope} />
         <div class="body">
             <nav
                 class="contents"
@@ -438,6 +457,7 @@
                     {writer}
                     {editors}
                     {listsFor}
+                    {placed}
                     onrepo={(root: string) => pickScope({ kind: 'repo', root })}
                 />
             </div>

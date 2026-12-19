@@ -10,7 +10,7 @@
 // passing over what it cannot read, so each finding says the value or the field is not read. They
 // are worded from the merged catalog, as iconFindings' are.
 
-import { findingText, type TextCatalog } from '../../../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../../../helpers/findings/finding-text.ts';
 import { focusBlock, isMap } from '../../../helpers/guards.ts';
 import type { Finding } from '../../../model/index.ts';
 import { FOCUS_SECTIONS, focusSections } from '../../../shapes/boards/focus-sections.ts';

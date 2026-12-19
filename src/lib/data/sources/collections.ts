@@ -14,7 +14,7 @@
 
 import { join } from 'node:path';
 import { byKey, isMap } from '../helpers/guards.ts';
-import { findingText, type TextCatalog } from '../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../helpers/findings/finding-text.ts';
 import { catalogueGroupIds } from '../helpers/keys/oculus/rail-letters.ts';
 import {
     COLLECTION_FLAGS,
@@ -38,6 +38,7 @@ import { textCatalog } from './config/merge/text.ts';
 import { COLLECTION_KEY, HUB_KEY, type FolderRecord, type IdClaim } from './records/manifests.ts';
 import { isAbsent, readYamlMap } from './yaml-file.ts';
 import { entryIdOf, primaryKeyOf, rowIdOf } from '../model/index.ts';
+import { recordAbout, recordPart } from '../helpers/findings/record.ts';
 import type {
     CollectionEntry,
     CollectionTraits,
@@ -183,7 +184,7 @@ function collectionSchema(
         findings.push({
             file: file.file,
             key: FOLDER_KEY,
-            message: findingText(catalog, 'findings.collections.shipped_folder', file.shown)
+            message: findingText(catalog, 'findings.collections.shipped_folder')
         });
     }
     return { schema: rows, folder: held.folder };
@@ -319,12 +320,7 @@ export function readCollections(
             findings.push({
                 file: join(hub, asked.file),
                 key: asked.key,
-                message: findingText(
-                    catalog,
-                    'findings.collections.key_read_twice',
-                    asked.key,
-                    seen.file
-                )
+                message: findingText(catalog, 'findings.collections.key_read_twice', asked.key)
             });
             return;
         }
@@ -358,14 +354,12 @@ export function folderFindings(
         const key = collectionKey(collection);
         for (const entry of collection.entries) {
             if (entry.provenance.folder !== undefined || !folderRuleTakes(rule, entry)) continue;
+            const id = entryIdOf(entry, key);
             findings.push({
                 file: entry.provenance.file,
                 key: `${listKey(collection)}[${entry.provenance.index}]`,
-                message: findingText(
-                    catalog,
-                    'findings.collections.entry_no_folder',
-                    entryIdOf(entry, key)
-                )
+                message: findingText(catalog, 'findings.collections.entry_no_folder', id),
+                ...recordPart(id === '' ? undefined : recordAbout(collection.key, id))
             });
         }
     }

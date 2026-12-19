@@ -42,7 +42,7 @@ import {
 import { readCareer } from './sources/documents/career.ts';
 import { readFeeds } from './sources/documents/feeds.ts';
 import { hubPlaces, withPlaces, type PlacedManifests } from './sources/documents/places.ts';
-import type { TextCatalog } from './helpers/finding-text.ts';
+import type { TextCatalog } from './helpers/findings/finding-text.ts';
 import {
     DATA_FOLDER,
     HUB_FILE,

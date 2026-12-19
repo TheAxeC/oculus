@@ -14,7 +14,7 @@
 
 import { z } from 'zod';
 import { isMap } from '../../helpers/guards.ts';
-import { statedKind, type RecoverSource } from '../../model/model-entities.ts';
+import { statedKind, type RecoverSource } from '../../model/entities/model-entities.ts';
 import { textOrNumberOnlyShape } from '../../shapes/shapes.ts';
 
 /** A control character or a backslash makes a name unusable. */

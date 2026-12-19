@@ -229,8 +229,15 @@ type Held = {
     ended: boolean;
 };
 
-/** A slide's Too tall mark: the finding's message, or the empty string for a slide that fits. */
-export type TallMark = { readonly message: string };
+/**
+ * A slide's too-tall mark, the line a tile draws under its caption: the finding's message, empty
+ * for a slide that fits, and the finding written for the slide's place in its source file for
+ * every deck (null for none, or while the root is not known), whose row its mute control acts on.
+ */
+export type TallMark = { readonly message: string; readonly finding: Finding | null };
+
+/** What a slide's mark cell holds: its finding's message and place, both empty for none. */
+type MarkWords = { message: string; place: string };
 
 export type PresentStore = {
     /**
@@ -250,8 +257,9 @@ export type PresentStore = {
     drawing: (pane: string, deck: Deck | null) => void;
     /**
      * The mark of a slide of a deck: its `message` is the finding's, or the empty string for a
-     * slide that fits. A mark is looked up in a `$derived` of its own and its `message` is read in
-     * another, since a reaction does not track a signal made while it runs.
+     * slide that fits, and its `finding` the one written for the slide's place. A mark is looked
+     * up in a `$derived` of its own and read in another, since a reaction does not track a signal
+     * made while it runs.
      */
     tallMark: (deck: Deck, key: string) => TallMark;
     /** The layouts kept of the slides this page has drawn. */
@@ -494,27 +502,45 @@ export function createPresent(
 
     /**
      * One reactive cell per slide a tile's mark has read, holding that slide's finding's message
-     * (empty for none) under the key of `tall`, so a tile's mark runs again only when its own slide
-     * gains or loses a finding: reading an absent key of `tall` would subscribe the tile to every
-     * slide's. A cell lives as long as the store, since a live mark holds on to it.
+     * and place (both empty for none) under the key of `tall`, so a tile's mark runs again only
+     * when its own slide gains or loses a finding: reading an absent key of `tall` would subscribe
+     * the tile to every slide's. A cell lives as long as the store; a live mark holds on to it.
      */
-    const marks = new Map<string, { message: string }>();
+    const marks = new Map<string, { held: MarkWords }>();
+
+    /** The message of a slide's finding and its place, `<file>:<line>`, both empty for none. */
+    function markWords(one: TooTall | undefined): MarkWords {
+        const file = one === undefined ? '' : sourceFile(one);
+        const line = one?.source?.line;
+        const place = file === '' || line === undefined ? '' : `${file}:${String(line)}`;
+        return { message: one?.message ?? '', place };
+    }
 
     /** The cell of a slide's mark, made from what `tall` holds the first time it is read. */
-    function markOf(key: string): { message: string } {
-        const held = marks.get(key);
-        if (held !== undefined) return held;
-        let message = $state.raw(untrack(() => tall.get(key)?.message ?? ''));
-        const cell = {
+    function markOf(key: string): TallMark {
+        let cell = marks.get(key);
+        if (cell === undefined) {
+            let held = $state.raw(untrack(() => markWords(tall.get(key))));
+            cell = {
+                get held() {
+                    return held;
+                },
+                set held(next: MarkWords) {
+                    held = next;
+                }
+            };
+            marks.set(key, cell);
+        }
+        const own = cell;
+        return {
             get message() {
-                return message;
+                return own.held.message;
             },
-            set message(next: string) {
-                message = next;
+            get finding() {
+                const { place } = own.held;
+                return place === '' ? null : (tallPlaces.get(place) ?? null);
             }
         };
-        marks.set(key, cell);
-        return cell;
     }
 
     /** Put a slide's finding (null for none) in `tall` and in the cell of its mark. */
@@ -522,7 +548,7 @@ export function createPresent(
         if (next === null) tall.delete(key);
         else tall.set(key, next);
         const cell = marks.get(key);
-        if (cell !== undefined) cell.message = next?.message ?? '';
+        if (cell !== undefined) cell.held = markWords(next ?? undefined);
     }
 
     /** The deck each pane draws, by the pane's instance id. */
@@ -609,24 +635,30 @@ export function createPresent(
 
     /**
      * The findings of the slides too tall whose source file's root the page knows, one per place
-     * in a source file: a slide drawn in two decks, its project's and the portfolio, is measured
-     * in each and is written once.
+     * in a source file by that place: a slide drawn in two decks, its project's and the
+     * portfolio, is measured in each and is written once.
      */
-    const tallFindings = $derived.by((): Finding[] => {
+    const tallPlaces = $derived.by((): Map<string, Finding> => {
         const byPlace = new Map<string, Finding>();
         for (const one of tall.values()) {
-            const dir = one.source === undefined ? undefined : rootDir(one.source.root);
-            if (one.source === undefined || dir === undefined) continue;
-            const file = joinPath(dir, one.source.path);
-            const place = `${file}:${one.source.line}`;
+            const file = sourceFile(one);
+            if (one.source === undefined || file === '') continue;
+            const place = `${file}:${String(one.source.line)}`;
             if (byPlace.has(place)) continue;
             byPlace.set(place, { file, key: one.key, line: one.source.line, message: one.message });
         }
-        return [...byPlace.values()];
+        return byPlace;
     });
+    const tallFindings = $derived([...tallPlaces.values()]);
 
     function rootDir(key: string): string | undefined {
         return roots().find((one) => one.key === key)?.dir;
+    }
+
+    /** The whole path of a measured slide's source file, empty while its root is not known. */
+    function sourceFile(one: TooTall): string {
+        const dir = one.source === undefined ? undefined : rootDir(one.source.root);
+        return one.source === undefined || dir === undefined ? '' : joinPath(dir, one.source.path);
     }
 
     const path = $derived(str(entities.config()?.config.portfolio_deck) ?? '');

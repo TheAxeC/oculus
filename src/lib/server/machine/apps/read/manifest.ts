@@ -29,9 +29,9 @@ import {
     pathSegmentsOpen,
     writeAccess
 } from '../../../../data/helpers/files/apps/apps.ts';
-import { findingText, type TextCatalog } from '../../../../data/helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../../../../data/helpers/findings/finding-text.ts';
 import type { AppRow, Finding } from '../../../../data/model/index.ts';
-import { parseYamlMap, errorLine } from '../../../../data/sources/yaml-file.ts';
+import { parseYamlMap, errorCode } from '../../../../data/sources/yaml-file.ts';
 import { below, realPath } from '../../../core/paths.ts';
 import { DEBUG_COMMAND, DEFAULT_ACTIVATION, TASKS_COMMAND, parseEvent } from './activation.ts';
 import { declaredIds, readContributes } from './contributes/reader.ts';
@@ -189,35 +189,11 @@ function originOf(text: string, ownPort: number): string | null {
     return (url.port === '' ? 80 : Number(url.port)) === ownPort ? null : bare;
 }
 
-/** What a channel carries, in the words of its finding, by the name the reason is kept under. */
-const CARRIES: Record<string, (catalog: TextCatalog) => string> = {
-    apps: (catalog) => findingText(catalog, 'findings.apps.carries.apps'),
-    pty: (catalog) => findingText(catalog, 'findings.apps.carries.pty'),
-    processes: (catalog) => findingText(catalog, 'findings.apps.carries.processes'),
-    'app-hosts': (catalog) => findingText(catalog, 'findings.apps.carries.app_hosts'),
-    'app-messages': (catalog) => findingText(catalog, 'findings.apps.carries.app_messages'),
-    'app-shell': (catalog) => findingText(catalog, 'findings.apps.carries.app_shell'),
-    'app-tools': (catalog) => findingText(catalog, 'findings.apps.carries.app_tools'),
-    inbox: (catalog) => findingText(catalog, 'findings.apps.carries.inbox'),
-    calendar: (catalog) => findingText(catalog, 'findings.apps.carries.calendar'),
-    sessions: (catalog) => findingText(catalog, 'findings.apps.carries.sessions'),
-    usage: (catalog) => findingText(catalog, 'findings.apps.carries.usage')
-};
-
-/** The words for a channel closed to an app: whom it is closed to and what it carries. */
-function closedWords(
-    catalog: TextCatalog,
-    name: string,
-    root: boolean
-): { who: string; carries: string } {
-    const access = channelAccess(name);
-    const reason = access.access === 'closed' ? access.carries : name;
-    return {
-        who: root
-            ? findingText(catalog, 'findings.apps.who_root')
-            : findingText(catalog, 'findings.apps.who_every'),
-        carries: (Object.hasOwn(CARRIES, reason) ? CARRIES[reason](catalog) : reason).trim()
-    };
+/** Whom a channel closed to an app is closed to, in the words of its finding. */
+function closedTo(catalog: TextCatalog, root: boolean): string {
+    return root
+        ? findingText(catalog, 'findings.apps.who_root')
+        : findingText(catalog, 'findings.apps.who_every');
 }
 
 /** A manifest value as the finding quotes it: a string as it is, anything else as JSON. */
@@ -335,13 +311,13 @@ function foldersOf(
     for (const entry of entries) {
         const place = filesPlace(entry, rootKeys);
         if (place.root !== '' && !rootKeys.includes(place.root)) {
-            refuse(findingText(catalog, 'findings.apps.files_unknown', entry));
+            refuse(findingText(catalog, 'findings.apps.files_unknown'));
         } else if (place.root === '' || (place.path !== '' && !pathSegmentsOpen(place.path))) {
-            refuse(findingText(catalog, 'findings.apps.files_shape', entry));
+            refuse(findingText(catalog, 'findings.apps.files_shape'));
         } else if (input.closedPaths === null || inClosedPaths(place.path, input.closedPaths)) {
-            refuse(findingText(catalog, 'findings.apps.files_closed', entry));
+            refuse(findingText(catalog, 'findings.apps.files_closed'));
         } else if (inPrivateFolder(place, input)) {
-            refuse(findingText(catalog, 'findings.apps.files_private', entry));
+            refuse(findingText(catalog, 'findings.apps.files_private'));
         }
     }
     return entries;
@@ -405,7 +381,7 @@ function dependenciesOf(
     if (listed === null) return [];
     for (const name of listed) {
         if (!APP_NAME.test(name)) refuse(findingText(catalog, 'findings.apps.depends_name', name));
-        else if (name === own) refuse(findingText(catalog, 'findings.apps.depends_self', name));
+        else if (name === own) refuse(findingText(catalog, 'findings.apps.depends_self'));
     }
     return onceEach(listed, 'depends', catalog, refuse);
 }
@@ -423,7 +399,7 @@ export function readManifest(input: ManifestInput): ManifestRead {
     try {
         bytes = readFileSync(input.file);
     } catch (error) {
-        const message = findingText(catalog, 'findings.file.does_not_parse', errorLine(error));
+        const message = findingText(catalog, 'findings.file.unreadable', errorCode(error));
         return { manifest: null, findings: [{ file: input.file, key, message }], bytes: null };
     }
     const map = parseYamlMap(input.file, bytes.toString('utf8'), catalog, parsed);
@@ -497,9 +473,9 @@ export function readManifest(input: ManifestInput): ManifestRead {
 
     const entry = map.entry === undefined ? DEFAULT_ENTRY : shown(map.entry);
     if (flaws.bad.has('entry')) {
-        refuse(findingText(catalog, 'findings.apps.entry_shape', entry));
+        refuse(findingText(catalog, 'findings.apps.entry_shape'));
     } else if (!input.files.has(entry)) {
-        refuse(findingText(catalog, 'findings.apps.entry_missing', entry));
+        refuse(findingText(catalog, 'findings.apps.entry_missing'));
     }
 
     const reads = namesOf(map.reads, 'reads', flaws, catalog, refuse);
@@ -509,14 +485,14 @@ export function readManifest(input: ManifestInput): ManifestRead {
     if (map.host !== undefined) {
         host = shown(map.host);
         if (flaws.bad.has('host') || typeof map.host !== 'string') {
-            refuse(findingText(catalog, 'findings.apps.host_shape', host));
+            refuse(findingText(catalog, 'findings.apps.host_shape'));
         } else if (!input.files.has(host)) {
-            refuse(findingText(catalog, 'findings.apps.host_missing', host));
+            refuse(findingText(catalog, 'findings.apps.host_missing'));
         }
     }
     const readFolders = foldersOf(map.files, input, refuse);
     if (map.secrets !== undefined && map.secrets !== true) {
-        refuse(findingText(catalog, 'findings.apps.secrets_value', shown(map.secrets)));
+        refuse(findingText(catalog, 'findings.apps.secrets_value'));
     }
     const contributes = readContributes(
         map.contributes,
@@ -536,10 +512,8 @@ export function readManifest(input: ManifestInput): ManifestRead {
         if (access.access === 'unknown') {
             refuse(findingText(catalog, 'findings.apps.channel_unknown', name));
         } else if (access.access === 'closed' || (access.access === 'machine' && root !== '')) {
-            const words = closedWords(catalog, name, access.access === 'machine');
-            refuse(
-                findingText(catalog, 'findings.apps.channel_closed', name, words.who, words.carries)
-            );
+            const who = closedTo(catalog, access.access === 'machine');
+            refuse(findingText(catalog, 'findings.apps.channel_closed', name, who));
         }
     }
     for (const name of writes) {

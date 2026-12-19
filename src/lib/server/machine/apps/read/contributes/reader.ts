@@ -16,7 +16,10 @@ import { noContributes } from '../../../../../data/helpers/files/apps/contribute
 import { parseKeybinding } from '../../../../../data/helpers/keys/keys.ts';
 import { settingFlaw } from '../../../../../data/helpers/files/apps/settings.ts';
 import { parseWhen } from '../../../../../data/helpers/files/apps/when.ts';
-import { findingText, type TextCatalog } from '../../../../../data/helpers/finding-text.ts';
+import {
+    findingText,
+    type TextCatalog
+} from '../../../../../data/helpers/findings/finding-text.ts';
 import type {
     AppContainer,
     AppContainerKind,
@@ -109,11 +112,6 @@ export function declaredIds(contributes: AppContributes): {
     };
 }
 
-/** The text of a value in a sentence: a string as it is, anything else as JSON. */
-function shown(value: unknown): string {
-    return typeof value === 'string' ? value : JSON.stringify(value);
-}
-
 /** The reader of one `contributes` key over the app around it. */
 class Reader {
     readonly #input: ContributesInput;
@@ -153,7 +151,7 @@ class Reader {
     #declare(id: string, place: string, reserved = false): void {
         if (!this.#own(id, place)) return;
         if (reserved && id.startsWith(RESERVED))
-            this.#refuse('findings.apps.contributes_reserved', place, RESERVED);
+            this.#refuse('findings.apps.contributes_reserved', place);
         else if (this.#seen.has(id)) this.#refuse('findings.apps.contributes_repeated', place, id);
         this.#seen.add(id);
     }
@@ -161,8 +159,7 @@ class Reader {
     /** A when clause: a refusal naming the clause when it does not parse. */
     #when(clause: string | undefined, place: string): string {
         if (clause === undefined || clause === '') return '';
-        if (parseWhen(clause) === undefined)
-            this.#refuse('findings.apps.contributes_when', place, clause);
+        if (parseWhen(clause) === undefined) this.#refuse('findings.apps.contributes_when', place);
         return clause;
     }
 
@@ -176,14 +173,14 @@ class Reader {
             glyph === null
                 ? this.#input.files.has(icon) && pathSegmentsOpen(icon)
                 : this.#input.glyphs.has(glyph[1]);
-        if (!ok) this.#refuse('findings.apps.contributes_icon', place, icon);
+        if (!ok) this.#refuse('findings.apps.contributes_icon', place);
         return icon;
     }
 
     /** A file the app holds, by a suffix when one is given; the path as given. */
     #file(path: string, place: string, suffix: RegExp): string {
         if (!suffix.test(path) || !pathSegmentsOpen(path) || !this.#input.files.has(path)) {
-            this.#refuse('findings.apps.contributes_file', place, path);
+            this.#refuse('findings.apps.contributes_file', place);
         }
         return path;
     }
@@ -382,7 +379,7 @@ class Reader {
                 maximum: one.maximum ?? null
             };
             if (settingFlaw(setting, setting.default) !== null) {
-                this.#refuse('findings.apps.contributes_default', place, shown(setting.default));
+                this.#refuse('findings.apps.contributes_default', place);
             }
             properties.push(setting);
         }
@@ -461,7 +458,7 @@ class Reader {
                 );
                 if (!pathSegmentsOpen(folder) || !held) {
                     const where = place('translations', index, 'path');
-                    this.#refuse('findings.apps.contributes_folder', where, translation.path);
+                    this.#refuse('findings.apps.contributes_folder', where);
                 }
                 path ??= folder;
             }

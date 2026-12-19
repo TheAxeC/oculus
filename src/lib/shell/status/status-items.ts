@@ -26,8 +26,8 @@
 // `${authorName} (${authorDateAgo})`, or Not Committed Yet, and a tab over a file at HEAD or in the
 // index shows its blame in the gutter alone. The problems item counts the errors, warnings and
 // infos the Problems view lists, with the infos only when there are some, and a press shows that
-// view or hides it. The findings item shows the one count of the Findings view, its file findings
-// and the audit's open findings, and opens that view. The debug item follows it once a debug
+// view or hides it. The findings item counts the open findings, those of the files and the audit's
+// together, and opens Focus at its findings section. The debug item follows it once a debug
 // session has run since the server started: the last configuration's name, and a press opens the
 // configuration picker. The LaTeX item is the build state of the root of the active LaTeX file or
 // PDF, and opens the TeX view.

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { isMap } from '../../../helpers/guards.ts';
 import { hubFolderIn } from '../../../helpers/files/paths.ts';
-import { findingText, type TextCatalog } from '../../../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../../../helpers/findings/finding-text.ts';
 import { entersFolder } from '../../../helpers/hub-names.ts';
 import { readAs } from '../../../shapes/shapes.ts';
 import type {
@@ -167,10 +167,7 @@ export function newEntryFolders(
             }
             for (const [tier, one] of Object.entries(held)) {
                 if (!words.tiers.includes(tier)) {
-                    const tiers = words.tiers.join(', ');
-                    raise(
-                        findingText(text, 'findings.manifests.new_entry_folders_tier', tier, tiers)
-                    );
+                    raise(findingText(text, 'findings.manifests.new_entry_folders_tier', tier));
                     continue;
                 }
                 const setting = take(`${key}.${tier}`, one);
@@ -211,13 +208,7 @@ export function pictureFolderFindings(
     if (problem === null) return [];
     const message =
         problem === 'text'
-            ? findingText(text, 'findings.manifests.picture_folder_text', key, fallback)
-            : findingText(
-                  text,
-                  'findings.manifests.picture_folder_outside',
-                  key,
-                  String(merged[key]),
-                  fallback
-              );
+            ? findingText(text, 'findings.manifests.picture_folder_text', key)
+            : findingText(text, 'findings.manifests.picture_folder_outside', key);
     return [{ file, key, message }];
 }

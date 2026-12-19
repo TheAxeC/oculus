@@ -27,12 +27,26 @@ import type { FilterGroup } from '../board/filter-menu.ts';
 import { withoutExcluded } from '../board/state.ts';
 
 /**
- * What of the Focus board folds, by the key its fold is kept under: the command center and the
- * tasks by their names, a line of Needs attention that folds open to the items it covers as
- * `attention:<view>:<line>`, and each group of cards by the key `groupFold` makes for it.
+ * What of the Focus board folds, by the key its fold is kept under: the command center, the tasks
+ * and the findings by their names, a line of Needs attention that folds open to the items it
+ * covers as `attention:<view>:<line>`, each group of cards by the key `groupFold` makes for it, and
+ * each group of the findings section as `findings:<group>`.
  */
 export type FoldKey =
-    'command' | 'tasks' | 'band' | `attention:${string}` | `cluster:${string}` | `lane:${string}`;
+    | 'command'
+    | 'tasks'
+    | 'band'
+    | 'findings'
+    | `attention:${string}`
+    | `cluster:${string}`
+    | `lane:${string}`
+    | `findings:${string}`;
+
+/**
+ * The key of a Focus tab's state that holds `true` while its findings section is to be scrolled
+ * into view, which the section clears once it is.
+ */
+const FINDINGS_REVEAL = 'findingsReveal';
 
 /**
  * The fold key of a group of cards on the Focus board: a `columns` cluster's is `cluster:<key>`, a
@@ -50,14 +64,17 @@ export function groupFold(kind: 'cluster' | 'lane' | 'band', key = ''): FoldKey 
  */
 const foldsShape = z.object({ closed: fieldItemsShape, opened: fieldItemsShape });
 
-/** The list one fold is kept in: `opened` for a line of Needs attention, which starts closed. */
+/**
+ * The list one fold is kept in: `opened` for a line of Needs attention and a group of the findings
+ * section, which start closed.
+ */
 function foldList(key: FoldKey): 'closed' | 'opened' {
-    return key.startsWith('attention:') ? 'opened' : 'closed';
+    return key.startsWith('attention:') || key.startsWith('findings:') ? 'opened' : 'closed';
 }
 
 /**
- * Whether a fold is open in a Focus tab's state: a line of Needs attention while `opened` names it,
- * anything else until `closed` names it.
+ * Whether a fold is open in a Focus tab's state: a line of Needs attention or a group of the
+ * findings section while `opened` names it, anything else until `closed` names it.
  */
 export function foldOpen(state: unknown, key: FoldKey): boolean {
     const list = foldList(key);
@@ -73,6 +90,26 @@ export function foldToggled(state: unknown, key: FoldKey): Record<string, unknow
         ...(readAs(mapShape, state) ?? {}),
         [list]: named.includes(key) ? named.filter((one) => one !== key) : [...named, key]
     };
+}
+
+/**
+ * The tab's state with its findings section open and asked to be scrolled into view, which the
+ * status bar's findings item asks of Focus; every other key of it kept.
+ */
+export function findingsRevealed(state: unknown): Record<string, unknown> {
+    const open = foldOpen(state, 'findings') ? state : foldToggled(state, 'findings');
+    return { ...(readAs(mapShape, open) ?? {}), [FINDINGS_REVEAL]: true };
+}
+
+/** Whether the tab's state asks for its findings section to be scrolled into view. */
+export function findingsReveal(state: unknown): boolean {
+    return readAs(mapShape, state)?.[FINDINGS_REVEAL] === true;
+}
+
+/** The tab's state once its findings section is in view, every other key of it kept. */
+export function findingsInView(state: unknown): Record<string, unknown> {
+    const held = readAs(mapShape, state) ?? {};
+    return Object.fromEntries(Object.entries(held).filter(([key]) => key !== FINDINGS_REVEAL));
 }
 
 /** The facets of the filter line's groups, in the order the line draws them. */

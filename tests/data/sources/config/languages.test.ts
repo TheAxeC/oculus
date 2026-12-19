@@ -30,11 +30,8 @@ describe('languageFindings', () => {
         expect(
             languageFindings(SHIPPED_AT, configWith({ python: '.py', bash: ['.sh'], r: null }))
         ).toStrictEqual([
-            finding(
-                'languages.python',
-                'language python is not a list of endings; its endings are not read'
-            ),
-            finding('languages.r', 'language r is not a list of endings; its endings are not read')
+            finding('languages.python', 'python not a list'),
+            finding('languages.r', 'r not a list')
         ]);
     });
 });

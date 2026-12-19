@@ -25,7 +25,7 @@
 
 import { mkdirSync } from 'node:fs';
 import { mailKey } from '../../../data/accounts/mail.ts';
-import { fillPlaceholders } from '../../../data/helpers/finding-text.ts';
+import { fillPlaceholders } from '../../../data/helpers/findings/finding-text.ts';
 import type {
     InboxPayload,
     InboxThread,

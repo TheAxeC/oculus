@@ -27,7 +27,7 @@ function hubWith(text: string | null): string {
     const hub = scratchDir('oculus-local-');
     const file = localFile(hub);
     if (!file.startsWith(tmpdir() + sep) && !file.startsWith(`/private${tmpdir()}${sep}`)) {
-        throw new Error(`the scratch local.yml is outside the temporary directory: ${file}`);
+        throw new Error(`path outside the hub`);
     }
     mkdirSync(join(hub, '.oculus'), { recursive: true });
     if (text !== null) writeFileSync(file, text);
@@ -299,8 +299,7 @@ describe('a downloads row a reader row signs in to with a user', () => {
             {
                 file: localFile(hub),
                 key: 'downloads',
-                message:
-                    'the downloads row of physionet has no user, which a reader row signs in to physionet with; the row is not used'
+                message: 'physionet: downloads row has no user'
             }
         ]);
     });

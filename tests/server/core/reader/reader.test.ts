@@ -805,12 +805,12 @@ const ROW_FINDINGS: { name: string; text: string; names: string[] }[] = [
     {
         name: 'two rows of one key',
         text: 'literature:\n  sources:\n    - { key: mine, name: Mine, format: json, address: "https://example.org/a", records: items }\n    - { key: mine, name: Again, format: json, address: "https://example.org/b", records: items }\n',
-        names: ['mine', 'more than one entry']
+        names: ['mine', 'named twice']
     },
     {
         name: 'a links key twice',
         text: 'links:\n  - { key: doi, address: "https://doi.org/{id|path}" }\n  - { key: doi, address: "https://dx.doi.org/{id|path}" }\n',
-        names: ['doi', 'more than one entry']
+        names: ['doi', 'named twice']
     }
 ];
 

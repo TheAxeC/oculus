@@ -7,7 +7,7 @@
 // alone writes them; a file that is there and does not read is a finding, reads as holding nothing,
 // and is never written over.
 
-import type { Finding } from '../model-entities.ts';
+import type { Finding } from '../entities/model-findings.ts';
 
 /**
  * One write of the saved layout: `at` the time in milliseconds, `tab` the id of the page that wrote

@@ -1,7 +1,7 @@
 <script lang="ts">
     // Layer 3, shared view. The manifest fields and related documents the project page's card draws
     // under its closed card, in the two columns of every record card's page
-    // (views/shared/card/record/RecordDetails.svelte), each field under its small label
+    // (views/shared/card/record/page/RecordDetails.svelte), each field under its small label
     // (RecordField.svelte beside it): on the left STATUS, LATEST, NEXT (the whole next action),
     // RESULTS, OUTCOME and IDEAS / AVENUES; on the right REPRODUCED, DISSEMINATED IN, FILES, then
     // whatever the card puts after them (its subtasks and follow-up blocks). LATEST, NEXT, OUTCOME
@@ -29,7 +29,7 @@
     import { rootOf } from '$lib/state/shared/page/hubs';
     import CardDocs from '../CardDocs.svelte';
     import FieldMarkdown from '../text/FieldMarkdown.svelte';
-    import RecordDetails from '../record/RecordDetails.svelte';
+    import RecordDetails from '../record/page/RecordDetails.svelte';
     import RecordField from '../record/RecordField.svelte';
     import PressBox from './PressBox.svelte';
     import { useState } from '$lib/state/client/use';

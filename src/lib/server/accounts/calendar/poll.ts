@@ -20,7 +20,7 @@
 
 import { calendarKey } from '../../../data/accounts/calendar.ts';
 import { hubMark, signsIn } from '../../../data/accounts/connect.ts';
-import { fillPlaceholders } from '../../../data/helpers/finding-text.ts';
+import { fillPlaceholders } from '../../../data/helpers/findings/finding-text.ts';
 import type {
     CalendarAccount,
     CalendarAccountConfig,

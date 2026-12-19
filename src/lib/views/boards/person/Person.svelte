@@ -15,8 +15,8 @@
 
 <script lang="ts">
     // Layer 3, view. One human as their own tab, in the frame of every record's page
-    // (views/shared/card/record/RecordPage.svelte), drawn from the joins state/boards/person.ts
-    // makes: the person's card and the row of count buttons under it.
+    // (views/shared/card/record/page/RecordPage.svelte), drawn from the joins
+    // state/boards/person.ts makes: the person's card and the row of count buttons under it.
     //
     // The row (views/shared/card/record/RecordCounts.svelte) counts the projects of whose team the
     // person is (whose `lead:`, `collaborators:` or `supervisors:` name them) by row of
@@ -54,8 +54,9 @@
     import { pageFault, pageFile } from '../../shared/forms/entry/edit/page-file';
     import { blockedBy } from '../../shared/forms/entry-file';
     import SourceButton from '../../shared/links/SourceButton.svelte';
-    import RecordPage from '../../shared/card/record/RecordPage.svelte';
+    import RecordPage from '../../shared/card/record/page/RecordPage.svelte';
     import { entryById, entrySpot, identityFaults } from '$lib/state/boards/collection';
+    import { findingAbout } from '$lib/state/system/findings/owner';
     import { personJoin, selfStanding } from '$lib/state/boards/person';
     import { recordRow } from '$lib/state/boards/record-board';
     import { stateRecord } from '$lib/state/shared/page/records';
@@ -250,6 +251,9 @@
     toolbar={tools}
     bar={chipped ? bar : undefined}
     {said}
+    findingsOf={key === ''
+        ? undefined
+        : findingAbout(people, { id: key, root: addressOfId(key).hub })}
     {row}
     data-person={join.person?.id}
 >

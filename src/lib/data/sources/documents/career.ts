@@ -8,7 +8,7 @@
 // not keep a career plan; a file that is there and does not parse is a finding.
 
 import { join } from 'node:path';
-import type { TextCatalog } from '../../helpers/finding-text.ts';
+import type { TextCatalog } from '../../helpers/findings/finding-text.ts';
 import type { Finding } from '../../model/index.ts';
 import { readYamlMap } from '../yaml-file.ts';
 

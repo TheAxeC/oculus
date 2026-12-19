@@ -30,8 +30,12 @@ export type UsageLiveSession = {
     cwd: string;
 };
 export type UsageRefresher = {
-    /** `refreshing` while a tick runs, `running` after a good one, `down` after a failed one. */
-    state: 'running' | 'refreshing' | 'down';
+    /**
+     * `refreshing` while a tick runs, `running` after a good one, `down` after a failed one, and
+     * `logged_out` after a tick whose Claude Code says at its start that it is not logged in, which
+     * sends no `/usage`; a later tick checks again, so a login made since is seen.
+     */
+    state: 'running' | 'refreshing' | 'down' | 'logged_out';
     since: string;
     reason: string;
     lastRefresh: string;

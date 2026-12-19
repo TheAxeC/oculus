@@ -3,7 +3,7 @@
 // the bottom of the server's folder order, so every server module that words a line (the chat
 // launcher, the transcript export) reads them from here.
 
-import { fillPlaceholders, pluralText } from '../../data/helpers/finding-text.ts';
+import { fillPlaceholders, pluralText } from '../../data/helpers/findings/finding-text.ts';
 import { byKey } from '../../data/helpers/guards.ts';
 
 /**

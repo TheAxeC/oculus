@@ -8,14 +8,27 @@
 // itself and hands the text to `parseYamlMap`.
 
 import { readFileSync } from 'node:fs';
-import { LineCounter, isNode, parse, parseDocument } from 'yaml';
-import { findingText, type TextCatalog } from '../helpers/finding-text.ts';
+import { LineCounter, YAMLError, isNode, parse, parseDocument } from 'yaml';
+import { findingText, type TextCatalog } from '../helpers/findings/finding-text.ts';
 import type { Finding } from '../model/index.ts';
 import { mapShape, readAs } from '../shapes/shapes.ts';
 
 /** The first line of an error's message, or the error written out when it is not an Error. */
 export function errorLine(error: unknown): string {
     return error instanceof Error ? error.message.split('\n')[0] : String(error);
+}
+
+/** The line a YAML parse error is at, or `?` when the error gives none. */
+export function errorAt(error: unknown): string {
+    return error instanceof YAMLError && error.linePos !== undefined
+        ? String(error.linePos[0].line)
+        : '?';
+}
+
+/** The code of a failed read (`ENOENT`, `EACCES`), or `?` when the error carries none. */
+export function errorCode(error: unknown): string {
+    const code = (error as NodeJS.ErrnoException | undefined)?.code;
+    return typeof code === 'string' ? code : '?';
 }
 
 /** Whether a read failed because the file is not there. */
@@ -60,7 +73,7 @@ export function parseYamlMap(
     try {
         parsed = parse(text);
     } catch (error) {
-        const message = findingText(catalog, 'findings.file.does_not_parse', errorLine(error));
+        const message = findingText(catalog, 'findings.file.does_not_parse', errorAt(error));
         findings.push({ file, key: '', message });
         return null;
     }

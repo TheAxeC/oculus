@@ -22,7 +22,7 @@
 // a finding can name it.
 
 import { ISO_DATE, PERIOD_FORM } from '../../helpers/dates.ts';
-import { findingText, type TextCatalog } from '../../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../../helpers/findings/finding-text.ts';
 import { withoutPath } from '../../helpers/files/yaml/collection-text.ts';
 import {
     optionKeys,

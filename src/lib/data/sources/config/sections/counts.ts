@@ -10,7 +10,7 @@
 // (one flagged `open_badge` by its own rule), and the views of COUNTED. Which of them the rail sums
 // is the row's `rail`, read nowhere else.
 
-import { findingText, type TextCatalog } from '../../../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../../../helpers/findings/finding-text.ts';
 import { fields, isMap } from '../../../helpers/guards.ts';
 import { collectionFiles } from '../../../helpers/hub-names.ts';
 import type { Finding } from '../../../model/index.ts';
@@ -29,7 +29,6 @@ const COUNTED: readonly string[] = [
     'repositories',
     'deposits',
     'problems',
-    'findings',
     'processes',
     'hpc',
     'session-list'

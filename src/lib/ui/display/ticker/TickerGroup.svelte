@@ -5,13 +5,14 @@
     //
     // A group is a block that does not break across the box's columns, 4px under the one before it:
     // a heading of the glyph and the label in extra-small bold capitals in the accent colour, then
-    // its runs, each run an optional note line (a muted small line) over a ticker (Ticker.svelte),
-    // then an optional note line under the runs and whatever the caller draws after them. The
-    // ticker's props are passed through as the caller gives them. Two more forms are drawn:
-    // `split`, where each run is a block of its own that does not break, the heading inside the
-    // first, so a long group runs on into the second column a run at a time and its heading never
-    // stands alone at a column's foot; and `folded`, a group closed by default whose heading is the
-    // control that opens it.
+    // its runs, each run an optional note line (a muted small line) over a ticker (Ticker.svelte)
+    // and whatever the caller draws at the end of that run (`runEnd`, given the run's key), such as
+    // a form that belongs to the run's last row, then an optional note line under the runs and
+    // whatever the caller draws after them. The ticker's props are passed through as the caller
+    // gives them. Two more forms are drawn: `split`, where each run is a block of its own that does
+    // not break, the heading inside the first, so a long group runs on into the second column a run
+    // at a time and its heading never stands alone at a column's foot; and `folded`, a group closed
+    // by default whose heading is the control that opens it.
     //
     // The box is the snippet `box`, exported here so its rules are written in this file: a section
     // with the box's padding, borders and radius, a left edge in the colour the caller names (a
@@ -45,6 +46,8 @@
         note?: string;
         /** What the caller draws after the runs and the note line. */
         after?: Snippet;
+        /** What the caller draws at the end of each run, given the run's key. */
+        runEnd?: Snippet<[string]>;
         /** Each run its own block that does not break, the heading inside the first. */
         split?: boolean;
         /** Closed by default, the heading the control that opens it. */
@@ -57,6 +60,7 @@
         runs,
         note,
         after,
+        runEnd,
         split = false,
         folded = false,
         ...ticker
@@ -80,6 +84,9 @@
         <p class="sub">{one.note}</p>
     {/if}
     <Ticker rows={one.rows} {...ticker} />
+    {#if runEnd !== undefined}
+        {@render runEnd(one.key)}
+    {/if}
 {/snippet}
 
 {#snippet body()}

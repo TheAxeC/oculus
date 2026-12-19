@@ -2,9 +2,9 @@
     // Layer 3, shared view partial. The question asked before an entry is deleted, from a card's
     // menu and from the page's toolbar, and the delete itself once it is answered yes. For a record
     // other files refer to it names each of them, so the reader knows what will be left pointing at
-    // nothing: the references stay in the files that hold them and show as findings on the Findings
-    // view, and the delete is a row of History that Undo takes back. A refusal of the write is
-    // handed to `onsaid` as a sentence.
+    // nothing: the references stay in the files that hold them and show as findings of the records
+    // that hold them, and the delete is a row of History that Undo takes back. A refusal of the
+    // write is handed to `onsaid` as a sentence.
 
     import Confirm from '$lib/ui/controls/confirm/Confirm.svelte';
     import { deletePage } from '$lib/state/forms/entry-save';

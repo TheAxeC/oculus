@@ -109,17 +109,28 @@ const NO_FILES = Object.fromEntries(REGISTRIES.map((name) => [name, ''])) as Rec
 /**
  * The build of the project folders of a workspace with no primary, one part per project, each
  * named by the workspace folder that holds it (its id when no workspace folder does); the findings
- * of the build ride on the first.
+ * of the build ride on the first, each finding about a project naming that project's part as its
+ * hub, since the merge names a finding's record by the part it rides on.
  */
 function folderParts(build: HubBuild): HubPart[] {
     const { snapshot } = build;
-    return Object.values(snapshot.entities.projects).map((project, at) => ({
-        key: project.workspaceFolder?.root ?? project.id,
+    const projects = Object.values(snapshot.entities.projects);
+    const keyOf = (project: (typeof projects)[number]): string =>
+        project.workspaceFolder?.root ?? project.id;
+    const keys = new Map(projects.map((project) => [project.id, keyOf(project)]));
+    const findings = snapshot.findings.map((finding) => {
+        const hub = finding.record === undefined ? undefined : keys.get(finding.record.id);
+        return hub === undefined || finding.record === undefined
+            ? finding
+            : { ...finding, record: { ...finding.record, hub } };
+    });
+    return projects.map((project, at) => ({
+        key: keyOf(project),
         files: NO_FILES,
         snapshot: {
             ...snapshot,
             entities: { ...snapshot.entities, projects: { [project.id]: project } },
-            findings: at === 0 ? snapshot.findings : []
+            findings: at === 0 ? findings : []
         }
     }));
 }

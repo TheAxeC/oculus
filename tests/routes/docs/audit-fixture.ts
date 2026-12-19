@@ -4,7 +4,7 @@
 // the website check given, the user's keys and the deposit checks' results given.
 
 import { engineDir, loadConfig, textCatalog } from '../../../src/lib/data/sources/config.ts';
-import { findingText } from '../../../src/lib/data/helpers/finding-text.ts';
+import { findingText } from '../../../src/lib/data/helpers/findings/finding-text.ts';
 import type {
     AuditFinding,
     Collection,

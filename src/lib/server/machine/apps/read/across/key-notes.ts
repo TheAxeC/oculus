@@ -9,7 +9,10 @@ import { appActive } from '../../../../../data/helpers/files/apps/apps.ts';
 import { boundKeys, type KeyNote } from '../../../../../data/helpers/keys/bound-keys.ts';
 import type { KeyPlatform } from '../../../../../data/helpers/keys/keys.ts';
 import { railChordLetters } from '../../../../../data/helpers/keys/oculus/rail-letters.ts';
-import { findingText, type TextCatalog } from '../../../../../data/helpers/finding-text.ts';
+import {
+    findingText,
+    type TextCatalog
+} from '../../../../../data/helpers/findings/finding-text.ts';
 import type { AppsHeld } from '../held.ts';
 import { findingKey } from '../manifest.ts';
 
@@ -49,7 +52,8 @@ export function noteUnboundKeys(
             held.findings.push({
                 file: join(app.row.folder, 'app.yml'),
                 key: findingKey(app.row.root, app.row.name),
-                message: text
+                message: text,
+                appFolder: app.row.folder
             });
         }
     }

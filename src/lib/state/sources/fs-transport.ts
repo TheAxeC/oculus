@@ -88,6 +88,11 @@ export type WorkspacesState = {
     primary: string | null;
     /** Where oculus's own `config/` folder lies among the folders, or null when none holds it. */
     engine: { root: string; path: string } | null;
+    /**
+     * The absolute path of oculus's own `config/` folder, which the findings of the configuration
+     * name their files under; empty before the server has answered.
+     */
+    config: string;
     recent: RecentWorkspace[];
     available: WorkspaceFile[];
     /**
@@ -204,6 +209,7 @@ export function noWorkspaces(): WorkspacesState {
         folders: [],
         primary: null,
         engine: null,
+        config: '',
         recent: [],
         available: [],
         machine: noMachine(),
@@ -288,6 +294,7 @@ const workspacesShape = z.object({
     folders: rowsShape(folderShape).catch([]),
     primary: z.string().nullable().catch(null),
     engine: z.object({ root: z.string(), path: z.string() }).nullable().catch(null),
+    config: z.string().catch(''),
     recent: survivorsShape(recentShape).catch([]),
     available: survivorsShape(workspaceFileShape).catch([]),
     machine: z
@@ -472,6 +479,7 @@ export async function workspacesAnswer(): Promise<WorkspacesState> {
             folders: body?.folders ?? [],
             primary: body?.primary ?? null,
             engine: body?.engine ?? null,
+            config: body?.config ?? '',
             recent: body?.recent ?? [],
             available: body?.available ?? [],
             machine: body?.machine ?? noMachine(),

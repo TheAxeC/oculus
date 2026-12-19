@@ -35,7 +35,7 @@ import type {
 } from '../../../model/index.ts';
 import { AGENT_FLAGS, AGENTS } from '../../../shapes/catalog-files/words.ts';
 import { AGENT_FILE_KEYS } from '../../../shapes/catalog-files/agents.ts';
-import { findingText, type TextCatalog } from '../../../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../../../helpers/findings/finding-text.ts';
 import { isMap } from '../../../helpers/guards.ts';
 import type { Finding } from '../../../model/index.ts';
 import { textCatalog } from '../merge/text.ts';

@@ -8,7 +8,7 @@
 // (data/helpers/files/languages.ts), so the findings and the map cannot disagree. They are worded
 // from the merged catalog, as iconFindings' are.
 
-import { findingText } from '../../../helpers/finding-text.ts';
+import { findingText } from '../../../helpers/findings/finding-text.ts';
 import { readLanguages, type LanguageDrop } from '../../../helpers/files/languages.ts';
 import type { Finding } from '../../../model/index.ts';
 import { keyFile, type ConfigWhere } from '../merge/merge.ts';

@@ -37,7 +37,8 @@ import { themeNamed } from '../shared/words/appearance.ts';
 import { createAppShell } from '../system/apps/shell/shell.svelte.ts';
 import { pageCommandDeps, runPageCommand } from '../system/apps/shell/page-commands.ts';
 import { appCommands } from '../system/apps/commands.ts';
-import { createAudit } from '../system/audit.svelte.ts';
+import { createAudit } from '../system/findings/audit.svelte.ts';
+import { createFindings } from '../system/findings/findings.svelte.ts';
 import { createAccounts } from '../life/accounts.svelte.ts';
 import { createCalendar } from '../life/calendar.svelte.ts';
 import { createClock } from './clock.svelte.ts';
@@ -647,18 +648,16 @@ export function createClientState(
     problems.register(latexProblems(latex));
     problems.register(lintProblems(lint));
     const registry = createRegistry(layout);
-    const railBadges = createRailBadges(
+    const findings = createFindings({
         entities,
-        feeds,
-        hpc,
-        calendar,
-        inbox,
         audit,
-        problems,
-        selectors,
-        registry,
-        present
-    );
+        pageFindings: () => [...registry.refused(), ...present.findings()],
+        roots: fs.roots,
+        primary: fs.primary,
+        workspaces: fs.workspaces,
+        muteFinding: writes.muteFinding
+    });
+    const railBadges = createRailBadges(entities, feeds, hpc, calendar, inbox, problems, selectors);
     const debug = withQueries(
         'debug',
         createDebug({
@@ -844,7 +843,7 @@ export function createClientState(
         calendar,
         inbox,
         accounts,
-        audit,
+        findings,
         website,
         memories,
         wallpapers,

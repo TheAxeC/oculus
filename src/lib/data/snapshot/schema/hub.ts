@@ -14,7 +14,7 @@
 // file with a help line from the text catalog.
 
 import type { SchemaField } from '../../model/index.ts';
-import { findingText, type TextCatalog } from '../../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../../helpers/findings/finding-text.ts';
 import { FOLDER_KEY } from '../../shapes/vocab-keys.ts';
 import { DRAFT, TEXT_TYPES, type JsonSchema } from './json.ts';
 import { SCHEMA_BLOCK, SCHEMA_DEFINITIONS, recordSchema, type Context } from './record.ts';

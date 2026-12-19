@@ -8,7 +8,7 @@
 // does.
 
 import { describe, expect, it } from 'vitest';
-import { findingText } from '../../../../src/lib/data/helpers/finding-text.ts';
+import { findingText } from '../../../../src/lib/data/helpers/findings/finding-text.ts';
 import { engineDir, loadConfig, textCatalog } from '../../../../src/lib/data/sources/config.ts';
 import { boardViews, boardsSource } from '../../../../src/lib/state/boards/board/index.ts';
 

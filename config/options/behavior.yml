@@ -19,7 +19,7 @@ options:
     audit_ignore:
         heading: boards
         section: Audit checks
-        help: The finding signatures the reader has parked, each the twelve hex characters the mute control of the Audit section of Findings writes here. A parked finding stays true and is drawn in the muted section.
+        help: The signatures of the findings the reader has muted, each the twelve hex characters the mute control on a finding's row writes here. A muted finding stays true, leaves every count, and is drawn only under the line of muted findings in Focus's findings section.
         control: parked
     audit.required_files:
         heading: boards
@@ -561,9 +561,9 @@ options:
     focus.sections:
         heading: boards
         section: Focus board
-        help: "The sections the Focus board draws, in drawing order: command_center, tasks, quick_add, awaiting (the awaiting box), band (the Funding, Jobs and Teaching columns) and lanes (the Focus lanes, with the message of a board with no project). A section not listed is not drawn, and the line saying what a quick add did is drawn after quick_add, or at the top of the board without it. A word that is no section and a section listed twice are findings, and the rest is drawn once each; a value that is no list is a finding, and every section is drawn in this list's order."
+        help: "The sections the Focus board draws, in drawing order: command_center, tasks, findings (every open finding, grouped by what it is about, with the muted ones last), quick_add, awaiting (the awaiting box), band (the Funding, Jobs and Teaching columns) and lanes (the Focus lanes, with the message of a board with no project). A section not listed is not drawn, and the line saying what a quick add did is drawn after quick_add, or at the top of the board without it. Without findings, the status bar's findings item shows its count and opens nothing. A word that is no section and a section listed twice are findings, and the rest is drawn once each; a value that is no list is a finding, and every section is drawn in this list's order."
         control: multi
-        options: [command_center, tasks, quick_add, awaiting, band, lanes]
+        options: [command_center, tasks, findings, quick_add, awaiting, band, lanes]
     focus.stale_lag_days:
         heading: boards
         section: Audit checks
@@ -972,7 +972,7 @@ options:
     editor.languages:
         heading: editor
         section: Source editor
-        help: "The editor options of a language, by the editor's language name, as VS Code's per-language settings give them. A record sets any of the fields below for the files of that language and overrides the global key of the same name; a repository's .oculus/settings.yml has a languages key of the same records that overrides these for the files of that repository. A language the editor does not colour, a field not listed and a value outside its words or range are not read and are listed in the Findings view. A workspace file's settings: overrides a language's record, adds one for a language with none, and takes one of oculus's out with <language>: null."
+        help: "The editor options of a language, by the editor's language name, as VS Code's per-language settings give them. A record sets any of the fields below for the files of that language and overrides the global key of the same name; a repository's .oculus/settings.yml has a languages key of the same records that overrides these for the files of that repository. A language the editor does not colour, a field not listed and a value outside its words or range are not read and are findings, drawn under this setting's row and in Focus's findings section. A workspace file's settings: overrides a language's record, adds one for a language with none, and takes one of oculus's out with <language>: null."
         fields:
             key:
                 help: the language's name as the editor and the status bar show it
@@ -1085,7 +1085,7 @@ options:
     latex.literate_recipes:
         heading: editor
         section: LaTeX
-        help: The recipe a literate source builds with, by its extension, when neither the file nor the reader names one. A member whose recipe latex.recipes does not hold is listed in the Findings view and picks nothing.
+        help: The recipe a literate source builds with, by its extension, when neither the file nor the reader names one. A member whose recipe latex.recipes does not hold is a finding, drawn under this setting's row and in Focus's findings section, and picks nothing.
         fields:
             key:
                 help: an extension with its dot, compared in lower case
@@ -1097,7 +1097,7 @@ options:
     latex.program_recipes:
         heading: editor
         section: LaTeX
-        help: 'The recipe a % !TEX program = <program> comment picks, by the program it names, compared in lower case, when latex.recipe_default is first. A member whose recipe latex.recipes does not hold is listed in the Findings view and picks nothing.'
+        help: "The recipe a % !TEX program = <program> comment picks, by the program it names, compared in lower case, when latex.recipe_default is first. A member whose recipe latex.recipes does not hold is a finding, drawn under this setting's row and in Focus's findings section, and picks nothing."
         fields:
             key:
                 help: the program the comment names
@@ -1136,7 +1136,7 @@ options:
     latex.recipes:
         heading: editor
         section: LaTeX
-        help: "The recipes a build can run, each a name and the tools it chains in order. A recipe whose name an earlier recipe took, one with no name, one that names no tool and one that names a tool latex.tools does not hold is not read and is listed in the Findings view. A workspace file's settings: overrides a recipe by its name, adds a recipe with a new name, and takes one of oculus's out with { name: <recipe>, removed: true }; the recipes it names come first, in its order."
+        help: "The recipes a build can run, each a name and the tools it chains in order. A recipe whose name an earlier recipe took, one with no name, one that names no tool and one that names a tool latex.tools does not hold is not read and is a finding, drawn under this setting's row and in Focus's findings section. A workspace file's settings: overrides a recipe by its name, adds a recipe with a new name, and takes one of oculus's out with { name: <recipe>, removed: true }; the recipes it names come first, in its order."
         key: name
         fields:
             name: the name the build asks for, which a % !LW recipe = <name> comment also names
@@ -1146,7 +1146,7 @@ options:
     latex.tools:
         heading: editor
         section: LaTeX
-        help: "The tools recipes chain, each a program and its arguments. An argument may hold the placeholders %DOC%, %DOC_EXT%, %DOCFILE%, %DOCFILE_EXT%, %DIR%, %OUTDIR% and %AUXDIR%. A tool whose name an earlier tool took, or that has no name or no program, is not read and is listed in the Findings view. A workspace file's settings: overrides a tool by its name, adds a tool with a new name, and takes one of oculus's out with { name: <tool>, removed: true }; the tools it names come first, in its order."
+        help: "The tools recipes chain, each a program and its arguments. An argument may hold the placeholders %DOC%, %DOC_EXT%, %DOCFILE%, %DOCFILE_EXT%, %DIR%, %OUTDIR% and %AUXDIR%. A tool whose name an earlier tool took, or that has no name or no program, is not read and is a finding, drawn under this setting's row and in Focus's findings section. A workspace file's settings: overrides a tool by its name, adds a tool with a new name, and takes one of oculus's out with { name: <tool>, removed: true }; the tools it names come first, in its order."
         key: name
         fields:
             name: the name recipes call the tool by

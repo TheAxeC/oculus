@@ -136,6 +136,11 @@ export type WorkspacesAnswer = {
      * and its path under that folder, or null when no folder holds it.
      */
     engine: { root: string; path: string } | null;
+    /**
+     * The absolute path of oculus's own `config/` folder, as the findings of the configuration name
+     * their files under it, so the page owns such a finding by oculus and signs it from there.
+     */
+    config: string;
     recent: { path: string; name: string; hub: string; missing: boolean }[];
     available: { path: string; name: string; hub: string }[];
     /**
@@ -448,6 +453,7 @@ export function workspacesAnswer(
         }),
         primary: open.primary,
         engine: configPlace(open, engine),
+        config: configDir(engine),
         recent: open.recent,
         available: open.available,
         machine

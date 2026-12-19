@@ -60,7 +60,15 @@ import { hasText } from '../shared/words/text.ts';
 import { waitingLabel } from './waiting.ts';
 // The folds a Focus tab keeps are focus/tab.ts's, with the rest of the tab's state; the Focus
 // view's sections reach them from here, beside the lanes they fold.
-export { foldOpen, foldToggled, groupFold, type FoldKey } from './focus/tab.ts';
+export { FINDINGS_SECTION } from '../../data/shapes/boards/focus-sections.ts';
+export {
+    findingsInView,
+    findingsReveal,
+    foldOpen,
+    foldToggled,
+    groupFold,
+    type FoldKey
+} from './focus/tab.ts';
 
 /**
  * The Focus board's sections drawn, in drawing order, as `focus.sections` lists them, read against

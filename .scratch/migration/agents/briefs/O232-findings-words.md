@@ -1,0 +1,881 @@
+# The data findings' messages, ruled 986 (a)
+
+Every message of `config/text/findings.yml` becomes the line below, the same way ruling 981 shortened the audit's. The finding's place, drawn beside the message, is the file and its line, so no message names a path, a list, a date or long text, and none says what oculus does instead (", the default is used", ", so the folder is not an app"). A placeholder's line says what it holds: number, word (a name or a value from a fixed list), key (a field, a setting or an id), text (short text only). A value read from the file (`not {2}` in "must be {1}, not {2}") is left out, since it can be a whole map or list and the place opens the file at it. The help lines `schema.snooze_help`, `schema.subtasks_help` and `schema.followup_help` are help text, not findings, and stay as they are.
+
+## Files
+
+- `file.does_not_parse`: "does not parse at line {0}"
+    - {0} number
+- `file.unreadable`: "unreadable: {0}"
+    - {0} word (the error's code); a new key, for a project or app manifest that cannot be read at all, which used `file.does_not_parse` before
+- `file.not_a_map`: "not a map"
+- `file.list_not_a_list`: "{0} not a list"
+    - {0} key
+- `file.list_missing`: "{0} missing"
+    - {0} key
+- `file.entry_not_a_map`: "entry not a map"
+- `docs.missing`: "missing"
+- `feeds.cannot_read`: "unreadable: {0}"
+    - {0} word (the error's code)
+
+## Collections and registries
+
+- `collections.file_missing`: "file missing"
+- `collections.key_read_twice`: "{0} already read"
+    - {0} key
+- `collections.registry_unknown`: "no registry {0}"
+    - {0} word
+- `collections.registry_twice`: "registry {0} already named by {1}"
+    - {0} word, {1} key
+- `collections.shipped_field`: "{1} already in oculus's schema"
+    - {1} key
+- `collections.field_repeated`: "{1} added twice"
+    - {1} key
+- `collections.shipped_folder`: "folder: already set by oculus"
+- `collections.entry_no_folder`: "{0} has no folder"
+    - {0} key
+- `collections.group_unknown`: "no group {0}"
+    - {0} word
+- `collections.word_unknown`: "no word {0}"
+    - {0} key
+- `collections.category_unknown`: "no ticker category {0}"
+    - {0} word
+- `collections.ticker_unread`: "{1}: ticker not a map of category and undated"
+    - {1} key
+- `collections.skip_unread`: "{1}: dissemination_skip not a map of values"
+    - {1} key
+- `collections.sort_unread`: "{1}: sort not a list of fields"
+    - {1} key
+- `collections.view_id`: "{0} is the id of an oculus view"
+    - {0} key
+- `collections.reserved_key`: "{0} is a reserved key"
+    - {0} key
+- `collections.ticker_word_unknown`: "{0}: no word {1}"
+    - {0} key, {1} key
+- `registries.file_missing`: "file missing"
+- `registries.entry_no_id`: "entry has no {0}"
+    - {0} key
+
+## Workspace and hubs
+
+- `workspace.not_a_list`: "folders not a list"
+- `workspace.not_a_map`: "folder not a map"
+- `workspace.no_name`: "folder has no name"
+- `workspace.no_path`: "{0} has no path"
+    - {0} word
+- `workspace.bad_name`: "name {0}: only letters, digits, . _ -"
+    - {0} word
+- `workspace.repeated_name`: "name {0} used twice"
+    - {0} word
+- `workspace.relative`: "{0}: path is relative"
+    - {0} word
+- `workspace.missing_dir`: "{0}: no such folder"
+    - {0} word
+- `workspace.bad_scan_depth`: "{0}: repository_scan_depth not a whole number from -1"
+    - {0} word
+- `workspace.same_dir`: "same folder as {0}"
+    - {0} word
+- `workspace.primary_unknown`: "primary {0} is no folder"
+    - {0} word
+- `workspace.primary_not_hub`: "primary {0} is no hub"
+    - {0} word
+- `workspace.file_unreadable`: "unreadable: {0}"
+    - {0} word (the error's code)
+- `workspace.file_unparsed`: "does not parse"
+- `workspace.file_not_a_map`: "not a map"
+- `workspace.unknown_key`: "unknown key {0}"
+    - {0} key
+- `workspace.state_unreadable`: "open-workspace state unreadable"
+- `workspace.page_state_unreadable`: "page state unreadable"
+- `hubs.ambiguous`: "{0} {1}: in several hubs"
+    - {0} key, {1} key
+
+## Rail and appearance
+
+- `rail.not_a_list`: "rail not a list"
+- `rail.shape`: "button not a map of label, glyph and page"
+- `rail.label`: "{0}: no label"
+    - {0} word
+- `rail.glyph`: "{0}: no glyph"
+    - {0} word
+- `rail.glyph_unknown`: "{0}: unknown glyph"
+    - {0} word
+- `rail.page`: "button has no page"
+- `rail.page_unknown`: "{0}: unknown page"
+    - {0} word
+- `rail.repeated`: "{0} named twice"
+    - {0} word
+- `rail.chord`: "{0}: chord not one lowercase letter"
+    - {0} word
+- `rail.group_glyph_unknown`: "{0}: unknown group glyph"
+    - {0} word
+- `rail.unplaced`: "{0}: unplaced_collections not true or false"
+    - {0} word
+- `rail.unplaced_none`: "no button has unplaced_collections"
+- `rail.unplaced_twice`: "{0} and {1} both have unplaced_collections"
+    - {0} word, {1} word
+- `rail.boards`: "{0}: project_boards not true or false"
+    - {0} word
+- `rail.boards_none`: "no button has project_boards"
+- `rail.boards_twice`: "{0} and {1} both have project_boards"
+    - {0} word, {1} word
+- `appearance.glyph`: "theme {0}: no glyph"
+    - {0} word
+- `appearance.glyph_unknown`: "theme {0}: unknown glyph"
+    - {0} word
+- `appearance.repeated`: "theme {0} twice"
+    - {0} word
+- `appearance.group`: "theme {0}: group not text"
+    - {0} word
+- `appearance.app_theme`: "app_theme {0} is no theme"
+    - {0} word
+- `appearance.code_theme`: "code_theme {0} is no code theme"
+    - {0} word
+- `appearance.code_themes_vscode_list`: "code_themes.vscode not a list"
+- `appearance.code_themes_vscode_class`: "code_themes.vscode row {0}: no class"
+    - {0} number
+- `appearance.code_themes_vscode_repeated`: "code_themes.vscode: {0} twice"
+    - {0} word
+- `appearance.code_themes_vscode_tokens`: "code_themes.vscode names tokens"
+- `appearance.code_themes_vscode_rules`: "code_themes.vscode: {0} has no TextMate rules"
+    - {0} word
+- `appearance.code_themes_shiki_list`: "code_themes.shiki not a list"
+- `appearance.code_themes_shiki_id`: "code_themes.shiki row {0}: no id"
+    - {0} number
+- `appearance.code_themes_shiki_repeated`: "code_themes.shiki: {0} twice"
+    - {0} word
+- `appearance.code_themes_shiki_unbundled`: "code_themes.shiki: {0} not in Shiki"
+    - {0} word
+
+## Records and their places
+
+- `manifests.no_id`: "no id"
+- `manifests.id_unusable`: "id {1}: not text, or holds / or :"
+    - {1} word
+- `manifests.row_id_unusable`: "id {1}: not text or a number"
+    - {1} word
+- `manifests.collection_unlisted`: "collection {1} not listed by the hub"
+    - {1} word
+- `manifests.hub_unknown`: "hub {1} not in the workspace"
+    - {1} word
+- `manifests.id_twice`: "id {2} already held by another record"
+    - {2} key
+- `manifests.cloned_twice`: "repository cloned in more than one folder"
+- `manifests.both_files`: "folder holds two manifests; this one is not read"
+- `manifests.not_file`: "not a regular file"
+- `manifests.too_large`: "larger than {0} bytes"
+    - {0} number
+- `manifests.new_entry_folders_not_a_map`: "new_entry_folders not a map"
+- `manifests.new_entry_folders_value`: "new_entry_folders.{0}: not a place"
+    - {0} key
+- `manifests.new_entry_folders_tier`: "new_entry_folders: no tier {0}"
+    - {0} word
+- `manifests.new_entry_folders_collection`: "new_entry_folders: no collection {0}"
+    - {0} word
+- `manifests.new_entry_folders_outside`: "new_entry_folders.{0}: outside the workspace"
+    - {0} key
+- `manifests.new_entry_folders_dot`: "new_entry_folders.{0}: under a dot folder or node_modules"
+    - {0} key
+- `manifests.new_entry_folders_record`: "new_entry_folders.{0}: inside a record's folder"
+    - {0} key
+- `manifests.picture_folder_text`: "{0}: not a folder name"
+    - {0} key
+- `manifests.picture_folder_outside`: "{0}: outside the hub"
+    - {0} key
+- `places.not_map`: "paths not a map"
+- `places.not_text`: "{0} not text"
+    - {0} key
+- `places.empty`: "{0} empty"
+    - {0} key
+- `places.absolute`: "{0} is absolute"
+    - {0} key
+- `places.outside`: "{0} outside the project folder"
+    - {0} key
+- `places.unknown`: "{0}: no such place"
+    - {0} key
+- `wallpaper.form`: "wallpaper.image not random or hub/file"
+- `wallpaper.name`: "wallpaper.image leaves the wallpaper folder"
+- `wallpaper.hub`: "wallpaper.image: hub not in the workspace"
+- `wallpaper.gone`: "wallpaper.image: no such file"
+
+## Decks
+
+- `deck.path_outside`: "path outside the hub"
+- `deck.figure_missing`: "figure {0} not found"
+    - {0} word (the figure's file name)
+- `deck.equation_image`: "equation names an image"
+- `deck.name_twice`: "group {0}: two decks named {1}"
+    - {0} word, {1} word
+- `deck.slides_twice`: "group {0}: {1} twice"
+    - {0} word, {1} word
+- `deck.slide_missing`: "group {0}: no deck {1}"
+    - {0} word, {1} word
+- `deck.discover_conflict`: "deck {0} found by several groups"
+    - {0} word
+- `deck.kind_unknown`: "unknown slide kind {0}"
+    - {0} word
+- `deck.find_not_a_map`: "group {0}: find not a map"
+    - {0} word
+- `deck.find_no_folders`: "group {0}: find has no folders"
+    - {0} word
+- `deck.groups_not_a_map`: "groups not a map"
+- `deck.group_not_a_map`: "group {0} not a map"
+    - {0} word
+- `deck.order_shape`: "order entry of no known shape"
+- `deck.no_file`: "no present.yml"
+- `deck.unreadable`: "does not parse"
+- `deck.not_a_map`: "not a map"
+- `deck.no_order`: "order empty"
+- `deck.order_file_missing`: "{0} not found"
+    - {0} word (the slide's file name)
+- `deck.front_matter`: "{0}: front matter does not parse"
+    - {0} word (the slide's file name)
+- `deck.file_empty`: "{0}: no slide"
+    - {0} word (the slide's file name)
+- `deck.count_unknown`: "count of unknown group {0}"
+    - {0} word
+- `deck.project_none`: "{0} outside a project's deck"
+    - {0} text
+- `deck.project_field_unknown`: "{0}: no such project field"
+    - {0} text
+- `deck.project_field_empty`: "{0}: empty for {1}"
+    - {0} text, {1} key
+- `deck.legend_unknown`: "legend: no group {0}"
+    - {0} word
+- `deck.order_group_unknown`: "order: no group {0}"
+    - {0} word
+- `deck.cycle`: "deck {0} holds itself"
+    - {0} word
+- `deck.folder_missing`: "deck folder {0} not found"
+    - {0} word (the folder's name)
+- `deck.untitled`: "{0} slide {1}: no title"
+    - {0} word (the slide's file name), {1} number
+- `deck.too_tall`: "{0}: {1}% too tall"
+    - {0} text, {1} number
+
+## Settings and config files
+
+- `config.directory_missing`: "config folder missing"
+- `config.hub_key_unknown`: "unknown key {0}"
+    - {0} key
+- `config.git_helper_quote`: "oculus's path holds a single quote: no git sign-in"
+- `config.hub_word_gone`: "{0}: no word {1}"
+    - {0} key, {1} word
+- `config.hub_key_not_map`: "{0} not a map"
+    - {0} key
+- `config.hub_key_primary`: "{0}: read from the primary hub only"
+    - {0} key
+- `config.settings_not_a_map`: "settings not a map"
+- `config.settings_hub_key`: "{0} belongs in the hub's config.yml"
+    - {0} key
+- `config.settings_unknown`: "unknown option {0}"
+    - {0} key
+- `config.settings_not_map`: "{0} not a map"
+    - {0} key
+- `config.settings_value`: "{0} must be {1}"
+    - {0} key, {1} text (what it must be, from `words`)
+- `config.settings_empty`: "{0} empty"
+    - {0} key
+- `config.settings_removed_value`: "{0}: removed not true for {1}"
+    - {0} key, {1} word
+- `config.settings_removed_unknown`: "{0}: removes unknown {1}"
+    - {0} key, {1} word
+- `config.settings_null_unknown`: "{0}: nulls unknown {1}"
+    - {0} key, {1} word
+- `config.settings_repeated`: "{0}: {1} named twice"
+    - {0} key, {1} word
+- `config.settings_row_repeated`: "{0}: {1} named twice"
+    - {0} key, {1} word
+- `config.settings_text_unknown`: "{0}: no such text key"
+    - {0} key
+- `config.locale_unknown`: "{0}: no display language {1}"
+    - {0} key, {1} word
+- `config.agents_shape`: "{0}: {1} malformed"
+    - {0} key, {1} word
+- `config.agents_unknown_key`: "{0}: unknown key {1}"
+    - {0} key, {1} key
+- `config.agents_unknown_agent`: "{0}: unknown agent {1}"
+    - {0} key, {1} word
+- `config.agents_no_default`: "{0}: picker {1} has no default"
+    - {0} key, {1} word
+- `config.agents_default_missing`: "{0}: default {1} not among the values"
+    - {0} key, {1} word
+- `config.agents_flag`: "{0}: {1} not a flag of this agent"
+    - {0} key, {1} word
+- `config.agents_value`: "{0}: {1} cannot follow its flag"
+    - {0} key, {1} word
+- `config.agents_repeated`: "{0}: {1} twice in a picker"
+    - {0} key, {1} word
+- `config.defined_twice`: "{0} also defined in {1}"
+    - {0} key, {1} word (the other file's name)
+- `config.text_not_a_map`: "{0} not a map"
+    - {0} key
+- `config.plural_no_other`: "{0}: no other form"
+    - {0} key
+- `config.plural_form_unknown`: "{0} not a plural form"
+    - {0} key
+- `config.glyph_no_icon`: "glyph {0}: no icon"
+    - {0} word
+- `config.shape_unknown`: "unknown key {0}"
+    - {0} key
+- `config.shape_type`: "{0} must be {1}"
+    - {0} key, {1} text (what it must be)
+- `config.shape_value`: "{0}: not an allowed value"
+    - {0} key
+- `config.shape_form`: "{0}: wrong form"
+    - {0} key
+- `config.shape_other`: "{0}: value not taken"
+    - {0} key
+- `config.glyph_not_ascii`: "glyph {0}: no ASCII stand-in"
+    - {0} word
+- `config.icon_not_glyph`: "{0}: unknown glyph"
+    - {0} word
+- `config.icon_not_shipped`: "no icon {0}"
+    - {0} word
+- `config.skip_permissions_retired`: "{0} retired: use Run unattended"
+    - {0} key
+- `config.setting_default`: "{0} must be {1}"
+    - {0} key, {1} text (what it must be)
+- `config.setting_empty`: "{0} empty"
+    - {0} key
+- `config.setting_block`: "{0} must be a map"
+    - {0} key
+- `config.setting_family`: "{0} must be a map"
+    - {0} key
+- `config.setting_list`: "{0} must be a list"
+    - {0} key
+- `config.setting_entry`: "{0} must be {1}"
+    - {0} key, {1} text (what it must be)
+- `config.setting_repeat`: "{0}: {1} twice"
+    - {0} key, {1} word
+- `config.setting_unnamed`: "{0}: no name"
+    - {0} key
+- `config.setting_reserved`: "{0}: {1} is a reserved label"
+    - {0} key, {1} word
+- `config.setting_this_mac`: "{0}: {1} is this Mac"
+    - {0} key, {1} word
+- `config.setting_field`: "{0} must be {1}"
+    - {0} key, {1} text (what it must be)
+- `config.setting_field_unset`: "{0} unset, must be {1}"
+    - {0} key, {1} text (what it must be)
+- `config.setting_field_empty`: "{0} empty"
+    - {0} key
+- `config.setting_row_field`: "{0} must be {1}"
+    - {0} key, {1} text (what it must be)
+- `config.setting_row_field_unset`: "{0} unset, must be {1}"
+    - {0} key, {1} text (what it must be)
+- `config.setting_row_field_empty`: "{0} empty"
+    - {0} key
+- `config.setting_entry_empty`: "{0} empty"
+    - {0} key
+- `config.row_unknown`: "{0} {1}: unknown key {2}"
+    - {0} key, {1} word, {2} key
+- `config.row_missing`: "{0} {1}: missing {2}"
+    - {0} key, {1} word, {2} key
+- `config.row_value`: "{0} {1}: {2} of the wrong shape"
+    - {0} key, {1} word, {2} key
+- `config.row_https`: "{0} {1}: {2} not https"
+    - {0} key, {1} word, {2} key
+- `config.row_origin`: "{0} {1}: hole in the host of {2}"
+    - {0} key, {1} word, {2} key
+- `config.row_pattern`: "{0} {1}: {2} does not compile"
+    - {0} key, {1} word, {2} key
+- `config.row_op`: "{0} {1}: {2} names no operation"
+    - {0} key, {1} word, {2} key
+- `config.row_empty`: "{0}: row with an empty key"
+    - {0} key
+- `config.row_repeat`: "{0} {1}: key repeated"
+    - {0} key, {1} word
+- `config.row_shape`: "{0}: row {1} malformed"
+    - {0} key, {1} word
+- `config.focus_block`: "focus not a map"
+- `config.focus_value`: "{0} must be {1}"
+    - {0} key, {1} text (what it must be)
+- `config.focus_sections`: "focus.sections not a list of sections"
+- `config.focus_section_unknown`: "focus.sections: no section {0}"
+    - {0} word
+- `config.focus_section_twice`: "focus.sections: {0} twice"
+    - {0} word
+- `config.flag_twice`: "{0} on more than one word"
+    - {0} word
+- `config.push_twice`: "push: {0} on more than one word"
+    - {0} word
+- `config.push_none`: "no word has push: {0}"
+    - {0} word
+- `config.cluster_none`: "lane {0}: no cluster"
+    - {0} word
+- `config.cluster_unknown`: "lane {0}: no cluster {1}"
+    - {0} word, {1} word
+- `config.cluster_repeated`: "focus_clusters: {0} twice"
+    - {0} word
+- `config.cluster_word`: "cluster {0} {1}: no word {2}"
+    - {0} word, {1} key, {2} key
+- `config.move_unlisted`: "lane {0}: move_writes {1} not in the lane"
+    - {0} word, {1} word
+- `config.move_unknown`: "lane {0}: move_writes {1} not in {2}"
+    - {0} word, {1} word, {2} word
+- `config.move_both`: "lane {0}: move_writes names a stage and a chip"
+    - {0} word
+- `config.move_kind`: "lane {0}: move_writes a {1}, lane placed by {2}"
+    - {0} word, {1} word, {2} word
+- `config.counts_block`: "counts not a map"
+- `config.counts_view`: "{0}: no view draws a count"
+    - {0} key
+- `config.update_task_view`: "{0}: no view {1}"
+    - {0} key, {1} word
+- `config.counts_field`: "unknown field {0}"
+    - {0} key
+- `config.counts_value`: "{0} must be {1}"
+    - {0} key, {1} text (what it must be)
+- `config.boards_block`: "boards not a map"
+- `config.boards_row`: "{0} not a map"
+    - {0} key
+- `config.boards_field`: "unknown field {0}"
+    - {0} key
+- `config.boards_value`: "{0} must be {1}"
+    - {0} key, {1} text (what it must be)
+- `config.boards_record`: "{0} not a map"
+    - {0} key
+- `config.boards_word_none`: "board {0}: no {1}"
+    - {0} word, {1} key
+- `config.boards_word_unknown`: "board {0} {1}: no word {2}"
+    - {0} word, {1} key, {2} key
+- `config.boards_view`: "board {0}: the key of a view"
+    - {0} word
+- `config.categories_block`: "categories not a list of maps"
+- `config.categories_row`: "{0}: not a map with a new key"
+    - {0} key
+- `config.categories_colour`: "{0}: no color"
+    - {0} key
+- `config.deck_order_unknown`: "{0}: no category {1}"
+    - {0} key, {1} word
+- `config.local_value`: "{0} must be {1}"
+    - {0} key, {1} text (what it must be)
+- `config.local_row`: "{0} must be {1}"
+    - {0} key, {1} text (what it must be)
+- `config.local_repeat`: "{0}: value repeated"
+    - {0} key
+- `config.local_other_hub`: "{0}: read from the primary hub only"
+    - {0} key
+- `config.local_user`: "{0}: downloads row has no user"
+    - {0} word
+- `config.local_unparsed`: "does not parse"
+- `config.local_not_a_map`: "not a map"
+- `config.local_unreadable`: "unreadable: {0}"
+    - {0} word (the error's code)
+- `config.claude_label`: "a Claude account label"
+- `config.editor_unknown_language`: "{0}: unknown language"
+    - {0} key
+- `config.editor_unknown_field`: "{0}: unknown field"
+    - {0} key
+- `config.editor_not_a_map`: "{0} not a map"
+    - {0} key
+- `config.languages_not_a_map`: "languages not a map"
+- `config.language_unknown`: "unknown language {0}"
+    - {0} word
+- `config.language_not_a_list`: "{0} not a list"
+    - {0} word
+- `config.language_ending`: "{0}: {1} not a file name or extension"
+    - {0} word, {1} word
+- `config.language_empty`: "{0}: empty file name"
+    - {0} word
+- `config.language_claimed`: "{0} under {1} and {2}"
+    - {0} word, {1} word, {2} word
+- `config.latex_editing_row`: "{0}: row with an empty field or a bad chord"
+    - {0} key
+- `config.latex_unimath_row`: "{0}: row with a bad command or empty detail"
+    - {0} key
+- `config.nesting_not_a_map`: "patterns not a map"
+- `config.nesting_key`: "pattern {0}: no parent name"
+    - {0} word
+- `config.nesting_value`: "pattern {0}: not a list of names"
+    - {0} word
+
+## Option catalogs
+
+- `options.control`: "unknown control {0}"
+    - {0} word
+- `options.control_missing`: "no control"
+- `options.source`: "unknown list {0}"
+    - {0} word
+- `options.no_values`: "no options"
+- `options.no_help`: "no help line"
+- `options.no_fields`: "no fields"
+- `options.range`: "min above max"
+- `options.slots`: "slots not a list of words"
+- `options.holds`: "holds: {0} not taken here"
+    - {0} word
+- `options.sparse`: "sparse only on a family, as true"
+- `options.heading_missing`: "no heading"
+- `options.heading_unknown`: "unknown heading {0}"
+    - {0} word
+- `options.whole`: "whole not true"
+- `options.form`: "unknown form {0}"
+    - {0} word
+- `options.key`: "key {0}: no such field"
+    - {0} key
+- `options.described_unknown`: "described_by {0}: no such record"
+    - {0} key
+- `options.described_loop`: "{0} describes nothing"
+    - {0} key
+- `options.groups`: "groups not a map"
+- `options.group_missing`: "group {0}: no help line"
+    - {0} key
+- `options.group_unknown`: "{0}: no such group"
+    - {0} key
+
+## What a value must be
+
+These are the words "must be {1}" takes, not messages of their own.
+
+- `words.boolean`: "true or false"
+- `words.number`: "a number"
+- `words.whole`: "a whole number"
+- `words.whole_range`: "a whole number from {0} to {1}"
+    - {0} number, {1} number
+- `words.whole_min`: "a whole number of at least {0}"
+    - {0} number
+- `words.whole_max`: "a whole number of at most {0}"
+    - {0} number
+- `words.range`: "a number from {0} to {1}"
+    - {0} number, {1} number
+- `words.range_min`: "a number of at least {0}"
+    - {0} number
+- `words.range_max`: "a number of at most {0}"
+    - {0} number
+- `words.list_items`: "a list of {0}"
+    - {0} text (what each item must be)
+- `words.text`: "text"
+- `words.scalar`: "text, a number or true or false"
+- `words.form_program`: "a program name"
+- `words.form_program_list`: "a list of program names"
+- `words.form_extension`: "an extension with its dot"
+- `words.form_bundle_id`: "an app's bundle id"
+- `words.form_https_address`: "an https address"
+- `words.form_https_origin`: "an https origin"
+- `words.form_row_key`: "lowercase letters, digits, - and _"
+- `words.form_file_name`: "a file name"
+- `words.form_task_name`: "a task name"
+- `words.form_inner_path`: "a relative path"
+- `words.form_folder_glob`: "a folder pattern"
+- `words.form_absolute_folder`: "an absolute folder"
+- `words.form_partition`: "a partition name"
+- `words.form_cluster_folder`: "a cluster folder"
+- `words.words`: "a list of words"
+- `words.numbers`: "a list of numbers"
+- `words.strings`: "a list of texts"
+- `words.records`: "a list of maps"
+- `words.pairs`: "a map of values"
+- `words.record`: "a map"
+- `words.block`: "a map of word lists"
+- `words.flag`: "a flag of {0}"
+    - {0} key
+- `words.choice`: "one of its choices"
+- `words.source`: "an item of {0}"
+    - {0} key
+- `words.glyph`: "a glyph name"
+- `words.hue`: "a hue name"
+- `words.colour`: "a hue of the palette"
+- `words.path`: "an absolute or ~/ path"
+- `words.hub_path`: "a path in the hub"
+- `words.slots` one: "a list of {0} item"
+- `words.slots` other: "a list of {0} items"
+    - {0} number
+- `shape.*`: unchanged ("null", "a list", "a map", "a colour written #rrggbb", "a {0}")
+
+## Schemas
+
+- `schema.not_declared`: "undeclared key {0}"
+    - {0} key
+- `schema.required`: "missing {0}"
+    - {0} key
+- `schema.required_when`: "missing {0}, needed while {1}"
+    - {0} key, {1} text
+- `schema.only_when`: "{0} only while {1}"
+    - {0} key, {1} text
+- `schema.no_key`: "{0}: {1} not in {2}"
+    - {0} key, {1} word, {2} word
+- `schema.not_allowed`: "{0}: {1} not allowed"
+    - {0} key, {1} word
+- `schema.not_a_date`: "{0}: {1} not YYYY-MM-DD"
+    - {0} key, {1} word
+- `schema.not_a_period`: "{0}: {1} not a period"
+    - {0} key, {1} word
+- `schema.not_form`: "{0}: {1} of the wrong form"
+    - {0} key, {1} word
+- `schema.below_min`: "{0}: {1} below {2}"
+    - {0} key, {1} number, {2} number
+- `schema.above_max`: "{0}: {1} above {2}"
+    - {0} key, {1} number, {2} number
+- `schema.type`: "{0} must be {1}, not {2}"
+    - {0} key, {1} text (what it must be), {2} text (what it is: "a list", "a map")
+- `schema.invalid`: "{0} does not fit the schema"
+    - {0} key
+- `schema.not_compiled`: "schema {0} does not compile"
+    - {0} word
+- `schema.bad_foreign_key`: "{0}: foreign_key {1} names nothing"
+    - {0} key, {1} word
+- `schema.foreign_key_empty`: "{0}: empty foreign_key"
+    - {0} key
+- `schema.foreign_key_unkeyed`: "{0}: foreign_key {1} has no primary key"
+    - {0} key, {1} word
+- `schema.key_none`: "no primary_key field"
+- `schema.key_two`: "more than one primary_key field"
+- `schema.key_beside`: "primary key {0} beside the schema's {1}"
+    - {0} key, {1} key
+- `schema.key_missing`: "no schema and no primary_key"
+- `schema.sort_unknown`: "sorts by unknown field {0}"
+    - {0} key
+- `schema.key_not_true`: "{0}: primary_key {1} not true"
+    - {0} key, {1} word
+- `schema.key_listed`: "{0}: a {1} cannot be the primary key"
+    - {0} key, {1} word
+- `schema.key_nested`: "{0}: primary_key in a records field"
+    - {0} key
+- `schema.display_rank`: "{0}: display {1} not a whole number from 1"
+    - {0} key, {1} word
+- `schema.display_twice`: "display rank {1} used twice"
+    - {1} number
+- `schema.display_none`: "{0}: its target has no display field"
+    - {0} key
+- `schema.bad_when`: "{0}: condition on unknown field {1}"
+    - {0} key, {1} key
+- `schema.bad_map`: "{0}: map set, not a records field"
+    - {0} key
+- `schema.group_missing`: "map {0}: no help line"
+    - {0} key
+- `schema.group_unknown`: "{0}: no such map"
+    - {0} key
+- `schema.option_kind`: "{0}: option not a word or a key and label"
+    - {0} key
+- `schema.option_no_key`: "{0}: option row without a key"
+    - {0} key
+- `schema.option_not_word`: "{0}: option key {1} not one word"
+    - {0} key, {1} word
+- `schema.option_label`: "{0}: label of {1} not text"
+    - {0} key, {1} word
+- `schema.option_taken`: "{0}: option {1} twice"
+    - {0} key, {1} word
+- `schema.option_extra`: "{0}: option {2} has extra key {1}"
+    - {0} key, {1} key, {2} word
+- `schema.bad_filter`: "{0}: no filter for a {1}"
+    - {0} key, {1} word
+- `schema.is_*`, `schema.or`: unchanged
+
+## Validation of records
+
+- `validate.bad_cluster`: "paths.cluster not a cluster folder"
+- `validate.related_itself`: "related names the project itself"
+- `validate.folder_shared`: "{0} projects share the folder name {1}"
+    - {0} number, {1} word
+- `validate.waiting_on_itself`: "waiting-on names the project itself"
+- `validate.status_not_in_vocab`: "status {0} unknown; closest is {1}"
+    - {0} word, {1} word
+- `validate.status_unknown`: "status {0} unknown"
+    - {0} word
+- `validate.status_no_vocab`: "status {0} unknown; statuses list empty"
+    - {0} word
+- `validate.stage_not_in_vocab`: "stage {0} unknown; closest is {1}"
+    - {0} word, {1} word
+- `validate.stage_unknown`: "stage {0} unknown"
+    - {0} word
+- `validate.stage_no_vocab`: "stage {0} unknown; stages list empty"
+    - {0} word
+- `validate.lead_status_not_in_vocab`: "lead status {0} unknown; closest is {1}"
+    - {0} word, {1} word
+- `validate.lead_status_unknown`: "lead status {0} unknown"
+    - {0} word
+- `validate.lead_status_no_vocab`: "lead status {0} unknown; list empty"
+    - {0} word
+- `validate.chip_is_stage`: "chip {0} is a stage"
+    - {0} word
+- `validate.chip_is_form`: "chip {0} is a form"
+    - {0} word
+- `validate.schema_malformed`: "schema not a list of field and type maps"
+- `validate.identity_empty`: "no {0}"
+    - {0} key
+- `validate.identity_shared`: "{0} {1} used twice"
+    - {0} key, {1} word
+- `validate.self_unknown`: "self {0}: no such person"
+    - {0} key
+- `validate.self_ambiguous`: "self {0}: in more than one hub"
+    - {0} key
+- `validate.resource_reserved`: "{0} is a reserved key"
+    - {0} key
+- `validate.source_left_out`: "{0} source {1} ({2}) malformed"
+    - {0} key, {1} number, {2} word
+- `validate.funding_no_statement`: "{0} is {1}, no statement"
+    - {0} key, {1} word
+- `validate.domain_color`: "{0}: color {1} not #rrggbb"
+    - {0} key, {1} word
+
+## Apps
+
+- `apps.name_empty`: "no name"
+- `apps.name_shape`: "name {0}: lowercase letters, digits and -, 40 at most"
+    - {0} word
+- `apps.name_not_folder`: "name {0} is not the folder name {1}"
+    - {0} word, {1} word
+- `apps.key_missing`: "missing {0}"
+    - {0} key
+- `apps.key_unknown`: "unknown key {0}"
+    - {0} key
+- `apps.title_shape`: "title must be 1 to 40 characters"
+- `apps.description_shape`: "description over 200 characters"
+- `apps.bridge_unknown`: "bridge {0} unknown; this oculus reads 1"
+    - {0} word
+- `apps.entry_shape`: "entry not a relative .html path"
+- `apps.entry_missing`: "entry file not found"
+- `apps.list_repeated`: "{1}: {0} twice"
+    - {0} word, {1} key
+- `apps.list_shape`: "{0} not a list of names"
+    - {0} key
+- `apps.file_unreadable`: "a file of the app is unreadable"
+- `apps.channel_unknown`: "reads: no channel {0}"
+    - {0} word
+- `apps.channel_closed`: "reads: {0} closed to {1}"
+    - {0} word, {1} text (`who_every` or `who_root`)
+- `apps.write_unknown`: "writes: no write {0}"
+    - {0} word
+- `apps.write_closed`: "writes: {0} closed to every app"
+    - {0} word
+- `apps.connect_shape`: "connects: {0} not an allowed origin"
+    - {0} text
+- `apps.too_large`: "over {0} files or {1} MB"
+    - {0} number, {1} number
+- `apps.glyph_unknown`: "unknown glyph {0}"
+    - {0} word
+- `apps.folder_outside`: "apps folder outside the root"
+- `apps.repeated`: "folder already read"
+- `apps.apps_dir_not_folder`: "apps_dir not a folder"
+- `apps.host_shape`: "host not a relative .js or .mjs path"
+- `apps.host_missing`: "host file not found"
+- `apps.files_root_app`: "files: a root app reads its own root"
+- `apps.files_unknown`: "files: no such workspace folder"
+- `apps.files_shape`: "files: not a folder name and path"
+- `apps.files_closed`: "files: closed by closed_paths"
+- `apps.files_private`: "files: closed to every app"
+- `apps.secrets_value`: "secrets not true"
+- `apps.activation_no_host`: "activation without a host"
+- `apps.event_unknown`: "activation: no event {0}"
+    - {0} text
+- `apps.event_empty`: "activation: {0} empty after its colon"
+    - {0} text
+- `apps.event_glob`: "activation: {0} leaves the folder"
+    - {0} text
+- `apps.event_command`: "activation: {0} not a declared command"
+    - {0} text
+- `apps.event_view`: "activation: {0} not a declared view"
+    - {0} text
+- `apps.contributes_shape`: "{0}: wrong kind of value"
+    - {0} key
+- `apps.contributes_id`: "{0} must start with {1}"
+    - {0} key, {1} word
+- `apps.contributes_reserved`: "{0}: in oculus's namespace"
+    - {0} key
+- `apps.contributes_repeated`: "{0}: {1} declared twice"
+    - {0} key, {1} word
+- `apps.contributes_when`: "{0}: not a when clause"
+    - {0} key
+- `apps.contributes_key`: "{0}: {1} not a VS Code key"
+    - {0} key, {1} text
+- `apps.contributes_icon`: "{0}: no such glyph or file"
+    - {0} key
+- `apps.contributes_file`: "{0}: no such file of the right kind"
+    - {0} key
+- `apps.contributes_folder`: "{0}: no such folder"
+    - {0} key
+- `apps.contributes_translation_other`: "{0}: {1} not a translation for oculus"
+    - {0} key, {1} word
+- `apps.localization_key`: "{2} {1}: no text key {0}"
+    - {0} key, {1} word, {2} word
+- `apps.localization_unread`: "{1} {0}: unreadable"
+    - {0} word, {1} word
+- `apps.localization_no_text`: "{1} {0}: no text map"
+    - {0} word, {1} word
+- `apps.contributes_container`: "{0}: undeclared container {1}"
+    - {0} key, {1} word
+- `apps.contributes_tree_entry`: "{0}: entry only on a webview view"
+    - {0} key
+- `apps.contributes_setting_kind`: "{0}: bound or values its type does not take"
+    - {0} key
+- `apps.contributes_default`: "{0}: default breaks its type"
+    - {0} key
+- `apps.contributes_command_unknown`: "{0}: undeclared command {1}"
+    - {0} key, {1} word
+- `apps.contributes_menu_dropped`: "menus: {0} not drawn"
+    - {0} word
+- `apps.contributes_submenu_dropped`: "{0}: submenu not drawn"
+    - {0} key
+- `apps.contributes_container_dropped`: "viewsContainers: {0} not drawn"
+    - {0} word
+- `apps.contributes_regexp`: "{0}: not a regular expression"
+    - {0} key
+- `apps.contributes_extension`: "{0}: {1} not an extension"
+    - {0} key, {1} word
+- `apps.contributes_filename`: "{0}: {1} not a file name"
+    - {0} key, {1} word
+- `apps.contributes_rite`: "{0}: type {1} is oculus's debugger"
+    - {0} key, {1} word
+- `apps.contributes_pattern_unknown`: "{0}: undeclared problem pattern {1}"
+    - {0} key, {1} word
+- `apps.contributes_validation_dropped`: "jsonValidation: schema not a JSON file of the app"
+- `apps.contributes_default_dropped`: "{0}: unknown setting {1}"
+    - {0} key, {1} key
+- `apps.grammar_unreadable`: "grammar file unreadable"
+- `apps.grammar_shipped`: "grammar scope {1} ships with oculus"
+    - {1} word
+- `apps.grammar_taken`: "grammar scope {1} already registered"
+    - {1} word
+- `apps.language_configuration_shipped`: "language {0} ships with oculus"
+    - {0} word
+- `apps.language_configuration_taken`: "language {0} already configured"
+    - {0} word
+- `apps.language_configuration_unreadable`: "language configuration unreadable"
+- `apps.snippets_unreadable`: "snippet file unreadable"
+- `apps.schema_unreadable`: "JSON schema unreadable"
+- `apps.language_taken`: "{0}: {2} of {1} already given by {3}"
+    - {0} word, {1} word, {2} word, {3} word
+- `apps.key_oculus`: "key {0} of {1}: taken by {2}"
+    - {0} text, {1} key, {2} word
+- `apps.key_app`: "key {0} of {1}: bound by {2}"
+    - {0} text, {1} key, {2} word
+- `apps.id_taken`: "id {1} also declared by {2}"
+    - {1} key, {2} word
+- `apps.setting_undeclared`: "app_settings: {0} undeclared"
+    - {0} key
+- `apps.setting_type`: "app_settings {0}: wrong type"
+    - {0} key
+- `apps.setting_enum`: "app_settings {0}: not an allowed value"
+    - {0} key
+- `apps.setting_minimum`: "app_settings {0}: below the least"
+    - {0} key
+- `apps.setting_maximum`: "app_settings {0}: above the most"
+    - {0} key
+- `apps.theme_unreadable`: "theme {0}: file unreadable"
+    - {0} word
+- `apps.theme_include`: "theme {0}: bad include"
+    - {0} word
+- `apps.icon_theme_unreadable`: "icon theme {0}: file unreadable"
+    - {0} word
+- `apps.icon_theme_unavailable`: "file_icons {0}: no app offers it"
+    - {0} word
+- `apps.depends_name`: "depends: {0} not an app name"
+    - {0} word
+- `apps.depends_self`: "depends names the app itself"
+- `apps.state_unread`: "apps state unreadable; every app disabled"
+- `apps.closed_paths_shape`: "{0}: not a list of relative folders"
+    - {0} key
+- `apps.who_every`: "every app"
+- `apps.who_root`: "a root app"
+- `apps.carries.*`: removed, since `channel_closed` no longer says what a channel carries
+
+## Code the words need
+
+- A YAML error is given as its line, from `YAMLError.linePos[0].line`, `?` when it has none, in every caller of `file.does_not_parse` (`yaml-file.ts`, `manifests.ts` twice, `merge/text.ts`, `apps/read/manifest.ts`; `docs.ts` already passes a line).
+- An error read from disk is given as its code (`ENOENT`, `EACCES`), `?` when it has none: `feeds.cannot_read`, `config.local_unreadable`, `workspace.file_unreadable` (already a code).
+- `workspace.relative` and `workspace.missing_dir` are passed the folder's name in place of its path.
+- `deck.figure_missing`, `deck.order_file_missing`, `deck.front_matter`, `deck.file_empty`, `deck.folder_missing`, `deck.untitled` and `config.defined_twice` are passed a file or folder name, the last part of the path, in place of the path.
+- Arguments a new line no longer uses are no longer passed: paths, lists joined with commas, values shown with `valueShown` or `JSON.stringify`, error text, and `apps.channel_closed`'s carries text with the `CARRIES` table and the `carries` keys it reads.
+- A finding's signature hashes its catalog key and arguments, or its message when it has no key, so changing them changes the signature. No `audit_ignore:` list exists in any `~/workspace/*/.oculus` (grep exit 1), so no mute is lost.
+- Tests that match a sentence's words or arguments are updated to the new ones.

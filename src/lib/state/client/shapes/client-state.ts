@@ -8,7 +8,7 @@ import type { ChangesStore } from '../../sessions/changes.svelte.ts';
 import type { AppsStore } from '../../system/apps/apps.svelte.ts';
 import type { AppShellStore } from '../../system/apps/shell/shell.svelte.ts';
 import type { AppToolsStore } from '../../system/apps/tools/tools.svelte.ts';
-import type { AuditStore } from '../../system/audit.svelte.ts';
+import type { FindingsStore } from '../../system/findings/findings.svelte.ts';
 import type { AccountsStore } from '../../life/accounts.svelte.ts';
 import type { CalendarStore } from '../../life/calendar.svelte.ts';
 import type { ClockStore } from '../clock.svelte.ts';
@@ -142,7 +142,11 @@ export type ClientState = {
     inbox: InboxStore;
     /** The Calendar's and the Inbox's accounts, and the account setup page. */
     accounts: AccountsStore;
-    audit: AuditStore;
+    /**
+     * Every finding the page knows of, each with what it is about, its signature and whether it is
+     * muted, which every place that draws a finding reads.
+     */
+    findings: FindingsStore;
     /** Write the website, the Career view's button and the press of a Website finding. */
     website: WebsiteStore;
     memories: MemoriesStore;

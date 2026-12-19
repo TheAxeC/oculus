@@ -3,7 +3,7 @@
 // roots read as the watcher reads them, and the rows of the table the manifest tests compare.
 
 import { join } from 'node:path';
-import { findingText } from '../../../../../src/lib/data/helpers/finding-text.ts';
+import { findingText } from '../../../../../src/lib/data/helpers/findings/finding-text.ts';
 import { engineDir, loadConfig } from '../../../../../src/lib/data/sources/config.ts';
 import { appsSettings, textCatalog } from '../../../../../src/lib/data/sources/config.ts';
 import { scanApps } from '../../../../../src/lib/server/machine/apps/read/scan.ts';

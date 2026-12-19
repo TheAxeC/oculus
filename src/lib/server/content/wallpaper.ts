@@ -17,7 +17,7 @@
 // serves each of them as `<hub name>/<file path>` (`?image=`).
 
 import { json } from '@sveltejs/kit';
-import { findingText, type TextCatalog } from '../../data/helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../../data/helpers/findings/finding-text.ts';
 import { wallpaperValue } from '../../data/helpers/hub-names.ts';
 import type { Finding } from '../../data/model/index.ts';
 import { holds, images, isFilePath, stream, type HubPictures } from './images.ts';
@@ -133,17 +133,13 @@ export function wallpaperFindings(
     const value = wallpaperValue(config);
     const found = named(value, pictures);
     if (found === null || !('fault' in found)) return [];
-    return [{ file, key: 'wallpaper.image', message: faultText(found.fault, text, value) }];
+    return [{ file, key: 'wallpaper.image', message: faultText(found.fault, text) }];
 }
 
 /** The sentence of one fault of a `wallpaper.image` value, worded from the text catalog. */
-function faultText(
-    fault: 'form' | 'name' | 'hub' | 'gone',
-    text: TextCatalog,
-    value: string
-): string {
-    if (fault === 'form') return findingText(text, 'findings.wallpaper.form', value);
-    if (fault === 'name') return findingText(text, 'findings.wallpaper.name', value);
-    if (fault === 'hub') return findingText(text, 'findings.wallpaper.hub', value);
-    return findingText(text, 'findings.wallpaper.gone', value);
+function faultText(fault: 'form' | 'name' | 'hub' | 'gone', text: TextCatalog): string {
+    if (fault === 'form') return findingText(text, 'findings.wallpaper.form');
+    if (fault === 'name') return findingText(text, 'findings.wallpaper.name');
+    if (fault === 'hub') return findingText(text, 'findings.wallpaper.hub');
+    return findingText(text, 'findings.wallpaper.gone');
 }

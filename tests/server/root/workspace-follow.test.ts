@@ -2,7 +2,7 @@
 // second workspace file and a hand edit of the open file are each followed by the roots, the
 // portfolio, the git watch, the language-server relay, the open-files poll, the app hosts and the
 // watch on the hubs' local.yml, and the recent list has the second file first. A second primary
-// that sets another port leaves the port in force as it was and gives the Findings view a finding
+// that sets another port leaves the port in force as it was and gives the config payload a finding
 // naming the key and the restart. Between changes the context serves the open workspace and the
 // machine's values as it holds them and reads no disk. The workspace's poll runs on a clock the
 // case ticks itself, every watcher that the case does not look at is inert, and every folder is a
@@ -197,7 +197,7 @@ describe('the server context after a switch to a second workspace file', () => {
         expect(readState(world.state).state.recent).toEqual([world.two, world.one]);
     });
 
-    it('keeps the port in force and gives the Findings view a finding naming the key and the restart', () => {
+    it('keeps the port in force and gives the config payload a finding naming the key and the restart', () => {
         const world = started();
         const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
         expect(world.context.local.port).toBe(8800);

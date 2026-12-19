@@ -42,7 +42,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { parse } from 'yaml';
-import { findingText, type TextCatalog } from '../../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../../helpers/findings/finding-text.ts';
 import { escapeAttribute } from '../../prose/markdown/markdown.ts';
 import type { DeckOrder } from '../../shapes/boards/order.ts';
 import { isFactField } from '../../shapes/project-facts.ts';
@@ -57,7 +57,6 @@ import type {
     Finding,
     ProjectFact
 } from '../../model/index.ts';
-import { FACT_FIELDS } from '../../model/index.ts';
 import { fileBytesUrl } from '../../helpers/files/address.ts';
 import type { FolderGlobs } from '../documents/folder-globs.ts';
 import { realOf, resolveIn, type DeckRoot } from './files.ts';
@@ -317,7 +316,7 @@ export function createReader(context: DeckContext): DeckReader {
         };
         docs.set(dir, doc);
         if (!existsSync(file)) {
-            raise('', 'findings.deck.no_file', doc.path);
+            raise('', 'findings.deck.no_file');
             return doc;
         }
         let value: unknown;
@@ -355,14 +354,14 @@ export function createReader(context: DeckContext): DeckReader {
         const found: Doc[] = [];
         for (const pattern of patterns) {
             if (pattern.split(/[\\/]/).includes('..') || /^([\\/]|[a-z]:)/i.test(pattern)) {
-                raise('find', 'findings.deck.path_outside', pattern, root.dir);
+                raise('find', 'findings.deck.path_outside');
                 continue;
             }
             for (const match of context.globs.matches(root.dir, pattern)) {
                 const at = resolveIn(root, root.dir, match);
                 if ('error' in at) {
                     if (at.error === 'outside') {
-                        raise('find', 'findings.deck.path_outside', match, root.dir);
+                        raise('find', 'findings.deck.path_outside');
                     }
                     continue;
                 }
@@ -404,8 +403,7 @@ export function createReader(context: DeckContext): DeckReader {
                 at.error === 'outside'
                     ? 'findings.deck.path_outside'
                     : 'findings.deck.order_file_missing',
-                entry.file,
-                doc.path
+                basename(entry.file)
             );
             return null;
         }
@@ -414,15 +412,17 @@ export function createReader(context: DeckContext): DeckReader {
         let cut: RawSlide[] | null = null;
         try {
             const read = splitSlides(textOf(at.path));
-            if (read.unreadable) raise(entry.at, 'findings.deck.front_matter', entry.file);
-            if (read.slides.length === 0) raise(entry.at, 'findings.deck.file_empty', entry.file);
+            if (read.unreadable)
+                raise(entry.at, 'findings.deck.front_matter', basename(entry.file));
+            if (read.slides.length === 0)
+                raise(entry.at, 'findings.deck.file_empty', basename(entry.file));
             cut = read.slides;
             firstLines.set(
                 at.path,
                 read.spans.map((span) => span.first + 1)
             );
         } catch {
-            raise(entry.at, 'findings.deck.order_file_missing', entry.file, doc.path);
+            raise(entry.at, 'findings.deck.order_file_missing', basename(entry.file));
         }
         files.set(at.path, cut);
         return cut;
@@ -486,12 +486,7 @@ export function createReader(context: DeckContext): DeckReader {
                     return null;
                 }
                 if (!isFactField(field)) {
-                    raiseHere(
-                        'project',
-                        'findings.deck.project_field_unknown',
-                        whole,
-                        FACT_FIELDS.join(', ')
-                    );
+                    raiseHere('project', 'findings.deck.project_field_unknown', whole);
                     return null;
                 }
                 const fact = project.facts.find((one) => one.field === field);
@@ -515,7 +510,6 @@ export function createReader(context: DeckContext): DeckReader {
             };
             const kind: KindContext = {
                 key,
-                folder: doc.path,
                 deck: doc.name,
                 project: doc.project,
                 figures: resolve,
@@ -535,7 +529,12 @@ export function createReader(context: DeckContext): DeckReader {
                 };
             }
             if (built.untitled && 'path' in from) {
-                raiseAt(from.path, line)('title', 'findings.deck.untitled', entry.file, number + 1);
+                raiseAt(from.path, line)(
+                    'title',
+                    'findings.deck.untitled',
+                    basename(entry.file),
+                    number + 1
+                );
             }
             if (built.legend !== undefined && 'legend' in built.slide) {
                 built.slide.legend = legendOf(doc, built.legend, key);
@@ -788,8 +787,7 @@ export function createReader(context: DeckContext): DeckReader {
                 at.error === 'outside'
                     ? 'findings.deck.path_outside'
                     : 'findings.deck.folder_missing',
-                path,
-                root.dir
+                basename(path)
             );
             return absent(root, path, 'missing');
         }
@@ -800,7 +798,7 @@ export function createReader(context: DeckContext): DeckReader {
             folder = false;
         }
         if (!folder) {
-            raise('', 'findings.deck.folder_missing', path, root.dir);
+            raise('', 'findings.deck.folder_missing', basename(path));
             return absent(root, path, 'missing');
         }
         const doc = docAt(root, at.path);

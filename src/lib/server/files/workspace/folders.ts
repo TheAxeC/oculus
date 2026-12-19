@@ -175,7 +175,7 @@ export function readFolders(entries: unknown, primary: unknown, file: string): F
         }
         const dir = expandHome(path);
         if (!isAbsolute(dir)) {
-            raise(name, 'findings.workspace.relative', path);
+            raise(name, 'findings.workspace.relative', name);
             return;
         }
         const real = placeOf(dir);
@@ -184,7 +184,7 @@ export function readFolders(entries: unknown, primary: unknown, file: string): F
             raise(name, 'findings.workspace.same_dir', twin.name);
             return;
         }
-        if (realPath(dir) === null) raise(name, 'findings.workspace.missing_dir', dir);
+        if (realPath(dir) === null) raise(name, 'findings.workspace.missing_dir', name);
         const depth = entry[SCAN_DEPTH];
         const wrongDepth =
             depth !== undefined && !(Number.isInteger(depth) && (depth as number) >= UNLIMITED);

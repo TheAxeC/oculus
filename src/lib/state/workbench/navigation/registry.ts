@@ -13,7 +13,8 @@
 // view is therefore renamed or re-iconed in config.
 //
 // The registry also holds the config findings of the views the page left out of it, which the
-// Findings view and its count read beside the findings of the channels.
+// findings store (state/system/findings/findings.svelte.ts) reads beside the findings of the
+// channels.
 
 import type { Component } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
@@ -58,7 +59,6 @@ export type BadgeClient = {
         | 'problemsCount'
         | 'repositoriesCount'
         | 'depositsCount'
-        | 'findingsCount'
         | 'sessionInputCount'
         | 'leadsCount'
         | 'calendarPart'
@@ -305,8 +305,8 @@ export type RegistryStore = {
     views: () => Registration[];
     /**
      * The config findings of the views the page left out of the registry, a project board or a
-     * collection whose key is the id of another view among them, which the Findings view lists with
-     * the others: those of every source, in the order the sources were first refused.
+     * collection whose key is the id of another view among them, which the findings store reads
+     * with the others: those of every source, in the order the sources were first refused.
      */
     refused: () => Finding[];
     /**

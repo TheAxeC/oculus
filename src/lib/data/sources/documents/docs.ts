@@ -12,11 +12,11 @@
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
-import { findingText, type TextCatalog } from '../../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../../helpers/findings/finding-text.ts';
 import { FRONT_MATTER } from '../../prose/markdown/front-matter.ts';
 import type { DocPresence, Finding } from '../../model/index.ts';
 import { mapShape, readAs } from '../../shapes/shapes.ts';
-import { errorLine } from '../yaml-file.ts';
+import { errorAt } from '../yaml-file.ts';
 import type { ProjectDoc } from '../config/settings/hub-rows.ts';
 
 /** One Markdown document: its body, and the leading YAML block when it had one. */
@@ -105,7 +105,7 @@ export function parseFrontmatter(block: string): FrontmatterRead {
     try {
         parsed = parse(block) ?? {};
     } catch (error) {
-        return { problem: 'parse', line: errorLine(error) };
+        return { problem: 'parse', line: errorAt(error) };
     }
     const frontmatter = readAs(mapShape, parsed);
     return frontmatter === null ? { problem: 'map' } : { frontmatter };
@@ -124,7 +124,12 @@ function readFrontmatter(
         ? {
               file: path,
               key,
-              message: findingText(catalog, 'findings.file.does_not_parse', read.line)
+              // The block starts on the file's second line, under its opening `---`.
+              message: findingText(
+                  catalog,
+                  'findings.file.does_not_parse',
+                  read.line === '?' ? '?' : String(Number(read.line) + 1)
+              )
           }
         : { file: path, key, message: findingText(catalog, 'findings.file.not_a_map') };
 }

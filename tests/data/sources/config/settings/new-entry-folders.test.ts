@@ -6,7 +6,7 @@
 
 import { describe, expect } from 'vitest';
 import { portfolioConfigFrom, sourcesFindings } from '../../../../../src/lib/data/index.ts';
-import { findingText } from '../../../../../src/lib/data/helpers/finding-text.ts';
+import { findingText } from '../../../../../src/lib/data/helpers/findings/finding-text.ts';
 import { HUB_FILE } from '../../../../../src/lib/data/helpers/hub-names.ts';
 import { engineDir, loadConfig, textCatalog } from '../../../../../src/lib/data/sources/config.ts';
 import { newEntryFolders } from '../../../../../src/lib/data/sources/config/settings/folders.ts';

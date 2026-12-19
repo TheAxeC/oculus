@@ -79,7 +79,16 @@ export function drawnItem(row: ConfigRow, client: ClientState, id: string): stri
         lists: () => lists
     });
     const { body } = render(Item, {
-        props: { row, id, writer, editors, lists, kept: true, onrepo: () => undefined },
+        props: {
+            row,
+            id,
+            writer,
+            editors,
+            lists,
+            kept: true,
+            findings: [],
+            onrepo: () => undefined
+        },
         context: clientContext(client)
     });
     return body;

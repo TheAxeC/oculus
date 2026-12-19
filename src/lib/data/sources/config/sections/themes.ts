@@ -28,7 +28,7 @@ import {
     type VscodeProblem
 } from '../../../helpers/editor/code-themes.ts';
 import { splitAppChoice } from '../../../helpers/files/apps/choices.ts';
-import { findingText, type TextCatalog } from '../../../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../../../helpers/findings/finding-text.ts';
 import type { Finding } from '../../../model/index.ts';
 import { vscodeRuleIds } from '../../../places/code-rules.ts';
 import { filledText, itemsShape, mapShape, readAs } from '../../../shapes/shapes.ts';

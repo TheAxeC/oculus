@@ -10,7 +10,7 @@
 // workspace's order. An empty key, a workspace with no primary and a people file of any hub that
 // did not read give no finding: the file that did not read has its own.
 
-import { findingText, type TextCatalog } from '../../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../../helpers/findings/finding-text.ts';
 import { holdersOf, resolveKey, rootOf } from '../../helpers/hub-names.ts';
 import type { Person, Snapshot } from '../../model/index.ts';
 import { sortFindings } from '../validate.ts';
@@ -59,7 +59,7 @@ export function markSelf(snapshot: Snapshot, setting: SelfSetting, text: TextCat
     const message =
         found === null
             ? findingText(text, 'findings.validate.self_unknown', key)
-            : findingText(text, 'findings.validate.self_ambiguous', key, found.hubs.join(', '));
+            : findingText(text, 'findings.validate.self_ambiguous', key);
     const finding = { file: setting.file, key: 'self', message };
     return { ...snapshot, findings: sortFindings([...snapshot.findings, finding]) };
 }

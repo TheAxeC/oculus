@@ -4,10 +4,11 @@
 // each field of a record against the fields the catalog's `editor.languages` entry lists.
 //
 // A key that is missing is the catalog's `default`; a value the rule refuses is the `default` and
-// comes back as a problem naming the key, which the Findings view lists. A field of a language
-// record the rule refuses is not read and is a problem naming it, and so are a field the entry does
-// not list, a language the editor does not colour and a record that is not a map. The records are
-// held in maps with no prototype, so a language called `__proto__` is a problem and merges nothing.
+// comes back as a problem naming the key, which Settings draws under the key's row. A field of a
+// language record the rule refuses is not read and is a problem naming it, and so are a field the
+// entry does not list, a language the editor does not colour and a record that is not a map. The
+// records are held in maps with no prototype, so a language called `__proto__` is a problem and
+// merges nothing.
 //
 // The page holds no catalog until the config channel's first message, and no default is written in
 // code, so `editorOptions` answers null until then.

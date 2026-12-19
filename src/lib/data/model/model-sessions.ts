@@ -5,7 +5,7 @@
 // where it was read from, what could not be read, the context the page sends with a run, and the
 // diagnostics a task terminal's output gives.
 
-import type { Id } from './model-entities.ts';
+import type { Id } from './entities/model-entities.ts';
 import type { AppTaskRef } from './apps/model-apps-tools.ts';
 import type { Terminal } from './machine/model-machine.ts';
 

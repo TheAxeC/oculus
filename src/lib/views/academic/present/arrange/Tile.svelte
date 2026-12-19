@@ -3,10 +3,16 @@
     // measured (screen/Framed.svelte, at the size of the tile) with its place and its title under
     // it, or, for a deck that draws no slide, a title tile naming the deck. The tile carries the
     // hue of the project the slide belongs to on its left edge, the hairline of the slide in force,
-    // the shell's card cursor through its card, the Too tall mark beside its place once its slide
-    // has been laid out and while the Present store holds the slide as taller than its frame, with
-    // the finding's message as its tooltip, and the menu of the slide and of its arranging acts on
-    // a right-click.
+    // the shell's card cursor through its card, the slide's finding as a line under the caption
+    // once its slide has been laid out and while the Present store holds the slide as taller than
+    // its frame, gone once the finding is muted, and the menu of the slide and of its arranging
+    // acts on a right-click. The line is the line every finding beside its view's rows is drawn as
+    // (views/shared/card/record/findings/FindingLine.svelte), in the size and the muted colour of
+    // the caption's place above it: the warning glyph, the message cut to the tile's width and
+    // whole on hover, the slide's file as a link, and the mute control, which the tile keeps drawn
+    // as it keeps its title. The finding is found among the page's findings by its signature,
+    // never by its words. A press on the line's message shows the slide as a press anywhere on the
+    // tile does; a press on its file opens the file, and on its mute control mutes the finding.
     //
     // The tile's shape, place, title, menu and drag are drawn at once. Its slide is mounted at the
     // tile's turn on the Overview's queue (screen/layout/layout-turns.ts), flushed inside that turn
@@ -25,12 +31,11 @@
 
     import { flushSync } from 'svelte';
     import Card from '$lib/ui/frame/card/Card.svelte';
-    import Chip from '$lib/ui/controls/Chip.svelte';
     import ContextMenu from '$lib/ui/menu/ContextMenu.svelte';
     import Menu from '$lib/ui/menu/Menu.svelte';
-    import Tooltip from '$lib/ui/menu/Tooltip.svelte';
     import type { MenuItem } from '$lib/ui/menu/menu-items';
     import Framed from '../screen/Framed.svelte';
+    import FindingLine from '$lib/views/shared/card/record/findings/FindingLine.svelte';
     import { layoutTurns } from '../screen/layout/layout-turns';
     import { t } from '$lib/state/shared/words/text';
     import { SLIDE_SHAPE, slideTone, type DeckSlide } from '$lib/state/life/present';
@@ -82,6 +87,7 @@
     const tone = $derived(row === null ? undefined : slideTone(row));
 
     const {
+        findings,
         present: { tallMark }
     } = useState();
 
@@ -108,8 +114,21 @@
 
     /** The slide's mark, found apart from its reading so that the reading tracks it. */
     const mark = $derived(row === null ? null : tallMark(view.deck, row.key));
-    /** The finding of a slide measured taller than its frame, which the tile's mark carries. */
-    const tall = $derived(mark === null || !laid ? '' : mark.message);
+    /** The message of the slide's finding, empty while the slide fits and before it is laid out. */
+    const message = $derived(mark === null || !laid ? '' : mark.message);
+    /**
+     * The row of the page's findings that is the slide's finding, found by the signature of the
+     * finding written for the slide's place; null while the list holds none, as for a slide whose
+     * source file's root the page does not know.
+     */
+    const found = $derived.by(() => {
+        const finding = mark === null || message === '' ? null : mark.finding;
+        if (finding === null) return null;
+        const signature = findings.signatureOf(finding);
+        return findings.rows().find((one) => one.signature === signature) ?? null;
+    });
+    /** The line the tile draws: the message, the empty string once the finding is muted. */
+    const tall = $derived(found?.muted === true ? '' : message);
 
     /** The row's hue as a custom property, so the edge below names a token and not a colour. */
     const toneStyle = $derived(tone === undefined ? undefined : `--tone: var(--c-${tone})`);
@@ -117,7 +136,8 @@
     /** A press on the tile shows its slide; the card's title button presses it itself. */
     function pressed(event: MouseEvent): void {
         if (onpress === undefined) return;
-        if (event.target instanceof Element && event.target.closest('button') !== null) return;
+        const target = event.target instanceof Element ? event.target : null;
+        if (target?.closest('button') != null) return;
         onpress();
     }
 </script>
@@ -163,17 +183,16 @@
         >
             {#snippet meta()}
                 <span class="at">{place}</span>
-                {#if tall !== ''}
-                    <Tooltip text={tall}>
-                        <Chip
-                            label={t('present.too_tall')}
-                            glyph={t('present.too_tall_glyph')}
-                            tone="amber"
-                        />
-                    </Tooltip>
-                {/if}
             {/snippet}
         </Card>
+        {#if tall !== ''}
+            <div class="finding">
+                <FindingLine
+                    row={found ?? { id: '', message: tall, place: '', file: '', opens: null }}
+                    quiet
+                />
+            </div>
+        {/if}
     </div>
 </ContextMenu>
 
@@ -218,6 +237,12 @@
     .at {
         color: var(--muted-txt, var(--muted));
         font-family: var(--font-num);
+        font-size: var(--fs-sm);
+    }
+
+    /* The finding's line in the size and the muted colour of the caption's place above it. */
+    .finding {
+        min-width: 0;
         font-size: var(--fs-sm);
     }
 </style>

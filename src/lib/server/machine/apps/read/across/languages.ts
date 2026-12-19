@@ -10,7 +10,10 @@
 import { join } from 'node:path';
 import { appActive } from '../../../../../data/helpers/files/apps/apps.ts';
 import { joinLanguages } from '../../../../../data/helpers/files/apps/tools/languages.ts';
-import { findingText, type TextCatalog } from '../../../../../data/helpers/finding-text.ts';
+import {
+    findingText,
+    type TextCatalog
+} from '../../../../../data/helpers/findings/finding-text.ts';
 import type { LanguageMap } from '../../../../../data/helpers/files/languages.ts';
 import type { Finding } from '../../../../../data/model/index.ts';
 import { findingKey } from '../manifest.ts';
@@ -28,7 +31,8 @@ export function dropTakenLanguages(held: AppsHeld, base: LanguageMap, catalog: T
         held.findings.push({
             file: join(app.row.folder, 'app.yml'),
             key: findingKey(app.row.root, app.row.name),
-            message
+            message,
+            appFolder: app.row.folder
         } satisfies Finding);
     };
     const { lost } = joinLanguages(
@@ -68,12 +72,7 @@ export function dropTakenLanguages(held: AppsHeld, base: LanguageMap, catalog: T
             if (configured.has(language.id)) {
                 say(
                     app.id,
-                    findingText(
-                        catalog,
-                        'findings.apps.language_configuration_taken',
-                        language.id,
-                        language.configuration
-                    )
+                    findingText(catalog, 'findings.apps.language_configuration_taken', language.id)
                 );
                 return { ...kept, configuration: '' };
             }

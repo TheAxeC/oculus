@@ -308,10 +308,10 @@ describe('the findings of a refused value of a hub key', () => {
             project_docs: [{ name: '../x.md', label: 'X' }, { name: 'y.md' }]
         };
         expect(hubRowFindings(config, 'hub.yml').map((one) => one.message)).toEqual([
-            'update_tasks[0].task must be lowercase letters, digits and dashes starting with a letter, not ""; its row is not read',
-            'update_tasks[1].label must not be empty; its row is not read',
-            'project_docs[0].name must be a path inside the folder it is read in, written relative to it, with no .. and no backslash, not "../x.md"; its row is not read',
-            'project_docs[1].label must be text and is not set; its row is not read'
+            'update_tasks[0].task must be a task name',
+            'update_tasks[1].label empty',
+            'project_docs[0].name must be a relative path',
+            'project_docs[1].label unset, must be text'
         ]);
     });
 

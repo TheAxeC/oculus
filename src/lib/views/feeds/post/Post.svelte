@@ -14,10 +14,10 @@
 
 <script lang="ts">
     // Layer 3, view. One LinkedIn idea or post as its own tab, in the frame of every record's page
-    // (views/shared/card/record/RecordPage.svelte): the card its feed's view draws, with `page`,
-    // then the post's body as Markdown (views/shared/prose/RenderedMarkdown.svelte). The post it is
-    // for is the `hub` and the `key`, its file's name, of the instance's state. Edit stays what it
-    // is: it opens the text file, so the page has no editor.
+    // (views/shared/card/record/page/RecordPage.svelte): the card its feed's view draws, with
+    // `page`, then the post's body as Markdown (views/shared/prose/RenderedMarkdown.svelte). The
+    // post it is for is the `hub` and the `key`, its file's name, of the instance's state. Edit
+    // stays what it is: it opens the text file, so the page has no editor.
     //
     // Mark posted renames the file to the next number and its answer names no new file, so the tab
     // follows from the feed (`promotedFile`, post-card.ts): an idea gone from the feed whose name
@@ -27,10 +27,11 @@
     import Surface from '$lib/ui/frame/Surface.svelte';
     import PostCard from '../../shared/card/feed/PostCard.svelte';
     import { linkedinSourcePath, postState, promotedFile } from '../../shared/card/feed/post-card';
-    import RecordPage from '../../shared/card/record/RecordPage.svelte';
+    import RecordPage from '../../shared/card/record/page/RecordPage.svelte';
     import RenderedMarkdown from '../../shared/prose/RenderedMarkdown.svelte';
     import { rootOf } from '$lib/state/shared/page/hubs';
     import { splitPosts } from '$lib/state/feeds/linkedin';
+    import { findingAbout } from '$lib/state/system/findings/owner';
     import { t } from '$lib/state/shared/words/text';
     import { instanceText } from '$lib/state/workbench/layout/instance';
     import type { ViewProps } from '$lib/state/workbench/navigation/registry';
@@ -73,7 +74,13 @@
     });
 </script>
 
-<RecordPage title={entry?.title ?? t('views.post')} {instance} {said} data-post={key}>
+<RecordPage
+    title={entry?.title ?? t('views.post')}
+    {instance}
+    {said}
+    findingsOf={entry === null ? undefined : findingAbout('linkedin', entry)}
+    data-post={key}
+>
     {#snippet card()}
         {#if key === ''}
             <Surface>

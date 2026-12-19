@@ -16,7 +16,7 @@
 
 import { realpathSync, statSync } from 'node:fs';
 import { isAbsolute, join, posix, relative, sep } from 'node:path';
-import { findingText, type TextCatalog } from '../../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../../helpers/findings/finding-text.ts';
 import { isMap } from '../../helpers/guards.ts';
 import type {
     DocPresence,
@@ -28,6 +28,7 @@ import type {
 } from '../../model/index.ts';
 import { PLACE_KEYS, projectDocList, type ProjectDoc } from '../config/settings/hub-rows.ts';
 import { manifestDir } from '../records/manifests.ts';
+import { projectRecord } from '../../snapshot/validate.ts';
 import { projectDocs } from './docs.ts';
 
 /**
@@ -153,33 +154,32 @@ export function holdsCodeFolder(folder: string, places: ProjectPlaces): boolean 
 }
 
 /**
- * The findings of a manifest's `paths` problems, each on the manifest's file `file` and naming its
- * key, worded from `catalog`.
+ * The findings of a manifest's `paths` problems, each on the manifest's file, naming its key and
+ * the manifest's project, worded from `catalog`.
  */
 function placeFindings(
-    file: string,
+    manifest: Pick<RawManifest, 'file' | 'id'>,
     problems: readonly PlaceProblem[],
     catalog: TextCatalog
 ): Finding[] {
     return problems.map((problem) => ({
-        file,
+        file: manifest.file,
+        record: projectRecord(manifest),
         key: problem.key,
-        message: PLACE_SENTENCES[problem.kind](catalog, problem.key, JSON.stringify(problem.value))
+        message: PLACE_SENTENCES[problem.kind](catalog, problem.key)
     }));
 }
 
-/** The finding sentence of each kind of `paths` problem, worded with the key and the value. */
-const PLACE_SENTENCES: Record<
-    PlaceProblem['kind'],
-    (catalog: TextCatalog, key: string, value: string) => string
-> = {
-    not_map: (catalog, key, value) => findingText(catalog, 'findings.places.not_map', key, value),
-    not_text: (catalog, key, value) => findingText(catalog, 'findings.places.not_text', key, value),
-    empty: (catalog, key, value) => findingText(catalog, 'findings.places.empty', key, value),
-    absolute: (catalog, key, value) => findingText(catalog, 'findings.places.absolute', key, value),
-    outside: (catalog, key, value) => findingText(catalog, 'findings.places.outside', key, value),
-    unknown: (catalog, key, value) => findingText(catalog, 'findings.places.unknown', key, value)
-};
+/** The finding sentence of each kind of `paths` problem, worded with the key. */
+const PLACE_SENTENCES: Record<PlaceProblem['kind'], (catalog: TextCatalog, key: string) => string> =
+    {
+        not_map: (catalog) => findingText(catalog, 'findings.places.not_map'),
+        not_text: (catalog, key) => findingText(catalog, 'findings.places.not_text', key),
+        empty: (catalog, key) => findingText(catalog, 'findings.places.empty', key),
+        absolute: (catalog, key) => findingText(catalog, 'findings.places.absolute', key),
+        outside: (catalog, key) => findingText(catalog, 'findings.places.outside', key),
+        unknown: (catalog, key) => findingText(catalog, 'findings.places.unknown', key)
+    };
 
 /**
  * The manifests of one hub with their places and which of their documents each project folder
@@ -220,7 +220,7 @@ export function withPlaces(
         const read = projectPlaces(folder, manifest.paths, hub);
         places[manifest.id] = read.places;
         docs[manifest.id] = projectDocs(folder, read.places.docs);
-        findings.push(...placeFindings(manifest.file, read.problems, catalog));
+        findings.push(...placeFindings(manifest, read.problems, catalog));
         if (!holdsCodeFolder(folder, read.places)) return manifest;
         return { ...manifest, codeFolder: true };
     });

@@ -3,7 +3,11 @@
 // name with no slash or white space". They are lines of config/text/findings.yml, so the sentence
 // of a finding is reworded in that file alone.
 
-import { findingText, pluralFindingText, type TextCatalog } from '../../../helpers/finding-text.ts';
+import {
+    findingText,
+    pluralFindingText,
+    type TextCatalog
+} from '../../../helpers/findings/finding-text.ts';
 import type { CatalogEntry, Form } from './options.ts';
 import type { ValueProblem } from './value-rule.ts';
 
@@ -128,7 +132,7 @@ export function mustBe(
         case 'flag':
             return findingText(catalog, 'findings.words.flag', problem.sources.join(', '));
         case 'choice':
-            return findingText(catalog, 'findings.words.choice', problem.values.join(', '));
+            return findingText(catalog, 'findings.words.choice');
         case 'source':
             return findingText(catalog, 'findings.words.source', problem.sources.join(', '));
         case 'glyph':

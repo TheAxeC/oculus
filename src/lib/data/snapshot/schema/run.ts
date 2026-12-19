@@ -20,14 +20,17 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LineCounter, isNode, parse, parseDocument } from 'yaml';
-import { findingText, type TextCatalog } from '../../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../../helpers/findings/finding-text.ts';
+import { recordAbout } from '../../helpers/findings/record.ts';
 import { VOCAB_FILE_KEYS } from '../../shapes/catalog-files/vocab.ts';
 import { mergedSchemaRows, shippedSchema } from '../../shapes/vocab-keys.ts';
 import {
     FILTERED_TYPES,
     displayFields,
+    entryIdOf,
     primaryKeyOf,
     type Finding,
+    type FindingRecord,
     type PortfolioConfig,
     type ProjectPlaces,
     type RawPortfolio,
@@ -41,7 +44,9 @@ import {
     feedPrimaryKey,
     reservedTarget
 } from '../../helpers/hub-names.ts';
-import { checkDocument, isWords, type Checker, type SchemaDoc } from './check.ts';
+import { isMap } from '../../helpers/guards.ts';
+import { projectRecord } from '../validate.ts';
+import { checkDocument, type Checker, type DocOwner, type SchemaDoc } from './check.ts';
 import { entriesSchema, fileSchema, writtenFields, type FileKind } from './hub.ts';
 import { schemaText, type JsonSchema } from './json.ts';
 import { hubLists, joinedLists, listsOf, targetLists, vocabLists, withHubs } from './lists.ts';
@@ -95,6 +100,12 @@ type HubFile = {
     sort?: string[];
     /** The registry word its `collections:` entry carries, which finds the schema oculus ships. */
     word?: string;
+    /**
+     * The collection a finding about one of its entries names: the key of its `collections:`
+     * entry, `projects` for the projects file, whose rows are projects, and the feed's kind for a
+     * feed file. Absent for the career file, whose sections are no records.
+     */
+    records?: string;
 };
 
 /** The hub's data files: the registries, the collections, the feeds and the career file. */
@@ -107,14 +118,27 @@ function hubFiles(config: PortfolioConfig): HubFile[] {
             collection: file.collection || (held?.collection ?? false),
             named: file.named ?? held?.named,
             sort: file.sort ?? held?.sort,
-            word: file.word ?? held?.word
+            word: file.word ?? held?.word,
+            records: file.records ?? held?.records
         });
     };
     const listOf = (path: string): string =>
         path === config.registries.datasets ? 'datasets' : 'entries';
+    const recordsOf = (key: string, word: string | undefined): string =>
+        word === PROJECTS_TARGET ? PROJECTS_TARGET : key;
     for (const [name, path] of Object.entries(config.registries)) {
-        const named = config.collections.find((one) => one.registry === name)?.primary_key;
-        add({ path, kind: 'entries', list: listOf(path), collection: false, named, word: name });
+        const listed = config.collections.find((one) => one.registry === name);
+        const named = listed?.primary_key;
+        const records = listed === undefined ? undefined : recordsOf(listed.key, name);
+        add({
+            path,
+            kind: 'entries',
+            list: listOf(path),
+            collection: false,
+            named,
+            word: name,
+            records
+        });
     }
     for (const one of config.collections) {
         const { primary_key: named, sort, registry: word } = one;
@@ -125,13 +149,14 @@ function hubFiles(config: PortfolioConfig): HubFile[] {
             collection: true,
             named,
             sort,
-            word
+            word,
+            records: recordsOf(one.key, word)
         });
     }
     for (const feed of ['leads', 'radar'] as const) {
         const named = feedPrimaryKey(config.merged.collections, feed);
         const path = config.feeds[feed];
-        add({ path, kind: 'entries', list: 'entries', collection: false, named });
+        add({ path, kind: 'entries', list: 'entries', collection: false, named, records: feed });
     }
     if (config.career !== null) {
         add({ path: config.career, kind: 'sections', list: 'entries', collection: false });
@@ -177,6 +202,21 @@ function ownBlock(text: string): SchemaField[] | undefined {
  */
 function keyOf(data: Record<string, unknown>, named: string | undefined): string | null {
     return primaryKeyOf(keyedSchema(data.schema), named);
+}
+
+/**
+ * What a finding of a file of entries is about: the entry of the list `list` an error's path
+ * reaches, named in the collection `records` by the key its primary key `ident` gives it. None for
+ * a path outside the list, such as the file's `schema:`, and for an entry with no key.
+ */
+function entryOwner(records: string, list: string, ident: string | null): DocOwner {
+    return (at, data) => {
+        if (at.length < 2 || at[0] !== list || !isMap(data)) return undefined;
+        const rows = data[list];
+        const row: unknown = Array.isArray(rows) ? rows[Number(at[1])] : undefined;
+        const id = isMap(row) ? entryIdOf(row, ident) : '';
+        return id === '' ? undefined : recordAbout(records, id);
+    };
 }
 
 /** The name a hub data file's schema goes by: its path without the extension. */
@@ -369,7 +409,7 @@ function keyFindings(
     });
     const whole = (sentence: string): Finding => at(['schema'], sentence);
     if (flagged.length > 1) {
-        found.push(whole(findingText(catalog, 'findings.schema.key_two', flagged.join(', '))));
+        found.push(whole(findingText(catalog, 'findings.schema.key_two')));
     } else if (flagged.length === 1 && named !== undefined) {
         found.push(whole(findingText(catalog, 'findings.schema.key_beside', named, flagged[0])));
     } else if (!carried) found.push(whole(findingText(catalog, 'findings.schema.key_none')));
@@ -461,7 +501,7 @@ function displayNone(
     return [...targeted].flatMap(([path, by]) => {
         const fields = schemas.get(path);
         if (fields === undefined || displayFields(fields).length > 0) return [];
-        const words = findingText(config.text, 'findings.schema.display_none', by.field, by.file);
+        const words = findingText(config.text, 'findings.schema.display_none', by.field);
         return [{ file: join(hub, path), key: 'schema', message: words }];
     });
 }
@@ -546,7 +586,9 @@ export function runSchemas(
             every: [MANIFEST, `${ROOT_FOLDER}/${MANIFEST}`]
         });
         for (const one of raw.manifests) {
-            if (one.row === undefined) docs.push({ name: 'manifest', file: one.file, text: '' });
+            if (one.row !== undefined) continue;
+            const owner = (): FindingRecord => projectRecord(one);
+            docs.push({ name: 'manifest', file: one.file, text: '', owner });
         }
     }
 
@@ -592,11 +634,7 @@ export function runSchemas(
             findings.push({
                 file: path,
                 key: 'schema',
-                message: findingText(
-                    config.text,
-                    'findings.validate.schema_malformed',
-                    isWords(config.text, held.schema)
-                )
+                message: findingText(config.text, 'findings.validate.schema_malformed')
             });
             continue;
         }
@@ -618,7 +656,12 @@ export function runSchemas(
         }
         schemas.set(file.path, fields);
         target(fields, file.path);
-        docs.push({ name, file: path, text });
+        const records = file.kind === 'entries' ? file.records : undefined;
+        const owner =
+            records === undefined
+                ? undefined
+                : entryOwner(records, file.list, keyOf(held, file.named));
+        docs.push({ name, file: path, text, ...(owner === undefined ? {} : { owner }) });
     }
     findings.push(...displayNone(config, hub, targeted, schemas));
 

@@ -66,9 +66,11 @@ text:
         problems_part_warnings: 'Warnings: {0}'
         debug_name: 'Debug: {0}'
         debug_tip: 'Debug with {0}, or pick another configuration to start.'
-        findings_tip:
-            one: "{0} finding: an error in the hub's files or the configuration, or one the audit has open. Open Findings."
-            other: "{0} findings: the errors in the hub's files and the configuration, and what the audit has open. Open Findings."
+        findings_count:
+            one: '{0} finding: an error in the files or the configuration, or one the audit has open.'
+            other: '{0} findings: the errors in the files and the configuration, and what the audit has open.'
+        findings_tip: '{0} Open the findings section of Focus.'
+        findings_off: "{0} Focus's findings section is turned off in focus.sections."
         hpc_cluster: '{0}: {1}'
         hpc_polling: polling
         hpc_live: '{0} running, {1} pending'
@@ -78,7 +80,10 @@ text:
         usage_down: down
         usage_refreshing: refreshing
         usage_none: no refresher
+        usage_logged_out: logged out
         usage_tip: 'Usage refreshers: {0}. Open Usage.'
+        usage_tip_logged_out: 'Usage refreshers: {0}. Logged out: {1}. Open Usage.'
+        usage_join: ', '
         server_open: up
         server_closed: down
         server_connecting: waiting

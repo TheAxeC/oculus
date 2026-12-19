@@ -10,7 +10,7 @@
 
 import { json } from '@sveltejs/kit';
 import type { Finding, PageStateRead, StatePayload } from '../../../../data/model/index.ts';
-import { findingText } from '../../../../data/helpers/finding-text.ts';
+import { findingText } from '../../../../data/helpers/findings/finding-text.ts';
 import { tokenedBody } from '../../../core/auth.ts';
 import type { Hub } from '../../../core/channels.ts';
 import { chained, type FsWrites } from '../../../core/json.ts';
@@ -40,10 +40,10 @@ export function pageStateRead(
     text: Record<string, string>,
     hub: Hub
 ): PageStateRead {
-    const unreadable = (file: string, reason: string): Finding => ({
+    const unreadable = (file: string): Finding => ({
         file,
         key: '',
-        message: findingText(text, 'findings.workspace.page_state_unreadable', reason)
+        message: findingText(text, 'findings.workspace.page_state_unreadable')
     });
     const version = hub.version(STATE_CHANNEL);
     const { state, findings } = readPageState(folder, unreadable);

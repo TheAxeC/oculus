@@ -125,10 +125,20 @@ export function sheetShown(screen: string): boolean {
     return /current week/i.test(stripVTControlCharacters(screen));
 }
 
+/**
+ * Whether Claude Code says on its screen that the account is not logged in: its footer "Not logged
+ * in", or "Login expired" in its header, both drawn beside a prompt that answers nothing.
+ */
+function loggedOut(screen: string): boolean {
+    return /not logged in|login expired/.test(stripVTControlCharacters(screen).toLowerCase());
+}
+
 export function paneReason(screen: string): UsageRefreshReason {
     // A message on the screen names the cause even when a prompt follows it.
     const text = stripVTControlCharacters(screen).toLowerCase();
-    if (/log[ -]?in|authenticate|authentication/.test(text)) return 'login_required';
+    if (loggedOut(text) || /log[ -]?in|authenticate|authentication/.test(text)) {
+        return 'login_required';
+    }
     if (/usage limit|rate limit|limit reached|reached your .*limit/.test(text)) {
         return 'usage_limit';
     }
@@ -152,7 +162,11 @@ export function watchUsageRefresh(options: UsageRefreshOptions): UsageRefreshWat
             // A caller that wants no notice of a state change passes no onChange.
         });
     const held = new Map<string, UsageRefresher>();
-    const down = new Map<string, { reason: string; since: string }>();
+    /**
+     * The state each account has been down or logged out in since a tick last ran well, and since
+     * when, which the `refreshing` of every tick in between does not reset.
+     */
+    const down = new Map<string, { state: string; reason: string; since: string }>();
     const queues = new Map<string, Promise<void>>();
     let closed = false;
 
@@ -176,10 +190,10 @@ export function watchUsageRefresh(options: UsageRefreshOptions): UsageRefreshWat
         const previous = held.get(account.dir);
         let since =
             previous?.state === state && previous.reason === reason ? previous.since : iso(now);
-        if (state === 'down') {
+        if (state === 'down' || state === 'logged_out') {
             const outage = down.get(account.dir);
-            if (outage?.reason === reason) since = outage.since;
-            down.set(account.dir, { reason, since });
+            if (outage?.state === state && outage.reason === reason) since = outage.since;
+            down.set(account.dir, { state, reason, since });
         } else if (state === 'running') {
             down.delete(account.dir);
         }
@@ -201,8 +215,12 @@ export function watchUsageRefresh(options: UsageRefreshOptions): UsageRefreshWat
         }
     };
 
+    /** Whether the account was last published logged out, which its tick keeps until a login. */
+    const outOf = (account: UsageAccountConfig): boolean =>
+        held.get(account.dir)?.state === 'logged_out';
+
     const start = async (account: UsageAccountConfig): Promise<boolean> => {
-        publish(account, 'refreshing', '');
+        if (!outOf(account)) publish(account, 'refreshing', '');
         try {
             await exec(usageStartArgs(account, options.hub, options.claudeBin, settings.model));
             return true;
@@ -241,7 +259,11 @@ export function watchUsageRefresh(options: UsageRefreshOptions): UsageRefreshWat
 
     /**
      * One refresh: a session started, the prompt awaited, /usage sent, the result read, the session
-     * killed.
+     * killed. A Claude Code that says beside its prompt that it is not logged in is sent nothing:
+     * its session is killed and the account published `logged_out`, since /usage there opens a
+     * sheet with no figures. An account published `logged_out` stays so while its tick reads the
+     * screen, and is published `refreshing` only once the screen shows it logged in and /usage is
+     * about to be sent, so the status bar does not count it as refreshing while it waits.
      */
     const one = async (account: UsageAccountConfig): Promise<void> => {
         if (closed) return;
@@ -257,6 +279,12 @@ export function watchUsageRefresh(options: UsageRefreshOptions): UsageRefreshWat
                 if (ready === false) publish(account, 'down', paneReason(lastScreen));
                 return;
             }
+            if (loggedOut(lastScreen)) {
+                await stop(account);
+                publish(account, 'logged_out', 'login_required');
+                return;
+            }
+            if (outOf(account)) publish(account, 'refreshing', '');
             const sent = now();
             await exec(sendKeysArgs(id, { literal: '/usage' }));
             await exec(sendKeysArgs(id, { key: 'Enter' }));

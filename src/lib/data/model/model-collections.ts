@@ -3,7 +3,13 @@
 // with the collections it lists. The portfolio aggregate imports these leaf types while
 // data/model/index.ts is the facade.
 
-import type { CollectionFile, Id, RawCollection, RecordFolder, Rooted } from './model-entities.ts';
+import type {
+    CollectionFile,
+    Id,
+    RawCollection,
+    RecordFolder,
+    Rooted
+} from './entities/model-entities.ts';
 
 /**
  * The words a `collections:` entry's `registry:` names the kind of its collection by: the eight

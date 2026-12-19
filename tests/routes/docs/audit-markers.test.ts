@@ -18,8 +18,7 @@ describe('the open markers of the audit', () => {
         const found = findingsOf(hub, [projectAt('projects/a', { stage: 'exploring' })]);
         const todo = found.filter((one) => one.kind === 'todo');
         expect(todo.map((one) => one.where)).toEqual(['README.md']);
-        expect(todo[0].message).toContain('Check x%VERIFY this.');
-        expect(todo[0].message).toContain('2');
+        expect(todo[0].message).toBe(said('audit.msg_markers.other', '2', '%VERIFY'));
     });
 
     it('finds a marker that starts with a sign inside %TODO2 and %TODOS (G125)', () => {
@@ -29,7 +28,7 @@ describe('the open markers of the audit', () => {
         const found = findingsOf(hub, [projectAt('projects/a', { stage: 'exploring' })]);
         const todo = found.filter((one) => one.kind === 'todo');
         expect(todo.map((one) => one.where)).toEqual(['README.md']);
-        expect(todo[0].message).toBe(said('audit.msg_markers.other', '2', 'Fix %TODO2 now.'));
+        expect(todo[0].message).toBe(said('audit.msg_markers.other', '2', '%TODO'));
     });
 
     it('finds no marker in a hub whose settings name none (G125)', () => {

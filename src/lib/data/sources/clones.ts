@@ -13,7 +13,7 @@
 // A project with two clones is a finding on the project naming both folders, and its card names the
 // first. A project with none keeps an empty list, which is what offers Clone.
 
-import { findingText, type TextCatalog } from '../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../helpers/findings/finding-text.ts';
 import type { Entities, Finding } from '../model/index.ts';
 import { gitFolderOf, originOf, repositoryStandIns, sameAddress } from './origin.ts';
 import { sortFindings } from '../snapshot/validate.ts';
@@ -62,12 +62,7 @@ export function placeClones(
             raised.push({
                 file: project.file,
                 key: 'repository.url',
-                message: findingText(
-                    catalog,
-                    'findings.manifests.cloned_twice',
-                    url ?? '',
-                    block.clones.join(', ')
-                )
+                message: findingText(catalog, 'findings.manifests.cloned_twice')
             });
         }
     }

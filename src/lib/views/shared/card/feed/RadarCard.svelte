@@ -66,6 +66,7 @@
     import { textOrNumber } from '$lib/data/shapes/shapes';
     import { entryPageState } from '$lib/state/forms/page-entry';
     import { feedEntryId, feedRoot } from '$lib/state/shared/page/idents';
+    import { findingAbout } from '$lib/state/system/findings/owner';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
     import { recordState } from '$lib/state/shared/page/records';
@@ -372,6 +373,7 @@
     ontitle={onpage}
     tone={relevanceHue}
     record={{ root: feedRoot(entry) }}
+    findingsOf={findingAbout('radar', { id: record, root: feedRoot(entry) })}
     {actions}
     strip={[dismissed ? 'restore' : 'dismiss', onPage ? 'editor' : 'page']}
     {dated}

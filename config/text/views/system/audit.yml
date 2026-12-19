@@ -1,22 +1,9 @@
-# Oculus text owned by the Audit section of the Findings view, the scan behind it included: a
-# finding's message is the words the reader sees, so it is a catalog entry like every other. A
-# finding's signature is over its scope, place, kind, catalog key and arguments, never the sentence,
-# so rewording a message here keeps every mute.
+# Oculus text owned by the audit, the scan that words what a hub is missing, and by the mute control every finding's row draws: a finding's message is the words the reader sees, so it is a catalog entry like every other. A finding's signature is over its scope, place, kind, catalog key and arguments, never the sentence, so rewording a message here keeps every mute.
 text:
     audit:
-        title: Audit
-        search: 'Search findings ...'
-        none_match: No finding matches the search.
-        sec_todo: Open items (TODO / VERIFY)
-        sec_data: Missing data
-        sec_conform: Hub conventions
-        sec_manifest: Manifest guardrails
-        sec_readability: Readability
-        sec_publink: Website
-        muted: Muted
         mute: mute
         mute_glyph: dismiss
-        mute_tip: Park this finding. It stays true and moves to the muted section.
+        mute_tip: "Mute this finding. It stays true, leaves every count, and moves under the line of muted findings in Focus's findings section."
         unmute: un-mute
         unmute_glyph: refresh
         unmute_tip: Show this finding with the open ones again.
@@ -26,65 +13,62 @@ text:
         failed_other: The mute was not saved.
         open_place_tip: Open {0}
         msg_markers:
-            one: 'one open marker, "{1}"'
-            other: '{0} open markers, the first "{1}"'
-        msg_entry_marker: 'open marker: "{0}"'
-        msg_no_venue: at the stage {0}, which carries a venue, but no venue
-        msg_missing_field: 'missing `{0}`'
+            one: '1 open marker: {1}'
+            other: '{0} open markers, first {1}'
+        msg_entry_marker: 'open marker: {0}'
+        msg_no_venue: 'no venue (stage {0})'
+        msg_missing_field: 'missing {0}'
         msg_provisional:
-            one: 'one provisional result: the number is not final'
-            other: '{0} provisional results: the numbers are not final'
-        msg_required_section: 'has a value at `{0}` but {1} has no heading `{2}`'
-        msg_docs_ahead: 'docs changed {0}, {1}d after the manifest; refresh project.yml'
+            one: '1 provisional result'
+            other: '{0} provisional results'
+        msg_required_section: '{0} set, no heading {2}'
+        msg_docs_ahead: 'docs {1}d newer than manifest'
         msg_deposit_behind:
-            one: 'the deposit differs from what the code folder would ship in one file, checked {1}: {2}; Sync, Commit and Push the deposit'
-            other: 'the deposit differs from what the code folder would ship in {0} files, checked {1}, the first: {2}; Sync, Commit and Push the deposit'
-        msg_reproduction_no_commit: 'reproduced `{0}` but `reproduced.commit` is empty, checked {1}: add the commit of the deposit the run was made from'
-        msg_reproduction_not_a_hash: '`reproduced.commit` {0} is not a commit hash, checked {1}: write the commit of the deposit the run was made from as 7 to 40 hex characters, in quotes'
-        msg_reproduction_ambiguous: '`reproduced.commit` {0} names more than one commit of the deposit, checked {1}: write more of its hash'
-        msg_reproduction_not_held: '`reproduced.commit` {0} is no commit of the deposit, checked {1}: name the commit of the deposit the run was made from'
+            one: 'deposit behind: 1 file'
+            other: 'deposit behind: {0} files'
+        msg_reproduction_no_commit: 'reproduced {0}, no reproduced.commit'
+        msg_reproduction_not_a_hash: 'not a hash; quote it'
+        msg_reproduction_ambiguous: 'hash matches several commits'
+        msg_reproduction_not_held: 'commit not in deposit'
         msg_reproduction_older:
-            one: 'the reproduction ran {1}, one commit older than the deposit, checked {2}, with other files: {3}'
-            other: 'the reproduction ran {1}, {0} commits older than the deposit, checked {2}, with other files: {3}'
-        msg_reproduced_undated: 'reproduced `{0}` but `reproduced.date` is no date: a run at that status is dated; add the day it was reproduced as YYYY-MM-DD'
+            one: 'reproduction 1 commit behind'
+            other: 'reproduction {0} commits behind'
+        msg_reproduced_undated: 'reproduced {0}, no reproduced.date'
         msg_collection_missing: collection file missing
         msg_entry_no_title: missing title
         msg_entry_no_status: missing status
-        msg_entry_no_date: 'status "{0}" but no period tracked'
-        msg_entry_related: 'related id `{0}` is not a known project'
-        msg_required_file: 'missing {0}, a file the hub requires'
-        msg_stage_folder: 'at the stage `{0}` but under none of {1}'
-        msg_setting_shape: '{1} in {0} is not of the shape the audit setting takes, so that part is off'
-        msg_no_lead: 'names no lead: add `lead:` with the person who leads the work'
-        msg_no_board: 'on no board: tier {0}, role {1}, stage {2}'
-        msg_terminal_lane_chip: 'the stage `{0}` is done but the chip `{1}` puts it on a Focus lane: remove the chip'
+        msg_entry_no_date: 'status {0}, no period'
+        msg_entry_related: 'related {0}: unknown project'
+        msg_required_file: missing
+        msg_stage_folder: 'stage {0}: folder not in stage_folders'
+        msg_setting_shape: 'wrong shape, ignored'
+        msg_no_lead: 'no lead'
+        msg_no_board: 'on no board ({0}, {1}, {2})'
+        msg_terminal_lane_chip: 'stage {0} done, chip {1} keeps it on Focus'
         no_tier: no tier
         no_role: no role
         no_stage: no stage
         msg_missing: missing
-        msg_too_long: '{0} chars (>{1}): trim to a glance; detail belongs in the prose docs'
-        msg_result_too_long: '{0} chars (>{1}): headline only'
-        msg_site_unreadable: 'could not parse {0}: {1}'
-        msg_site_differs: "{0} differs from what the hub's files give, first at {1}: write the website"
-        msg_site_differs_whole: "{0} differs as a whole from what the hub's files give, being missing, unreadable or of another kind: write the website"
-        msg_site_differs_no_cv: "{0} differs from what the hub's files give, first at {1}: set website.cv_sections, website.cv_lists, website.cv_fields, website.paper_fields and website.paper_list, then write the website"
-        msg_site_differs_whole_no_cv: "{0} differs as a whole from what the hub's files give, being missing, unreadable or of another kind: set website.cv_sections, website.cv_lists, website.cv_fields, website.paper_fields and website.paper_list, then write the website"
-        msg_site_no_folder: 'the website folder {0} that website.folder names is not there'
-        msg_site_bad_path: "the setting {0} holds '{1}': it must name a file inside the website's folder that no other key of website.files names, so none of the website's files is checked"
-        msg_site_no_person: "the person the website is written for is not known: set self in the primary hub's .oculus/local.yml"
-        msg_cv_self_names: "the people entry {0}, the user's, has no family, or a name that does not end with a space and its family, so the CV's person blocks carry no names: set family to the end of name"
-        msg_site_stage: 'carries a publication record, but the stage {0} lists no paper on the website: give it a stage that does, or take the record out'
-        msg_site_no_kind: 'carries a publication record, but no row of website.kinds takes the stage `{0}` with the form `{1}`'
-        msg_site_no_self: 'carries a publication record, but names you in none of lead, supervisors and collaborators, so your place among the authors is not known'
-        msg_site_program: 'the publication record names the research line {0}, which the map website.site_programs names in {1} does not hold'
-        msg_site_no_word: 'the publications need a word the setting {0} does not hold, so what it names is left out: set it'
-        msg_cv_unknown_person: 'the row {0} of the career and collection files names {1}, who is no entry of the people file'
-        msg_cv_unknown_record: 'the row {0} of the career file names {1}, which no record of the hub is'
-        msg_cv_key_twice: 'the row {3} of the career file names {0}, which both {1} and {2} hold, so it takes nothing from either: give one of them another key'
-        msg_cv_empty_key: 'the row {0} of the career file has an empty key: give it a key or take the key out'
-        msg_cv_unknown_section: "the row {0} names the CV section {1}, which website.cv_sections does not list, so the row is written nowhere: add it to website.cv_sections or correct the row's section"
-        msg_cv_weight: 'the row {0} holds in {1} a weight that is no whole number, so its section places it as a row with no weight: write a whole number such as 2 or -1, or take the field out'
-        msg_cv_no_word: 'the CV needs a word the setting {0} does not hold, so it is written without it: set it'
-        write_website: Write the website
-        write_website_glyph: publish
-        write_website_tip: Write the website's three files from the hub's files, as the Career view's Write the website does.
+        msg_too_long: '{0}/{1} chars'
+        msg_result_too_long: '{0}/{1} chars'
+        msg_site_unreadable: 'unreadable at line {1}'
+        msg_site_differs: 'out of date'
+        msg_site_differs_whole: 'out of date'
+        msg_site_differs_no_cv: 'out of date; set {1}'
+        msg_site_differs_whole_no_cv: 'out of date; set {1}'
+        msg_site_no_folder: 'folder missing'
+        msg_site_bad_path: 'must be a file in the website folder'
+        msg_site_no_person: 'no self in local.yml'
+        msg_cv_self_names: 'people {0}: name must end with family'
+        msg_site_stage: 'stage {0}: not on the website'
+        msg_site_no_kind: 'no website.kinds row for {0}, {1}'
+        msg_site_no_self: 'you are not among the authors'
+        msg_site_program: 'line {0} not on the website'
+        msg_site_no_word: '{0}: word missing'
+        msg_cv_unknown_person: 'row {0}: {1} not in people'
+        msg_cv_unknown_record: 'row {0}: {1} not a record'
+        msg_cv_key_twice: 'row {3}: {0} held by {1} and {2}'
+        msg_cv_empty_key: 'row {0}: empty key'
+        msg_cv_unknown_section: 'row {0}: section {1} not in website.cv_sections'
+        msg_cv_weight: 'row {0}: weight in {1} not a whole number'
+        msg_cv_no_word: '{0}: word missing'

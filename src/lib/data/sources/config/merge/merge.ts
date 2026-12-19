@@ -19,9 +19,9 @@
 // reused parse is never stale.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { isAbsolute, join, relative } from 'node:path';
+import { basename, isAbsolute, join, relative } from 'node:path';
 import { parse } from 'yaml';
-import { findingText } from '../../../helpers/finding-text.ts';
+import { findingText } from '../../../helpers/findings/finding-text.ts';
 import { HUB_FILE, fromHubFile } from '../../../helpers/hub-names.ts';
 import { hubKeys } from '../../../shapes/hub-keys.ts';
 import { COLLECTION_SCHEMAS_KEY } from '../../../shapes/vocab-keys.ts';
@@ -78,7 +78,7 @@ function layShipped(
                 file: at.file,
                 key,
                 words: (catalog) =>
-                    findingText(catalog, 'findings.config.defined_twice', key, earlier, at.name)
+                    findingText(catalog, 'findings.config.defined_twice', key, basename(earlier))
             });
         }
         schemas[word] = value;
@@ -293,7 +293,12 @@ export function loadConfig(
                     file,
                     key,
                     words: (catalog) =>
-                        findingText(catalog, 'findings.config.defined_twice', key, earlier, name)
+                        findingText(
+                            catalog,
+                            'findings.config.defined_twice',
+                            key,
+                            basename(earlier)
+                        )
                 });
             }
             config[key] = value;

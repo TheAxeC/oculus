@@ -29,7 +29,6 @@
 
 import { z } from 'zod';
 import type {
-    Finding,
     GitFetchFailure,
     GitPayload,
     HostInfo,
@@ -38,8 +37,6 @@ import type {
     SessionsPayload,
     UsagePayload
 } from '../../../data/model/index.ts';
-import type { PresentStore } from '../../life/present.svelte.ts';
-import type { RegistryStore } from './registry.ts';
 import type { FsRoot } from '../../sources/fs.ts';
 import { deepestHolding, joinPath, underServedRoot } from '../../../data/helpers/files/paths.ts';
 import { readAs } from '../../../data/shapes/shapes.ts';
@@ -53,7 +50,8 @@ import {
     type RepositoryGroup
 } from '../../sources/repositories/repositories.ts';
 import type { RunningAction } from '../../sources/repositories/repositories.svelte.ts';
-import type { WriteAnswer } from '../../shared/stores/shapes.ts';
+import type { InstanceStates, WriteAnswer } from '../../shared/stores/shapes.ts';
+import { findingsRevealed } from '../../boards/focus/tab.ts';
 import {
     clustersOf,
     failed,
@@ -62,7 +60,7 @@ import {
     summedCounts
 } from '../../system/machine/hpc/hpc.ts';
 import { PLAIN, registered } from '../../shared/words/languages.ts';
-import { t } from '../../shared/words/text.ts';
+import { plural, t } from '../../shared/words/text.ts';
 import { byScore, fuzzyMatches, textParts, type TextPart } from '../../shared/words/fuzzy.ts';
 import type { FolderRef } from '../layout/index.ts';
 import type { Caret, Indent } from './editor-text.ts';
@@ -137,10 +135,17 @@ export type StatusWords = {
     host: HostInfo | null;
     socket: string;
     usage: string;
+    /** The usage item's hover (`usageTip`). */
+    usageTip: string;
     hpc: HpcWords;
     live: number;
-    /** The Findings view's one count, the rail badges' `findingsCount`. */
+    /** The open findings, the findings store's `openCount`. */
     findings: number;
+    /**
+     * Whether `focus.sections` draws Focus's findings section, which the findings item's press
+     * opens; with it off the item counts and does not open.
+     */
+    findingsSection: boolean;
     /** The problems the Problems view lists, by severity. */
     problems: { errors: number; warnings: number; infos: number };
     repo: RepoStatus | null;
@@ -153,9 +158,11 @@ export const NO_STATUS: StatusWords = {
     host: null,
     socket: '',
     usage: '',
+    usageTip: '',
     hpc: { short: '', long: '', warning: false },
     live: 0,
     findings: 0,
+    findingsSection: false,
     problems: { errors: 0, warnings: 0, infos: 0 },
     repo: null,
     choices: []
@@ -170,6 +177,32 @@ const tabFileShape = z.object({
     path: z.string()
 }) satisfies z.ZodType<TabFile>;
 
+/** The view id of the Focus board, whose findings section the findings item opens. */
+const FOCUS_VIEW = 'focus';
+
+/**
+ * Open Focus at its findings section, the status bar findings item's press: its one tab where it
+ * is held, else a new one, with the section unfolded and asked to scroll into view; the section
+ * opens the group of its first finding as it scrolls (views/boards/focus/findings).
+ */
+export function openFocusFindings(
+    openView: (view: string) => string,
+    ui: Pick<InstanceStates, 'instanceState' | 'setInstanceState'>
+): void {
+    const id = openView(FOCUS_VIEW);
+    if (id === '') return;
+    ui.setInstanceState(id, findingsRevealed(ui.instanceState(id)));
+}
+
+/**
+ * The findings item's hover: the count sentence, then where a press goes, or, while
+ * `focus.sections` draws no findings section, the sentence that says so.
+ */
+export function findingsTip(count: number, section: boolean): string {
+    const said = plural('statusbar.findings_count', count, count);
+    return section ? t('statusbar.findings_tip', said) : t('statusbar.findings_off', said);
+}
+
 /** The socket's state in the bar's own short words. */
 export function socketWords(state: SocketState): string {
     if (state === 'connecting') return t('statusbar.server_connecting');
@@ -178,17 +211,35 @@ export function socketWords(state: SocketState): string {
 }
 
 /**
- * The usage refreshers taken together: down when one is down, refreshing while one runs, ok when
- * every one ran, and none when no account has one.
+ * The usage refreshers taken together, the logged-out ones left out, since a refresher of an
+ * account no one is logged in to has nothing to refresh: down when one is down, refreshing while
+ * one runs, ok when every one ran, logged out when every refresher is, and none when no account
+ * has one.
  */
 export function usageWords(usage: UsagePayload | null): string {
     const states = (usage?.accounts ?? []).flatMap((account) =>
         account.refresher === undefined ? [] : [account.refresher.state]
     );
     if (states.length === 0) return t('statusbar.usage_none');
-    if (states.includes('down')) return t('statusbar.usage_down');
-    if (states.includes('refreshing')) return t('statusbar.usage_refreshing');
+    const kept = states.filter((state) => state !== 'logged_out');
+    if (kept.length === 0) return t('statusbar.usage_logged_out');
+    if (kept.includes('down')) return t('statusbar.usage_down');
+    if (kept.includes('refreshing')) return t('statusbar.usage_refreshing');
     return t('statusbar.usage_ok');
+}
+
+/**
+ * The usage item's hover: the refreshers' word, the accounts whose refresher is logged out by
+ * label when there are any, and where a press goes.
+ */
+function usageTip(usage: UsagePayload | null): string {
+    const out = (usage?.accounts ?? [])
+        .filter((account) => account.refresher?.state === 'logged_out')
+        .map((account) => account.label);
+    const word = usageWords(usage);
+    return out.length === 0
+        ? t('statusbar.usage_tip', word)
+        : t('statusbar.usage_tip_logged_out', word, out.join(t('statusbar.usage_join')));
 }
 
 /**
@@ -452,55 +503,6 @@ export function chosenState(
     return shownFor(listedRepositories(git, roots), chosen) !== null ? 'use' : 'wait';
 }
 
-/**
- * How many file findings the Findings view lists, the part of its count `railBadges.findingsCount`
- * adds the audit's open findings to: everything the build found wrong in the hub's YAML, the
- * snapshot's, in config/, the config channel's, in the apps folders, the apps channel's, and in the
- * config the page registers its views from, the page's own. The problems item counts the Problems
- * view's list, the rows of the language servers, the commands and the LaTeX builds.
- */
-export function fileFindingsCount(
-    snapshot: { findings?: readonly unknown[] } | null,
-    config: { findings?: readonly unknown[] } | null,
-    apps: { findings?: readonly unknown[] } | null = null,
-    page: { findings?: readonly unknown[] } | null = null
-): number {
-    return allFindings(snapshot, config, apps, page).length;
-}
-
-/**
- * Every finding the page knows of: the portfolio's, then the configuration's, then the apps', then
- * the page's own: its findings of the config it registers its views from (the registry's
- * `refused`) and the slides the Present view drew taller than their frame (the Present store's
- * `findings`). The Findings view lists them and `fileFindingsCount` counts them, so both read one
- * list.
- */
-export function allFindings<T>(
-    snapshot: { findings?: readonly T[] } | null,
-    config: { findings?: readonly T[] } | null,
-    apps: { findings?: readonly T[] } | null = null,
-    page: { findings?: readonly T[] } | null = null
-): T[] {
-    return [
-        ...(snapshot?.findings ?? []),
-        ...(config?.findings ?? []),
-        ...(apps?.findings ?? []),
-        ...(page?.findings ?? [])
-    ];
-}
-
-/**
- * The page's own findings, the last part of `allFindings`: the registry's `refused`, then the
- * Present store's slides too tall. The Findings view's list and `railBadges.findingsCount` both
- * read them from here, so the list and its count hold the same findings.
- */
-export function pageFindings(
-    registry: Pick<RegistryStore, 'refused'>,
-    present: Pick<PresentStore, 'findings'>
-): Finding[] {
-    return [...registry.refused(), ...present.findings()];
-}
-
 /** The words the page hands the status bar at once. */
 export function statusWords(
     state: SocketState,
@@ -510,6 +512,7 @@ export function statusWords(
     held: {
         host: HostInfo | null;
         findings: number;
+        findingsSection: boolean;
         problems: StatusWords['problems'];
         repo: RepoStatus | null;
         choices: RepoChoice[];
@@ -519,9 +522,11 @@ export function statusWords(
         host: held.host,
         socket: socketWords(state),
         usage: usageWords(usage),
+        usageTip: usageTip(usage),
         hpc: hpcWords(hpc),
         live: liveCount(sessions),
         findings: held.findings,
+        findingsSection: held.findingsSection,
         problems: held.problems,
         repo: held.repo,
         choices: held.choices

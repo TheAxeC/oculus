@@ -14,7 +14,7 @@
 
 <script lang="ts">
     // Layer 3, view. The career file of the primary hub, in the frame of every record's page
-    // (views/shared/card/record/RecordPage.svelte): the strategy card, with the goal, the next
+    // (views/shared/card/record/page/RecordPage.svelte): the strategy card, with the goal, the next
     // milestone and its day, the note and the order of work, then the career record the website's
     // CV is written from, the groups Positions, Degrees, Awards, References and Profiles, each the
     // group every grouping of a view is drawn as (ui/controls/heads/GroupHead.svelte), folded by
@@ -33,6 +33,12 @@
     // line says what the last press came to: the files written and the command's run, running or
     // ended with its status, or why the press was refused. A command text not yet approved is asked
     // about first, naming its line, and runs once approved.
+    //
+    // Under the strategy card, or the line that stands in its place, the open findings of the
+    // website's files (the audit's website findings, a record's publication record included, and
+    // every one Write the website sets right, state/system/findings/places.ts) are the section
+    // "Findings" a record's page draws under its card
+    // (views/shared/card/record/findings/FindingsSection.svelte).
 
     import Confirm from '$lib/ui/controls/confirm/Confirm.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
@@ -42,7 +48,9 @@
     import Toolbar from '$lib/ui/frame/toolbar/Toolbar.svelte';
     import CareerCard, { type CardLine } from './CareerCard.svelte';
     import CardGrid from '../../shared/card/record/CardGrid.svelte';
-    import RecordPage from '../../shared/card/record/RecordPage.svelte';
+    import RecordPage from '../../shared/card/record/page/RecordPage.svelte';
+    import FindingsSection from '../../shared/card/record/findings/FindingsSection.svelte';
+    import { websiteFindings } from '$lib/state/system/findings/places';
     import { usePaneFold } from '../../shared/card/pane-fold';
     import { personNames } from '$lib/state/boards/person';
     import { careerShown, STRATEGY_TONE } from '$lib/state/forms/career-view';
@@ -57,6 +65,7 @@
 
     const {
         entities: { portfolio },
+        findings,
         fs: { primary },
         layout: { openBeside },
         website
@@ -66,6 +75,8 @@
     const fold = usePaneFold();
 
     const cursor = $derived(cardCursor(instance.state));
+    /** The open findings about the website, drawn at the top of the pane. */
+    const site = $derived(websiteFindings(findings.open()));
     const career = $derived(portfolio()?.entities.career ?? null);
     const names = $derived(personNames(portfolio()));
     /** The name of the person of the primary hub a reference names, the key when it names none. */
@@ -175,6 +186,7 @@
                 onedit={edit}
             />
         {/if}
+        <FindingsSection rows={site} />
     {/snippet}
 
     {#if shown.state === 'cards'}

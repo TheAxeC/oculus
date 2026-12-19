@@ -77,6 +77,12 @@
          * bubble is still laid out beside the wrapper, which is where the words belong.
          */
         over?: HTMLElement;
+        /**
+         * The bubble's lines, each drawn on one line and cut with an ellipsis at the bubble's
+         * width, where a caller's lines must not wrap: a list of messages. The words `text` holds
+         * stay what the control is described by.
+         */
+        lines?: string[];
         children: Snippet;
     };
 
@@ -88,6 +94,7 @@
         block = false,
         describes,
         over,
+        lines,
         children
     }: Props = $props();
 
@@ -322,7 +329,13 @@
                             class:beside={placement === 'beside'}
                             role="tooltip"
                         >
-                            {text}
+                            {#if lines === undefined}
+                                {text}
+                            {:else}
+                                {#each lines as line, index (index)}
+                                    <span class="line">{line}</span>
+                                {/each}
+                            {/if}
                             {#if placement === 'beside'}
                                 <Tooltip.Arrow>
                                     {#snippet child({ props: arrow })}
@@ -384,6 +397,14 @@
         /* A caller's line break is a line of the words: a path and what a press opens, a list. */
         white-space: pre-line;
         pointer-events: none;
+    }
+
+    /* A line of a caller's list stays one line, cut at the bubble's width. */
+    .line {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     /* A bubble beside its control points at it, as VS Code's hover beside an activity item does:

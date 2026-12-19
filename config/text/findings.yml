@@ -2,344 +2,345 @@
 text:
     findings:
         file:
-            does_not_parse: 'does not parse: {0}'
-            not_a_map: is not a map of keys
-            list_not_a_list: entry list {0} is not a list
-            list_missing: entry list {0} is missing
-            entry_not_a_map: entry is not a map of keys
+            does_not_parse: 'does not parse at line {0}'
+            unreadable: 'unreadable: {0}'
+            not_a_map: 'not a map'
+            list_not_a_list: '{0} not a list'
+            list_missing: '{0} missing'
+            entry_not_a_map: 'entry not a map'
         collections:
-            file_missing: collection file does not exist
-            key_read_twice: collection key {0} is already read from {1}
-            registry_unknown: 'registry {0} names no registry; the entry is a plain collection'
-            registry_twice: 'registry {0} is already named by the entry {1}; that entry is the registry and this one a plain collection'
-            shipped_field: "{0} adds the field {1}, which oculus's schema for this collection already has; the row is left out and oculus's field stands"
-            field_repeated: '{0} adds the field {1} a second time; the later row is left out and the earlier one stands'
-            shipped_folder: "{0} sets folder:, which oculus's schema for this collection already sets; oculus's folder: stands"
-            entry_no_folder: "the entry {0} is one its collection's folder: asks a folder of, and it has none; Make Folder for Entry gives it one"
-            group_unknown: 'group {0} names no rail page and no nav_groups key; the view is placed as one whose entry names no group'
-            word_unknown: '{0} names no word of the text catalog; the field is not read'
-            category_unknown: 'ticker category {0} names no word of ticker_categories; the entry gives no ticker lines'
-            ticker_unread: 'the ticker {0} of the entry {1} is not a map of a category word and an undated flag; the entry gives no ticker lines'
-            skip_unread: 'the dissemination_skip {0} of the entry {1} is not a map of fields to a value or a list of values; Disseminated in leaves none of its entries out'
-            sort_unread: 'the sort {0} of the entry {1} is not a list of fields; its cards go by their title'
-            view_id: "the key {0} is the id of one of oculus's own views; the collection gets no card-list view"
-            reserved_key: 'the key {0} is a foreign_key target of its own, the project manifests, the hubs or a vocab list; a foreign_key naming it names that, not this collection'
-            ticker_word_unknown: 'the {0} of the ticker category {1} names no word of the text catalog; the field is not read'
+            file_missing: 'file missing'
+            key_read_twice: '{0} already read'
+            registry_unknown: 'no registry {0}'
+            registry_twice: 'registry {0} already named by {1}'
+            shipped_field: "{1} already in oculus's schema"
+            field_repeated: '{1} added twice'
+            shipped_folder: 'folder: already set by oculus'
+            entry_no_folder: '{0} has no folder'
+            group_unknown: 'no group {0}'
+            word_unknown: 'no word {0}'
+            category_unknown: 'no ticker category {0}'
+            ticker_unread: '{1}: ticker not a map of category and undated'
+            skip_unread: '{1}: dissemination_skip not a map of values'
+            sort_unread: '{1}: sort not a list of fields'
+            view_id: '{0} is the id of an oculus view'
+            reserved_key: '{0} is a reserved key'
+            ticker_word_unknown: '{0}: no word {1}'
         registries:
-            file_missing: registry file does not exist
-            entry_no_id: entry has no string {0}
+            file_missing: 'file missing'
+            entry_no_id: 'entry has no {0}'
         feeds:
-            cannot_read: 'cannot be read: {0}'
+            cannot_read: 'unreadable: {0}'
         workspace:
-            not_a_list: folders is not a list
-            not_a_map: a folder is not a map of name and path
-            no_name: a folder has no name
-            no_path: the folder {0} has no path
-            bad_name: 'the name {0} holds a character a folder name cannot, which is any but a letter, a digit, a dot, an underscore or a hyphen; the folder is not served'
-            repeated_name: the name {0} is already given to an earlier folder; this folder is not served
-            relative: 'the path {0} is relative; a folder path is absolute or starts with ~/'
-            missing_dir: 'no directory at {0}; this folder serves nothing'
-            bad_scan_depth: 'the folder {0} has a repository_scan_depth that is not a whole number of at least -1; the global repository_scan_depth applies to it'
-            same_dir: the folder lies at the same place as the folder {0}; it is not served
-            primary_unknown: primary names {0}, which is no folder of the workspace; the workspace has no primary
-            primary_not_hub: primary names {0}, which holds no .oculus/config.yml; the workspace has no primary
-            file_unreadable: 'the workspace file cannot be read: {0}'
-            file_unparsed: the workspace file does not parse; no folder is served
-            file_not_a_map: the workspace file is not a map of keys; no folder is served
-            unknown_key: '{0} is not a key a workspace file takes; it is ignored'
-            state_unreadable: the open-workspace state file does not read; the workspace is unsaved and holds no folder
-            page_state_unreadable: '{0}; the page state it keeps reads as nothing, and oculus writes nothing over the file while it does not read'
+            not_a_list: 'folders not a list'
+            not_a_map: 'folder not a map'
+            no_name: 'folder has no name'
+            no_path: '{0} has no path'
+            bad_name: 'name {0}: only letters, digits, . _ -'
+            repeated_name: 'name {0} used twice'
+            relative: '{0}: path is relative'
+            missing_dir: '{0}: no such folder'
+            bad_scan_depth: '{0}: repository_scan_depth not a whole number from -1'
+            same_dir: 'same folder as {0}'
+            primary_unknown: 'primary {0} is no folder'
+            primary_not_hub: 'primary {0} is no hub'
+            file_unreadable: 'unreadable: {0}'
+            file_unparsed: 'does not parse'
+            file_not_a_map: 'not a map'
+            unknown_key: 'unknown key {0}'
+            state_unreadable: 'open-workspace state unreadable'
+            page_state_unreadable: 'page state unreadable'
         hubs:
-            ambiguous: '{0} is {1}, which the hubs {2} each hold and its own hub does not, so it names no record'
+            ambiguous: '{0} {1}: in several hubs'
         docs:
-            missing: document does not exist
+            missing: 'missing'
         rail:
-            not_a_list: rail is not a list of buttons
-            shape: a rail button is not a map of label, glyph and page; it is not drawn
-            label: the rail button for {0} has no label; it is not drawn
-            glyph: the rail button for {0} names no glyph; it is not drawn
-            glyph_unknown: the rail button for {0} names a glyph glyphs.yml does not hold; it is not drawn
-            page: a rail button names no page; it is not drawn
-            page_unknown: the rail button for {0} names a page arrangements does not hold; it is not drawn
-            repeated: a second rail button names the page {0}; only the first is drawn
-            chord: the rail button for {0} names a chord that is not one lowercase letter; its group has no chord
-            group_glyph_unknown: the rail button for {0} names a group glyph glyphs.yml does not hold; its group heading takes the glyph of its first view
-            unplaced: the rail button for {0} has an unplaced_collections that is not true or false; its group does not take the collection views no entry places
-            unplaced_none: no rail button carries unplaced_collections; a collection view whose entry names no group is in no group of the view catalogue
-            unplaced_twice: the rail button for {0} carries unplaced_collections, as the one for {1} does; the collection views no entry places go in the group of {1}
-            boards: the rail button for {0} has a project_boards that is not true or false; its group does not take the project boards
-            boards_none: no rail button carries project_boards; the project boards are in no group of the view catalogue
-            boards_twice: the rail button for {0} carries project_boards, as the one for {1} does; the project boards go in the group of {1}
+            not_a_list: 'rail not a list'
+            shape: 'button not a map of label, glyph and page'
+            label: '{0}: no label'
+            glyph: '{0}: no glyph'
+            glyph_unknown: '{0}: unknown glyph'
+            page: 'button has no page'
+            page_unknown: '{0}: unknown page'
+            repeated: '{0} named twice'
+            chord: '{0}: chord not one lowercase letter'
+            group_glyph_unknown: '{0}: unknown group glyph'
+            unplaced: '{0}: unplaced_collections not true or false'
+            unplaced_none: 'no button has unplaced_collections'
+            unplaced_twice: '{0} and {1} both have unplaced_collections'
+            boards: '{0}: project_boards not true or false'
+            boards_none: 'no button has project_boards'
+            boards_twice: '{0} and {1} both have project_boards'
         appearance:
-            glyph: the theme {0} names no glyph; it is offered with its words alone
-            glyph_unknown: the theme {0} names a glyph glyphs.yml does not hold; it is offered with its words alone
-            repeated: a second theme row names {0}; only the first is offered
-            group: the theme {0} names a group that is not words; it is drawn before the groups
-            app_theme: app_theme is {0}, which names neither a theme of themes nor an app's theme; a window of the desktop app whose theme names no theme it can draw starts on the first theme of themes
-            code_theme: code_theme is {0}, which is neither tokens, a VS Code theme nor the id of a Shiki theme the choice offers; the editor colours code from the tokens instead
-            code_themes_vscode_list: code_themes.vscode is not a list of rows; no VS Code code theme is offered
-            code_themes_vscode_class: 'the row {0} of code_themes.vscode has no class; it makes no code theme'
-            code_themes_vscode_repeated: 'a second row of code_themes.vscode names {0}; only the first makes a code theme'
-            code_themes_vscode_tokens: "a row of code_themes.vscode names tokens, which takes the UI theme's own code tokens; it makes no code theme"
-            code_themes_vscode_rules: 'code_themes.vscode names {0}, which has no TextMate rules in src/lib/themes/vscode-rules.json; it makes no code theme'
-            code_themes_shiki_list: code_themes.shiki is not a list of rows; no Shiki code theme is offered
-            code_themes_shiki_id: 'the row {0} of code_themes.shiki has no id; it makes no code theme'
-            code_themes_shiki_repeated: 'a second row of code_themes.shiki names {0}; only the first makes a code theme'
-            code_themes_shiki_unbundled: 'code_themes.shiki names {0}, which is no theme Shiki bundles; it makes no code theme'
+            glyph: 'theme {0}: no glyph'
+            glyph_unknown: 'theme {0}: unknown glyph'
+            repeated: 'theme {0} twice'
+            group: 'theme {0}: group not text'
+            app_theme: 'app_theme {0} is no theme'
+            code_theme: 'code_theme {0} is no code theme'
+            code_themes_vscode_list: 'code_themes.vscode not a list'
+            code_themes_vscode_class: 'code_themes.vscode row {0}: no class'
+            code_themes_vscode_repeated: 'code_themes.vscode: {0} twice'
+            code_themes_vscode_tokens: 'code_themes.vscode names tokens'
+            code_themes_vscode_rules: 'code_themes.vscode: {0} has no TextMate rules'
+            code_themes_shiki_list: 'code_themes.shiki not a list'
+            code_themes_shiki_id: 'code_themes.shiki row {0}: no id'
+            code_themes_shiki_repeated: 'code_themes.shiki: {0} twice'
+            code_themes_shiki_unbundled: 'code_themes.shiki: {0} not in Shiki'
         manifests:
-            no_id: '{0} has no id'
-            id_unusable: '{0} has the id {1}, which is no text or holds a slash or a colon; the record is not read'
-            row_id_unusable: '{0} has the id {1}, which is neither a text nor a number; the row is not read'
-            collection_unlisted: '{0} names the collection {1}, which this hub does not list'
-            hub_unknown: '{0} names the hub {1}, which is no hub of the workspace; the record belongs to no hub'
-            id_twice: '{0} and {1} both hold the id {2}; {1} is not read'
-            cloned_twice: 'the repository {0} is cloned in more than one folder: {1}'
-            both_files: 'the folder holds both {0} and {1}; {0} is read and this file is not'
-            not_file: project.yml is not a regular file and is not read
-            too_large: project.yml is larger than {0} bytes and is not read
-            new_entry_folders_not_a_map: new_entry_folders is not a map of collections to settings; every collection keeps its default
-            new_entry_folders_value: 'the setting {0} of new_entry_folders is not a place with a path and an optional folder_by_default; its default is used'
-            new_entry_folders_tier: 'new_entry_folders names the tier {0}, which is none of {1}; the setting is not used'
-            new_entry_folders_collection: 'new_entry_folders names {0}, which is no collection the hub lists; the setting is not used'
-            new_entry_folders_outside: "the place of {0} in new_entry_folders lies outside the workspace's folders"
-            new_entry_folders_dot: 'the place of {0} in new_entry_folders lies under a dot folder or node_modules'
-            new_entry_folders_record: "the place of {0} in new_entry_folders lies inside a record's folder"
-            picture_folder_text: '{0} is no folder name; the folder {1} is used'
-            picture_folder_outside: 'the folder {1} of {0} lies outside the hub; the folder {2} is used'
+            no_id: 'no id'
+            id_unusable: 'id {1}: not text, or holds / or :'
+            row_id_unusable: 'id {1}: not text or a number'
+            collection_unlisted: 'collection {1} not listed by the hub'
+            hub_unknown: 'hub {1} not in the workspace'
+            id_twice: 'id {2} already held by another record'
+            cloned_twice: 'repository cloned in more than one folder'
+            both_files: 'folder holds two manifests; this one is not read'
+            not_file: 'not a regular file'
+            too_large: 'larger than {0} bytes'
+            new_entry_folders_not_a_map: 'new_entry_folders not a map'
+            new_entry_folders_value: 'new_entry_folders.{0}: not a place'
+            new_entry_folders_tier: 'new_entry_folders: no tier {0}'
+            new_entry_folders_collection: 'new_entry_folders: no collection {0}'
+            new_entry_folders_outside: 'new_entry_folders.{0}: outside the workspace'
+            new_entry_folders_dot: 'new_entry_folders.{0}: under a dot folder or node_modules'
+            new_entry_folders_record: "new_entry_folders.{0}: inside a record's folder"
+            picture_folder_text: '{0}: not a folder name'
+            picture_folder_outside: '{0}: outside the hub'
         places:
-            not_map: "paths must be a map of places in the project folder, not {1}; the hub's places are used"
-            not_text: "{0} must be a folder or file in the project folder written as text, not {1}; the hub's value is used"
-            empty: "{0} is empty; the hub's value is used"
-            absolute: "{0} must be a path inside the project folder, not the absolute path {1}; the hub's value is used"
-            outside: "{0} names {1}, which lies outside the project folder; the hub's value is used"
-            unknown: "{0} names no place of the project, which are cluster, code_dir, deck_dir and the labels of the hub's project_docs; the key is not read"
+            not_map: 'paths not a map'
+            not_text: '{0} not text'
+            empty: '{0} empty'
+            absolute: '{0} is absolute'
+            outside: '{0} outside the project folder'
+            unknown: '{0}: no such place'
         wallpaper:
-            form: 'wallpaper.image is {0}, which is neither random nor a hub name and a file path joined by a slash; no wallpaper is shown'
-            name: 'wallpaper.image is {0}, whose file part leaves the wallpaper folder or names a dot file or folder; no wallpaper is shown'
-            hub: 'wallpaper.image is {0}, which names a hub the open workspace does not list; no wallpaper is shown'
-            gone: 'wallpaper.image is {0}, and the wallpaper folder of that hub holds no such file; no wallpaper is shown'
+            form: 'wallpaper.image not random or hub/file'
+            name: 'wallpaper.image leaves the wallpaper folder'
+            hub: 'wallpaper.image: hub not in the workspace'
+            gone: 'wallpaper.image: no such file'
         deck:
-            path_outside: '{0} is outside {1}'
-            figure_missing: figure {0} is not in {1}/
-            equation_image: "equation {0} names an image; a slide's equation is LaTeX"
-            name_twice: 'group {0} finds two decks named {1} ({2}); neither is placed under that name'
-            slides_twice: group {0} lists {1} twice; it is placed once
-            slide_missing: group {0} names {1}, which matches no deck
-            discover_conflict: 'deck {0} is found by the discovering groups {1} and named by none; it is in neither'
-            kind_unknown: unknown slide kind {0}; the slide is not drawn
-            find_not_a_map: group {0} has a find that is not a map; the group finds nothing
-            find_no_folders: group {0} has a find with no folders; the group finds nothing
-            groups_not_a_map: groups is not a map; no group is read
-            group_not_a_map: group {0} is not a map and is not read
-            order_shape: an order entry is not a slide file, a slides group, a summary or a grid; it is not placed
-            no_file: '{0} holds no present.yml'
-            unreadable: present.yml does not parse
-            not_a_map: present.yml is not a map
-            no_order: order is empty; the deck draws no slides
-            order_file_missing: '{0} is not in {1}'
-            front_matter: the front matter of {0} does not parse; its lines stay in the slide
-            file_empty: '{0} holds no slide'
-            count_unknown: a count of group {0}, which the deck does not define, stays as written
-            project_none: "{0} is in a deck that is no project's; it stays as written"
-            project_field_unknown: "{0} names no field of a project's facts ({1}); it stays as written"
-            project_field_empty: '{0} holds no value for the project {1}; it is filled with nothing'
-            legend_unknown: legend names group {0}, which the deck does not define
-            order_group_unknown: order names group {0}, which the deck does not define
-            cycle: deck {0} holds itself through its groups; the repeat is not placed
-            folder_missing: deck folder {0} is not in {1}
-            untitled: 'slide {1} of {0} has no title of its own; give it a level-1 heading, or a title: in its front matter for a project or an idea slide'
-            too_tall: "slide too tall: {0} runs past its frame by {1}% of the frame's height"
+            path_outside: 'path outside the hub'
+            figure_missing: 'figure {0} not found'
+            equation_image: 'equation names an image'
+            name_twice: 'group {0}: two decks named {1}'
+            slides_twice: 'group {0}: {1} twice'
+            slide_missing: 'group {0}: no deck {1}'
+            discover_conflict: 'deck {0} found by several groups'
+            kind_unknown: 'unknown slide kind {0}'
+            find_not_a_map: 'group {0}: find not a map'
+            find_no_folders: 'group {0}: find has no folders'
+            groups_not_a_map: 'groups not a map'
+            group_not_a_map: 'group {0} not a map'
+            order_shape: 'order entry of no known shape'
+            no_file: 'no present.yml'
+            unreadable: 'does not parse'
+            not_a_map: 'not a map'
+            no_order: 'order empty'
+            order_file_missing: '{0} not found'
+            front_matter: '{0}: front matter does not parse'
+            file_empty: '{0}: no slide'
+            count_unknown: 'count of unknown group {0}'
+            project_none: "{0} outside a project's deck"
+            project_field_unknown: '{0}: no such project field'
+            project_field_empty: '{0}: empty for {1}'
+            legend_unknown: 'legend: no group {0}'
+            order_group_unknown: 'order: no group {0}'
+            cycle: 'deck {0} holds itself'
+            folder_missing: 'deck folder {0} not found'
+            untitled: '{0} slide {1}: no title'
+            too_tall: '{0}: {1}% too tall'
         config:
-            directory_missing: config directory does not exist
-            hub_key_unknown: "key {0} is not one the hub's settings file takes; it is not applied"
-            git_helper_quote: "the path of oculus's program or of its credential helper holds a single quote, so git is given no sign-in for the git hosts of sign_in"
-            hub_word_gone: "{0} names {1}, which the hub's words no longer hold; it is not read"
-            hub_key_not_map: "{0} must be a map holding keys the hub's settings file takes; it is not applied"
-            hub_key_primary: "{0} is read from the primary hub's settings file only, and the hub {1} is not the primary; it is not applied"
-            settings_not_a_map: 'settings must be a map of options; none of it is applied'
-            settings_hub_key: "{0} is a key of the hub's settings file, .oculus/config.yml, which a workspace file does not set; it is not applied"
-            settings_unknown: '{0} is not an option; it is not applied'
-            settings_not_map: '{0} must be a map holding options; it is not applied'
-            settings_value: "{0} must be {1}, not {2}; oculus's value stands"
-            settings_empty: "{0} must not be empty; oculus's value stands"
-            settings_removed_value: "{0} takes {1} out with a removed that is not true; oculus's entry stands"
-            settings_removed_unknown: "{0} takes {1} out, which oculus's list does not hold"
-            settings_null_unknown: "{0} sets {1} to null, which oculus's map does not hold"
-            settings_repeated: "{0} names {1} in more than one entry; none of them is applied and oculus's entry stands"
-            settings_row_repeated: "{0} names {1}, which an earlier row names; none of the list is applied and oculus's list stands"
-            settings_text_unknown: "{0} is not a key of oculus's text catalog; it is not applied"
-            locale_unknown: '{0} names {1}, a display language no approved and enabled app contributes; English is used'
-            agents_shape: '{0}: {1} is not the shape the agents catalog takes; it is left out'
-            agents_unknown_key: '{0}: {1} is not a key the agents catalog takes'
-            agents_unknown_agent: '{0}: {1} is not an agent the composer starts; it is left out'
-            agents_no_default: '{0}: the picker {1} names no default; the picker is left out'
-            agents_default_missing: "{0}: the default {1} is not one of its picker's values; the picker is left out"
-            agents_flag: '{0}: {1} is not a flag this agent takes; the picker is left out'
-            agents_value: '{0}: {1} cannot follow its flag; the value is left out'
-            agents_repeated: '{0}: {1} is listed twice in one picker; the later one is left out'
-            defined_twice: key {0} is already defined in {1}; {2} wins
-            text_not_a_map: 'text catalog: {0} is not a map'
-            plural_no_other: '{0} is a map of plural forms with no other form, which every such map holds'
-            plural_form_unknown: '{0} is not a plural form: the forms are zero, one, two, few, many and other'
-            glyph_no_icon: glyph {0} has no icon
-            shape_unknown: 'key {0} is not a key this file takes'
+            directory_missing: 'config folder missing'
+            hub_key_unknown: 'unknown key {0}'
+            git_helper_quote: "oculus's path holds a single quote: no git sign-in"
+            hub_word_gone: '{0}: no word {1}'
+            hub_key_not_map: '{0} not a map'
+            hub_key_primary: '{0}: read from the primary hub only'
+            settings_not_a_map: 'settings not a map'
+            settings_hub_key: "{0} belongs in the hub's config.yml"
+            settings_unknown: 'unknown option {0}'
+            settings_not_map: '{0} not a map'
+            settings_value: '{0} must be {1}'
+            settings_empty: '{0} empty'
+            settings_removed_value: '{0}: removed not true for {1}'
+            settings_removed_unknown: '{0}: removes unknown {1}'
+            settings_null_unknown: '{0}: nulls unknown {1}'
+            settings_repeated: '{0}: {1} named twice'
+            settings_row_repeated: '{0}: {1} named twice'
+            settings_text_unknown: '{0}: no such text key'
+            locale_unknown: '{0}: no display language {1}'
+            agents_shape: '{0}: {1} malformed'
+            agents_unknown_key: '{0}: unknown key {1}'
+            agents_unknown_agent: '{0}: unknown agent {1}'
+            agents_no_default: '{0}: picker {1} has no default'
+            agents_default_missing: '{0}: default {1} not among the values'
+            agents_flag: '{0}: {1} not a flag of this agent'
+            agents_value: '{0}: {1} cannot follow its flag'
+            agents_repeated: '{0}: {1} twice in a picker'
+            defined_twice: '{0} also defined in {1}'
+            text_not_a_map: '{0} not a map'
+            plural_no_other: '{0}: no other form'
+            plural_form_unknown: '{0} not a plural form'
+            glyph_no_icon: 'glyph {0}: no icon'
+            shape_unknown: 'unknown key {0}'
             shape_type: '{0} must be {1}'
-            shape_value: '{0} must be one of {1}'
-            shape_form: '{0} is not written in the form this key takes'
-            shape_other: '{0} is not a value this key takes'
-            glyph_not_ascii: glyph {0} has no stand-in of one to three printable ASCII characters
-            icon_not_glyph: '{0} is not a name in config/catalogs/glyphs.yml'
-            icon_not_shipped: the icon package ships no {0}.svg
-            skip_permissions_retired: '{0} is not read; a schedule in the update tray runs unattended through its Run unattended choice'
-            setting_default: '{0} must be {1}, not {2}; the default is used'
-            setting_empty: '{0} must not be empty; the default is used'
-            setting_block: '{0} must be a map, not {1}; each of its keys takes its default'
-            setting_family: '{0} must be a map, not {1}; none of its entries is read'
-            setting_list: '{0} must be a list, not {1}; none of its rows is read'
-            setting_entry: '{0} must be {1}, not {2}; the entry is not read'
-            setting_repeat: '{0} holds the name {1} more than once; the first is read and the others are not'
-            setting_unnamed: '{0} has no name; the row is not read'
-            setting_reserved: "{0} holds the label {1}, which is a key of a project's paths block of its own (cluster, code_dir, deck_dir); the row is not read"
-            setting_this_mac: '{0} holds {1}, which names this Mac and no cluster; it is left out'
-            setting_field: '{0} must be {1}, not {2}; the field is not read'
-            setting_field_unset: '{0} must be {1} and is not set; the field is not read'
-            setting_field_empty: '{0} must not be empty; the field is not read'
-            setting_row_field: '{0} must be {1}, not {2}; its row is not read'
-            setting_row_field_unset: '{0} must be {1} and is not set; its row is not read'
-            setting_row_field_empty: '{0} must not be empty; its row is not read'
-            setting_entry_empty: '{0} must not be empty; the entry is not read'
-            row_unknown: 'the row {1} of {0} holds {2}, which is not a key a reader row takes; the row is read without it'
-            row_missing: 'the row {1} of {0} has no {2}, which its format needs; the row is not read'
-            row_value: 'the row {1} of {0} holds a value at {2} that is not of its shape; the row is not read'
-            row_https: 'the row {1} of {0} names an address at {2} that is not https:; the row is not read'
-            row_origin: 'the row {1} of {0} has a hole in the host of the address at {2}; the row is not read'
-            row_pattern: 'the row {1} of {0} holds a pattern at {2} that does not compile; the row is not read'
-            row_op: 'the row {1} of {0} names a hole operation at {2} that there is none of; the row is not read'
-            row_empty: 'a row of {0} has an empty key; the row is not read'
-            row_repeat: 'the row {1} of {0} has the key of an earlier row; the row is not read'
-            row_shape: '{0} holds a row {1} that is not of the shape of a row; it is not read'
-            focus_block: 'focus must be a map; none of its keys is read'
-            focus_value: '{0} must be {1}; it is not read'
-            focus_sections: 'focus.sections must be a list of the sections of the Focus board; every section is drawn in the order the options list them'
-            focus_section_unknown: 'focus.sections names {0}, which is no section of the Focus board; it is not drawn'
-            focus_section_twice: 'focus.sections names {0} more than once; it is drawn once'
-            flag_twice: '{1} each carry {0}, which one word carries at most; none of them is read for it'
-            push_twice: '{1} each carry push: {0}, which one word carries at most; Push writes no status for a {0} repository'
-            push_none: 'no word of deposit_statuses carries push: {0}; Push writes no status for a {0} repository'
-            cluster_none: 'the Focus lane {0} names no cluster; the lane is not drawn'
-            cluster_unknown: 'the Focus lane {0} names the cluster {1}, which no readable row of focus_clusters has; the lane is not drawn'
-            cluster_repeated: 'a second row of focus_clusters has the key {0}; the row is not read'
-            cluster_word: 'the {1} of the Focus cluster {0} names {2}, which the text catalog lacks; it reads as absent'
-            move_unlisted: 'the move_writes of the Focus lane {0} names {1}, which the lane does not list; the lane takes no move'
-            move_unknown: 'the move_writes of the Focus lane {0} names {1}, which is no word of {2}; the lane takes no move'
-            move_both: 'the move_writes of the Focus lane {0} names both a stage and a chip; the lane takes no move'
-            move_kind: 'the move_writes of the Focus lane {0} names a {1}, and the lane is placed by its {2}; the lane takes no move'
-            counts_block: 'counts must be a map; no view draws a count'
-            counts_view: '{0} names no view that draws a count; the row is not read'
-            update_task_view: '{0} must name a view of oculus, not {1}; the update task is not offered'
-            counts_field: '{0} is not a field this row takes; it is not read'
-            counts_value: '{0} must be {1}; it is not read'
-            boards_block: 'boards must be a map; no board is read'
-            boards_row: "{0} must be a map of the board's fields; the board is not read"
-            boards_field: '{0} is not a field a board takes; it is not read'
-            boards_value: '{0} must be {1}; it is not read'
-            boards_record: '{0} must be a map holding its cell; it is not read'
-            boards_word_none: 'the board {0} names no {1}; a board with no label word is drawn with its key, and one with no glyph word with the glyph views.board_glyph names'
-            boards_word_unknown: 'the {1} of the board {0} names {2}, which the text catalog lacks; a board with no label word is drawn with its key, and one with no glyph word with the glyph views.board_glyph names'
-            boards_view: "the board {0} has the key of a view oculus's modules or a collection register; the board is not registered"
-            categories_block: 'categories must be a list of maps; no category is read'
-            categories_row: '{0} must be a map with a key no earlier row holds; the row is not read'
-            categories_colour: '{0} names no color, so it is drawn in no colour'
-            deck_order_unknown: '{0} names {1}, which no row of categories holds; it is not read'
-            local_value: '{0} must be {1}; the default is used'
-            local_row: '{0} must be {1}; the row is not read'
-            local_repeat: '{0} repeats the value of an earlier row; the row is not read'
-            local_other_hub: "{0} is read from the primary hub's file only, and the hub {1} is not the primary; the value is not used"
-            local_user: 'the downloads row of {0} has no user, which a reader row signs in to {0} with; the row is not used'
-            local_unparsed: does not parse; every key takes its default
-            local_not_a_map: is not a map of keys; every key takes its default
-            local_unreadable: 'could not be read ({0}); every key takes its default'
-            claude_label: 'the label of a Claude row of accounts:'
-            editor_unknown_language: '{0} is not a language the editor colours; its record is not read'
-            editor_unknown_field: '{0} is not a field of a language record; it is not read'
-            editor_not_a_map: '{0} is not a map; it is not read'
-            languages_not_a_map: languages is not a map of language name to a list of endings; every file opens as plain text
-            language_unknown: language {0} is not one the editor colours; its endings are not read
-            language_not_a_list: language {0} is not a list of endings; its endings are not read
-            language_ending: language {0} lists {1}, which is not a file name or an extension with one dot; the entry is not read
-            language_empty: language {0} lists an empty file name
-            language_claimed: ending {0} is listed under {1} and under {2}; {1} keeps it
-            latex_editing_row: '{0} has a row that cannot be used (an empty prefix, body, name or source, or a chord that is not one key naming a command); the row is left out'
-            latex_unimath_row: '{0} has a row that cannot be used (a command that is not a name of letters, or an empty detail) or is not a list; the row is left out'
-            nesting_not_a_map: patterns is not a map of parent name to the names nested under it; no file is nested
-            nesting_key: pattern {0} has no usable parent name (empty, or holding a slash); the pattern is not read
-            nesting_value: pattern {0} does not name its nested files as a list of non-empty texts; the pattern is not read
+            shape_value: '{0}: not an allowed value'
+            shape_form: '{0}: wrong form'
+            shape_other: '{0}: value not taken'
+            glyph_not_ascii: 'glyph {0}: no ASCII stand-in'
+            icon_not_glyph: '{0}: unknown glyph'
+            icon_not_shipped: 'no icon {0}'
+            skip_permissions_retired: '{0} retired: use Run unattended'
+            setting_default: '{0} must be {1}'
+            setting_empty: '{0} empty'
+            setting_block: '{0} must be a map'
+            setting_family: '{0} must be a map'
+            setting_list: '{0} must be a list'
+            setting_entry: '{0} must be {1}'
+            setting_repeat: '{0}: {1} twice'
+            setting_unnamed: '{0}: no name'
+            setting_reserved: '{0}: {1} is a reserved label'
+            setting_this_mac: '{0}: {1} is this Mac'
+            setting_field: '{0} must be {1}'
+            setting_field_unset: '{0} unset, must be {1}'
+            setting_field_empty: '{0} empty'
+            setting_row_field: '{0} must be {1}'
+            setting_row_field_unset: '{0} unset, must be {1}'
+            setting_row_field_empty: '{0} empty'
+            setting_entry_empty: '{0} empty'
+            row_unknown: '{0} {1}: unknown key {2}'
+            row_missing: '{0} {1}: missing {2}'
+            row_value: '{0} {1}: {2} of the wrong shape'
+            row_https: '{0} {1}: {2} not https'
+            row_origin: '{0} {1}: hole in the host of {2}'
+            row_pattern: '{0} {1}: {2} does not compile'
+            row_op: '{0} {1}: {2} names no operation'
+            row_empty: '{0}: row with an empty key'
+            row_repeat: '{0} {1}: key repeated'
+            row_shape: '{0}: row {1} malformed'
+            focus_block: 'focus not a map'
+            focus_value: '{0} must be {1}'
+            focus_sections: 'focus.sections not a list of sections'
+            focus_section_unknown: 'focus.sections: no section {0}'
+            focus_section_twice: 'focus.sections: {0} twice'
+            flag_twice: '{0} on more than one word'
+            push_twice: 'push: {0} on more than one word'
+            push_none: 'no word has push: {0}'
+            cluster_none: 'lane {0}: no cluster'
+            cluster_unknown: 'lane {0}: no cluster {1}'
+            cluster_repeated: 'focus_clusters: {0} twice'
+            cluster_word: 'cluster {0} {1}: no word {2}'
+            move_unlisted: 'lane {0}: move_writes {1} not in the lane'
+            move_unknown: 'lane {0}: move_writes {1} not in {2}'
+            move_both: 'lane {0}: move_writes names a stage and a chip'
+            move_kind: 'lane {0}: move_writes a {1}, lane placed by {2}'
+            counts_block: 'counts not a map'
+            counts_view: '{0}: no view draws a count'
+            update_task_view: '{0}: no view {1}'
+            counts_field: 'unknown field {0}'
+            counts_value: '{0} must be {1}'
+            boards_block: 'boards not a map'
+            boards_row: '{0} not a map'
+            boards_field: 'unknown field {0}'
+            boards_value: '{0} must be {1}'
+            boards_record: '{0} not a map'
+            boards_word_none: 'board {0}: no {1}'
+            boards_word_unknown: 'board {0} {1}: no word {2}'
+            boards_view: 'board {0}: the key of a view'
+            categories_block: 'categories not a list of maps'
+            categories_row: '{0}: not a map with a new key'
+            categories_colour: '{0}: no color'
+            deck_order_unknown: '{0}: no category {1}'
+            local_value: '{0} must be {1}'
+            local_row: '{0} must be {1}'
+            local_repeat: '{0}: value repeated'
+            local_other_hub: '{0}: read from the primary hub only'
+            local_user: '{0}: downloads row has no user'
+            local_unparsed: 'does not parse'
+            local_not_a_map: 'not a map'
+            local_unreadable: 'unreadable: {0}'
+            claude_label: 'a Claude account label'
+            editor_unknown_language: '{0}: unknown language'
+            editor_unknown_field: '{0}: unknown field'
+            editor_not_a_map: '{0} not a map'
+            languages_not_a_map: 'languages not a map'
+            language_unknown: 'unknown language {0}'
+            language_not_a_list: '{0} not a list'
+            language_ending: '{0}: {1} not a file name or extension'
+            language_empty: '{0}: empty file name'
+            language_claimed: '{0} under {1} and {2}'
+            latex_editing_row: '{0}: row with an empty field or a bad chord'
+            latex_unimath_row: '{0}: row with a bad command or empty detail'
+            nesting_not_a_map: 'patterns not a map'
+            nesting_key: 'pattern {0}: no parent name'
+            nesting_value: 'pattern {0}: not a list of names'
         options:
-            control: control {0} is not one of the controls; the option is drawn as a text box
-            control_missing: the option names no control; it is drawn as a text box
-            source: the list {0} is not one the Settings view can draw; the option is drawn as a text box
-            no_values: a choice or multi with no options or from, or a words control with no from; the option is drawn as a text box
-            no_help: the entry or field has no help line; a field is drawn as a text box
-            no_fields: a records field names no fields; it is drawn as a text box
-            range: min is above max; the option is drawn as a text box
-            slots: slots is not a list of words; the option is drawn as a text box
-            holds: 'holds: {0} is not read here: lists is taken only by a family whose fields are key and value, and record only by a family, by a family field with no key field, or by a field whose described_by names such a family; the entry is read without it'
-            sparse: 'sparse is taken only by a family, as true; the entry is read without it'
-            heading_missing: the option names no heading; it is listed under Without a heading
-            heading_unknown: the heading {0} is not one the Settings view lists; the option is listed under Without a heading
-            whole: whole is not true; the option is drawn as a text box
-            form: 'the form {0} is not one of program, extension, bundle_id, https_address, https_origin, row_key; the option is drawn as a text box'
-            key: "key {0} names no field of the family's records; a workspace file's settings: replaces the list whole"
-            described_unknown: "described_by {0} names no record of the file's descriptions:; the field is drawn as a text box"
-            described_loop: 'the record {0} of descriptions: is itself only a described_by, so it describes nothing; a field that names it is drawn as a text box'
-            groups: 'groups is not a map of group paths to help lines; no group of the file is described'
-            group_missing: 'the group {0} has no help line in groups:; the editor shows no description for it'
-            group_unknown: "{0} is no group of this file's options, since no option lies under it or it is an option itself; the line is not read"
+            control: 'unknown control {0}'
+            control_missing: 'no control'
+            source: 'unknown list {0}'
+            no_values: 'no options'
+            no_help: 'no help line'
+            no_fields: 'no fields'
+            range: 'min above max'
+            slots: 'slots not a list of words'
+            holds: 'holds: {0} not taken here'
+            sparse: 'sparse only on a family, as true'
+            heading_missing: 'no heading'
+            heading_unknown: 'unknown heading {0}'
+            whole: 'whole not true'
+            form: 'unknown form {0}'
+            key: 'key {0}: no such field'
+            described_unknown: 'described_by {0}: no such record'
+            described_loop: '{0} describes nothing'
+            groups: 'groups not a map'
+            group_missing: 'group {0}: no help line'
+            group_unknown: '{0}: no such group'
         words:
-            boolean: true or false
-            number: a number
-            whole: a whole number
+            boolean: 'true or false'
+            number: 'a number'
+            whole: 'a whole number'
             whole_range: 'a whole number from {0} to {1}'
             whole_min: 'a whole number of at least {0}'
             whole_max: 'a whole number of at most {0}'
             range: 'a number from {0} to {1}'
             range_min: 'a number of at least {0}'
             range_max: 'a number of at most {0}'
-            list_items: 'a list in which each item is {0}'
-            text: text
-            scalar: a text, a number or true or false
-            form_program: a program name with no slash or white space
-            form_program_list: a list of program names with no slash or white space
-            form_extension: an extension with its dot
-            form_bundle_id: the bundle id of an application
-            form_https_address: an https address
-            form_https_origin: an https origin, the scheme, the host and an optional port and nothing after
-            form_row_key: lowercase letters, digits, dashes and underscores
-            form_file_name: the name of one file, with no folder
-            form_task_name: lowercase letters, digits and dashes starting with a letter
-            form_inner_path: a path inside the folder it is read in, written relative to it, with no .. and no backslash
-            form_folder_glob: a folder pattern inside the folder it is read in, of letters, digits, dots, dashes, underscores, stars and slashes, with no ..
-            form_absolute_folder: an absolute folder of letters, digits, dots, dashes, underscores and slashes, ending in no slash and with no . or .. part
-            form_partition: a Slurm partition name, or several joined by commas, of letters, digits, dots, dashes and underscores
-            form_cluster_folder: a folder on the cluster, ~/ or / followed by folder names of letters, digits, dots, dashes, underscores and {id}, ending in no slash and with no . or .. part
-            words: a list of words
-            numbers: a list of numbers
-            strings: a list of texts
-            records: a list of maps
-            pairs: a map whose every value is one value, or a list of values where the field takes one
-            record: one map of the fields of the record
-            block: 'a map of the lists words, not_words, flags and not_flags, each a list of words'
-            flag: 'one of the flags of the list {0}'
-            choice: 'one of {0}'
-            source: 'one of the items of the list {0}'
-            glyph: a glyph name of config/catalogs/glyphs.yml
-            hue: a hue name of the palette
-            colour: a colour of the palette that is a hue
-            path: an absolute path or one that starts with ~/
-            hub_path: a path inside the hub, written relative to it
+            list_items: 'a list of {0}'
+            text: 'text'
+            scalar: 'text, a number or true or false'
+            form_program: 'a program name'
+            form_program_list: 'a list of program names'
+            form_extension: 'an extension with its dot'
+            form_bundle_id: "an app's bundle id"
+            form_https_address: 'an https address'
+            form_https_origin: 'an https origin'
+            form_row_key: 'lowercase letters, digits, - and _'
+            form_file_name: 'a file name'
+            form_task_name: 'a task name'
+            form_inner_path: 'a relative path'
+            form_folder_glob: 'a folder pattern'
+            form_absolute_folder: 'an absolute folder'
+            form_partition: 'a partition name'
+            form_cluster_folder: 'a cluster folder'
+            words: 'a list of words'
+            numbers: 'a list of numbers'
+            strings: 'a list of texts'
+            records: 'a list of maps'
+            pairs: 'a map of values'
+            record: 'a map'
+            block: 'a map of word lists'
+            flag: 'a flag of {0}'
+            choice: 'one of its choices'
+            source: 'an item of {0}'
+            glyph: 'a glyph name'
+            hue: 'a hue name'
+            colour: 'a hue of the palette'
+            path: 'an absolute or ~/ path'
+            hub_path: 'a path in the hub'
             slots:
-                one: 'a list of exactly {0} item'
-                other: 'a list of exactly {0} items'
+                one: 'a list of {0} item'
+                other: 'a list of {0} items'
         shape:
             is_null: 'null'
             is_list: a list
@@ -347,45 +348,45 @@ text:
             is_colour: 'a colour written #rrggbb'
             is_other: a {0}
         schema:
-            not_declared: 'key {0} is not declared by the schema of this file'
-            required: 'key {0} is required'
-            required_when: 'key {0} is required while {1}'
-            only_when: 'key {0} is allowed only while {1}'
-            no_key: '{0} is {1}, which is not a key of {2}'
-            not_allowed: '{0} is {1}, which is not one of {2}'
-            not_a_date: '{0} is {1}, which is not a day written YYYY-MM-DD'
-            not_a_period: '{0} is {1}, which is not a period such as 2025, 2025-09, 2026-10-27 or 2025-09/2026-09'
-            not_form: '{0} is {1}, which does not match the form {2}'
-            below_min: '{0} is {1}, which is below {2}'
-            above_max: '{0} is {1}, which is above {2}'
+            not_declared: 'undeclared key {0}'
+            required: 'missing {0}'
+            required_when: 'missing {0}, needed while {1}'
+            only_when: '{0} only while {1}'
+            no_key: '{0}: {1} not in {2}'
+            not_allowed: '{0}: {1} not allowed'
+            not_a_date: '{0}: {1} not YYYY-MM-DD'
+            not_a_period: '{0}: {1} not a period'
+            not_form: '{0}: {1} of the wrong form'
+            below_min: '{0}: {1} below {2}'
+            above_max: '{0}: {1} above {2}'
             type: '{0} must be {1}, not {2}'
-            invalid: '{0} does not fit the schema of this file'
-            not_compiled: 'the schema {0} cannot be compiled, so this file is not checked against it'
-            bad_foreign_key: 'the field {0} names {1} as its foreign_key, which is no collection of the hub, projects or vocab list, so it offers no choices'
-            foreign_key_empty: 'the field {0} has a foreign_key that names nothing, so it offers no choices'
-            foreign_key_unkeyed: 'the field {0} names the collection {1} as its foreign_key, whose file has no primary key, so it offers no choices'
-            key_none: 'no field of the schema carries primary_key: true, so no entry of the file can be addressed and every write to one is refused'
-            key_two: 'the fields {0} each carry primary_key: true; a file has one primary key, so no entry can be addressed and every write to one is refused'
-            key_beside: 'the collections entry names the primary key {0} beside the schema, which flags {1}; a file has one primary key, so no entry can be addressed and every write to one is refused'
-            key_missing: 'the file has no schema and its collections entry names no primary_key, so no entry can be addressed and every write to one is refused'
-            sort_unknown: 'the collections entry sorts by {0}, a field the schema does not name; the cards are not sorted by it'
-            key_not_true: 'the field {0} carries primary_key {1}, which is not true, so it is not read'
-            key_listed: 'the field {0} is of the type {1}, whose value names no one entry, so it cannot be the primary key'
-            key_nested: 'the field {0} lies in a records field, whose records have no primary key, so its primary_key is not read'
-            display_rank: 'the field {0} carries display {1}, which is no whole number from 1, so it is not read'
-            display_twice: 'the fields {0} carry the display rank {1}; a rank orders one field'
-            display_none: 'the field {0} of {1} names this file as its foreign_key, and no field of its schema carries display:, so its entries are shown by their primary key'
-            bad_when: 'the field {0} is conditioned on {1}, which is no field of its record'
-            bad_map: 'the field {0} has map set but is not a records field'
-            group_missing: 'the map {0}, which dotted fields lie in, has no help line in groups:; the editor shows no description for it'
-            group_unknown: '{0} is no map a dotted field lies in; the line is not read'
-            option_kind: 'an option of the field {0} is neither a word nor a map of key and label, so it is left out'
-            option_no_key: 'an option row of the field {0} has no key, so it is left out'
-            option_not_word: 'the option key {1} of the field {0} is not one word of letters, digits, - and _, so the row is left out'
-            option_label: 'the label of the option {1} of the field {0} is not a text, so the row is left out'
-            option_taken: 'the option {1} of the field {0} is held by an earlier option, so this one is left out'
-            option_extra: 'the option row {2} of the field {0} holds the key {1}, which is neither key nor label; the row stays an option with its key and label'
-            bad_filter: 'the field {0} is of the type {1}, which no filter is drawn for; filter takes a select, tags or text field'
+            invalid: '{0} does not fit the schema'
+            not_compiled: 'schema {0} does not compile'
+            bad_foreign_key: '{0}: foreign_key {1} names nothing'
+            foreign_key_empty: '{0}: empty foreign_key'
+            foreign_key_unkeyed: '{0}: foreign_key {1} has no primary key'
+            key_none: 'no primary_key field'
+            key_two: 'more than one primary_key field'
+            key_beside: "primary key {0} beside the schema's {1}"
+            key_missing: 'no schema and no primary_key'
+            sort_unknown: 'sorts by unknown field {0}'
+            key_not_true: '{0}: primary_key {1} not true'
+            key_listed: '{0}: a {1} cannot be the primary key'
+            key_nested: '{0}: primary_key in a records field'
+            display_rank: '{0}: display {1} not a whole number from 1'
+            display_twice: 'display rank {1} used twice'
+            display_none: '{0}: its target has no display field'
+            bad_when: '{0}: condition on unknown field {1}'
+            bad_map: '{0}: map set, not a records field'
+            group_missing: 'map {0}: no help line'
+            group_unknown: '{0}: no such map'
+            option_kind: '{0}: option not a word or a key and label'
+            option_no_key: '{0}: option row without a key'
+            option_not_word: '{0}: option key {1} not one word'
+            option_label: '{0}: label of {1} not text'
+            option_taken: '{0}: option {1} twice'
+            option_extra: '{0}: option {2} has extra key {1}'
+            bad_filter: '{0}: no filter for a {1}'
             is_list: a list
             is_map: a map
             is_text: a text
@@ -396,132 +397,120 @@ text:
             subtasks_help: A checklist of lines, each with what to do, a deadline, whether it is done, a snooze day and the people it names as lead, supervisors and collaborators, each a person key or a list of keys; oculus writes it from the card.
             followup_help: Follow-up notes, each with what to do, the day before which it stays off the Focus board, whether it is done and the people it names as lead, supervisors and collaborators, each a person key or a list of keys; oculus writes them from the card.
         validate:
-            bad_cluster: 'paths.cluster must be ~/ or / followed by folder names of letters, digits, . _ and -, not {0}'
-            related_itself: 'related names the project itself: {0}'
-            folder_shared: '{0} projects share the folder name {1}, so their ids collide'
-            waiting_on_itself: 'waiting-on names the project itself: {0}'
-            status_not_in_vocab: 'status {0} is not a word of the statuses list; the closest word is {1}'
-            status_unknown: 'status {0} is not a word of the statuses list'
-            status_no_vocab: 'status {0} is not a word of the statuses list, which holds no word'
-            stage_not_in_vocab: 'stage {0} is not a word of the stages list; the closest word is {1}'
-            stage_unknown: 'stage {0} is not a word of the stages list'
-            stage_no_vocab: 'stage {0} is not a word of the stages list, which holds no word'
-            lead_status_not_in_vocab: 'status {0} is not a word of the Position Lead statuses; the closest word is {1}'
-            lead_status_unknown: 'status {0} is not a word of the Position Lead statuses'
-            lead_status_no_vocab: 'status {0} is not a word of the Position Lead statuses, which hold no word'
-            chip_is_stage: 'chip {0} is a stage word, which belongs in stage:, not in the chips'
-            chip_is_form: 'chip {0} is a form, which belongs in form:, not in the chips'
-            schema_malformed: schema {0} is not a list of maps naming a field and a type
-            identity_empty: has no {0}
-            identity_shared: two entries share the {0} {1}
-            self_unknown: "self of the primary hub's local.yml names {0}, a key no person of any hub carries, so nobody is marked as you"
-            self_ambiguous: "self of the primary hub's local.yml names {0}, a key the primary does not hold and the hubs {1} each hold, so nobody is marked as you"
-            resource_reserved: 'key {0} is reserved, so the entry is left out'
-            source_left_out: 'source {1} of the dataset {0}, of kind {2}, does not read as a source of its kind (a field missing or malformed, or given without the one it needs), so it is left out and Recover does not run the set'
-            funding_no_statement: funding entry {0} is {1} and has no statement
-            domain_color: 'the domain {0} has the color {1}, which is not a colour written #rrggbb, so it is drawn in the neutral tone'
+            bad_cluster: 'paths.cluster not a cluster folder'
+            related_itself: 'related names the project itself'
+            folder_shared: '{0} projects share the folder name {1}'
+            waiting_on_itself: 'waiting-on names the project itself'
+            status_not_in_vocab: 'status {0} unknown; closest is {1}'
+            status_unknown: 'status {0} unknown'
+            status_no_vocab: 'status {0} unknown; statuses list empty'
+            stage_not_in_vocab: 'stage {0} unknown; closest is {1}'
+            stage_unknown: 'stage {0} unknown'
+            stage_no_vocab: 'stage {0} unknown; stages list empty'
+            lead_status_not_in_vocab: 'lead status {0} unknown; closest is {1}'
+            lead_status_unknown: 'lead status {0} unknown'
+            lead_status_no_vocab: 'lead status {0} unknown; list empty'
+            chip_is_stage: 'chip {0} is a stage'
+            chip_is_form: 'chip {0} is a form'
+            schema_malformed: 'schema not a list of field and type maps'
+            identity_empty: 'no {0}'
+            identity_shared: '{0} {1} used twice'
+            self_unknown: 'self {0}: no such person'
+            self_ambiguous: 'self {0}: in more than one hub'
+            resource_reserved: '{0} is a reserved key'
+            source_left_out: '{0} source {1} ({2}) malformed'
+            funding_no_statement: '{0} is {1}, no statement'
+            domain_color: '{0}: color {1} not #rrggbb'
         apps:
-            name_empty: the name is missing or empty, so the folder is not an app
-            name_shape: 'the name {0} must start with a lowercase letter and hold only lowercase letters, digits and hyphens, 40 characters at most, so the folder is not an app'
-            name_not_folder: 'the name {0} is not the folder name {1}, so the folder is not an app'
-            key_missing: 'the key {0} is missing, so the folder is not an app'
-            key_unknown: 'the key {0} is not one this oculus reads, so the folder is not an app'
-            title_shape: the title must be 1 to 40 characters with no control character, so the folder is not an app
-            description_shape: the description must be text of 200 characters at most, so the folder is not an app
-            bridge_unknown: 'bridge {0} is not a version this oculus reads, which is 1, so the folder is not an app'
-            entry_shape: 'the entry {0} must be a relative path of names that do not start with a dot, ending in .html, so the folder is not an app'
-            entry_missing: 'the entry {0} is not a file of the app, so the folder is not an app'
-            list_repeated: '{1} names {0} twice, so the folder is not an app'
-            list_shape: '{0} must be a list of names, so the folder is not an app'
-            file_unreadable: 'the file {0} cannot be read, so the folder is not an app'
-            channel_unknown: 'reads names {0}, which is no channel an app can read, so the folder is not an app'
-            channel_closed: 'reads names {0}, which is closed to {1}: it carries {2}, so the folder is not an app'
-            write_unknown: 'writes names {0}, which is no write an app can ask for, so the folder is not an app'
-            write_closed: 'writes names {0}, which is closed to every app, so the folder is not an app'
-            connect_shape: "connects names {0}, which is not an https origin, or an http origin of localhost or 127.0.0.1 on a port other than oculus's own, with no user name, path, query or wildcard, so the folder is not an app"
-            too_large: 'the folder holds more than {0} files or {1} MB, so the folder is not an app'
-            glyph_unknown: 'the glyph {0} is no glyph an app can use, so the app is drawn with the default glyph'
-            folder_outside: 'the apps folder resolves to {0}, which lies outside the root, so none of its apps is offered'
-            repeated: '{0} is already read as an earlier apps folder or app folder, so it is left out'
-            apps_dir_not_folder: 'apps_dir names {0}, which is not a folder, so there are no machine apps'
-            host_shape: 'the host {0} must be a relative path of names that do not start with a dot, ending in .js or .mjs, so the folder is not an app'
-            host_missing: 'the host {0} is not a file of the app, so the folder is not an app'
-            files_root_app: 'files lists folders to read, which only a machine app may name: a root app reads its own root, so the folder is not an app'
-            files_unknown: 'files names {0}, which is no folder of the open workspace, so the folder is not an app'
-            files_shape: 'files names {0}, which is not a folder name, or a folder name and a path of names that do not start with a dot, so the folder is not an app'
-            files_closed: 'files names {0}, which a folder of closed_paths closes, so the folder is not an app'
-            files_private: "files names {0}, which lies in a folder of this machine's own state or secrets and is closed to every app, so the folder is not an app"
-            secrets_value: 'secrets must be true or left out, not {0}, so the folder is not an app'
-            activation_no_host: 'activation names events for a host, and the app names no host, so the folder is not an app'
-            event_unknown: 'activation names {0}, which is no event of the host (onTab, onStartupFinished, onCommand:<id>, onLanguage:<id>, onView:<id> or workspaceContains:<glob>), so the folder is not an app'
-            event_empty: 'activation names {0}, which has no id or glob after its colon or an id with white space, so the folder is not an app'
-            event_glob: 'activation names {0}, whose glob starts with a slash or holds a .. segment, so the folder is not an app'
-            event_command: 'activation names {0}, which is no command the app declares in contributes.commands, so the folder is not an app'
-            event_view: 'activation names {0}, which is no view the app declares in contributes.views, so the folder is not an app'
-            contributes_shape: '{0} is missing, or holds a value of another kind than VS Code gives it, so the folder is not an app'
-            contributes_id: "{0} must start with the app's name and a dot ({1}), so the folder is not an app"
-            contributes_reserved: "{0} is in the {1} namespace, which is oculus's own, so the folder is not an app"
-            contributes_repeated: '{0} names {1}, which the app declares twice, so the folder is not an app'
-            contributes_when: '{0} holds the clause {1}, which is not a when clause, so the folder is not an app'
-            contributes_key: "{0} holds the key {1}, which spells no key of VS Code's key syntax, so the folder is not an app"
-            contributes_icon: '{0} holds the icon {1}, which is neither $(name) of a glyph oculus draws nor a file of the app, so the folder is not an app'
-            contributes_file: '{0} names {1}, which is not a file of the app of the kind the key takes, so the folder is not an app'
-            contributes_folder: '{0} names {1}, which is not a folder holding files of the app, so the folder is not an app'
-            contributes_translation_other: '{0} names the translation {1}, which is not one for oculus; it is left out'
-            localization_key: "{0} is not a key of oculus's text catalog; the display language {1} of the app {2} does not use it"
-            localization_unread: 'the display language {0} of the app {1} could not read this file ({2}); its words are not used'
-            localization_no_text: 'the display language {0} of the app {1} finds no text: map in this file; its words are not used'
-            contributes_container: '{0} names the container {1}, which the app does not declare and which is not explorer, so the folder is not an app'
-            contributes_tree_entry: '{0} names an entry, which only a view of type webview takes, so the folder is not an app'
-            contributes_setting_kind: '{0} sets a bound or a list of values that its type does not take, so the folder is not an app'
-            contributes_default: '{0} has the default {1}, which breaks its own type, list of values or bounds, so the folder is not an app'
-            contributes_command_unknown: '{0} names the command {1}, which the app does not declare in contributes.commands, so the folder is not an app'
-            contributes_menu_dropped: 'menus names {0}, which is no menu oculus draws, so its entries are left out'
-            contributes_submenu_dropped: '{0} is a submenu, which oculus does not draw, so the entry is left out'
-            contributes_container_dropped: 'viewsContainers names {0}, which is neither activitybar nor panel, so its entries are left out'
-            contributes_regexp: '{0} holds {1}, which is not a regular expression, so the folder is not an app'
-            contributes_extension: '{0} holds {1}, which is not an extension with its dot and no other dot or slash, so the folder is not an app'
-            contributes_filename: '{0} holds {1}, which is not a file name without a slash, so the folder is not an app'
-            contributes_rite: '{0} names the type {1}, which is the debugger oculus ships, so the folder is not an app'
-            contributes_pattern_unknown: '{0} names the problem pattern {1}, which the app does not declare in contributes.problemPatterns, so the folder is not an app'
-            contributes_validation_dropped: 'jsonValidation names the schema {0}, which is not a JSON file of the app, so its entry is left out'
-            contributes_default_dropped: '{0} sets {1}, which is no option of oculus of the kind given and no setting the app declares, so it is left out'
-            grammar_unreadable: 'the grammar file {0} cannot be read ({1}), so the folder is not an app'
-            grammar_shipped: 'the grammar {0} has the scope name {1}, which a grammar oculus ships has, so the shipped grammar is kept'
-            grammar_taken: 'the grammar {0} has the scope name {1}, which an app before it in the Views list registered, so that grammar is kept'
-            language_configuration_shipped: 'the language {0} is one oculus ships, so its configuration file {1} is not applied'
-            language_configuration_taken: 'the language {0} has a configuration file already, so the configuration file {1} is not applied'
-            language_configuration_unreadable: 'the language configuration file {0} cannot be read ({1}), so it is not applied'
-            snippets_unreadable: 'the snippet file {0} cannot be read ({1}), so its snippets are left out'
-            schema_unreadable: 'the JSON schema {0} cannot be read ({1}), so it is not applied'
-            language_taken: 'the app {0} gives {2} to the language {1}, which belongs to {3} already, so {1} does not take it'
-            key_oculus: 'the key {0} of the command {1} is a key {2} takes, so the app does not bind it'
-            key_app: 'the key {0} of the command {1} is bound by {2}, which comes before it in the Views list under the same condition, so this app does not bind it'
-            id_taken: 'the app {0} declares the id {1}, which {2} declares too and comes before it in the Views list, so the folder is not an app'
-            setting_undeclared: 'app_settings holds {0}, which no approved app declares as a setting, so the value is not used'
-            setting_type: 'app_settings holds a value for {0} of the app {1} that is not of the type the app declares, so the app reads its default'
-            setting_enum: 'app_settings holds a value for {0} of the app {1} that is not one of the values the app declares, so the app reads its default'
-            setting_minimum: 'app_settings holds a value for {0} of the app {1} below the least the app declares, so the app reads its default'
-            setting_maximum: 'app_settings holds a value for {0} of the app {1} above the most the app declares, so the app reads its default'
-            theme_unreadable: 'the colour theme {0} names {1}, which is not a theme file ({2}), so the theme is not offered'
-            theme_include: 'the colour theme {0} names {1}, whose include {2} is not a file of the app or closes a cycle, so the theme is not offered'
-            icon_theme_unreadable: 'the icon theme {0} names {1}, which is not an icon theme file ({2}), so the theme is not offered'
-            icon_theme_unavailable: 'file_icons names {0}, which no approved and enabled app offers, so the file icons of Seti are drawn'
-            depends_name: 'depends names {0}, which does not start with a lowercase letter and hold only lowercase letters, digits and hyphens, 40 characters at most, so the folder is not an app'
-            depends_self: 'depends names {0}, the app itself, so the folder is not an app'
-            state_unread: '{0}, so every app is disabled until the file is put right'
-            closed_paths_shape: '{0} in {1} must be a list of folder paths, each relative to a root with no empty, dot or dot-led name, so an entry that is not is left out and, while the key is missing or no list, no app can open a file'
-            who_every: every app
-            who_root: a root app
-            carries:
-                apps: the address key of every approved app
-                pty: whatever a terminal printed, secrets included
-                processes: "the machine's process table: program names, arguments and folders"
-                app_hosts: the output and process ids of the hosts of every app
-                app_messages: what the host of an app sent to its pages
-                app_shell: what the host of an app registered in oculus and the questions it asks the reader
-                app_tools: the language servers, debug adapters, tasks, terminals, source controls and decorations the host of an app registered, with the folders it works in
-                inbox: mail subjects, senders and previews of the message text
-                calendar: event titles, times, places and links
-                sessions: titles, prompts, paths and events taken from session transcripts
-                usage: account labels and limits
+            name_empty: 'no name'
+            name_shape: 'name {0}: lowercase letters, digits and -, 40 at most'
+            name_not_folder: 'name {0} is not the folder name {1}'
+            key_missing: 'missing {0}'
+            key_unknown: 'unknown key {0}'
+            title_shape: 'title must be 1 to 40 characters'
+            description_shape: 'description over 200 characters'
+            bridge_unknown: 'bridge {0} unknown; this oculus reads 1'
+            entry_shape: 'entry not a relative .html path'
+            entry_missing: 'entry file not found'
+            list_repeated: '{1}: {0} twice'
+            list_shape: '{0} not a list of names'
+            file_unreadable: 'a file of the app is unreadable'
+            channel_unknown: 'reads: no channel {0}'
+            channel_closed: 'reads: {0} closed to {1}'
+            write_unknown: 'writes: no write {0}'
+            write_closed: 'writes: {0} closed to every app'
+            connect_shape: 'connects: {0} not an allowed origin'
+            too_large: 'over {0} files or {1} MB'
+            glyph_unknown: 'unknown glyph {0}'
+            folder_outside: 'apps folder outside the root'
+            repeated: 'folder already read'
+            apps_dir_not_folder: 'apps_dir not a folder'
+            host_shape: 'host not a relative .js or .mjs path'
+            host_missing: 'host file not found'
+            files_root_app: 'files: a root app reads its own root'
+            files_unknown: 'files: no such workspace folder'
+            files_shape: 'files: not a folder name and path'
+            files_closed: 'files: closed by closed_paths'
+            files_private: 'files: closed to every app'
+            secrets_value: 'secrets not true'
+            activation_no_host: 'activation without a host'
+            event_unknown: 'activation: no event {0}'
+            event_empty: 'activation: {0} empty after its colon'
+            event_glob: 'activation: {0} leaves the folder'
+            event_command: 'activation: {0} not a declared command'
+            event_view: 'activation: {0} not a declared view'
+            contributes_shape: '{0}: wrong kind of value'
+            contributes_id: '{0} must start with {1}'
+            contributes_reserved: "{0}: in oculus's namespace"
+            contributes_repeated: '{0}: {1} declared twice'
+            contributes_when: '{0}: not a when clause'
+            contributes_key: '{0}: {1} not a VS Code key'
+            contributes_icon: '{0}: no such glyph or file'
+            contributes_file: '{0}: no such file of the right kind'
+            contributes_folder: '{0}: no such folder'
+            contributes_translation_other: '{0}: {1} not a translation for oculus'
+            localization_key: '{2} {1}: no text key {0}'
+            localization_unread: '{1} {0}: unreadable'
+            localization_no_text: '{1} {0}: no text map'
+            contributes_container: '{0}: undeclared container {1}'
+            contributes_tree_entry: '{0}: entry only on a webview view'
+            contributes_setting_kind: '{0}: bound or values its type does not take'
+            contributes_default: '{0}: default breaks its type'
+            contributes_command_unknown: '{0}: undeclared command {1}'
+            contributes_menu_dropped: 'menus: {0} not drawn'
+            contributes_submenu_dropped: '{0}: submenu not drawn'
+            contributes_container_dropped: 'viewsContainers: {0} not drawn'
+            contributes_regexp: '{0}: not a regular expression'
+            contributes_extension: '{0}: {1} not an extension'
+            contributes_filename: '{0}: {1} not a file name'
+            contributes_rite: "{0}: type {1} is oculus's debugger"
+            contributes_pattern_unknown: '{0}: undeclared problem pattern {1}'
+            contributes_validation_dropped: 'jsonValidation: schema not a JSON file of the app'
+            contributes_default_dropped: '{0}: unknown setting {1}'
+            grammar_unreadable: 'grammar file unreadable'
+            grammar_shipped: 'grammar scope {1} ships with oculus'
+            grammar_taken: 'grammar scope {1} already registered'
+            language_configuration_shipped: 'language {0} ships with oculus'
+            language_configuration_taken: 'language {0} already configured'
+            language_configuration_unreadable: 'language configuration unreadable'
+            snippets_unreadable: 'snippet file unreadable'
+            schema_unreadable: 'JSON schema unreadable'
+            language_taken: '{0}: {2} of {1} already given by {3}'
+            key_oculus: 'key {0} of {1}: taken by {2}'
+            key_app: 'key {0} of {1}: bound by {2}'
+            id_taken: 'id {1} also declared by {2}'
+            setting_undeclared: 'app_settings: {0} undeclared'
+            setting_type: 'app_settings {0}: wrong type'
+            setting_enum: 'app_settings {0}: not an allowed value'
+            setting_minimum: 'app_settings {0}: below the least'
+            setting_maximum: 'app_settings {0}: above the most'
+            theme_unreadable: 'theme {0}: file unreadable'
+            theme_include: 'theme {0}: bad include'
+            icon_theme_unreadable: 'icon theme {0}: file unreadable'
+            icon_theme_unavailable: 'file_icons {0}: no app offers it'
+            depends_name: 'depends: {0} not an app name'
+            depends_self: 'depends names the app itself'
+            state_unread: 'apps state unreadable; every app disabled'
+            closed_paths_shape: '{0}: not a list of relative folders'
+            who_every: 'every app'
+            who_root: 'a root app'

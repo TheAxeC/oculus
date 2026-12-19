@@ -8,6 +8,7 @@
 //
 // A kind this module does not know is a finding and places nothing.
 
+import { basename } from 'node:path';
 import { str } from '../../helpers/guards.ts';
 import {
     DECK_GAP,
@@ -72,8 +73,6 @@ export type DeckProject = {
 export type KindContext = {
     /** The slide's key, which a finding about it names. */
     key: string;
-    /** The deck's folder under its root, for the words of a finding. */
-    folder: string;
     /** The deck's name. */
     deck: string;
     project: DeckProject | null;
@@ -175,8 +174,7 @@ function addressed(markdown: string, context: KindContext): string {
             found.error === 'outside'
                 ? 'findings.deck.path_outside'
                 : 'findings.deck.figure_missing',
-            href,
-            context.folder
+            basename(href)
         );
         return `![${href.replace(/[[\]\\]/g, '\\$&')}](${DECK_GAP})`;
     });
@@ -371,8 +369,7 @@ export function buildSlide(raw: RawSlide, number: number, context: KindContext):
                 body,
                 context.figures,
                 context.raise,
-                context.key,
-                context.folder
+                context.key
             );
             const project = context.project;
             const built: DeckSlide = withNotes({

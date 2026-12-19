@@ -101,7 +101,7 @@ describe("the agents a workspace lays over oculus's", () => {
         ]);
         expect(modeValues(configAgents(read.config))).toEqual(['manual:manual']);
         expect(readerSaid(read)).toEqual([
-            `${FILE} | settings.agents.claude | settings.agents.claude: other cannot follow its flag; the value is left out`
+            `${FILE} | settings.agents.claude | settings.agents.claude: other cannot follow its flag`
         ]);
     });
 

@@ -17,8 +17,8 @@
 // (catalog/option-findings.ts).
 
 import { readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
-import { findingText } from '../../../helpers/finding-text.ts';
+import { basename, join } from 'node:path';
+import { findingText } from '../../../helpers/findings/finding-text.ts';
 import { isMap } from '../../../helpers/guards.ts';
 import { OPTIONS_DIR } from '../folder.ts';
 import { LOCAL_NAME } from '../local.ts';
@@ -122,7 +122,7 @@ export function readOptionsFolder(
     }
     // The folder is named as a path relative to config/, as a catalog file is, for sourceFile. The
     // finding's file is the folder's whole path with a closing `/`, which says it is a folder, so
-    // the Findings view shows it in Files rather than opening it as a file.
+    // a finding's row names it as a folder rather than opening it as a file.
     const folder = `${OPTIONS_DIR}/`;
     for (const key of [OPTIONS_KEY, GROUPS_KEY, DESCRIPTIONS_KEY]) {
         if (!(key in config)) continue;
@@ -131,7 +131,7 @@ export function readOptionsFolder(
             file: `${join(dir, OPTIONS_DIR)}/`,
             key,
             words: (catalog) =>
-                findingText(catalog, 'findings.config.defined_twice', key, earlier, folder)
+                findingText(catalog, 'findings.config.defined_twice', key, basename(earlier))
         });
     }
     config[OPTIONS_KEY] = options;

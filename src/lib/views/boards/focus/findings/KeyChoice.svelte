@@ -1,13 +1,15 @@
 <script lang="ts">
-    // Layer 3, view part. The choice of a data file's primary key that a row of the Findings view
-    // offers for a file that has none (state/boards/collection/key-choice.ts): a pick of the fields
-    // the file may be keyed by and the button that writes it. The write is one row of History, or
-    // two when the file's `collections:` entry loses the key it named beside the schema; the
-    // finding goes once the hub is read again. A refusal is shown under the pick as its sentence.
+    // Layer 3, view part. The choice of a data file's primary key that a line of Focus's findings
+    // section offers for a file that has none (state/system/findings/key-choice.ts), drawn under
+    // the finding's line and set in as far as it is (finding-lines.ts beside this file): a pick of
+    // the fields the file may be keyed by and the button that writes it. The write is one row of
+    // History, or two when the file's `collections:` entry loses the key it named beside the
+    // schema; the finding goes once the hub is read again. A refusal is shown under the pick as its
+    // sentence.
 
     import Select from '$lib/ui/forms/choice/Select.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
-    import { writeKeyChoice, type KeyChoice } from '$lib/state/boards/collection/key-choice';
+    import { writeKeyChoice, type KeyChoice } from '$lib/state/system/findings/key-choice';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
 
@@ -30,17 +32,17 @@
     }
 </script>
 
-<div class="choice" data-key-choice={choice.collection} title={t('views.findings_key_help')}>
+<div class="choice" data-key-choice={choice.collection} title={t('focus.findings.key_help')}>
     <Select
         value={field}
-        label={t('views.findings_key_pick')}
-        empty={t('views.findings_key_none')}
+        label={t('focus.findings.key_pick')}
+        empty={t('focus.findings.key_none')}
         {choices}
         onchange={(next: string) => (field = next)}
         disabled={busy}
     />
     <ToolButton
-        label={t('views.findings_key_set')}
+        label={t('focus.findings.key_set')}
         onclick={set}
         disabled={field === '' || busy}
         waiting={busy}
@@ -56,9 +58,9 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 4px 6px;
-        flex-basis: 100%;
         min-width: 0;
-        padding: 2px 0 4px;
+        padding: 2px 0 4px 1.25em;
+        font-size: var(--fs-xs);
     }
 
     .refused {

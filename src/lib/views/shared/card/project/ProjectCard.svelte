@@ -71,6 +71,7 @@
     import { absoluteOf } from '$lib/state/workbench/navigation/pages';
     import { recordField, recordState } from '$lib/state/shared/page/records';
     import { hasDeposit } from '$lib/state/system/deposit.svelte';
+    import { projectAbout } from '$lib/state/system/findings/owner';
     import FolderMoveAsk from '../../forms/entry/FolderMoveAsk.svelte';
     import { folderAction } from '../../forms/entry/entry-actions';
     import type { FolderMoveOf } from '../../forms/entry/entry-folder';
@@ -456,6 +457,7 @@
     pinned={item.project.pin === true}
     ontitle={openTitle}
     record={item.project}
+    findingsOf={projectAbout(item.project)}
     tip={label === item.project.title ? undefined : item.project.title}
     label={t('project.menu.label')}
     {actions}

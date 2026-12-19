@@ -10,7 +10,7 @@
 import { chmodSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
-import { findingText } from '../../../../../src/lib/data/helpers/finding-text.ts';
+import { findingText } from '../../../../../src/lib/data/helpers/findings/finding-text.ts';
 import { addressKey } from '../../../../../src/lib/server/machine/apps/serve/address.ts';
 import { it, plantScratch } from '../../../../fixtures/scratch.ts';
 import {
@@ -323,7 +323,7 @@ const FOLDERS: Folder[] = [
         [['apps[notes]', words('connect_shape', origin)]]
     ]),
     [
-        'a glyph that is not in the vocabulary',
+        'a glyph that not found',
         notes(`${MANIFEST}glyph: nonesuch\n`),
         ['app:notes'],
         [['apps[notes]', words('glyph_unknown', 'nonesuch')]]
@@ -586,7 +586,7 @@ const ROWS: Row[] = [
             return [
                 second.apps,
                 second.findings.map((one) => one.key),
-                second.findings[0].message.includes('does not parse')
+                second.findings[0].message.startsWith('unreadable: ')
             ];
         },
         [[], ['apps[notes]'], true]

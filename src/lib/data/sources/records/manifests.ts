@@ -31,7 +31,7 @@
 
 import { lstatSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { findingText, type TextCatalog } from '../../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../../helpers/findings/finding-text.ts';
 import { isMap } from '../../helpers/guards.ts';
 import {
     recordIdOf,
@@ -47,7 +47,7 @@ import {
     entersFolder
 } from '../../helpers/hub-names.ts';
 import { gitFolderOf, originOf, repositoryStandIns, sameAddress } from '../origin.ts';
-import { errorLine, readYamlMap, rowLine } from '../yaml-file.ts';
+import { errorCode, readYamlMap, rowLine } from '../yaml-file.ts';
 
 /**
  * The most a record's folder file may hold. Its keys are a few lines each, so a larger file is not
@@ -181,7 +181,7 @@ function readManifestFile(file: string, catalog: TextCatalog, findings: Finding[
         findings.push({
             file,
             key: '',
-            message: findingText(catalog, 'findings.file.does_not_parse', errorLine(error))
+            message: findingText(catalog, 'findings.file.unreadable', errorCode(error))
         });
         return { kind: 'unusable' };
     }
@@ -202,7 +202,7 @@ function readManifestFile(file: string, catalog: TextCatalog, findings: Finding[
         return { kind: 'unusable' };
     }
     const data = readYamlMap(file, catalog, findings, (error) =>
-        findingText(catalog, 'findings.file.does_not_parse', errorLine(error))
+        findingText(catalog, 'findings.file.unreadable', errorCode(error))
     );
     return data === null ? { kind: 'unusable' } : { kind: 'map', data };
 }
@@ -243,12 +243,7 @@ function foundAt(dir: string, catalog: TextCatalog): Found {
         findings.push({
             file: placed.shadowed,
             key: '',
-            message: findingText(
-                catalog,
-                'findings.manifests.both_files',
-                placed.file,
-                placed.shadowed
-            )
+            message: findingText(catalog, 'findings.manifests.both_files')
         });
     }
     const read = readManifestFile(placed.file, catalog, findings);
@@ -366,7 +361,7 @@ function recordOf(
         findings.push({
             file,
             key: 'id',
-            message: findingText(catalog, 'findings.manifests.no_id', shown)
+            message: findingText(catalog, 'findings.manifests.no_id')
         });
         return null;
     }

@@ -2,14 +2,15 @@
     // Layer 3, shared view. The frame every record's page is drawn in, a project, an entry, a
     // person, the career file, a project set and a LinkedIn post, so they read as one: the Pane
     // with no tint, one column at a gap of 12 px, the outcome line of the last write on a
-    // `Surface`, in the danger colour for a view that says so (`saidError`), the record's card,
-    // then, for a record whose page counts its projects (`row`), the row of count buttons
-    // (RecordCounts.svelte), then the page's blocks. A project's, a person's and an entry's page
-    // hand the row and draw each block under its small label (RecordField.svelte); a record with no
-    // project and no project waiting on it draws no row. A lead's and a Lit Watch paper's page,
-    // the career file, a project set and a LinkedIn post hand no row, and draw their sections as
-    // they choose. With no tint under it, a block a view draws outside a card sits on a `Surface`
-    // of its own.
+    // `Surface`, in the danger colour for a view that says so (`saidError`), the record's card, the
+    // section of the open findings about the record the view names (`findingsOf`,
+    // findings/FindingsSection.svelte), then, for a record whose page counts its projects (`row`),
+    // the row of count buttons (RecordCounts.svelte), then the page's blocks. A project's, a
+    // person's and an entry's page hand the row and draw each block under its small label
+    // (RecordField.svelte); a record with no project and no project waiting on it draws no row. A
+    // lead's and a Lit Watch paper's page, the career file, a project set and a LinkedIn post hand
+    // no row, and draw their sections as they choose. With no tint under it, a block a view draws
+    // outside a card sits on a `Surface` of its own.
     //
     // A board opens a page as the preview tab of the pane beside it, which the next record opened
     // takes over. Typing anywhere in the tab keeps the tab, so a half-typed form is never replaced.
@@ -24,7 +25,9 @@
     import type { HTMLAttributes } from 'svelte/elements';
     import Pane from '$lib/ui/frame/Pane.svelte';
     import Surface from '$lib/ui/frame/Surface.svelte';
-    import RecordCounts from './RecordCounts.svelte';
+    import RecordCounts from '../RecordCounts.svelte';
+    import FindingsSection from '../findings/FindingsSection.svelte';
+    import type { FindingRecord } from '$lib/state/system/findings/findings.svelte';
     import type { RecordRow } from '$lib/state/boards/record-board';
     import type { ViewProps } from '$lib/state/workbench/navigation/registry';
     import { useState } from '$lib/state/client/use';
@@ -46,6 +49,11 @@
         saidError?: boolean;
         /** The record's card, or the line that stands in for it. */
         card?: Snippet;
+        /**
+         * The record the page is about, whose open findings the section under the card lists
+         * (../findings/FindingsSection.svelte); a page about no record lists none.
+         */
+        findingsOf?: FindingRecord;
         /** The record's row of count buttons, drawn under the card; none draws no row. */
         row?: RecordRow;
         /** The page's blocks. */
@@ -60,12 +68,14 @@
         said = '',
         saidError = false,
         card,
+        findingsOf,
         row,
         children,
         ...attributes
     }: Props = $props();
 
     const {
+        findings,
         layout: { keepPreview }
     } = useState();
 
@@ -83,6 +93,9 @@
             </Surface>
         {/if}
         {@render card?.()}
+        {#if findingsOf !== undefined}
+            <FindingsSection rows={findings.ofRecord(findingsOf)} />
+        {/if}
         {#if row !== undefined && (row.total > 0 || row.waiting > 0)}
             <Surface>
                 <RecordCounts {row} />

@@ -33,6 +33,7 @@ text:
         refresh_refused: 'refresh refused: {0}'
         refresher: 'refresher: {0}'
         refresher_down: 'down since {0}: {1}'
+        refresher_logged_out: 'logged out since {0}: Claude Code is not logged in'
         refresher_login_required: Claude Code needs a login
         refresher_offline: Claude Code is offline
         refresher_prompt_missing: the Claude Code prompt did not return

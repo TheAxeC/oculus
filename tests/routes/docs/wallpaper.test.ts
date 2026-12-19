@@ -4,7 +4,7 @@
 
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
-import { findingText } from '../../../src/lib/data/helpers/finding-text.ts';
+import { findingText } from '../../../src/lib/data/helpers/findings/finding-text.ts';
 import { portfolioConfigFrom, sourcesFindings } from '../../../src/lib/data/index.ts';
 import { hubFolderIn } from '../../../src/lib/data/helpers/files/paths.ts';
 import { engineDir, loadConfig, textCatalog } from '../../../src/lib/data/sources/config.ts';

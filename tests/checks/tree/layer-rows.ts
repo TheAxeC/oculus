@@ -15,9 +15,10 @@
 // `data/helpers/dates`, `data/helpers/files/paths`, `data/helpers/editor/editor`,
 // `data/accounts/leads`, `data/helpers/worktrees`, `data/helpers/files/text-kind`,
 // `data/helpers/files/opens-in-program`, `data/helpers/files/languages`, `data/helpers/run/tasks`,
-// `data/helpers/run/marker`, `data/helpers/search/**`, `data/helpers/finding-text`,
-// `data/helpers/editor/code-themes` and `data/helpers/editor/start-theme` join `data/model` in the
-// state row as pure helpers with no reader and no I/O. `data/accounts/calendar` and
+// `data/helpers/run/marker`, `data/helpers/search/**`, `data/helpers/findings/finding-text`,
+// `data/helpers/findings/signature`, `data/helpers/editor/code-themes` and
+// `data/helpers/editor/start-theme` join `data/model` in the state row as pure helpers with no
+// reader and no I/O. `data/accounts/calendar` and
 // `data/accounts/mail` are there because how a connector account is named, and how old a thread
 // is, are read by the server that builds the credential file and reads the mailbox and by the page
 // that presses Connect and draws the age on a card; `data/accounts/connect` because the rule a new
@@ -53,9 +54,12 @@
 // the diff view resolve a tab's options through; and `data/helpers/search/**`, the Search view
 // refusing a query before it sends it and the search route refusing the same query when it arrives,
 // from one rule and one argument list (`query`), and the Search view drawing the replacement of
-// each hit with the rules the server writes it by (`replace`); and `data/helpers/finding-text`,
-// whose placeholder rule is the one the client's t() fills a catalog string with and the one the
-// server words every finding with before the snapshot carries it;
+// each hit with the rules the server writes it by (`replace`);
+// `data/helpers/findings/finding-text`, whose placeholder rule is the one the client's t() fills
+// a catalog string with and the one the server words every finding with before the snapshot
+// carries it; and
+// `data/helpers/findings/signature`, the signature of a finding the page mutes it by and the
+// workspace file keeps;
 // `data/helpers/editor/code-themes`, the code themes read from `code_themes.vscode` and Shiki's
 // bundled themes, each with its group, which the server words the finding for a bad `code_theme:`
 // from, the appearance store checks a saved pick against and the Settings view offers on its Code
@@ -348,7 +352,8 @@ export const ALLOWED: Record<string, string[]> = {
         'data/file-ops',
         'data/helpers/editor/code-themes',
         'data/helpers/editor/start-theme',
-        'data/helpers/finding-text',
+        'data/helpers/findings/finding-text',
+        'data/helpers/findings/signature',
         'data/sources/config/rail',
         'data/sources/config/settings/connectors',
         'data/sources/config/settings/files',

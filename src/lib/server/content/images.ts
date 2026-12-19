@@ -390,8 +390,8 @@ export type HubPictures = { hub: string; wallpaper: string; memories: string };
 
 /**
  * The picture folders of each hub: its `wallpaper_dir` and `memories_dir` resolved under the hub,
- * the key's shipped default where a key is absent, wrong or outside the hub (the Findings view
- * says which, from data/index.ts `sourcesFindings`). The hubs come with their settings, so a hub is
+ * the key's shipped default where a key is absent, wrong or outside the hub (a finding of
+ * data/index.ts `sourcesFindings` says which). The hubs come with their settings, so a hub is
  * read through its own layer and no other hub's values reach it.
  */
 export function picturesOf(hubs: readonly HubTarget[]): HubPictures[] {

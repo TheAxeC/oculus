@@ -12,11 +12,12 @@
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect } from 'vitest';
-import { findingText } from '../../../../src/lib/data/helpers/finding-text.ts';
+import { findingText } from '../../../../src/lib/data/helpers/findings/finding-text.ts';
 import { HUB_FILE } from '../../../../src/lib/data/helpers/hub-names.ts';
 import type { AuditFinding, AuditPayload } from '../../../../src/lib/data/model/index.ts';
 import { engineDir, loadConfig, textCatalog } from '../../../../src/lib/data/sources/config.ts';
 import { Hub, type Sink } from '../../../../src/lib/server/core/channels.ts';
+import { signatureOf } from '../../../../src/lib/server/content/audit/rules.ts';
 import { globSource } from '../../../../src/lib/server/root/watch/portfolio/glob-watch.ts';
 import {
     watchPortfolio,
@@ -88,23 +89,25 @@ function findingOf(audit: AuditPayload, name: string): AuditFinding | undefined 
     return audit.findings.find((one) => one.scope === 'website' && one.where === name);
 }
 
-/** Whether the audit says the file differs as a whole. */
+/**
+ * Whether the audit says the file differs as a whole. The sentence of a whole file and of a place
+ * inside it read alike, so the finding's signature, which holds the catalog key, tells them apart.
+ */
 function whole(audit: AuditPayload, name: string): boolean {
+    const found = findingOf(audit, name);
     return (
-        findingOf(audit, name)?.message ===
-        findingText(CATALOG, 'audit.msg_site_differs_whole', name)
+        found?.message === findingText(CATALOG, 'audit.msg_site_differs_whole', name) &&
+        found.signature ===
+            signatureOf('website', name, 'publink', 'audit.msg_site_differs_whole', [name])
     );
 }
 
 /** Whether the audit says the file differs at a place inside it. */
 function atPlace(audit: AuditPayload, name: string): boolean {
-    const mark = '\u0000';
-    const [before, after] = findingText(CATALOG, 'audit.msg_site_differs', name, mark).split(mark);
-    const message = findingOf(audit, name)?.message ?? '';
+    const found = findingOf(audit, name);
     return (
-        message.length > before.length + after.length &&
-        message.startsWith(before) &&
-        message.endsWith(after)
+        found?.message === findingText(CATALOG, 'audit.msg_site_differs', name) &&
+        !whole(audit, name)
     );
 }
 

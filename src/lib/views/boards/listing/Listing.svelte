@@ -15,11 +15,11 @@
 <script lang="ts">
     // Layer 3, view. The page of a set of projects that is no record of a file: Archival, Orphans
     // or No funding, the `set` of the instance's state (sets/listing.ts). It is the frame of every
-    // record's page (views/shared/card/record/RecordPage.svelte): the set's card at the top, with
-    // no strip since the page lists the projects, then its projects as closed project cards. A set
-    // with no project draws the line saying so. Archival has one group per stage in the order of
-    // its `dead` numbers, folded by the stage's word (views/shared/card/pane-fold.ts). There is no
-    // editor, since no file holds a set.
+    // record's page (views/shared/card/record/page/RecordPage.svelte): the set's card at the top,
+    // with no strip since the page lists the projects, then its projects as closed project cards.
+    // A set with no project draws the line saying so. Archival has one group per stage in the
+    // order of its `dead` numbers, folded by the stage's word (views/shared/card/pane-fold.ts).
+    // There is no editor, since no file holds a set.
     //
     // The projects are those the cards read, from the same state functions. No funding shows every
     // unfunded project, since the picks of the bar belong to the Funding view.
@@ -31,7 +31,7 @@
     import ArchivalCard from '../../shared/card/record/sets/ArchivalCard.svelte';
     import NoFundingCard from '../../shared/card/record/sets/NoFundingCard.svelte';
     import OrphansCard from '../../shared/card/record/sets/OrphansCard.svelte';
-    import RecordPage from '../../shared/card/record/RecordPage.svelte';
+    import RecordPage from '../../shared/card/record/page/RecordPage.svelte';
     import { usePaneFold } from '../../shared/card/pane-fold';
     import { joinedRegistries } from '$lib/state/boards/collection/joined';
     import { unfundedBy } from '$lib/state/boards/structure/cross-links';

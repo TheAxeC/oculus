@@ -13,7 +13,7 @@
 
 import { z } from 'zod';
 import { calendarKey } from '../../data/accounts/calendar.ts';
-import { fillPlaceholders } from '../../data/helpers/finding-text.ts';
+import { fillPlaceholders } from '../../data/helpers/findings/finding-text.ts';
 import { localDate } from '../../data/helpers/dates.ts';
 import { readAs } from '../../data/shapes/shapes.ts';
 import type { CalendarAccount, CalendarEvent, CalendarPayload } from '../../data/model/index.ts';

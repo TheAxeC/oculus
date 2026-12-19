@@ -4,7 +4,7 @@
 // its own entries and no more.
 
 import { join } from 'node:path';
-import { findingText, type TextCatalog } from '../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../helpers/findings/finding-text.ts';
 import { REGISTRY_SHAPES } from '../helpers/hub-names.ts';
 import { itemsShape, mapShape, readAs } from '../shapes/shapes.ts';
 import { mergedSchemaRows } from '../shapes/vocab-keys.ts';

@@ -7,7 +7,7 @@ import type { Component } from 'svelte';
 import { z } from 'zod';
 import { appActive, appViewId } from '$lib/data/helpers/files/apps/apps';
 import { EDITOR_VIEW, PANEL_VIEW, contributedViewId } from '$lib/data/helpers/files/apps/views';
-import type { TextCatalog } from '$lib/data/helpers/finding-text';
+import type { TextCatalog } from '$lib/data/helpers/findings/finding-text';
 import { listFindings, viewIdProblems } from '$lib/data/helpers/hub-names';
 import type { AppRow, ConfigPayload, Finding, HubVocabs, ListedCollection } from '$lib/data/model';
 import { workspaceCollectionViews, type CollectionViews } from '$lib/data/snapshot/normalise';
@@ -118,7 +118,7 @@ type BoardModule = ViewModule & {
  * `boards:` leaves the rail, the catalogue and the panes with the push that took it out. The views
  * the component registers as its own (the Awaiting board) are no board of `boards:` and stay
  * registered. The findings of the boards left out are the registry's `refused` under `boards`,
- * which the Findings view lists.
+ * which the findings store reads.
  */
 export function registerBoards(registry: RegistryStore, given: BoardViews): void {
     registry.refuse('boards', given.findings);

@@ -9,7 +9,7 @@ import { hubVocabOf, portfolioConfigFrom } from '../../../../src/lib/data/index.
 import { buildOneHub } from '../../../fixtures/hubs/hub-build.ts';
 import { readCollections } from '../../../../src/lib/data/sources/collections.ts';
 import { engineDir, loadConfig, textCatalog } from '../../../../src/lib/data/sources/config.ts';
-import { findingText } from '../../../../src/lib/data/helpers/finding-text.ts';
+import { findingText } from '../../../../src/lib/data/helpers/findings/finding-text.ts';
 import { it, plantScratch } from '../../../fixtures/scratch.ts';
 
 const MERGED = loadConfig(engineDir()).config;

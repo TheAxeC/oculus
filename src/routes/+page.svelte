@@ -32,6 +32,7 @@
         type StatusGit
     } from '$lib/state/workbench/navigation/status';
     import { repositoriesViewOf } from '$lib/state/sources/repositories/repositories';
+    import { FINDINGS_SECTION, drawnSections } from '$lib/state/boards/focus';
     import { configGeneration } from '$lib/state/shared/words/generation.svelte';
     import { problemMarkOf, problemWords } from '$lib/state/sources/fs';
     import { allRoots, readRoots } from '$lib/state/sources/fs-transport';
@@ -116,9 +117,9 @@
     // The views, the collection views one per key of the `collections:` option and the project
     // board views one per key of `boards:`, which the load function shipped with the catalog. The
     // findings of the collections and the boards left out because a view holds their key go to the
-    // registry, each source's apart, which the Findings view lists. It runs here in the script body
-    // rather than on mount: the pane tabs and the catalogue draw what the registry holds on the
-    // first render, and a view registered after it would be missing from that frame. The write
+    // registry, each source's apart, which the findings store reads. It runs here in the script
+    // body rather than on mount: the pane tabs and the catalogue draw what the registry holds on
+    // the first render, and a view registered after it would be missing from that frame. The write
     // token goes in with them, so the first write and the socket's first subscription both carry
     // it, and so does the configuration this page was built from, which the socket keeps until a
     // newer push, and the page state the load read, which the first frame's arrangement and view
@@ -241,7 +242,8 @@
     const status = $derived(
         statusWords(socketStatus(), usage(), hpc(), sessions(), {
             host: config()?.host ?? null,
-            findings: client.railBadges.findingsCount(),
+            findings: client.findings.openCount(),
+            findingsSection: drawnSections(merged ?? {}).includes(FINDINGS_SECTION),
             problems: problems.total(),
             repo: repoStatus(
                 {

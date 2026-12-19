@@ -35,24 +35,18 @@ describe('railFindings', () => {
 
     it('words each problem of the list against the arrangements and glyphs it holds', () => {
         const found = find({ rail: ROWS, arrangements: { a: 1, b: 1 }, glyphs: { g: 'x' } });
-        const shape = 'a rail button is not a map of label, glyph and page; it is not drawn';
+        const shape = 'button not a map of label, glyph and page';
         expect(found).toStrictEqual([
             at('rail[0]', shape),
             at('rail[1]', shape),
             at('rail[2]', shape),
-            at('rail[3]', 'the rail button for p has no label; it is not drawn'),
-            at('rail[4]', 'the rail button for p has no label; it is not drawn'),
-            at('rail[5]', 'the rail button for p names no glyph; it is not drawn'),
-            at('rail[6]', 'a rail button names no page; it is not drawn'),
-            at(
-                'rail[7]',
-                'the rail button for zz names a page arrangements does not hold; it is not drawn'
-            ),
-            at('rail[9]', 'a second rail button names the page a; only the first is drawn'),
-            at(
-                'rail[10]',
-                'the rail button for b names a glyph glyphs.yml does not hold; it is not drawn'
-            )
+            at('rail[3]', 'p: no label'),
+            at('rail[4]', 'p: no label'),
+            at('rail[5]', 'p: no glyph'),
+            at('rail[6]', 'button has no page'),
+            at('rail[7]', 'zz: unknown page'),
+            at('rail[9]', 'a named twice'),
+            at('rail[10]', 'b: unknown glyph')
         ]);
     });
 
@@ -71,10 +65,8 @@ describe('railFindings', () => {
             ],
             arrangements: { a: 1, b: 1, c: 1, d: 1, e: 1 }
         };
-        const chord = (page: string) =>
-            `the rail button for ${page} names a chord that is not one lowercase letter; its group has no chord`;
-        const glyph = (page: string) =>
-            `the rail button for ${page} names a group glyph glyphs.yml does not hold; its group heading takes the glyph of its first view`;
+        const chord = (page: string) => `${page}: chord not one lowercase letter`;
+        const glyph = (page: string) => `${page}: unknown group glyph`;
         expect(find({ ...config, glyphs: { g: 'x' } })).toStrictEqual([
             at('rail[0]', chord('a')),
             at('rail[0]', glyph('a')),
@@ -98,12 +90,7 @@ describe('railFindings', () => {
             { label: 'B', glyph: 'g', page: 'b', unplaced_collections: false }
         ];
         const config = { rail: rows, arrangements: { a: 1, b: 1 }, glyphs: { g: 'x' } };
-        expect(find(config)).toStrictEqual([
-            at(
-                'rail',
-                'no rail button carries unplaced_collections; a collection view whose entry names no group is in no group of the view catalogue'
-            )
-        ]);
+        expect(find(config)).toStrictEqual([at('rail', 'no button has unplaced_collections')]);
         expect(unplacedGroup(config)).toBe(null);
     });
 
@@ -114,12 +101,7 @@ describe('railFindings', () => {
             { label: 'C', glyph: 'g', page: 'c', unplaced_collections: true }
         ];
         const config = { rail: rows, arrangements: { a: 1, b: 1, c: 1 }, glyphs: { g: 'x' } };
-        expect(find(config)).toStrictEqual([
-            at(
-                'rail',
-                'the rail button for c carries unplaced_collections, as the one for a does; the collection views no entry places go in the group of a'
-            )
-        ]);
+        expect(find(config)).toStrictEqual([at('rail', 'c and a both have unplaced_collections')]);
         expect(unplacedGroup(config)).toBe('a');
     });
 
@@ -130,10 +112,7 @@ describe('railFindings', () => {
         ];
         const config = { rail: rows, arrangements: { a: 1, b: 1 }, glyphs: { g: 'x' } };
         expect(find(config)).toStrictEqual([
-            at(
-                'rail[0]',
-                'the rail button for a has an unplaced_collections that is not true or false; its group does not take the collection views no entry places'
-            )
+            at('rail[0]', 'a: unplaced_collections not true or false')
         ]);
         expect(unplacedGroup(config)).toBe('b');
     });
@@ -154,12 +133,7 @@ describe('railFindings', () => {
             { label: 'B', glyph: 'g', page: 'b', project_boards: false }
         ];
         const config = { rail: rows, arrangements: { a: 1, b: 1 }, glyphs: { g: 'x' } };
-        expect(find(config)).toStrictEqual([
-            at(
-                'rail',
-                'no rail button carries project_boards; the project boards are in no group of the view catalogue'
-            )
-        ]);
+        expect(find(config)).toStrictEqual([at('rail', 'no button has project_boards')]);
         expect(boardsGroup(config)).toBe(null);
     });
 
@@ -170,12 +144,7 @@ describe('railFindings', () => {
             { label: 'C', glyph: 'g', page: 'c', project_boards: true }
         ];
         const config = { rail: rows, arrangements: { a: 1, b: 1, c: 1 }, glyphs: { g: 'x' } };
-        expect(find(config)).toStrictEqual([
-            at(
-                'rail',
-                'the rail button for c carries project_boards, as the one for a does; the project boards go in the group of a'
-            )
-        ]);
+        expect(find(config)).toStrictEqual([at('rail', 'c and a both have project_boards')]);
         expect(boardsGroup(config)).toBe('a');
     });
 
@@ -185,12 +154,7 @@ describe('railFindings', () => {
             { label: 'B', glyph: 'g', page: 'b', unplaced_collections: true, project_boards: true }
         ];
         const config = { rail: rows, arrangements: { a: 1, b: 1 }, glyphs: { g: 'x' } };
-        expect(find(config)).toStrictEqual([
-            at(
-                'rail[0]',
-                'the rail button for a has a project_boards that is not true or false; its group does not take the project boards'
-            )
-        ]);
+        expect(find(config)).toStrictEqual([at('rail[0]', 'a: project_boards not true or false')]);
         expect(boardsGroup(config)).toBe('b');
         expect(readRail(rows, ['a', 'b']).entries.map((one) => one.page)).toEqual(['a', 'b']);
     });

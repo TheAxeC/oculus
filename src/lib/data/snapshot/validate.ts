@@ -10,19 +10,25 @@
 // The findings the sources already reported (a manifest that does not parse, a registry file that
 // is missing, an id that is not its folder name) are passed through untouched, never re-derived:
 // this module never opens a file, so it cannot know those on its own.
+//
+// A finding about one record names it (`Finding.record`): a manifest's its project, an entry's the
+// entry by the key its file's primary key gives it, a registry row's its entry. A finding about an
+// entry with no key names none.
 
 import type {
     Finding,
+    FindingRecord,
     RawManifest,
     RawPortfolio,
     RegistryName,
     ValidationRules,
     Vocabulary
 } from '../model/index.ts';
-import { domainColorOf, primaryKeyOf } from '../model/index.ts';
+import { domainColorOf, entryIdOf, primaryKeyOf } from '../model/index.ts';
+import { recordAbout, recordPart } from '../helpers/findings/record.ts';
 import { keyedSchema } from '../shapes/schema-field.ts';
 import { z } from 'zod';
-import { findingText, type TextCatalog } from '../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../helpers/findings/finding-text.ts';
 import {
     clusterFolder,
     itemsShape,
@@ -34,10 +40,28 @@ import {
     textOrNumberOnlyShape,
     wordShape
 } from '../shapes/shapes.ts';
-import { REGISTRY_SHAPES } from '../helpers/hub-names.ts';
+import { PROJECTS_TARGET, REGISTRY_SHAPES } from '../helpers/hub-names.ts';
 import { closestWord } from '../shapes/vocab-keys.ts';
 import { isWords } from './schema/check.ts';
-import { checkDatasetSources, checkResources } from './validate-kinds.ts';
+import { checkDatasetSources, checkResources, registryRecord } from './validate-kinds.ts';
+
+/** The record a finding about a manifest names: its project, by the project's own id. */
+export function projectRecord(manifest: Pick<RawManifest, 'id'>): FindingRecord {
+    return recordAbout(PROJECTS_TARGET, manifest.id);
+}
+
+/** The feed of the Position Leads file, the collection a lead's finding names. */
+const LEADS = 'leads';
+
+/** The record of an entry of the collection `collection` keyed by `ident`, none with no key. */
+function entryRecord(
+    collection: string,
+    ident: string | null,
+    entry: Record<string, unknown>
+): FindingRecord | undefined {
+    const id = entryIdOf(entry, ident);
+    return id === '' ? undefined : recordAbout(collection, id);
+}
 
 /** A text, which an id of a relation field must be. */
 const idShape = z.string();
@@ -88,12 +112,9 @@ function checkClusterFolder(
     if (clusterFolder(paths.cluster) !== null) return;
     findings.push({
         file: manifest.file,
+        record: projectRecord(manifest),
         key: 'paths.cluster',
-        message: findingText(
-            catalog,
-            'findings.validate.bad_cluster',
-            JSON.stringify(paths.cluster)
-        )
+        message: findingText(catalog, 'findings.validate.bad_cluster')
     });
 }
 
@@ -140,6 +161,7 @@ function checkRelationShapes(
         if (!wrong) continue;
         findings.push({
             file: manifest.file,
+            record: projectRecord(manifest),
             key: field,
             message: findingText(
                 catalog,
@@ -159,8 +181,9 @@ function checkSelfRelated(manifest: RawManifest, catalog: TextCatalog, findings:
         if (item !== manifest.id) continue;
         findings.push({
             file: manifest.file,
+            record: projectRecord(manifest),
             key: 'related',
-            message: findingText(catalog, 'findings.validate.related_itself', manifest.id)
+            message: findingText(catalog, 'findings.validate.related_itself')
         });
     }
 }
@@ -189,6 +212,7 @@ function checkFolderNames(raw: RawPortfolio, catalog: TextCatalog, findings: Fin
         for (const manifest of held) {
             findings.push({
                 file: manifest.file,
+                record: projectRecord(manifest),
                 key: 'folder',
                 message: findingText(catalog, 'findings.validate.folder_shared', held.length, name)
             });
@@ -207,8 +231,9 @@ function checkWaitingOn(manifest: RawManifest, catalog: TextCatalog, findings: F
         if (item !== manifest.id) continue;
         findings.push({
             file: manifest.file,
+            record: projectRecord(manifest),
             key: 'waiting-on',
-            message: findingText(catalog, 'findings.validate.waiting_on_itself', item)
+            message: findingText(catalog, 'findings.validate.waiting_on_itself')
         });
     }
 }
@@ -238,13 +263,15 @@ type StatusSaid = (shown: string, hint: WordHint) => string;
  * naming the closest word of the list when one lies within half the status's length in
  * single-letter changes, rounded down, ending after the list's name when none does, and saying so
  * for a list with no word. A status that is no text is compared as its JSON, the form the finding
- * shows it in. An entry with no status has nothing to check.
+ * shows it in. An entry with no status has nothing to check. Each finding names the entry
+ * `recordOf` gives.
  */
 function statusFindings(
     file: string,
     entries: Record<string, unknown>[],
     words: string[],
-    said: StatusSaid
+    said: StatusSaid,
+    recordOf: (entry: Record<string, unknown>) => FindingRecord | undefined
 ): Finding[] {
     return entries.flatMap((entry, index) => {
         const status = entry.status;
@@ -252,7 +279,8 @@ function statusFindings(
         if (typeof status === 'string' && words.includes(status)) return [];
         const shown = JSON.stringify(status);
         const hint = wordHint(typeof status === 'string' ? status : shown, words);
-        return [{ file, key: `entries[${index}].status`, message: said(shown, hint) }];
+        const key = `entries[${index}].status`;
+        return [{ file, key, message: said(shown, hint), ...recordPart(recordOf(entry)) }];
     });
 }
 
@@ -271,20 +299,26 @@ function checkEntryStatus(
               : findingText(catalog, 'findings.validate.status_not_in_vocab', shown, hint.word);
     for (const key of Object.keys(raw.collections).sort()) {
         const collection = raw.collections[key];
-        findings.push(...statusFindings(collection.file, collection.entries, statuses, said));
+        const ident = primaryKeyOf(keyedSchema(collection.meta.schema), collection.primary_key);
+        const recordOf = (entry: Record<string, unknown>): FindingRecord | undefined =>
+            entryRecord(collection.key, ident, entry);
+        findings.push(
+            ...statusFindings(collection.file, collection.entries, statuses, said, recordOf)
+        );
     }
 }
 
 /**
  * The findings of the Position Leads file: a lead's `status`, when it has one, is a word of
  * `lead_statuses:` of the vocabulary, `words`. The feed reader calls it, since the leads file is no
- * collection of the raw portfolio.
+ * collection of the raw portfolio. Each finding names its lead by the key `ident` gives it.
  */
 export function leadStatusFindings(
     file: string,
     entries: Record<string, unknown>[],
     words: string[],
-    catalog: TextCatalog
+    catalog: TextCatalog,
+    ident: string | null
 ): Finding[] {
     const said: StatusSaid = (shown, hint) =>
         hint.kind === 'empty'
@@ -297,7 +331,7 @@ export function leadStatusFindings(
                     shown,
                     hint.word
                 );
-    return statusFindings(file, entries, words, said);
+    return statusFindings(file, entries, words, said, (entry) => entryRecord(LEADS, ident, entry));
 }
 
 /** The chips of a manifest's `status.chips`, each with its place in the list. */
@@ -328,7 +362,12 @@ function checkStageChips(
               ? findingText(catalog, 'findings.validate.chip_is_form', chip)
               : null;
         if (message === null) continue;
-        findings.push({ file: manifest.file, key: `status.chips[${index}]`, message });
+        findings.push({
+            file: manifest.file,
+            record: projectRecord(manifest),
+            key: `status.chips[${index}]`,
+            message
+        });
     }
 }
 
@@ -364,7 +403,7 @@ function checkManifestStage(
             : hint.kind === 'far'
               ? findingText(catalog, 'findings.validate.stage_unknown', shown)
               : findingText(catalog, 'findings.validate.stage_not_in_vocab', shown, hint.word);
-    findings.push({ file: manifest.file, key: 'stage', message });
+    findings.push({ file: manifest.file, record: projectRecord(manifest), key: 'stage', message });
 }
 
 /**
@@ -395,12 +434,15 @@ export function withoutValidated(
  * can be neither edited nor removed. Each entry gives at most one finding: `identity_empty` for an
  * empty value (two empty values are not a shared one), `identity_shared` for a value another entry
  * also holds. Closed entries are checked like the rest, so a caller passes every entry of the file.
+ * A shared value names the record of that key in the collection `collection`; an empty one names
+ * none, since no record has it.
  */
 export function identityFindings(
     file: string,
     ident: string,
     entries: readonly Record<string, unknown>[],
-    catalog: TextCatalog
+    catalog: TextCatalog,
+    collection: string
 ): Finding[] {
     const values = entries.map((entry) => readAs(textOrNumberOnlyShape, entry[ident]));
     const counts = new Map<string, number>();
@@ -417,7 +459,7 @@ export function identityFindings(
         }
         if ((counts.get(value) ?? 0) < 2) return;
         const message = findingText(catalog, 'findings.validate.identity_shared', ident, value);
-        findings.push({ file, key, message });
+        findings.push({ file, key, message, record: recordAbout(collection, value) });
     });
     return findings;
 }
@@ -440,7 +482,9 @@ function checkEntryIdentity(raw: RawPortfolio, catalog: TextCatalog, findings: F
         const named = collection.primary_key;
         const ident = primaryKeyOf(keyedSchema(collection.meta.schema), named);
         if (ident === null) continue;
-        findings.push(...identityFindings(collection.file, ident, collection.entries, catalog));
+        findings.push(
+            ...identityFindings(collection.file, ident, collection.entries, catalog, key)
+        );
     }
 }
 
@@ -465,6 +509,7 @@ function checkFundingStatements(
         const statement = entry.statement;
         if (typeof statement !== 'string' || statement.trim().length === 0) {
             findings.push({
+                ...recordPart(registryRecord(raw, entry)),
                 file: entry.file,
                 key: `entries[${index}]`,
                 message: findingText(
@@ -493,6 +538,7 @@ function checkDomainColors(raw: RawPortfolio, catalog: TextCatalog, findings: Fi
         if (entry.color === undefined || entry.color === null) return;
         if (domainColorOf(entry) !== undefined) return;
         findings.push({
+            ...recordPart(registryRecord(raw, entry)),
             file: entry.file,
             key: `entries[${index}].color`,
             message: findingText(

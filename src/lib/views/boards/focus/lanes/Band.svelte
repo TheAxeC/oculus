@@ -23,7 +23,7 @@
     // and a match inside them unfolds the band.
 
     import GroupHead from '$lib/ui/controls/heads/GroupHead.svelte';
-    import LaneHead from './lanes/LaneHead.svelte';
+    import LaneHead from './LaneHead.svelte';
     import LinkedText from '$lib/ui/display/text/LinkedText.svelte';
     import Tag from '$lib/ui/controls/Tag.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';

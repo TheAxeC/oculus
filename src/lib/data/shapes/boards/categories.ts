@@ -11,7 +11,7 @@
 // the row where no count goes with it, and a count drawn with the row takes the count's form.
 
 import { z } from 'zod';
-import { PLURAL_FORMS, type PluralForm } from '../../helpers/finding-text.ts';
+import { PLURAL_FORMS, type PluralForm } from '../../helpers/findings/finding-text.ts';
 import { isMap } from '../../helpers/guards.ts';
 import type { Rooted } from '../../model/index.ts';
 import { HEX_COLOUR } from '../catalog-files/common.ts';

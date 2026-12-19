@@ -18,7 +18,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
-import { findingText } from '../../../helpers/finding-text.ts';
+import { findingText } from '../../../helpers/findings/finding-text.ts';
 import { isMap } from '../../../helpers/guards.ts';
 import { HUB_FILE } from '../../../helpers/hub-names.ts';
 import { hubFileOf, hubKeys, primaryOnly } from '../../../shapes/hub-keys.ts';
@@ -58,7 +58,7 @@ function vocabValue(
     if (shape === undefined) return undefined;
     const laid = layInPlace(shape, oculus, value);
     if ('wrong' in laid) {
-        pending.push(wrongKindFinding(file, path, path, laid.wrong, value));
+        pending.push(wrongKindFinding(file, path, path, laid.wrong));
         return { value: oculus, wrong: true };
     }
     for (const problem of laid.problems) {
@@ -459,7 +459,7 @@ export function mergeHub(
                     file,
                     key: path,
                     words: (catalog) =>
-                        findingText(catalog, 'findings.config.hub_key_primary', path, other)
+                        findingText(catalog, 'findings.config.hub_key_primary', path)
                 });
             } else if (listed.includes(path)) {
                 setAt(written, path, value);

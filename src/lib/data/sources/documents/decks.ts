@@ -20,7 +20,7 @@
 // key two or more other hubs hold and the project's own hub does not; such a project has no
 // domain, and its slides are drawn in the neutral tone. An empty `domain:` names no domain, and
 // the manifest check raises its finding for it as for any key no hub holds. The findings of the
-// build's read are the hub's findings, which the Findings view lists.
+// build's read are the hub's findings, which a deck's tile and Focus's findings section draw.
 
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';

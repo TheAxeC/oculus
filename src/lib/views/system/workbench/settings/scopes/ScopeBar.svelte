@@ -5,12 +5,16 @@
     // the file the scope reads and writes with how it stands, the count of the scope's unsaved
     // changes, its Save and Save All, each with its words beside its glyph. A kind with nothing to
     // pick (Primary hub with no primary, Repository with no repository) is not offered. Under the
-    // bar stand the sentence the last Save of the scope's file left, in a line that holds its room
-    // when no sentence stands, the other files that hold changes with their count, and each file
-    // whose hub or folder left the workspace with its changes kept and a Discard; nothing is
-    // written to such a file. While the unsaved workspace's changes wait for a name, the name
-    // question of Save Workspace As is asked (ui/forms/Prompt.svelte), and its answer saves the
-    // workspace under that name and then its changes.
+    // bar stand the open findings of the scope's file that no setting's row covers, such as a
+    // workspace file's `folders:` entry, each the line every finding of a place is drawn by
+    // (views/shared/card/record/findings/FindingLine.svelte), in the size and the muted colour of
+    // the bar's own lines, its mute control drawn at all times as the bar's buttons are; then the
+    // sentence the last Save of the scope's file left, in a line that holds its room when no
+    // sentence stands, the other files that hold changes with their count, and each file whose hub
+    // or folder left the workspace with its changes kept and a Discard; nothing is written to such
+    // a file. While the unsaved workspace's changes wait for a name, the name question of Save
+    // Workspace As is asked (ui/forms/Prompt.svelte), and its answer saves the workspace under that
+    // name and then its changes.
 
     import Prompt from '$lib/ui/forms/Prompt.svelte';
     import Select from '$lib/ui/forms/choice/Select.svelte';
@@ -28,6 +32,8 @@
         type ScopeGround,
         type ScopeKind
     } from '$lib/state/system/config/scopes/scope';
+    import type { SettingsFindings } from '$lib/state/system/config/view/findings';
+    import FindingLine from '$lib/views/shared/card/record/findings/FindingLine.svelte';
     import { said } from '../said';
     import type { Scopes } from './scopes.svelte';
 
@@ -37,10 +43,15 @@
         scopes: Scopes;
         /** The file of the scope on screen. */
         file: ScopeFile;
+        /** Where the scope's findings are drawn; those of its file no row covers are the bar's. */
+        placed: SettingsFindings;
         onpick: (scope: Scope) => void;
     };
 
-    let { scope, ground, scopes, file, onpick }: Props = $props();
+    let { scope, ground, scopes, file, placed, onpick }: Props = $props();
+
+    /** The open findings of the scope's file that no setting's row covers, under the bar. */
+    const found = $derived(placed.file);
 
     /** The words of a kind of scope. */
     function kindWord(kind: ScopeKind): string {
@@ -152,6 +163,13 @@
         onclick={() => void scopes.saveAll()}
     />
 </div>
+{#if found.length > 0}
+    <div class="found" data-scope-findings>
+        {#each found as row (row.id)}
+            <FindingLine {row} quiet />
+        {/each}
+    </div>
+{/if}
 <p class="said" role="status">{last === null ? '' : said(last)}</p>
 {#each others as other (other.name)}
     {@const answer = scopes.said(other.name)}
@@ -206,6 +224,15 @@
     .file {
         font-family: var(--font-mono);
         overflow-wrap: anywhere;
+    }
+
+    /* The findings of the scope's file, under the bar that names it, in the size of its lines. */
+    .found {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin: 4px 12px 0;
+        font-size: var(--fs-sm);
     }
 
     .said,

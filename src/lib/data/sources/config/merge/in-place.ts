@@ -29,7 +29,7 @@
 // entries first.
 
 import { isEqual } from 'lodash-es';
-import { findingText, valueShown, type TextCatalog } from '../../../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../../../helpers/findings/finding-text.ts';
 import { isMap } from '../../../helpers/guards.ts';
 import { HEX_COLOUR } from '../../../shapes/catalog-files/common.ts';
 import type { Merged, OverrideProblem } from './keyed.ts';
@@ -207,15 +207,14 @@ export function problemFinding(
 }
 
 /**
- * The finding of a value that is not of the kind its key takes, naming the key and the value,
- * oculus's value standing.
+ * The finding of a value that is not of the kind its key takes, naming the key and the kind it
+ * must be, oculus's value standing.
  */
 export function wrongKindFinding(
     file: string,
     key: string,
     name: string,
-    wrong: WrongKind,
-    value: unknown
+    wrong: WrongKind
 ): PendingFinding {
     const kind = (catalog: TextCatalog): string =>
         wrong === 'map'
@@ -227,13 +226,7 @@ export function wrongKindFinding(
         file,
         key,
         words: (catalog) =>
-            findingText(
-                catalog,
-                'findings.config.settings_value',
-                name,
-                kind(catalog),
-                valueShown(value)
-            )
+            findingText(catalog, 'findings.config.settings_value', name, kind(catalog))
     };
 }
 

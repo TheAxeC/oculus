@@ -2,7 +2,11 @@
     // Layer 3, view partial. One setting, drawn as VS Code's Settings editor draws one: the bar on
     // its left edge when it is Modified (its value in force differs from the defaults file's), its
     // title with the section before the name, the gear on the right, the description, the control,
-    // the message lines, and the line with the default.
+    // the message lines, a line for each open finding about the setting in the scope's file, and
+    // the line with the default. A finding's line is drawn as the description is, in its size and
+    // its muted colour, after a small warning glyph in the error colour, with its place as a link
+    // and its mute control drawn while the setting is under the pointer or holds the focus, as the
+    // gear is (views/shared/card/record/findings/FindingLine.svelte).
     //
     // The kinds of row differ in what they put under the description. An option of a defaults file,
     // of a hub's `local.yml` or of a repository's `.oculus/settings.yml` has its control
@@ -55,6 +59,8 @@
     import { foundInside, partTexts } from '$lib/state/system/config/view/fold';
     import { gearEntries } from '$lib/state/system/config/view/gear';
     import { useState } from '$lib/state/client/use';
+    import type { FindingRow } from '$lib/state/system/findings/findings.svelte';
+    import FindingLine from '$lib/views/shared/card/record/findings/FindingLine.svelte';
     import Fold from '../editors/Fold.svelte';
     import Origins from '../editors/Origins.svelte';
     import PagesReset from '../PagesReset.svelte';
@@ -80,11 +86,13 @@
         lists: Lists;
         /** Whether the search keeps the row. */
         kept: boolean;
+        /** The open findings about the setting, drawn under its message lines. */
+        findings: FindingRow[];
         /** Show the Repository scope of a folder. */
         onrepo: (root: string) => void;
     };
 
-    let { row, id, writer, editors, lists, kept, onrepo }: Props = $props();
+    let { row, id, writer, editors, lists, kept, findings, onrepo }: Props = $props();
 
     /** Whether the clipboard refused the last copy of this setting's id. */
     let copyRefused = $state(false);
@@ -249,6 +257,13 @@
     {#each lines as line (line)}
         <p class="said" role="status">{line}</p>
     {/each}
+    {#if findings.length > 0}
+        <div class="found">
+            {#each findings as finding (finding.id)}
+                <FindingLine row={finding} quiet reveal />
+            {/each}
+        </div>
+    {/if}
     {#if row.kind === 'app'}
         <div class="foot">
             <span class="default">
@@ -316,6 +331,13 @@
         opacity: 1;
     }
 
+    /* A finding line's mute control is drawn with the gear, while the setting is under the pointer
+       or holds the focus, not only while the pointer is on the line itself. */
+    .item:hover .found :global(.mute button),
+    .item:focus-within .found :global(.mute button) {
+        opacity: 1;
+    }
+
     @media (hover: none) {
         .gear {
             opacity: 1;
@@ -361,6 +383,12 @@
         margin: 6px 0 0;
         color: var(--c-red-txt);
         font-size: var(--fs-md);
+    }
+
+    /* The finding lines, in the description's size, as far under the control as a message line. */
+    .found {
+        margin-top: 6px;
+        font-size: var(--fs-sm);
     }
 
     .foot {

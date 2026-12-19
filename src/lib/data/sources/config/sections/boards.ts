@@ -13,7 +13,11 @@
 // what it cannot read, so each finding says what is not read. They are worded from the merged
 // catalog.
 
-import { findingText, pluralIssues, type TextCatalog } from '../../../helpers/finding-text.ts';
+import {
+    findingText,
+    pluralIssues,
+    type TextCatalog
+} from '../../../helpers/findings/finding-text.ts';
 import { isMap } from '../../../helpers/guards.ts';
 import type { Finding } from '../../../model/index.ts';
 import {

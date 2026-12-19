@@ -78,7 +78,7 @@ class ToolsReader {
     /** A regular expression that must compile; a refusal naming the text when it does not. */
     #regexp(source: string, place: string): boolean {
         if (compiles(source)) return true;
-        this.#h.refuse('findings.apps.contributes_regexp', place, source);
+        this.#h.refuse('findings.apps.contributes_regexp', place);
         return false;
     }
 
@@ -187,7 +187,7 @@ class ToolsReader {
         if (list === null) return;
         for (const one of list) {
             if (!JSON_FILE.test(one.url) || !this.#h.has(one.url)) {
-                this.#h.note('findings.apps.contributes_validation_dropped', one.url);
+                this.#h.note('findings.apps.contributes_validation_dropped');
                 continue;
             }
             this.#out.jsonValidation.push({

@@ -23,7 +23,7 @@
 
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
-import { findingText, isPluralForm, valueShown } from '../../../helpers/finding-text.ts';
+import { findingText, isPluralForm } from '../../../helpers/findings/finding-text.ts';
 import { isMap } from '../../../helpers/guards.ts';
 import { hubKeys } from '../../../shapes/hub-keys.ts';
 import { catalogOf, flaggedItems, sourcedItems, type CatalogEntry } from '../catalog/options.ts';
@@ -101,7 +101,7 @@ function catalogValue(
     const shape = CATALOG_SHAPES[path];
     const laid = layInPlace(shape, oculus, value);
     if ('wrong' in laid) {
-        pending.push(wrongKindFinding(at.file, at.key, at.key, laid.wrong, value));
+        pending.push(wrongKindFinding(at.file, at.key, at.key, laid.wrong));
         return null;
     }
     for (const problem of laid.problems) {
@@ -126,7 +126,7 @@ function textValue(
     pending: PendingFinding[]
 ): { value: unknown; own: string[] } | null {
     if (!isMap(value)) {
-        pending.push(wrongKindFinding(at.file, at.key, at.key, 'map', value));
+        pending.push(wrongKindFinding(at.file, at.key, at.key, 'map'));
         return null;
     }
     const catalog = isMap(oculus) ? oculus : {};
@@ -150,8 +150,7 @@ function textValue(
                         words,
                         'findings.config.settings_value',
                         key,
-                        findingText(words, 'findings.words.text'),
-                        valueShown(word)
+                        findingText(words, 'findings.words.text')
                     )
             });
         } else {
@@ -188,8 +187,7 @@ function appliedValue(
                         catalog,
                         'findings.config.settings_value',
                         key,
-                        findingText(catalog, 'findings.words.records'),
-                        valueShown(value)
+                        findingText(catalog, 'findings.words.records')
                     )
             });
             return null;
@@ -211,8 +209,7 @@ function appliedValue(
                         catalog,
                         'findings.config.settings_value',
                         key,
-                        findingText(catalog, 'findings.shape.is_map'),
-                        valueShown(value)
+                        findingText(catalog, 'findings.shape.is_map')
                     )
             });
             return null;
@@ -248,8 +245,7 @@ function appliedValue(
                     catalog,
                     'findings.config.settings_value',
                     key,
-                    mustBe(catalog, entry, problem),
-                    valueShown(value)
+                    mustBe(catalog, entry, problem)
                 )
         });
     }

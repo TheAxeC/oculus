@@ -107,13 +107,7 @@ function visible(
     for (const [name, many] of byName) {
         if (many.length < 2) continue;
         clash.add(name);
-        raise(
-            `groups.${group.name}`,
-            'findings.deck.name_twice',
-            group.name,
-            name,
-            many.map((one) => one.path).join(', ')
-        );
+        raise(`groups.${group.name}`, 'findings.deck.name_twice', group.name, name);
     }
     return {
         seen: pool.filter((one) => !clash.has(one.name)),
@@ -214,12 +208,7 @@ export function resolveGroups(
                 const others = held.groups.filter((name) => name !== group.name);
                 out.conflicts.push({ doc: one, others });
                 if (held.groups[0] === group.name) {
-                    raise(
-                        `groups.${group.name}`,
-                        'findings.deck.discover_conflict',
-                        one.name,
-                        held.groups.join(', ')
-                    );
+                    raise(`groups.${group.name}`, 'findings.deck.discover_conflict', one.name);
                 }
             }
         }

@@ -120,35 +120,29 @@ describe('settingFindings', () => {
             ].sort()
         );
         const lines = said({ ...shipped, ...WRONG });
+        expect(lines).toContain('slurm.days: slurm.days must be a whole number from 0 to 3650');
         expect(lines).toContain(
-            'slurm.days: slurm.days must be a whole number from 0 to 3650, not -1; the default is used'
+            'editor.tab_size: editor.tab_size must be a whole number from 1 to 8'
         );
         expect(lines).toContain(
-            'editor.tab_size: editor.tab_size must be a whole number from 1 to 8, not 9; the default is used'
+            'editor.languages.cobolx: editor.languages.cobolx: unknown language'
         );
         expect(lines).toContain(
-            'editor.languages.cobolx: editor.languages.cobolx is not a language the editor colours; its record is not read'
+            'editor.languages.cpp.format_on_save: editor.languages.cpp.format_on_save must be true or false'
         );
         expect(lines).toContain(
-            'editor.languages.cpp.format_on_save: editor.languages.cpp.format_on_save must be true or false, not "yes"; the field is not read'
+            'editor.languages.cpp.trim_trailing_whitespace: editor.languages.cpp.trim_trailing_whitespace must be true or false'
+        );
+        expect(lines).toContain('editor.autosave: editor.autosave must be one of its choices');
+        expect(lines).toContain(
+            'editor.autosave_delay_ms: editor.autosave_delay_ms must be a whole number of at least 0'
         );
         expect(lines).toContain(
-            'editor.languages.cpp.trim_trailing_whitespace: editor.languages.cpp.trim_trailing_whitespace must be true or false, not "yes"; the field is not read'
+            'editor.trim_trailing_whitespace: editor.trim_trailing_whitespace must be true or false'
         );
+        expect(lines).toContain('editor.final_newline: editor.final_newline must be true or false');
         expect(lines).toContain(
-            'editor.autosave: editor.autosave must be one of off, after_delay, on_focus_change, not "sometimes"; the default is used'
-        );
-        expect(lines).toContain(
-            'editor.autosave_delay_ms: editor.autosave_delay_ms must be a whole number of at least 0, not -5; the default is used'
-        );
-        expect(lines).toContain(
-            'editor.trim_trailing_whitespace: editor.trim_trailing_whitespace must be true or false, not "yes"; the default is used'
-        );
-        expect(lines).toContain(
-            'editor.final_newline: editor.final_newline must be true or false, not 1; the default is used'
-        );
-        expect(lines).toContain(
-            'editor.languages.python.final_newline: editor.languages.python.final_newline must be true or false, not "sometimes"; the field is not read'
+            'editor.languages.python.final_newline: editor.languages.python.final_newline must be true or false'
         );
         const read = readEditorOptions({ ...shipped, ...WRONG }).options;
         expect(read).toMatchObject({
@@ -162,14 +156,12 @@ describe('settingFindings', () => {
         const fraction = { ...shipped, editor: { autosave_delay_ms: 1.5 } };
         expect(readEditorOptions(fraction).options.autosaveDelay).toBe(1000);
         expect(said(fraction)).toEqual([
-            'editor.autosave_delay_ms: editor.autosave_delay_ms must be a whole number of at least 0, not 1.5; the default is used'
+            'editor.autosave_delay_ms: editor.autosave_delay_ms must be a whole number of at least 0'
         ]);
         expect(lines).toContain(
-            'open.program_ext.pdf: open.program_ext.pdf must be an extension with its dot, not "pdf"; the entry is not read'
+            'open.program_ext.pdf: open.program_ext.pdf must be an extension with its dot'
         );
-        expect(lines).toContain(
-            'slurm.resource: slurm.resource must be a list of words, not 5; the default is used'
-        );
+        expect(lines).toContain('slurm.resource: slurm.resource must be a list of words');
         expect(settingFindings(shippedAt(engine), shipped)).toEqual([]);
     });
 
@@ -192,8 +184,8 @@ describe('settingFindings', () => {
             side: true,
             whitespace: true,
             lines: [
-                'editor.diff_side_by_side: editor.diff_side_by_side must be true or false, not "yes"; the default is used',
-                'editor.diff_show_trim_whitespace: editor.diff_show_trim_whitespace must be true or false, not 0; the default is used'
+                'editor.diff_side_by_side: editor.diff_side_by_side must be true or false',
+                'editor.diff_show_trim_whitespace: editor.diff_show_trim_whitespace must be true or false'
             ]
         }
     ])(
@@ -218,9 +210,9 @@ describe('settingFindings', () => {
         });
         expect(lines).toEqual(
             expect.arrayContaining([
-                'slurm: slurm must be a map, not 5; each of its keys takes its default',
-                'recover.partitions: recover.partitions must be a map, not 5; none of its entries is read',
-                'latex.tools: latex.tools must be a list, not "x"; none of its rows is read'
+                'slurm: slurm must be a map',
+                'recover.partitions: recover.partitions must be a map',
+                'latex.tools: latex.tools must be a list'
             ])
         );
     });

@@ -10,8 +10,11 @@
 // read once, and gets no finding; any other folder whose `.oculus/apps` is the machine's folder is
 // `repeated`. A folder's `.oculus/apps` that resolves outside the folder's real path is not read. A
 // folder with no `app.yml` is not an app and gets no finding, since nothing in it claims to be one.
-// This module is a pure function of the disk and its input: it holds nothing between reads, and the
-// keeping of an app is the caller's map, edited here only to end a keeping whose manifest changed.
+// A finding about one app folder carries that folder (`Finding.appFolder`), which the Apps view
+// places it by: the app's real folder, or for a second path to a folder already read that path;
+// a finding about an apps folder itself, a root's or the machine's, carries none. This module is a
+// pure function of the disk and its input: it holds nothing between reads, and the keeping of an
+// app is the caller's map, edited here only to end a keeping whose manifest changed.
 // Which apps are disabled is the state the caller read from `~/.oculus/apps.json` (read/state.ts).
 
 import { lstatSync, readdirSync, statSync } from 'node:fs';
@@ -20,7 +23,7 @@ import { join } from 'node:path';
 import { appViewId } from '../../../../data/helpers/files/apps/apps.ts';
 import { languageMap } from '../../../../data/helpers/files/languages.ts';
 import { ROOT_FOLDER } from '../../../../data/helpers/hub-names.ts';
-import { findingText, type TextCatalog } from '../../../../data/helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../../../../data/helpers/findings/finding-text.ts';
 import type { AppRow, Finding } from '../../../../data/model/index.ts';
 import { closedPaths, textCatalog, type AppsSettings } from '../../../../data/sources/config.ts';
 import { mapShape, readAs } from '../../../../data/shapes/shapes.ts';
@@ -132,11 +135,21 @@ export function scanApps(input: ScanInput): AppsHeld {
 
     const folders = closedPaths(input.config).folders;
 
-    const note = (key: string, file: string, message: string): void => {
-        held.findings.push({ file, key, message } satisfies Finding);
+    /** Add one finding; `appFolder` is the app folder, or a folder refused as one, it is about. */
+    const note = (key: string, file: string, message: string, appFolder?: string): void => {
+        held.findings.push({
+            file,
+            key,
+            message,
+            ...(appFolder === undefined ? {} : { appFolder })
+        } satisfies Finding);
+    };
+    /** The findings a reader raised about one app folder, each carrying that folder. */
+    const about = (appFolder: string, found: readonly Finding[]): void => {
+        held.findings.push(...found.map((one) => ({ ...one, appFolder })));
     };
     if (input.state.problem !== null) {
-        const message = findingText(catalog, 'findings.apps.state_unread', input.state.problem);
+        const message = findingText(catalog, 'findings.apps.state_unread');
         note('apps_state', input.stateFile, message);
     }
 
@@ -151,7 +164,7 @@ export function scanApps(input: ScanInput): AppsHeld {
                 input.settings.maxFiles,
                 input.settings.maxMb
             );
-            note(key, manifestFile, message);
+            note(key, manifestFile, message, folder);
             return;
         }
         const recorded = new Set(walk.files.map((one) => one.path));
@@ -167,7 +180,7 @@ export function scanApps(input: ScanInput): AppsHeld {
             port: input.port,
             catalog
         });
-        held.findings.push(...read.findings);
+        about(folder, read.findings);
         if (read.manifest === null || read.bytes === null) return;
         const manifest = read.manifest;
         const bytes = read.bytes;
@@ -179,7 +192,7 @@ export function scanApps(input: ScanInput): AppsHeld {
             key,
             file: manifestFile
         });
-        held.findings.push(...themed.findings);
+        about(folder, themed.findings);
         const checked = checkToolFiles({
             folder,
             files: recorded,
@@ -188,16 +201,16 @@ export function scanApps(input: ScanInput): AppsHeld {
             key,
             file: manifestFile
         });
-        held.findings.push(...checked.findings);
+        about(folder, checked.findings);
         if (checked.refused) return;
         let hash: string;
         let manifestHash: string;
         try {
             manifestHash = sha(bytes);
             hash = hashApp(folder, name, bytes, walk.files);
-        } catch (error) {
-            const why = error instanceof Error ? error.message.split('\n')[0] : String(error);
-            note(key, manifestFile, findingText(catalog, 'findings.apps.file_unreadable', why));
+        } catch {
+            const message = findingText(catalog, 'findings.apps.file_unreadable');
+            note(key, manifestFile, message, folder);
             return;
         }
         const id = appViewId(root, name);
@@ -259,8 +272,9 @@ export function scanApps(input: ScanInput): AppsHeld {
             const real = realPath(typed, true);
             if (real === null || !isFolder(real) || !isFile(join(real, 'app.yml'))) continue;
             if (seen.has(real)) {
-                const message = findingText(catalog, 'findings.apps.repeated', real);
-                note(findingKey(root, name), join(real, 'app.yml'), message);
+                // The finding is about the second path, the folder refused, not the one read.
+                const message = findingText(catalog, 'findings.apps.repeated');
+                note(findingKey(root, name), join(real, 'app.yml'), message, typed);
                 continue;
             }
             seen.add(real);
@@ -276,11 +290,7 @@ export function scanApps(input: ScanInput): AppsHeld {
             machineReal = real;
             readFolder(real, '', '');
         } else {
-            const message = findingText(
-                catalog,
-                'findings.apps.apps_dir_not_folder',
-                input.machine.dir
-            );
+            const message = findingText(catalog, 'findings.apps.apps_dir_not_folder');
             note('apps_dir', input.machine.settingsFile, message);
         }
     }
@@ -293,12 +303,12 @@ export function scanApps(input: ScanInput): AppsHeld {
         if (real === null || !isFolder(real)) continue;
         const whole = findingKey(root.key, '');
         if (real !== rootReal && !below(real, rootReal)) {
-            note(whole, typed, findingText(catalog, 'findings.apps.folder_outside', real));
+            note(whole, typed, findingText(catalog, 'findings.apps.folder_outside'));
             continue;
         }
         if (root.key === input.primary && real === machineReal) continue;
         if (seen.has(real)) {
-            note(whole, typed, findingText(catalog, 'findings.apps.repeated', real));
+            note(whole, typed, findingText(catalog, 'findings.apps.repeated'));
             continue;
         }
         readFolder(real, root.key, rootReal);

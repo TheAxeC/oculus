@@ -23,7 +23,6 @@ import type { Catalog } from '../../../data/sources/config/catalog/options.ts';
 import type { EntitiesStore } from '../../shared/stores/shapes.ts';
 import type { FeedsStore, FeedState } from '../../feeds/feeds.svelte.ts';
 import { daysSince } from '../../feeds/feeds.ts';
-import type { AuditStore } from '../../system/audit.svelte.ts';
 import type { ProblemsStore } from '../../system/problems.svelte.ts';
 import { depositsCount as depositsCountOf } from '../../system/deposit-words.ts';
 import {
@@ -39,14 +38,7 @@ import type { InboxStore } from '../../feeds/inbox.svelte.ts';
 import { newestFirst, threadAge, threadName } from '../../feeds/inbox.ts';
 import { splitPosts } from '../../feeds/linkedin.ts';
 import { needsInput, sessionRows } from '../../sessions/folds.ts';
-import { fileFindingsCount, pageFindings } from '../navigation/status.ts';
-import type {
-    AttentionLine,
-    AttentionPress,
-    AttentionScope,
-    RegistryStore
-} from '../navigation/registry.ts';
-import type { PresentStore } from '../../life/present.svelte.ts';
+import type { AttentionLine, AttentionPress, AttentionScope } from '../navigation/registry.ts';
 import { plural, pluralOf, t } from '../../shared/words/text.ts';
 import { recordField } from '../../shared/page/records.ts';
 import { statusTone, toneOf } from '../../shared/words/tones.ts';
@@ -183,8 +175,6 @@ export type RailBadgesStore = {
      * (state/system/deposit-words.ts).
      */
     depositsCount: () => number;
-    /** The rows the Findings view holds open: its file findings and its unparked audit findings. */
-    findingsCount: () => number;
     /** The sessions the Session list draws as needing input, an archived one left out. */
     sessionInputCount: () => number;
     /** The Position Leads due inside the `days` of their `counts` row, the Leads tab's count. */
@@ -268,11 +258,8 @@ export function createRailBadges(
     hpc: HpcStore,
     calendar: CalendarStore,
     inbox: InboxStore,
-    audit: AuditStore,
     problems: Pick<ProblemsStore, 'total'>,
-    selectors: BadgeSelectors,
-    registry: Pick<RegistryStore, 'refused'>,
-    present: Pick<PresentStore, 'findings'>
+    selectors: BadgeSelectors
 ): RailBadgesStore {
     /** Where one view's count is drawn: its `counts` row's `tab` and `rail`, false without one. */
     function countFlags(view: string): CountFlags {
@@ -334,20 +321,6 @@ export function createRailBadges(
     /** Threads of the live plate awaiting an answer or an action, from the `inbox` channel. */
     function inboxBadge(): string {
         return countText(inbox.actionable());
-    }
-
-    /**
-     * The one count of the Findings view, which its tab, the view catalogue, the rail and the
-     * status bar's item all read: the file findings (the snapshot's, the config channel's, the
-     * apps channel's and the page's own, the registry's `refused` and the Present store's slides
-     * too tall) and the audit's open findings. A parked finding is left out, since the reader chose
-     * to leave it, and no search narrows it.
-     */
-    function findingsCount(): number {
-        const files = fileFindingsCount(entities.portfolio(), entities.config(), entities.apps(), {
-            findings: pageFindings(registry, present)
-        });
-        return files + audit.openCount();
     }
 
     /**
@@ -713,7 +686,6 @@ export function createRailBadges(
         problemsCount,
         repositoriesCount,
         depositsCount,
-        findingsCount,
         sessionInputCount,
         leadsCount,
         calendarPart: () => cellsPart(calendarCells()),

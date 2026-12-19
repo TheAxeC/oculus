@@ -1,9 +1,9 @@
 // Layer 1, data. A project's deck: the slides, groups and order a `present.yml` holds, and the deck
-// as the deck route answers it. It is a concern module of its own beside model-entities.ts, reached
-// through the index.ts facade alone, because a deck changes for deck reasons: a slide kind, a
-// panel, a state word.
+// as the deck route answers it. It is a concern module of its own beside the entities folder,
+// reached through the index.ts facade alone, because a deck changes for deck reasons: a slide kind,
+// a panel, a state word.
 
-import type { Finding } from './model-entities.ts';
+import type { Finding } from './entities/model-findings.ts';
 
 /** The status chip of a slide: the class its colour comes from, and the word it wears. */
 export type PresentTag = {

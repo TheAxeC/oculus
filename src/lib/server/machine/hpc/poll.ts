@@ -14,7 +14,7 @@
 // answered, and the payload names it in `stale` with the time they came from.
 import { queueIsCurrent, type HpcJob, type HpcPayload } from '../../../data/model/index.ts';
 import { toldFailure, type FailureRow } from '../../../data/sources/config.ts';
-import { fillPlaceholders } from '../../../data/helpers/finding-text.ts';
+import { fillPlaceholders } from '../../../data/helpers/findings/finding-text.ts';
 import type { LogPaths } from './actions.ts';
 import {
     dateFrom,

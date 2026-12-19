@@ -576,21 +576,9 @@ describe('the deck reader', () => {
         const beta = 'projects/manuscripts/beta/present/main.md';
         /** What a summary over beta's deck raises, since it reads beta's slides. */
         const betaFindings: [string, number | undefined, string][] = [
-            [
-                beta,
-                1,
-                '{{project.venue}} holds no value for the project beta; it is filled with nothing'
-            ],
-            [
-                beta,
-                1,
-                "{{project.nope}} names no field of a project's facts (form, stage, chips, domain, pillars, datasets, lead, supervisors, collaborators, year, venue, funding, compute, code, reproduced, tier); it stays as written"
-            ],
-            [
-                beta,
-                1,
-                "{{project.Venue}} names no field of a project's facts (form, stage, chips, domain, pillars, datasets, lead, supervisors, collaborators, year, venue, funding, compute, code, reproduced, tier); it stays as written"
-            ]
+            [beta, 1, '{{project.venue}}: empty for beta'],
+            [beta, 1, '{{project.nope}}: no such project field'],
+            [beta, 1, '{{project.Venue}}: no such project field']
         ];
         const rows: {
             row: string;
@@ -617,11 +605,7 @@ describe('the deck reader', () => {
                 projects: ['alpha'],
                 findings: [
                     ...betaFindings,
-                    [
-                        'deck/title.md',
-                        1,
-                        "{{project.venue}} is in a deck that is no project's; it stays as written"
-                    ]
+                    ['deck/title.md', 1, "{{project.venue}} outside a project's deck"]
                 ]
             },
             {
@@ -661,13 +645,7 @@ describe('the deck reader', () => {
                     }
                 ],
                 projects: [],
-                findings: [
-                    [
-                        'talks/present.yml',
-                        undefined,
-                        'a count of group project, which the deck does not define, stays as written'
-                    ]
-                ]
+                findings: [['talks/present.yml', undefined, 'count of unknown group project']]
             },
             {
                 row: "{{project.count}} in a project's deck that defines no group project",
@@ -685,7 +663,7 @@ describe('the deck reader', () => {
                     [
                         'projects/manuscripts/gamma/present/present.yml',
                         undefined,
-                        'a count of group project, which the deck does not define, stays as written'
+                        'count of unknown group project'
                     ]
                 ]
             }

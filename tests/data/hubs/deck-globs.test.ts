@@ -175,7 +175,7 @@ describe('the folder globs a deck group finds its members by, read through one s
         const globs = folderGlobs();
         const outsideOf = (deck: Deck): string[] =>
             deck.findings
-                .filter((one) => one.key === 'find' && one.message.includes('away'))
+                .filter((one) => one.key === 'find' && one.message === 'path outside the hub')
                 .map((one) => one.file);
         const first = read(dir, ['a'], globs);
         const second = read(dir, ['a'], globs);

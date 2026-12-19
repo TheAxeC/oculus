@@ -75,7 +75,7 @@ function plantLead(dir: string, person: string): string {
     return file;
 }
 
-/** A finding as the fields a reader of the Findings view sees. */
+/** A finding as the fields a reader of a finding's row sees. */
 function seen(findings: Snapshot['findings']): string[][] {
     return findings.map((one) => [one.file, one.key, one.message]);
 }
@@ -300,7 +300,7 @@ describe('the portfolio of several hubs', () => {
             const { merged } = builds(from);
             const named = merged.findings.filter((one) => one.file === file);
             expect(named.map((one) => one.message)).toEqual([
-                expect.stringContaining('has the id "lab:x", which is no text or holds a slash')
+                expect.stringContaining('id "lab:x": not text, or holds / or :')
             ]);
             expect(merged.entities.projects['hub:lab:x']).toBeUndefined();
             expect(merged.entities.projects['lab:x']).toBeUndefined();
@@ -431,7 +431,7 @@ describe('a workspace of several hubs, every record under its hub and its key', 
             );
             const found = findingsOn(snapshot, own, 'cell');
             expect(found).toHaveLength(1);
-            expect(found[0]).toMatch(/cell.*lab.*team/);
+            expect(found[0]).toBe('venue cell: in several hubs');
             expect(snapshot.entities.projects['hub:own-paper'].venueId).toBeUndefined();
             expect(
                 snapshot.relations.projectVenue.filter(([one]) => one === 'hub:own-paper')

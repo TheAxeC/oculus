@@ -804,7 +804,7 @@ export function createServerContext(
         } catch (error) {
             console.error(`local.yml: a change could not be applied (${reasonOf(error)})`);
         }
-        // A key held at its running value is a finding of the Findings view, and so is a key that
+        // A key held at its running value is a finding of the config payload, and so is a key that
         // agrees again: the portfolio watcher builds the config payload over it once more. The
         // Settings view shows which keys the primary's file sets, and the user's key, which the
         // Person page writes too, so a page is told to read the workspaces again when either moved.

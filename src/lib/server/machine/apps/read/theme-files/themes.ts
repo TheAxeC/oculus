@@ -13,7 +13,10 @@
 
 import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { findingText, type TextCatalog } from '../../../../../data/helpers/finding-text.ts';
+import {
+    findingText,
+    type TextCatalog
+} from '../../../../../data/helpers/findings/finding-text.ts';
 import { isMap } from '../../../../../data/helpers/guards.ts';
 import type { AppContributes, Finding } from '../../../../../data/model/index.ts';
 
@@ -154,20 +157,8 @@ export function checkThemes(check: ThemeCheck): {
         const { flaw } = read;
         note(
             flaw.kind === 'include'
-                ? findingText(
-                      catalog,
-                      'findings.apps.theme_include',
-                      theme.label,
-                      flaw.file,
-                      flaw.included
-                  )
-                : findingText(
-                      catalog,
-                      'findings.apps.theme_unreadable',
-                      theme.label,
-                      flaw.file,
-                      flaw.why
-                  )
+                ? findingText(catalog, 'findings.apps.theme_include', theme.label)
+                : findingText(catalog, 'findings.apps.theme_unreadable', theme.label)
         );
         return false;
     });
@@ -176,16 +167,7 @@ export function checkThemes(check: ThemeCheck): {
             ? readJsonc(folder, icons.path)
             : { why: 'not a file of the app' };
         if ('value' in read && isMap(read.value) && isMap(read.value.iconDefinitions)) return true;
-        const why = 'why' in read ? read.why : 'it holds no iconDefinitions object';
-        note(
-            findingText(
-                catalog,
-                'findings.apps.icon_theme_unreadable',
-                icons.label,
-                icons.path,
-                why
-            )
-        );
+        note(findingText(catalog, 'findings.apps.icon_theme_unreadable', icons.label));
         return false;
     });
     return { contributes: { ...check.contributes, themes, iconThemes }, findings };

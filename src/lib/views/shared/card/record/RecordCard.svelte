@@ -7,17 +7,17 @@
     // card's.
     //
     // The head is the title (the page opener where the kind hands `ontitle`, words where it hands
-    // none), then the meta row: the mark of the record's hub (RootChip.svelte), the kind's chips
-    // and tags (`meta`), then one element CardActions.svelte draws under the pointer, as
-    // `--card-at-rest` says (ui/frame/card/Card.svelte): the strip of at most three icons the kind
-    // names (`strip`) and, last in it, the "..." opener of the menu this card hands in. The element
-    // stays beside the chips when every icon and the opener fit there, and otherwise lies over the
-    // card's top right corner, as it does on a row that holds nothing else, so drawing it moves
-    // nothing.
-    // The opener, a right-click anywhere on the card, and the context menu key and Shift+F10 on a
-    // control of the card open the same menu, which lists every action in runs (record-menu.ts). A
-    // card with no action has no opener and no right-click menu of its own, so a right-click on it
-    // opens what a right-click there opens around it.
+    // none), then the meta row: the mark of the record's hub (RootChip.svelte), the chip of the
+    // open findings about the record the kind names (`findingsOf`, findings/FindingsMark.svelte),
+    // the kind's chips and tags (`meta`), then one element CardActions.svelte draws under the
+    // pointer, as `--card-at-rest` says (ui/frame/card/Card.svelte): the strip of at most three
+    // icons the kind names (`strip`) and, last in it, the "..." opener of the menu this card hands
+    // in. The element stays beside the chips when every icon and the opener fit there, and
+    // otherwise lies over the card's top right corner, as it does on a row that holds nothing else,
+    // so drawing it moves nothing. The opener, a right-click anywhere on the card, and the context
+    // menu key and Shift+F10 on a control of the card open the same menu, which lists every action
+    // in runs (record-menu.ts). A card with no action has no opener and no right-click menu of its
+    // own, so a right-click on it opens what a right-click there opens around it.
     //
     // The body draws, each only when the kind fills it: the facts row (`facts`), the labelled lines
     // (`lines`), the text (`text`), the kind's own blocks (`blocks`), the dated lines (Subtasks,
@@ -28,10 +28,10 @@
     // one per role), then the kind's own `foot`. Drawn on the record's own page (`page`), the card
     // draws neither strip, since the row under the page's card counts those projects, and draws
     // the page's body: a kind that hands the fields of the page's two columns (`left`, `right`)
-    // has them drawn in RecordDetails.svelte, the dated lines after the right one, in place of its
-    // lines, its text and its blocks, and a kind whose page holds more hands `details`, given the
-    // dated lines, in place of its blocks. A kind that hands `deleting` has the question before a
-    // delete (views/shared/forms/entry/DeleteAsk.svelte) asked under the card for that entry.
+    // has them drawn in page/RecordDetails.svelte, the dated lines after the right one, in place of
+    // its lines, its text and its blocks, and a kind whose page holds more hands `details`, given
+    // the dated lines, in place of its blocks. A kind that hands `deleting` has the question before
+    // a delete (views/shared/forms/entry/DeleteAsk.svelte) asked under the card for that entry.
     //
     // The Add run of the menu is this card's, from `dated`: Follow-up and Subtask where a line can
     // hang under the record (`target`), or where the line goes to a record picked on the card
@@ -51,7 +51,9 @@
     import ContextMenu from '$lib/ui/menu/ContextMenu.svelte';
     import Menu from '$lib/ui/menu/Menu.svelte';
     import CardActions from './CardActions.svelte';
-    import RecordDetails from './RecordDetails.svelte';
+    import RecordDetails from './page/RecordDetails.svelte';
+    import FindingsMark from './findings/FindingsMark.svelte';
+    import type { FindingRecord } from '$lib/state/system/findings/findings.svelte';
     import RootChip from '../RootChip.svelte';
     import DatedForm from '../../forms/dated/DatedForm.svelte';
     import Followups from '../../forms/dated/Followups.svelte';
@@ -101,6 +103,11 @@
         ontitle?: () => void;
         /** The record whose hub the meta row names. */
         record?: { root?: string };
+        /**
+         * The record the card is about, whose open findings the head counts
+         * (findings/FindingsMark.svelte); a card about no record counts none.
+         */
+        findingsOf?: FindingRecord;
         /** The hover words of the card's title, where it is cut from a longer one. */
         tip?: string;
         /** The menu's accessible name. */
@@ -165,6 +172,7 @@
         ring,
         ontitle,
         record,
+        findingsOf,
         tip,
         label = t('project.menu.record_label'),
         actions = [],
@@ -334,6 +342,9 @@
         >
             {#snippet meta()}
                 <RootChip {record} />
+                {#if findingsOf !== undefined}
+                    <FindingsMark about={findingsOf} />
+                {/if}
                 {@render kindMeta?.()}
                 {#if every.length > 0}
                     <CardActions actions={stripActions(every, strip)}>

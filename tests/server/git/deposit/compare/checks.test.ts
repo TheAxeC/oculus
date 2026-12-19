@@ -29,8 +29,7 @@ import type {
     Project,
     ReproductionFreshness
 } from '../../../../../src/lib/data/model/index.ts';
-import { localDate } from '../../../../../src/lib/data/helpers/dates.ts';
-import { pluralFindingText } from '../../../../../src/lib/data/helpers/finding-text.ts';
+import { pluralFindingText } from '../../../../../src/lib/data/helpers/findings/finding-text.ts';
 import { byKey } from '../../../../../src/lib/data/helpers/guards.ts';
 import { hubId } from '../../../../../src/lib/data/helpers/hub-names.ts';
 import { Hub } from '../../../../../src/lib/server/core/channels.ts';
@@ -90,13 +89,6 @@ type Row = {
     finding: () => string | null;
 };
 
-/** The time of the comparison as a finding says it. */
-function checkedAt(): string {
-    const time = new Date(NOW);
-    const pad = (one: number): string => String(one).padStart(2, '0');
-    return `${localDate(time)} ${pad(time.getHours())}:${pad(time.getMinutes())}`;
-}
-
 /** A row whose commit is written as a quoted text. */
 function quoted(value: () => string): Pick<Row, 'written' | 'text'> {
     return { written: () => JSON.stringify(value()), text: value };
@@ -107,22 +99,13 @@ function verdict(reproduction: () => ReproductionFreshness): () => Partial<Depos
     return () => ({ deposit: { state: 'current' }, reproduction: reproduction() });
 }
 
-/** The finding of a sentence with the time of the comparison last. */
+/** The finding of a sentence with the value the check read. */
 function saying(key: string, value: () => string): () => string {
-    return () => said(key, value(), checkedAt());
+    return () => said(key, value());
 }
 
-/** The finding of a commit older than the deposit by two commits, with `a.py` differing. */
-const OLDER = (): string =>
-    pluralFindingText(
-        catalog,
-        'audit.msg_reproduction_older',
-        2,
-        2,
-        commits.first,
-        checkedAt(),
-        'a.py'
-    );
+/** The finding of a commit older than the deposit by two commits. */
+const OLDER = (): string => pluralFindingText(catalog, 'audit.msg_reproduction_older', 2, 2);
 
 /** The mirrors no fetch has run in, which hold no FETCH_HEAD and so no time of a last fetch. */
 const UNFETCHED = ['cloned', 'unread'];
@@ -136,7 +119,7 @@ const ROWS: Row[] = [
         hub: 'hub',
         ...quoted(() => ''),
         check: verdict(() => ({ state: 'no_commit' })),
-        finding: () => said('audit.msg_reproduction_no_commit', 'reproduced', checkedAt())
+        finding: () => said('audit.msg_reproduction_no_commit', 'reproduced')
     },
     {
         name: 'main',
@@ -270,7 +253,7 @@ const ROWS: Row[] = [
         hub: 'odd',
         ...quoted(() => ''),
         check: verdict(() => ({ state: 'no_commit' })),
-        finding: () => said('audit.msg_reproduction_no_commit', 'reproduced', checkedAt())
+        finding: () => said('audit.msg_reproduction_no_commit', 'reproduced')
     },
     {
         name: 'no-mirror',
@@ -298,8 +281,7 @@ const ROWS: Row[] = [
             deposit: { state: 'behind', paths: [{ letter: 'M', path: 'a.py' }] },
             reproduction: { state: 'current', commit: commits.third }
         }),
-        finding: () =>
-            pluralFindingText(catalog, 'audit.msg_deposit_behind', 1, 1, checkedAt(), 'a.py')
+        finding: () => pluralFindingText(catalog, 'audit.msg_deposit_behind', 1, 1)
     },
     {
         name: 'never-fetched',
@@ -321,7 +303,7 @@ const ROWS: Row[] = [
             deposit: { state: 'unchecked', reason: 'never_fetched' },
             reproduction: { state: 'no_commit' }
         }),
-        finding: () => said('audit.msg_reproduction_no_commit', 'reproduced', checkedAt())
+        finding: () => said('audit.msg_reproduction_no_commit', 'reproduced')
     },
     {
         name: 'compare-failed',
@@ -470,7 +452,9 @@ function findingsFor(row: Row, results: Readonly<Record<string, DepositCheck>>):
         [],
         results
     );
-    return found.filter((one) => one.where === 'deposit').map((one) => one.message);
+    return found
+        .filter((one) => one.where === 'deposit' || one.where === 'reproduced.commit')
+        .map((one) => one.message);
 }
 
 /** A check that found the deposit behind and the commit empty, which the audit would word. */

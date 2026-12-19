@@ -16,7 +16,7 @@
 // data/shapes/boards/focus-clusters.ts, data/shapes/vocab-keys.ts) and passes over what each
 // finding names, so each says what is not read. They are worded from the merged catalog.
 
-import { findingText, type TextCatalog } from '../../../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../../../helpers/findings/finding-text.ts';
 import { isMap } from '../../../helpers/guards.ts';
 import type { Finding } from '../../../model/index.ts';
 import { FOCUS_CLUSTERS, readClusterRows } from '../../../shapes/boards/focus-clusters.ts';
@@ -85,7 +85,7 @@ function flagFindings(config: Record<string, unknown>, note: Note, catalog: Text
         if (words.length < 2) continue;
         note(
             wordPlace(config, key, words[1]),
-            findingText(catalog, 'findings.config.flag_twice', flag, words.join(', '))
+            findingText(catalog, 'findings.config.flag_twice', flag)
         );
     }
 }
@@ -102,12 +102,7 @@ function pushFindings(config: Record<string, unknown>, note: Note, catalog: Text
         if (words.length === 0) {
             note(DEPOSIT_STATUSES, findingText(catalog, 'findings.config.push_none', value));
         } else if (words.length > 1) {
-            const sentence = findingText(
-                catalog,
-                'findings.config.push_twice',
-                value,
-                words.join(', ')
-            );
+            const sentence = findingText(catalog, 'findings.config.push_twice', value);
             note(wordPlace(config, DEPOSIT_STATUSES, words[1]), sentence);
         }
     }

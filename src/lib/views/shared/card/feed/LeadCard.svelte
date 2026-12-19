@@ -54,6 +54,7 @@
     import { posting } from './posting';
     import { textOrNumber } from '$lib/data/shapes/shapes';
     import { feedEntryId, feedRoot } from '$lib/state/shared/page/idents';
+    import { findingAbout } from '$lib/state/system/findings/owner';
     import { chosenHub, targetWords } from '$lib/state/shared/page/hubs';
     import { registrationLabel } from '$lib/state/workbench/navigation/registry';
     import RecordCard from '$lib/views/shared/card/record/RecordCard.svelte';
@@ -385,6 +386,7 @@
         ontitle={opener}
         tone={expired ? 'grey' : tone}
         record={{ root: feedRoot(entry) }}
+        findingsOf={findingAbout('leads', { id: record, root: feedRoot(entry) })}
         {actions}
         strip={['applied', page ? 'editor' : 'page']}
         {dated}

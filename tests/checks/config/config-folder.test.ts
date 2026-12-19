@@ -310,6 +310,7 @@ describe("oculus's own config directory", () => {
         'views/shared/commands.yml',
         'views/shared/diagram.yml',
         'views/shared/entry-form.yml',
+        'views/shared/findings.yml',
         'views/shared/folder-files.yml',
         'views/shared/hubs.yml',
         'views/shared/roles.yml',
@@ -327,7 +328,6 @@ describe("oculus's own config directory", () => {
         'views/structure/map.yml',
         'views/structure/pillars.yml',
         'views/system/audit.yml',
-        'views/system/findings.yml',
         'views/system/gallery.yml',
         'views/system/help.yml',
         'views/system/history.yml',
@@ -366,20 +366,15 @@ describe("oculus's own config directory", () => {
             'text/views/system/status.yml',
             "text:\n    status:\n        count: { one: '1 hook' }\n",
             'text.status.count',
-            'text.status.count is a map of plural forms with no other form, which every such map holds'
+            'text.status.count: no other form'
         ],
         [
             'text/views/system/status.yml',
             "text:\n    status:\n        count: { one: '1 hook', several: 'hooks', other: '{0} hooks' }\n",
             'text.status.count.several',
-            'text.status.count.several is not a plural form: the forms are zero, one, two, few, many and other'
+            'text.status.count.several not a plural form'
         ],
-        [
-            'text/views/system/status.yml',
-            'text: {}\nstray: x\n',
-            'stray',
-            'key stray is not a key this file takes'
-        ]
+        ['text/views/system/status.yml', 'text: {}\nstray: x\n', 'stray', 'unknown key stray']
     ])('words a part of %s its shape refuses', (name, text, key, message) => {
         const { config, findings } = loadConfig(engineDir(), {
             instead: { name, text, layer: 'engine' }

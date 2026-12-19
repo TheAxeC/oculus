@@ -36,9 +36,9 @@
     // Everything else the card shows, the pin, the stale badge, the file finder and the subtasks
     // among it, is the board's card unchanged.
     //
-    // The frame is views/shared/card/record/RecordPage.svelte, the frame of every record's page: a
-    // board opens this view as a preview tab, and typing anywhere in it (a subtask, a follow-up or
-    // any form of the card) keeps the tab.
+    // The frame is views/shared/card/record/page/RecordPage.svelte, the frame of every record's
+    // page: a board opens this view as a preview tab, and typing anywhere in it (a subtask, a
+    // follow-up or any form of the card) keeps the tab.
     //
     // A document is fetched, not selected: the wire model keeps documents out of the snapshot, so
     // state/system/docs.svelte.ts asks api/docs for the chosen one and the shared Markdown partial
@@ -66,7 +66,7 @@
     import Latex from './Latex.svelte';
     import ProjectCard from '../../shared/card/project/ProjectCard.svelte';
     import RecordField from '../../shared/card/record/RecordField.svelte';
-    import RecordPage from '../../shared/card/record/RecordPage.svelte';
+    import RecordPage from '../../shared/card/record/page/RecordPage.svelte';
     import Markdown from '../../shared/prose/Markdown.svelte';
     import SessionRow from '../../shared/sessions/SessionRow.svelte';
     import { absentDocs, markdownDocNames } from '$lib/state/boards/board';
@@ -82,6 +82,7 @@
     import { vocabOf } from '$lib/state/shared/words/tones';
     import type { ViewProps } from '$lib/state/workbench/navigation/registry';
     import { useState } from '$lib/state/client/use';
+    import { projectAbout } from '$lib/state/system/findings/owner';
 
     const {
         docs: { document: docFor },
@@ -144,7 +145,14 @@
     }
 </script>
 
-<RecordPage title={title()} {instance} said={item === null ? '' : said} {row} data-project={id}>
+<RecordPage
+    title={title()}
+    {instance}
+    said={item === null ? '' : said}
+    findingsOf={item === null ? undefined : projectAbout(item.project)}
+    {row}
+    data-project={id}
+>
     {#snippet card()}
         {#if id === ''}
             <Empty message={t('project.none')} glyph={t('project.none_glyph')} />

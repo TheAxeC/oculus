@@ -25,7 +25,7 @@
 // views in no group.
 
 import { z } from 'zod';
-import { findingText, type TextCatalog } from '../../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../../helpers/findings/finding-text.ts';
 import type { Finding } from '../../model/index.ts';
 import { itemsShape, mapShape, readAs, text } from '../../shapes/shapes.ts';
 
@@ -255,8 +255,8 @@ function flagFinding(
  * that is not a list, each naming the file `fileOf` gives for its key (the open workspace file when
  * its `settings:` sets the rail, else config/defaults/layout.yml), then one on the rail for each of
  * `unplaced_collections` and `project_boards` that no kept entry carries or more than one does.
- * Each is reported and never repaired: a hand edit that breaks an entry shows up in the Findings
- * view rather than as a button that is not there.
+ * Each is reported and never repaired: a hand edit that breaks an entry shows up as a finding, in
+ * Focus's findings section and under the setting's row, rather than as a button that is not there.
  */
 export function railFindings(
     config: Record<string, unknown>,

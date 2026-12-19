@@ -17,7 +17,6 @@ import {
     PROJECT_FIELDS_KEY,
     projectSchemaRows
 } from '../../../../src/lib/data/shapes/vocab-keys.ts';
-import { SCHEMA_WIDGETS } from '../../../../src/lib/data/shapes/catalog-files/manifest.ts';
 import { formFields } from '../../../../src/lib/state/forms/schema.ts';
 import { buildOneHub } from '../../../fixtures/hubs/hub-build.ts';
 import { it, plantScratch } from '../../../fixtures/scratch.ts';
@@ -32,12 +31,9 @@ const PROJECTS_FILE = '.oculus/data/projects/projects.yml';
 const GRANT =
     '  - { field: grant_id, label: Grant, type: text, section: Core, help: "The grant number." }';
 
-/** The widgets a schema row may name, as the finding on a type no widget is lists them: ten. */
-const WIDGETS = `${SCHEMA_WIDGETS.slice(0, 10).join(', ')}, ...`;
-
 /** The finding on a row whose foreign_key names no collection, projects or vocab list. */
 const named = (field: string, list: string): string =>
-    `schema.${field} | the field ${field} names ${list} as its foreign_key, which is no collection of the hub, projects or vocab list, so it offers no choices`;
+    `schema.${field} | ${field}: foreign_key ${list} names nothing`;
 
 /** The projects file holding the schema rows `rows` and no project. */
 function projectsFile(rows: readonly string[]): string {
@@ -124,27 +120,23 @@ describe("the fields a hub's projects file adds to the project form (G168)", () 
             '  - { field: grant_id, label: Again, type: text, section: Core }'
         ]);
         expect(read.said).toEqual([
-            `schema[1] | ${PROJECTS_FILE} adds the field title, which oculus's schema for this collection already has; the row is left out and oculus's field stands`,
-            `schema[3].type | schema[3].type is slider, which is not one of ${WIDGETS}`,
-            `schema[4] | ${PROJECTS_FILE} adds the field grant_id a second time; the later row is left out and the earlier one stands`
+            `schema[1] | title already in oculus's schema`,
+            `schema[3].type | schema[3].type: slider not allowed`,
+            `schema[4] | grant_id added twice`
         ]);
         expect(read.taken).toEqual(['grant_id', 'b', 'a']);
     });
 
     it("words a schema: holding a row that names no field, as for any collection's file", () => {
         const read = rowsOf([GRANT, '  - { label: C, type: text, section: Core }']);
-        expect(read.said).toContain(
-            'schema | schema a list is not a list of maps naming a field and a type'
-        );
+        expect(read.said).toContain('schema | schema not a list of field and type maps');
     });
 
     it('reads no project form when a row of the projects file has no type, as any collection whose schema does not read, and words the schema', () => {
         expect(projectSchemaRows(OCULUS, []).length).toBeGreaterThan(0);
         const { kept, said } = rowsOf([GRANT, '  - { field: c, label: C, section: Core }']);
         expect(projectSchemaRows(OCULUS, kept)).toEqual([]);
-        expect(said).toEqual([
-            'schema | schema a list is not a list of maps naming a field and a type'
-        ]);
+        expect(said).toEqual(['schema | schema not a list of field and type maps']);
     });
 
     it('takes a row of field and options alone as the choices of a shipped select', () => {
@@ -191,8 +183,7 @@ describe("the fields a hub's projects file adds to the project form (G168)", () 
             '  - { field: e, label: E, type: chips, section: Core, foreign_key: [people, ""] }'
         ];
         const fit = 'leads_fit: { strong: "#16a34a", reach: "#9ca3af" }\n';
-        const none = (field: string): string =>
-            `schema.${field} | the field ${field} has a foreign_key that names nothing, so it offers no choices`;
+        const none = (field: string): string => `schema.${field} | ${field}: empty foreign_key`;
         const table: { rows: string[]; settings?: string; said: string[] }[] = [
             {
                 rows,

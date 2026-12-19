@@ -81,10 +81,7 @@ describe('optionFindings', () => {
         const family = { help: 'A family.', heading: 'editor', holds: 'lists' };
         const records = holding({ ...family, fields: { name: 'a name', size: 'a size' } });
         expect(optionFindings(ENGINE, records).map((one) => [one.key, one.message])).toEqual([
-            [
-                'probe',
-                'holds: lists is not read here: lists is taken only by a family whose fields are key and value, and record only by a family, by a family field with no key field, or by a field whose described_by names such a family; the entry is read without it'
-            ]
+            ['probe', 'holds: lists not taken here']
         ]);
         expect(catalogOf(records)['behavior.yml'].probe.holds).toBeUndefined();
         const table = holding({ ...family, fields: { key: 'a key', value: 'a value' } });
@@ -105,8 +102,7 @@ describe('optionFindings', () => {
         const kept = entry(record);
         expect(optionFindings(ENGINE, kept)).toEqual([]);
         expect(catalogOf(kept)['behavior.yml'].probe.fields?.inner.holds).toBe('record');
-        const sentence = (word: string) =>
-            `holds: ${word} is not read here: lists is taken only by a family whose fields are key and value, and record only by a family, by a family field with no key field, or by a field whose described_by names such a family; the entry is read without it`;
+        const sentence = (word: string) => `holds: ${word} not taken here`;
         const keyed = entry({ ...record, fields: { key: 'a key', value: 'a value' } });
         expect(optionFindings(ENGINE, keyed).map((one) => [one.key, one.message])).toEqual([
             ['probe.inner', sentence('record')]
@@ -155,10 +151,7 @@ describe('optionFindings', () => {
         expect(many['behavior.yml'].probe.fields?.root.described).toBe('behavior.yml#node');
         const unknown = entry({ help: 'the root', described_by: 'leaf' });
         expect(optionFindings(ENGINE, unknown).map((found) => [found.key, found.message])).toEqual([
-            [
-                'probe.root',
-                "described_by leaf names no record of the file's descriptions:; the field is drawn as a text box"
-            ]
+            ['probe.root', 'described_by leaf: no such record']
         ]);
     });
 });
@@ -187,7 +180,7 @@ describe('the options file shape in loadConfig', () => {
         expect(
             found.map((one) => [one.file.endsWith('/config/options/behavior.yml'), one.key])
         ).toEqual([[true, 'options.probe.bogus']]);
-        expect(found[0].message).toBe('key options.probe.bogus is not a key this file takes');
+        expect(found[0].message).toBe('unknown key options.probe.bogus');
         const colours = loadConfig(engineDir(), {
             instead: {
                 name,
@@ -216,10 +209,8 @@ describe('the groups of an options file', () => {
         return groups === undefined ? head : `${head}${stringify({ groups })}`;
     }
 
-    const NO_HELP =
-        'the group {0} has no help line in groups:; the editor shows no description for it';
-    const UNKNOWN =
-        "{0} is no group of this file's options, since no option lies under it or it is an option itself; the line is not read";
+    const NO_HELP = 'group {0}: no help line';
+    const UNKNOWN = '{0}: no such group';
     const missing = (group: string) => `groups.${group}: ${NO_HELP.replace('{0}', group)}`;
     const unknown = (group: string) => `groups.${group}: ${UNKNOWN.replace('{0}', group)}`;
 
@@ -296,9 +287,7 @@ describe('the groups of an options file', () => {
     it('words a groups: that is no map once and describes no group of the file', () => {
         const name = 'options/behavior.yml';
         const found = findingsOf(name, withGroups(name, 3));
-        expect(found.said).toEqual([
-            'groups: groups is not a map of group paths to help lines; no group of the file is described'
-        ]);
+        expect(found.said).toEqual(['groups: groups not a map']);
         const { catalog, groups } = readCatalog(found.config);
         expect(groups['behavior.yml']).toEqual({});
         expect(Object.keys(catalog['behavior.yml']).length).toBeGreaterThan(0);

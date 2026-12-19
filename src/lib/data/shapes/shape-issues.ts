@@ -8,7 +8,7 @@
 // A row a file's own reader already words when it drops it is the reader's finding, so the shape
 // leaves the paths that reader owns (`owned` of the file) to it.
 
-import { findingText, type TextCatalog } from '../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../helpers/findings/finding-text.ts';
 import { fileShapeOf } from './catalog-files.ts';
 
 /** One thing a file's shape refuses: where, and of what kind. */
@@ -85,12 +85,7 @@ export function issueText(catalog: TextCatalog, issue: ShapeIssue): string {
                 expectedWords(catalog, issue.expected)
             );
         case 'value':
-            return findingText(
-                catalog,
-                'findings.config.shape_value',
-                issue.key,
-                issue.allowed.join(', ')
-            );
+            return findingText(catalog, 'findings.config.shape_value', issue.key);
         case 'form':
             return findingText(catalog, 'findings.config.shape_form', issue.key);
         case 'other':

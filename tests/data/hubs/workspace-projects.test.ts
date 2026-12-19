@@ -11,7 +11,7 @@ import { symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
 import { readOtherHub } from '../../../src/lib/data/index.ts';
-import { findingText } from '../../../src/lib/data/helpers/finding-text.ts';
+import { findingText } from '../../../src/lib/data/helpers/findings/finding-text.ts';
 import { buildHubs } from '../../../src/lib/server/root/watch/build.ts';
 import { engineDir, loadConfig, textCatalog } from '../../../src/lib/data/sources/config.ts';
 import { createChecker } from '../../../src/lib/data/snapshot/schema/check.ts';

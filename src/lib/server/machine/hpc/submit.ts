@@ -24,7 +24,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { clusterFolder } from '../../../data/shapes/shapes.ts';
 import type { Finding, HubLayout, Id, Project, SubmitPlan } from '../../../data/model/index.ts';
 import { errorLine, readYamlMap } from '../../../data/sources/yaml-file.ts';
-import type { TextCatalog } from '../../../data/helpers/finding-text.ts';
+import type { TextCatalog } from '../../../data/helpers/findings/finding-text.ts';
 import { deepestHolding } from '../../../data/helpers/files/paths.ts';
 import { bareId, rootOf } from '../../../data/helpers/hub-names.ts';
 import { globTest } from '../../../data/helpers/search/glob.ts';

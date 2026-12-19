@@ -24,37 +24,31 @@ describe('countsFindings', () => {
     it.each([
         [
             { linkedin: { tab: true, rail: true } },
-            [
-                'counts.linkedin: counts.linkedin names no view that draws a count; the row is not read'
-            ]
+            ['counts.linkedin: counts.linkedin: no view draws a count']
         ],
+        [{ zzz: { tab: true, rail: true } }, ['counts.zzz: counts.zzz: no view draws a count']],
+        [{ data: { tab: true, rail: true } }, ['counts.data: counts.data: no view draws a count']],
         [
-            { zzz: { tab: true, rail: true } },
-            ['counts.zzz: counts.zzz names no view that draws a count; the row is not read']
-        ],
-        [
-            { data: { tab: true, rail: true } },
-            ['counts.data: counts.data names no view that draws a count; the row is not read']
+            { findings: { tab: true, rail: true } },
+            ['counts.findings: counts.findings: no view draws a count']
         ],
         [
             { funding: { match: ['submitted'], days: 3, tab: true, rail: true } },
-            [
-                'counts.funding.days: counts.funding.days is not a field this row takes; it is not read'
-            ]
+            ['counts.funding.days: unknown field counts.funding.days']
         ],
         [
             { inbox: { tab: 'yes', rail: true } },
-            ['counts.inbox.tab: counts.inbox.tab must be true or false; it is not read']
+            ['counts.inbox.tab: counts.inbox.tab must be true or false']
         ],
         [
             { inbox: { match: ['open'], tab: true, rail: true } },
-            ['counts.inbox.match: counts.inbox.match is not a field this row takes; it is not read']
+            ['counts.inbox.match: unknown field counts.inbox.match']
         ],
         [
             { leads: { days: 'soon', tab: true, rail: false } },
-            ['counts.leads.days: counts.leads.days must be a number; it is not read']
+            ['counts.leads.days: counts.leads.days must be a number']
         ],
-        [3, ['counts: counts must be a map; no view draws a count']]
+        [3, ['counts: counts not a map']]
     ])('words the counts %j', (counts, expected) => {
         expect(said(counts)).toEqual(expected);
     });

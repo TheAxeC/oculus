@@ -8,7 +8,7 @@
 // and name the file `patterns` was read from (keyPlace): oculus's catalog file, or the open
 // workspace file under `settings.patterns` for a value its `settings:` set.
 
-import { findingText } from '../../../helpers/finding-text.ts';
+import { findingText } from '../../../helpers/findings/finding-text.ts';
 import { readNesting, type NestingDrop } from '../../../helpers/files/nesting.ts';
 import type { Finding } from '../../../model/index.ts';
 import { keyPlace, type ConfigWhere } from '../merge/merge.ts';

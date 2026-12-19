@@ -16,7 +16,7 @@ import {
     pluralText,
     type PluralForm,
     type TextCatalog
-} from '../../../data/helpers/finding-text.ts';
+} from '../../../data/helpers/findings/finding-text.ts';
 import { configGeneration } from './generation.svelte.ts';
 import { glyphMode } from './glyphmode.svelte.ts';
 

@@ -15,7 +15,7 @@
 // (state/shared/words/text.ts), the server's `pluralWords` (server/core/words.ts) and
 // `pluralFindingText`, which the audit's counted sentences are worded with, all read through it.
 
-import { byKey } from './guards.ts';
+import { byKey } from '../guards.ts';
 
 /**
  * The flat text catalog, dotted key to sentence, as textCatalog() in sources/config.ts gives it.
@@ -164,15 +164,6 @@ export function pluralIssues(forms: Record<string, unknown>): {
         noOther: !Object.hasOwn(forms, 'other'),
         outside: Object.keys(forms).filter((form) => !isFormName(form))
     };
-}
-
-/**
- * A value a finding names, as JSON writes it, which YAML's flow form reads back as the same value:
- * a text quoted, so an empty text and a text of spaces show. A key left out, which JSON writes
- * nothing for, is written `undefined`.
- */
-export function valueShown(value: unknown): string {
-    return value === undefined ? String(value) : JSON.stringify(value);
 }
 
 /**

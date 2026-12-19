@@ -72,21 +72,19 @@
     //
     // The views that draw it: the project boards (views/boards/projects/Projects.svelte); Focus's
     // `columns` clusters, the lanes of a `full_width` cluster and the band
-    // (views/boards/focus/lanes/Lanes.svelte, views/boards/focus/Band.svelte); Venues; Lit Watch's
-    // buckets and Dismissed (views/feeds/radar/Bucket.svelte, Radar.svelte); Position Leads'
-    // Expired and run log; the Inbox's sections and Triaged; LinkedIn's Ideas and Posted; the
-    // Findings view's Files and Audit, with the Audit's kinds and Muted nested in it
-    // (views/system/findings/AuditSection.svelte); the groups of a deck in the Present view's
-    // Overview, which do not fold (views/academic/present/arrange/Group.svelte); the Pillars
-    // sections; the Catalogue's groups; the Keys sections; the Settings groups
-    // (views/system/workbench/settings/List.svelte); the editor view's form sections; the Status
-    // view's hooks and Gallery, with the Gallery's sections nested in it (Hooks.svelte,
-    // views/system/status/Gallery.svelte); the Processes view's app hosts (AppHosts.svelte); the
-    // Usage view's Live and History; the HPC view's capacity, disk quota, finished jobs and Login
-    // node (Capacity.svelte, Quota.svelte, Recent.svelte, Login.svelte); each provider of Account
-    // setup; and the Update tray's Schedules and Tasks (shell/rail/UpdateTray.svelte,
-    // ScheduleList.svelte). A record's page draws its blocks under small labels instead
-    // (views/shared/card/record/RecordField.svelte).
+    // (views/boards/focus/lanes/Lanes.svelte, views/boards/focus/lanes/Band.svelte); Venues; Lit
+    // Watch's buckets and Dismissed (views/feeds/radar/Bucket.svelte, Radar.svelte); Position
+    // Leads' Expired and run log; the Inbox's sections and Triaged; LinkedIn's Ideas and Posted;
+    // the groups of a deck in the Present view's Overview, which do not fold
+    // (views/academic/present/arrange/Group.svelte); the Pillars sections; the Catalogue's groups;
+    // the Keys sections; the Settings groups (views/system/workbench/settings/List.svelte); the
+    // editor view's form sections; the Status view's hooks and Gallery, with the Gallery's sections
+    // nested in it (Hooks.svelte, views/system/status/Gallery.svelte); the Processes view's app
+    // hosts (AppHosts.svelte); the Usage view's Live and History; the HPC view's capacity, disk
+    // quota, finished jobs and Login node (Capacity.svelte, Quota.svelte, Recent.svelte,
+    // Login.svelte); each provider of Account setup; and the Update tray's Schedules and Tasks
+    // (shell/rail/UpdateTray.svelte, ScheduleList.svelte). A record's page draws its blocks under
+    // small labels instead (views/shared/card/record/RecordField.svelte).
 
     import type { Snippet } from 'svelte';
     import type { HTMLAttributes } from 'svelte/elements';

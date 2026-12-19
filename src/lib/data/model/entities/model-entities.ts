@@ -1,6 +1,7 @@
 // Layer 1, data. Raw source records and portfolio entities, with relations held as ids, and the
 // notes of a hub's notes folder as the file browser reads them. This concern module keeps entity
-// and source shapes together while data/model/index.ts is the facade.
+// and source shapes together while data/model/index.ts is the facade; the shape of a finding is
+// model-findings.ts beside this file.
 
 export type Id = string;
 
@@ -12,17 +13,6 @@ export type Id = string;
  * (`AuditFinding`).
  */
 export type Rooted = { root?: string };
-
-/** One problem in one file, reported and carried; never thrown, never repaired by a source. */
-export type Finding = {
-    /** Absolute path of the file the problem is in. */
-    file: string;
-    /** The key, entry or folder the problem is about; empty when it is about the whole file. */
-    key: string;
-    message: string;
-    /** The line of the file the problem is on, counted from 1, when the check knows it. */
-    line?: number;
-};
 
 /** The eight registries, one per file readRegistries is given. */
 export type RegistryName =

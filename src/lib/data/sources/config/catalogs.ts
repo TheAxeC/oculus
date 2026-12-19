@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { parse } from 'yaml';
 import { z } from 'zod';
-import { findingText, valueShown, type TextCatalog } from '../../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../../helpers/findings/finding-text.ts';
 import { isMap } from '../../helpers/guards.ts';
 import { MAC_TARGET, type Finding } from '../../model/index.ts';
 import { standInShape } from '../../shapes/catalog-files/glyphs.ts';
@@ -229,12 +229,7 @@ export function behaviorFindings(where: ConfigWhere, config: Record<string, unkn
         findings.push({
             file,
             key: 'apps.closed_paths',
-            message: findingText(
-                catalog,
-                'findings.apps.closed_paths_shape',
-                'apps.closed_paths',
-                file
-            )
+            message: findingText(catalog, 'findings.apps.closed_paths_shape', 'apps.closed_paths')
         });
     }
     return findings;
@@ -259,11 +254,11 @@ function rowText(catalog: TextCatalog, key: string, issue: RowIssue): string {
         case 'op':
             return findingText(catalog, 'findings.config.row_op', key, row, at);
         case 'empty':
-            return findingText(catalog, 'findings.config.row_empty', key, row, at);
+            return findingText(catalog, 'findings.config.row_empty', key);
         case 'repeat':
-            return findingText(catalog, 'findings.config.row_repeat', key, row, at);
+            return findingText(catalog, 'findings.config.row_repeat', key, row);
         case 'shape':
-            return findingText(catalog, 'findings.config.row_shape', key, row, at);
+            return findingText(catalog, 'findings.config.row_shape', key, row);
     }
 }
 
@@ -271,26 +266,11 @@ function rowText(catalog: TextCatalog, key: string, issue: RowIssue): string {
 function settingText(catalog: TextCatalog, problem: EditorProblem): string {
     switch (problem.where) {
         case 'block':
-            return findingText(
-                catalog,
-                'findings.config.setting_block',
-                problem.key,
-                valueShown(problem.value)
-            );
+            return findingText(catalog, 'findings.config.setting_block', problem.key);
         case 'family':
-            return findingText(
-                catalog,
-                'findings.config.setting_family',
-                problem.key,
-                valueShown(problem.value)
-            );
+            return findingText(catalog, 'findings.config.setting_family', problem.key);
         case 'list':
-            return findingText(
-                catalog,
-                'findings.config.setting_list',
-                problem.key,
-                valueShown(problem.value)
-            );
+            return findingText(catalog, 'findings.config.setting_list', problem.key);
         case 'repeat':
             return findingText(
                 catalog,
@@ -340,20 +320,13 @@ function settingText(catalog: TextCatalog, problem: EditorProblem): string {
         }
     }
     const words = mustBe(catalog, problem.spec, problem.problem);
-    const value = valueShown(problem.value);
     switch (problem.where) {
         case 'value':
-            return findingText(
-                catalog,
-                'findings.config.setting_default',
-                problem.key,
-                words,
-                value
-            );
+            return findingText(catalog, 'findings.config.setting_default', problem.key, words);
         case 'entry':
-            return findingText(catalog, 'findings.config.setting_entry', problem.key, words, value);
+            return findingText(catalog, 'findings.config.setting_entry', problem.key, words);
         case 'field':
-            return fieldText(catalog, problem, words, value);
+            return fieldText(catalog, problem, words);
     }
 }
 
@@ -364,17 +337,16 @@ function settingText(catalog: TextCatalog, problem: EditorProblem): string {
 function fieldText(
     catalog: TextCatalog,
     problem: { key: string; value: unknown; row?: true },
-    words: string,
-    value: string
+    words: string
 ): string {
     if (problem.row === true) {
         return problem.value === undefined
             ? findingText(catalog, 'findings.config.setting_row_field_unset', problem.key, words)
-            : findingText(catalog, 'findings.config.setting_row_field', problem.key, words, value);
+            : findingText(catalog, 'findings.config.setting_row_field', problem.key, words);
     }
     return problem.value === undefined
         ? findingText(catalog, 'findings.config.setting_field_unset', problem.key, words)
-        : findingText(catalog, 'findings.config.setting_field', problem.key, words, value);
+        : findingText(catalog, 'findings.config.setting_field', problem.key, words);
 }
 
 /**
@@ -443,12 +415,7 @@ function localText(catalog: TextCatalog, problem: LocalProblem): string {
         case 'repeat':
             return findingText(catalog, 'findings.config.local_repeat', problem.key);
         case 'other-hub':
-            return findingText(
-                catalog,
-                'findings.config.local_other_hub',
-                problem.key,
-                problem.hub
-            );
+            return findingText(catalog, 'findings.config.local_other_hub', problem.key);
         case 'label':
             return findingText(
                 catalog,

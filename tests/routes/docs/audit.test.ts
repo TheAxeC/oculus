@@ -30,7 +30,7 @@ import type {
     CvWords,
     WebsiteKind
 } from '../../../src/lib/data/sources/config/settings/files.ts';
-import { auditRules } from '../../../src/lib/server/content/audit/rules.ts';
+import { auditRules, signatureOf } from '../../../src/lib/server/content/audit/rules.ts';
 import { hubAuditSetting } from '../../../src/lib/server/content/audit/setting.ts';
 import type { WebsiteCheck } from '../../../src/lib/server/content/audit/publications.ts';
 import { websiteFiles } from '../../../src/lib/server/content/audit/website/files.ts';
@@ -55,24 +55,32 @@ function repositoryProject(files: Record<string, string>, folders: string[] = []
     });
 }
 
-/** The scopes of the findings saying one sentence, sorted. */
-function scopesSaying(found: AuditFinding[], message: string): string[] {
+/** The scopes of the findings saying one sentence, at one place when `where` is given, sorted. */
+function scopesSaying(found: AuditFinding[], message: string, where?: string): string[] {
     return found
-        .filter((one) => one.message === message)
+        .filter((one) => one.message === message && (where === undefined || one.where === where))
         .map((one) => one.scope)
         .sort();
 }
 
-/** The findings of a hub's projects of the kinds the setting raises, by scope. */
+/**
+ * The findings of a hub's projects of the kinds the setting raises, by scope: each catalog sentence
+ * read as a pattern whose placeholders stand for any text, with the kind the rule files it under.
+ */
 function settingFindings(found: AuditFinding[], scope: string): AuditFinding[] {
-    const ofSetting = [
-        'audit.msg_required_file',
-        'audit.msg_required_section',
-        'audit.msg_stage_folder'
+    const ofSetting: [string, AuditFinding['kind']][] = [
+        ['audit.msg_required_file', 'conform'],
+        ['audit.msg_required_section', 'data'],
+        ['audit.msg_stage_folder', 'manifest']
     ];
-    const prefixes = ofSetting.map((key) => catalog[key].split('{')[0]);
+    const patterns = ofSetting.map(([key, kind]) => {
+        const escaped = catalog[key].replace(/[.*+?^$()|[\]\\]/g, '\\$&');
+        return { kind, pattern: new RegExp(`^${escaped.replace(/\{\d+\}/g, '.*')}$`) };
+    });
     return found.filter(
-        (one) => one.scope === scope && prefixes.some((prefix) => one.message.startsWith(prefix))
+        (one) =>
+            one.scope === scope &&
+            patterns.some(({ kind, pattern }) => one.kind === kind && pattern.test(one.message))
     );
 }
 
@@ -88,7 +96,7 @@ describe('the required files of the audit', () => {
             projectAt('projects/c', { stage: 'nascent' })
         ];
         const found = findingsOf(hub, projects);
-        expect(scopesSaying(found, said('audit.msg_required_file', 'README.md'))).toEqual([
+        expect(scopesSaying(found, said('audit.msg_required_file'), 'README.md')).toEqual([
             'projects/a'
         ]);
     });
@@ -102,7 +110,7 @@ describe('the required files of the audit', () => {
             projectAt('projects/b', { stage: 'nascent' })
         ];
         const found = findingsOf(hub, projects);
-        expect(scopesSaying(found, said('audit.msg_required_file', 'NOTES.md'))).toEqual([
+        expect(scopesSaying(found, said('audit.msg_required_file'), 'NOTES.md')).toEqual([
             'projects/a'
         ]);
     });
@@ -117,7 +125,7 @@ describe('the required files of the audit', () => {
             projectAt('projects/c', { stage: 'nascent' })
         ];
         const found = findingsOf(hub, projects);
-        expect(scopesSaying(found, said('audit.msg_required_file', 'LICENSE'))).toEqual([
+        expect(scopesSaying(found, said('audit.msg_required_file'), 'LICENSE')).toEqual([
             'projects/a',
             'projects/b'
         ]);
@@ -135,7 +143,7 @@ describe('the required files of the audit', () => {
             projectAt('projects/c', { stage: 'nascent' })
         ];
         const found = findingsOf(hub, projects);
-        expect(scopesSaying(found, said('audit.msg_required_file', 'code/README.md'))).toEqual([
+        expect(scopesSaying(found, said('audit.msg_required_file'), 'code/README.md')).toEqual([
             'projects/a'
         ]);
     });
@@ -153,7 +161,7 @@ describe('the required files of the audit', () => {
             repository
         ];
         const found = findingsOf(hub, projects);
-        expect(scopesSaying(found, said('audit.msg_required_file', 'code/README.md'))).toEqual(
+        expect(scopesSaying(found, said('audit.msg_required_file'), 'code/README.md')).toEqual(
             [repository.workspaceFolder?.root ?? '', 'projects/a'].sort()
         );
     });
@@ -168,7 +176,7 @@ describe('the required files of the audit', () => {
             repositoryProject({ 'code/main.py': 'print(1)\n' })
         ];
         const found = findingsOf(hub, projects);
-        expect(scopesSaying(found, said('audit.msg_required_file', 'README.md'))).toEqual([
+        expect(scopesSaying(found, said('audit.msg_required_file'), 'README.md')).toEqual([
             'projects/manuscripts/x'
         ]);
     });
@@ -176,7 +184,7 @@ describe('the required files of the audit', () => {
     it('require a file of a project with no stage under a block that names only a not_ list', () => {
         const hub = hubOf(readme);
         const found = findingsOf(hub, [projectAt('projects/a')]);
-        expect(scopesSaying(found, said('audit.msg_required_file', 'README.md'))).toEqual([
+        expect(scopesSaying(found, said('audit.msg_required_file'), 'README.md')).toEqual([
             'projects/a'
         ]);
     });
@@ -186,7 +194,7 @@ describe('the required files of the audit', () => {
         const found = findingsOf(hub, [
             projectAt('projects/a', { stage: 'nascent', tier: 'personal' })
         ]);
-        expect(scopesSaying(found, said('audit.msg_required_file', 'README.md'))).toEqual([]);
+        expect(scopesSaying(found, said('audit.msg_required_file'), 'README.md')).toEqual([]);
     });
 
     /** One row of a table of `tiers`: the row of the setting, the hub's projects, what it asks. */
@@ -258,7 +266,7 @@ describe('the required files of the audit', () => {
             projects
         );
         expect(found.filter((one) => one.scope === '.oculus/config.yml')).toEqual([]);
-        expect(scopesSaying(found, said('audit.msg_required_file', file))).toEqual(scopes);
+        expect(scopesSaying(found, said('audit.msg_required_file'), file)).toEqual(scopes);
     });
 });
 
@@ -464,6 +472,17 @@ describe('the website of the audit', () => {
         );
     }
 
+    /**
+     * The signature of the finding that the publications file differs, first at `place`: the place
+     * is no part of the sentence, so the signature is what tells one place from another.
+     */
+    function differsAt(place: string): string {
+        return signatureOf('website', papersPath, 'publink', 'audit.msg_site_differs', [
+            papersPath,
+            place
+        ]);
+    }
+
     /** The publications file with its value changed by `change`, as a YAML text. */
     function papersWith(
         change: (value: Record<string, unknown>) => Record<string, unknown>
@@ -512,10 +531,13 @@ describe('the website of the audit', () => {
         });
         const hub = siteHub({ ...files, [papersPath]: changed });
         const found = websiteFindings(hub, checkOf(hub));
-        expect(found.map((one) => [one.where, one.message, one.action, one.file])).toEqual([
+        expect(
+            found.map((one) => [one.where, one.message, one.signature, one.action, one.file])
+        ).toEqual([
             [
                 papersPath,
-                said('audit.msg_site_differs', papersPath, 'journal.papers.0.authors'),
+                said('audit.msg_site_differs'),
+                differsAt('journal.papers.0.authors'),
                 'website',
                 `site/${papersPath}`
             ]
@@ -535,7 +557,7 @@ describe('the website of the audit', () => {
             setting: { ...held.setting, cvSections: [] }
         });
         expect(found.map((one) => one.message)).toContain(
-            said('audit.msg_site_differs_no_cv', papersPath, 'journal.papers.0.authors')
+            said('audit.msg_site_differs_no_cv', papersPath, 'website.cv_sections')
         );
         expect(found.filter((one) => one.action === 'website')).toEqual([]);
     });
@@ -552,9 +574,9 @@ describe('the website of the audit', () => {
             ...held,
             setting: { ...held.setting, paperFields: [] }
         });
-        const message = found.find((one) => one.where === papersPath)?.message ?? '';
-        expect(message).toContain(papersPath);
-        expect(message).toContain('website.paper_fields');
+        expect(found.find((one) => one.where === papersPath)?.message).toBe(
+            said('audit.msg_site_differs_no_cv', papersPath, 'website.paper_fields')
+        );
         expect(found.filter((one) => one.action === 'website')).toEqual([]);
     });
 
@@ -576,14 +598,14 @@ describe('the website of the audit', () => {
             return value;
         });
         const swapped = siteHub({ ...files, [papersPath]: entriesSwapped });
-        expect(websiteFindings(swapped, checkOf(swapped)).map((one) => one.message)).toEqual([
-            said('audit.msg_site_differs', papersPath, 'journal.papers.0.authors')
+        expect(websiteFindings(swapped, checkOf(swapped)).map((one) => one.signature)).toEqual([
+            differsAt('journal.papers.0.authors')
         ]);
 
         const sectionsSwapped = papersWith(({ journal, ...rest }) => ({ ...rest, journal }));
         const moved = siteHub({ ...files, [papersPath]: sectionsSwapped });
-        expect(websiteFindings(moved, checkOf(moved)).map((one) => one.message)).toEqual([
-            said('audit.msg_site_differs', papersPath, 'journal')
+        expect(websiteFindings(moved, checkOf(moved)).map((one) => one.signature)).toEqual([
+            differsAt('journal')
         ]);
     });
 
@@ -774,7 +796,7 @@ describe('the shape of the audit setting', () => {
             const hub = hubOf(broken);
             const found = findingsOf(hub, [projectAt('projects/a', { stage: 'nascent' })], primary);
             expect(shapeKeys(found)).toEqual([...keys].sort());
-            expect(scopesSaying(found, said('audit.msg_required_file', 'README.md'))).toEqual([
+            expect(scopesSaying(found, said('audit.msg_required_file'), 'README.md')).toEqual([
                 'projects/a'
             ]);
         }
@@ -809,10 +831,10 @@ describe('the shape of the audit setting', () => {
 `;
         const found = findingsOf(hubOf(setting), [projectAt('projects/a', { stage: 'nascent' })]);
         expect(shapeKeys(found)).toEqual(['audit.required_files.0.tiers']);
-        expect(scopesSaying(found, said('audit.msg_required_file', 'present/present.yml'))).toEqual(
+        expect(scopesSaying(found, said('audit.msg_required_file'), 'present/present.yml')).toEqual(
             []
         );
-        expect(scopesSaying(found, said('audit.msg_required_file', 'README.md'))).toEqual([
+        expect(scopesSaying(found, said('audit.msg_required_file'), 'README.md')).toEqual([
             'projects/a'
         ]);
     });

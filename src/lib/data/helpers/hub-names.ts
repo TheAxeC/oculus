@@ -18,7 +18,7 @@
 
 import { z } from 'zod';
 import { byKey, isMap } from './guards.ts';
-import { findingText, type TextCatalog } from './finding-text.ts';
+import { findingText, type TextCatalog } from './findings/finding-text.ts';
 import {
     COLLECTION_FLAGS,
     REGISTRY_WORDS,

@@ -1,6 +1,6 @@
 // Layer 1, data tests. The one module that reads a deck folder (data/sources/documents/decks.ts),
 // for the snapshot build and for the deck route: the projects of a deck's slides, their facts and
-// their domains, and the findings the build raises over them, which the Findings view lists. Each
+// their domains, and the findings the build raises over them, which the findings store lists. Each
 // row reads one deck through the route's read (`readDeck`) and through the module over the build's
 // own input, and compares the two answers whole. A hub whose settings give its own deck order and
 // categories is read through the module for the order of the decks a group discovers. The
@@ -41,16 +41,16 @@ const submitted = { field: 'stage', words: ['submitted / under review'], keys: [
 const graphs = { field: 'domain', words: ['Graph learning'], keys: ['hub:graphs'] };
 const labOnly = { field: 'domain', words: ['Lab only'], keys: ['lab:labonly'] };
 
-/** The merge's finding of the domain key `key` of the project `id`, held by the hubs `hubs`. */
-const ambiguous = (id: string, key: string, hubs: string): string =>
-    `hub/projects/manuscripts/${id}/project.yml:undefined domain is ${key}, which the hubs ${hubs} each hold and its own hub does not, so it names no record`;
+/** The merge's finding of the domain key `key` of the project `id`, held by several other hubs. */
+const ambiguous = (id: string, key: string): string =>
+    `hub/projects/manuscripts/${id}/project.yml:undefined domain ${key}: in several hubs`;
 
 /**
  * The finding of the manifest check on the domain key `key` of the project `id`, at the line of its
  * `domain:`, which the check raises for a key no hub holds, the empty key among them.
  */
 const notKey = (id: string, key: string): string =>
-    `hub/projects/manuscripts/${id}/project.yml:5 domain is ${key}, which is not a key of domains`;
+    `hub/projects/manuscripts/${id}/project.yml:5 domain: ${key} not in domains`;
 
 /** One deck read on the route, with what the build and the route should give for it. */
 type Row = {
@@ -116,7 +116,7 @@ const ROWS: Row[] = [
             summary: ['hub:graphs', 'lab:labonly', undefined, undefined],
             grid: ['hub:graphs', 'lab:labonly', undefined, undefined]
         },
-        domains: [ambiguous('twind', 'twin', 'lab, far'), notKey('stray', 'nowhere')]
+        domains: [ambiguous('twind', 'twin'), notKey('stray', 'nowhere')]
     },
     {
         row: 'a project deck naming a domain key only another hub holds',
@@ -136,7 +136,7 @@ const ROWS: Row[] = [
         root: 'hub',
         path: 'projects/manuscripts/twind/present',
         slides: [['main.md#0', 'twind', undefined]],
-        domains: [ambiguous('twind', 'twin', 'lab, far')]
+        domains: [ambiguous('twind', 'twin')]
     },
     {
         row: 'a project deck naming a domain key its own hub holds',
@@ -174,7 +174,7 @@ const ROWS: Row[] = [
             ]
         },
         placeholders: [
-            'hub/projects/ideas/quantum/present/main.md:1 {{project.venue}} holds no value for the project quantum; it is filled with nothing'
+            'hub/projects/ideas/quantum/present/main.md:1 {{project.venue}}: empty for quantum'
         ],
         title: 'Quantum'
     },
@@ -224,7 +224,7 @@ const ROWS: Row[] = [
             ]
         },
         placeholders: [
-            'hub/projects/manuscripts/ghost/present/main.md:1 {{project.venue}} holds no value for the project ghost; it is filled with nothing'
+            'hub/projects/manuscripts/ghost/present/main.md:1 {{project.venue}}: empty for ghost'
         ],
         title: 'Ghost'
     },
@@ -236,9 +236,9 @@ const ROWS: Row[] = [
         projects: { empty: [exploring, research] },
         domains: [notKey('empty', '')],
         placeholders: [
-            'hub/projects/manuscripts/empty/present/main.md:1 {{project.lead}} holds no value for the project empty; it is filled with nothing',
-            'hub/projects/manuscripts/empty/present/main.md:1 {{project.venue}} holds no value for the project empty; it is filled with nothing',
-            'hub/projects/manuscripts/empty/present/main.md:1 {{project.year}} holds no value for the project empty; it is filled with nothing'
+            'hub/projects/manuscripts/empty/present/main.md:1 {{project.lead}}: empty for empty',
+            'hub/projects/manuscripts/empty/present/main.md:1 {{project.venue}}: empty for empty',
+            'hub/projects/manuscripts/empty/present/main.md:1 {{project.year}}: empty for empty'
         ],
         title: 'Empty'
     },

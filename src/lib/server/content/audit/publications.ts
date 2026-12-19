@@ -1,17 +1,18 @@
 // Layer 2, server. The audit's publications section: the website's three generated files, built in
 // memory from the primary hub's files (website/files.ts), against the files on disk at the paths
-// `website.files` gives. A file that differs is one finding naming the file and the first place it
-// differs at, and while `website.cv_sections` holds a section, `website.paper_fields` a row and
-// `website.paper_list` a word the finding offers Write the website. A manifest, a career row or a
-// research line the website cannot be written with is a finding of its own, a research line in the
-// Missing data section, the rest here. The section runs for the primary hub alone, whose
-// `website.folder` names the website: an empty folder checks nothing, a folder that is not there
-// is one finding naming it, and a path of `website.files` that cannot be used is one finding naming
-// its key, with none of the four files read.
+// `website.files` gives. A file that differs is one finding filed under the file, its signature
+// reading the first place it differs at; while every setting the files are written from is set
+// (`website.cv_sections`, `website.cv_lists`, `website.cv_fields`, `website.paper_fields` and
+// `website.paper_list`) the finding offers Write the website, and otherwise it names the first of
+// them unset. A manifest, a career row or a research line the website cannot be written with is a
+// finding of its own, a research line in the Missing data section, the rest here. The section runs
+// for the primary hub alone, whose `website.folder` names the website: an empty folder checks
+// nothing, a folder that is not there is one finding naming it, and a path of `website.files` that
+// cannot be used is one finding naming its key, with none of the four files read.
 
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { parse } from 'yaml';
+import { parse, YAMLError } from 'yaml';
 import type { Career, Person } from '../../../data/model/index.ts';
 import {
     cvSettingsHeld,
@@ -45,8 +46,8 @@ export type WebsiteCheck = {
 const WEBSITE = 'website';
 
 /**
- * The website's own file at `at` in its folder, its research lines under `key`, read; a problem
- * when it does not parse.
+ * The website's own file at `at` in its folder, its research lines under `key`, read; when it does
+ * not parse, the line the YAML parser stopped at, or `?` for an error that carries no position.
  */
 function siteOf(dir: string, at: string, key: string): SiteFile | { unreadable: string } {
     const path = join(dir, at);
@@ -55,9 +56,26 @@ function siteOf(dir: string, at: string, key: string): SiteFile | { unreadable: 
         return readSite(parse(slurp(path)), at, key);
     } catch (error) {
         return {
-            unreadable: error instanceof Error ? error.message.split('\n')[0] : String(error)
+            unreadable:
+                error instanceof YAMLError && error.linePos !== undefined
+                    ? String(error.linePos[0].line)
+                    : '?'
         };
     }
+}
+
+/**
+ * The first setting the website's files cannot be written without, in the order a reader sets them
+ * up, or the empty text when every one is set.
+ */
+function unsetSetting(setting: WebsiteSettings): string {
+    if (setting.cvSections.length === 0) return 'website.cv_sections';
+    if (!cvSettingsHeld(setting)) {
+        return setting.cvLists.length === 0 ? 'website.cv_lists' : 'website.cv_fields';
+    }
+    if (setting.paperFields.length === 0) return 'website.paper_fields';
+    if (setting.paperList === '') return 'website.paper_list';
+    return '';
 }
 
 /** The manifest's key a finding about a manifest's record names. */
@@ -138,11 +156,8 @@ export function publications(input: AuditInput, add: (f: Raised) => void): void 
         paths: files
     });
     for (const problem of built.problems) add(raised(input, problem, where));
-    const writable =
-        check.setting.cvSections.length > 0 &&
-        cvSettingsHeld(check.setting) &&
-        check.setting.paperFields.length > 0 &&
-        check.setting.paperList !== '';
+    const unset = unsetSetting(check.setting);
+    const writable = unset === '';
     for (const file of built.files) {
         const path = join(check.dir, file.name);
         const found = differences(file.text, slurp(path), check.setting.paperFields);
@@ -157,10 +172,10 @@ export function publications(input: AuditInput, add: (f: Raised) => void): void 
             ...(place === ''
                 ? writable
                     ? sentence('audit.msg_site_differs_whole', file.name)
-                    : sentence('audit.msg_site_differs_whole_no_cv', file.name)
+                    : sentence('audit.msg_site_differs_whole_no_cv', file.name, unset)
                 : writable
                   ? sentence('audit.msg_site_differs', file.name, place)
-                  : sentence('audit.msg_site_differs_no_cv', file.name, place))
+                  : sentence('audit.msg_site_differs_no_cv', file.name, unset, place))
         });
     }
 }

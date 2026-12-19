@@ -1,8 +1,8 @@
 <script lang="ts">
     // Layer 3, view partial. One slide of a deck as the workbench draws it: in a Stage, in the
     // slide's shape, measured, the measure going to the Present store
-    // (state/life/present.svelte.ts), which makes a slide too tall a finding of the Findings view
-    // and a mark on its Overview tile. A slide lays its figures out inside its frame and draws its
+    // (state/life/present.svelte.ts), which makes a slide too tall a finding, drawn as a line under
+    // its Overview tile's caption. A slide lays its figures out inside its frame and draws its
     // text as large as fits (Slide.svelte), so it is too tall only when its text, or a figure with
     // its caption, does not fit at the least size. The Present pane, both slides of its presenter
     // screen and the Overview's tiles draw a slide through this, so every slide the workbench

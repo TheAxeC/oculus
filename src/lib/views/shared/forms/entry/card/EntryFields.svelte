@@ -5,8 +5,8 @@
     // website (`website.schema_section`), which is changed in the entry's editor.
     //
     // On the entry's page the card hands each of its two columns (`column`,
-    // views/shared/card/record/RecordDetails.svelte) its own share, every field under its small
-    // label (RecordField.svelte beside it), as the project page draws its fields
+    // views/shared/card/record/page/RecordDetails.svelte) its own share, every field under its
+    // small label (RecordField.svelte beside it), as the project page draws its fields
     // (views/shared/card/project/CardDetails.svelte): the left column the prose, the subtitle, each
     // meta pair under its own label, the long body fields drawn whole and the plain words; the
     // right one the rest, the people with the words of each row, the records a field names, the

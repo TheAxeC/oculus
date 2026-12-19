@@ -9,7 +9,10 @@
 // app's icon theme is a finding when no approved, enabled app offers that theme, and the file icons
 // are Seti then. Each finding names the file the value was read from and the key it is at.
 
-import { findingText, type TextCatalog } from '../../../../../data/helpers/finding-text.ts';
+import {
+    findingText,
+    type TextCatalog
+} from '../../../../../data/helpers/findings/finding-text.ts';
 import { appActive } from '../../../../../data/helpers/files/apps/apps.ts';
 import { splitAppChoice } from '../../../../../data/helpers/files/apps/choices.ts';
 import { appSettingValues, readSettings } from '../../../../../data/helpers/files/apps/settings.ts';
@@ -71,7 +74,7 @@ function settingFindings(held: AppsHeld, input: StoredInput): Finding[] {
         );
         for (const read of readSettings(declaredBy(app), own)) {
             if (read.flaw !== null) {
-                note(read.key, FLAW_TEXT[read.flaw], read.key, app.row.title);
+                note(read.key, FLAW_TEXT[read.flaw], read.key);
             }
         }
     }

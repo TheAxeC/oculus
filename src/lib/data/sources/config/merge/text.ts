@@ -18,12 +18,13 @@ import {
     isPluralMap,
     pluralIssues,
     type TextCatalog
-} from '../../../helpers/finding-text.ts';
+} from '../../../helpers/findings/finding-text.ts';
+import { basename } from 'node:path';
 import { isMap } from '../../../helpers/guards.ts';
 import type { Finding } from '../../../model/index.ts';
 import { issueText, shapeIssues } from '../../../shapes/shape-issues.ts';
 import { mapOfShape, readAs, textOrNumberOnlyShape } from '../../../shapes/shapes.ts';
-import { errorLine } from '../../yaml-file.ts';
+import { errorAt } from '../../yaml-file.ts';
 import { z } from 'zod';
 
 /** The one top-level key more than one file may carry. Catalog fragments merge by dotted leaf. */
@@ -37,7 +38,7 @@ export type PendingFinding = { file: string; key: string; words: (catalog: TextC
 
 /** The finding of a config file whose text does not parse, with the parser's line. */
 export function unparsed(file: string, error: unknown): PendingFinding {
-    const message = errorLine(error);
+    const message = errorAt(error);
     return {
         file,
         key: '',
@@ -169,7 +170,7 @@ export function mergeText(
                 file,
                 key: dotted,
                 words: (catalog) =>
-                    findingText(catalog, 'findings.config.defined_twice', dotted, earlier, name)
+                    findingText(catalog, 'findings.config.defined_twice', dotted, basename(earlier))
             });
         }
         held[key] = entry;

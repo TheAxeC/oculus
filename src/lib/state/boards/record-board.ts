@@ -26,7 +26,7 @@
 
 import { z } from 'zod';
 import type { Id, Project, Snapshot } from '../../data/model/index.ts';
-import type { PluralForm } from '../../data/helpers/finding-text.ts';
+import type { PluralForm } from '../../data/helpers/findings/finding-text.ts';
 import { byKey, isMap } from '../../data/helpers/guards.ts';
 import { addressOfId, hubId } from '../../data/helpers/hub-names.ts';
 import { readAs } from '../../data/shapes/shapes.ts';

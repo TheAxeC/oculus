@@ -8,8 +8,8 @@
     // On the page the name is words, the strip holds Edit and the tags wrap, so a long path is
     // drawn whole; the description and the notes are the left of the two columns of a record's
     // page and the tags, the modality and the source the right, each under its small label
-    // (views/shared/card/record/RecordDetails.svelte), and the card draws no strip of projects,
-    // which the row under the page's card counts.
+    // (views/shared/card/record/page/RecordDetails.svelte), and the card draws no strip of
+    // projects, which the row under the page's card counts.
     //
     // A set whose sources are all of kinds a row of its hub's `recover.sources` reads has the
     // Recover action, which opens the dataset's Recover view beside this one for its own hub and
@@ -45,6 +45,7 @@
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
     import { keyOf, rootOf } from '$lib/state/shared/page/hubs';
+    import { findingAbout } from '$lib/state/system/findings/owner';
 
     const client = useState();
     const {
@@ -282,6 +283,7 @@
         title={name}
         titleHtml={inlineMarkdown(name, cardMath(name), htmlMemo)}
         record={dataset}
+        findingsOf={findingAbout(collection, dataset)}
         {actions}
         {onsaid}
         {meta}

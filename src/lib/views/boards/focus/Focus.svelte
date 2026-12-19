@@ -17,32 +17,37 @@
     // board's own words for the sections it knows how to draw: `command_center` the command center
     // of the dates the records hold, the snoozed lines and the attention and refresh lines, `tasks`
     // the tasks section of the work the reader set down (the follow-ups, the subtasks and the
-    // entries of the tasks file, dated or not), `quick_add` the quick add, `awaiting` the box of
-    // what is out for an answer, `band` the band of durable work that is not a project, and `lanes`
-    // the lanes each project's stage and chips put it on, with the message of a board with no
-    // project. A section the list leaves out is not drawn. The said line is drawn after the quick
-    // add, and at the top of the board when the list leaves the quick add out.
+    // entries of the tasks file, dated or not), `findings` the findings section of everything found
+    // wrong, grouped by what each finding is about (findings/FocusFindings.svelte), `quick_add` the
+    // quick add, `awaiting` the box of what is out for an answer, `band` the band of durable work
+    // that is not a project, and `lanes` the lanes each project's stage and chips put it on, with
+    // the message of a board with no project. A section the list leaves out is not drawn. The said
+    // line is drawn after the quick add, and at the top of the board when the list leaves the
+    // quick add out.
     //
     // It counts nothing and draws little. The arithmetic is the pure functions of
-    // state/boards/focus.ts, state/boards/focus/filter.ts, state/boards/focus/tab.ts and
-    // state/feeds/feeds.ts; the markup is six partials under views/boards/focus/ (Band,
-    // CommandCenter, FocusBar, Lanes, QuickAdd and Tasks), which are this view's own and which
-    // nothing else may import. What is left here is the composition, the awaiting-a-response box,
-    // and the one line that says what the last write answered. The career file is the Career view's
-    // (views/academic/career/Career.svelte). The command center, the tasks section, each cluster or
-    // lane section of the lanes and the band fold the same way, each by a control on its heading,
-    // and which of them is closed is kept in the tab's instance state under its key
-    // (state/boards/focus/tab.ts `FoldKey`), so a reload and a move of the tab keep it; all of them
-    // start open. A line of the command center's Needs attention that covers several items folds by
-    // a control on that line and starts closed, and whether it is open is kept beside the others.
+    // state/boards/focus.ts, state/boards/focus/filter.ts, state/boards/focus/tab.ts,
+    // state/system/findings/groups.ts and state/feeds/feeds.ts; the markup is the partials under
+    // views/boards/focus/ (CommandCenter, FocusBar, QuickAdd, Tasks, lanes/ with Lanes and Band,
+    // and findings/ with the findings section), which are this view's own and which nothing else
+    // may import. What is left here is the composition, the awaiting-a-response box, and the one
+    // line that says what the last write answered. The career file is the Career view's
+    // (views/academic/career/Career.svelte). The command center, the tasks section, the findings
+    // section and each of its groups, each cluster or lane section of the lanes and the band fold
+    // the same way, each by a control on its heading, and which of them is closed is kept in the
+    // tab's instance state under its key (state/boards/focus/tab.ts `FoldKey`), so a reload and a
+    // move of the tab keep it; all of them start open but the findings' groups. A line of the
+    // command center's Needs attention that covers several items, and a group of the findings
+    // section, folds by a control on its line and starts closed, and whether it is open is kept
+    // beside the others.
     //
     // Under the header is the filter line (FocusBar.svelte): Mine only, the Role, Tier, Pillar and
     // Hub groups as a project board's first line draws them, then the five windows, how far back
     // and ahead the dated lines reach, and Clear all; the picks and the windows are kept in the
     // tab's instance state beside the folds (state/boards/focus/tab.ts). The page works the filter
     // and the windows out once (state/boards/focus/filter.ts) and hands the command center, the
-    // tasks, the awaiting box, the band and the lanes the records it keeps and how many rows each
-    // hides; the quick add reads the whole portfolio.
+    // tasks, the findings, the awaiting box, the band and the lanes the records it keeps and how
+    // many rows each hides; the quick add reads the whole portfolio.
     //
     // Every name of the awaiting box is a button. A name of Applications or Grants opens its
     // entry's page, as a card title of its collection does, and is plain words when its hub holds
@@ -59,9 +64,10 @@
     import Pane from '$lib/ui/frame/Pane.svelte';
     import Surface from '$lib/ui/frame/Surface.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
-    import Band from './Band.svelte';
+    import Band from './lanes/Band.svelte';
     import CommandCenter from './CommandCenter.svelte';
     import FocusBar from './FocusBar.svelte';
+    import FocusFindings from './findings/FocusFindings.svelte';
     import Lanes from './lanes/Lanes.svelte';
     import QuickAdd from './QuickAdd.svelte';
     import Tasks from './Tasks.svelte';
@@ -331,6 +337,18 @@
                     {now}
                     open={foldOpen(folds, 'tasks')}
                     ontoggle={() => fold('tasks')}
+                    onproject={openProject}
+                    onsaid={(text: string) => (said = text)}
+                />
+            {:else if section === 'findings'}
+                <FocusFindings
+                    instance={instance.id}
+                    whole={snapshot}
+                    kept={page?.snapshot ?? null}
+                    open={foldOpen(folds, 'findings')}
+                    ontoggle={() => fold('findings')}
+                    isOpen={(key: FoldKey) => foldOpen(folds, key)}
+                    onfold={fold}
                     onproject={openProject}
                     onsaid={(text: string) => (said = text)}
                 />

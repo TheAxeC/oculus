@@ -2,9 +2,9 @@
 // the Recover view's store reads (state/system/machine/recover.svelte.ts), declared once here and
 // re-exported by data/model/index.ts, with the one target word that names this Mac, which the
 // routes, the store and the reader of `clusters:` share. A dataset's sources, `RecoverSource`,
-// belong to the dataset registry's entity and are declared in data/model/model-entities.ts. No
-// shape names a service: a source's service is the `downloads` row its row of `recover.sources`
-// signs in with.
+// belong to the dataset registry's entity and are declared in
+// data/model/entities/model-entities.ts. No shape names a service: a source's service is the
+// `downloads` row its row of `recover.sources` signs in with.
 
 /**
  * The Recover target of this Mac; every other target is the key of a cluster of `slurm.resource`,

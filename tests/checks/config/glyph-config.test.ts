@@ -115,9 +115,7 @@ describe("the glyphs and icons of oculus's own config directory", () => {
         expect(
             found.filter((one) => one.file.endsWith('glyphs.yml')).map((one) => one.key)
         ).toEqual(['blank', 'count', 'mark', 'wide']);
-        expect(found.map((one) => one.message)).toContain(
-            'glyph wide has no stand-in of one to three printable ASCII characters'
-        );
+        expect(found.map((one) => one.message)).toContain('glyph wide: no ASCII stand-in');
     });
 
     it('ships a drawing for every one of them', () => {
@@ -137,9 +135,9 @@ describe("the glyphs and icons of oculus's own config directory", () => {
             text: loadConfig(engineDir()).config.text
         };
         expect(iconFindings(engineDir(), drifted).map((one) => one.message)).toEqual([
-            'glyph flag has no icon',
-            'the icon package ships no nonesuch-icon.svg',
-            'nothing is not a name in config/catalogs/glyphs.yml'
+            'glyph flag: no icon',
+            'no icon nonesuch-icon',
+            'nothing: unknown glyph'
         ]);
         expect(iconSet(drifted)).toEqual({});
     });
@@ -151,8 +149,8 @@ describe("the glyphs and icons of oculus's own config directory", () => {
             text: loadConfig(engineDir()).config.text
         };
         expect(iconFindings(engineDir(), inherited).map((one) => one.message)).toEqual([
-            'glyph toString has no icon',
-            'constructor is not a name in config/catalogs/glyphs.yml'
+            'glyph toString: no icon',
+            'constructor: unknown glyph'
         ]);
         expect(Object.keys(iconSet(inherited))).toEqual(['pin']);
     });

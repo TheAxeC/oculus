@@ -292,26 +292,20 @@ describe('the fields of a collections entry', () => {
             name: 'a text',
             sort: 'deadline',
             read: undefined,
-            found: [
-                'the sort "deadline" of the entry events is not a list of fields; its cards go by their title'
-            ]
+            found: ['events: sort not a list of fields']
         },
         { name: 'an empty list', sort: [], read: undefined, found: [] },
         {
             name: 'a map',
             sort: { by: 'date' },
             read: undefined,
-            found: [
-                'the sort {"by":"date"} of the entry events is not a list of fields; its cards go by their title'
-            ]
+            found: ['events: sort not a list of fields']
         },
         {
             name: 'a list holding a number',
             sort: ['status', 3],
             read: undefined,
-            found: [
-                'the sort ["status",3] of the entry events is not a list of fields; its cards go by their title'
-            ]
+            found: ['events: sort not a list of fields']
         }
     ])('reads a sort that is $name', (row) => {
         const list = [{ key: 'events', file: 'events.yml', sort: row.sort }];
@@ -326,8 +320,7 @@ describe('the fields of a collections entry', () => {
         expect(findingsOf(list)).toEqual([
             {
                 key: 'collections[0].key',
-                message:
-                    "the key venues is the id of one of oculus's own views; the collection gets no card-list view"
+                message: 'venues is the id of an oculus view'
             }
         ]);
         const [entry] = collectionFiles(list, WORDS);
@@ -343,8 +336,7 @@ describe('the fields of a collections entry', () => {
         expect(findingsOf(list)).toEqual([
             {
                 key: 'collections[1].registry',
-                message:
-                    'registry venues is already named by the entry outlets; that entry is the registry and this one a plain collection'
+                message: 'registry venues already named by outlets'
             }
         ]);
         expect(collectionFiles(list, WORDS).map((one) => one.registry)).toEqual([
@@ -358,7 +350,7 @@ describe('the fields of a collections entry', () => {
         expect(findingsOf(list)).toEqual([
             {
                 key: 'collections[0].registry',
-                message: 'registry venue names no registry; the entry is a plain collection'
+                message: 'no registry venue'
             }
         ]);
         expect(collectionFiles(list, WORDS)[0].registry).toBeUndefined();
@@ -378,7 +370,7 @@ describe('the fields of a collections entry', () => {
         expect(findingsOf(list)).toEqual([
             {
                 key: 'collections[0].label',
-                message: 'views.nonesuch names no word of the text catalog; the field is not read'
+                message: 'no word views.nonesuch'
             }
         ]);
         expect(collectionFiles(list, WORDS)[0].label).toBeUndefined();
@@ -393,8 +385,7 @@ describe('the fields of a collections entry', () => {
         expect(findingsOf(list, words)).toEqual([
             {
                 key: 'collections[1].ticker.category',
-                message:
-                    'ticker category nonesuch names no word of ticker_categories; the entry gives no ticker lines'
+                message: 'no ticker category nonesuch'
             }
         ]);
         expect(collectionFiles(list, words).map((one) => one.ticker)).toEqual([
@@ -418,8 +409,7 @@ describe('the fields of a collections entry', () => {
             {
                 file: VOCAB_FILE,
                 key: 'ticker_categories.report.label',
-                message:
-                    'the label of the ticker category report names no word of the text catalog; the field is not read'
+                message: 'label: no word report'
             }
         ]);
         setCatalog(CATALOG);
@@ -439,13 +429,11 @@ describe('the fields of a collections entry', () => {
         expect(findingsOf(list)).toEqual([
             {
                 key: 'collections[0].ticker',
-                message:
-                    'the ticker "report" of the entry statements is not a map of a category word and an undated flag; the entry gives no ticker lines'
+                message: 'statements: ticker not a map of category and undated'
             },
             {
                 key: 'collections[1].ticker',
-                message:
-                    'the ticker {"category":"task","undated":3} of the entry notes is not a map of a category word and an undated flag; the entry gives no ticker lines'
+                message: 'notes: ticker not a map of category and undated'
             }
         ]);
         expect(collectionFiles(list, WORDS).map((one) => one.ticker)).toEqual([
@@ -466,8 +454,7 @@ describe('the fields of a collections entry', () => {
         expect(findingsOf(list)).toEqual([
             {
                 key: 'collections[0].dissemination_skip',
-                message:
-                    'the dissemination_skip ["attend"] of the entry events is not a map of fields to a value or a list of values; Disseminated in leaves none of its entries out'
+                message: 'events: dissemination_skip not a map of values'
             }
         ]);
         expect(collectionFiles(list, WORDS)[0].dissemination_skip).toBeUndefined();
@@ -478,8 +465,7 @@ describe('the fields of a collections entry', () => {
         expect(findingsOf(list)).toEqual([
             {
                 key: 'collections[0].group',
-                message:
-                    'group nonesuch names no rail page and no nav_groups key; the view is placed as one whose entry names no group'
+                message: 'no group nonesuch'
             }
         ]);
         expect(collectionFiles(list, WORDS)[0]).toEqual({
@@ -497,7 +483,7 @@ describe('the fields of a collections entry', () => {
         expect(findingsOf(list)).toEqual([
             {
                 key: `collections[0].${field}`,
-                message: `${word} names no word of the text catalog; the field is not read`
+                message: `no word ${word}`
             }
         ]);
         expect(collectionFiles(list, WORDS)[0]).toEqual({ key: 'grants', file: 'grants.yml' });

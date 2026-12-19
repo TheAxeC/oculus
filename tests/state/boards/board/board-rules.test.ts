@@ -18,7 +18,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AuditFinding, Pillar, Project } from '../../../../src/lib/data/model/index.ts';
 import { portfolioConfigFrom } from '../../../../src/lib/data/index.ts';
-import { findingText } from '../../../../src/lib/data/helpers/finding-text.ts';
+import { findingText } from '../../../../src/lib/data/helpers/findings/finding-text.ts';
 import { boardsFindings } from '../../../../src/lib/data/sources/config/sections/boards.ts';
 import {
     categoriesOf,

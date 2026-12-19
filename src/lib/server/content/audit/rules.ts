@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { relative } from 'node:path';
 import { z } from 'zod';
-import { findingText, pluralFindingText } from '../../../data/helpers/finding-text.ts';
+import { findingText, pluralFindingText } from '../../../data/helpers/findings/finding-text.ts';
 import { byKey, isMap, scalar } from '../../../data/helpers/guards.ts';
 import { settingReader } from '../../../data/sources/config/settings/reader.ts';
 import { filledText } from '../../../data/shapes/shapes.ts';
@@ -14,12 +14,13 @@ import { skippedTiers, wordsWith } from '../../../data/shapes/vocab-keys.ts';
 import { DEPOSIT_STATUSES, REPRODUCED_STATUSES } from '../../../data/shapes/project-facts.ts';
 import { rolesOf, type Role } from '../../../data/shapes/boards/roles.ts';
 import { boardsTaking, takeContext } from '../../../data/shapes/boards/takes.ts';
-import type { Holders } from '../../../data/helpers/hub-names.ts';
+import { bareId, PROJECTS_TARGET, type Holders } from '../../../data/helpers/hub-names.ts';
 import type {
     AuditFinding,
     Collection,
     DepositCheck,
     Domain,
+    FindingRecord,
     HubLayout,
     Id,
     Project
@@ -291,16 +292,39 @@ export function pluralSentence(key: string, count: number, ...args: (string | nu
  * What a rule hands the collector: where the finding is and which catalog sentence says it.
  * `signed` are the arguments the signature reads when they differ from the sentence's, as when a
  * word of the catalog stands in for a value the record lacks, so rewording that word keeps a mute.
+ * `record` is the project or the entry the finding is about, by its collection and its key, which
+ * the collector names with the hub.
  */
-export type Raised = Omit<AuditFinding, 'signature' | 'message' | 'hub'> &
-    Sentence & { signed?: readonly (string | number)[] };
+export type Raised = Omit<AuditFinding, 'signature' | 'message' | 'hub' | 'record'> &
+    Sentence & {
+        signed?: readonly (string | number)[];
+        record?: Omit<FindingRecord, 'hub'>;
+    };
+
+/** The record a finding about a project names: the project, by its key in its hub. */
+export function projectAbout(project: Pick<Project, 'id' | 'root'>): Omit<FindingRecord, 'hub'> {
+    return { collection: PROJECTS_TARGET, id: bareId(project) };
+}
+
+/**
+ * The record a finding about an entry of a collection names: the collection by its key and the
+ * entry by its own; none for an entry with no key, which no page draws.
+ */
+export function entryAbout(
+    collection: Pick<Collection, 'id' | 'root'>,
+    entry: Pick<Collection['entries'][number], 'id' | 'root'>
+): { record?: Omit<FindingRecord, 'hub'> } {
+    const id = bareId(entry);
+    return id === '' ? {} : { record: { collection: bareId(collection), id } };
+}
 
 /**
  * A collector, so a rule adds a finding without knowing how one is keyed or worded. Every finding
- * is marked with the hub `root` it is of, and its file is under that hub's root unless the rule
- * named a repository's. The scope it carries is the rule's own, with no hub in it; the signature
- * reads the scope of a hub other than the `primary` with the hub's name and a colon in front, so a
- * finding of the same place in two hubs has two signatures and a stored mute keeps its hash.
+ * is marked with the hub `root` it is of, the record it names with it too, and its file is under
+ * that hub's root unless the rule named a repository's. The scope it carries is the rule's own,
+ * with no hub in it; the signature reads the scope of a hub other than the `primary` with the
+ * hub's name and a colon in front, so a finding of the same place in two hubs has two signatures
+ * and a stored mute keeps its hash.
  */
 export function collector(
     catalog: Record<string, string>,
@@ -313,10 +337,11 @@ export function collector(
     const found: AuditFinding[] = [];
     return {
         found,
-        add({ key, args, count, signed, ...finding }) {
+        add({ key, args, count, signed, record, ...finding }) {
             const scope = primary ? finding.scope : `${root}:${finding.scope}`;
             found.push({
                 ...finding,
+                ...(record === undefined ? {} : { record: { ...record, hub: root } }),
                 hub: root,
                 root: finding.root ?? root,
                 message:
@@ -376,9 +401,9 @@ export function fileOf(hub: string, path: string): string {
 /**
  * The file a finding about a project is about, as the finding carries it: for a project of the
  * hub, the hub-relative path and no `root`; for a project read from a repository, the path
- * relative to the repository and the key of the root that holds it, which the Audit section of
- * Findings opens as `{ root, path }`. A path outside the project's root is no file and carries no
- * `root`.
+ * relative to the repository and the key of the root that holds it, which a press on the
+ * finding's row opens as `{ root, path }`. A path outside the project's root is no file and
+ * carries no `root`.
  */
 export function fileIn(
     hub: string,

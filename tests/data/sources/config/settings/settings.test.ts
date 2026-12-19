@@ -626,7 +626,7 @@ describe('appsSettings', () => {
             [{ folders: ['secrets', 'a/b'], shaped: true }, 0]
         ],
         [
-            'the closed_paths finding, worded with the key and the file',
+            'the closed_paths finding, worded with the key',
             () => {
                 const [found] = behaviorFindings(
                     SHIPPED_AT,
@@ -635,11 +635,10 @@ describe('appsSettings', () => {
                 return [
                     found.key,
                     /config[\\/]defaults[\\/]behavior\.yml$/.test(found.file),
-                    found.message.includes('apps.closed_paths'),
-                    found.message.includes('config/defaults/behavior.yml')
+                    found.message.includes('apps.closed_paths')
                 ];
             },
-            ['apps.closed_paths', true, true, true]
+            ['apps.closed_paths', true, true]
         ],
         [
             'a catalog with no entry for an apps limit, which throws',
@@ -677,7 +676,7 @@ describe('untrackedChanges', () => {
             { ...SHIPPED, git: { untracked_changes: 'purple' } },
             'mixed',
             ['git.untracked_changes: choice'],
-            'git.untracked_changes must be one of mixed, separate, hidden'
+            'git.untracked_changes must be one of its choices'
         ],
         ['no catalog yet, null', {}, null, [], '']
     ] as [string, Record<string, unknown>, string | null, string[], string][])(

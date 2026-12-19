@@ -7,6 +7,7 @@
 // is marked so the view draws the gap and not a dead image, and it is a finding; so is an
 // `equation:` that names an image, which is not kept, since a slide's equation is LaTeX.
 
+import { basename } from 'node:path';
 import { z } from 'zod';
 import { str, strings } from '../../helpers/guards.ts';
 import { optionalTextShape, readOr, rowsShape, wordShape } from '../../shapes/shapes.ts';
@@ -80,13 +81,7 @@ const specsShape = rowsShape(specShape);
 const panelsShape = rowsShape(panelShape);
 
 /** The panels, each figure resolved: its address when it is there, the gap marked when not. */
-function panelsOf(
-    value: unknown,
-    figures: Figures,
-    raise: Raise,
-    key: string,
-    folder: string
-): PresentPanel[] {
+function panelsOf(value: unknown, figures: Figures, raise: Raise, key: string): PresentPanel[] {
     return readOr(panelsShape, value, []).map((row) => {
         const panel: PresentPanel = {};
         if (row.figure !== undefined) {
@@ -100,8 +95,7 @@ function panelsOf(
                     found.error === 'outside'
                         ? 'findings.deck.path_outside'
                         : 'findings.deck.figure_missing',
-                    row.figure,
-                    folder
+                    basename(row.figure)
                 );
             }
         }
@@ -113,20 +107,19 @@ function panelsOf(
 }
 
 /**
- * The slide one `kind: project` front matter and its body make. `folder` names the deck's folder
- * in the finding of a missing figure, and `key` names the slide.
+ * The slide one `kind: project` front matter and its body make; `key` names the slide in its
+ * findings.
  */
 export function projectSlide(
     meta: Record<string, unknown>,
     body: string,
     figures: Figures,
     raise: Raise,
-    key: string,
-    folder: string
+    key: string
 ): PresentSlide {
     const slide: PresentSlide = {
         specs: readOr(specsShape, meta.specs, []),
-        panels: panelsOf(meta.panels, figures, raise, key, folder),
+        panels: panelsOf(meta.panels, figures, raise, key),
         method: strings(meta.method),
         results: strings(meta.results)
     };
@@ -145,7 +138,7 @@ export function projectSlide(
     const equation = text('equation');
     if (equation !== undefined) {
         if (equationIsImage(equation)) {
-            raise(key, 'findings.deck.equation_image', equation.trim());
+            raise(key, 'findings.deck.equation_image');
         } else slide.equation = equation;
     }
     if (body.trim() !== '') slide.body = body;

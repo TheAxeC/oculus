@@ -1,12 +1,12 @@
-// Layer 2, server. One audit finding parked or brought back: the `audit_ignore:` list as the
-// reader sees it, with the signature added at the end or taken out, written into the `settings:`
-// map of the open workspace file.
+// Layer 2, server. One finding muted or brought back: the `audit_ignore:` list as the reader sees
+// it, with the signature added at the end or taken out, written into the `settings:` map of the
+// open workspace file.
 //
 // The list is a list with no `key:` field, so the workspace file holds it whole and it replaces
 // oculus's list (config-value.ts writes it, `own`, since the Settings view's rule for the list,
 // which only drops items, is not this write's). With no workspace file open the write is refused
-// with the sentence that says so. A park is not taken back from History: the Audit section of
-// Findings brings a finding back with the same write, so the outcome carries no record.
+// with the sentence that says so. A mute is not taken back from History: the mute control on the
+// finding's row brings it back with the same write, so the outcome carries no record.
 //
 // The watcher follows the workspace file, so the file this writes is pushed on the `config` channel
 // within a second and the audit is published again with the new muted list.

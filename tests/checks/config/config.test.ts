@@ -138,7 +138,7 @@ describe('loadConfig', () => {
             {
                 file: later,
                 key: 'palette',
-                message: 'key palette is already defined in a-first.yml; b-later.yml wins'
+                message: 'palette also defined in a-first.yml'
             }
         ]);
     });
@@ -158,7 +158,7 @@ describe('loadConfig', () => {
             {
                 file: later,
                 key: 'text.app.title',
-                message: 'key text.app.title is already defined in text/app.yml; text/ui.yml wins'
+                message: 'text.app.title also defined in app.yml'
             }
         ]);
     });
@@ -173,7 +173,7 @@ describe('loadConfig', () => {
         expect(config.text).toEqual({ ...SENTENCES, 'app.title': 'oculus' });
         expect(findings.length).toBe(1);
         expect(findings[0].file).toBe(join(engine, 'config', 'defaults', 'broken.yml'));
-        expect(findings[0].message).toMatch(/^does not parse: /);
+        expect(findings[0].message).toMatch(/^does not parse at line /);
     });
 
     it('reports a file that is not a map and treats an empty file as no keys', () => {
@@ -188,13 +188,13 @@ describe('loadConfig', () => {
             {
                 file: join(engine, 'config', 'defaults', 'listy.yml'),
                 key: '',
-                message: 'is not a map of keys'
+                message: 'not a map'
             }
         ]);
     });
 
     // With no config directory there is no catalog to word the finding from, so it is written as
-    // its catalog key, which is what the Findings view shows for this one case.
+    // its catalog key, which is what a finding's row shows for this one case.
     it('reports a missing config directory and returns an empty map', () => {
         const engine = scratch();
         const { config, findings } = loadConfig(engine);
@@ -221,8 +221,8 @@ describe('loadConfig', () => {
 
         const { findings } = loadConfig(engine);
         expect(findings).toEqual([
-            { file: inner, key: 'text', message: 'text catalog: app.title is not a map' },
-            { file: root, key: 'text', message: 'text catalog: root is not a map' }
+            { file: inner, key: 'text', message: 'app.title not a map' },
+            { file: root, key: 'text', message: 'root not a map' }
         ]);
         // Without the sentence file the same finding is its key and the path, so the words above
         // are the catalog's and not the thrown error's.
@@ -429,7 +429,7 @@ describe('behaviorFindings', () => {
                 {
                     file: join(engine, 'config', 'defaults', 'behavior.yml'),
                     key,
-                    message: `${key} is not read; a schedule in the update tray runs unattended through its Run unattended choice`
+                    message: `${key} retired: use Run unattended`
                 }
             ]);
         }
@@ -438,10 +438,10 @@ describe('behaviorFindings', () => {
     // A `focus:` block in a malformed form, over the shipped configuration, gives one finding for
     // each value, row or field the page does not read, against behavior.yml.
     it.each([
-        [3, [['focus', 'focus must be a map; none of its keys is read']]],
+        [3, [['focus', 'focus not a map']]],
         [
             { venue_conc_warn: 'x' },
-            [['focus.venue_conc_warn', 'focus.venue_conc_warn must be a number; it is not read']]
+            [['focus.venue_conc_warn', 'focus.venue_conc_warn must be a number']]
         ]
     ])('words a focus block of the form %j', (focus, expected) => {
         const engine = scratch();
@@ -487,9 +487,9 @@ describe('themeFindings', () => {
 
     it('names a theme row whose glyph is empty or missing, and draws it with its words alone', () => {
         expect(said([{ name: 'a', glyph: '' }, { name: 'b' }, { name: 'c', glyph: 3 }])).toEqual([
-            'themes[0]: the theme a names no glyph; it is offered with its words alone',
-            'themes[1]: the theme b names no glyph; it is offered with its words alone',
-            'themes[2]: the theme c names no glyph; it is offered with its words alone'
+            'themes[0]: theme a: no glyph',
+            'themes[1]: theme b: no glyph',
+            'themes[2]: theme c: no glyph'
         ]);
     });
 
@@ -499,10 +499,7 @@ describe('themeFindings', () => {
                 { name: 'a', glyph: 'nonesuch' },
                 { name: 'b', glyph: 'constructor' }
             ])
-        ).toEqual([
-            'themes[0]: the theme a names a glyph glyphs.yml does not hold; it is offered with its words alone',
-            'themes[1]: the theme b names a glyph glyphs.yml does not hold; it is offered with its words alone'
-        ]);
+        ).toEqual(['themes[0]: theme a: unknown glyph', 'themes[1]: theme b: unknown glyph']);
     });
 
     it('names a second row repeating a theme, and nothing for two rows sharing a glyph', () => {
@@ -512,7 +509,7 @@ describe('themeFindings', () => {
                 { name: 'b', glyph: 'sun' },
                 { name: 'a', glyph: 'box' }
             ])
-        ).toEqual(['themes[2]: a second theme row names a; only the first is offered']);
+        ).toEqual(['themes[2]: theme a twice']);
     });
 
     it('names a theme row whose group is a number or empty, and draws it before the groups', () => {
@@ -523,10 +520,7 @@ describe('themeFindings', () => {
                 { name: 'c', glyph: 'sun', group: 'VS Code, dark' },
                 { name: 'd', glyph: 'sun' }
             ])
-        ).toEqual([
-            'themes[0]: the theme a names a group that is not words; it is drawn before the groups',
-            'themes[1]: the theme b names a group that is not words; it is drawn before the groups'
-        ]);
+        ).toEqual(['themes[0]: theme a: group not text', 'themes[1]: theme b: group not text']);
         setAppearance(
             {
                 ...SHIPPED,
@@ -549,7 +543,7 @@ describe('themeFindings', () => {
         const SHIKI = (key: string, message: string): string =>
             `appearance.yml code_themes.shiki${key}: ${message}`;
         expect(codeSaid({ code_themes: { ...lists, shiki: 'nord' } })).toEqual([
-            SHIKI('', 'code_themes.shiki is not a list of rows; no Shiki code theme is offered')
+            SHIKI('', 'code_themes.shiki not a list')
         ]);
         expect(
             codeSaid({
@@ -565,19 +559,10 @@ describe('themeFindings', () => {
                 }
             })
         ).toEqual([
-            SHIKI('[1]', 'the row 1 of code_themes.shiki has no id; it makes no code theme'),
-            SHIKI(
-                '[2]',
-                'a second row of code_themes.shiki names nord; only the first makes a code theme'
-            ),
-            SHIKI(
-                '[3]',
-                'code_themes.shiki names nope, which is no theme Shiki bundles; it makes no code theme'
-            ),
-            SHIKI(
-                '[4]',
-                'code_themes.shiki names tokens, which is no theme Shiki bundles; it makes no code theme'
-            )
+            SHIKI('[1]', 'code_themes.shiki row 1: no id'),
+            SHIKI('[2]', 'code_themes.shiki: nord twice'),
+            SHIKI('[3]', 'code_themes.shiki: nope not in Shiki'),
+            SHIKI('[4]', 'code_themes.shiki: tokens not in Shiki')
         ]);
         expect(codeSaid({ code_themes: { ...lists, shiki: [] } })).toEqual([]);
         expect(
@@ -590,7 +575,7 @@ describe('themeFindings', () => {
         const VSCODE = (key: string, message: string): string =>
             `appearance.yml code_themes.vscode${key}: ${message}`;
         expect(codeSaid({ code_themes: { ...lists, vscode: 'vscode-dark-plus' } })).toEqual([
-            VSCODE('', 'code_themes.vscode is not a list of rows; no VS Code code theme is offered')
+            VSCODE('', 'code_themes.vscode not a list')
         ]);
         expect(
             codeSaid({
@@ -606,19 +591,10 @@ describe('themeFindings', () => {
                 }
             })
         ).toEqual([
-            VSCODE('[1]', 'the row 1 of code_themes.vscode has no class; it makes no code theme'),
-            VSCODE(
-                '[2]',
-                'a second row of code_themes.vscode names vscode-dark-plus; only the first makes a code theme'
-            ),
-            VSCODE(
-                '[3]',
-                "a row of code_themes.vscode names tokens, which takes the UI theme's own code tokens; it makes no code theme"
-            ),
-            VSCODE(
-                '[4]',
-                'code_themes.vscode names vscode-nowhere, which has no TextMate rules in src/lib/themes/vscode-rules.json; it makes no code theme'
-            )
+            VSCODE('[1]', 'code_themes.vscode row 1: no class'),
+            VSCODE('[2]', 'code_themes.vscode: vscode-dark-plus twice'),
+            VSCODE('[3]', 'code_themes.vscode names tokens'),
+            VSCODE('[4]', 'code_themes.vscode: vscode-nowhere has no TextMate rules')
         ]);
         expect(codeSaid({ code_theme: 'vscode-nowhere', code_themes: lists })).toEqual([
             CODE('"vscode-nowhere"')
@@ -627,13 +603,12 @@ describe('themeFindings', () => {
 
     it("names an app_theme that is not words or names no theme, and nothing for a row's or an app's theme", () => {
         const APP = (shown: string): string =>
-            `appearance.yml app_theme: app_theme is ${shown}, which names neither a theme of themes nor an app's theme; a window of the desktop app whose theme names no theme it can draw starts on the first theme of themes`;
+            `appearance.yml app_theme: app_theme ${shown} is no theme`;
         const rows = [
             { name: 'a', glyph: 'sun' },
             { name: 'a', glyph: 'box' }
         ];
-        const repeated =
-            'appearance.yml themes[1]: a second theme row names a; only the first is offered';
+        const repeated = 'appearance.yml themes[1]: theme a twice';
         expect(codeSaid({ themes: rows, app_theme: 'a' })).toEqual([repeated]);
         expect(codeSaid({ themes: rows, app_theme: 'app:rice-pack/paper' })).toEqual([repeated]);
         expect(codeSaid({ themes: rows, app_theme: 'gone' })).toEqual([repeated, APP('"gone"')]);
@@ -651,7 +626,7 @@ describe('themeFindings', () => {
     }
 
     const CODE = (shown: string): string =>
-        `appearance.yml code_theme: code_theme is ${shown}, which is neither tokens, a VS Code theme nor the id of a Shiki theme the choice offers; the editor colours code from the tokens instead`;
+        `appearance.yml code_theme: code_theme ${shown} is no code theme`;
 
     it('names a code theme that is no listed id, one finding per value, case included', () => {
         expect(codeSaid({ code_theme: 'not-a-theme' })).toEqual([CODE('"not-a-theme"')]);

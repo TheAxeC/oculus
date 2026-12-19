@@ -62,7 +62,6 @@ Every registered view is listed by its words.
 | Domains | domains |
 | Map | map |
 | Pillars | pillars |
-| Findings | findings |
 | Help | help |
 | Keyboard Shortcuts | keys |
 | History | history |

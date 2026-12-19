@@ -9,7 +9,10 @@
 // The scan runs `checkToolFiles` after the manifest was read, as it runs `checkThemes`, so the
 // page is offered only files that read.
 
-import { findingText, type TextCatalog } from '../../../../../data/helpers/finding-text.ts';
+import {
+    findingText,
+    type TextCatalog
+} from '../../../../../data/helpers/findings/finding-text.ts';
 import { SHIPPED_SCOPES } from '../../../../../data/helpers/files/apps/tools/scope-names.ts';
 import { isMap } from '../../../../../data/helpers/guards.ts';
 import type { AppContributes, Finding } from '../../../../../data/model/index.ts';
@@ -80,7 +83,7 @@ export function checkToolFiles(check: ToolFilesCheck): {
         const flaw = objectFlaw(folder, files, grammar.path);
         if (flaw !== null) {
             refused = true;
-            note(findingText(catalog, 'findings.apps.grammar_unreadable', grammar.path, flaw));
+            note(findingText(catalog, 'findings.apps.grammar_unreadable'));
             return false;
         }
         if (SHIPPED_SCOPES.has(grammar.scopeName)) {
@@ -100,46 +103,24 @@ export function checkToolFiles(check: ToolFilesCheck): {
     const languages = check.contributes.languages.map((language) => {
         if (language.configuration === '') return language;
         if (shipped.has(language.id)) {
-            note(
-                findingText(
-                    catalog,
-                    'findings.apps.language_configuration_shipped',
-                    language.id,
-                    language.configuration
-                )
-            );
+            note(findingText(catalog, 'findings.apps.language_configuration_shipped', language.id));
             return { ...language, configuration: '' };
         }
         const flaw = objectFlaw(folder, files, language.configuration);
         if (flaw === null) return language;
-        note(
-            findingText(
-                catalog,
-                'findings.apps.language_configuration_unreadable',
-                language.configuration,
-                flaw
-            )
-        );
+        note(findingText(catalog, 'findings.apps.language_configuration_unreadable'));
         return { ...language, configuration: '' };
     });
     const snippets = check.contributes.snippets.filter((snippet) => {
         const flaw = objectFlaw(folder, files, snippet.path);
         if (flaw === null) return true;
-        note(findingText(catalog, 'findings.apps.snippets_unreadable', snippet.path, flaw));
+        note(findingText(catalog, 'findings.apps.snippets_unreadable'));
         return false;
     });
     const jsonValidation = check.contributes.jsonValidation.filter((one) => {
         const read = files.has(one.url) ? readJsonc(folder, one.url) : { why: 'not a file' };
         const ok = 'value' in read && (isMap(read.value) || typeof read.value === 'boolean');
-        if (!ok)
-            note(
-                findingText(
-                    catalog,
-                    'findings.apps.schema_unreadable',
-                    one.url,
-                    'why' in read ? read.why : 'not a schema'
-                )
-            );
+        if (!ok) note(findingText(catalog, 'findings.apps.schema_unreadable'));
         return ok;
     });
     return {

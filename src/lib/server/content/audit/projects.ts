@@ -7,8 +7,9 @@
 // a manifest key has a value, the folders a project at a stage is kept under, and every part of the
 // setting that is not of its shape. A hub that sets no `audit:` is held to none of those
 // conventions. A stage word or a form written as a chip, and a tier that is missing or no word of
-// `tiers`, are the manifest check's findings (data/snapshot/validate.ts and the manifest schema),
-// drawn in the Findings view, and are not scanned here.
+// `tiers`, are the manifest check's findings (data/snapshot/validate.ts and the manifest schema)
+// and are not scanned here. A finding about a project or an entry names it (`projectAbout`,
+// `entryAbout`), and is drawn on that record's card and page.
 
 import { existsSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -32,6 +33,8 @@ import {
     isFolder,
     fileIn,
     fileOf,
+    entryAbout,
+    projectAbout,
     NO_FILE,
     namesShape,
     printed,
@@ -71,30 +74,14 @@ function markerPattern(words: readonly string[]): RegExp | null {
 }
 
 /**
- * The first line of a text that carries one of the markers (`markerPattern` of the hub's
- * `audit.markers`), collapsed to one line, cut to 110 characters and left as letters and ASCII so
- * the quoted snippet does not carry a document's typography.
+ * The first marker word a text carries (`markerPattern` of the hub's `audit.markers`), as the
+ * text writes it, or empty when it carries none.
  */
 export function firstMarker(text: string, markers: RegExp): string {
-    for (const line of text.split('\n')) {
-        markers.lastIndex = 0;
-        if (!markers.test(line)) continue;
-        const one = line
-            .split(/\s+/)
-            .filter((part) => part !== '')
-            .join(' ')
-            .slice(0, 110);
-        const kept = one.replace(/./gu, (character) =>
-            (character.codePointAt(0) ?? 0) < 128 || /[\p{L}\p{M}]/u.test(character)
-                ? character
-                : ' '
-        );
-        return kept
-            .split(/\s+/)
-            .filter((part) => part !== '')
-            .join(' ');
-    }
-    return '';
+    markers.lastIndex = 0;
+    const found = markers.exec(text);
+    markers.lastIndex = 0;
+    return found === null ? '' : found[0];
 }
 
 /** How many markers of the pattern a text carries. */
@@ -141,6 +128,7 @@ export function markers(input: AuditInput, add: (f: Raised) => void): void {
             if (count === 0) continue;
             add({
                 scope: scopeOf(project),
+                record: projectAbout(project),
                 where: name,
                 kind: 'todo',
                 ...fileIn(input.hub, project, path),
@@ -154,6 +142,7 @@ export function markers(input: AuditInput, add: (f: Raised) => void): void {
             if (markerCount(blob, pattern) === 0) continue;
             add({
                 scope: bareId(collection),
+                ...entryAbout(collection, entry),
                 where: labelOf(entry.title, entry.index),
                 kind: 'todo',
                 file: fileOf(input.hub, collection.file),
@@ -190,6 +179,7 @@ export function gaps(input: AuditInput, add: (f: Raised) => void): void {
         ) {
             add({
                 scope,
+                record: projectAbout(project),
                 where: 'venue',
                 kind: 'data',
                 ...fileIn(input.hub, project, project.file),
@@ -207,6 +197,7 @@ export function gaps(input: AuditInput, add: (f: Raised) => void): void {
                 if (held.length > 0) continue;
                 add({
                     scope,
+                    record: projectAbout(project),
                     where: 'project.yml',
                     kind: 'data',
                     ...fileIn(input.hub, project, project.file),
@@ -221,6 +212,7 @@ export function gaps(input: AuditInput, add: (f: Raised) => void): void {
             if (provisional.length > 0) {
                 add({
                     scope,
+                    record: projectAbout(project),
                     where: 'project.yml',
                     kind: 'data',
                     ...fileIn(input.hub, project, project.file),
@@ -236,6 +228,7 @@ export function gaps(input: AuditInput, add: (f: Raised) => void): void {
             if (lag >= rules.staleLagDays && lag > 0 && when !== '') {
                 add({
                     scope,
+                    record: projectAbout(project),
                     where: 'project.yml',
                     kind: 'data',
                     ...fileIn(input.hub, project, project.file),
@@ -247,6 +240,7 @@ export function gaps(input: AuditInput, add: (f: Raised) => void): void {
         if (rules.datedRuns.has(run) && asDate(project.reproduced?.date) === null) {
             add({
                 scope,
+                record: projectAbout(project),
                 where: 'project.yml',
                 kind: 'data',
                 ...fileIn(input.hub, project, project.file),
@@ -292,6 +286,7 @@ export function requiredFiles(input: AuditInput, add: (f: Raised) => void): void
             if (existsSync(join(folder, row.file))) continue;
             add({
                 scope: scopeOf(project),
+                record: projectAbout(project),
                 where: row.file,
                 kind: 'conform',
                 file: NO_FILE,
@@ -354,6 +349,7 @@ export function requiredSections(input: AuditInput, add: (f: Raised) => void): v
             if (existsSync(path) && holdsHeading(slurp(path), row.heading)) continue;
             add({
                 scope: scopeOf(project),
+                record: projectAbout(project),
                 where: row.file,
                 kind: 'data',
                 ...fileIn(input.hub, project, path),
@@ -378,6 +374,7 @@ export function stageFolders(input: AuditInput, add: (f: Raised) => void): void 
             if (underFolders(project, row.folders)) continue;
             add({
                 scope: scopeOf(project),
+                record: projectAbout(project),
                 where: 'stage',
                 kind: 'manifest',
                 ...fileIn(input.hub, project, project.file),
@@ -414,7 +411,7 @@ export function settingProblems(input: AuditInput, add: (f: Raised) => void): vo
 function placement(input: AuditInput, project: Project, add: (f: Raised) => void): void {
     const { rules, catalog } = input;
     const scope = scopeOf(project);
-    const file = fileIn(input.hub, project, project.file);
+    const file = { ...fileIn(input.hub, project, project.file), record: projectAbout(project) };
     if (project.lead.length === 0) {
         add({ scope, where: 'lead', kind: 'manifest', ...file, ...sentence('audit.msg_no_lead') });
     }
@@ -463,6 +460,7 @@ export function guardrails(input: AuditInput, add: (f: Raised) => void): void {
         ) {
             add({
                 scope,
+                record: projectAbout(project),
                 where: 'eli5',
                 kind: 'manifest',
                 ...fileIn(input.hub, project, project.file),
@@ -491,7 +489,8 @@ export function readability(input: AuditInput, add: (f: Raised) => void): void {
             if (length <= limit) continue;
             add({
                 scope,
-                where: `\`${field}\``,
+                record: projectAbout(project),
+                where: field,
                 kind: 'readability',
                 ...fileIn(input.hub, project, project.file),
                 ...sentence('audit.msg_too_long', length, limit)
@@ -503,6 +502,7 @@ export function readability(input: AuditInput, add: (f: Raised) => void): void {
             if (result.length <= limit) return;
             add({
                 scope,
+                record: projectAbout(project),
                 where: `results[${at}]`,
                 kind: 'readability',
                 ...fileIn(input.hub, project, project.file),
@@ -548,6 +548,7 @@ export function collections(input: AuditInput, add: (f: Raised) => void): void {
             if (entry.title === '') {
                 add({
                     scope: bareId(collection),
+                    ...entryAbout(collection, entry),
                     where: `entry #${entry.index + 1}`,
                     kind: 'data',
                     file: fileOf(input.hub, collection.file),
@@ -559,6 +560,7 @@ export function collections(input: AuditInput, add: (f: Raised) => void): void {
             if (status === '' && tracked) {
                 add({
                     scope: bareId(collection),
+                    ...entryAbout(collection, entry),
                     where: label,
                     kind: 'data',
                     file: fileOf(input.hub, collection.file),
@@ -567,6 +569,7 @@ export function collections(input: AuditInput, add: (f: Raised) => void): void {
             } else if (rules.waitingStatus.has(status.toLowerCase()) && fields.when === '') {
                 add({
                     scope: bareId(collection),
+                    ...entryAbout(collection, entry),
                     where: label,
                     kind: 'data',
                     file: fileOf(input.hub, collection.file),
@@ -577,6 +580,7 @@ export function collections(input: AuditInput, add: (f: Raised) => void): void {
                 if (resolvedId(input.held, input.root, related) !== null) continue;
                 add({
                     scope: bareId(collection),
+                    ...entryAbout(collection, entry),
                     where: label,
                     kind: 'data',
                     file: fileOf(input.hub, collection.file),

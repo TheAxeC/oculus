@@ -10,46 +10,29 @@
 // setting reads it), whose deposit status carries `shipped` (and, for the reproduction, whose
 // reproduced status carries `dated`) as the manifest reads now, and only while the manifest's
 // `reproduced.commit` is the value the check read, so a fixed commit drops its finding at the
-// rebuild before the check runs again. A check with no verdict raises nothing. Each finding says
-// the time of its comparison; its signature reads the paths, the count and the commit or value,
-// never that time, so a mute holds across checks until what was found changes.
+// rebuild before the check runs again. A check with no verdict raises nothing. A finding of the
+// deposit check is filed under the place `deposit` and one of the reproduction check under
+// `reproduced.commit`; its signature reads the paths, the count and the commit or value, so a
+// mute holds across checks until what was found changes.
 
 import type { CheckedPath, DepositCheck, Project } from '../../../data/model/index.ts';
-import { localDate } from '../../../data/helpers/dates.ts';
 import { byKey } from '../../../data/helpers/guards.ts';
 import {
     type AuditInput,
     fileIn,
     isPersonal,
     pluralSentence,
+    projectAbout,
     type Raised,
     scopeOf,
     sentence
 } from './rules.ts';
 
-/** How many of the paths that differ a finding lists; the Deposits view lists all of them. */
-const LISTED_PATHS = 5;
-
-/** The place a finding of the checks is filed under. */
+/** The place a finding of the deposit check is filed under. */
 const WHERE = 'deposit';
 
-/** The time of a comparison as the finding says it: the local date, hour and minute. */
-function checkedAt(iso: string): string {
-    const time = new Date(iso);
-    if (Number.isNaN(time.getTime())) return iso;
-    const clock = [time.getHours(), time.getMinutes()]
-        .map((one) => String(one).padStart(2, '0'))
-        .join(':');
-    return `${localDate(time)} ${clock}`;
-}
-
-/** The first paths a finding lists, joined as a reader reads them. */
-function listed(paths: readonly CheckedPath[]): string {
-    return paths
-        .slice(0, LISTED_PATHS)
-        .map((one) => one.path)
-        .join(', ');
-}
+/** The place a finding of the reproduction check is filed under: the manifest's field it reads. */
+const REPRODUCED = 'reproduced.commit';
 
 /** What a signature reads of the paths: every path with its letter. */
 function signedPaths(paths: readonly CheckedPath[]): string[] {
@@ -63,13 +46,7 @@ function depositFinding(check: DepositCheck, at: Omit<Raised, 'key' | 'args'>): 
     const count = deposit.paths.length;
     return {
         ...at,
-        ...pluralSentence(
-            'audit.msg_deposit_behind',
-            count,
-            count,
-            checkedAt(check.at),
-            listed(deposit.paths)
-        ),
+        ...pluralSentence('audit.msg_deposit_behind', count, count),
         signed: [count, ...signedPaths(deposit.paths)]
     };
 }
@@ -82,45 +59,37 @@ function reproductionFinding(
 ): Raised | null {
     const found = check.reproduction;
     if (found === undefined) return null;
-    const time = checkedAt(check.at);
     switch (found.state) {
         case 'no_commit': {
             const status = project.reproduced?.status ?? '';
             return {
                 ...at,
-                ...sentence('audit.msg_reproduction_no_commit', status, time),
+                ...sentence('audit.msg_reproduction_no_commit', status),
                 signed: [status]
             };
         }
         case 'not_a_hash':
             return {
                 ...at,
-                ...sentence('audit.msg_reproduction_not_a_hash', found.value, time),
+                ...sentence('audit.msg_reproduction_not_a_hash', found.value),
                 signed: [found.value]
             };
         case 'ambiguous':
             return {
                 ...at,
-                ...sentence('audit.msg_reproduction_ambiguous', found.value, time),
+                ...sentence('audit.msg_reproduction_ambiguous', found.value),
                 signed: [found.value]
             };
         case 'not_held':
             return {
                 ...at,
-                ...sentence('audit.msg_reproduction_not_held', found.commit, time),
+                ...sentence('audit.msg_reproduction_not_held', found.commit),
                 signed: [found.commit]
             };
         case 'older':
             return {
                 ...at,
-                ...pluralSentence(
-                    'audit.msg_reproduction_older',
-                    found.count,
-                    found.count,
-                    found.commit,
-                    time,
-                    listed(found.paths)
-                ),
+                ...pluralSentence('audit.msg_reproduction_older', found.count, found.count),
                 signed: [found.count, found.commit, ...signedPaths(found.paths)]
             };
         default:
@@ -139,6 +108,7 @@ export function depositChecks(input: AuditInput, add: (f: Raised) => void): void
         if (!rules.shippedDeposits.has(project.codeAvailability?.status ?? '')) continue;
         const at = {
             scope: scopeOf(project),
+            record: projectAbout(project),
             where: WHERE,
             kind: 'data' as const,
             ...fileIn(input.hub, project, project.file)
@@ -147,7 +117,7 @@ export function depositChecks(input: AuditInput, add: (f: Raised) => void): void
         if (deposit !== null) add(deposit);
         if (!rules.datedRuns.has(project.reproduced?.status ?? '')) continue;
         if ((project.reproduced?.commit ?? '') !== check.commit) continue;
-        const reproduction = reproductionFinding(project, check, at);
+        const reproduction = reproductionFinding(project, check, { ...at, where: REPRODUCED });
         if (reproduction !== null) add(reproduction);
     }
 }

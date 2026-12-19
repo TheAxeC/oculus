@@ -57,101 +57,76 @@ describe('boardsFindings', () => {
     });
 
     it.each([
-        [3, ['boards: boards must be a map; no board is read']],
-        [
-            { projects: 3 },
-            [
-                "boards.projects: boards.projects must be a map of the board's fields; the board is not read"
-            ]
-        ],
+        [3, ['boards: boards not a map']],
+        [{ projects: 3 }, ['boards.projects: boards.projects not a map']],
         [
             { projects: { tier: 'nosuch' } },
-            [
-                'boards.projects.tier: boards.projects.tier must be one of the items of the list tiers; it is not read'
-            ]
+            ['boards.projects.tier: boards.projects.tier must be an item of tiers']
         ],
         [
             { projects: { width: 3 } },
-            [
-                'boards.projects.width: boards.projects.width is not a field a board takes; it is not read'
-            ]
+            ['boards.projects.width: unknown field boards.projects.width']
         ],
         [
             { projects: { columns: 'title' } },
-            [
-                'boards.projects.columns: boards.projects.columns must be a list of maps; it is not read'
-            ]
+            ['boards.projects.columns: boards.projects.columns must be a list of maps']
         ],
         [
             { projects: { columns: [{ label: 'Project' }] } },
-            [
-                'boards.projects.columns[0]: boards.projects.columns[0] must be a map holding its cell; it is not read'
-            ]
+            ['boards.projects.columns[0]: boards.projects.columns[0] not a map']
         ],
         [
             { projects: { stages: { words: ['nonsense'] } } },
             [
-                'boards.projects.stages.words: boards.projects.stages.words must be one of the items of the list project_stages; it is not read'
+                'boards.projects.stages.words: boards.projects.stages.words must be an item of project_stages'
             ]
         ],
         [
             { projects: { stages: { flags: ['nonsense'] } } },
             [
-                'boards.projects.stages.flags: boards.projects.stages.flags must be one of the items of the list stage_flags; it is not read'
+                'boards.projects.stages.flags: boards.projects.stages.flags must be an item of stage_flags'
             ]
         ],
         [
             { projects: { stages: { some: ['nascent'] } } },
-            [
-                'boards.projects.stages.some: boards.projects.stages.some must be one of words, not_words, flags, not_flags; it is not read'
-            ]
+            ['boards.projects.stages.some: boards.projects.stages.some must be one of its choices']
         ],
         [
             { projects: { stages: ['nascent'] } },
-            ['boards.projects.stages: boards.projects.stages must be a map; it is not read']
+            ['boards.projects.stages: boards.projects.stages must be a map']
         ],
         [
             { projects: { forms: { flags: ['terminal'] } } },
-            [
-                'boards.projects.forms.flags: boards.projects.forms.flags must be one of words, not_words; it is not read'
-            ]
+            ['boards.projects.forms.flags: boards.projects.forms.flags must be one of its choices']
         ],
         [
             { projects: { chips: { not_words: ['nosuch'] } } },
             [
-                'boards.projects.chips.not_words: boards.projects.chips.not_words must be one of the items of the list status_chips; it is not read'
+                'boards.projects.chips.not_words: boards.projects.chips.not_words must be an item of status_chips'
             ]
         ],
         [
             { projects: { role: ['lead', 'nosuch'] } },
-            [
-                'boards.projects.role: boards.projects.role must be one of the items of the list roles; it is not read'
-            ]
+            ['boards.projects.role: boards.projects.role must be an item of roles']
         ],
         [{ projects: { tier: ['research', 'personal'], role: 'lead' } }, []],
         [
             { projects: { match: { nosuch: ['ecg'] } } },
             [
-                'boards.projects.match.nosuch: boards.projects.match.nosuch must be one of tier, stage, form, chips, domain, pillars, funding, datasets, venue, compute, related, lead, collaborators, supervisors, tags, year; it is not read'
+                'boards.projects.match.nosuch: boards.projects.match.nosuch must be one of its choices'
             ]
         ],
         [
             { projects: { match: { domain: 'ecg' } } },
-            [
-                'boards.projects.match.domain: boards.projects.match.domain must be a list of texts; it is not read'
-            ]
+            ['boards.projects.match.domain: boards.projects.match.domain must be a list of texts']
         ],
         [
             { projects: { cards: 'stack' } },
-            [
-                'boards.projects.cards: boards.projects.cards must be one of sections, grid; it is not read'
-            ]
+            ['boards.projects.cards: boards.projects.cards must be one of its choices']
         ],
         [
             { projects: { label_mode: 'long' } },
-            [
-                'boards.projects.label_mode: boards.projects.label_mode must be one of short, full; it is not read'
-            ]
+            ['boards.projects.label_mode: boards.projects.label_mode must be one of its choices']
         ]
     ])('words the boards %j', (boards, expected) => {
         expect(said(boards)).toEqual(expected);
@@ -161,23 +136,19 @@ describe('boardsFindings', () => {
         [
             'case 3: a board naming no label',
             { theses: { tier: 'research', glyph: 'views.projects_glyph' } },
-            [
-                'boards.theses.label: the board theses names no label; a board with no label word is drawn with its key, and one with no glyph word with the glyph views.board_glyph names'
-            ]
+            ['boards.theses.label: board theses: no label']
         ],
         [
             'a board naming no glyph',
             { theses: { tier: 'research', label: 'views.projects' } },
-            [
-                'boards.theses.glyph: the board theses names no glyph; a board with no label word is drawn with its key, and one with no glyph word with the glyph views.board_glyph names'
-            ]
+            ['boards.theses.glyph: board theses: no glyph']
         ],
         [
             'a board naming words the catalog lacks',
             { theses: { tier: 'research', label: 'views.nosuch', glyph: 'views.nosuch_glyph' } },
             [
-                'boards.theses.label: the label of the board theses names views.nosuch, which the text catalog lacks; a board with no label word is drawn with its key, and one with no glyph word with the glyph views.board_glyph names',
-                'boards.theses.glyph: the glyph of the board theses names views.nosuch_glyph, which the text catalog lacks; a board with no label word is drawn with its key, and one with no glyph word with the glyph views.board_glyph names'
+                'boards.theses.label: board theses label: no word views.nosuch',
+                'boards.theses.glyph: board theses glyph: no word views.nosuch_glyph'
             ]
         ]
     ])('words %s', (_, boards, expected) => {
@@ -222,29 +193,25 @@ describe('categoriesFindings', () => {
     it.each([
         [
             [{ key: 'y', label: { other: 'y' }, forms: { words: ['poster'] } }],
-            ['categories[8]: categories[8] names no color, so it is drawn in no colour']
+            ['categories[8]: categories[8]: no color']
         ],
         [
             [{ key: 'y', label: { other: 'y' }, stages: { words: ['submitted'] } }],
-            ['categories[8]: categories[8] names no color, so it is drawn in no colour']
+            ['categories[8]: categories[8]: no color']
         ],
         [
             [{ key: 'y', color: '#9ca3af', stages: { words: ['nonsense'] } }],
             [
-                'categories[8].stages.words: categories[8].stages.words must be one of the items of the list project_stages; it is not read'
+                'categories[8].stages.words: categories[8].stages.words must be an item of project_stages'
             ]
         ],
         [
             [{ key: 'idea', stages: { words: ['nascent'] } }],
-            [
-                'categories[8]: categories[8] must be a map with a key no earlier row holds; the row is not read'
-            ]
+            ['categories[8]: categories[8]: not a map with a new key']
         ],
         [
             [{ label: { other: 'z' }, color: '#9ca3af' }],
-            [
-                'categories[8]: categories[8] must be a map with a key no earlier row holds; the row is not read'
-            ]
+            ['categories[8]: categories[8]: not a map with a new key']
         ]
     ])('words the added rows %j', (rows, expected) => {
         expect(categoriesSaid(withRows(...rows))).toEqual(expected);
@@ -252,7 +219,7 @@ describe('categoriesFindings', () => {
 
     it('words a categories that is no list', () => {
         expect(categoriesSaid({ ...SHIPPED, categories: 3 })).toEqual([
-            'categories: categories must be a list of maps; no category is read'
+            'categories: categories not a list of maps'
         ]);
     });
 });
@@ -275,14 +242,14 @@ describe('the category rows of a hub that is not the primary', () => {
             [
                 [
                     'categories[8].stages.words',
-                    'categories[8].stages.words must be one of the items of the list project_stages; it is not read'
+                    'categories[8].stages.words must be an item of project_stages'
                 ]
             ]
         ],
         [
             'a row naming no color',
             rowsFile('{ key: x, label: { other: X }, stages: { words: [building] } }'),
-            [['categories[8]', 'categories[8] names no color, so it is drawn in no colour']]
+            [['categories[8]', 'categories[8]: no color']]
         ],
         [
             'a form word the hub does not hold',
@@ -292,7 +259,7 @@ describe('the category rows of a hub that is not the primary', () => {
             [
                 [
                     'categories[8].forms.words',
-                    'categories[8].forms.words must be one of the items of the list project_forms; it is not read'
+                    'categories[8].forms.words must be an item of project_forms'
                 ]
             ]
         ],
@@ -302,10 +269,7 @@ describe('the category rows of a hub that is not the primary', () => {
             rowsFile("{ label: { other: X }, color: '#16a34a' }"),
             [
                 ['categories.8.key', 'categories.8.key must be a text'],
-                [
-                    'categories[8]',
-                    'categories[8] must be a map with a key no earlier row holds; the row is not read'
-                ]
+                ['categories[8]', 'categories[8]: not a map with a new key']
             ]
         ],
         [
@@ -319,17 +283,12 @@ describe('the category rows of a hub that is not the primary', () => {
                 "{ key: x, label: { other: X }, color: '#16a34a' }",
                 "{ key: x, label: { other: Y }, color: '#16a34a' }"
             ),
-            [
-                [
-                    'categories',
-                    "categories names x in more than one entry; none of them is applied and oculus's entry stands"
-                ]
-            ]
+            [['categories', 'categories: x named twice']]
         ],
         [
             'a categories that is no list',
             'categories: 3\n',
-            [['categories', "categories must be a list, not 3; oculus's value stands"]]
+            [['categories', 'categories must be a list']]
         ]
     ])('gives the findings of %s, each naming its settings file', (_, text, expected) => {
         const dir = plantScratch('oculus-category-rows-', { [HUB_FILE]: text });
@@ -348,11 +307,8 @@ describe('the category rows of a hub that is not the primary', () => {
 /** oculus's own deck order, which a hub's list of the wrong kind leaves standing. */
 const SHIPPED_ORDER = SHIPPED.deck_order;
 
-/** The finding that oculus's deck order stands for a value of the wrong kind, which it names. */
-const notAList = (value: string) => [
-    'deck_order',
-    `deck_order must be a list, not ${value}; oculus's value stands`
-];
+/** The finding that oculus's deck order stands for a value of the wrong kind. */
+const notAList = () => ['deck_order', 'deck_order must be a list'];
 
 describe('the deck_order of the primary hub and of a hub that is not the primary', () => {
     it.each([
@@ -360,42 +316,22 @@ describe('the deck_order of the primary hub and of a hub that is not the primary
             'a key no row of categories holds',
             'deck_order: [publications, nowhere]\n',
             ['publications'],
-            [
-                [
-                    'deck_order.1',
-                    'deck_order.1 names nowhere, which no row of categories holds; it is not read'
-                ]
-            ]
+            [['deck_order.1', 'deck_order.1: no category nowhere']]
         ],
         [
             'a file setting only a key no row holds',
             'deck_order: [nowhere]\n',
             [],
-            [
-                [
-                    'deck_order.0',
-                    'deck_order.0 names nowhere, which no row of categories holds; it is not read'
-                ]
-            ]
+            [['deck_order.0', 'deck_order.0: no category nowhere']]
         ],
         [
             'a key named twice',
             'deck_order: [idea, publications, idea]\n',
             SHIPPED_ORDER,
-            [
-                [
-                    'deck_order.2',
-                    "deck_order.2 names idea, which an earlier row names; none of the list is applied and oculus's list stands"
-                ]
-            ]
+            [['deck_order.2', 'deck_order.2: idea named twice']]
         ],
-        ['a text', 'deck_order: publications\n', SHIPPED_ORDER, [notAList('"publications"')]],
-        [
-            'a map',
-            'deck_order: { publications: 1 }\n',
-            SHIPPED_ORDER,
-            [notAList('{"publications":1}')]
-        ],
+        ['a text', 'deck_order: publications\n', SHIPPED_ORDER, [notAList()]],
+        ['a map', 'deck_order: { publications: 1 }\n', SHIPPED_ORDER, [notAList()]],
         [
             'a list holding a map',
             'deck_order: [publications, { key: idea }]\n',

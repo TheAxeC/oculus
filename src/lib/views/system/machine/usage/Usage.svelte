@@ -22,7 +22,9 @@
     // A healthy refresher's line names its last refresh and its next one. The next is the last plus
     // `usage_refresh_min` of config/defaults/behavior.yml (its default when the file's value is
     // refused), read off the config channel the page already holds, so the refresher's payload
-    // carries no time it can be computed from.
+    // carries no time it can be computed from. A refresher whose Claude Code session is not logged
+    // in says since when, and that Claude Code is not logged in; it sends no `/usage` until a
+    // login.
     //
     // A Claude account's card carries Refresh, whose glyph turns from the reader's press until that
     // press's answer (the usage-refresh store's `refreshing`); a refresh on the refresher's own
@@ -153,6 +155,9 @@
                 'usage.refresher',
                 t('usage.refresher_down', clock(refresher.since), refresherReason(refresher.reason))
             );
+        }
+        if (refresher.state === 'logged_out') {
+            return t('usage.refresher', t('usage.refresher_logged_out', clock(refresher.since)));
         }
         if (refresher.state === 'refreshing') {
             return t('usage.refresher', t('usage.refresher_refreshing'));

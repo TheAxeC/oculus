@@ -40,7 +40,7 @@ describe("the catalogs a workspace lays over oculus's", () => {
         const icon = Object.keys(mapOf(OCULUS, 'icons'))[0];
         const read = withSettings(`  icons: { ${icon}: null, nosuchicon: null }\n`);
         expect(read.findings.map((one) => `${one.file} | ${one.key} | ${one.message}`)).toEqual([
-            `${FILE} | settings.icons.nosuchicon | settings.icons sets nosuchicon to null, which oculus's map does not hold`
+            `${FILE} | settings.icons.nosuchicon | settings.icons: nulls unknown nosuchicon`
         ]);
         expect(Object.hasOwn(mapOf(read.config, 'icons'), icon)).toBe(false);
     });
@@ -68,7 +68,7 @@ describe("the catalogs a workspace lays over oculus's", () => {
         expect(commands).toHaveLength(unimath(OCULUS).length - 1);
         const unknown = withSettings('  latex_unimath: [ { command: nosuch, removed: true } ]\n');
         expect(said(unknown)).toEqual([
-            `${FILE} | settings.latex_unimath | settings.latex_unimath takes nosuch out, which oculus's list does not hold`
+            `${FILE} | settings.latex_unimath | settings.latex_unimath: removes unknown nosuch`
         ]);
         expect(unknown.config.latex_unimath).toEqual(OCULUS.latex_unimath);
     });
@@ -88,16 +88,14 @@ describe("the catalogs a workspace lays over oculus's", () => {
 
     it("words a list where a catalog's map is merged, and keeps oculus's glyphs", () => {
         const read = withSettings('  glyphs: [a]\n');
-        expect(said(read)).toEqual([
-            `${FILE} | settings.glyphs | settings.glyphs must be a map, not ["a"]; oculus's value stands`
-        ]);
+        expect(said(read)).toEqual([`${FILE} | settings.glyphs | settings.glyphs must be a map`]);
         expect(read.config.glyphs).toEqual(OCULUS.glyphs);
     });
 
     it('names the workspace file and settings.latex_unimath for a row the reader refuses', () => {
         const read = withSettings('  latex_unimath: [ { command: alpha } ]\n');
         expect(said(read)).toEqual([
-            `${FILE} | settings.latex_unimath | settings.latex_unimath has a row that cannot be used (a command that is not a name of letters, or an empty detail) or is not a list; the row is left out`
+            `${FILE} | settings.latex_unimath | settings.latex_unimath: row with a bad command or empty detail`
         ]);
     });
 });

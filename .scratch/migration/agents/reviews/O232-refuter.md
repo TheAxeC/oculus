@@ -412,6 +412,184 @@ The round's claims reproduce: verification lines 4, 6, 7, 9 and 10 above, and my
 - The builder's own case programs were deleted, so I could not rerun them. My program reproduces the round's cases.
 - Who wrote the files built.case.ts, first.case.ts, first-run.txt, built-run.txt and added.txt in the root of the session scratch folder (time stamp 15:21). Not established.
 
+## Repair round 2, refuted
+Usage: a9a7bcebf9bc26390, claude-opus-5-5, 291350 tokens, 110 tool uses, 881 s
+
+I reviewed the worktree ~/workspace/oculus/.agents/worktrees/migration-O232 against base b310b49ee. I read, in order: spec.md, the brief O232.md, the briefs for rounds 1 and 2, the plan's O232 line, open items 953, 961, 964, 968 and 971 (908, 910 and 942 have no lines of their own in Rulings; 942 is cited through 953 and the state file's line 310), the O232 dispatch entry, the refuter report with its round-1 section, and the mockup artifact Fkx44YMp2zw6ni8dPkege4. I read the builder's report last.
+
+How I built the delta:
+- `git status --short` lists 32 paths that files.txt does not list. One is the directory `src/lib/data/model/entities/`, whose two files files.txt does list, so 31 paths are unlisted, the same 31 the prompt names.
+- Of the 24 paths in files.txt, `cmp` finds 5 that differ from the snapshot: Tile.svelte, Apps.svelte, Collection.svelte, FindingsGroup.svelte (deleted) and FindingsSection.svelte.
+- The unlisted paths were reviewed whole, as their change since the base. `git show HEAD` is outside my allowed commands.
+- A diff against `.agents/worktrees/migration-O232-round-1` shows that groups.ts and status.ts changed only in comments since round 1 began. In that span, tab.ts changed `foldList` and findings.svelte.ts gained `signatureOf`.
+
+I edited nothing. My scratch folder is removed. `ps aux | grep -E "[v]itest|[s]velte-check" | grep -c migration-O232` gives 0.
+
+Verification lines, rerun from the worktree under `nice -n 10`, vitest with `env -u TMPDIR --maxWorkers 2 --testTimeout 0 --hookTimeout 0`:
+1. `npx prettier --check` over the 210 changed files that are not .svg or .dot (`git diff b310b49ee --name-only` plus the untracked files, `.scratch` left out): "All matched files use Prettier code style!"
+2. `npx eslint` over the 198 changed .ts and .svelte files: no output, exit 0.
+3. The ASCII gate of spec.md over `src tests config` (the tree has no bin folder): no output, exit 0.
+4. `npm run check`: "COMPLETED 4841 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS". This matches the report.
+5. `sh utils/tree/folder-check.sh`: no output, exit 0.
+6. `sh utils/unused-exports.sh` diffed against `../migration-O232-base/unused-exports.txt`. Only the lines of the two moved files differ (`model-entities.ts: Chip` and `audit.svelte.ts: AuditKind` under their new paths). This matches the report.
+7. `npx vitest run tests/checks/ --reporter dot`: "Test Files 23 passed (23)", "Tests 345 passed | 9 skipped (354)". This matches the report.
+8. The report's related run, same 11 files (workspace-layer, audit-mute, vocab, board-new-project, board-rules, logged-out, row-writer, editor-saved, sparse-card, options-pages, website): "Tests 266 passed (266)". This matches the report.
+9. The report's `tests/checks/source/comment-width.test.ts tests/checks/diagrams/`: "Tests 50 passed (50)". This matches the report.
+10. The guarded and importing tests together (G1's audit-mute, G170 logged-out, refresh, G13 focus-sections, G116 counts, boards and count-row, plus the 9 importers above): "Test Files 16 passed (16)", "Tests 327 passed (327)".
+11. `grep -rn "FindingsGroup" src tests docs config`: no output. `grep -rn "group_muted\|file_root_tip" src tests config --exclude=local.yml`: no output. Both match the report.
+12. The history-words grep over the comment lines added since the base:
+    - "before" hits name an order at run time (Tile.svelte, "before it is laid out"; FindingLine.svelte, "before the message"; and similar);
+    - "still wants" (scan.ts:12) means "remains to be done";
+    - "(G170)" is a guarded entry id, used as guarded.md:79 names the test.
+    - None is history.
+
+### Design against the views around it
+
+1. **Focus findings section, box:** FocusFindings.svelte:292 `box('red', content)` is the command center's own box (CommandCenterView.svelte:285). Tasks keeps its own teal-edged box (Tasks.svelte:184-188). Matches. Verdict: holds.
+
+2. **Focus heading row:** FoldHead (FocusFindings.svelte:263-270) as in CommandCenterView.svelte:216-223 and Tasks.svelte:143-150, with the glyph `warn` that the status bar's findings item uses (StatusBar.svelte:282). The search box is the field (field.css:12-31: 1px `--line` border, input radius, height of the button line plus 10px), with the ground set to `--panel` and the size to `--fs-sm` (FocusFindings.svelte:296-305). The command center's ToolButtons at that end (ToolButton.svelte:119-133) have a 1px `--line` border, `--panel`, `--fs-sm` and the same height. Matches. Verdict: holds.
+
+3. **Focus captions:** two TickerGroups (FocusFindings.svelte:240-255) with the primitive's `.lbl`: small accent capitals with a glyph, as the command center's groups (CommandCenterView.svelte:167-180). Verdict: holds.
+
+4. **Focus group line:**
+   - What is drawn (finding-lines.ts:72-92): glyph, "2 findings" bold in red, "on", the record's name as an accent link, then the chevron.
+   - Neighbours: the command center's toned words are its tail at weight 400 (Ticker.svelte `.tail.toned`, command-lines.ts:81-91); its bold count is in ink (CommandCenterView.svelte:192-197).
+   - The bold red count follows mockup panel 1 (`<b class="bad">3 findings</b>`).
+   - The chevron is the command center's `folder` snippet, written the same (FocusFindings.svelte:229-236 against CommandCenterView.svelte:142-149).
+   - A hub or folder line draws its name as plain words where the mockup draws a link. The brief's text names a link for the record only, and a hub has no page until O230.
+   - Verdict: holds.
+
+5. **Focus finding rows:**
+   - `under` rows set in 1.25em, as the attention items (command-lines.ts:68-73). The message is in ink and cut by the ticker's `.name` with the ticker's cut hover. The place is the new `.link` in the accent colour, underlined on hover (Ticker.svelte), like CommandCenterView.svelte:315-321's `.link`. Mute is the ticker's revealed text button.
+   - A row with no openable place keeps Mute drawn at rest (`keptButton`, FocusFindings.svelte:151). This departs from round item 1's "shown only while the row is hovered or focused"; the command center keeps its one button the same way. The report names it under Judgment calls.
+   - Verdict: holds. Placement in the columns: see Behaviour 3.
+
+6. **Focus empty sentence:** `.none` (FocusFindings.svelte:310-315) at `--fs-xs` with a 14px line, muted, the ticker line's size. Verdict: holds.
+
+7. **Card mark:**
+   - The chip (FindingsMark.svelte:44-50) is RootChip's Chip in RootChip's wrapper form (RootChip.svelte:37-43), so it has the same capsule, height and border. The tint is `--chip: var(--c-red-bg)` (FindingsMark.svelte:55) under `--c-red-txt`, the pair Empty.svelte:86-88 uses. It sits after the hub chip and before the kind's chips (RecordCard.svelte:345-348), as in mockup panel 2. Verdict: holds.
+   - Its hover: the card's Tooltip, but cut by a character count. Verdict: partial, Behaviour 1.
+
+8. **Record page section:**
+   - The heading copies RecordField.svelte:46-52 (`--fs-xs`, 700, uppercase, 0.04em, accent), with the glyph in front.
+   - The lines are at `--fs-md`, the field value size of CardDetails.svelte:178-181.
+   - It has a red left edge only, with no border, radius or ground (FindingsSection.svelte:36-42), and Mute is revealed per line.
+   - Matches panel 3. Verdict: holds.
+
+9. **Career:** the same section, in the card slot of RecordPage (Career.svelte:172, RecordPage.svelte:93-95). It matches the record pages, whose frame Career uses. It adds a "FINDINGS" heading and a red edge that brief item 10's "one line each" did not have; the report's before and after lines name it. Verdict: holds, for the look to confirm.
+
+10. **Apps:** `.found` (Apps.svelte:277-285) at `--fs-sm` on the `--tree-row` line, muted, as `.state` (Apps.svelte:267-271). Each line reveals its Mute on its own hover, as each `.row` reveals `.more` (Apps.svelte:288-296), and the lines are siblings of `.row`. Verdict: holds.
+
+11. **Settings, a setting's row:** the size and colour match `.description` (Item.svelte:340-344 against :381-385). The reveal does not match the gear. Verdict: violated, Behaviour 2.
+
+12. **Settings, the list's file lines and rows:** `.found` (List.svelte:278-282) at `--fs-sm`, as `.about`/`.file .about` (List.svelte:248-253, 275-277). Mute is at rest, as Show Defaults and Show File are (List.svelte:148-154, 186-192). Verdict: holds.
+
+13. **Settings, the scope bar:** `--fs-sm` muted, as `.file`, `.count` and `.other` (ScopeBar.svelte:217-223). Mute is at rest, like the bar's buttons. Verdict: holds.
+
+14. **Collection:** `.missing` (Collection.svelte:505-512) at `--fs-md`, muted, with 8px under it, on a Surface, as SaidBody.svelte:30-45. Verdict: holds.
+
+15. **Present tile:** `.finding` at `--fs-sm`, muted (Tile.svelte:243-247), as the caption's `.at` (Tile.svelte:236-241). Verdict: holds.
+
+### Verdicts (items of the brief, cases, items of the round 2 brief)
+
+Brief "What to build", over the whole diff:
+1. Owner: holds by reading. `hubOfFinding` is one private function called by `findingOwner` (owner.ts:74, :85-92), and the order is the one round 1 verified on the real layout. Not rerun after the landing fix: the owner test was deleted under ruling 971 Q1.
+2. Every finding mutable: holds.
+3. Focus findings section: holds, with the round 2 design. See Behaviour 3 and Standards 1, 4 and 5.
+4. Card: partial. Behaviour 1.
+5. Record page: holds.
+6. Setting: partial. Behaviour 2.
+7. App: holds.
+8. Slide: holds by reading.
+9. Missing collection file: holds. The match by file is in places.ts:17-31.
+10. Website lines: holds, drawn as the record page's section.
+11. Findings view removed: holds. tests/checks pass.
+12. Words and docs: partial. Standards 1, 2 and 5.
+13. Logged-out refresher: holds. logged-out.test.ts passes inside run 10.
+
+Cases, over the whole diff:
+- bttd, neurips with a person, hub config `website.folder`, `local.yml` `downloads[0].label` and vocab `statuses`, workspace `missing_dir`, Oculus `behavior.yml`, an app with one finding, `funding` missing, a website file, mute and unmute with two hubs, search "venue", every finding drawn once, no finding at all, `~/.oculus` with and without an oculus-state folder, `ordo` and `package.json`, and the implied inputs:
+  - met at state level. The state code has not changed since round 1's verified runs: groups.ts and status.ts changed only in comments, and owner.ts and places.ts are the landing fixes, read above;
+  - how each is drawn: not verifiable without a page.
+- Slide too tall: met by reading. The line now adds the glyph, the slide's file link and Mute, which the round asked for.
+- Status bar press: not verifiable without a page. By reading, it opens Focus, unfolds the section, scrolls it into view and opens the first non-muted group (FocusFindings.svelte:209-218).
+- `[command_center, findings]` and `[findings, findings]`: met (focus-sections.test.ts in run 10).
+- `[command_center, tasks]`: met by reading (StatusBar.svelte:282-286 `inert`, `findingsTip`).
+- Usage: met (logged-out.test.ts in run 10).
+
+Round 2 items:
+1. Focus window: holds. See design points 1 to 6, Behaviour 3, and Standards 1 and 4.
+2. Card chip: partial. Behaviour 1.
+3. Record page: holds.
+4. Every other place: partial. Behaviour 2 (Settings row); Career is drawn as the page section (design point 9).
+5. Words: partial. Standards 1, 2 and 5.
+6. Report: partial. Proof 1 and 2.
+
+### Findings: Spec / Proof / Standards / Behaviour
+
+**Spec:** none.
+
+**Proof**
+
+1. **Report, "First runs on the base copy": a coverage claim that does not reproduce.** The report says: "This round changes drawing only, apart from the fold of the findings groups (`tab.ts`), which `npm run check` and the Focus state tests above cover."
+   - The fold change is tab.ts:71-73: `return key.startsWith('attention:') || key.startsWith('findings:') ? 'opened' : 'closed';`
+   - `grep -rln "foldOpen\|foldToggled" tests` gives no output, so no test reaches `foldList`. The state tests the report ran (board-new-project, board-rules and the rest) do not exercise it.
+   - Failure scenario: the session reads the group fold as tested and lands it with no check. A wrong list for `findings:` keys would open every group at start, or never keep one open, and no run would show it.
+   - No guarded entry needs a test here. The sentence should say the look is the proof.
+2. **The report does not state that the round adds or changes no test.** spec.md requires a step that adds or changes no test to say so in one line. The report never says it, and no other line stands in for it.
+
+**Standards**
+
+1. **Comments edited this round and not rewrapped, against spec.md's rule** ("A comment edited by the step is rewrapped as a whole paragraph at 100 columns, so no line inside a sentence ends short"):
+   - TickerGroup.svelte:11 `    // whatever the caller draws after them. The` (48 columns);
+   - ScopeBar.svelte:12 `    // sentence the last Save of` (32 columns);
+   - FoldHead.svelte:9 `    // (views/boards/focus/findings/FocusFindings.svelte), so their fold controls, glyphs` (89 columns; "and" fits);
+   - FocusFindings.svelte:27 `    // line of what a write answered. A finding of a data file with no` (70 columns).
+   - Failure scenario: a reader of the head comment meets broken lines mid-sentence. comment-width.test.ts checks only the upper bound, so the landing's tests do not catch it.
+2. **Comments name a prop that does not exist.**
+   - RecordCard.svelte:11: "the chip of the open findings about the record the kind names (`about`, findings/FindingsMark.svelte)".
+   - FindingsMark.svelte:9-10: "The card hands the record it draws (RecordCard.svelte `about`)".
+   - RecordCard's prop is `findingsOf` (RecordCard.svelte:111, :346-347: `<FindingsMark about={findingsOf} />`).
+   - Failure scenario: a kind file author greps RecordCard for `about`, finds no prop, and hands nothing, so the card draws no mark.
+3. **Item.svelte:6-9: the head comment says what the code does not do.** It says: "its mute control drawn while the setting is under the pointer or holds the focus, as the gear is". The code reveals Mute only on the finding line's own hover (FindingLine.svelte:157-163, `.reveal:hover .mute`). The gear is revealed by `.item:hover` (Item.svelte:329-331). The report repeats the claim ("Mute drawn on hover or focus as the row's gear is (Item.svelte:324-327)"). See Behaviour 2.
+4. **`FindingRow.chip` has no reader.**
+   - findings.svelte.ts:67-71: "The served root the row's chip names beside its place (RootChip.svelte draws none for the primary)". The field is set at :185 and :199.
+   - Its only reader was FindingsGroup.svelte:76-78 (`record={{ root: row.chip }}` in the snapshot). This round deleted that file, after round item 1 removed "a hub chip in a row".
+   - `grep -rn "row\.chip" src` finds only Gallery.svelte's own rows.
+   - Failure scenario: the doc comment describes a chip that nothing draws, and every row computes a value no one reads.
+   - Fix: remove the field and its comment.
+5. **reveal.svelte.ts:21-22: a comment the change made incomplete.** It says: "A row whose name is cut says the whole line as its hover words: the label, the detail and the tail". `rowWords` (ticker-rows.ts:80-88) now also joins `lead` and `link`, which this round added, and the cut hover uses `rowWords`. spec.md requires every comment that describes a changed behaviour to be re-read and listed; the report does not list this one.
+6. **The builder wrote outside its worktree.** The report's "Commands that wrote files" says: "Shell redirects wrote run outputs and file lists to the session's scratch folder", and "the diff was read against a copy in the session's scratch folder". spec.md bars writes outside the worktree, the session scratchpad named. This is round 1's Standards 4 again. Nothing in the diff came from those writes.
+7. **Low, already true at the base: model-sessions.ts is 885 lines, above spec.md's 880.** It was 885 at the base (`git show b310b49ee:... | wc -l`). The step changes one import line (`./model-entities.ts` to `./entities/model-entities.ts`). The size check refuses only at 900.
+
+**Behaviour**
+
+1. **FindingsMark.svelte:22-31: the hover cuts messages by character count, not by width.**
+   ```
+   const LINE = 44;
+   function line(message: string): string { ... chars.length <= LINE ? ... : `${chars.slice(0, LINE - 3).join('')}...`; }
+   ```
+   - The Tooltip box is a fixed `max-width: 280px` with 3px by 6px padding, `white-space: pre-line` and `--fs-xs` = 11px times `--text-scale` (Tooltip.svelte:376-385, tokens.css:189). `--text-scale` is the reader's setting (appearance.svelte.ts:109).
+   - Failure scenario: at a text scale of 1.25, 44 characters at about 6.9px each need about 300px against 268px of room. Each cut line wraps onto two, which round item 2 forbids ("Long messages do not wrap into paragraphs"). A message of wide letters, a path in capitals for instance, wraps at scale 1. These widths are an estimate, not measured.
+   - The fix is a per-line CSS cut. The Tooltip takes only text, so this needs either a content snippet on the primitive or a hover drawn by the mark.
+2. **Item.svelte:260-266 with FindingLine.svelte:157-163: in Settings, Mute is not revealed the way the gear is.**
+   - The setting's hover paints the whole item and shows the gear (`.item:hover .gear`, Item.svelte:289-292, :329-331).
+   - A finding line inside the item shows Mute only while the pointer is on that line, or the focus inside it.
+   - Failure scenario: the reader moves onto a setting with a finding, the gear appears, and the finding line has no visible control until the pointer reaches that exact line. Focus on the setting's control does not show it either.
+   - Round item 4 asks for Mute to be shown "wherever the view reveals its other row buttons that way", and in Settings that is the row's hover and focus-within.
+3. **FocusFindings.svelte:240-255 with TickerGroup `box` (`columns: 2 22em`): the columns are a flow, not fixed sides.** With no record group, the "Hubs and folders" group is the only block of the flow, so it stands in the left column and the right column is empty. Round item 1 places it in the right column. This is judged from the CSS, not seen.
+   - Failure scenario: a hub whose findings are all hub or folder findings shows "HUBS AND FOLDERS" at the left edge under the heading.
+   - Low. The command center's groups flow the same way.
+
+### Declined to judge
+
+- **Every drawn part on a page:** the Focus heading, columns and lines, the reveal, the card chip and its tooltip, the page section, Career, Apps, Settings, the scope bar, Collection and Tile; also the status bar press and the first group opening. These are the look's on 8790. Settled by opening each view there.
+- **Which of the 31 unlisted paths' changes came from this round and which from earlier rounds:** `git show HEAD` is outside my allowed commands, so I judged their whole change since the base. Settled by `git diff HEAD -- <path>` from the worktree.
+- **The report's claim about the data change:** that `git show HEAD:src/lib/state/boards/focus/tab.ts` line 75 put `findings:muted` in `opened`. Not checked, for the same reason. The round-1 snapshot copy has `MUTED_FOLD = 'findings:muted'` in `opened`, which agrees.
+- **The owner and placement cases after the landing fix:** not rerun. The four placement test files were deleted under ruling 971, and owner.ts was judged by reading (owner.ts:66-92). Settled by a case program over `findingOwner` with research-hub.yml's twelve folders.
+- **The tooltip widths in Behaviour 1:** an estimate from font size and character count, not measured. Settled by hovering a card at text scale 1.25 on 8790.
+- **`npm run diagrams`:** not run, since it writes files. tests/checks/diagrams passes (run 9), so the committed diagrams match the source.
+
 ## Closed
 
 First run (findings of the review before round 1):
@@ -439,3 +617,16 @@ Run over round 1 (never sent to the builder; fixed at landing, or raised):
 - Behaviour 1 (two refused folders of one name): fixed at landing, a refused folder's row draws its root as an app row does.
 - Behaviour 2 (the missing-collection match takes an entry finding): fixed at landing, the match made exact.
 - Behaviour 3 (a press on the too-tall line's message does nothing): fixed at landing, only the mute control is kept apart from the tile's press.
+
+Run over round 2 (never sent to the builder; fixed at landing, or closed):
+- Proof 1 (the fold of the findings groups called covered by tests): closed, no decision rests on the sentence; the fold was judged by the look on 8790, where the groups open and close and keep their fold.
+- Proof 2 (the report does not say the round adds or changes no test): closed, a line of the builder's report on which no decision rests.
+- Standards 1 (comments not rewrapped): fixed at landing, the head comments of `TickerGroup.svelte`, `ScopeBar.svelte`, `FoldHead.svelte` and `FocusFindings.svelte` rewrapped whole at 100 columns.
+- Standards 2 (comments naming a prop `about` on RecordCard): fixed at landing, `RecordCard.svelte:11` and `FindingsMark.svelte:11` name the prop `findingsOf`.
+- Standards 3 and Behaviour 2 (Mute in Settings not shown with the gear): fixed at landing, a finding line's mute control drawn while the setting is under the pointer or holds the focus (`Item.svelte` `.item:hover .found .mute`, `.item:focus-within .found .mute`), as its head comment says.
+- Standards 4 (`FindingRow.chip` with no reader): fixed at landing, the field and its comment removed (`grep -n chip src/lib/state/system/findings/findings.svelte.ts` prints nothing).
+- Standards 5 (`reveal.svelte.ts` comment): fixed at landing, it names the lead, the label, the detail, the tail and the link.
+- Standards 6 (the builder's scratch writes): closed, disclosed, nothing in the diff came from them.
+- Standards 7 (`model-sessions.ts` at 885 lines): closed, already 885 at the base, the step changes one import line, and the size check refuses only at 900.
+- Behaviour 1 (the hover cut by character count): fixed at landing, the hover's lines are given whole to the Tooltip's `lines`, each drawn on one line and cut with an ellipsis at the bubble's width (`Tooltip.svelte:81`, `:406-407`), with no character count (`FindingsMark.svelte`).
+- Behaviour 3 (the columns a flow): fixed at landing, with no record group an empty first column keeps "Hubs and folders" in the right one (`FocusFindings.svelte:312`).

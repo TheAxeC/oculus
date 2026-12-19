@@ -2,9 +2,10 @@
     // Layer 3, shared view. One labelled part of a record's page: its small label, the uppercase
     // words in the accent colour the project page's fields are headed by, over what the part holds,
     // with the controls a part has beside the label (a folder's Files and Workbench). A field of a
-    // card's two columns (RecordDetails.svelte beside this file) and a block of a page (the project
-    // page's LaTeX, documents and sessions, an entry's folder, a student's supervision folder) are
-    // each drawn under it, so every label of a record's page is one rule and none folds.
+    // card's two columns (page/RecordDetails.svelte beside this file) and a block of a page (the
+    // project page's LaTeX, documents and sessions, an entry's folder, a student's supervision
+    // folder) are each drawn under it, so every label of a record's page is one rule and none
+    // folds.
 
     import type { Snippet } from 'svelte';
     import type { HTMLAttributes } from 'svelte/elements';

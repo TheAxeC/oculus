@@ -7,7 +7,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { PLURAL_FORMS } from '../../../src/lib/data/helpers/finding-text.ts';
+import { PLURAL_FORMS } from '../../../src/lib/data/helpers/findings/finding-text.ts';
 import { withoutComments } from './code.ts';
 import { treeFiles } from '../walk.ts';
 

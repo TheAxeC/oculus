@@ -33,7 +33,7 @@ dispatch:           # steps in flight, up to six (Z632)
   session_id: ab6928d0afe1ae036 (claude-opus-5-5)
   launched: 2026-12-19
   report: .scratch/migration/agents/reviews/O230-report.md
-  builder_usage: 180390 tokens, 2097 tool uses, 11180 s (the completion notice)
+  builder_usage: 180390 tokens, 2097 tool uses, 11180 s (the completion notice); round 1: 297176 tokens, 841 tool uses, 6470 s
   defects_from_axel: (2026-12-19) Settings, Workspace scope: the Folders list O230 adds draws each folder as two text fields side by side, a name and a path, with no label over either column, so it reads as unfinished; main draws one column of names. Defect of O230. Hubs view: lists no hub ("0 entries") when the hub's record is at the top of a workspace folder, while the same workspace takes that folder as its hub (Primary hub shows research-hub): the hubs walk (records/hub-list.ts workspaceHubs) reads the top folder's record, the records walk (records/manifests.ts walk) starts at its subfolders and never reads it, so a hub that is a workspace folder is never a record. Defect of O230. Both fixed in O230's next round, never open items.
   reviewer_report: .scratch/migration/agents/reviews/O230-refuter.md (a287389c0295f051f, claude-opus-5-5, 378678 tokens, 148 tool uses, 1463 s; from its transcript)
   round: 1 (agents/briefs/O230-round-1.md, sent 2026-12-19; snapshot .agents/worktrees/migration-O230-round-1)
@@ -46,27 +46,12 @@ dispatch:           # steps in flight, up to six (Z632)
   session_id: aa472fa515b795fe0 (claude-opus-5-5)
   launched: 2026-12-19
   report: .scratch/migration/agents/reviews/O234-report.md
-  builder_usage: 337768 tokens, 802 tool uses, 5440 s (the completion notice, across the pause); round 1: 364956 tokens, 432 tool uses, 4464 s
+  builder_usage: 337768 tokens, 802 tool uses, 5440 s (the completion notice, across the pause); round 1: 364956 tokens, 432 tool uses, 4464 s; round 2: 285135 tokens, 899 tool uses, 7013 s
   defects_from_axel: (2026-12-19) Axel rejects O234's Live HPC look as a whole; and the Cluster capacity section drawn as labelled blocks in the narrow pane was never approved by him: the session wrote it into O234's step line and brief (plan.md O234 line, brief O234.md line 40), no ruling of his names it. Both are defects of O234, fixed in its next round, never open items. Axel: the original Live HPC view (before O233) was far better than anything built since, but it did not fit a narrow pane, so it is not restored; it is the quality bar the narrow form is judged against. A change no ruling of his covers is out of scope and is never made (the Cluster capacity section among them). Views catalogue: each view's count badge (the green and purple circles) is pushed to the far right edge of the pane, away from the view it counts; on main it sits right after the view's name and chord. Defect of O234. GPU use: a job that held a GPU shows its GPU use in Live HPC, as Axel asked (how: ruling 973 (a)). Defect of O234. Settings: a sub-section's strip that stays at the top while scrolling ("View catalogue 2", "Page layouts 2") is drawn over the rows under it, so a row such as "Each entry has: 4 fields" shows half hidden behind it. Defect of O234.
   reviewer_report: .scratch/migration/agents/reviews/O234-refuter.md (a4c2907b91238ef0c, claude-opus-5-5, 372848 tokens, 87 tool uses, 1043 s); over round 1: a7c2a946b7e571216, claude-opus-5-5, 365873 tokens, 102 tool uses, 612 s (from its transcript)
   round: 1 (agents/briefs/O234-round-1.md, sent 2026-12-19; snapshot .agents/worktrees/migration-O234-round-1); round 2 (agents/briefs/O234-round-2.md, sent 2026-12-19; snapshot .agents/worktrees/migration-O234-round-2): the one extra round, since rulings 972 to 979 are acceptance items not built and too large for landing
   brief_check: .scratch/migration/agents/reviews/O234-brief-check.md (a3d5a0f30f36bcb42, claude-opus-5-5, 237739 tokens, 81 tool uses, 594 s)
   shared_paths: "O230 (this plan): rooted-tree.svelte.ts, Collection.svelte, config/defaults/layout.yml, config/options/layout.yml, config/text, tests, docs/diagrams; O232 (this plan): settings/List.svelte, rail-badges.svelte.ts, the Focus views, config/defaults/layout.yml, src/lib/server/content/audit, config/text, tests, docs/diagrams. Simple: each side changes named functions and separate keys (O230 the tree model's roots and the hubs collection, O232 the findings count, the findings section and each finding's owner, O234 the tree's transport input, the status strips, depositLines and command_center); catalog files and tests are additive; docs/diagrams is a rerun of npm run diagrams; the audit's new unplaced finding takes O232's owner field at the later landing."
-  landing: not-started
-- step: O232
-  base: b310b49ee
-  worktree: .agents/worktrees/migration-O232
-  executor: agent
-  worker: claude:opus (ordo-high)
-  session_id: adbadd2653a9d6eaa (claude-opus-5-5)
-  launched: 2026-12-19
-  report: .scratch/migration/agents/reviews/O232-report.md
-  builder_usage: 193560 tokens, 1254 tool uses, 6149 s (the completion notice, across the pause); round 1: 368100 tokens, 410 tool uses, 2353 s; round 2: 214725 tokens, 287 tool uses, 2228 s (from its transcript)
-  reviewer_report: .scratch/migration/agents/reviews/O232-refuter.md (aa9483e75259eb9f1, claude-opus-5-5, 181791 tokens, 97 tool uses, 842 s); over round 1: af2b2c2eb7b68200f, claude-opus-5-5, 281129 tokens, 95 tool uses, 688 s; a0f239fd36adfbc06 (claude-opus-5-5, stopped), dispatched before /refute was invoked for O232, its report not used; over round 2: "running: a9a7bcebf9bc26390 (claude-opus-5-5)"
-  round: 1 (agents/briefs/O232-round-1.md, sent 2026-12-19; snapshot .agents/worktrees/migration-O232-round-1); round 2 ordered by Axel 2026-12-19 after the look refused the drawn findings parts (Focus section, card hover, record page section); the landing fixes are in the worktree (agents/reviews/O232-landing-fixes.patch)
-  round_2: agents/briefs/O232-round-2.md, sent 2026-12-19 on Axel's order; snapshot .agents/worktrees/migration-O232-round-2 (the worktree is on its branch migration-O232-land, which holds the builder's work as one wip commit)
-  brief_check: .scratch/migration/agents/reviews/O232-brief-check.md (aa2be37842e08a3e7, claude-opus-5-5, 233475 tokens, 102 tool uses, 517 s)
-  shared_paths: "O230 (this plan) and O234 (this plan): src/**, config/defaults/layout.yml, config/text/**, tests/**, docs/diagrams/**; O234 also src/lib/views/apps/Apps.svelte, settings/List.svelte, the Focus views, rail-badges.svelte.ts, src/lib/server/content/audit. Simple: each side changes named functions and separate keys (this step: owner.ts with hubOfFinding, FindingsMark.svelte, the page's findings section, the Focus findings section, a setting's finding line, the Apps finding line and its not-an-app row, the usage refresher's logged_out state); the Apps row is a hand merge of its markup with O234's row layout; catalog files and tests are additive; docs/diagrams is a rerun of npm run diagrams."
   landing: not-started
 ```
 
@@ -186,6 +171,8 @@ dispatch:           # steps in flight, up to six (Z632)
 
 ## The pause
 
+In force from 2026-12-20 by Axel: "please pause when O232 has landed". O232 is landed; nothing is refuted, landed, prepared, dispatched or resumed until Axel lifts the pause. O230 (round 1 built, its review over round 1 next) and O234 (round 2 built, its review over round 2 next) wait in their worktrees, no agent running.
+
 Lifted 2026-12-19 by Axel: "please resume". The builders of O230, O234 and O232 are resumed by message with their context, in their worktrees.
 
 In force from 2026-12-19 by Axel: "please pause". The builders of O230 (ab6928d0afe1ae036), O234 (aa472fa515b795fe0) and O232 (adbadd2653a9d6eaa) were stopped through the runner before writing a report; their worktrees keep the partial work (O230: 174 changed paths, O234: 31, O232: 0, `git status --short | wc -l`). Nothing is dispatched, resumed, refuted, landed or prepared until Axel lifts the pause; on the lift, each builder is resumed by message with its context in its worktree.
@@ -231,6 +218,13 @@ An entry leaves this list for the closed log the moment Axel rules on it. What a
 
 
 ## Closed items
+- Closed 2026-12-19 by Axel: (a). Open item 989 (O232): 986 done inside O232's landing before its commit, by the orchestrator; (b) after O232's commit (the lazy option).
+- Closed 2026-12-19 by Axel: (c). Open item 984 (O232): the record page's Findings section stays under the card; (a) above the card on record pages, (b) above the card on both.
+- Closed 2026-12-19 by Axel: the after. Open item 985 (O232): the hover of a card's count gives each message with its place in brackets.
+- Closed 2026-12-19 by Axel: (a). Open item 986 (O232): the messages of `config/text/findings.yml` shortened the same way as ruling 981's; (b) left as it is (the lazy option).
+- Closed 2026-12-19 by Axel: (a). Open item 983 (O232): the Career pane's Findings section under its strategy card, (b) at the top above the card.
+- Closed 2026-12-19 by Axel: (a). Open item 982 (O232): the Findings section of a record's page under the card, (b) at the very top, above the card.
+- Closed 2026-12-19 by Axel: (b). Open item 981 (O232): the audit's messages, too long on Focus, the cards and the record pages; (a) only `msg_too_long` (the lazy option), (b) every message shortened; the words in `agents/briefs/O232-audit-words.md`.
 
 - Closed 2026-12-19 by Axel: closed as done: the comparison was made as its option (a) describes, in the artifact "Group heading and tree heading". Open item 980 (2026-12-19): how the views of 978 are shown with the tree heading, since no running server draws them so and a drawing or a scratch is banned. (a) Recommended: a worktree of oculus at main in which Keys, Settings, Status, Processes, Account setup, the Record Editor, the update tray and the Views catalogue draw the tree heading, served on its own port over Axel's workspace as O234's own server was; each view screenshotted there and on 8790 at the same scroll place, one pair per view, in the artifact "Group heading and tree heading". Con: a changed copy of the code outside a step, which the scratch rule may cover, so it waits for Axel's word. (b) The lazy option: rule 978 from the one same-pane pair (Views and Pages) the artifact shows now.
 - Closed 2026-12-19 by Axel: (a), O234. Open item 979 (2026-12-19): which step carries 978. (a) Recommended: O234, whose step is the headings, as ruling 977 put Usage there. (b) The lazy option: a new step after O234, a later step for work that belongs to the step changing the headings now.
@@ -1219,6 +1213,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-20 (O232 landed; paused). O232, findings on their records, landed on main from base b310b49ee with the fixes at landing its booking lists, rulings 981 to 986 among them (booking in `plan.md` under the O232 line, landing report `agents/reviews/O232-landing.md`). `~/Applications/oculus.app` is the build of main with O232 staged (the build before it in the Trash as `oculus-235559.app`); the saved layout's dead Findings tab was removed once (`~/.oculus/layouts.json.before-O232`, `views.json.before-O232`). PAUSED by Axel until he says otherwise. Next when lifted: /refute O230 over round 1 and /land O230; /refute O234 over round 2 and /land O234; then O235. In flight: O230, O234 (built, waiting). Open items: none.
 - 2026-12-18 (O229 landed). O229, records and folders, landed on main from base 16f162022 with twelve fixes at landing (booking in `plan.md` under the O229 line, landing report `agents/reviews/O229-landing.md`). The research hub's data change (brief item 14) and the `id:` lines of the six other repositories' manifests are on disk, uncommitted, for Axel. `~/Applications/oculus.app` is the build of main with O229 landed, swapped in 2026-12-19 (the build before it in the Trash as `oculus-before-O229-fixes.app`); on 8790 the Funding and Education & Service views draw every card and a record's own folder offers Detach Folder. Next: O230 and O232, then O234. In flight: none. Open items: none.
 - 2026-12-17 (O233 landed; O229 building). O233, Live HPC in a narrow pane, landed on main from base 1e28f0770 with three fixes at landing (booking in `plan.md` under the O233 line, landing report `agents/reviews/O233-landing.md`). `~/Applications/oculus.app` is the build of main with O233 staged (the build before it in the Trash as `oculus-before-O233.app`). Rulings 938, 940 and the `hub` field booked; O229's builder carries the rule for a record's hub. In flight: O229. Next: O230 and O232, side by side, after O229 lands. Open items: none.
 - 2026-12-17 (O229 stopped at /spec a third time, does not converge, open item 936; O233 building). O229's brief check done (`agents/reviews/O229-brief-check.md`). In flight: O233. Open items: 936.

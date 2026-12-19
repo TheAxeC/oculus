@@ -1,0 +1,11 @@
+# Oculus text owned by the findings where they are drawn beside what they are about: the count on a record's card, the section under a record's card, the line under a setting, an app, a collection's view and the Career pane, and the row of an Apps folder that is no app.
+text:
+    finding:
+        card_count:
+            one: '{0} finding'
+            other: '{0} findings'
+        # A finding's line in the hover of the count: its message, then its place in brackets.
+        card_line: '{0} ({1})'
+        page_heading: Findings
+        no_app: not an app
+        no_app_tip: "Oculus could not read this folder as an app, for the reasons under it. Open the file at the first finding's line."

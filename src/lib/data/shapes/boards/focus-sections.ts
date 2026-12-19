@@ -13,6 +13,12 @@ const SECTIONS = 'sections';
 /** The options-catalog entry of the sections, whose `options` are the sections the board draws. */
 export const FOCUS_SECTIONS = `focus.${SECTIONS}`;
 
+/**
+ * The word of the findings section, which the status bar's findings item opens and counts without
+ * opening while the list leaves it out.
+ */
+export const FINDINGS_SECTION = 'findings';
+
 /** The fields of the options-catalog entry of `focus.sections` this reading takes. */
 type SectionsEntry = { options?: readonly string[]; default?: unknown };
 

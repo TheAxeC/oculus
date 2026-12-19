@@ -44,7 +44,7 @@ text:
         empty_missing: 'The folder {0} is not there.'
         empty_no_file: 'The folder {0} holds no present.yml, so it is not a deck yet.'
         empty_unnamed: "No deck is set. Name the portfolio deck as `portfolio_deck` in .oculus/config.yml in the hub or in oculus's config/defaults/sources.yml, or open a deck from a project card or from a folder in the Files view."
-        empty_unreadable: 'The present.yml in {0} does not parse as a map, so nothing is drawn. The Audit section of Findings says where.'
+        empty_unreadable: "The present.yml in {0} does not parse as a map, so nothing is drawn. Focus's findings section says where."
         export: Export to PDF
         export_blocked: The browser blocked the print tab; allow pop-ups for this page and press Export again.
         export_busy: Making the PDF...
@@ -145,8 +145,6 @@ text:
         said_rule_set: 'The rule of {0} is written.'
         title: Present
         toolbar: Deck controls
-        too_tall: Too tall
-        too_tall_glyph: warn
     views:
         present: Present
         present_glyph: poster

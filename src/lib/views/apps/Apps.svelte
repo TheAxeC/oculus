@@ -29,8 +29,19 @@
     // (`apps.choices`, picked through `apps.pick`): Disable, Disable (Workspace), Enable, Enable
     // (Workspace) and, for a machine app alone, Remove, each asking first as it does there.
     //
-    // The title bar holds Add app from folder. With no app installed the view says so, with Add
-    // app from folder under the sentence; a search that keeps no row says that no app matches.
+    // Under an app's state are its open findings, each drawn as the row's state is, in its size,
+    // its line and its muted colour, after a small warning glyph in the error colour, with its
+    // place as a link and its mute control drawn under the pointer or the focus, as the row's menu
+    // is (views/shared/card/record/findings/FindingLine.svelte). After the apps comes one row for
+    // each folder the apps watcher refused as an app (state/system/findings/apps.ts), named by the
+    // folder's name, saying "not an app" in the error colour, with its findings under it; it has no
+    // menu and no page, and its press opens the file of its first finding at that finding's line.
+    // The search keeps such a row by the folder's name. A finding about an apps folder itself has
+    // no row here; Focus's findings section has it.
+    //
+    // The title bar holds Add app from folder. With no app installed and no refused folder the view
+    // says so, with Add app from folder under the sentence; a search that keeps no row says that no
+    // app matches.
 
     import ContextMenu from '$lib/ui/menu/ContextMenu.svelte';
     import Empty from '$lib/ui/frame/Empty.svelte';
@@ -45,21 +56,32 @@
     import type { Ask } from '$lib/views/shared/writes/ask';
     import { appViewId, type AppRow } from '$lib/state/system/apps/apps.svelte';
     import { appStateWords } from '$lib/state/system/apps/words';
+    import { appFindings } from '$lib/state/system/findings/apps';
+    import type { FindingRow } from '$lib/state/system/findings/findings.svelte';
+    import FindingLine from '$lib/views/shared/card/record/findings/FindingLine.svelte';
+    import { openFinding } from '$lib/views/shared/card/record/findings/open-finding';
     import { instanceMap, instanceText } from '$lib/state/workbench/layout/instance';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
 
+    const client = useState();
     const {
         apps,
         layout: { openView },
         ui: { instanceState, setInstanceState }
-    } = useState();
+    } = client;
 
     let { instance }: ViewProps = $props();
 
     const search = $derived(instanceText(instanceState(instance.id), 'search'));
     const all = $derived(apps.rows());
     const shown = $derived(matching(all, search));
+    /** The open findings by the app they are about, and the folders that are no app. */
+    const found = $derived(appFindings(client.findings.open(), all, client.fs.roots()));
+    /** The folders that are no app whose name holds the typed words, ignoring case. */
+    const folders = $derived(
+        found.folders.filter((one) => one.name.toLowerCase().includes(search.trim().toLowerCase()))
+    );
     let asked: Ask | null = $state(null);
 
     /** The rows whose title or name holds the typed words, ignoring case. */
@@ -90,6 +112,16 @@
     }
 </script>
 
+{#snippet lines(rows: FindingRow[])}
+    {#if rows.length > 0}
+        <div class="found">
+            {#each rows as row (row.id)}
+                <FindingLine {row} quiet reveal />
+            {/each}
+        </div>
+    {/if}
+{/snippet}
+
 {#snippet tools()}
     <Toolbar label={t('views.apps')} overflow>
         <ToolButton
@@ -119,7 +151,7 @@
 
 <Pane title={t('views.apps')} toolbar={tools} {bar} tinted>
     <div class="apps" data-instance={instance.id}>
-        {#if all.length === 0}
+        {#if all.length === 0 && found.folders.length === 0}
             <Empty message={t('apps.list_none')} glyph={t('views.apps_glyph')}>
                 {#snippet action()}
                     <ToolButton
@@ -129,7 +161,7 @@
                     />
                 {/snippet}
             </Empty>
-        {:else if shown.length === 0}
+        {:else if shown.length === 0 && folders.length === 0}
             <Empty message={t('apps.list_no_match')} />
         {:else}
             {#each shown as row (appViewId(row.root, row.name))}
@@ -168,7 +200,28 @@
                             />
                         </span>
                     </div>
+                    <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                    {@render lines(found.apps.get(row.folder) ?? [])}
                 </ContextMenu>
+            {/each}
+            {#each folders as folder (folder.folder)}
+                {@const first = folder.findings[0]}
+                <div class="row" data-app-folder={folder.folder}>
+                    <RowButton
+                        title={t('finding.no_app_tip')}
+                        onclick={() => openFinding(client, first)}
+                    >
+                        <span class="top">
+                            <span class="name">{folder.name}</span>
+                            {#if folder.root !== ''}
+                                <span class="root">{folder.root}</span>
+                            {/if}
+                        </span>
+                        <span class="no-app">{t('finding.no_app')}</span>
+                    </RowButton>
+                </div>
+                <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                {@render lines(folder.findings)}
             {/each}
         {/if}
     </div>
@@ -214,6 +267,21 @@
     .state {
         color: var(--muted-txt, var(--muted));
         font-size: var(--fs-sm);
+    }
+
+    .no-app {
+        color: var(--c-red-txt);
+        font-size: var(--fs-sm);
+    }
+
+    /* The finding lines of a row, under its state and in line with its title, in the size of the
+       state and at the row's line. */
+    .found {
+        display: flex;
+        flex-direction: column;
+        padding: 0 4px 4px 28px;
+        font-size: var(--fs-sm);
+        line-height: calc(var(--tree-row) * var(--text-scale, 1));
     }
 
     /* The row's menu, drawn while the pointer is over the row or the focus is inside it, as

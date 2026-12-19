@@ -21,9 +21,9 @@
     // and, where its `link` names a folder of the hub, the folder's documents, files and sessions.
     // On that page the card is handed `page`: its strip holds Edit in Page's place, it draws no
     // strip of projects at its foot, and under the closed card its fields are the two columns of
-    // every record's page (views/shared/card/record/RecordDetails.svelte), the prose on the left
-    // and the rest on the right, where EntryFields.svelte adds the words of a person's rows, the
-    // line of the records other than projects that name the entry follows (`named`,
+    // every record's page (views/shared/card/record/page/RecordDetails.svelte), the prose on the
+    // left and the rest on the right, where EntryFields.svelte adds the words of a person's rows,
+    // the line of the records other than projects that name the entry follows (`named`,
     // NamedBy.svelte), then the subtasks, follow-ups and deadline form.
     //
     // The entry's fields are changed in its editor, which Edit opens beside the page
@@ -84,6 +84,7 @@
         type Keeps
     } from '$lib/state/boards/structure/cross-links';
     import { rootOf } from '$lib/state/shared/page/hubs';
+    import { findingAbout } from '$lib/state/system/findings/owner';
     import { entryWords } from '$lib/state/shared/page/idents';
     import type { ViewSource } from '$lib/state/sessions/view-source';
     import { statusTone, vocabOf } from '$lib/state/shared/words/tones';
@@ -342,6 +343,7 @@
         tone={status === undefined ? undefined : statusTone(status, root)}
         {pinned}
         record={entry}
+        findingsOf={findingAbout(collection, entry)}
         {actions}
         {strip}
         {dated}

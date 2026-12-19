@@ -14,6 +14,16 @@
     // has stands in one place on every row. A folder that is not listed says so under its group.
     // Each heading and each section carries the id the table of contents scrolls to.
     //
+    // An open finding of the scope's files is a line under the setting it is about, else under its
+    // file's line or its file's row, as the Settings view placed it
+    // (state/system/config/view/findings.ts), drawn by the line every finding of a place is drawn
+    // by (views/shared/card/record/findings/FindingLine.svelte). Under a file's line or row it is
+    // drawn as that line's help is, in its size and its muted colour, after a small warning glyph
+    // in the error colour, with its place as a link that opens the file at the finding's line and
+    // its mute control drawn at all times, as the line's Show Defaults and Show File are. A finding
+    // of the user's file the scope reads that no row covers is the scope bar's, under the file it
+    // names.
+    //
     // Each group is the group every grouping of a view is drawn as
     // (ui/controls/heads/GroupHead.svelte), headed with its title and the count of the rows the
     // search leaves in it, and folds by its id under `folded` of the tab's state
@@ -44,6 +54,8 @@
     import { keptIn } from '$lib/state/system/config/search';
     import { useState } from '$lib/state/client/use';
     import { usePaneFold } from '$lib/views/shared/card/pane-fold';
+    import FindingLine from '$lib/views/shared/card/record/findings/FindingLine.svelte';
+    import { lineKey, type SettingsFindings } from '$lib/state/system/config/view/findings';
     import Item from './Item.svelte';
     import { said } from './said';
 
@@ -62,11 +74,13 @@
         editors: EditorWriter;
         /** The lists a row's controls draw from: the Hub scope's hub's for a row of that hub. */
         listsFor: (row: Row) => Lists;
+        /** The open findings of the scope, under the row or the file line each is drawn under. */
+        placed: SettingsFindings;
         /** Show the Repository scope of a folder. */
         onrepo: (root: string) => void;
     };
 
-    let { groups, found, id, writer, editors, listsFor, onrepo }: Props = $props();
+    let { groups, found, id, writer, editors, listsFor, placed, onrepo }: Props = $props();
 
     const kept = $derived(keptIn(found));
 
@@ -143,6 +157,9 @@
                     {#if line.description !== ''}
                         <p class="about"><CodeText text={line.description} /></p>
                     {/if}
+                    {#each placed.lines.get(lineKey(group.id, line.file)) ?? [] as finding (finding.id)}
+                        <p class="found"><FindingLine row={finding} quiet /></p>
+                    {/each}
                 </div>
             {/each}
             {#if group.about !== ''}
@@ -187,6 +204,9 @@
                                     {#if row.help !== ''}
                                         <p class="about"><CodeText text={row.help} /></p>
                                     {/if}
+                                    {#each placed.rows.get(row.id) ?? [] as finding (finding.id)}
+                                        <p class="found"><FindingLine row={finding} quiet /></p>
+                                    {/each}
                                 </div>
                             {:else}
                                 <Item
@@ -196,6 +216,7 @@
                                     {editors}
                                     lists={listsFor(row)}
                                     kept={kept.rows.has(row.id)}
+                                    findings={placed.rows.get(row.id) ?? []}
                                     {onrepo}
                                 />
                             {/if}
@@ -253,6 +274,12 @@
 
     .file .about {
         padding: 0;
+    }
+
+    /* A finding of a file's line or row, in the line's help size. */
+    .found {
+        margin: 0;
+        font-size: var(--fs-sm);
     }
 
     .note {

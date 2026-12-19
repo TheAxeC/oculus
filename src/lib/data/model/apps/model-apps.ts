@@ -5,7 +5,7 @@
 // on the `apps` channel; the host's part is a payload of its own, since a host registers and asks
 // while the manifest is unchanged.
 
-import type { Finding } from '../model-entities.ts';
+import type { Finding } from '../entities/model-findings.ts';
 import type {
     AppBreakpoint,
     AppDebugger,

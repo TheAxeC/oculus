@@ -15,7 +15,7 @@
 // `groups.<group>` for a group line.
 
 import { join } from 'node:path';
-import { findingText } from '../../../helpers/finding-text.ts';
+import { findingText } from '../../../helpers/findings/finding-text.ts';
 import type { Finding } from '../../../model/index.ts';
 import { OPTIONS_DIR, configDir } from '../folder.ts';
 import { textCatalog } from '../merge/text.ts';

@@ -7,7 +7,10 @@
 // declares no id for the apps after it.
 
 import { join } from 'node:path';
-import { findingText, type TextCatalog } from '../../../../../data/helpers/finding-text.ts';
+import {
+    findingText,
+    type TextCatalog
+} from '../../../../../data/helpers/findings/finding-text.ts';
 import type { Finding } from '../../../../../data/model/index.ts';
 import type { AppsHeld } from '../held.ts';
 import { declaredIds } from '../contributes/reader.ts';
@@ -31,7 +34,8 @@ export function dropTakenIds(held: AppsHeld, catalog: TextCatalog): void {
             held.findings.push({
                 file: join(app.row.folder, 'app.yml'),
                 key: findingKey(app.row.root, app.row.name),
-                message
+                message,
+                appFolder: app.row.folder
             } satisfies Finding);
             continue;
         }

@@ -111,9 +111,7 @@ describe('the schema of a collections entry', () => {
             );
             expect(found).toEqual([
                 ['3: collections[1].ticker must be a map, not a string'],
-                [
-                    '3: collections[1].ticker.category is nonesuch, which is not a key of ticker_categories'
-                ],
+                ['3: collections[1].ticker.category: nonesuch not in ticker_categories'],
                 ['3: collections[1].ticker.undated must be true or false, not a number']
             ]);
         }

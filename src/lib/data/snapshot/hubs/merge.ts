@@ -18,7 +18,7 @@
 // primary is built with none, and the feeds summary is the hubs' leads together with the latest
 // run dates and each hub's own run dates.
 
-import { findingText, type TextCatalog } from '../../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../../helpers/findings/finding-text.ts';
 import { hubId, resolveKey, type Holders } from '../../helpers/hub-names.ts';
 import type {
     Collection,
@@ -112,13 +112,7 @@ function resolverOf(
         found.set(token, {
             file: where.file,
             key: where.key,
-            message: findingText(
-                text,
-                'findings.hubs.ambiguous',
-                where.field,
-                value,
-                hubs.join(', ')
-            )
+            message: findingText(text, 'findings.hubs.ambiguous', where.field, value)
         });
         return null;
     };
@@ -300,6 +294,18 @@ function joined<T extends { id: Id }>(
 }
 
 /**
+ * The findings of one part, the record each names given the part's hub where the check that
+ * raised it, which reads one hub's files, left the hub's name empty.
+ */
+function partFindings(part: HubPart): Finding[] {
+    return part.snapshot.findings.map((finding) =>
+        finding.record?.hub !== ''
+            ? finding
+            : { ...finding, record: { ...finding.record, hub: part.key } }
+    );
+}
+
+/**
  * The portfolio of the hubs of a workspace, the parts in the workspace's folder order, as one
  * snapshot of the version `version`. `text` is the primary hub's catalog, which words the findings
  * of the merge. The career is the one part's that has one, the primary's.
@@ -387,9 +393,6 @@ export function mergeHubs(parts: readonly HubPart[], text: TextCatalog, version:
         version,
         entities,
         relations,
-        findings: sortFindings([
-            ...parts.flatMap((part) => part.snapshot.findings),
-            ...found.values()
-        ])
+        findings: sortFindings([...parts.flatMap(partFindings), ...found.values()])
     };
 }

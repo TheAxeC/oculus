@@ -9,11 +9,11 @@
     // (views/shared/forms/registry/registry-card.svelte.ts). On the page the name is words, the
     // strip holds Edit, the venue's wants are the left of the two columns of a record's page and
     // its metadata line and its themes the right, each under its small label
-    // (views/shared/card/record/RecordDetails.svelte), and the card draws no strip of projects,
-    // which the row under the page's card counts. The project list is every project that targets
-    // the venue, dead ends included (state/sources/registries/venues.ts `venueUsers`), and
-    // concentration, read over the real ones among them, arrives as the warning count they reach,
-    // drawn as the card's ring and a tag whose tip names the count.
+    // (views/shared/card/record/page/RecordDetails.svelte), and the card draws no strip of
+    // projects, which the row under the page's card counts. The project list is every project
+    // that targets the venue, dead ends included (state/sources/registries/venues.ts
+    // `venueUsers`), and concentration, read over the real ones among them, arrives as the
+    // warning count they reach, drawn as the card's ring and a tag whose tip names the count.
     //
     // A `link` is told a path of the hub from an address by the rule the collection cards use
     // (hubPathsOf of state/boards/collection/): a path is offered only as the action that selects
@@ -63,6 +63,7 @@
     import { refusalWords } from '$lib/views/shared/forms/answer-words';
     import { themeWordLabel, type ThemeWordLabels } from '$lib/state/shared/words/themes';
     import { rootOf } from '$lib/state/shared/page/hubs';
+    import { findingAbout } from '$lib/state/system/findings/owner';
     import { useState } from '$lib/state/client/use';
 
     const client = useState();
@@ -373,6 +374,7 @@
         titleHtml={inlineMarkdown(venue.name, cardMath(venue.name), htmlMemo)}
         ring={concentrated !== null ? 'violet' : undefined}
         record={venue}
+        findingsOf={findingAbout(collection, venue)}
         {actions}
         {onsaid}
         {meta}

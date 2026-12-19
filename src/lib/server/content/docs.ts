@@ -730,8 +730,8 @@ const docListShape = z.array(z.unknown());
  * directory, and a file that is not Markdown, which is all this route renders. It
  * is the same rule readRoots applies to a root whose directory is not on this machine: what the
  * config names and what is on the disk are checked where the disk is, and a finding is reported and
- * never repaired, so a document whose file has moved shows up in the Findings view rather than as a
- * rail button that opens an empty tab.
+ * never repaired, so a document whose file has moved shows up as a finding under its Settings row
+ * and in Focus's findings section rather than as a rail button that opens an empty tab.
  */
 function docFindings(config: Record<string, unknown>, hub: string | null, file: string): Finding[] {
     const findings: Finding[] = [];

@@ -22,7 +22,7 @@
 // catalog's `LOCALE_ENTRY`, so every reader picks a plural form by that language's rules.
 
 import { parse } from 'yaml';
-import { findingText, isPluralForm, LOCALE_ENTRY } from '../../../helpers/finding-text.ts';
+import { findingText, isPluralForm, LOCALE_ENTRY } from '../../../helpers/findings/finding-text.ts';
 import { isMap } from '../../../helpers/guards.ts';
 import { flattenText, TEXT_KEY, type PendingFinding } from './text.ts';
 
@@ -114,8 +114,7 @@ export function layLanguage(
                               said,
                               'findings.apps.localization_unread',
                               locale,
-                              language.app,
-                              words
+                              language.app
                           )
             });
             continue;

@@ -14,6 +14,7 @@
     import RecordCard from '$lib/views/shared/card/record/RecordCard.svelte';
     import { statusAction, type RecordAction } from '$lib/views/shared/card/record/record-menu';
     import { rootOf } from '$lib/state/shared/page/hubs';
+    import { findingAbout } from '$lib/state/system/findings/owner';
     import { snippet, type LinkedinEntry } from '$lib/state/feeds/linkedin';
     import { t } from '$lib/state/shared/words/text';
     import type { WriteAnswer } from '$lib/state/client/writes.svelte';
@@ -114,6 +115,7 @@
         title={entry.title}
         ontitle={page ? undefined : open}
         record={entry}
+        findingsOf={findingAbout('linkedin', entry)}
         {actions}
         strip={['posted', 'edit']}
         {onsaid}

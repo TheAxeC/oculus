@@ -47,11 +47,9 @@ describe('the workspace layer of loadConfig', () => {
     it("words a hub key, a key no option names and a value its option refuses, and keeps oculus's value", () => {
         const read = withSettings('  wallpaper: { image: x }\n  colour: red\n  code_theme: 3\n');
         expect(said(read)).toEqual([
-            "settings.wallpaper.image: wallpaper.image is a key of the hub's settings file, .oculus/config.yml, which a workspace file does not set; it is not applied",
-            'settings.colour: colour is not an option; it is not applied',
-            expect.stringMatching(
-                /^settings\.code_theme: settings\.code_theme must be .*; oculus's value stands$/
-            )
+            "settings.wallpaper.image: wallpaper.image belongs in the hub's config.yml",
+            'settings.colour: unknown option colour',
+            'settings.code_theme: settings.code_theme must be text'
         ]);
         expect(read.config.code_theme).toBe(OCULUS.code_theme);
         expect(read.config.wallpaper).toEqual(OCULUS.wallpaper);
@@ -119,10 +117,10 @@ describe('the workspace layer of loadConfig', () => {
             ].join('\n')
         );
         expect(said(read)).toEqual([
-            "settings.rail: settings.rail names help in more than one entry; none of them is applied and oculus's entry stands",
-            "settings.rail: settings.rail takes focus out with a removed that is not true; oculus's entry stands",
-            "settings.rail: settings.rail takes nowhere out, which oculus's list does not hold",
-            "settings.usage_tiers: settings.usage_tiers sets nothing to null, which oculus's map does not hold"
+            'settings.rail: settings.rail: help named twice',
+            'settings.rail: settings.rail: removed not true for focus',
+            'settings.rail: settings.rail: removes unknown nowhere',
+            'settings.usage_tiers: settings.usage_tiers: nulls unknown nothing'
         ]);
         expect(pages(read.config.rail)).toEqual(pages(OCULUS.rail));
         expect(read.config.usage_tiers).toEqual(OCULUS.usage_tiers);

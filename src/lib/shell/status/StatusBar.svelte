@@ -18,6 +18,10 @@
     // count when there are infos, packed as `1K` from 1000 and `10K+` from 10000. Its tooltip names
     // the severities that have problems, and a press shows the Problems view or hides it.
     //
+    // The findings item counts the open findings, and a press opens Focus, its one tab, at its
+    // findings section, unfolded and scrolled into view. While `focus.sections` draws no findings
+    // section the item shows its count, takes no press, and its tooltip says the section is off.
+    //
     // The debug item is drawn once a debug session has run since the server started: the name of
     // the last configuration with the bug glyph, and a press lists the repository's configurations,
     // whose pick starts it. While a session runs or is paused the whole bar is painted in the
@@ -63,7 +67,9 @@
     import { sourceKept } from '$lib/state/workbench/navigation/editor-status.svelte';
     import {
         NO_GIT,
+        findingsTip,
         hpcTip,
+        openFocusFindings,
         type StatusGit,
         type StatusWords
     } from '$lib/state/workbench/navigation/status';
@@ -274,9 +280,10 @@
                     <ToolButton
                         label={plural('statusbar.findings_name', status.findings, status.findings)}
                         glyph="warn"
-                        title={plural('statusbar.findings_tip', status.findings, status.findings)}
+                        title={findingsTip(status.findings, status.findingsSection)}
                         status
-                        onclick={() => openView('findings')}
+                        inert={!status.findingsSection}
+                        onclick={() => openFocusFindings(openView, ui)}
                     >
                         {status.findings}
                     </ToolButton>
@@ -312,7 +319,7 @@
                     <ToolButton
                         label={status.usage}
                         glyph="usage"
-                        title={t('statusbar.usage_tip', status.usage)}
+                        title={status.usageTip}
                         status
                         onclick={() => openView('usage')}
                     />

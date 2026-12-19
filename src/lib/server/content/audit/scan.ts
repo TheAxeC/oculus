@@ -8,17 +8,17 @@
 // what the hub's files give (publications.ts). It words what the deposit check and the reproduction
 // check last found (freshness.ts), from their kept results, and runs neither.
 //
-// It is not the Files section of the Findings view and does not repeat it. That section is what
-// data/snapshot/validate.ts found wrong in the files themselves, a bad id or an unknown chip; this
-// is what is true of the files and still wants doing. The two kinds the data layer already reports,
-// the manifest schema errors and the references that resolve to nothing, are therefore not scanned
-// again here.
+// It does not repeat the findings of data/snapshot/validate.ts, what is wrong in the files
+// themselves, a bad id or an unknown chip; this is what is true of the files and still wants
+// doing. The two kinds the data layer already reports, the manifest schema errors and the
+// references that resolve to nothing, are therefore not scanned again here.
 //
 // Every finding carries a signature, twelve hex characters of a sha1 over its scope, its place, its
 // kind, the catalog key of its message and the arguments that fill it. It is what the mute list
 // `audit_ignore:` holds, so a muted finding is still muted after a rebuild, and rewording a
 // message in the catalog keeps every mute. A finding also names the file it is about, outside the
-// signature, which the Audit section of the Findings view opens.
+// signature, which a press on its row opens, and the record it is about where it has one, which
+// the record's card and page draw it on (rules.ts `projectAbout`, `entryAbout`).
 //
 // The scan reads the disk (a document's text, whether a folder is there), so it runs once per
 // rebuild in the portfolio watcher and never per request. It is pure over its arguments: the hub
@@ -45,7 +45,7 @@ import { depositChecks } from './freshness.ts';
 import { publications } from './publications.ts';
 import { type AuditInput, collector } from './rules.ts';
 
-/** The order the Audit section draws the kinds in, and the order the findings come back in. */
+/** The order of the kinds, the order the findings come back in. */
 const KINDS: AuditKind[] = ['todo', 'data', 'conform', 'manifest', 'readability', 'publink'];
 
 /**

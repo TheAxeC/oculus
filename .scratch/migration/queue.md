@@ -1,15 +1,18 @@
-In flight (3 of 6 slots in use):
+PAUSED by Axel since 2026-12-20, after O232 landed, until he says otherwise.
+
+In flight (2 of 6 slots in use):
 - O230 (hubs as records with their cards and findings, research-hub's hub moved to hubs/main, every settings place as folder and path, a folder's path editable in Settings with Choose, the status bar's repository) (rulings 947, 949, 952); ruled on 963 2026-12-19; built, reviewed (agents/reviews/O230-refuter.md); repair round 1 sent 2026-12-19 with Axel's two defects.
 - O234 (headings and narrow rows: Live HPC's narrow jobs as labelled blocks under Pending, Running and Finished sections with the explorer heading, every finished job of the days window with a days box, a Files section by the Files tree over ssh; Settings' sub-sections as nested strips and one box per file; no title line on collection views, which group by status; the Views catalogue as thin headings and rows; the Apps state line, Debug's buttons and Recover's Log; Focus's two command center groups, a session waiting only on a permission prompt, the deposits line) (rulings 951, 954, 955, 958, 959, 960, 967); built, reviewed (agents/reviews/O234-refuter.md); repair round 1 built and reviewed; repair round 2 sent 2026-12-19 with rulings 972 to 979.
-- O232 (findings on their records, each on its own line under what it is about, Settings and the website, grouped on Focus, a group per workspace folder, a not-an-app row in Apps; a logged-out account's usage refresher no longer turns the status bar's usage word to down) (rulings 940, 953, 964, 968); built (base b310b49ee), reviewed (agents/reviews/O232-refuter.md), repair round 1 built and reviewed; the look on 8790 refused its findings parts; out of main, repair round 2 built 2026-12-19, its review running.
 
 Queued, in order (1 step):
-- O235 (the status bar's groups: Connections, Repository and File, each one item opening a menu of its members, under one setting `status_groups`; the findings item's glyph flag) (ruling 969); prepared after O230 and O232 land, since both change the status bar's items.
+- O235 (the status bar's groups: Connections, Repository and File, each one item opening a menu of its members, under one setting `status_groups`; the findings item's glyph flag) (ruling 969); prepared after O230 lands (O232 has landed), since both change the status bar's items.
 
 Owed looks: none.
 
 
 Landed, newest first:
+- `~/Applications/oculus.app` replaced by the build of main with O232 staged, 2026-12-19, no release; the build before it in the Trash as `oculus-235559.app`.
+- O232 (findings on their records: a card's count chip with each message and its place on hover, a Findings section under a record's card and the Career card, a setting's, an app's and a slide's finding on a line under it, the Findings view replaced by Focus's findings section, the mute control on every finding line, a logged-out usage refresher, every audit and data finding message shortened), 2026-12-20; `agents/reviews/O232-landing.md`.
 - `~/Applications/oculus.app` replaced by the build of main with O229 landed, 2026-12-19, no release; the build before it in the Trash as `oculus-before-O229-fixes.app`.
 - O229 (records and folders: the id in each record's `project.yml`, an entry a row or a folder, one Add with "Give it a folder", the shipped collection schemas, the workspace walk in place of `scan:`, Make Folder for Entry, Attach Folder to Entry... and Detach Folder, Show What Points Here, the section heads by one rule and the Processes view's groups), 2026-12-18; `agents/reviews/O229-landing.md`.
 - `~/Applications/oculus.app` replaced by the build of main with O233 staged, 2026-12-17, no release; the build before it in the Trash as `oculus-before-O233.app`.

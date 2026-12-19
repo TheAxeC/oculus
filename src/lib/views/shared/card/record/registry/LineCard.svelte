@@ -10,12 +10,13 @@
     // Page, the Add run, Edit, Edit in File and Delete
     // (views/shared/forms/registry/registry-card.svelte.ts). On the page the heading is words, the
     // strip holds Edit, the goal, the funding and the blurb are the left of the two columns of a
-    // record's page, each under its small label (views/shared/card/record/RecordDetails.svelte),
-    // and the card draws no strip of projects, which the row under the page's card counts. The
-    // metrics row is one Tooltip that says what its counts count and then gives each venue tier's
-    // tag in whole words, one to a line, since a tag longer than the card is cut; it is in the tab
-    // order so the keyboard reaches the words as the pointer does. The tag counting the projects
-    // gives its whole words as its native title.
+    // record's page, each under its small label
+    // (views/shared/card/record/page/RecordDetails.svelte), and the card draws no strip of
+    // projects, which the row under the page's card counts. The metrics row is one Tooltip that
+    // says what its counts count and then gives each venue tier's tag in whole words, one to a
+    // line, since a tag longer than the card is cut; it is in the tab order so the keyboard
+    // reaches the words as the pointer does. The tag counting the projects gives its whole words
+    // as its native title.
 
     import Tag from '$lib/ui/controls/Tag.svelte';
     import Tooltip from '$lib/ui/menu/Tooltip.svelte';
@@ -42,6 +43,7 @@
     } from '$lib/state/boards/structure/lines';
     import { paletteTone, toneOf, vocabOf } from '$lib/state/shared/words/tones';
     import { rootOf } from '$lib/state/shared/page/hubs';
+    import { findingAbout } from '$lib/state/system/findings/owner';
     import { optionalText } from '$lib/data/shapes/shapes';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
@@ -197,6 +199,7 @@
         titleHtml={inlineMarkdown(line.title, cardMath(line.title), htmlMemo)}
         {tone}
         record={line}
+        findingsOf={findingAbout(collection, line)}
         actions={card.actions}
         {onsaid}
         {meta}

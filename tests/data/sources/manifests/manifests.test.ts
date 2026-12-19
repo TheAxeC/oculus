@@ -13,7 +13,7 @@ import { describe, expect } from 'vitest';
 import { readOtherHub } from '../../../../src/lib/data/index.ts';
 import { buildHubs } from '../../../../src/lib/server/root/watch/build.ts';
 import { engineDir, loadConfig, textCatalog } from '../../../../src/lib/data/sources/config.ts';
-import { findingText } from '../../../../src/lib/data/helpers/finding-text.ts';
+import { findingText } from '../../../../src/lib/data/helpers/findings/finding-text.ts';
 import { createChecker } from '../../../../src/lib/data/snapshot/schema/check.ts';
 import { folderGlobs } from '../../../../src/lib/data/sources/documents/folder-globs.ts';
 import type { Snapshot } from '../../../../src/lib/data/model/index.ts';
@@ -250,7 +250,7 @@ const ROWS: Row[] = [
         }
     },
     {
-        name: 'a project.yml with no id as no record and the finding that it has no id',
+        name: 'no id',
         hub: plain(['projects/ideas/n/project.yml', 'tier: research\nstage: nascent\ntitle: N\n']),
         check: (read) => {
             expect(idsOf(read)).toEqual(withHub());
@@ -872,8 +872,8 @@ describe('a hub reports only the files its own configuration names', () => {
                 .filter((one) => one.file.startsWith(lab))
                 .map((one) => [one.file.slice(lab.length), one.message])
         ).toEqual([
-            ['/lists/venues.yml', 'registry file does not exist'],
-            ['/lists/venues.yml', 'collection file does not exist']
+            ['/lists/venues.yml', 'file missing'],
+            ['/lists/venues.yml', 'file missing']
         ]);
     });
 });

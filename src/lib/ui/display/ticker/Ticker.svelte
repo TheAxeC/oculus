@@ -26,6 +26,13 @@
     // snippet, drawn after the row's words in a box as high as the row, and whether those rows are
     // in the list is the caller's too: this list draws the rows it is given. A row is told apart by
     // its own id (`rowKeys`), so a row that joins or leaves takes the keyboard from no other.
+    //
+    // A row's `lead` is drawn in bold at the start of its name, in the row's tone where it has one,
+    // as a count is said in the colour of what it counts. A row's `link` is drawn after its name,
+    // detail and tail, in the accent colour, a button of its own that tells the caller's `onlink`
+    // the row's id, underlined under the pointer and with the focus; the link keeps its words whole
+    // up to half the row while the name gives way first, then ends in an ellipsis. A link draws
+    // nothing in a list whose caller listens to none.
 
     import type { Snippet } from 'svelte';
     import Glyph from '../Glyph.svelte';
@@ -47,9 +54,11 @@
         marked?: Snippet<[string]>;
         /** How the fold control of a row that folds is drawn, given the row; none without it. */
         folder?: Snippet<[TickerRow]>;
+        /** What pressing a row's link means, by the row's id. Links are not drawn without it. */
+        onlink?: (id: string) => void;
     };
 
-    let { rows, onpick, onaction, reveal = false, kept, marked, folder }: Props = $props();
+    let { rows, onpick, onaction, reveal = false, kept, marked, folder, onlink }: Props = $props();
 
     let list: HTMLUListElement | undefined = $state();
 
@@ -68,6 +77,14 @@
         return tone === undefined ? undefined : `--tone-txt: var(--c-${tone}-txt)`;
     }
 </script>
+
+{#snippet lead(row: TickerRow)}
+    {#if row.lead !== undefined && row.lead !== ''}
+        <b class="lead" class:toned={row.tone !== undefined} style={toneStyle(row.tone)}>
+            {row.lead}
+        </b>
+    {/if}
+{/snippet}
 
 <ul
     class="ticker"
@@ -105,6 +122,8 @@
                     onclick={() => onpick(row.id)}
                 >
                     <span class="words">
+                        <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                        {@render lead(row)}
                         {row.label}
                         {#if row.detail !== undefined && row.detail !== ''}
                             <span class="detail">{row.detail}</span>
@@ -121,7 +140,11 @@
                     {/if}
                 </button>
             {:else}
-                <span class="name plain"><LinkedText text={row.label} /></span>
+                <span class="name plain">
+                    <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                    {@render lead(row)}
+                    <LinkedText text={row.label} />
+                </span>
                 {#if row.detail !== undefined && row.detail !== ''}
                     <span class="detail">{row.detail}</span>
                 {/if}
@@ -134,6 +157,16 @@
                         {row.tail}
                     </span>
                 {/if}
+            {/if}
+            {#if row.link !== undefined && row.link !== '' && onlink !== undefined}
+                <button
+                    type="button"
+                    class="link"
+                    title={row.linkTitle}
+                    onclick={() => onlink(row.id)}
+                >
+                    {row.link}
+                </button>
             {/if}
             {#if row.fold !== undefined && folder !== undefined}
                 <span class="fold">{@render folder(row)}</span>
@@ -265,6 +298,39 @@
     .tail.toned {
         color: var(--tone-txt);
         font-weight: 400;
+    }
+
+    /* The bold words a row opens with, in its tone where it has one. */
+    .lead {
+        font-weight: 600;
+    }
+
+    .lead.toned {
+        color: var(--tone-txt);
+    }
+
+    /* A row's link: its words in the accent colour on one line, kept whole up to half the row while
+       the name gives way first, then ending in an ellipsis; underlined under the pointer and with
+       the focus. */
+    .link {
+        flex: 0 0 auto;
+        min-width: 0;
+        max-width: 50%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        padding: 0;
+        border: 0;
+        background: none;
+        font: inherit;
+        text-align: left;
+        color: var(--accent-txt, var(--accent));
+        cursor: pointer;
+    }
+
+    .link:hover,
+    .link:focus-visible {
+        text-decoration: underline;
     }
 
     /* The buttons of a row, in one box: what it holds is what the row is drawing. The box sits on

@@ -57,10 +57,15 @@
     // those that name no one; the Role group, every row of `roles:` with its count; and the Lead
     // badge on an entry whose lead is the user. The rule is data/shapes/boards/roles.ts's, the one
     // the project boards read. The line a write answered and the empty message are
-    // views/shared/writes/SaidBody.svelte's, as on the project boards.
+    // views/shared/writes/SaidBody.svelte's, as on the project boards. Above them, while the audit
+    // finds a hub's file of the collection missing, that finding is a line drawn as the outcome
+    // line is, in its size and its muted colour, after a small warning glyph in the error colour,
+    // with its place as a link and its mute control
+    // (views/shared/card/record/findings/FindingLine.svelte).
 
     import Menu from '$lib/ui/menu/Menu.svelte';
     import Pane from '$lib/ui/frame/Pane.svelte';
+    import Surface from '$lib/ui/frame/Surface.svelte';
     import Toolbar from '$lib/ui/frame/toolbar/Toolbar.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import EntryCard from '../../shared/forms/entry/card/EntryCard.svelte';
@@ -79,6 +84,8 @@
     import Reveal from '../../shared/card/Reveal.svelte';
     import SaidBody from '../../shared/writes/SaidBody.svelte';
     import SourceButton from '../../shared/links/SourceButton.svelte';
+    import FindingLine from '../../shared/card/record/findings/FindingLine.svelte';
+    import { missingCollection } from '$lib/state/system/findings/places';
     import {
         NO_FUNDING,
         TITLE_COLUMN,
@@ -176,6 +183,14 @@
     const schemas = $derived(parts.map((part) => part.schema));
     /** The hubs of the Hub group, none while the workspace has one hub. */
     const hubs = $derived(hubList(roots(), primary()));
+    /** The open findings that a hub's file of this collection is missing, drawn at the top. */
+    const missing = $derived(
+        missingCollection(
+            client.findings.open(),
+            key,
+            collectionsOfKey(key).map((one) => ({ hub: rootOf(one), file: one.file }))
+        )
+    );
     const lifecycle = $derived(offeredStatuses(schema, statusFacets(entries)));
 
     /** The collection file this view is drawn from, offered once the file has been read. */
@@ -415,6 +430,11 @@
 
 <Pane title={title()} toolbar={tools} {bar}>
     <div class="collection" data-instance={instance.id} data-collection={instance.view}>
+        {#each missing as row (row.id)}
+            <Surface>
+                <p class="missing"><FindingLine {row} quiet /></p>
+            </Surface>
+        {/each}
         <SaidBody
             {said}
             empty={shown.length === 0 && !filtered.card}
@@ -482,3 +502,12 @@
         </SaidBody>
     </div>
 </Pane>
+
+<style>
+    /* A missing file's finding, drawn as the board's outcome line under it is
+       (views/shared/writes/SaidBody.svelte): its size, its muted colour and the room under it. */
+    .missing {
+        margin: 0 0 8px;
+        font-size: var(--fs-md);
+    }
+</style>

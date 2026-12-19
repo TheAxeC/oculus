@@ -13,7 +13,7 @@ import { describe, expect } from 'vitest';
 import type { CollectionEntry } from '../../../src/lib/data/model/index.ts';
 import { folderFindings, readCollections } from '../../../src/lib/data/sources/collections.ts';
 import { engineDir, loadConfig, textCatalog } from '../../../src/lib/data/sources/config.ts';
-import { findingText } from '../../../src/lib/data/helpers/finding-text.ts';
+import { findingText } from '../../../src/lib/data/helpers/findings/finding-text.ts';
 import { projectForm, shippedSchema } from '../../../src/lib/data/shapes/vocab-keys.ts';
 import { it, plantScratch } from '../../fixtures/scratch.ts';
 

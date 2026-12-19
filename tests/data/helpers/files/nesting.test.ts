@@ -20,14 +20,12 @@ describe('the findings', () => {
             {
                 file: FILE,
                 key: 'patterns.a/b',
-                message:
-                    'pattern a/b has no usable parent name (empty, or holding a slash); the pattern is not read'
+                message: 'pattern a/b: no parent name'
             },
             {
                 file: FILE,
                 key: 'patterns.text.ts',
-                message:
-                    'pattern text.ts does not name its nested files as a list of non-empty texts; the pattern is not read'
+                message: 'pattern text.ts: not a list of names'
             }
         ]);
     });

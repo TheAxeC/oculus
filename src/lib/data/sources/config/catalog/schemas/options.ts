@@ -40,7 +40,7 @@ import {
     pickedSources,
     takesRecord
 } from '../options.ts';
-import { findingText, type TextCatalog } from '../../../../helpers/finding-text.ts';
+import { findingText, type TextCatalog } from '../../../../helpers/findings/finding-text.ts';
 import { isMap } from '../../../../helpers/guards.ts';
 import { SETTINGS_KEY } from '../../merge/workspace-layer.ts';
 import { BLOCK_LISTS } from '../../../../shapes/boards/words.ts';

@@ -14,7 +14,7 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
-import { findingText } from '../../../src/lib/data/helpers/finding-text.ts';
+import { findingText } from '../../../src/lib/data/helpers/findings/finding-text.ts';
 import type { Snapshot } from '../../../src/lib/data/model/index.ts';
 import { engineDir, loadConfig, textCatalog } from '../../../src/lib/data/sources/config.ts';
 import { checkLocal, localFile } from '../../../src/lib/data/sources/config/local.ts';

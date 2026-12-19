@@ -18,9 +18,9 @@
 // one the row exists for, is drawn all the time, where the caller lists it, on a plain row too, and
 // the button holding the keyboard is never taken back.
 //
-// A row whose name is cut says the whole line as its hover words: the label, the detail and the
-// tail, set when the pointer or the focus arrives, since only then is the room the name has known.
-// A name that fits has no hover words.
+// A row whose name is cut says the whole line as its hover words: the lead, the label, the detail,
+// the tail and the link (ticker-rows.ts `rowWords`), set when the pointer or the focus arrives,
+// since only then is the room the name has known. A name that fits has no hover words.
 //
 // A finger opens a row before it presses anything in it. On a device that also has a pointer the
 // buttons of a closed row are not in the page, so a tap that pressed straight through would reach

@@ -228,6 +228,7 @@ describe('the connection keys of a hub that is not the primary', () => {
             [join(lab, HUB_FILE), 'connections.failures'],
             [join(lab, HUB_FILE), 'lint.writing_skip']
         ]);
-        for (const one of named) expect(one.message).toContain('lab');
+        for (const one of named)
+            expect(one.message).toBe(`${one.key}: read from the primary hub only`);
     });
 });
