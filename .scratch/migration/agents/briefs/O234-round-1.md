@@ -4,7 +4,7 @@ Rules file: `.scratch/migration/agents/spec.md`. The brief `agents/briefs/O234.m
 
 ## Rulings on the review
 
-1. **S1, which files set `command_center`.** Ruled by Axel as open item 970: [the ruling is written here when the round is sent].
+1. **S1, which files set `command_center`.** Ruled by Axel, open item 970 (a): `command_center` is a key of the workspace file's `settings:`, like `focus.sections`. The workspace file overrides it whole; a hub's `.oculus/config.yml` setting it gets the unknown-key finding (`hub_key_unknown`), as any other workspace key does. Take it out of the hub key list in `src/lib/data/shapes/hub-keys.ts`, so it is read and written as every key of `config/defaults/layout.yml` that is not a hub key; the Settings row of `command_center` writes the workspace file. Change every place that holds it as a hub key: its option entry's help in `config/options/layout.yml`, the head comment of `src/lib/data/sources/config/sections/command-center.ts`, `docs/templates.md`, and the tests that name it (`tests/checks/config/config-folder.test.ts` and any other); and rewrite the report's Doc text for `docs/data-map.md` so it no longer adds `command_center` to the hub file's keys (the count stays 153 and "ninety keys" stays) and says instead where a workspace key is listed, if the page lists them. Cases: a workspace file setting `command_center: {to_fix: [cv_left_out]}` draws only CV entries left out under To fix; a hub's `.oculus/config.yml` setting it gives the unknown-key finding and draws oculus's lists.
 2. **S4, a wide table's buttons hold their width.** Ruling 951's defect is a hidden button holding its width, wherever it is. In the tables of `Jobs.svelte`, `Finished.svelte` and `Shown.svelte` (a pane of 40em or more), a row's buttons are drawn only on hover, focus or selection and take no width otherwise, as the blocks and the Debug heads already do, through the row's `TreeActions` with no `shown` or the same mechanism the explorer rows use. No column keeps room for them.
 3. **S5, one ssh run per refresh.** Listings of the folders unfolded at once are one run, whatever tree they belong to: a refresh with the home tree and a Go to folder tree open lists every unfolded folder of both in one request and one ssh run (`cluster-files.svelte.ts` `send`, the route's `list` op taking the folders of every root). Rewrite the head comment that says "one ssh run per root".
 4. **B1, the saved-file check.** The hash is read from the file's input stream (`sha256sum < <the quoted path>`), so a name holding a backslash or a newline hashes to the bare hash and saves.
@@ -41,7 +41,7 @@ The brief's paths, and:
 - `config/text/views/boards/focus.yml`, `config/text/views/system/machine/hpc.yml`
 - `tests/routes/machine/hpc-files.test.ts`, and a new test file for `writeCommand` beside it if the builder keeps it apart
 - `tests/checks/tree/layer-rows.ts`
-- the files item 1's ruling names
+- `src/lib/data/shapes/hub-keys.ts`, `config/options/layout.yml`, `src/lib/data/sources/config/sections/command-center.ts`, `docs/templates.md`, `tests/checks/config/config-folder.test.ts` and the other tests that name `command_center` as a hub key
 - `.scratch/migration/agents/reviews/O234-report.md`
 
 ## Verify before you report
