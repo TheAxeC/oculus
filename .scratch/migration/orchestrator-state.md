@@ -39,7 +39,17 @@ dispatch:           # steps in flight, up to six (Z632)
   landing: preparing
   brief_check: "running: aa2be37842e08a3e7"
 - step: O234
-  landing: preparing
+  base: cd3df40e0
+  worktree: .agents/worktrees/migration-O234
+  executor: agent
+  worker: claude:opus (ordo-high)
+  session_id: aa472fa515b795fe0 (claude-opus-5-5)
+  launched: 2026-12-19
+  report: .scratch/migration/agents/reviews/O234-report.md
+  round: 0
+  brief_check: .scratch/migration/agents/reviews/O234-brief-check.md (a3d5a0f30f36bcb42, claude-opus-5-5, 237739 tokens, 81 tool uses, 594 s)
+  shared_paths: "O230 (this plan): rooted-tree.svelte.ts, Collection.svelte, config/defaults/layout.yml, config/options/layout.yml, config/text, tests, docs/diagrams; O232 (this plan): settings/List.svelte, rail-badges.svelte.ts, the Focus views, config/defaults/layout.yml, src/lib/server/content/audit, config/text, tests, docs/diagrams. Simple: each side changes named functions and separate keys (O230 the tree model's roots and the hubs collection, O232 the findings count, the findings section and each finding's owner, O234 the tree's transport input, the status strips, depositLines and command_center); catalog files and tests are additive; docs/diagrams is a rerun of npm run diagrams; the audit's new unplaced finding takes O232's owner field at the later landing."
+  landing: not-started
 ```
 
 ## The standing demands (from Axel, in force)

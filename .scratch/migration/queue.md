@@ -3,7 +3,7 @@ In flight (1 of 6 slots in use):
 
 Queued, in order (2 steps):
 - O232 (findings on their records, each on its own line under what it is about, Settings and the website, grouped on Focus), beside O230 (rulings 940, 953); ruled on 961 2026-12-19; 964 ruled 2026-12-19; /spec under way, its brief check running.
-- O234 (headings and narrow rows: Live HPC's narrow jobs as labelled blocks under Pending, Running and Finished sections with the explorer heading, every finished job of the days window with a days box, a Files section by the Files tree over ssh; Settings' sub-sections as nested strips and one box per file; no title line on collection views, which group by status; the Views catalogue as thin headings and rows; the Apps state line, Debug's buttons and Recover's Log; Focus's two command center groups, a session waiting only on a permission prompt, the deposits line) (rulings 951, 954, 955, 958, 959, 960); ruled on 962; 965 and 966 ruled 2026-12-19; 967 ruled 2026-12-19; /spec under way.
+- O234 (headings and narrow rows: Live HPC's narrow jobs as labelled blocks under Pending, Running and Finished sections with the explorer heading, every finished job of the days window with a days box, a Files section by the Files tree over ssh; Settings' sub-sections as nested strips and one box per file; no title line on collection views, which group by status; the Views catalogue as thin headings and rows; the Apps state line, Debug's buttons and Recover's Log; Focus's two command center groups, a session waiting only on a permission prompt, the deposits line) (rulings 951, 954, 955, 958, 959, 960); ruled on 962; 965 and 966 ruled 2026-12-19; 967 ruled 2026-12-19; building since 2026-12-19 (base cd3df40e0).
 
 Owed looks: none.
 
