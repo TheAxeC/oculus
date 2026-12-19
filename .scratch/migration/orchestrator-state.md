@@ -58,8 +58,8 @@ dispatch:           # steps in flight, up to six (Z632)
   launched: 2026-12-19
   report: .scratch/migration/agents/reviews/O232-report.md
   builder_usage: 193560 tokens, 1254 tool uses, 6149 s (the completion notice, across the pause)
-  reviewer_report: "running: aa9483e75259eb9f1 (claude-opus-5-5)"; a0f239fd36adfbc06 (claude-opus-5-5, stopped), dispatched before /refute was invoked for O232, its report not used
-  round: 0
+  reviewer_report: .scratch/migration/agents/reviews/O232-refuter.md (aa9483e75259eb9f1, claude-opus-5-5, 181791 tokens, 97 tool uses, 842 s); a0f239fd36adfbc06 (claude-opus-5-5, stopped), dispatched before /refute was invoked for O232, its report not used
+  round: 1 (agents/briefs/O232-round-1.md, sent 2026-12-19; snapshot .agents/worktrees/migration-O232-round-1)
   brief_check: .scratch/migration/agents/reviews/O232-brief-check.md (aa2be37842e08a3e7, claude-opus-5-5, 233475 tokens, 102 tool uses, 517 s)
   shared_paths: "O230 (this plan) and O234 (this plan): src/**, config/defaults/layout.yml, config/text/**, tests/**, docs/diagrams/**; O234 also src/lib/views/apps/Apps.svelte, settings/List.svelte, the Focus views, rail-badges.svelte.ts, src/lib/server/content/audit. Simple: each side changes named functions and separate keys (this step: owner.ts with hubOfFinding, FindingsMark.svelte, the page's findings section, the Focus findings section, a setting's finding line, the Apps finding line and its not-an-app row, the usage refresher's logged_out state); the Apps row is a hand merge of its markup with O234's row layout; catalog files and tests are additive; docs/diagrams is a rerun of npm run diagrams."
   landing: not-started
