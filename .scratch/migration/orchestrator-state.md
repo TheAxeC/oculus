@@ -33,6 +33,7 @@ dispatch:           # steps in flight, up to six (Z632)
   session_id: ab6928d0afe1ae036 (claude-opus-5-5)
   launched: 2026-12-19
   report: .scratch/migration/agents/reviews/O230-report.md
+  builder_usage: 180390 tokens, 2097 tool uses, 11180 s (the completion notice)
   round: 0
   brief_check: .scratch/migration/agents/reviews/O230-brief-check.md (a948d56294a2b9fe8, claude-opus-5-5, 190435 tokens, 70 tool uses, 397 s)
 - step: O234
@@ -43,7 +44,7 @@ dispatch:           # steps in flight, up to six (Z632)
   session_id: aa472fa515b795fe0 (claude-opus-5-5)
   launched: 2026-12-19
   report: .scratch/migration/agents/reviews/O234-report.md
-  builder_usage: 337768 tokens, 802 tool uses, 5440 s (the completion notice, across the pause)
+  builder_usage: 337768 tokens, 802 tool uses, 5440 s (the completion notice, across the pause); round 1: 364956 tokens, 432 tool uses, 4464 s
   reviewer_report: .scratch/migration/agents/reviews/O234-refuter.md (a4c2907b91238ef0c, claude-opus-5-5, 372848 tokens, 87 tool uses, 1043 s)
   round: 1 (agents/briefs/O234-round-1.md, sent 2026-12-19; snapshot .agents/worktrees/migration-O234-round-1)
   brief_check: .scratch/migration/agents/reviews/O234-brief-check.md (a3d5a0f30f36bcb42, claude-opus-5-5, 237739 tokens, 81 tool uses, 594 s)
@@ -59,7 +60,8 @@ dispatch:           # steps in flight, up to six (Z632)
   report: .scratch/migration/agents/reviews/O232-report.md
   builder_usage: 193560 tokens, 1254 tool uses, 6149 s (the completion notice, across the pause); round 1: 368100 tokens, 410 tool uses, 2353 s
   reviewer_report: .scratch/migration/agents/reviews/O232-refuter.md (aa9483e75259eb9f1, claude-opus-5-5, 181791 tokens, 97 tool uses, 842 s); over round 1: af2b2c2eb7b68200f, claude-opus-5-5, 281129 tokens, 95 tool uses, 688 s; a0f239fd36adfbc06 (claude-opus-5-5, stopped), dispatched before /refute was invoked for O232, its report not used
-  round: 1 (agents/briefs/O232-round-1.md, sent 2026-12-19; snapshot .agents/worktrees/migration-O232-round-1)
+  round: 1 (agents/briefs/O232-round-1.md, sent 2026-12-19; snapshot .agents/worktrees/migration-O232-round-1); round 2 ordered by Axel 2026-12-19 after the look refused the drawn findings parts (Focus section, card hover, record page section); the landing fixes are in the worktree (agents/reviews/O232-landing-fixes.patch)
+  round_2: agents/briefs/O232-round-2.md, sent 2026-12-19 on Axel's order; snapshot .agents/worktrees/migration-O232-round-2 (the worktree is on its branch migration-O232-land, which holds the builder's work as one wip commit)
   brief_check: .scratch/migration/agents/reviews/O232-brief-check.md (aa2be37842e08a3e7, claude-opus-5-5, 233475 tokens, 102 tool uses, 517 s)
   shared_paths: "O230 (this plan) and O234 (this plan): src/**, config/defaults/layout.yml, config/text/**, tests/**, docs/diagrams/**; O234 also src/lib/views/apps/Apps.svelte, settings/List.svelte, the Focus views, rail-badges.svelte.ts, src/lib/server/content/audit. Simple: each side changes named functions and separate keys (this step: owner.ts with hubOfFinding, FindingsMark.svelte, the page's findings section, the Focus findings section, a setting's finding line, the Apps finding line and its not-an-app row, the usage refresher's logged_out state); the Apps row is a hand merge of its markup with O234's row layout; catalog files and tests are additive; docs/diagrams is a rerun of npm run diagrams."
   landing: not-started
@@ -177,6 +179,8 @@ dispatch:           # steps in flight, up to six (Z632)
 - Every builder's prompt says, as a requirement it is judged on, that it runs only the test files of what it changes while building and the verify list once at the end of each run, as `agents/spec.md` "Token discipline" says, and that its report states how many times it ran the list and any whole-suite command; a run beyond that rule is a finding of the review (Axel, 2026-10-13, after D72's builder spent 73 min on 33 whole-suite runs and waits).
 - Only related tests at a landing (Axel, 2026-10-22: "From now on, during landing, you are only allowed to run tests related to files that have changed. This is now a new standing demand"): a landing runs the test files that name or import a changed file and the changed test files, wherever they are (under `tests/checks` and tagged slow included), and no other test: never `npm run test:landing`, `npm test`, `npm run test:checks`, `npm run test:slow` or the essential list of `npm run test:quick`. It replaces `npm run test:landing` wherever this file or plan.md names it for a landing (`verify_landing`, Z492). It runs as `npm run test:quick`, whose selection is the related tests only (ruling 240 (a)), in the gate worktree (ruling 241 (b), Z492).
 
+- **Design against the views around it** (Axel, 2026-12-19). Nothing is designed, in any step, O230 and O234 included, without judging it against the views around it: a Focus section like the other Focus sections, a hover like the other hovers, a page section like the rest of the page. A part drawn unlike its neighbours is a defect: fixed, never an open item, never a question to Axel. `agents/spec.md` carries the rule.
+
 ## The pause
 
 Lifted 2026-12-19 by Axel: "please resume". The builders of O230, O234 and O232 are resumed by message with their context, in their worktrees.
@@ -221,7 +225,10 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
-- Open item 971 (2026-12-19, O232 review over round 1): two choices before O232 lands.
+
+## Closed items
+
+- Closed 2026-12-19 by Axel: Q1 (a), Q2 (b); carried out at O232's landing. Open item 971 (2026-12-19, O232 review over round 1): two choices before O232 lands.
   - Q1, five test files that no entry of `agents/guarded.md` names (spec.md: a test exists only as the test of a guarded entry; a step needing a new entry asks Axel). The O232 brief and its round asked for `tests/server/machine/usage/logged-out.test.ts` and the owner test without booking an entry. The files: `logged-out.test.ts` (a logged-out account's refresher sends no `/usage`, the status bar word and hover, a logged-out account still checked each tick), `tests/state/findings/owner.test.ts` (which group a finding lands in), `tests/state/findings/apps.test.ts` and `tests/server/machine/apps/manifest/app-folder.test.ts` (which Apps row a finding lands on), `tests/state/findings/settings.test.ts` (which Settings line a finding lands on).
     - (a) A new guarded entry for the logged-out refresher, keeping `logged-out.test.ts`; the other four files deleted at landing. Pro: the refresher test guards a cost (keystrokes sent into a logged-out Claude Code session, and the status bar reading "down" for a healthy setup); the other four guard where a line is drawn, whose failure costs no work, installation or configuration. Con: the placement rules have no test; a wrong group is seen only on the page.
     - (b) New guarded entries for all five. Pro: every rule of the step has a test. Con: four tests of drawing places, against the rule that a test exists only for behaviour whose failure costs something.
@@ -232,8 +239,6 @@ An entry leaves this list for the closed log the moment Axel rules on it. What a
     - (b) Red edge on both, the page's heading drawn as the page's other section headings. Pro: the edge marks the findings; the heading matches its page. Con: none found.
     - (c) No edge on either, plain headings. Con: Focus's findings section is then the only Focus section with no edge.
     - Recommended (b).
-
-## Closed items
 
 - Closed 2026-12-19 by Axel: (a). Open item 970 (2026-12-19, O234 review, S1): which settings files set `command_center`. Ruling 967 (a) says "a hub or workspace overrides the key whole", but every key of oculus belongs to one of two layers: a hub key (`src/lib/data/shapes/hub-keys.ts`), set only in the primary hub's `.oculus/config.yml` and refused in a workspace file (`workspace-layer.ts:298-304`), or a workspace key, set in the workspace file's `settings:` and refused in a hub's file (`hub-layer.ts:481`). No key is both. The builder made it a hub key, like `counts`. Options:
   - (a) A workspace key, like `focus.sections`: the workspace file's `settings:` overrides it whole; a hub's file setting it gets the unknown-key finding. Pro: the lists choose which views Focus draws, the same kind of choice as `focus.sections`, and Focus is one page for a workspace that may hold several hubs. Con: a hub cannot carry its own lists.

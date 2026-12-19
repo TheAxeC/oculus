@@ -1,0 +1,786 @@
+diff --git a/src/lib/data/model/apps/model-apps.ts b/src/lib/data/model/apps/model-apps.ts
+index 21e289c88..16e9a3fbe 100644
+--- a/src/lib/data/model/apps/model-apps.ts
++++ b/src/lib/data/model/apps/model-apps.ts
+@@ -5,7 +5,7 @@
+ // on the `apps` channel; the host's part is a payload of its own, since a host registers and asks
+ // while the manifest is unchanged.
+ 
+-import type { Finding } from '../model-entities.ts';
++import type { Finding } from '../entities/model-findings.ts';
+ import type {
+     AppBreakpoint,
+     AppDebugger,
+diff --git a/src/lib/data/model/model-entities.ts b/src/lib/data/model/entities/model-entities.ts
+similarity index 97%
+rename from src/lib/data/model/model-entities.ts
+rename to src/lib/data/model/entities/model-entities.ts
+index cd6270bfd..64c834b53 100644
+--- a/src/lib/data/model/model-entities.ts
++++ b/src/lib/data/model/entities/model-entities.ts
+@@ -1,6 +1,7 @@
+ // Layer 1, data. Raw source records and portfolio entities, with relations held as ids, and the
+ // notes of a hub's notes folder as the file browser reads them. This concern module keeps entity
+-// and source shapes together while data/model/index.ts is the facade.
++// and source shapes together while data/model/index.ts is the facade; the shape of a finding is
++// model-findings.ts beside this file.
+ 
+ export type Id = string;
+ 
+@@ -13,25 +14,6 @@ export type Id = string;
+  */
+ export type Rooted = { root?: string };
+ 
+-/** The record a finding is about, if one: its hub's name, its collection's key and its key. */
+-export type FindingRecord = { hub: string; collection: string; id: Id };
+-
+-/** One problem in one file, reported and carried; never thrown, never repaired by a source. */
+-export type Finding = {
+-    /** Absolute path of the file the problem is in. */
+-    file: string;
+-    /** The key, entry or folder the problem is about; empty when it is about the whole file. */
+-    key: string;
+-    message: string;
+-    /** The line of the file the problem is on, counted from 1, when the check knows it. */
+-    line?: number;
+-    record?: FindingRecord;
+-    /** The catalog key and arguments the message is worded from, which its signature reads. */
+-    worded?: { id: string; args: readonly string[] };
+-    /** The folder of the app, or of a folder refused as one, an apps finding is about. */
+-    appFolder?: string;
+-};
+-
+ /** The eight registries, one per file readRegistries is given. */
+ export type RegistryName =
+     | 'venues'
+@@ -120,7 +102,9 @@ export type RawManifest = {
+  */
+ export type RawRegistryEntry = {
+     [key: string]: unknown;
+-    /** The registry the entry came from; not `source`, which is a dataset entry's URL. */
++    /**
++     * Which registry the entry came from. Not `source`: a dataset entry's own `source` is its URL.
++     */
+     registry: RegistryName;
+     /**
+      * The entry's id, or the empty string when the file has no primary key or the entry holds no
+diff --git a/src/lib/data/model/entities/model-findings.ts b/src/lib/data/model/entities/model-findings.ts
+new file mode 100644
+index 000000000..93a368a8b
+--- /dev/null
++++ b/src/lib/data/model/entities/model-findings.ts
+@@ -0,0 +1,24 @@
++// Layer 1, data. The shape of a finding, one problem in one file that a source reports and carries,
++// and the record it is about. Every source, watcher and check that raises a finding uses it, and
++// data/model/index.ts is the facade.
++
++import type { Id } from './model-entities.ts';
++
++/** The record a finding is about, if one: its hub's name, its collection's key and its key. */
++export type FindingRecord = { hub: string; collection: string; id: Id };
++
++/** One problem in one file, reported and carried; never thrown, never repaired by a source. */
++export type Finding = {
++    /** Absolute path of the file the problem is in. */
++    file: string;
++    /** The key, entry or folder the problem is about; empty when it is about the whole file. */
++    key: string;
++    message: string;
++    /** The line of the file the problem is on, counted from 1, when the check knows it. */
++    line?: number;
++    record?: FindingRecord;
++    /** The catalog key and arguments the message is worded from, which its signature reads. */
++    worded?: { id: string; args: readonly string[] };
++    /** The folder of the app, or of a folder refused as one, an apps finding is about. */
++    appFolder?: string;
++};
+diff --git a/src/lib/data/model/index.ts b/src/lib/data/model/index.ts
+index fd3156574..f233ecae2 100644
+--- a/src/lib/data/model/index.ts
++++ b/src/lib/data/model/index.ts
+@@ -6,8 +6,6 @@ import type {
+     DocPresence,
+     Domain,
+     FeedFiles,
+-    Finding,
+-    FindingRecord,
+     Funding,
+     Id,
+     Organisation,
+@@ -24,7 +22,8 @@ import type {
+     Rooted,
+     Venue,
+     WorkspaceRoot
+-} from './model-entities.ts';
++} from './entities/model-entities.ts';
++import type { Finding, FindingRecord } from './entities/model-findings.ts';
+ import type {
+     Career,
+     Collection,
+@@ -409,8 +408,6 @@ export type {
+     DocPresence,
+     Domain,
+     FeedFiles,
+-    Finding,
+-    FindingRecord,
+     Followup,
+     Funding,
+     HubNotes,
+@@ -448,8 +445,9 @@ export type {
+     Subtask,
+     Venue,
+     WorkspaceRoot
+-} from './model-entities.ts';
++} from './entities/model-entities.ts';
+ 
++export type { Finding, FindingRecord } from './entities/model-findings.ts';
+ export type * from './machine/model-recover.ts';
+ export { MAC_TARGET } from './machine/model-recover.ts';
+ export type * from './machine/model-deposits.ts';
+@@ -621,7 +619,7 @@ export { queueIsCurrent } from './machine/model-hpc.ts';
+ 
+ export { DECK_GAP, FACT_FIELDS, SLIDE_PAGE_PT, SLIDE_SHAPE, slideHeight } from './model-deck.ts';
+ export { AGENT_IDS, confirmValues } from './model-agents.ts';
+-export { CV_FIELD_ROLES, domainColorOf, statedKind } from './model-entities.ts';
++export { CV_FIELD_ROLES, domainColorOf, statedKind } from './entities/model-entities.ts';
+ export {
+     COLLECTION_FLAGS,
+     FILTERED_TYPES,
+diff --git a/src/lib/data/model/machine/model-page-state.ts b/src/lib/data/model/machine/model-page-state.ts
+index f5de989a3..6b04229e6 100644
+--- a/src/lib/data/model/machine/model-page-state.ts
++++ b/src/lib/data/model/machine/model-page-state.ts
+@@ -7,7 +7,7 @@
+ // alone writes them; a file that is there and does not read is a finding, reads as holding nothing,
+ // and is never written over.
+ 
+-import type { Finding } from '../model-entities.ts';
++import type { Finding } from '../entities/model-findings.ts';
+ 
+ /**
+  * One write of the saved layout: `at` the time in milliseconds, `tab` the id of the page that wrote
+diff --git a/src/lib/data/model/machine/model-recover.ts b/src/lib/data/model/machine/model-recover.ts
+index d509a4915..7e0efae13 100644
+--- a/src/lib/data/model/machine/model-recover.ts
++++ b/src/lib/data/model/machine/model-recover.ts
+@@ -2,9 +2,9 @@
+ // the Recover view's store reads (state/system/machine/recover.svelte.ts), declared once here and
+ // re-exported by data/model/index.ts, with the one target word that names this Mac, which the
+ // routes, the store and the reader of `clusters:` share. A dataset's sources, `RecoverSource`,
+-// belong to the dataset registry's entity and are declared in data/model/model-entities.ts. No
+-// shape names a service: a source's service is the `downloads` row its row of `recover.sources`
+-// signs in with.
++// belong to the dataset registry's entity and are declared in
++// data/model/entities/model-entities.ts. No shape names a service: a source's service is the
++// `downloads` row its row of `recover.sources` signs in with.
+ 
+ /**
+  * The Recover target of this Mac; every other target is the key of a cluster of `slurm.resource`,
+diff --git a/src/lib/data/model/model-collections.ts b/src/lib/data/model/model-collections.ts
+index 6857eedf3..f2f3e311d 100644
+--- a/src/lib/data/model/model-collections.ts
++++ b/src/lib/data/model/model-collections.ts
+@@ -3,7 +3,13 @@
+ // with the collections it lists. The portfolio aggregate imports these leaf types while
+ // data/model/index.ts is the facade.
+ 
+-import type { CollectionFile, Id, RawCollection, RecordFolder, Rooted } from './model-entities.ts';
++import type {
++    CollectionFile,
++    Id,
++    RawCollection,
++    RecordFolder,
++    Rooted
++} from './entities/model-entities.ts';
+ 
+ /**
+  * The words a `collections:` entry's `registry:` names the kind of its collection by: the eight
+diff --git a/src/lib/data/model/model-deck.ts b/src/lib/data/model/model-deck.ts
+index b24fcd71a..5277483da 100644
+--- a/src/lib/data/model/model-deck.ts
++++ b/src/lib/data/model/model-deck.ts
+@@ -1,9 +1,9 @@
+ // Layer 1, data. A project's deck: the slides, groups and order a `present.yml` holds, and the deck
+-// as the deck route answers it. It is a concern module of its own beside model-entities.ts, reached
+-// through the index.ts facade alone, because a deck changes for deck reasons: a slide kind, a
+-// panel, a state word.
++// as the deck route answers it. It is a concern module of its own beside the entities folder,
++// reached through the index.ts facade alone, because a deck changes for deck reasons: a slide kind,
++// a panel, a state word.
+ 
+-import type { Finding } from './model-entities.ts';
++import type { Finding } from './entities/model-findings.ts';
+ 
+ /** The status chip of a slide: the class its colour comes from, and the word it wears. */
+ export type PresentTag = {
+diff --git a/src/lib/data/model/model-sessions.ts b/src/lib/data/model/model-sessions.ts
+index 52e485974..47fc0fc14 100644
+--- a/src/lib/data/model/model-sessions.ts
++++ b/src/lib/data/model/model-sessions.ts
+@@ -5,7 +5,7 @@
+ // where it was read from, what could not be read, the context the page sends with a run, and the
+ // diagnostics a task terminal's output gives.
+ 
+-import type { Id } from './model-entities.ts';
++import type { Id } from './entities/model-entities.ts';
+ import type { AppTaskRef } from './apps/model-apps-tools.ts';
+ import type { Terminal } from './machine/model-machine.ts';
+ 
+diff --git a/src/lib/data/snapshot/normalise-parts/retrieval.ts b/src/lib/data/snapshot/normalise-parts/retrieval.ts
+index f08c120c0..1b97e9577 100644
+--- a/src/lib/data/snapshot/normalise-parts/retrieval.ts
++++ b/src/lib/data/snapshot/normalise-parts/retrieval.ts
+@@ -14,7 +14,7 @@
+ 
+ import { z } from 'zod';
+ import { isMap } from '../../helpers/guards.ts';
+-import { statedKind, type RecoverSource } from '../../model/model-entities.ts';
++import { statedKind, type RecoverSource } from '../../model/entities/model-entities.ts';
+ import { textOrNumberOnlyShape } from '../../shapes/shapes.ts';
+ 
+ /** A control character or a backslash makes a name unusable. */
+diff --git a/src/lib/state/system/findings/apps.ts b/src/lib/state/system/findings/apps.ts
+index 6ef275749..d0960af5e 100644
+--- a/src/lib/state/system/findings/apps.ts
++++ b/src/lib/state/system/findings/apps.ts
+@@ -5,11 +5,17 @@
+ // lies in that app's folder. A finding whose folder no app holds is about a folder the watcher
+ // refused as an app (too large, a manifest that does not read, an id another app took, a second
+ // path to a folder already read) and is drawn under a row of its own for that folder, named by the
+-// folder's name, since the folder is no app. A finding about an apps folder itself, a root's or the
+-// machine's, carries no folder and is about no app candidate: the Apps view draws no row for it,
+-// and Focus's findings section draws it with every other finding.
++// folder's name and, as an app's row is, by the workspace folder that holds it, since the folder is
++// no app and two roots can each hold a refused folder of one name. A finding about an apps folder
++// itself, a root's or the machine's, carries no folder and is about no app candidate: the Apps view
++// draws no row for it, and Focus's findings section draws it with every other finding.
+ 
+-import { nameOf, pathUnder } from '../../../data/helpers/files/paths.ts';
++import {
++    fileUnder,
++    nameOf,
++    pathUnder,
++    type RootFolder
++} from '../../../data/helpers/files/paths.ts';
+ import { addRow } from './audit.ts';
+ import type { FindingRow } from './findings.svelte.ts';
+ 
+@@ -19,6 +25,8 @@ type NoApp = {
+     folder: string;
+     /** The folder's own name, which its row is labelled with. */
+     name: string;
++    /** The workspace folder that holds it, the empty text for the machine's apps folder. */
++    root: string;
+     findings: FindingRow[];
+ };
+ 
+@@ -30,10 +38,11 @@ export type AppFindings = {
+     folders: NoApp[];
+ };
+ 
+-/** The open findings by the app or the refused folder each is about. */
++/** The open findings by the app or refused folder each is about; `roots`, the workspace folders. */
+ export function appFindings(
+     findings: readonly FindingRow[],
+-    apps: readonly { folder: string }[]
++    apps: readonly { folder: string }[],
++    roots: readonly RootFolder[]
+ ): AppFindings {
+     const known = new Set(apps.map((one) => one.folder));
+     const byApp = new Map<string, FindingRow[]>();
+@@ -54,6 +63,7 @@ export function appFindings(
+     const folders = [...refused].map(([folder, rows]) => ({
+         folder,
+         name: nameOf(folder),
++        root: fileUnder(folder, roots, null)?.root ?? '',
+         findings: rows
+     }));
+     return { apps: byApp, folders };
+diff --git a/src/lib/state/system/findings/owner.ts b/src/lib/state/system/findings/owner.ts
+index 533c65bd8..77c1ae4c4 100644
+--- a/src/lib/state/system/findings/owner.ts
++++ b/src/lib/state/system/findings/owner.ts
+@@ -71,13 +71,24 @@ export function findingOwner(
+     const { file } = finding;
+     if (file === '' || places.workspace.includes(file)) return { kind: 'workspace' };
+     if (places.config !== '' && pathUnder(places.config, file) !== null) return { kind: 'oculus' };
++    const hub = hubOfFinding(file, places);
++    if (hub !== null) return { kind: 'hub', hub };
++    const under = fileUnder(file, places.folders, null);
++    return under === null ? { kind: 'workspace' } : { kind: 'folder', folder: under.root };
++}
++
++/**
++ * The hub a file belongs to: the innermost workspace folder holding it when that folder is a hub,
++ * none when it is a folder that is no hub, and for a file no folder holds the hub whose collection
++ * reads it, else none.
++ */
++function hubOfFinding(file: string, places: OwnerPlaces): string | null {
+     const under = fileUnder(file, places.folders, null);
+     if (under !== null) {
+         const hub = places.folders.some((one) => one.key === under.root && one.hub === true);
+-        return hub ? { kind: 'hub', hub: under.root } : { kind: 'folder', folder: under.root };
++        return hub ? under.root : null;
+     }
+-    const reads = places.hubFiles.get(file);
+-    return reads === undefined ? { kind: 'workspace' } : { kind: 'hub', hub: reads };
++    return places.hubFiles.get(file) ?? null;
+ }
+ 
+ /** The owner of an audit finding: its record, else the hub whose scan raised it. */
+diff --git a/src/lib/state/system/findings/places.ts b/src/lib/state/system/findings/places.ts
+index 5e630984d..e67f1bdae 100644
+--- a/src/lib/state/system/findings/places.ts
++++ b/src/lib/state/system/findings/places.ts
+@@ -6,25 +6,29 @@
+ import type { FindingRow } from './findings.svelte.ts';
+ 
+ /**
+- * The open findings that a collection's file is missing, for the collection of `key` in the hubs
+- * `hubs`: the audit's finding of kind `data` of that scope that names no file and no record. The
+- * audit's collection check raises it alone (server/content/audit/projects.ts `collections`); every
+- * other finding of a collection's scope is about an entry of a file that is there, so it names the
+- * file, and its record where the entry has a key.
++ * The open findings that a collection's file is missing, for the collections `files` of one key,
++ * each by its hub and the absolute path of its file: the audit's finding of kind `data` of that
++ * scope that names no file and no record, raised in that hub, whose place is that file. The audit's
++ * collection check raises it alone (server/content/audit/projects.ts `collections`), its place the
++ * file's path under the hub, or the whole path for a file outside it; an entry's finding is placed
++ * by the entry's title or number, so a finding about an entry of a collection whose file lies
++ * outside the hub, which names no file either, is never taken for it.
+  */
+ export function missingCollection(
+     findings: readonly FindingRow[],
+     key: string,
+-    hubs: readonly string[]
++    files: readonly { hub: string; file: string }[]
+ ): FindingRow[] {
+-    return findings.filter(
+-        (row) =>
+-            row.audit?.scope === key &&
+-            hubs.includes(row.audit.hub) &&
+-            row.audit.kind === 'data' &&
+-            row.audit.file === '' &&
+-            row.audit.record === undefined
+-    );
++    return findings.filter((row) => {
++        const audit = row.audit;
++        if (audit?.scope !== key || audit.kind !== 'data' || audit.file !== '') return false;
++        if (audit.record !== undefined || audit.where === '') return false;
++        return files.some(
++            (one) =>
++                one.hub === audit.hub &&
++                (one.file === audit.where || one.file.endsWith(`/${audit.where}`))
++        );
++    });
+ }
+ 
+ /**
+diff --git a/src/lib/views/academic/present/arrange/Tile.svelte b/src/lib/views/academic/present/arrange/Tile.svelte
+index 07e014179..64e4ac162 100644
+--- a/src/lib/views/academic/present/arrange/Tile.svelte
++++ b/src/lib/views/academic/present/arrange/Tile.svelte
+@@ -9,8 +9,8 @@
+     // the finding is muted), with the finding's mute control at its end
+     // (views/shared/card/record/findings/MuteFinding.svelte), and the menu of the slide and of its
+     // arranging acts on a right-click. The finding is found among the page's findings by its
+-    // signature, never by its words. A press on the line, its mute control's included, is the
+-    // line's own and does not show the slide.
++    // signature, never by its words. A press on the line's message shows the slide as a press
++    // anywhere on the tile does; a press on its mute control mutes the finding and shows nothing.
+     //
+     // The tile's shape, place, title, menu and drag are drawn at once. Its slide is mounted at the
+     // tile's turn on the Overview's queue (screen/layout/layout-turns.ts), flushed inside that turn
+@@ -136,7 +136,7 @@
+     function pressed(event: MouseEvent): void {
+         if (onpress === undefined) return;
+         const target = event.target instanceof Element ? event.target : null;
+-        if (target?.closest('button, [data-tall]') != null) return;
++        if (target?.closest('button') != null) return;
+         onpress();
+     }
+ </script>
+@@ -185,7 +185,7 @@
+             {/snippet}
+         </Card>
+         {#if tall !== ''}
+-            <div class="finding" data-tall>
++            <div class="finding">
+                 <Tooltip text={tall} block>
+                     <span class="tall">{tall}</span>
+                 </Tooltip>
+diff --git a/src/lib/views/apps/Apps.svelte b/src/lib/views/apps/Apps.svelte
+index 4620f11b4..101a5c277 100644
+--- a/src/lib/views/apps/Apps.svelte
++++ b/src/lib/views/apps/Apps.svelte
+@@ -75,7 +75,7 @@
+     const all = $derived(apps.rows());
+     const shown = $derived(matching(all, search));
+     /** The open findings by the app they are about, and the folders that are no app. */
+-    const found = $derived(appFindings(client.findings.open(), all));
++    const found = $derived(appFindings(client.findings.open(), all, client.fs.roots()));
+     /** The folders that are no app whose name holds the typed words, ignoring case. */
+     const folders = $derived(
+         found.folders.filter((one) => one.name.toLowerCase().includes(search.trim().toLowerCase()))
+@@ -211,6 +211,9 @@
+                     >
+                         <span class="top">
+                             <span class="name">{folder.name}</span>
++                            {#if folder.root !== ''}
++                                <span class="root">{folder.root}</span>
++                            {/if}
+                         </span>
+                         <span class="no-app">{t('finding.no_app')}</span>
+                     </RowButton>
+diff --git a/src/lib/views/boards/collection/Collection.svelte b/src/lib/views/boards/collection/Collection.svelte
+index 16e4ffbb3..d45bc3f07 100644
+--- a/src/lib/views/boards/collection/Collection.svelte
++++ b/src/lib/views/boards/collection/Collection.svelte
+@@ -182,7 +182,11 @@
+     const hubs = $derived(hubList(roots(), primary()));
+     /** The open findings that a hub's file of this collection is missing, drawn at the top. */
+     const missing = $derived(
+-        missingCollection(client.findings.open(), key, collectionsOfKey(key).map(rootOf))
++        missingCollection(
++            client.findings.open(),
++            key,
++            collectionsOfKey(key).map((one) => ({ hub: rootOf(one), file: one.file }))
++        )
+     );
+     const lifecycle = $derived(offeredStatuses(schema, statusFacets(entries)));
+ 
+diff --git a/src/lib/views/boards/focus/findings/FindingsGroup.svelte b/src/lib/views/boards/focus/findings/FindingsGroup.svelte
+index 1c05a0c57..45b0c1315 100644
+--- a/src/lib/views/boards/focus/findings/FindingsGroup.svelte
++++ b/src/lib/views/boards/focus/findings/FindingsGroup.svelte
+@@ -154,8 +154,10 @@
+     }
+ 
+     /* The message in the error colour every finding line uses, breaking inside a long path rather
+-       than running past a narrow pane. */
++       than running past a narrow pane. It takes the room the line has left, so a long message
++       wraps inside itself and the mute control stays at the end of its first line. */
+     .message {
++        flex: 1 1 16em;
+         min-width: 0;
+         color: var(--c-red-txt);
+         overflow-wrap: anywhere;
+diff --git a/src/lib/views/shared/card/record/findings/FindingsSection.svelte b/src/lib/views/shared/card/record/findings/FindingsSection.svelte
+index 6b88f8a94..b0e65421f 100644
+--- a/src/lib/views/shared/card/record/findings/FindingsSection.svelte
++++ b/src/lib/views/shared/card/record/findings/FindingsSection.svelte
+@@ -48,8 +48,8 @@
+         font-size: var(--fs-xs);
+         font-weight: 700;
+         text-transform: uppercase;
+-        letter-spacing: 0.05em;
+-        color: var(--c-red-txt);
++        letter-spacing: 0.04em;
++        color: var(--accent-txt, var(--accent));
+     }
+ 
+     ul {
+diff --git a/tests/server/machine/apps/manifest/app-folder.test.ts b/tests/server/machine/apps/manifest/app-folder.test.ts
+deleted file mode 100644
+index 2e76218fb..000000000
+--- a/tests/server/machine/apps/manifest/app-folder.test.ts
++++ /dev/null
+@@ -1,51 +0,0 @@
+-// Layer 4, server test. The folder an apps finding carries, which the Apps view places the finding
+-// by: an offered app's finding and a refused folder's carry that folder as the disk spells it, a
+-// second path to a folder already read carries that second path, and a finding about a root's apps
+-// folder itself carries none. A wrong folder draws a finding under another app, or a root's apps
+-// folder as a folder that is no app.
+-
+-import { realpathSync, symlinkSync } from 'node:fs';
+-import { join } from 'node:path';
+-import { describe, expect } from 'vitest';
+-import { it, plantScratch } from '../../../../fixtures/scratch.ts';
+-import { MANIFEST, PAGE, again, notes, read } from './manifest-fixture.ts';
+-
+-/** The folder and key of each finding of a read. */
+-const folders = (findings: readonly { key: string; appFolder?: string }[]) =>
+-    findings.map((one) => [one.key, one.appFolder ?? null]);
+-
+-describe('the folder an apps finding carries', () => {
+-    it("is the app's folder, for an offered app and for a refused one", () => {
+-        const offered = read({ machine: notes(`${MANIFEST}glyph: nonesuch\n`) });
+-        const machine = realpathSync(join(offered.base, 'machine'));
+-        expect(folders(offered.scanned.findings)).toEqual([
+-            ['apps[notes]', join(machine, 'notes')]
+-        ]);
+-        const refused = read({ machine: notes('name: todo\ntitle: Reading notes\nbridge: 1\n') });
+-        const there = realpathSync(join(refused.base, 'machine'));
+-        expect(folders(refused.scanned.findings)).toEqual([['apps[notes]', join(there, 'notes')]]);
+-    });
+-
+-    it('is the second path, for a folder reached a second time', () => {
+-        const base = plantScratch('oculus-apps-folder-twice-', {
+-            'machine/notes/app.yml': MANIFEST,
+-            'machine/notes/index.html': PAGE,
+-            'repo/.oculus/apps/keep.txt': 'x'
+-        });
+-        symlinkSync(join(base, 'machine', 'notes'), join(base, 'repo', '.oculus', 'apps', 'notes'));
+-        const scanned = again(base, join(base, 'machine'), [
+-            { key: 'repo', dir: join(base, 'repo') }
+-        ]);
+-        const apps = realpathSync(join(base, 'repo', '.oculus', 'apps'));
+-        expect(folders(scanned.findings)).toEqual([['apps[repo/notes]', join(apps, 'notes')]]);
+-    });
+-
+-    it("is none, for a root's apps folder itself", () => {
+-        const base = plantScratch('oculus-apps-folder-outside-', { 'elsewhere/keep.txt': 'x' }, [
+-            'site/.oculus'
+-        ]);
+-        symlinkSync(join(base, 'elsewhere'), join(base, 'site', '.oculus', 'apps'));
+-        const scanned = again(base, null, [{ key: 'site', dir: join(base, 'site') }]);
+-        expect(folders(scanned.findings)).toEqual([['apps[site/]', null]]);
+-    });
+-});
+diff --git a/tests/server/machine/usage/logged-out.test.ts b/tests/server/machine/usage/logged-out.test.ts
+index f227420ca..f63457649 100644
+--- a/tests/server/machine/usage/logged-out.test.ts
++++ b/tests/server/machine/usage/logged-out.test.ts
+@@ -4,7 +4,7 @@
+ // status bar's usage word and hover over accounts some of which are logged out. A wrong state here
+ // would hide a refresher that is down.
+ 
+-import { describe, expect, it, vi } from 'vitest';
++import { describe, expect, it } from 'vitest';
+ import type { UsagePayload } from '../../../../src/lib/data/model/index.ts';
+ import { engineDir, loadConfig, textCatalog } from '../../../../src/lib/data/sources/config.ts';
+ import { paneReason, watchUsageRefresh } from '../../../../src/lib/server/machine/usage/refresh.ts';
+@@ -58,7 +58,7 @@ function typedUsage(sent: string[][]): boolean {
+     return sent.some((args) => args.includes('send-keys') && args.includes('/usage'));
+ }
+ 
+-describe('a logged-out usage refresher', () => {
++describe('a logged-out usage refresher (G170)', () => {
+     it('reads "Not logged in" and "Login expired" as login_required', () => {
+         expect(paneReason(LOGGED_OUT)).toBe('login_required');
+         expect(paneReason(' Claude Code\n  Not logged in\n\u276f ')).toBe('login_required');
+@@ -132,6 +132,11 @@ describe('a logged-out usage refresher', () => {
+         const fake = tmux(() => LOGGED_OUT);
+         /** Set while backup's tick waits on its screen, which `show` then lets through. */
+         let held: { show: () => void } | null = null;
++        let reached = (): void => undefined;
++        /** Resolved the moment backup's tick reads its screen and is held there. */
++        const reading = new Promise<void>((done) => {
++            reached = done;
++        });
+         let waiting = false;
+         const run = (args: string[]): Promise<string> => {
+             if (!waiting || !args.includes('capture-pane') || !args.join(' ').includes('backup')) {
+@@ -140,6 +145,7 @@ describe('a logged-out usage refresher', () => {
+             waiting = false;
+             return new Promise((done) => {
+                 held = { show: () => void fake.run(args).then(done) };
++                reached();
+             });
+         };
+         let clock = 0;
+@@ -157,7 +163,7 @@ describe('a logged-out usage refresher', () => {
+             await watcher.ready;
+             waiting = true;
+             const tick = watcher.refresh('backup');
+-            await vi.waitFor(() => expect(held).not.toBeNull());
++            await reading;
+             const words = barWords(
+                 usage(
+                     ['backup', watcher.state(ACCOUNT).state],
+@@ -199,7 +205,7 @@ function barWords(payload: UsagePayload): { usage: string; usageTip: string } {
+     });
+ }
+ 
+-describe('the status bar over logged-out refreshers', () => {
++describe('the status bar over logged-out refreshers (G170)', () => {
+     it.each([
+         [
+             'one running, two logged out',
+diff --git a/tests/state/findings/apps.test.ts b/tests/state/findings/apps.test.ts
+deleted file mode 100644
+index 22c94fe38..000000000
+--- a/tests/state/findings/apps.test.ts
++++ /dev/null
+@@ -1,49 +0,0 @@
+-// Layer 4, client state test. Which row of the Apps view draws an apps finding: the app whose
+-// folder the finding carries, a row of its own named by the folder's name for a folder no app
+-// holds, and no row for a finding about an apps folder itself. A wrong place draws an app's fault
+-// under another app, or a root's apps folder as a folder that is no app.
+-
+-import { describe, expect, it } from 'vitest';
+-import { appFindings } from '../../../src/lib/state/system/findings/apps.ts';
+-import type { FindingRow } from '../../../src/lib/state/system/findings/findings.svelte.ts';
+-
+-const ORDO = '/home/reader/workspace/ordo/.oculus/apps';
+-const CLOCK = '/home/reader/.oculus/apps/clock';
+-
+-/** One open file finding of the apps watcher. */
+-function finding(key: string, file: string, appFolder?: string): FindingRow {
+-    return {
+-        id: key,
+-        signature: key,
+-        muted: false,
+-        owner: { kind: 'workspace' },
+-        message: `${key}: a fault`,
+-        place: file,
+-        file,
+-        key,
+-        opens: null,
+-        chip: null,
+-        ...(appFolder === undefined ? {} : { appFolder })
+-    };
+-}
+-
+-describe('the Apps view rows of the apps findings', () => {
+-    const found = appFindings(
+-        [
+-            finding('apps[ordo/ordo]', `${ORDO}/ordo/app.yml`, `${ORDO}/ordo`),
+-            finding('apps[clock]', `${CLOCK}/app.yml`, CLOCK),
+-            finding('apps[ordo/]', ORDO)
+-        ],
+-        [{ folder: CLOCK }]
+-    );
+-
+-    it("draws an app's finding under that app", () => {
+-        expect([...found.apps].map(([folder, rows]) => [folder, rows.length])).toEqual([
+-            [CLOCK, 1]
+-        ]);
+-    });
+-
+-    it('draws a folder no app holds as a row named by its name', () => {
+-        expect(found.folders.map((one) => [one.name, one.findings.length])).toEqual([['ordo', 1]]);
+-    });
+-});
+diff --git a/tests/state/findings/owner.test.ts b/tests/state/findings/owner.test.ts
+deleted file mode 100644
+index 329be8686..000000000
+--- a/tests/state/findings/owner.test.ts
++++ /dev/null
+@@ -1,63 +0,0 @@
+-// Layer 4, client state test. The owner of a finding about no record, on the workspace's own
+-// layout: the open workspace file lies inside the hub folder research-hub, and the folder
+-// theaxec.github.io is nested inside that hub's folder. A wrong owner draws a finding in a group
+-// that does not name the file it is about.
+-
+-import { describe, expect, it } from 'vitest';
+-import { findingOwner, type OwnerPlaces } from '../../../src/lib/state/system/findings/owner.ts';
+-
+-const HOME = '/home/reader';
+-const HUB = `${HOME}/workspace/research-hub`;
+-const SITE = `${HUB}/side-projects/theaxec.github.io`;
+-const OCULUS = `${HOME}/workspace/oculus`;
+-const WORKSPACE = `${HUB}/.oculus/workspaces/research-hub.yml`;
+-
+-const PLACES: OwnerPlaces = {
+-    folders: [
+-        { key: 'research-hub', dir: HUB, hub: true },
+-        { key: 'oculus', dir: OCULUS },
+-        { key: 'theaxec.github.io', dir: SITE },
+-        { key: 'oculus-state', dir: `${HOME}/.oculus` }
+-    ],
+-    hubFiles: new Map(),
+-    workspace: [WORKSPACE],
+-    config: `${OCULUS}/config`
+-};
+-
+-describe('the owner of a finding about no record', () => {
+-    it.each([
+-        ['a folder entry of the workspace file', WORKSPACE, { kind: 'workspace' }],
+-        [
+-            'a file of the folder nested in the hub',
+-            `${SITE}/_config.yml`,
+-            { kind: 'folder', folder: 'theaxec.github.io' }
+-        ],
+-        [
+-            "the hub's settings file",
+-            `${HUB}/.oculus/config.yml`,
+-            { kind: 'hub', hub: 'research-hub' }
+-        ],
+-        ["oculus's defaults file", `${OCULUS}/config/defaults/behavior.yml`, { kind: 'oculus' }],
+-        [
+-            "a file of oculus's checkout",
+-            `${OCULUS}/package.json`,
+-            { kind: 'folder', folder: 'oculus' }
+-        ],
+-        ['a file of no folder', '/tmp/elsewhere.yml', { kind: 'workspace' }]
+-    ])('in %s', (_name, file, owner) => {
+-        expect(findingOwner({ file }, PLACES)).toEqual(owner);
+-    });
+-
+-    it('gives a finding of the workspace file to the workspace wherever the file lies', () => {
+-        const away = { ...PLACES, workspace: [`${HOME}/.oculus/workspaces/research-hub.yml`] };
+-        expect(findingOwner({ file: away.workspace[0] }, away)).toEqual({ kind: 'workspace' });
+-    });
+-
+-    it('names the record of a finding that names one', () => {
+-        const record = { hub: 'research-hub', collection: 'projects', id: 'bttd' };
+-        expect(findingOwner({ file: WORKSPACE, record }, PLACES)).toEqual({
+-            kind: 'record',
+-            record
+-        });
+-    });
+-});
+diff --git a/tests/state/findings/settings.test.ts b/tests/state/findings/settings.test.ts
+deleted file mode 100644
+index 0fa8fd4f0..000000000
+--- a/tests/state/findings/settings.test.ts
++++ /dev/null
+@@ -1,57 +0,0 @@
+-// Layer 4, client state test. Where the Settings view draws a finding of the user's file its
+-// scope reads (state/system/config/view/findings.ts): under the row whose key covers the finding's
+-// key, else under the scope bar's file line, so a file that holds a finding never shows as clean;
+-// a finding of another file is drawn by neither. The groups are the shipped catalog's, every row
+-// reading the open workspace file as the Workspace scope does.
+-
+-import { describe, expect, it } from 'vitest';
+-import { settingsGroups } from '../../../src/lib/state/system/config/groups.ts';
+-import { settingsFindings } from '../../../src/lib/state/system/config/view/findings.ts';
+-import type { FindingRow } from '../../../src/lib/state/system/findings/findings.svelte.ts';
+-import { STAGES, config, shipped, text } from '../system/settings/fixture.ts';
+-
+-const HUB = '/home/reader/workspace/research-hub';
+-const WORKSPACE = '.oculus/workspaces/research-hub.yml';
+-
+-/** One open finding of a file under the hub, about `key`. */
+-function finding(path: string, key: string): FindingRow {
+-    return {
+-        id: `${path}:${key}`,
+-        signature: `${path}:${key}`,
+-        muted: false,
+-        owner: { kind: 'workspace' },
+-        message: `${key}: a fault`,
+-        place: path,
+-        file: `${HUB}/${path}`,
+-        key,
+-        opens: { root: 'research-hub', path },
+-        chip: null
+-    };
+-}
+-
+-describe('the Settings places of a finding of the scope file', () => {
+-    const groups = settingsGroups(shipped, config, {
+-        hubFile: { text: text('{}\n'), present: true },
+-        workspace: null
+-    });
+-    const covered = finding(WORKSPACE, 'stages.exploring');
+-    const uncovered = finding(WORKSPACE, 'folders[2]');
+-    const other = finding('.oculus/config.yml', 'folders[2]');
+-    const placed = settingsFindings([covered, uncovered, other], groups, {
+-        target: () => ({ root: 'research-hub', path: WORKSPACE }),
+-        config: '/home/reader/workspace/oculus/config'
+-    });
+-
+-    it('draws a finding whose key a row covers under that row', () => {
+-        expect(placed.rows.get(STAGES)?.map((one) => one.id)).toEqual([covered.id]);
+-    });
+-
+-    it("draws a finding no row covers under the scope bar's file line", () => {
+-        expect(placed.file.map((one) => one.id)).toEqual([uncovered.id]);
+-    });
+-
+-    it('draws a finding of another file nowhere in the scope', () => {
+-        const drawn = [...placed.rows.values(), ...placed.lines.values(), placed.file].flat();
+-        expect(drawn.map((one) => one.id)).not.toContain(other.id);
+-    });
+-});

@@ -411,3 +411,31 @@ The round's claims reproduce: verification lines 4, 6, 7, 9 and 10 above, and my
 - `npm run diagrams` was not rerun, since it writes files. tests/checks, the diagrams checks among them, pass, so the committed diagrams match the source.
 - The builder's own case programs were deleted, so I could not rerun them. My program reproduces the round's cases.
 - Who wrote the files built.case.ts, first.case.ts, first-run.txt, built-run.txt and added.txt in the root of the session scratch folder (time stamp 15:21). Not established.
+
+## Closed
+
+First run (findings of the review before round 1):
+- Spec 1, Behaviour 1 and 2, Proof 1: round 1 item 1; the review over round 1 finds the owner order holds on the real layout.
+- Spec 2, Behaviour 4: round 1 item 2; holds.
+- Spec 3: accepted in round 1 item 8; the move of `key-choice.ts` is merged with O234 at its landing.
+- Proof 2: the landing's `npm run test:quick` on main decides the timeouts.
+- Proof 3: closed, nothing in the diff; the review over round 1 counts no process left.
+- Standards 1: round 1 item 3; holds.
+- Standards 2: round 1 items 1 and 2.
+- Standards 3: round 1 item 6; holds, the section edge raised as open item 971 Q2.
+- Behaviour 3: round 1 item 4; holds.
+- Behaviour 5: round 1 item 5; holds.
+- Behaviour 6: round 1 item 9; holds.
+- Behaviour 7: round 1 item 7; holds.
+
+Run over round 1 (never sent to the builder; fixed at landing, or raised):
+- Spec 1 (`hubOfFinding` folded into `findingOwner`): fixed at landing, the hub part restored as the one function `hubOfFinding` in `owner.ts`, called by `findingOwner`.
+- Spec 2 (tests with no guarded entry): raised as open item 971 Q1, ruled (a): a guarded entry for the logged-out refresher written at landing, the four placement test files deleted at landing.
+- Spec 3 (merge points with O230 and O234 not named): `ScopeBar.svelte` and `Settings.svelte` merged at the later landing; `Settings.svelte` split there if the merge passes 520 lines.
+- Standards 1 (a comment shortened to stay at 880 lines): fixed at landing, the comment restored and `model-entities.ts` split by concern.
+- Standards 2 (the findings sections' edge and heading): raised as open item 971 Q2, ruled (b), carried out at landing.
+- Standards 3 (the test polls): fixed at landing, the test waits on a promise resolved when the value is set.
+- Standards 4 (the builder's scratch writes and its `git ls-files`): closed, disclosed, nothing in the diff came from them.
+- Behaviour 1 (two refused folders of one name): fixed at landing, a refused folder's row draws its root as an app row does.
+- Behaviour 2 (the missing-collection match takes an entry finding): fixed at landing, the match made exact.
+- Behaviour 3 (a press on the too-tall line's message does nothing): fixed at landing, only the mute control is kept apart from the tile's press.
