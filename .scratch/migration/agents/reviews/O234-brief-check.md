@@ -259,3 +259,20 @@ Usage: a3d5a0f30f36bcb42, claude-opus-5-5, 237739 tokens, 81 tool uses, 594 s
 
 ## Closed
 
+
+Closed by changes to the brief, under rulings 961 (c), 965, 966 and 967, before the preparation commit:
+
+1. The editor path: item 12's bullet "The editor" gives a cluster file a root of its own beside `:oculus` and `:local`, Save over `ssh` refused as `changed` by hash, no history copy, a restored tab with its cluster down; `address.ts`, `source/**`, `files.ts`, `source.svelte.ts`, `draft.ts` and `views/sources/file/**` are on the write list, with the 520-line rule for `File.svelte`.
+2. The guarded rules: ruling 965 Q1 (b) gives guarded entry G169 (numbered G169 since G77 is taken) and the exceptions in G2 and G7; "What is on the tree" names them, item 12 states G169's three rules, and the Cases name G169, G1, G7, G2 and G28 as the tests.
+3. The operations: ruling 965 Q2 (a); item 12's "Operations" and "Left out" bullets list each one, Delete for good with its confirmation naming the file.
+4. The fold store: `hpc.ts` is on the write list; item 3 names the folds, their defaults and the old held shape.
+5. The focus_lanes finding: item 15 makes it an audit finding of kind `manifest` from the rule `unplaced` holds, with `focus.ts`, `filter.ts:571-574` and `src/lib/server/content/audit/**` on the write list (decision 7).
+6. The deposit mark: item 15 adds `ahead` to `DepositMark`, computed in `checks.ts`, both on the write list; the line's words and the `never_fetched` and `reproduction` tags are stated (decision 8).
+7. The command center's groups: ruling 965 Q3 (a); item 14 gives the seven groups in order, the four kept as today.
+8. The no-status strip: ruling 965 Q4 (a); item 11 heads it "No status" and gives a status outside the options its own strip.
+9. The days box: item 2 reads the option entry's `min`, `max` and `whole`, so the box and the Settings row accept the same values (decision 1); `config/options/behavior.yml` stays unchanged.
+10. The `layout.yml` key: ruling 967 (a); item 14 dictates `command_center:` with its three lists, and `config/options/layout.yml` is on the write list.
+11. Item 7 and read item 5 name `Pages.svelte`.
+12. Before and after lines: the brief's section "Visible changes, before and after"; the sketch of item 1 is the one rulings 954 and 955 were given on.
+
+The Names hits: `rail-badges.svelte.ts:354-356`, `focus.ts`, `model-deposits.ts`, `address.ts`, `ssh.ts` and `hpc.ts` join item 16's comment list; `docs/HELP.md:566` is named in item 16's "Doc text". The Premises: the brief now reads on main at 6afa56b33 and states `run`'s missing input stream and its decoding per chunk, the full set of command-center groups and the bar's lack of a "No" slice. The Cases: the days box case checks the poll's value and a hub override; the settings box case matches a description alone (item 5 widens `search.ts`); the case on `msg_docs_ahead` no longer asks about `projects.ts` alone. The Implied inputs: each listed input is now a case or a bullet of items 1, 2, 11, 12, 14 and 15 with its result. The dictated lines added after the check (the outcome words, "No status", "Go to folder", the delete confirmation, the `command_center` block, the before and after lines) are ASCII, carry no em dash or contrast form and hold against `spec.md`.

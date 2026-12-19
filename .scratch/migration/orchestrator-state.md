@@ -38,6 +38,8 @@ dispatch:           # steps in flight, up to six (Z632)
 - step: O232
   landing: preparing
   brief_check: "running: aa2be37842e08a3e7"
+- step: O234
+  landing: preparing
 ```
 
 ## The standing demands (from Axel, in force)
@@ -192,19 +194,10 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
-- Open item 967 (2026-12-19, O234 at its /spec, a step that does not converge: its third choice after 962 and 965): how the three Focus groups' lists are written in `config/defaults/layout.yml`. Rulings 958 and 961 put each group's order in a list of that file; no ruling names the key or the words of To fix's kinds, and the file has no such key today (`grep -n -i 'command\|attention' config/defaults/layout.yml` prints nothing). The two rulings given on O234 are 962 (a) and 965 (Q1 (b), Q2 (a), Q3 (a), Q4 (a)); this is the only choice left. The brief closing every other finding of the brief check is ready (`/private/tmp/claude-502/s/422489677454/scratchpad/O234-brief-closed.md`).
-  - (a) One key `command_center:` holding the three lists by group, view ids for Needs attention and At a glance, kind words for To fix:
-    ```yaml
-    command_center:
-      needs_attention: [inbox, linkedin, session-list]
-      to_fix: [deposit_behind, reproduction_behind, cv_left_out]
-      at_a_glance: [calendar, repositories, deposits, venues]
-    ```
-    Pros: the three groups sit together under a name that says what they are, as `counts:` gathers the counts; one option entry describes them. Cons: a hub or workspace that changes one group overrides the key whole and so restates the other two.
-  - (b) Three top-level keys, `needs_attention:`, `to_fix:` and `at_a_glance:`, each a list with the same words as (a). Pros: a hub overrides one group alone. Cons: three bare names in a file whose other top-level keys are pages, boards and counts, none of them saying it belongs to Focus; three option entries. This is the lazy option: each key is read as a bare list, with no shape tying the groups together.
-  - Recommended: (a), since the three lists are one setting of one view and the file already gathers such a setting under one key (`counts:`); restating two short lists in an override costs little.
+None.
 
 ## Closed items
+- Open item 967 (2026-12-19, O234 at its /spec, its third choice): how Focus's three lists are written in `config/defaults/layout.yml`. Closed: ruled by Axel 2026-12-19, (a), one key `command_center:` with the lists `needs_attention`, `to_fix` (kind words `deposit_behind`, `reproduction_behind`, `cv_left_out`) and `at_a_glance` (plan.md Rulings).
 - Open item 966 (2026-12-19, O234): how the cluster Files tree reaches a folder no link from home leads to. Closed: ruled (a) by Axel 2026-12-19, a box "Go to folder" on each cluster's Files heading (plan.md Rulings).
 - Open item 965 (2026-12-19, O234 at its brief check): four parts of O234. Closed: ruled by Axel 2026-12-19, Q1 (b), Q2 (a), Q3 (a), Q4 (a) (plan.md Rulings).
 - Open item 964 (2026-12-19, O232 at /spec): three visible parts of O232. Closed: ruled by Axel 2026-12-19, Q1 (a), Q2 (b), Q3 (a); the group is written "Oculus" (plan.md Rulings).
