@@ -137,3 +137,18 @@ No dictated line breaks the prose rules of `spec.md:21` (no em dash, no "not X b
 Usage: aa2be37842e08a3e7, claude-opus-5-5, 233475 tokens, 102 tool uses, 517 s
 
 ## Closed
+
+1. HELP.md and data-map.md: item 12 and "Paths this step writes" no longer name any doc; the report's section "Doc text" gives each false line and its new line.
+2. Before and after lines: the brief's section "Visible changes, before and after" carries one line per visible part, the 968 parts and the usage refresher included.
+3. Full folders: the new files go into new subfolders `state/system/findings/`, `views/shared/card/record/findings/` and `views/boards/focus/findings/` (items 1, 3, 4, 5, 11; decision 8).
+4. Non-hub folders and `~/.oculus/`: ruled by Axel, 968 Q1 (a); item 1 gives each such finding the group of its workspace folder by the folder's name, a file under no folder the group "Workspace"; item 3 orders the folder groups after "Oculus"; cases name `~/.oculus`, `ordo` and `oculus`.
+5. Read list: item 3 of "Read" names each of the 30 files `git grep -l "findings.push" -- src` lists, and `folders.ts` and `open.ts`.
+6. Write list: "Paths this step writes" holds `config/defaults/behavior.yml` lines 25, 107-108 and 440 and `config/options/behavior.yml` lines 22, 561-566, 1088, 1100, 1139 and 1149; item 12 rewrites each comment that names the Findings view.
+7. Shared paths: the brief names what O230 and O234 write and how each later landing merges, the hub's page drawing its findings once, through this step's page section, and the Apps row layout O234 sets.
+8. Case 4: rewritten to `downloads[0].label` under the `downloads` row, and a key with no row (`statuses` of `catalogs/vocab.yml`) under its file's line.
+9. Decision 6 and Focus `unique: true`: item 11 opens Focus's one instance where it is held; decision 6 now says which row opens what.
+10. Record identity: items 4 and 5 make each kind file hand its record to the card, and the page frame's callers are Project, Entry, Listing, Person and Post; Career's website findings are item 10's.
+
+Implied inputs: each is now a case or an item. `file: ''` takes the finding's `hub` (item 1). The signature is over the root's name and the path, the key, and the catalog id with its arguments else the message (item 2, decision 1), computed by one pure function in `src/lib/data/helpers/` for the server and the page. The Focus filter narrows the record groups only (item 3, decision 7). The status bar with the section turned off: 968 Q3 (b), item 11. A saved layout's `findings` tab: item 11 and the report's "Data change", with no code. A broken app folder: 968 Q2 (a), item 7. Hub `B`'s finding in Settings: its own scope (item 6, a case). The record row's press: decision 6.
+
+Dictated text: the card's words are "2 findings" and "1 finding" with no glyph, in the error colour (item 4). The slide's line is the finding's own message, `findings.deck.too_tall`, in place of "too tall (112%)" (item 8, a case quoting it). The record group's name follows decision 4 (a case: "BTTD source EEG (2)", the fixture having no short title). Lines added after the check and held against `spec.md:21` and `:62`: the 968 lines of items 1, 3, 7 and 11, item 13 on the usage refresher, and the visible-change lines for them; none has an em dash or a "not X but Y" construction, and each visible word is one Axel ruled (968) or approved with the usage fix ("yes and go"), the words "logged out" being Claude Code's own "Not logged in".

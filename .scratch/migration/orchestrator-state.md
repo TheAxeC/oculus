@@ -47,6 +47,8 @@ dispatch:           # steps in flight, up to six (Z632)
   brief_check: .scratch/migration/agents/reviews/O234-brief-check.md (a3d5a0f30f36bcb42, claude-opus-5-5, 237739 tokens, 81 tool uses, 594 s)
   shared_paths: "O230 (this plan): rooted-tree.svelte.ts, Collection.svelte, config/defaults/layout.yml, config/options/layout.yml, config/text, tests, docs/diagrams; O232 (this plan): settings/List.svelte, rail-badges.svelte.ts, the Focus views, config/defaults/layout.yml, src/lib/server/content/audit, config/text, tests, docs/diagrams. Simple: each side changes named functions and separate keys (O230 the tree model's roots and the hubs collection, O232 the findings count, the findings section and each finding's owner, O234 the tree's transport input, the status strips, depositLines and command_center); catalog files and tests are additive; docs/diagrams is a rerun of npm run diagrams; the audit's new unplaced finding takes O232's owner field at the later landing."
   landing: not-started
+- step: O232
+  landing: preparing
 ```
 
 ## The standing demands (from Axel, in force)
@@ -201,19 +203,24 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
-- Open item 968 (2026-12-19, O232 at its brief check, a step that does not converge: its third choice after 961 and 964): three visible parts the rulings leave open. The two rulings given on O232 are 961 (c) and 964 (Q1 (a), Q2 (b), Q3 (a)); these are the choices left. The brief closing every other finding of the check is ready (`/private/tmp/claude-502/s/422489677454/scratchpad/O232-brief-closed.md`); the check's report is `agents/reviews/O232-brief-check.md`.
+## Closed items
+
+- Closed 2026-12-19 by Axel: Q1 (a), Q2 (a), Q3 (b). Open item 968 (2026-12-19, O232 at its brief check, a step that does not converge: its third choice after 961 and 964): three visible parts the rulings leave open. The two rulings given on O232 are 961 (c) and 964 (Q1 (a), Q2 (b), Q3 (a)); these are the choices left. The brief closing every other finding of the check is ready (`/private/tmp/claude-502/s/422489677454/scratchpad/O232-brief-closed.md`); the check's report is `agents/reviews/O232-brief-check.md`.
   - Q1, which Focus group holds a finding whose file is in a workspace folder that is no hub, or in `~/.oculus/`. Such findings exist: a root app (an app folder in any workspace folder) whose fault makes it no app (`docs/apps.md:119`), and a page state file of `~/.oculus/` that cannot be read (`findings.workspace.page_state_unreadable`, `src/lib/server/files/workspace/page-state/routes.ts:46`; `findings.workspace.state_unreadable`, `open.ts:238`).
-    - (a) A group per such workspace folder, named by the folder's name, after the hub groups; the `~/.oculus/` page state findings in "Workspace", since that state is the open workspace's. Pros: each finding sits under the folder it is about, as every other group does. Cons: one more kind of group.
-    - (b) All of them in "Workspace". Pros: no new kind of group. Cons: "Workspace" then holds files that are not the workspace file, so its name says less. This is the lazy option.
+    - (a) One group per workspace folder that is no hub, named by the folder's name as the workspace file gives it, after the hub groups, drawn only when it holds a finding. In research-hub's workspace (`.oculus/workspaces/research-hub.yml:3-14`) these are: cathedra, game-engine, ordo, oculus, theaxec.github.io, scotoma, officium, youtube-downloader, linfoot, claude and oculus-state. `~/.oculus` is the folder oculus-state there, so its page state findings go in "oculus-state"; in a workspace that does not list `~/.oculus`, they go in "Workspace". A file of Oculus's own shipped `config/` goes in "Oculus", though `~/workspace/oculus` is also the folder "oculus", which keeps the repository's other findings. Pros: each finding sits under the folder it is about, as every other group does. Cons: one more kind of group, and "Oculus" and "oculus" both drawn when both hold a finding.
+    - (b) All of them in one group "Workspace", beside the open workspace file's findings. Pros: no new kind of group. Cons: "Workspace" then holds files of eleven folders that are not the workspace file, and its name no longer says what a finding is about. This is the lazy option.
     - Recommended: (a).
+    - Ruled by Axel 2026-12-19: (a).
   - Q2, where a folder whose fault makes it no app is drawn in the Apps view, which today lists only apps (942 puts an app's finding under its row).
     - (a) A row for the folder, named by the folder, its state "not an app", the finding on the line under it. Pros: the reader fixes it where the apps are. Cons: Apps lists something that is no app.
     - (b) No row; the finding shows only on Focus. Pros: Apps lists only apps. Cons: the place where an app is looked for says nothing about the broken one. This is the lazy option.
     - Recommended: (a).
+    - Ruled by Axel 2026-12-19: (a).
   - Q3, what the status bar's findings item does when the hub's `focus.sections` leaves the findings section out (964 Q2 (b) makes the press open that section).
     - (a) The press opens Focus with the findings section drawn at its default place for as long as the tab is open, though the setting leaves it out. Pros: the count always leads to its findings. Cons: the setting is overridden while it lasts.
     - (b) The item shows its count with no press, its hover saying that Focus's findings section is turned off in `focus.sections`. Pros: the setting holds and the reader is told why. Cons: the findings are reached only by changing the setting.
-    - Recommended: (b), since a setting the reader chose is not overridden behind their back. Lazy option: neither; opening Focus at its top would be one, and is not offered.
+    - Recommended: (b), since a setting the reader chose is not overridden behind their back.
+    - Ruled by Axel 2026-12-19: (b). Lazy option: neither; opening Focus at its top would be one, and is not offered.
   - Before and after lines of O232's visible parts (for reading; the brief carries them word for word):
     - A record's card: before, nothing about its findings; after, "2 findings" in the error colour in its head, the messages on hover.
     - A record's page: before, no findings; after, a section "Findings" above the card, one line per finding with its mute control.
@@ -225,8 +232,6 @@ An entry leaves this list for the closed log the moment Axel rules on it. What a
     - Career: after, the website's findings one line each at the top of the pane, under Write the website.
     - The System page: before, a pinned Findings tab with its count; after, no Findings tab and no findings count on any tab or rail button.
     - The status bar: before, its findings item opened the Findings view; after, it opens Focus at its findings section.
-
-## Closed items
 - Open item 967 (2026-12-19, O234 at its /spec, its third choice): how Focus's three lists are written in `config/defaults/layout.yml`. Closed: ruled by Axel 2026-12-19, (a), one key `command_center:` with the lists `needs_attention`, `to_fix` (kind words `deposit_behind`, `reproduction_behind`, `cv_left_out`) and `at_a_glance` (plan.md Rulings).
 - Open item 966 (2026-12-19, O234): how the cluster Files tree reaches a folder no link from home leads to. Closed: ruled (a) by Axel 2026-12-19, a box "Go to folder" on each cluster's Files heading (plan.md Rulings).
 - Open item 965 (2026-12-19, O234 at its brief check): four parts of O234. Closed: ruled by Axel 2026-12-19, Q1 (b), Q2 (a), Q3 (a), Q4 (a) (plan.md Rulings).
