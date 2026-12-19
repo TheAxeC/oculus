@@ -161,3 +161,201 @@ The new route itself is stated in the report (line 297). Every Live HPC ssh comm
 - Whether the audit's `msg_no_lane` should skip the tier `personal`, as the hub's audit research rules do. `placement` was read only at the hunk.
 - These are Axel's calls: S1 (which files may set `command_center`), S2 and S3 (premises found wrong), and S4 (whether the wide tables fall under the no-width rule).
 - `npm run diagrams` was not run, because it writes files. The diagrams check test passing stands for it.
+
+## Repair round 1, refuted
+
+Usage: a7c2a946b7e571216, claude-opus-5-5, 365873 tokens (context at the end, from its transcript), 102 tool uses, 612 s
+
+The repository has no `docs/adr` folder, so no ADR applies, and there is no `O234-cases.md`. Reviewed on `/Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O234`, base cd3df40e0, with the round snapshot `migration-O234-round-1` and its `files.txt` (117 paths). The round's delta is the `diff -u` of each listed path against the worktree, plus `tests/routes/machine/hpc-files-shell.test.ts`, the one changed path the list does not hold (untracked, read whole). `src/lib/data/helpers/run/byte-sink.ts` is gone from the worktree. `src/lib/data/shapes/hub-keys.ts` and `docs/templates.md` are back to the base: neither is in `git diff cd3df40e0 --stat`.
+
+```
+Run from the worktree under nice -n 10, after the round. The changed files are 108 paths: git diff cd3df40e0 --name-only --diff-filter=d plus the untracked files, .scratch left out.
+npx prettier --check <the changed files less .dot/.svg/.txt>   -> "All matched files use Prettier code style!" exit 0
+npx eslint <the changed .ts/.svelte, 88 files>                 -> no output, exit 0
+ASCII gate of spec.md over src tests bin config (no bin folder)  -> printed nothing
+npm run check   -> "COMPLETED 4844 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS"
+sh utils/unused-exports.sh, diffed against ../migration-O234-base/unused-exports.txt -> no new name. The only changes: hpc/parse.ts and hpc/prewarm.ts listed at poll/ (durationSeconds gone), and Clipboard and Listing gone.
+npx vitest run tests/checks/ --maxWorkers 2 --testTimeout 0 --hookTimeout 0 -> "Test Files  23 passed (23)", "Tests  345 passed | 9 skipped (354)"
+Related test files: grep -rlE "/<module>(\.svelte)?(\.ts)?['\"]" tests over each changed src file, plus the changed and new test files, tests/checks/ left out -> 193 files. 25 are tagged slow and were not run, leaving 168 on the command line.
+npx vitest run <those 168> --maxWorkers 2 --testTimeout 0 --hookTimeout 0 -> "Test Files  139 passed (139)", "Tests  2110 passed (2110)"
+npx vitest run tests/routes/machine/hpc-files.test.ts tests/routes/machine/hpc-files-shell.test.ts tests/state/sessions/source/source-cluster.test.ts --reporter verbose -> 28 rows, each with a check mark, ending "Test Files  3 passed (3)", "Tests  28 passed (28)". Among them: 'saves the file named "a\\b.txt"' and '"a\nb.txt"', 'leaves no .oculus-save file when the write fails part way', 'says the words of find for a folder that can be entered and not read', 'refuses a cluster slurm.resource does not name and runs no ssh', 'passes the name ... to every command as one quoted word after --' for all 7 names, 'decodes a character its child splits across two chunks whole'.
+My case program (a scratch .ts loaded through the worktree's vite.config.ts by Vite's ssrLoadModule; folder removed) printed:
+  hub key: false
+  workspace groups: {"needs_attention":[],"to_fix":["cv_left_out"],"at_a_glance":[]}
+  workspace findings: []
+  hub findings: ["key command_center is not one the hub's settings file takes; it is not applied"]
+  hub groups: {"needs_attention":["inbox","linkedin","session-list"],"to_fix":["deposit_behind","reproduction_behind","cv_left_out"],"at_a_glance":["calendar","repositories","deposits","venues"]}
+  website label: ["Website"]
+The builder's quoted evidence, compared:
+  prettier, eslint, ASCII, check, unused-exports, tests/checks/: each reproduced, the same line.
+  Related run "163 files ... 9 timed out": not reproduced in count. My list is 168 files with no slow file in it, and 139 of them loaded and passed with no timeout. No decision rests on the count.
+  "npm run diagrams" was not run, since it writes files. tests/checks/diagrams passed in the checks run.
+```
+
+### Design against the views around it
+
+Each entry gives the part, its neighbours by file and line, what matches and what does not, and a verdict.
+
+1. **Live HPC, the cluster heading.** `Cluster.svelte:326-331`: TreeSection, level 1, `noTopLine`. Neighbours: the section heads of Files, Debug and Pages (`Pages.svelte:369-381`) and TreeSection itself (`ui/tree/TreeSection.svelte:99-147`). It has the same row, the same uppercase 700-weight heading words and the same fold. Holds.
+
+2. **Live HPC, the section headings Pending to Files.** `Cluster.svelte:239-252`: TreeSection, level 2, depth 1, with the top line. Neighbours: the cluster heading above them, and the Views catalogue's nested headings, the only other view that nests TreeSection (`Catalogue.svelte:367-375`). The row, words and fold match. What does not match: each nested head draws the full-width line of `.section { border-top }` (`TreeSection.svelte:130-134`), the same rule a top-level head draws. The catalogue gives its nested heads `noTopLine`. So the eight sections under a cluster read as eight top-level sections, and the nesting shows only in the indent. Violated (B6).
+
+3. **Live HPC, the narrow blocks** (jobs, partitions, disk, Login node sessions, the narrow Log). `jobs/Block.svelte:34-70`. The head is a TreeItem at depth 2 with its muted detail; the lines are 12px ink text under the name's indent. Neighbours: the explorer rows of the Files view (`ui/tree/TreeItem.svelte:299-312`) and the section heads above. The row height, the hover-only controls (TreeActions with no `shown`, `--actions-display` on `.block:hover`) and the indent match. Holds.
+
+4. **Live HPC, the wide tables and their buttons.** This covers Cancel Job and log in Pending and Running, log in Finished, and Stop moved into the dataset cell of Login node: `jobs/Shown.svelte:66-103`, `jobs/Jobs.svelte:151-158`, `jobs/Finished.svelte:109-116`, `Login.svelte:128-135`. Neighbours: the explorer rows' controls (`ui/tree/row/TreeActions.svelte:1-31, 49-61`), which stand at the row's right end while the row's name gives way and is cut with an ellipsis; and the Table primitive's hover fill (`ui/display/table/Table.svelte:181-189`: td padding 3px 8px 2px, `tbody tr:hover td { background: var(--chip) }`, no overflow clip on td). What matches: no column keeps room, and the hover fill is the same `--chip`. What does not match:
+   - The buttons are absolutely placed over the right end of the name column, in the middle of the table, with State, Start and the other columns after them. Every other row control in the view and in the explorer stands at the row's right end.
+   - They cover the last letters of the name with a chip-coloured box, and the name gets no ellipsis.
+   - When the buttons are wider than the name column, they reach left past the cell into the Job id column. `.row-tools` is `position: absolute; right: 0`, sized by its content, inside a `display: block` name span with no clip. "Cancel Job" plus "log" as small text buttons is far wider than a short job name.
+   - On keyboard focus with no pointer, the chip box is painted on an unhovered panel row.
+
+   Violated (B1).
+
+5. **Live HPC, the "last [n] days" box on the Finished heading.** `jobs/Days.svelte:56-85`, drawn in the heading's end slot. Neighbours: the heading it stands on (`TreeItem.svelte:299-312`, a fixed row of `--tree-row` 22px; `.end` at `TreeItem.svelte:421-443`, which sets `font-family: var(--font-num)`, the monospace face, with `overflow: hidden`), and the count and the stale mark beside it. What does not match:
+   - The box is the shared field (`ui/theme/field.css:12-33`): `height: calc(var(--button-line) + 10px)`, 26px, with 13px words. It stands 4px taller than the 22px heading it sits in, so it crosses the heading's top line.
+   - `.days` resets the uppercase and the weight but not the font, so "last" and "days" are drawn in the monospace face of the count slot, as is the number typed in the box. No other explorer heading in oculus draws a field or words in that slot.
+
+   Violated (B2).
+
+6. **Live HPC, "Go to folder" and its Refresh on the Files heading.** `files/GoTo.svelte:54-81`. Same neighbours and the same mismatch as part 5: a 26px field, 22ch wide, with its placeholder and typed path in the monospace face of the `.end` slot, on a 22px uppercase heading. Violated (B2).
+
+7. **Live HPC, the head line of a tree opened by Go to folder.** `files/Files.svelte:80-91, 97-113`: a muted 12px line with the path and an x drawn always. Neighbours:
+   - the section headings of the same view (part 2);
+   - the explorer's root rows, where the Files view draws a second workspace folder as a row with its controls on hover (`views/shared/explorer/RootedTree.svelte` over `TreeItem`);
+   - the narrow Log block's head row (`jobs/Block.svelte:35`).
+
+   It is neither a heading nor a row: a third kind of line, with its control always drawn. Every other control in Live HPC is drawn on hover. Violated (B3).
+
+8. **Live HPC, the failure boxes.** `files/Files.svelte:74-78` (the cluster did not answer), `files/ClusterTree.svelte:50-52` (a refused pick) and `Login.svelte:154-157` (the poll's reason). Neighbours: the cluster's own error box, indented under its heading by `.top`'s `padding-left: var(--hpc-top)` (`Cluster.svelte:344-355, 416-422`); the days and Go to folder refusals, a red 12px line at the rows' indent (`Cluster.svelte:269-271, 314-316, 438-443`); and the rows of the section at `--hpc-rows`. These three boxes sit in a bare `li` of TreeSection's `.list`, which has `padding: 0` (`TreeSection.svelte:140-147`). So the red box spans from the pane's left edge, outside the indent every row of its section keeps. Under the Files heading the two failures take two different forms, a red box and a red line. Violated (B4).
+
+9. **Live HPC, the sinfo table's fold in Cluster capacity.** `Capacity.svelte:112-117`: a native `<details>/<summary>` with the browser's disclosure triangle. Neighbours: every other fold of the view is an explorer heading with the fold glyph (`Cluster.svelte:239-252, 326-331`). It is the one fold of Live HPC drawn as a browser disclosure. It is unchanged from the base in its markup, but now stands inside an explorer section. Violated (B6).
+
+10. **Live HPC, the Log section in a wide pane.** `Log.svelte:65-76, 78-92`: a bordered box with its own bold title line "Job <id> log" and its two buttons always drawn at full size, under the explorer heading "Log". Neighbours:
+    - the same log in a narrow pane, a block whose head is an explorer row with hover controls (`Log.svelte:57-64`);
+    - the other wide sections, which have no border box or title line (`jobs/Shown.svelte:54-56`, `Capacity.svelte:95-118`).
+
+    The box repeats a heading under a heading and draws its controls always, where the view draws them on hover. Violated (B6).
+
+11. **Live HPC, disk (meters wide, blocks narrow), the empty words, the footer.** `Quota.svelte:16-45`, `jobs/Shown.svelte:39-42`, `Cluster.svelte:397, 444-448`. The empty words are the Empty primitive, centred as a VS Code welcome view is (`ui/frame/Empty.svelte:1-16`), as the Files view's empty sections are. Holds.
+
+12. **Settings, the section strips.** `List.svelte:181-195`: GroupHead nested in GroupHead. Neighbours: the subject groups above them, which use the same GroupHead. Its nesting rule draws the label small and one level in (`ui/controls/heads/GroupHead.svelte:43-53`). Holds.
+
+13. **Settings, one box per file.** `other-rows/FileBox.svelte:55-105`. Neighbours: the setting items (`Item.svelte` style: padding 12px 14px 18px, no border, chip on hover) and the group's own about line (`List.svelte` `.about`, padding 0 14px). The box (ruled) and the 14px inner padding match. What does not match: a file with a description draws the fold chevron before its title (`FileBox.svelte:57-60`), so its title starts a chevron and an 8px gap to the right of the items' titles. A file with no description draws no chevron. In the Catalogs, Schemas and Texts groups, boxes with and without a description therefore start their titles at two different places. The head comment says "its words aligned with the items' titles" (T7). Violated (B5).
+
+14. **A collection view, the status strips.** `StatusStrips.svelte:50-60`: GroupHead with no `tone`. Neighbours:
+    - the bar's status slices of the same view, each in its status's hue (`state/boards/collection/bar.ts:539-541`, `tone: statusTone(value)`);
+    - the entry cards' status chip (`views/shared/forms/entry/card/EntryCard.svelte:315`, `statusTone`);
+    - the project boards' strips (`views/boards/projects/Projects.svelte:411-421`, `tone={... toneOf(section.color)}`).
+
+    The strip has the same fold, strip and count. Its heading word is muted grey where the slice and the chip say the same word in its colour. Violated (B7).
+
+15. **A collection view, the No funding card above the strips.** `Collection.svelte:497-501`. Neighbours: the strips under it, inside which every other card of the view stands; and the bar's "No funding" slice (`bar.ts:556-559`). It is one card in a grid of its own above the first strip, under no heading. On main it was the last card of the one grid in Cards mode (`git show cd3df40e0:.../Collection.svelte` lines 476-478). The round brief placed it here, and the rule judges it against its neighbours whatever the brief says. Violated (B7).
+
+16. **A collection view with no title line.** `Collection.svelte:483`, `titled={false}`. Holds (ruled; the tab label names the view).
+
+17. **The Views catalogue.** `Catalogue.svelte:304-347, 353-452`. Neighbour: Pages (`Pages.svelte:308-381`). It uses the same TreeView, TreeSection and TreeItem rows: glyph, name, muted key detail and badge at the end, and the same `.view` padding 8px 12px 16px. Holds.
+
+18. **Debug, the section heads.** `debug/sections/Watch.svelte:59-66`, `Breakpoints.svelte:235`. Neighbours: the Files and Source Control heads. They now draw their buttons on hover. Holds.
+
+19. **Recover, the Log heading.** `recover/RecoverLog.svelte:15`, SubHead. Neighbours: the log lines under it in the same box (`.log { padding: 6px 8px }`, `pre` with no inset, `RecoverLog.svelte:23-38`). SubHead adds `padding: 0 8px` (`ui/controls/heads/SubHead.svelte` style), so the heading starts 8px to the right of the lines it heads. On the base the plain heading stood flush with them. Violated (B8).
+
+20. **Focus, the command center's To fix and At a glance.** `CommandCenterView.svelte:143-185`: each a TickerGroup with its glyph, as Needs attention and Overdue are. To fix's line for the website reads "Website" (`config/text/views/boards/focus.yml:29`). Holds.
+
+21. **Words and hovers.** The days box's and Go to folder's hover words are native `title`s on a span, as many views use (`views/shared/card/project/ProjectCard.svelte:412`, `views/shared/sessions/sections/changes/SharedMark.svelte:14`). The Log section's hint says "Press Log on a running or finished job" (`hpc.yml:118`), while the button it names reads "log" (`hpc.yml:116`, `log: log`). Violated, minor (B8).
+
+### Verdicts
+
+The items of the brief's "What to build":
+
+- 1: holds. The blocks hold (part 3). The wide tables' buttons are round item 2.
+- 2: holds by reading `typedNumber` and `writeConfigKey` in `Days.svelte:37-48`; the box's look is violated (B2).
+- 3: holds (`Cluster.svelte:358-398`); the nested line and the sinfo fold are violated (B6).
+- 4: holds by reading `List.svelte:83-115`.
+- 5: holds by reading; the alignment is violated (B5, T7).
+- 6: holds.
+- 7: holds by reading, against Pages.
+- 8: not applicable. The premise "laid out in one flex row" is wrong (first review S3) and `Apps.svelte` is unchanged.
+- 9: holds.
+- 10: holds; the 8px offset is violated (B8).
+- 11: holds in function (case run in the report and `status-strips.ts`); violated in look (B7).
+- 12: holds in function (28 tests green); violated in look (B1, B2, B3, B4).
+- 13: holds (`folds.ts:134-136`).
+- 14: holds (my case run).
+- 15: holds.
+- 16: violated in part, a head comment made false (T7).
+
+The cases of the brief's "Cases":
+
+- parse 57 and 0: met. The report's case output prints "parse 57 count: 57", "newest first: true" and "parse 0 count: 0"; `poll/parse.ts` holds no `.slice(0, 40)`.
+- Outcome words: met (report case output; first review's run).
+- Time, and a start with no estimate: met (report output: 0.14666666666666667, 0.0005092592592592592 for "1:28" of two days, null for UNLIMITED and NOT_SET, 1.1).
+- 39em against 41em: not verifiable here; the look at landing settles it.
+- The days box: met by reading, apart from the hub case, which rests on a wrong premise (first review S2, unchanged).
+- Section order, folds, a held state of the old shape: met (report output `[{"sinfo":true,"folds":{},"places":{}},true,false]`). A fold surviving a tab switch is for the look.
+- A row's buttons with no width: met for the blocks and the Debug heads. For the wide tables, met for the width and unmet in look (B1).
+- Settings strip opened by search and by the table of contents: met by reading; for the look.
+- Settings file box: met by reading; for the look.
+- A collection view: met by reading and the report's `statusStrips` line; violated in look (B7).
+- Views catalogue: holds by reading; for the look.
+- Apps: not applicable (item 8).
+- Recover Log uses SubHead: met by reading.
+- The cluster route (G169, G1, G7): met. The quoting test passes for all 7 names over 13 commands.
+- The Files section against a stand-in run: met (28 tests). Go to folder after a tab switch is for the look.
+- The Files view's own tree: met (its tests are among the 139 passing files).
+- Sessions: met (report output).
+- The command center: met for the lists and the workspace and hub overrides (my case run); the drawing is for the look.
+- A manifest behind its docs: met by reading.
+- A project no lane takes: met by reading.
+- Deposits: met by reading `rail-badges.svelte.ts:112-130`.
+
+The items of the round brief:
+
+- 1 (S1): holds. My run prints "hub key: false"; the workspace sets to_fix alone; the hub file gets "key command_center is not one the hub's settings file takes; it is not applied" and oculus's lists.
+- 2 (S4): holds for the width (no Actions column; `col_actions` gone). Violated in look (B1).
+- 3 (S5): holds. The test 'lists every folder of both roots again in one request and one run on Refresh' passes, and `send` groups by cluster (`cluster-files.svelte.ts:178-190`). Its fixed sleep is T8.
+- 4 (B1): holds (`remote.ts:589` `sha256sum < "$real"`, and the shell tests for `a\b.txt` and `a\nb.txt`).
+- 5 (B2): holds (shell tests: mode 755 kept, symlink target written).
+- 6 (B3): holds (shell test under `ulimit -f 1`; route test answers `{ ok: false, error: quota }`).
+- 7 (B5): holds (shell test with a stand-in find prints "Permission denied").
+- 8 (B4): holds to the round brief's words. Against main, the Cards-mode before/after is not stated (B9), and the look is violated (B7).
+- 9 (T3): holds ("Website").
+- 10 (T4, P2): holds. `byteSink` is module-private in `ssh.ts`, the helper file is deleted, and the runner test drives `run` with a split chunk.
+- 11 (P3): holds.
+- 12 (P4): holds.
+- 13 (T1, T2, T5): holds.
+- 14 (P1): holds in its quoted lines, but it ran outside the worktree (T9).
+- 15 (the report): holds, apart from B9.
+
+### Findings
+
+**Spec.** None new. The premises found wrong (S2, the hub's `slurm.days`; S3, the Apps row) are unchanged and remain the user's.
+
+**Proof.**
+- P8. `tests/routes/machine/hpc-files.test.ts` G7 rows: the test collects only the single-quoted words after each `-- ` (`namesAfterDashes`). An unquoted interpolation of a name elsewhere in a command would pass it. Judged by reading `remote.ts`: every path reaches a command through `quoted` or `"$1"` / `"$real"`, so nothing is wrong today. The test proves less than its title says. Failure scenario: a later edit that writes a path raw outside `--` keeps the test green. Verdict: none.
+
+**Standards.**
+- T7. `src/lib/views/system/workbench/settings/other-rows/FileBox.svelte:4-5`, "The box stands at the list's left edge, its words aligned with the items' titles." The comment is false for a file with a description: the chevron (`:57-59`) stands before the title. Failure scenario: a reader trusts the comment and does not see the misalignment of B5. Item 16 is violated.
+- T8. `tests/routes/machine/hpc-files.test.ts:305`, `const settled = () => new Promise((done) => setTimeout(done, 10));`, used at :309, :314, :317 and :320. This is a fixed sleep against spec.md ("What every package obeys": "A test waits on a signal ... never on a fixed sleep or a wall-clock margin"). Failure scenario: under load the store's microtask send and the route's answer take longer than 10 ms, and the test reads `lists` too early and fails. The store test also covers the client store (`cluster-files.svelte.ts`), which G169's Code line (the server module and its route) does not name, and the round brief asked for no test there (spec.md's test rule).
+- T9. Report, first paragraph: "The first runs of item 14 ran in a copy of the base copy under the session's scratch folder". spec.md, "Where you work", says: "You write nothing outside your worktree: not the main checkout, not the user's data, not the session scratchpad." The refusal by the permission system is a stop to report, not a reason to write elsewhere. Failure scenario: a builder's copy of a tree is left in a shared scratch folder that another session reads.
+- T10. Report, "Runs of the last round: 6 ... The fourth and fifth were green but followed by changes that build items 1 and 2". spec.md, "Token discipline", says the last round runs once after the last change, and again only after a red line. Runs four and five were runs before the last change. Failure scenario: the machine carries extra whole-list runs while three worktrees share it.
+
+**Behaviour.** Each of these is a visible part drawn unlike its neighbours (spec.md, "Every visible part is designed against the views around it").
+- B1. `src/lib/views/system/machine/hpc/jobs/Shown.svelte:76-88`: `.scroll :global(.row-tools) { position: absolute; top: 0; right: 0; bottom: 0; ... background: var(--chip); opacity: var(--row-reveal); }`, with `jobs/Jobs.svelte:152-158`: `<span class="row-name">{cellText(row.name)}<span class="row-tools">{@render controls(...)}</span></span>`. How it looks: in a pane of 40em or more, hovering a running job named "run1" draws "Cancel Job" and "log" in a chip box over the right end of the Name column. They cover the whole name, reach left over the Job id cell, and stand between the Name and State columns. In the explorer rows of the same view, the controls stand at the row's right end and the name ends in an ellipsis. Login node does the same with Stop over the dataset's name. Round item 2 is violated in look.
+- B2. `src/lib/views/system/machine/hpc/jobs/Days.svelte:56-85` and `files/GoTo.svelte:54-81`, set in `TreeItem`'s `.end` (`ui/tree/TreeItem.svelte:421-443`, `font-family: var(--font-num)`). How it looks: on the 22px uppercase Finished heading, a 26px bordered field stands 2px above and below the heading's band and crosses its top line. "last" and "days", and the typed path of Go to folder with its placeholder, are in the monospace face used for counts. Items 2 and 12 are violated in look.
+- B3. `src/lib/views/system/machine/hpc/files/Files.svelte:80-91`, `<div class="head"><span class="path">{root.dir}</span><ToolButton small ... glyph="dismiss" .../></div>`. How it looks: a second tree under Files opens under a grey 12px line with an x that is always drawn. It is neither a heading nor a row, unlike the section headings above it and the root rows the Files view draws for a second folder. Item 12 is violated in look.
+- B4. `src/lib/views/system/machine/hpc/files/Files.svelte:74-78`, `files/ClusterTree.svelte:50-52` and `Login.svelte:154-157`: each `<li role="none"><Empty error .../></li>` in a TreeSection list with `padding: 0`. How it looks: when the cluster does not answer, a red box runs from the pane's left edge under the Files and Login node headings, while the cluster's own error box sits indented under its name. A Go to folder refusal under the same Files heading is a plain red line at the rows' indent. Item 12 is violated in look.
+- B5. `src/lib/views/system/workbench/settings/other-rows/FileBox.svelte:56-60`, `{#if description !== ''}<FoldControl .../>{/if}<span class={path ? 'path' : 'title'}>{title}</span>`. How it looks: in Catalogs, a file with help shows its path one chevron and 8px to the right of a file with none, and to the right of every setting's title. Item 5 is violated in look.
+- B6. `src/lib/views/system/machine/hpc/Cluster.svelte:239-252`, the nested TreeSection without `noTopLine`; `Capacity.svelte:112-117`, `<details class="sinfo" ...><summary>`; `Log.svelte:65-76`, the bordered box with `<header><b>{t('hpc.log_job', id)}</b>` and always-drawn buttons. How it looks: every section under a cluster carries the full-width rule of a top-level section, unlike the catalogue's nested heads. The sinfo table folds with the browser's triangle among chevron headings. The wide log is a framed card with its own title line under the Log heading, where the narrow log is an explorer row with hover controls. Item 3 is violated in look.
+- B7. `src/lib/views/boards/collection/StatusStrips.svelte:51-57`, `<GroupHead ... label={strip.label ?? t('collection.no_status')} count={strip.items.length} ...>`, with no `tone`; and `Collection.svelte:497-501`, `{#if filtered.card}<CardGrid role="list"><NoFundingCard {...noFunding} /></CardGrid>{/if}` before `<StatusStrips>`. How it looks: in Funding, the bar's "submitted" slice and the cards' status chips carry the status colour, but the strip "submitted" is grey. On the project boards the strips carry their stage colour. The No funding card stands alone above the first strip, under no heading. Item 11 and round item 8 are violated in look.
+- B8. `src/lib/views/sources/data/recover/RecoverLog.svelte:15`, `<SubHead label={t('recover.log')} />`, inside `.log { padding: 6px 8px }`: the heading starts 8px right of its log lines. `config/text/views/system/machine/hpc.yml:118`, "Press Log on a running or finished job ...", names a button whose words are "log" (`:116`). Failure scenario: the reader looks for a button labelled "Log" and finds "log"; the Recover heading reads as unaligned with its own box. Item 10 is violated in look.
+- B9. Report, "Visible changes, before and after", round section: "A collection with a status field and the No funding card: before, the card after the last strip in its own grid; after, above the first strip". Here "before" is the first build, never on main. Against main (`git show cd3df40e0:src/lib/views/boards/collection/Collection.svelte:476-478`), Cards mode had the card as the last card of the one grid. The look reads against main, so the line it needs is missing. Failure scenario: the look ticks the List-mode line and never checks the Cards-mode move.
+- B10. `src/lib/server/machine/hpc/files/remote.ts` `uploadCommand`, `${replace ? '' : absent(path)}base64 -d | tee -- ${quoted(path)} >/dev/null`. A drop that replaces an existing cluster file truncates it first. A write that fails part way (a full quota) leaves the file cut short. A save no longer does this after B3. Failure scenario: dropping `data.csv` over the cluster's copy with the quota nearly full leaves a partial `data.csv`, and the note line reports the failure. Outside the round's findings; raised here as new.
+
+### Declined to judge
+
+- Every part above can only be confirmed on a page, at the look on 8790. The verdicts rest on the markup and CSS read, and the B1 overlap width rests on reading the two buttons' text against a short name.
+- Running the new and changed tests on the unchanged tree. Spec asks for no further run on the unchanged tree; the report quotes their failing lines.
+- `npm run diagrams`, which writes files. tests/checks/diagrams passing stands for it.
+- The builder's count of 167/163 related files. Its list uses `git ls-files`, which I may not run. Settle it with `git ls-files --others --exclude-standard` in the worktree.
+- GNU coreutils behaviour (`readlink -f` on a dangling link, GNU `find`'s words). It cannot be run on this machine.
+- The 25 related files tagged slow, which were not run.
+- Whether the No funding card should be a strip of its own "No funding" in the bar's order, or stay above the strips as the round brief ordered. This is a choice of placement for the orchestrator, given B7.

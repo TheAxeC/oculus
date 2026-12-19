@@ -1,863 +1,181 @@
-Every item of the brief and of repair round 1 is built. Not done: the looks of the drawn changes (card mark, record page section, Focus findings section, Settings lines and the scope bar line, Apps rows, the Present tile line with its mute control, the collection and Career lines, the status bar items). The step's rules bar any page or browser, so each was checked through the state it reads and `npm run check`, not by a look. The Present tile's line and its mute control have no automated test (a component; the store field it reads is checked by `npm run check` only).
+Every item of repair round 2 is built, with the landing fixes kept. Not done: the looks. The spec bars a builder from running a page, so no drawn part of this round was seen; each was checked by reading it against the views it is modelled on and by `npm run check`, and the section "Looks owed at landing" names, for each part, the view, the state to put it in and what should be seen.
 
 # O232 report
 
 ## Open items of the state file, verbatim
 
-`.scratch/migration/orchestrator-state.md` (read with `sed -n 202,205p`), the section "Open items":
+`.scratch/migration/orchestrator-state.md` in the worktree (read with `grep -n "^## Open items" -A8` and `sed -n 229,234p`), the section "Open items":
 
 > ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 >
 > An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
+>
+> - Open item 971 (2026-12-19, O232 review over round 1): two choices before O232 lands.
+>   - Q1, five test files that no entry of `agents/guarded.md` names (spec.md: a test exists only as the test of a guarded entry; a step needing a new entry asks Axel). The O232 brief and its round asked for `tests/server/machine/usage/logged-out.test.ts` and the owner test without booking an entry. The files: `logged-out.test.ts` (a logged-out account's refresher sends no `/usage`, the status bar word and hover, a logged-out account still checked each tick), `tests/state/findings/owner.test.ts` (which group a finding lands in), `tests/state/findings/apps.test.ts` and `tests/server/machine/apps/manifest/app-folder.test.ts` (which Apps row a finding lands on), `tests/state/findings/settings.test.ts` (which Settings line a finding lands on).
+>     - (a) A new guarded entry for the logged-out refresher, keeping `logged-out.test.ts`; the other four files deleted at landing. [...]
+>     - Recommended (a).
+>   - Q2, the edge and heading of the two findings sections, which no ruling names. [...]
+>     - Recommended (b).
 
-The list holds no entry. This step raises none: the one visible choice the round leaves to the builder (the edge colour of Focus's findings section, under "Judgment calls") is named there with its before and after.
+(The options' pros and cons are in the file, lines 226-233, and are not repeated here.) The worktree's copy still lists 971; the round's brief cites it as ruled: the landing fixes delete the four placement test files and keep `logged-out.test.ts` as guarded entry G170 (Q1 (a)), and item 3 keeps the 3px red edge and the field-label heading "(ruling 971 Q2)". This round raises no open item: the rule of `agents/spec.md` makes a part drawn unlike its neighbours a defect, and every choice this round made is under "Judgment calls".
 
-## Repair round 1, item by item
+## Repair round 2, item by item
 
-| Item | State | Check and output |
+| Item | State | Where, and the check |
 | --- | --- | --- |
-| 1 Owner order | DONE | `findingOwner` (`src/lib/state/system/findings/owner.ts:66-81`): record, then the open workspace file (or a finding with no file) to "Workspace", then oculus's `config/` to "Oculus", then the innermost workspace folder holding the file, a hub by its name and any other folder by its name, then a hub's data file, else "Workspace". Real-layout cases in the case program below: missing_dir of `~/workspace/research-hub/.oculus/workspaces/research-hub.yml` gives `{"kind":"workspace"} -> group "Workspace"`; a file under `side-projects/theaxec.github.io` gives `{"kind":"folder","folder":"theaxec.github.io"} -> group "theaxec.github.io"`; the hub's `.oculus/config.yml` gives `{"kind":"hub","hub":"research-hub"} -> group "research-hub"`; oculus's `config/defaults/behavior.yml` gives `{"kind":"oculus"} -> group "Oculus"`. The same four cases, plus oculus's `package.json` (folder oculus), a file of no folder (Workspace), the workspace file under `~/.oculus` (Workspace) and a record finding, are in `tests/state/findings/owner.test.ts`: 8 passed |
-| 2 Apps by the finding's folder | DONE | `Finding.appFolder` (`model-entities.ts`), set by `scan.ts` (`note(..., folder)`, `about(folder, ...)`; the second path of a folder reached twice) and by `read/across/ids.ts`, `languages.ts`, `key-notes.ts`; `FindingRow.appFolder`; `apps.ts` places by it, `folderOf` and the `appFolder()` export are gone. Case program: `apps[ordo/ordo]` is the row labelled `ordo`; `apps[clock]` under `app:clock`; `apps[repo/]` (folder_outside) carries no folder and is in no Apps row. Tests: `tests/server/machine/apps/manifest/app-folder.test.ts` 3 passed, `tests/state/findings/apps.test.ts` 2 passed. The Apps view has no line per root (`grep -n "{#each" src/lib/views/apps/Apps.svelte`: the title rows, the apps, the refused folders), so such a finding is drawn in Focus only |
-| 3 Identity, not words | DONE | `missingCollection(findings, key, hubs)` (`places.ts:15-28`) matches scope, hub, kind `data`, no file and no record; the message parameter is gone and `Collection.svelte:184-186` no longer passes it. Case program: with the message changed to "the venues file is gone", the missing finding is drawn and an entry finding of the same scope and words is not. The tile finds its row by signature: `findings.signatureOf(mark.finding)` (`Tile.svelte:118-128`), the finding the Present store wrote for the slide's place (`TallMark.finding`, `present.svelte.ts:232-237`) |
-| 4 Tile mute control | DONE | `Tile.svelte:187-196`: the line is a `div data-tall` after the Card inside the tile, holding the message and `<MuteFinding row={found} />`; `pressed()` ignores a press inside `button, [data-tall]`, so the line and its control never show the slide. `npm run check` 0 errors |
-| 5 Uncovered user-file findings in Settings | DONE | `settingsFindings` returns `file` (`config/view/findings.ts`): a finding of the user's file a row of the scope reads, with no row covering its key. `Settings.svelte` places once and hands `placed` to the list and the scope bar; `ScopeBar.svelte` draws each under the bar that names the file. Case program: a `folders[3]` finding of the workspace file goes under no row and no file line, and under the scope bar's file line. `tests/state/findings/settings.test.ts` 3 passed. O234 has not landed, so the file's line is the scope bar's |
-| 6 Unruled visible parts | DONE | `FindingsMark.svelte:18` tip is the messages alone; `finding.card_count_tip` removed. The `warn` glyph removed from `FindingsSection.svelte` and `FocusFindings.svelte`, with `finding.page_heading_glyph` and `focus.findings.heading_glyph`. `FindingsGroup.svelte:160` message `--c-red-txt`. `grep -rn "card_count_tip\|page_heading_glyph\|findings.heading_glyph" src tests docs config --exclude=local.yml`: no output. `tests/checks` (catalog keys among them) 23 files passed |
-| 7 Logged-out tick | DONE | `refresh.ts:218-223` and `:287`: `start` publishes `refreshing` only for an account not last published `logged_out`; such an account is published `refreshing` once the screen shows the prompt without the login words, just before `/usage` is sent. Test 'stays logged out while its tick reads the screen' in `tests/server/machine/usage/logged-out.test.ts`: backup's tick held on its screen read, bar "logged out", hover "Usage refreshers: logged out. Logged out: backup, uhasselt. Open Usage."; the file: 9 passed |
-| 8 Paths accepted | DONE | no change |
-| 9 Write the website | DONE | stated under "Visible changes"; no code change. Base: `git show b310b49ee:src/lib/views/system/findings/AuditSection.svelte`, lines 160-168, the per-row button; now `src/lib/views/academic/career/Career.svelte:153-156`, the toolbar's |
-| 10 First runs on the base copy | DONE | section "First runs on the base copy" |
-| 11 The report | DONE | this file |
+| 1 Focus's findings section as a Focus window | DONE | `src/lib/views/boards/focus/findings/FocusFindings.svelte` (316 lines) and the new `finding-lines.ts` (168): the section is the command center's box (`box('red', content)`, `TickerGroup.svelte`), its heading `FoldHead` with the glyph `focus.findings.heading_glyph: warn` (the glyph of the status bar's findings item, `StatusBar.svelte:282`), the title "Findings" and the search at the heading row's end (`end`), where `CommandCenterView.svelte:151-165` puts its buttons. Two `TickerGroup`s, "Records" (glyph `cards`) and "Hubs and folders" (glyph `folder`), each a column of the box as the command center's groups are. Each group is one ticker line with `fold`, the chevron drawn by `FoldControl` through a `folder` snippet as `CommandCenterView.svelte:142-150` draws it; its fold is kept in the tab's state under `findings:<group key>` and starts closed (`tab.ts:71-73`, `foldList` puts `findings:` keys in the `opened` list as it puts `attention:` keys). Findings are `under` rows, `plain`, with the message as the label (ink), the place as the row's link and Mute as the row's action, revealed (`reveal`). `FindingsGroup.svelte` is deleted (`rm`); `grep -rn FindingsGroup src tests config --exclude=local.yml`: no output. The status bar press opens the first non-muted group (`FocusFindings.svelte:209-217`). `npm run check` 0 errors |
+| 2 The card mark as a chip | DONE | `FindingsMark.svelte` (60): `<Tooltip text={tip}><Chip label={String(n)} glyph="warn" tone="red" /></Tooltip>` in a span as `RootChip.svelte` wraps its Chip, the chip's ground `--chip: var(--c-red-bg)`, no colour literal (`grep -nE "#[0-9a-fA-F]{3,6}\|rgb" FindingsMark.svelte`: none). The tip: `plural('finding.card_count')` ("1 finding", "3 findings"), then each message on its own line cut at 44 characters with `...` |
+| 3 The record page section like RecordField | DONE | `FindingsSection.svelte` (69): heading in RecordField's `.label` rule (`--fs-xs`, 700, uppercase, 0.04em, accent) with the warn glyph at 12px in front; lines at `--fs-md` (the field values' size), each a `FindingLine` with no glyph (the heading has it), ink, cut, whole on hover, its place an accent link, its mute revealed on hover or focus; `border-left: 3px solid var(--c-red)` and no other border, no radius, no ground |
+| 4 Every other finding line matched to its view | DONE | One `FindingLine.svelte` (171) for every place: a 12px warn glyph in `--c-red-txt`, the message cut and whole on hover (`title` set when it is cut), the place as an accent link (`ToolButton plain cut`) or muted words for a file no served root holds, the mute at the line's end; size and line from the place that holds it; `quiet` for a muted message, `reveal` for a mute shown on hover or focus. Per place under "Visible changes" |
+| 5 Words | DONE | New keys under `focus.findings` in `config/text/views/boards/focus.yml`; `group_muted` and `file_root_tip` removed (`grep -rn "group_muted\|file_root_tip" src tests config --exclude=local.yml`: no output). Each changed file's head comment names what it draws and the view it is modelled on. History grep below |
+| 6 The report | DONE | this file |
 
-## The round's case program
+## Landing fixes kept
 
-Run on the built tree with `TMPDIR= nice -n 10 npx vitest run --config .agents/scratch/case.config.ts .agents/scratch/round1.case.ts .agents/scratch/built.case.ts --maxWorkers 1` ("Test Files 2 passed (2)"), after the last source change. The config, written with Write:
+Each was read on the tree after the round's last change:
 
-```ts
-// Case-run config: the repository's config with the include list pointed at the case files.
-import base from '../../vite.config.ts';
-import { defineConfig } from 'vitest/config';
-export default defineConfig(async (env) => {
-    const config = await (base as unknown as (e: typeof env) => Promise<Record<string, any>>)(env);
-    config.test = { ...config.test, projects: undefined, include: ['.agents/scratch/**/*.case.ts'] };
-    return config;
-});
-```
+| Fix | Check |
+| --- | --- |
+| `hubOfFinding` private in `owner.ts` | `grep -n "function hubOfFinding" src/lib/state/system/findings/owner.ts`: one hit, no `export` |
+| The finding shape in `src/lib/data/model/entities/model-findings.ts` beside `entities/model-entities.ts` | both files there; `src/lib/data/model/model-entities.ts` deleted (`git status`: `D`) |
+| The missing-collection match by file | `places.ts:17-31`: `files.some((one) => one.hub === audit.hub && (one.file === audit.where \|\| one.file.endsWith('/' + audit.where)))` |
+| A refused app folder's row draws its root | `Apps.svelte:184-185`, `<span class="root">{row.root}</span>` |
+| A Present tile's line shows the slide on a press | `Tile.svelte:13-15` and `pressed()`: a press on the message shows the slide; the file and the mute control keep their own press |
+| `logged-out.test.ts` waits on a promise, G170 | the file in the related run below: passed |
+| The four placement test files deleted | `git status`: `D` for `owner.test.ts`, `apps.test.ts`, `settings.test.ts`, `app-folder.test.ts` |
+| The page heading in the field-label style | item 3 above |
+| The Focus row's message `flex: 1 1 16em` | the row it styled was in `FindingsGroup.svelte`, which item 1 replaces; the message of a Focus finding is now the ticker row's label, cut by the ticker |
 
-Source of `round1.case.ts`, whole:
+## Visible changes, before and after
 
-```ts
-import { symlinkSync } from 'node:fs';
-import { join } from 'node:path';
-import { expect } from 'vitest';
-import { findingOwner } from '../../src/lib/state/system/findings/owner.ts';
-import { findingGroups } from '../../src/lib/state/system/findings/groups.ts';
-import { appFindings } from '../../src/lib/state/system/findings/apps.ts';
-import { missingCollection } from '../../src/lib/state/system/findings/places.ts';
-import { settingsGroups } from '../../src/lib/state/system/config/groups.ts';
-import { settingsFindings } from '../../src/lib/state/system/config/view/findings.ts';
-import type { FindingRow } from '../../src/lib/state/system/findings/findings.svelte.ts';
-import { t } from '../../src/lib/state/shared/words/text.ts';
-import { it, plantScratch } from '../../tests/fixtures/scratch.ts';
-import { MANIFEST, PAGE, again } from '../../tests/server/machine/apps/manifest/manifest-fixture.ts';
-import { config, shipped, text } from '../../tests/state/system/settings/fixture.ts';
+Before is what the landing look showed (the round-1 build with the landing fixes); after is this worktree.
 
-const HOME = '/Users/reader';
-const HUB = `${HOME}/workspace/research-hub`;
-const SITE = `${HUB}/side-projects/theaxec.github.io`;
-const OCULUS = `${HOME}/workspace/oculus`;
-const WORKSPACE = `${HUB}/.oculus/workspaces/research-hub.yml`;
+### Focus's findings section, modelled on the command center (`CommandCenterView.svelte`)
 
-const row = (over: Partial<FindingRow> & { file: string; key: string; message: string }): FindingRow => ({
-    id: `${over.file}:${over.key}:${over.message}`,
-    signature: 'x',
-    muted: false,
-    owner: { kind: 'workspace' },
-    place: over.file,
-    opens: null,
-    chip: null,
-    ...over
-});
+- The box: before, its own section with a dark band behind each group; after, the command center's box, `box('red', ...)` from `TickerGroup.svelte`, with the 3px red left edge the command center has, no band.
+- The heading: before, "FINDINGS" with its count, a hand-made fold and the search under it; after, the command center's heading row (`FoldHead`): the fold control, the warning triangle, "Findings", and the search box at the row's right end, 16em wide, in the size, border and ground of the command center's buttons there (`--fs-sm`, `--panel`, the field's 1px `--line` border, 26px high as a default `ToolButton`).
+- The columns: before, one list of groups; after, two columns as the command center lays its groups: "RECORDS" with the cards glyph on the left, "HUBS AND FOLDERS" with the folder glyph on the right, each caption in the command center's caption style (small accent capitals with a glyph, as "NEEDS ATTENTION").
+- A record's group: before, a group heading with a hub chip and the record's title, open; after, one ticker line, closed until opened: the page glyph, "**2 findings**" bold in the error colour (as the command center's "12 days since your last LinkedIn post" carries its tone), "on", the record's name as an accent link that opens its page, then the chevron.
+- A hub's, Workspace's, Oculus's or a folder's group: before, a group heading, open; after, one closed ticker line: the hub (data), workspace (open folder), Oculus (settings) or folder glyph, "**3 findings**" in the error colour, "in research-hub" (or "in Workspace", "in Oculus", "in theaxec.github.io"), then the chevron.
+- The muted group: before, "Muted", folded, last; after, one ticker line at the end of the right column: the quiet-bell glyph and "4 muted" in the muted colour, closed; with nothing muted, a muted line "no muted findings" that takes no press.
+- A finding's row: before, a red message that wraps, a line under each row, the place in monospace, and the X of Mute drawn on every row at rest; after, a ticker row set in under its group's line, one line high, the message in ink cut at the row's end with the whole message on hover (the ticker's cut-name hover), the place as an accent link (underlined on hover and focus) that opens the file at the line, and Mute as the row's button, drawn while the row is hovered or holds the focus. A row whose place has no file to open, or no place, keeps its Mute drawn (see "Judgment calls").
+- The primary-key choice under a finding: before, a full-width block under the row; after, under the run that ends with that finding, set in 1.25em, at `--fs-xs` (`KeyChoice.svelte`).
+- The status bar's findings press: before, Focus scrolled to the section, unfolded; after, the same, and the first non-muted group's line is opened.
+- No finding, or none the search keeps: before, a sentence at the list's size; after, the same sentence at the ticker's size (`--fs-xs`, 14px line), muted.
 
-it('round 1 cases', () => {
-    const out: Record<string, unknown> = {};
+### A record's card, modelled on the hub chip (`RootChip.svelte`) beside it
 
-    // Item 1: the owner and the Focus group name of the real layout.
-    const places = {
-        folders: [
-            { key: 'research-hub', dir: HUB, hub: true },
-            { key: 'oculus', dir: OCULUS },
-            { key: 'theaxec.github.io', dir: SITE }
-        ],
-        hubFiles: new Map<string, string>(),
-        workspace: [WORKSPACE],
-        config: `${OCULUS}/config`
-    };
-    const named: [string, string, string][] = [
-        ['missing_dir of the workspace file', WORKSPACE, 'folders[3]'],
-        ['a file under theaxec.github.io', `${SITE}/_data/publications.yml`, ''],
-        ["the hub's .oculus/config.yml", `${HUB}/.oculus/config.yml`, 'portfolio_deck'],
-        ["oculus's config/defaults/behavior.yml", `${OCULUS}/config/defaults/behavior.yml`, 'x']
-    ];
-    for (const [name, file, key] of named) {
-        const owner = findingOwner({ file }, places);
-        const [group] = findingGroups([row({ file, key, message: 'm', owner })], () => null, []);
-        const label =
-            group.kind === 'workspace'
-                ? t('focus.findings.group_workspace')
-                : group.kind === 'oculus'
-                  ? t('focus.findings.group_oculus')
-                  : group.label;
-        out[`owner: ${name}`] = `${JSON.stringify(owner)} -> group "${label}"`;
-    }
+- The mark: before, the words "2 findings" in small bold red letters; after, a chip with the capsule, size and border of the hub chip beside it: the warning triangle and "2" in the error colour on the error colour's tint (`--c-red-bg`), no word.
+- Its hover: before, the messages, one to a paragraph, wrapping; after, the card's ordinary tooltip: "2 findings", then one line per message, cut with "..." so no message wraps.
 
-    // Item 2: the Apps rows of a real read.
-    const base = plantScratch(
-        'oculus-round1-apps-',
-        {
-            'machine/clock/app.yml': 'name: clock\ntitle: Clock\nbridge: 1\nglyph: nonesuch\n',
-            'machine/clock/index.html': PAGE,
-            'ordo/.oculus/apps/ordo/app.yml': 'name: todo\ntitle: Ordo\nbridge: 1\n',
-            'ordo/.oculus/apps/ordo/index.html': PAGE,
-            'outside/notes/app.yml': MANIFEST,
-            'outside/notes/index.html': PAGE
-        },
-        ['repo/.oculus']
-    );
-    symlinkSync(join(base, 'outside'), join(base, 'repo', '.oculus', 'apps'));
-    const scanned = again(base, join(base, 'machine'), [
-        { key: 'ordo', dir: join(base, 'ordo') },
-        { key: 'repo', dir: join(base, 'repo') }
-    ]);
-    const rows = scanned.findings.map((one) =>
-        row({
-            file: one.file,
-            key: one.key,
-            message: one.message,
-            ...(one.appFolder === undefined ? {} : { appFolder: one.appFolder })
-        })
-    );
-    const found = appFindings(
-        rows,
-        scanned.apps.map((app) => app.row)
-    );
-    out['apps: every finding [key, carries a folder]'] = scanned.findings.map((one) => [
-        one.key,
-        one.appFolder !== undefined
-    ]);
-    out['apps: findings under an app [app id, keys]'] = scanned.apps.map((app) => [
-        app.id,
-        (found.apps.get(app.row.folder) ?? []).map((one) => one.key)
-    ]);
-    out['apps: "not an app" rows [label, keys]'] = found.folders.map((one) => [
-        one.name,
-        one.findings.map((f) => f.key)
-    ]);
+### A record's page, modelled on its fields (`RecordField.svelte`)
 
-    // Item 3: the collection-missing line by identity, its words changed.
-    const audit = (over: Record<string, unknown>) =>
-        row({
-            file: '',
-            key: '',
-            message: String(over.message),
-            audit: {
-                hub: 'research-hub',
-                scope: 'venues',
-                where: 'data/venues.yml',
-                file: '',
-                kind: 'data',
-                message: String(over.message),
-                signature: 'x',
-                ...over
-            } as never
-        });
-    const missing = audit({ message: 'the venues file is gone' });
-    const entry = audit({
-        message: 'the venues file is gone',
-        where: 'entry #2',
-        file: 'data/venues.yml',
-        record: { hub: 'research-hub', collection: 'venues', id: 'bspc' }
-    });
-    out['collection: drawn at the top of Venues'] = missingCollection(
-        [missing, entry],
-        'venues',
-        ['research-hub']
-    ).map((one) => one.audit?.where);
+- The section: before, a box with a 1px grey border, rounded corners and a 3px red left edge; after, the 3px red left edge alone, no other border, no corners, no ground (over a wallpaper the page's `Surface` layer, as every block outside a card has).
+- The heading: before, "FINDINGS" in the field-label style; after, the same with the warning triangle (12px) in front.
+- A line: before, a red message that wraps, the place in small monospace muted, Mute drawn at rest; after, at the field values' size (`--fs-md`): the message in ink, cut with the whole message on hover, the place as an accent link, Mute drawn while the line is hovered or holds the focus. No glyph per line, since the heading carries it.
 
-    // Item 5: a finding of the workspace file no row covers.
-    const groups = settingsGroups(shipped, config, {
-        hubFile: { text: text('{}\n'), present: true },
-        workspace: null
-    });
-    const folders = row({
-        file: WORKSPACE,
-        key: 'folders[3]',
-        message: 'folders[3]: the folder ~/workspace/gone is not there',
-        opens: { root: 'research-hub', path: '.oculus/workspaces/research-hub.yml' }
-    });
-    const placed = settingsFindings([folders], groups, {
-        target: () => ({ root: 'research-hub', path: '.oculus/workspaces/research-hub.yml' }),
-        config: `${OCULUS}/config`
-    });
-    out['settings: under a row'] = [...placed.rows.values()].flat().length;
-    out['settings: under a file line'] = [...placed.lines.values()].flat().length;
-    out['settings: under the scope bar file line'] = placed.file.map((one) => one.message);
+### The other places, each against its own view's rows
 
-    process.stdout.write(`${JSON.stringify(out, null, 1)}\n`);
-    expect(Object.keys(out)).toHaveLength(11);
-});
-```
+- Career, website findings under the toolbar: before, `FindingLine`s, red messages wrapping, mono places; after, the record page's section (above), so the pane reads as a record's page, whose blocks the Career cards are.
+- Apps, under an app's row and a refused folder's row: before, red wrapping messages, mono places, Mute drawn; after, at the row's state size (`--fs-sm`) on the row's 22px line (`--tree-row`), the small red triangle, the message muted as the state line above it is (`Apps.svelte:267-269`), the place an accent link, Mute drawn on hover or focus as the row's menu is (`Apps.svelte:288-296`).
+- Settings, under a setting's row (`Item.svelte`): before, red wrapping messages, mono places, Mute drawn; after, `--fs-sm` and muted as the row's description (`Item.svelte:340-343`), the small red triangle, the place an accent link, Mute drawn on hover or focus as the row's gear is (`Item.svelte:324-327`).
+- Settings, under a file's line or a list row (`List.svelte`): before, as above; after, `--fs-sm`, muted as the lines' help (`.about`, `List.svelte:251-252`), the small red triangle, an accent place, Mute always drawn as the list's buttons are.
+- Settings, under the scope bar (`ScopeBar.svelte`): before, as above; after, `--fs-sm`, muted as the bar's own lines (`ScopeBar.svelte:221-222`), the small red triangle, an accent place, Mute always drawn as the bar's buttons are.
+- A collection's missing-file line (`Collection.svelte`): before, a red wrapping line at the top; after, on a `Surface` with the 8px gap below that the outcome line of `SaidBody.svelte` has, at its size (`--fs-md`) and muted as it is, the small red triangle, an accent place, Mute always drawn as the toolbar's buttons are.
+- A Present tile's too-tall line (`Tile.svelte`): before, the message cut on the tile with a tooltip and Mute after it; after, at the size and muted colour of the caption's place above it (`--fs-sm`, `.at`), the small red triangle, the message cut with the whole message on hover, the slide's file as an accent link, Mute always drawn as the tile keeps its title drawn.
+- Mute's hover: before "Mute this finding. It stays true, leaves every count, and moves to the group Muted of Focus's findings section."; after "... and moves under the line of muted findings in Focus's findings section."
+- Settings help of `audit_ignore` (and its comment in `config/defaults/behavior.yml:25`): before "... is drawn only in the group Muted of Focus's findings section."; after "... is drawn only under the line of muted findings in Focus's findings section."
 
-Its output:
+### The step's other visible changes, unchanged by this round
 
-```
-{
- "owner: missing_dir of the workspace file": "{\"kind\":\"workspace\"} -> group \"Workspace\"",
- "owner: a file under theaxec.github.io": "{\"kind\":\"folder\",\"folder\":\"theaxec.github.io\"} -> group \"theaxec.github.io\"",
- "owner: the hub's .oculus/config.yml": "{\"kind\":\"hub\",\"hub\":\"research-hub\"} -> group \"research-hub\"",
- "owner: oculus's config/defaults/behavior.yml": "{\"kind\":\"oculus\"} -> group \"Oculus\"",
- "apps: every finding [key, carries a folder]": [
-  [
-   "apps[clock]",
-   true
-  ],
-  [
-   "apps[ordo/ordo]",
-   true
-  ],
-  [
-   "apps[repo/]",
-   false
-  ]
- ],
- "apps: findings under an app [app id, keys]": [
-  [
-   "app:clock",
-   [
-    "apps[clock]"
-   ]
-  ]
- ],
- "apps: \"not an app\" rows [label, keys]": [
-  [
-   "ordo",
-   [
-    "apps[ordo/ordo]"
-   ]
-  ]
- ],
- "collection: drawn at the top of Venues": [
-  "data/venues.yml"
- ],
- "settings: under a row": 0,
- "settings: under a file line": 0,
- "settings: under the scope bar file line": [
-  "folders[3]: the folder ~/workspace/gone is not there"
- ]
-}
-```
+- The Findings view and its System tab are gone; no tab or rail button counts findings.
+- The status bar findings item opens Focus at its findings section; with `focus.sections` leaving it out, the item shows its count, takes no press, and its hover ends "Focus's findings section is turned off in focus.sections."
+- The status bar usage item says "logged out" for logged-out refreshers, with "Logged out: backup, uhasselt." in its hover, and "ok" while another refresher runs.
+- Apps lists a folder refused as an app as its own row, named by the folder with its root, saying "not an app".
+- Settings draws a finding of the scope's file that no row covers under the scope bar.
+- Career's toolbar keeps Write the website; the per-row button of the old Audit section is gone with the view.
+- The words that named the Findings view (the server's schema refusal, Present's deck refusal, the help of `editor.languages` and the LaTeX keys, the `counts` comment) name Focus's findings section.
 
-The status bar mid-tick case of item 7 runs a stand-in for tmux, so it is the test 'stays logged out while its tick reads the screen' (`tests/server/machine/usage/logged-out.test.ts:126-177`) rather than a line of this program: two accounts, backup and uhasselt, both published `logged_out`; backup's `refresh` is held while its capture-pane is read; `barWords` over the two states gives `usage` "logged out" and `usageTip` "Usage refreshers: logged out. Logged out: backup, uhasselt. Open Usage."; released, backup ends `logged_out`. `npx vitest run tests/server/machine/usage/logged-out.test.ts tests/state/findings tests/server/machine/apps/manifest/app-folder.test.ts --reporter verbose --maxWorkers 2`: "Test Files 5 passed (5); Tests 25 passed (25)".
+## The ticker's additions
 
-## The step's cases on the built tree
-
-Run in the same command as above. Source of `built.case.ts`, whole:
+`TickerRow` (`ticker-rows.ts`) gains three optional fields, general to the primitive, and `TickerGroup` one snippet:
 
 ```ts
-import { expect, it } from 'vitest';
-import { paneReason } from '../../src/lib/server/machine/usage/refresh.ts';
-import { findingsTip, statusWords } from '../../src/lib/state/workbench/navigation/status.ts';
-import { focusSections } from '../../src/lib/data/shapes/boards/focus-sections.ts';
-import { focusFindings } from '../../src/lib/data/sources/config/sections/focus.ts';
-import { countsFindings } from '../../src/lib/data/sources/config/sections/counts.ts';
-import { catalogOf } from '../../src/lib/data/sources/config/catalog/options.ts';
-import { engineDir, loadConfig, textCatalog } from '../../src/lib/data/sources/config.ts';
-import { setCatalog, t } from '../../src/lib/state/shared/words/text.ts';
-import { findingSignature } from '../../src/lib/data/helpers/findings/signature.ts';
-import { auditOwner, findingOwner } from '../../src/lib/state/system/findings/owner.ts';
-import { findingGroups, recordShown } from '../../src/lib/state/system/findings/groups.ts';
-import { appFindings } from '../../src/lib/state/system/findings/apps.ts';
-import { missingCollection, websiteFindings } from '../../src/lib/state/system/findings/places.ts';
-import { findingSearch } from '../../src/lib/state/system/findings/audit.ts';
-import { settingsFindings } from '../../src/lib/state/system/config/view/findings.ts';
-import { labelOf } from '../../src/lib/state/boards/focus.ts';
-
-const HOME = '/Users/me';
-const HUB = `${HOME}/workspace/research-hub`;
-const TEACH = `${HOME}/workspace/teaching`;
-const OCULUS = `${HOME}/workspace/oculus`;
-const CONFIG = `${OCULUS}/config`;
-const STATE = `${HOME}/.oculus`;
-const ORDO = `${HOME}/workspace/ordo`;
-const WS = `${HOME}/.oculus/workspaces/research-hub.yml`;
-const ROOTS = [
-    { key: 'research-hub', dir: HUB, hub: true as const },
-    { key: 'teaching', dir: TEACH, hub: true as const },
-    { key: 'oculus', dir: OCULUS },
-    { key: 'oculus-state', dir: STATE },
-    { key: 'ordo', dir: ORDO }
-];
-const PLACES = { folders: ROOTS, hubFiles: new Map<string, string>(), workspace: [WS], config: CONFIG };
-const SIGNED = { roots: ROOTS, primary: 'research-hub', home: HOME, config: CONFIG };
-
-let n = 0;
-type F = { file: string; key: string; message: string; record?: { hub: string; collection: string; id: string }; worded?: { id: string; args: string[] }; appFolder?: string };
-function fileRow(f: F, muted = new Set<string>(), places = PLACES) {
-    const signature = findingSignature(f, SIGNED);
-    return {
-        id: `r${String(n++)}`, signature, muted: muted.has(signature), owner: findingOwner(f, places),
-        message: f.message, place: f.file, file: f.file, key: f.key,
-        opens: f.file.startsWith(HUB) ? { root: 'research-hub', path: f.file.slice(HUB.length + 1) } : null,
-        chip: null,
-        ...(f.appFolder === undefined ? {} : { appFolder: f.appFolder })
-    };
-}
-function auditRow(a: Record<string, unknown>, muted = new Set<string>()) {
-    const signature = String(a.signature);
-    return {
-        id: `r${String(n++)}`, signature, muted: muted.has(signature), owner: auditOwner(a as never),
-        message: String(a.message), place: String(a.where), file: String(a.file ?? ''), key: '',
-        opens: null, chip: String(a.hub), audit: a as never
-    };
-}
-const P = (hub: string, collection: string, id: string) => ({ hub, collection, id });
-
-it('cases', () => {
-    const { config } = loadConfig(engineDir());
-    setCatalog(textCatalog(config));
-    const out: Record<string, unknown> = {};
-
-    const bttd = P('research-hub', 'projects', 'bttd');
-    const neurips = P('research-hub', 'venues', 'neurips');
-    const shared = P('research-hub', 'datasets', 'neurips');
-    const teach = P('teaching', 'projects', 'course');
-    const gone = P('research-hub', 'projects', 'deleted');
-    const hidden = P('research-hub', 'projects', 'hidden');
-    const rows = [
-        fileRow({ file: `${HUB}/projects/bttd/project.yml`, key: 'stage', message: 'stage is no stage word', record: bttd }),
-        auditRow({ hub: 'research-hub', scope: 'bttd', where: 'BTTD source EEG', file: 'projects/bttd/project.yml', kind: 'lead', message: t('audit.msg_no_lead'), signature: 'aaaaaaaaaaaa', record: bttd }),
-        fileRow({ file: `${HUB}/.oculus/data/research/venues.yml`, key: 'entries[3]', message: 'entries[3]: a bad field', record: neurips }),
-        auditRow({ hub: 'research-hub', scope: 'venues', where: 'NeurIPS', file: '', kind: 'data', message: 'a data finding', signature: 'bbbbbbbbbbbb', record: neurips }),
-        fileRow({ file: `${HUB}/.oculus/data/research/data.yml`, key: 'entries[0]', message: 'a dataset finding', record: shared }),
-        fileRow({ file: `${TEACH}/projects/course/project.yml`, key: 'stage', message: 'teaching finding', record: teach }),
-        fileRow({ file: `${HUB}/projects/deleted/project.yml`, key: 'stage', message: 'about a deleted record', record: gone }),
-        fileRow({ file: `${HUB}/projects/hidden/project.yml`, key: 'stage', message: 'about a hidden record', record: hidden }),
-        fileRow({ file: `${HUB}/.oculus/config.yml`, key: 'website.folder', message: 'website.folder: no folder' }),
-        fileRow({ file: WS, key: 'folders[2]', message: t('findings.workspace.missing_dir', 'x') }),
-        fileRow({ file: `${CONFIG}/defaults/behavior.yml`, key: 'focus.sections', message: 'oculus default finding' }),
-        fileRow({ file: `${OCULUS}/package.json`, key: '', message: 'oculus package finding' }),
-        fileRow({ file: `${STATE}/page-state.json`, key: '', message: 'page state unreadable' }),
-        fileRow({ file: `${ORDO}/.oculus/apps/ordo/app.yml`, key: 'apps[ordo/ordo]', message: 'app.yml: a fault', appFolder: `${ORDO}/.oculus/apps/ordo` })
-    ];
-    const projects: Record<string, { title: string; short?: string }> = {
-        'research-hub:bttd': { title: 'BTTD source EEG' },
-        'research-hub:hidden': { title: 'Hidden one' },
-        'teaching:course': { title: 'A course', short: 'Course' }
-    };
-    const entries = (ids: string[]) => ids.map((id) => ({ id: `research-hub:${id}`, root: 'research-hub', title: id === 'neurips' ? 'NeurIPS' : '' }));
-    const snap = (keep: boolean) => ({
-        entities: {
-            projects: keep ? projects : { 'research-hub:bttd': projects['research-hub:bttd'], 'teaching:course': projects['teaching:course'] },
-            collections: {
-                'research-hub:venues': { root: 'research-hub', id: 'research-hub:venues', entries: entries(['neurips']) },
-                'research-hub:datasets': { root: 'research-hub', id: 'research-hub:datasets', entries: entries(['neurips']) }
-            }
-        }
-    });
-    const read = { whole: snap(true) as never, kept: snap(false) as never, feedTitle: () => null, projectLabel: labelOf };
-    const folders = ['oculus', 'oculus-state', 'ordo'];
-    const show = (groups: ReturnType<typeof findingGroups>) => groups.map((g) => `${g.kind}:${g.label || g.key} (${String(g.rows.length)})`);
-    const groups = findingGroups(rows as never, (about) => recordShown(about, read), folders);
-    out['groups'] = show(groups);
-    out['owner of the workspace file finding'] = rows[9].owner;
-    out['owner of oculus config/defaults/behavior.yml'] = rows[10].owner;
-    out['owner of oculus/package.json'] = rows[11].owner;
-    out['owner of ~/.oculus/page-state.json, folder listed'] = rows[12].owner;
-    const noState = { ...PLACES, folders: ROOTS.filter((r) => r.key !== 'oculus-state') };
-    out['owner of ~/.oculus/page-state.json, no folder for it'] = findingOwner({ file: `${STATE}/page-state.json` }, noState);
-    out['drawn rows (sum of groups) vs rows minus the hidden record'] = [groups.reduce((s, g) => s + g.rows.length, 0), rows.length - 1];
-
-    const mutedSet = new Set([rows[0].signature]);
-    const muted = [fileRow({ file: `${HUB}/projects/bttd/project.yml`, key: 'stage', message: 'stage is no stage word', record: bttd }, mutedSet), ...rows.slice(1)];
-    out['groups, bttd field finding muted'] = show(findingGroups(muted as never, (about) => recordShown(about, read), folders)).filter((g) => g.startsWith('record:BTTD') || g.startsWith('muted'));
-    out['open count, muted'] = muted.filter((r) => !r.muted).length;
-    const a = findingSignature({ file: `${HUB}/.oculus/config.yml`, key: 'website.folder', message: 'm' }, SIGNED);
-    const b = findingSignature({ file: `${TEACH}/.oculus/config.yml`, key: 'website.folder', message: 'm' }, SIGNED);
-    out['two hubs, one config finding: signatures differ'] = a !== b;
-    const en = findingSignature({ file: WS, key: 'folders[2]', message: 'english', worded: { id: 'findings.workspace.missing_dir', args: ['x'] } }, SIGNED);
-    const nl = findingSignature({ file: WS, key: 'folders[2]', message: 'nederlands', worded: { id: 'findings.workspace.missing_dir', args: ['x'] } }, SIGNED);
-    out['two display languages, one signature'] = en === nl;
-    out['raised twice: one signature'] = fileRow({ file: WS, key: 'k', message: 'm' }).signature === fileRow({ file: WS, key: 'k', message: 'm' }).signature;
-
-    out['search "venue"'] = findingSearch(rows as never, 'VENUE').map((r: { message: string }) => r.message);
-
-    const row = (id: string, file: string, key: string) => ({ kind: 'config', id, file, key });
-    const groupsS = [
-        { id: 'hub', lines: [], sections: [{ rows: [row('website.folder', 'config.yml', 'website.folder'), row('website', 'config.yml', 'website')] }] },
-        { id: 'machine', lines: [], sections: [{ rows: [row('downloads', 'local.yml', 'downloads')] }] },
-        { id: 'catalogs', lines: [{ file: 'catalogs/vocab.yml' }], sections: [{ rows: [] }] }
-    ];
-    const target = (r: { file: string }) => (r.file === 'config.yml' ? { root: 'research-hub', path: '.oculus/config.yml' } : r.file === 'local.yml' ? { root: 'research-hub', path: '.oculus/local.yml' } : null);
-    const sRows = [
-        rows[8],
-        fileRow({ file: `${HUB}/.oculus/local.yml`, key: 'downloads[0].label', message: 'downloads[0].label: bad' }),
-        fileRow({ file: `${CONFIG}/catalogs/vocab.yml`, key: 'statuses', message: 'statuses: bad' }),
-        fileRow({ file: `${HUB}/.oculus/config.yml`, key: 'folders_extra', message: 'folders_extra: no setting' })
-    ];
-    const placed = settingsFindings(sRows as never, groupsS as never, { target: target as never, config: CONFIG });
-    out['settings rows'] = [...placed.rows].map(([k, v]) => `${k}: ${v.map((r) => r.key).join(', ')}`);
-    out['settings lines'] = [...placed.lines].map(([k, v]) => `${k}: ${v.map((r) => r.key).join(', ')}`);
-    out['settings scope bar'] = placed.file.map((r) => r.key);
-
-    const appRows = [rows[13], fileRow({ file: `${HOME}/.oculus/apps/clock/app.yml`, key: 'apps[clock]', message: 'clock: one finding', appFolder: `${HOME}/.oculus/apps/clock` })];
-    const found = appFindings(appRows as never, [{ folder: `${HOME}/.oculus/apps/clock` }]);
-    out['apps: by app'] = [...found.apps].map(([k, v]) => `${k}: ${v.map((r) => r.message).join(', ')}`);
-    out['apps: not an app'] = found.folders.map((f) => `${f.name}: ${f.findings.map((r) => r.message).join(', ')}`);
-
-    const miss = auditRow({ hub: 'research-hub', scope: 'funding', where: 'funding', file: '', kind: 'data', message: t('audit.msg_collection_missing'), signature: 'cccccccccccc' });
-    const site = auditRow({ hub: 'research-hub', scope: 'website', where: 'site/index.md', file: '', kind: 'publink', message: 'a website file differs', signature: 'dddddddddddd', action: 'website' });
-    out['funding missing, owner'] = miss.owner;
-    out['funding view lines'] = missingCollection([miss, site] as never, 'funding', ['research-hub']).map((r) => r.message);
-    out['career lines'] = websiteFindings([miss, site, ...rows] as never).map((r) => r.message);
-
-    out['no finding: groups'] = findingGroups([], () => null, folders).length;
-
-    const entry = catalogOf(config)['behavior.yml']?.['focus.sections'];
-    for (const sections of [['command_center', 'findings'], ['findings', 'findings'], ['command_center', 'tasks']]) {
-        const c = { ...config, focus: { ...(config.focus as object), sections } };
-        out[`focus.sections ${JSON.stringify(sections)}: drawn`] = focusSections(c, entry as never).sections;
-        out[`focus.sections ${JSON.stringify(sections)}: findings`] = focusFindings(c, () => 'behavior.yml', textCatalog(config)).map((f) => f.message);
-    }
-    out['default focus.sections'] = (config.focus as Record<string, unknown>).sections;
-    out['counts findings, shipped layout'] = countsFindings(config, 'layout.yml', textCatalog(config));
-    out['counts has findings row'] = Object.hasOwn(config.counts as object, 'findings');
-    out['findings item tip, section on'] = findingsTip(3, true);
-    out['findings item tip, section off'] = findingsTip(3, false);
-
-    const BACKUP_START = [' Claude Code', ' Haiku 5.5 \u00b7 Login expired', ' ~/workspace/research-hub', '', '\u2500'.repeat(40), '\u276f ', '\u2500'.repeat(40), '  Not logged in \u00b7 run /login'].join('\n');
-    const PLAIN = [' Claude Code', ' Haiku 5.5', '', '\u276f ', '  ? for shortcuts'].join('\n');
-    out['usage: paneReason(backup start screen)'] = paneReason(BACKUP_START);
-    out['usage: paneReason(prompt, no login words)'] = paneReason(PLAIN);
-    const acct = (label: string, state: string) => ({ label, refresher: { state } });
-    const bar = (...a: ReturnType<typeof acct>[]) => {
-        const w = statusWords('open', { accounts: a } as never, null, null, { host: null, findings: 0, findingsSection: true, problems: { errors: 0, warnings: 0, infos: 0 }, repo: null, choices: [] });
-        return `${w.usage} | ${w.usageTip}`;
-    };
-    out['usage bar: gmail refreshing, backup and uhasselt logged out'] = bar(acct('gmail', 'refreshing'), acct('backup', 'logged_out'), acct('uhasselt', 'logged_out'));
-    out['usage bar: gmail running, two logged out'] = bar(acct('gmail', 'running'), acct('backup', 'logged_out'), acct('uhasselt', 'logged_out'));
-    out['usage bar: every refresher logged out'] = bar(acct('backup', 'logged_out'), acct('uhasselt', 'logged_out'));
-    out['usage bar: one down, one logged out'] = bar(acct('gmail', 'down'), acct('backup', 'logged_out'));
-    out['usage view line, backup'] = t('usage.refresher', t('usage.refresher_logged_out', '00:22'));
-    process.stdout.write(`${JSON.stringify(out, null, 1)}\n`);
-    expect(Object.keys(out).length).toBeGreaterThan(0);
-});
+/** Bold words at the start of the name, in the tone's colour when the row has a tone. */
+lead?: string;
+/** Words drawn after the name as a link in the accent colour, reported through `onlink`. */
+link?: string;
+linkTitle?: string;
 ```
 
-Its output:
-
-```
-{
- "groups": [
-  "record:BTTD source EEG (2)",
-  "record:Course (1)",
-  "record:NeurIPS (2)",
-  "record:NeurIPS (1)",
-  "hub:research-hub (2)",
-  "workspace:workspace (1)",
-  "oculus:oculus (1)",
-  "folder:oculus (1)",
-  "folder:oculus-state (1)",
-  "folder:ordo (1)"
- ],
- "owner of the workspace file finding": {
-  "kind": "workspace"
- },
- "owner of oculus config/defaults/behavior.yml": {
-  "kind": "oculus"
- },
- "owner of oculus/package.json": {
-  "kind": "folder",
-  "folder": "oculus"
- },
- "owner of ~/.oculus/page-state.json, folder listed": {
-  "kind": "folder",
-  "folder": "oculus-state"
- },
- "owner of ~/.oculus/page-state.json, no folder for it": {
-  "kind": "workspace"
- },
- "drawn rows (sum of groups) vs rows minus the hidden record": [
-  13,
-  13
- ],
- "groups, bttd field finding muted": [
-  "record:BTTD source EEG (1)",
-  "muted:muted (1)"
- ],
- "open count, muted": 13,
- "two hubs, one config finding: signatures differ": true,
- "two display languages, one signature": true,
- "raised twice: one signature": true,
- "search \"venue\"": [
-  "entries[3]: a bad field"
- ],
- "settings rows": [
-  "website.folder: website.folder",
-  "downloads: downloads[0].label"
- ],
- "settings lines": [
-  "catalogs:catalogs/vocab.yml: statuses"
- ],
- "settings scope bar": [
-  "folders_extra"
- ],
- "apps: by app": [
-  "/Users/me/.oculus/apps/clock: clock: one finding"
- ],
- "apps: not an app": [
-  "ordo: app.yml: a fault"
- ],
- "funding missing, owner": {
-  "kind": "hub",
-  "hub": "research-hub"
- },
- "funding view lines": [
-  "collection file missing"
- ],
- "career lines": [
-  "a website file differs"
- ],
- "no finding: groups": 0,
- "focus.sections [\"command_center\",\"findings\"]: drawn": [
-  "command_center",
-  "findings"
- ],
- "focus.sections [\"command_center\",\"findings\"]: findings": [],
- "focus.sections [\"findings\",\"findings\"]: drawn": [
-  "findings"
- ],
- "focus.sections [\"findings\",\"findings\"]: findings": [
-  "focus.sections names findings more than once; it is drawn once"
- ],
- "focus.sections [\"command_center\",\"tasks\"]: drawn": [
-  "command_center",
-  "tasks"
- ],
- "focus.sections [\"command_center\",\"tasks\"]: findings": [],
- "default focus.sections": [
-  "command_center",
-  "tasks",
-  "findings",
-  "quick_add",
-  "awaiting",
-  "band",
-  "lanes"
- ],
- "counts findings, shipped layout": [],
- "counts has findings row": false,
- "findings item tip, section on": "3 findings: the errors in the files and the configuration, and what the audit has open. Open the findings section of Focus.",
- "findings item tip, section off": "3 findings: the errors in the files and the configuration, and what the audit has open. Focus's findings section is turned off in focus.sections.",
- "usage: paneReason(backup start screen)": "login_required",
- "usage: paneReason(prompt, no login words)": "refresh_failed",
- "usage bar: gmail refreshing, backup and uhasselt logged out": "refreshing | Usage refreshers: refreshing. Logged out: backup, uhasselt. Open Usage.",
- "usage bar: gmail running, two logged out": "ok | Usage refreshers: ok. Logged out: backup, uhasselt. Open Usage.",
- "usage bar: every refresher logged out": "logged out | Usage refreshers: logged out. Logged out: backup, uhasselt. Open Usage.",
- "usage bar: one down, one logged out": "down | Usage refreshers: down. Logged out: backup. Open Usage.",
- "usage view line, backup": "refresher: logged out since 00:22: Claude Code is not logged in"
-}
+```svelte
+<!-- Ticker.svelte: a new prop onlink?: (id: string) => void; the link after the name -->
+{#if row.link !== undefined && row.link !== '' && onlink !== undefined}
+    <button type="button" class="link" title={row.linkTitle} onclick={() => onlink(row.id)}>
+        {row.link}
+    </button>
+{/if}
 ```
 
-## First runs on the base copy
+`TickerGroup.svelte` gains `runEnd?: Snippet<[string]>`, drawn after each run's ticker with the run's key (the findings section draws its primary-key choice there). `rowWords` joins `lead` and `link` with the other words, so a cut row's hover and the fold control's name hold them. No other caller of the ticker passes them, so the command center and the other ticker users draw as they did: `grep -rln "onlink\|runEnd\|linkTitle" src/lib` names, besides the ticker's three files and the findings section's two, only `Graph.svelte`, `Map.svelte`, `Markdown.svelte`, `RenderedMarkdown.svelte` and `TurnList.svelte`, whose `onlink` is their own prop (`Graph.svelte:72`, a link between two nodes), not the ticker's.
 
-The base copy `.agents/worktrees/migration-O232-base/` holds `config/`, `src/`, `tests/`, `utils/` and `unused-exports.txt` (`ls -a`), no `package.json` and no `node_modules`. For each run, `ln -s <worktree>/node_modules ../migration-O232-base/node_modules` was made and removed after (`rm ../migration-O232-base/node_modules`); `ls -a ../migration-O232-base` after the last run lists `. .. config src tests unused-exports.txt utils`. Nothing else in the base or the tree was changed for it.
+## Judgment calls
 
-The run config, `.agents/scratch/first.config.ts`, written with Write, sends every import of a worktree `src/` file to the same path in the base, and answers the base's `engineDir` with the base copy, so the run reads the base's `config/` (without it, `engineDir` walks up past the base, which has no `package.json`, to another checkout):
+- Muted or ink message per place: ink on the record page, Career and Focus, where the finding line is the content; muted in Apps, Settings, the scope bar, a collection and the Present tile, where it sits as a secondary line beside lines those views draw muted (named per place above). Item 4 allows muted only there.
+- Mute revealed or drawn per place: revealed where the view reveals its row buttons (Focus, the record page and Career, Apps, a setting's row); drawn where the view keeps its buttons drawn (the Settings list and scope bar, a collection, the Present tile).
+- A Focus finding row with no link (no place, or a place with no file to open) keeps Mute drawn (`keptButton`, `FocusFindings.svelte:146-153`, through the ticker's `kept`): such a plain row holds nothing the keyboard can focus, and on a device with a pointer the ticker leaves an unkept button out of the page until its row is opened by the pointer or the focus (`Ticker.svelte:384-396`, `display: none`), so without it the keyboard could not reach Mute there. The command center keeps a button drawn by the same means.
+- Hub and folder names in a group line are words, not links: the brief names a link for the record's name only, and a hub or folder has no page to open. The mockup's samples drew them as links; its words are samples.
+- Glyphs from `config/catalogs/glyphs.yml`, no new glyph: record `page`, hub `data`, Workspace `folder_open`, Oculus `settings`, folder `folder`, muted `bell_quiet`, the captions `cards` and `folder`.
+- The captions read "Records" and "Hubs and folders".
+- The tooltip cut is 44 characters: the bubble is 280px wide at `--fs-xs` (11px) less its padding, and the tooltip takes text with `white-space: pre-line`, so a line is cut by count with room for wide letters.
+- A finding of a record whose page the reader opens from the group line: the link on the name opens the page; a press elsewhere on the line opens or closes the group, as a command center line folds.
+- Each group starts closed, the muted one included; the status bar's press opens the first non-muted group.
 
-```ts
-// First-run config: the repository's config, with the include list set to the tests this round
-// adds or changes (or, with FIRST_CASE=1, to the case program), every import of a file under this
-// worktree's src/ sent to the same path under the unchanged base copy, and the base's engineDir
-// answering the base copy, which holds config/ but no package.json, so the run reads the base's
-// config and no other checkout's.
-import { dirname, resolve } from 'node:path';
-import base from '../../vite.config.ts';
-import { defineConfig, type Plugin } from 'vitest/config';
+## Limitations
 
-const WT = resolve(import.meta.dirname, '../..');
-const BASE = resolve(WT, '../migration-O232-base');
-const WT_SRC = `${WT}/src/`;
-const BASE_SRC = `${BASE}/src/`;
-const ENGINE = '\0first-run:engine-dir';
+- Pre-existing, not changed: `RecordPage.svelte` uses `--danger`, which no token defines (`grep -rn -- "--danger:" src config --exclude=local.yml`: no output).
 
-const toBase: Plugin = {
-    name: 'first-run:to-base',
-    enforce: 'pre',
-    async resolveId(source, importer) {
-        if (importer === undefined) return null;
-        const wanted = source.startsWith('.') ? resolve(dirname(importer), source) : source;
-        const moved = wanted.startsWith(WT_SRC)
-            ? BASE_SRC + wanted.slice(WT_SRC.length)
-            : wanted;
-        if (moved.startsWith(BASE_SRC) && /\/data\/places\/engine-dir(\.ts)?$/.test(moved)) {
-            return ENGINE;
-        }
-        if (moved === wanted) return null;
-        const found = await this.resolve(moved, importer, { skipSelf: true });
-        return found ?? moved;
-    },
-    load(id) {
-        if (id !== ENGINE) return null;
-        return `export function engineDir() { return ${JSON.stringify(BASE)}; }\n`;
-    }
-};
+## Looks owed at landing
 
-export default defineConfig(async (env) => {
-    const config = await (base as unknown as (e: typeof env) => Promise<Record<string, any>>)(env);
-    config.plugins = [toBase, ...(config.plugins ?? [])];
-    config.test = {
-        ...config.test,
-        projects: undefined,
-        include:
-            process.env.FIRST_CASE === '1'
-                ? ['.agents/scratch/first.case.ts']
-                : [
-                      'tests/state/findings/owner.test.ts',
-                      'tests/state/findings/apps.test.ts',
-                      'tests/state/findings/settings.test.ts',
-                      'tests/server/machine/apps/manifest/app-folder.test.ts',
-                      'tests/server/machine/usage/logged-out.test.ts'
-                  ]
-    };
-    return config;
-});
-```
+Each on 8790, Focus and the views named, with the real hub:
 
-### The tests this round adds or changes
-
-`TMPDIR= nice -n 10 npx vitest run --config .agents/scratch/first.config.ts --maxWorkers 2`, on the final test files: "Test Files 5 failed (5); Tests 9 failed (9)". Each file's line:
-
-```
-FAIL  tests/state/findings/owner.test.ts
-Error: Cannot find module '.../migration-O232-base/src/lib/state/system/findings/owner.ts' imported from .../migration-O232/tests/state/findings/owner.test.ts
-FAIL  tests/state/findings/apps.test.ts
-Error: Cannot find module '.../migration-O232-base/src/lib/state/system/findings/apps.ts' imported from .../migration-O232/tests/state/findings/apps.test.ts
-FAIL  tests/state/findings/settings.test.ts
-Error: Cannot find module '.../migration-O232-base/src/lib/state/system/config/view/findings.ts' imported from .../migration-O232/tests/state/findings/settings.test.ts
-FAIL  tests/server/machine/apps/manifest/app-folder.test.ts
-Error: Cannot find module '.../migration-O232-base/src/lib/data/helpers/findings/finding-text.ts' imported from .../migration-O232/tests/server/machine/apps/manifest/manifest-fixture.ts
-FAIL  logged-out.test.ts > reads "Not logged in" and "Login expired" as login_required
-AssertionError: expected 'refresh_failed' to be 'login_required'
-FAIL  logged-out.test.ts > sends no /usage, stops its session and is published logged_out
-AssertionError: expected { state: 'down', ...(4) } to match object { state: 'logged_out', ...(1) }
-FAIL  logged-out.test.ts > checks the screen again at each tick, so a later login is seen
-AssertionError: expected 'running' to be 'logged_out'
-FAIL  logged-out.test.ts > stays logged out while its tick reads the screen
-AssertionError: expected 'down' to be 'logged out'
-FAIL  logged-out.test.ts > words one running, two logged out
-AssertionError: expected undefined to be 'Usage refreshers: ok. Logged out: bac...'
-FAIL  logged-out.test.ts > words one refreshing, two logged out
-AssertionError: expected undefined to be 'Usage refreshers: refreshing. Logged ...'
-FAIL  logged-out.test.ts > words every refresher logged out
-AssertionError: expected 'ok' to be 'logged out'
-FAIL  logged-out.test.ts > words one down, one logged out
-AssertionError: expected undefined to be 'Usage refreshers: down. Logged out: b...'
-FAIL  logged-out.test.ts > names no logged-out account when none is
-AssertionError: expected undefined to be 'Usage refreshers: ok. Open Usage.'
-```
-
-(`...` stands for the worktree path `/Users/axelfaes/workspace/oculus/.agents/worktrees`.) `app-folder.test.ts` cannot load there because the base has no `finding-text.ts` at its new place; `scan.ts` there carries no `appFolder` (`grep -c appFolder src/lib/data/model/model-entities.ts` in the base: 0).
-
-### The step's cases on the base
-
-`FIRST_CASE=1 TMPDIR= nice -n 10 npx vitest run --config .agents/scratch/first.config.ts --maxWorkers 1`: "Tests 1 passed (1)". Source of `first.case.ts`, written with Write:
-
-```ts
-import { expect, it } from 'vitest';
-import { hasPrompt, paneReason } from '../../src/lib/server/machine/usage/refresh.ts';
-import { usageWords } from '../../src/lib/state/workbench/navigation/status.ts';
-import { focusSections } from '../../src/lib/data/shapes/boards/focus-sections.ts';
-import { focusFindings } from '../../src/lib/data/sources/config/sections/focus.ts';
-import { countsFindings } from '../../src/lib/data/sources/config/sections/counts.ts';
-import { catalogOf } from '../../src/lib/data/sources/config/catalog/options.ts';
-import { engineDir, loadConfig, textCatalog } from '../../src/lib/data/sources/config.ts';
-import { setCatalog } from '../../src/lib/state/shared/words/text.ts';
-
-const BACKUP_START = [
-    ' Claude Code',
-    ' Haiku 5.5 \u00b7 Login expired',
-    ' ~/workspace/research-hub',
-    '',
-    '\u2500'.repeat(40),
-    '\u276f ',
-    '\u2500'.repeat(40),
-    '  Not logged in \u00b7 run /login'
-].join('\n');
-const SHEET = [' Settings  Status  Config  Usage', '', ' Session', ' Total cost: $0.00', ' Esc to cancel'].join('\n');
-const PLAIN = [' Claude Code', ' Haiku 5.5', '', '\u276f ', '  ? for shortcuts'].join('\n');
-
-it('cases', () => {
-    const { config } = loadConfig(engineDir());
-    setCatalog(textCatalog(config));
-    const entry = catalogOf(config)['behavior.yml']?.['focus.sections'];
-    const out: Record<string, unknown> = {};
-    out['config folder read'] = engineDir();
-    out['usage: hasPrompt(backup start screen)'] = hasPrompt(BACKUP_START);
-    out['usage: paneReason(backup start screen)'] = paneReason(BACKUP_START);
-    out['usage: paneReason(the sheet /usage opens, no login words)'] = paneReason(SHEET);
-    out['usage: hasPrompt(prompt, no login words)'] = hasPrompt(PLAIN);
-    const acct = (state: string) => ({ refresher: { state } });
-    out['usage: usageWords(running, down, down)'] = usageWords({ accounts: [acct('running'), acct('down'), acct('down')] } as never);
-    out['usage: usageWords(running, logged_out, logged_out)'] = usageWords({ accounts: [acct('running'), acct('logged_out'), acct('logged_out')] } as never);
-    for (const sections of [['command_center', 'findings'], ['findings', 'findings'], ['command_center', 'tasks']]) {
-        const c = { ...config, focus: { ...(config.focus as object), sections } };
-        out[`focus.sections ${JSON.stringify(sections)}: drawn`] = focusSections(c, entry as never).sections;
-        out[`focus.sections ${JSON.stringify(sections)}: findings`] = focusFindings(c, () => 'behavior.yml', textCatalog(config)).map((f) => f.message);
-    }
-    out['default focus.sections'] = (config.focus as Record<string, unknown>).sections;
-    out['counts findings, shipped layout'] = countsFindings(config, 'layout.yml', textCatalog(config));
-    out['counts has findings row'] = Object.hasOwn(config.counts as object, 'findings');
-    process.stdout.write(`${JSON.stringify(out, null, 1)}\n`);
-    expect(Object.keys(out).length).toBeGreaterThan(0);
-});
-```
-
-Its output on the base:
-
-```
-{
- "config folder read": "/Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O232-base",
- "usage: hasPrompt(backup start screen)": true,
- "usage: paneReason(backup start screen)": "login_required",
- "usage: paneReason(the sheet /usage opens, no login words)": "prompt_missing",
- "usage: hasPrompt(prompt, no login words)": true,
- "usage: usageWords(running, down, down)": "down",
- "usage: usageWords(running, logged_out, logged_out)": "ok",
- "focus.sections [\"command_center\",\"findings\"]: drawn": [
-  "command_center"
- ],
- "focus.sections [\"command_center\",\"findings\"]: findings": [
-  "focus.sections names findings, which is no section of the Focus board; it is not drawn"
- ],
- "focus.sections [\"findings\",\"findings\"]: drawn": [],
- "focus.sections [\"findings\",\"findings\"]: findings": [
-  "focus.sections names findings, which is no section of the Focus board; it is not drawn",
-  "focus.sections names findings, which is no section of the Focus board; it is not drawn"
- ],
- "focus.sections [\"command_center\",\"tasks\"]: drawn": [
-  "command_center",
-  "tasks"
- ],
- "focus.sections [\"command_center\",\"tasks\"]: findings": [],
- "default focus.sections": [
-  "command_center",
-  "tasks",
-  "quick_add",
-  "awaiting",
-  "band",
-  "lanes"
- ],
- "counts findings, shipped layout": [],
- "counts has findings row": true
-}
-```
-
-The greps of the base for the places the cases name (run in `migration-O232-base`):
-
-```
-grep -ci finding src/lib/views/shared/card/record/RecordCard.svelte: 0
-grep -ci finding src/lib/views/shared/card/record/RecordPage.svelte: 0
-grep -ci finding src/lib/views/system/workbench/settings/Item.svelte: 0
-grep -ci finding src/lib/views/system/workbench/settings/List.svelte: 0
-grep -ci finding src/lib/views/system/workbench/settings/scopes/ScopeBar.svelte: 0
-grep -ci finding src/lib/views/apps/Apps.svelte: 0
-grep -ci finding src/lib/views/academic/career/Career.svelte: 0
-grep -ci finding src/lib/views/boards/collection/Collection.svelte: 0
-grep -ci finding src/lib/views/boards/focus/Focus.svelte: 0
-grep -n too_tall src/lib/views/academic/present/arrange/Tile.svelte:
-169:                            label={t('present.too_tall')}
-170:                            glyph={t('present.too_tall_glyph')}
-grep -c 'record?:' src/lib/data/model/model-entities.ts: 0
-grep -c appFolder src/lib/data/model/model-entities.ts: 0
-grep -n "logged_out\|'refreshing'" src/lib/server/machine/usage/refresh.ts:
-161:            state: 'refreshing',
-205:        publish(account, 'refreshing', '');
-```
-
-Case by case on the base: no finding carried a record, so no card, page, Focus group, Settings line, scope bar line, Apps row, collection line or Career line drew one; the slide too tall was the Too tall chip; `[command_center, findings]` drew `[command_center]` with a finding and `[findings, findings]` nothing with two; the counts row held `findings`; the backup start screen read `login_required`, and the bar with one running and two logged-out refreshers said "ok" only because `logged_out` was no state the base publishes (the refresher was published `down`, and the bar said "down"); the refresher published `refreshing` at every tick's start.
+- Focus, findings section folded open: the heading row reads like the command center's above it (fold control, triangle, "Findings", the search at the right in the buttons' height); two columns, "RECORDS" and "HUBS AND FOLDERS"; every group a single closed line with a red bold count; the record's name an accent link.
+- Focus, a group opened: its findings set in under it, one line each, ink, cut; the place in accent; Mute appears on hover and on Tab; the primary-key choice, for a file with no primary key, under its finding.
+- Focus, the status bar's findings press from another tab: Focus comes forward scrolled to the section, open, with its first group open.
+- A project board card with a finding (BTTD's field finding in research-hub, or any record the audit names): the red chip with the triangle and the count beside the hub chip, same height; hover: "1 finding" then the cut message.
+- That record's page: the red edge, "FINDINGS" in the field-label style with the triangle, ink lines, accent place, Mute on hover.
+- Apps, Settings (a setting with a finding, a list, the scope bar), a collection whose file is missing, Career with a website finding, Present's Overview with a too-tall slide: each line at its view's row size and colour as listed above.
 
 ## Verification after the last change
 
+Run from the worktree under `nice -n 10`, vitest at `--maxWorkers 2`.
+
 | Check | State | Command and output |
 | --- | --- | --- |
-| prettier | DONE | `npx prettier --check <201 changed files under src tests config>`: "All matched files use Prettier code style!" |
-| eslint | DONE | `npx eslint <changed .ts/.svelte files>`: no output, exit 0 |
-| ASCII gate | DONE | the spec's perl command over `src tests config` (the tree has no `bin`): no output, exit 0 |
-| npm run check | DONE | "COMPLETED 4844 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS" |
-| unused exports | DONE | `sh utils/unused-exports.sh` against `../migration-O232-base/unused-exports.txt`: only `src/lib/state/system/audit.svelte.ts: AuditKind` becoming `src/lib/state/system/findings/audit.svelte.ts: AuditKind`, the moved file's line |
+| prettier | DONE | `npx prettier --check` over the 31 files this round changed and `Apps.svelte` again after its last comment edit: "All matched files use Prettier code style!" |
+| eslint | DONE | `npx eslint` over the changed `.ts` and `.svelte` files: no output, exit 0 |
+| ASCII gate | DONE | the spec's perl command over `src tests config` (the tree has no `bin`; `find` with `bin` prints "bfs: error: bin: No such file or directory"): no output, exit 0 |
+| YAML parses | DONE | `yaml.safe_load` over `config/text/views/system/audit.yml`, `config/options/behavior.yml`, `config/defaults/behavior.yml`, `config/text/views/boards/focus.yml`: ok for each |
+| npm run check | DONE | "COMPLETED 4841 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS" |
 | folder-check | DONE | `sh utils/tree/folder-check.sh`: no output, exit 0 |
-| npm run diagrams | DONE | exit 0; `docs/diagrams/` rewritten; `tests/checks/diagrams` in the run below |
-| tests/checks | DONE | `npx vitest run tests/checks/ --testTimeout 0 --hookTimeout 0 --maxWorkers 2`: "Test Files 23 passed (23); Tests 345 passed, 9 skipped (354)" (the skips: OCULUS_TEST_HUB is not set) |
-| Guarded, usage and related test files | DONE | 48 test files that import a module this round changed (found by `grep -rlE` over `tests` for each changed module and for the fixtures that import them), with `tests/routes/edit/audit-mute.test.ts` (G1's mute row), `tests/data/sources/config/settings/focus-sections.test.ts` (G13), `tests/data/sources/config/boards.test.ts`, `counts.test.ts`, `tests/state/workbench/count-row.test.ts` (G116) and the usage files `refresh.test.ts`, `logged-out.test.ts`, `--maxWorkers 2`: "Test Files 1 failed, 52 passed (53); Tests 1 failed, 832 passed (833)". The one failure is `tests/checks/tree/boundaries.test.ts`, "Test timed out in 5000ms", while the load average was 15.45 (`uptime`); it passed in the `tests/checks` run above (timeout 0) and run alone after: "Test Files 1 passed (1); Tests 11 passed (11)". G12's config tests are in `tests/checks` |
-| Round-1 tests | DONE | the verbose run of item 7 above: 5 files, 25 passed |
-| Looks | NOT DONE | the step's rules bar a page or browser |
-| No process left running | DONE | every `node` or `npm` process's working folder from `lsof -a -p <pid> -d cwd`: none in `migration-O232` or `migration-O232-base`. The vitest processes running now are in `.agents/worktrees/migration-O234` and in a `base-run` folder of the session scratch folder, which this builder did not start |
-| Scratch removed | DONE | `.agents/scratch/` deleted; `ls -a .agents` lists `plan.yaml` only |
+| unused exports | DONE | `sh utils/unused-exports.sh` against `../migration-O232-base/unused-exports.txt`: the only lines that differ are the moved files' existing lines, `model-entities.ts: Chip` now at `entities/model-entities.ts`, and `audit.svelte.ts: AuditKind` now at `findings/audit.svelte.ts`. No new unused export |
+| npm run diagrams | DONE | exit 0; `docs/diagrams/layer-views.*` and `layers.*` rewritten (FindingsGroup gone, `finding-lines.ts` added) |
+| tests/checks | DONE | `npx vitest run tests/checks/ --testTimeout 0 --hookTimeout 0 --maxWorkers 2`: "Test Files 23 passed (23); Tests 345 passed, 9 skipped (354)" (the skips: `OCULUS_TEST_HUB` is not set). After the last comment edit in `Apps.svelte`: `tests/checks/source/comment-width.test.ts tests/checks/diagrams/`, "Test Files 3 passed (3); Tests 50 passed (50)" |
+| Tests importing a changed file, and the guarded ones | DONE | found with `grep -rl` over `tests` for each changed module, the fixture `workbench-fixture.ts` and its importers, G140's Career test and G1's mute row: `tests/data/sources/config/workspace-layer.test.ts tests/routes/edit/audit-mute.test.ts tests/data/shapes/catalog-files/vocab.test.ts tests/state/boards/board/board-new-project.test.ts tests/state/boards/board/board-rules.test.ts tests/server/machine/usage/logged-out.test.ts tests/state/system/settings/row-writer.test.ts tests/state/system/settings/editor-saved.test.ts tests/state/system/config/sparse-card.test.ts tests/state/workbench/options-pages.test.ts tests/routes/sessions/website.test.ts`: "Test Files 11 passed (11); Tests 266 passed (266)". No test imports a `.svelte` file this round changed except through `workbench-fixture.ts` (Item.svelte) |
+| Looks | NOT DONE | the spec bars a builder from running a page; see "Looks owed at landing" |
+| No process left running | DONE | every `node`, `vitest` or `svelte` process's working folder from `lsof -a -p <pid> -d cwd`: none in `migration-O232` |
+
+How often the last round ran: `npm run check` three times, `tests/checks` four times, the related tests twice. The first `tests/checks` run stopped on `FocusFindings.svelte` declaring `kept` twice (a prop and the new function, now `keptButton`), the second on a `RecordPage.svelte` comment past column 100 and the diagrams not yet regenerated; the third passed, and the fourth followed the unused-exports check, which named `FindingRun`, a new export with no importer (now module-private), and the comment and word edits that remove "the group Muted". No whole-suite command was run (`npm run test:quick`, `npm test`, `npm run test:checks`, `npx vitest run` with no file).
 
 ## Files and line counts
 
-`git status --porcelain`: 186 modified, 11 deleted, 15 untracked entries (folders counted once; three of them the ledger files `briefs/O232-round-1.md`, `reviews/O232-refuter.md` and this report). The new files of the tree, `wc -l`:
+This round's 31 files, `wc -l`: `Ticker.svelte` 427, `ticker-rows.ts` 98, `TickerGroup.svelte` 191, `FocusFindings.svelte` 316, `finding-lines.ts` 168 (new), `KeyChoice.svelte` 71, `Focus.svelte` 490, `tab.ts` 329, `state/boards/focus.ts` 831, `status.ts` 693, `FoldHead.svelte` 116, `GroupHead.svelte` (comment), `FindingLine.svelte` 171, `FindingsMark.svelte` 60, `FindingsSection.svelte` 69, `MuteFinding.svelte` 59, `RecordPage.svelte` 129, `RecordCard.svelte` 426, `findings.svelte.ts` (comment), `groups.ts` (comment), `Career.svelte` 234, `Tile.svelte` 248, `Apps.svelte` 297, `Item.svelte` 396, `List.svelte` 290, `ScopeBar.svelte` 254, `Collection.svelte` 513, `config/text/views/boards/focus.yml` 176, `config/text/views/system/audit.yml`, `config/defaults/behavior.yml` 1044, `config/options/behavior.yml` 2195 (both behavior files have those lengths at the base). Deleted: `src/lib/views/boards/focus/findings/FindingsGroup.svelte`. Largest component: `Collection.svelte` 513 of 520. `src/lib/views/boards/focus/findings/` holds 3 items.
 
-```
-    9 config/text/views/shared/findings.yml
-  194 src/lib/data/helpers/findings/finding-text.ts (moved from data/helpers/)
-   20 src/lib/data/helpers/findings/record.ts
-   78 src/lib/data/helpers/findings/signature.ts
-  118 src/lib/state/system/config/view/findings.ts
-   60 src/lib/state/system/findings/apps.ts
-   25 src/lib/state/system/findings/audit.svelte.ts (moved)
-   63 src/lib/state/system/findings/audit.ts (moved)
-  227 src/lib/state/system/findings/findings.svelte.ts
-  149 src/lib/state/system/findings/groups.ts
-   75 src/lib/state/system/findings/key-choice.ts (moved from state/boards/collection/)
-   88 src/lib/state/system/findings/owner.ts
-   40 src/lib/state/system/findings/places.ts
-  167 src/lib/views/boards/focus/findings/FindingsGroup.svelte
-  232 src/lib/views/boards/focus/findings/FocusFindings.svelte
-   70 src/lib/views/boards/focus/findings/KeyChoice.svelte (moved from views/system/findings/)
-  308 src/lib/views/boards/focus/lanes/Band.svelte (moved from views/boards/focus/)
-   74 src/lib/views/shared/card/record/findings/FindingLine.svelte
-   36 src/lib/views/shared/card/record/findings/FindingsMark.svelte
-   63 src/lib/views/shared/card/record/findings/FindingsSection.svelte
-   59 src/lib/views/shared/card/record/findings/MuteFinding.svelte
-   18 src/lib/views/shared/card/record/findings/open-finding.ts
-   50 src/lib/views/shared/card/record/page/RecordDetails.svelte (moved)
-  128 src/lib/views/shared/card/record/page/RecordPage.svelte (moved)
-   55 tests/data/sources/config/settings/focus-sections.test.ts
-   51 tests/server/machine/apps/manifest/app-folder.test.ts
-  238 tests/server/machine/usage/logged-out.test.ts
-   49 tests/state/findings/apps.test.ts
-   63 tests/state/findings/owner.test.ts
-   57 tests/state/findings/settings.test.ts
-```
-
-Deleted: `config/text/views/system/findings.yml`, `src/lib/views/system/findings/Findings.svelte`, `AuditSection.svelte`, and the old places of the moved files above.
-
-Files at or near a limit: `src/lib/data/model/model-entities.ts` 880 and `src/lib/state/life/present.svelte.ts` 880 (limit 880); `src/lib/data/index.ts`, `src/lib/server/root/context.ts`, `src/lib/state/client/context.ts`, `tests/data/sources/manifests/manifests.test.ts` 879. Largest changed components: `Settings.svelte` 518, `Collection.svelte` 495, `ProjectCard.svelte` 492 (limit 520). `config/defaults/behavior.yml` 1044 and `config/options/behavior.yml` 2195 have those lengths at the base too (`git show b310b49ee:<file> | wc -l`). `tests/state/findings` holds 3 items and `tests/state` 10, since `tests/state/system` holds 10 already.
-
-Paths outside the write lists, each needed:
-
-- `docs/palette.md`: the generated palette page lost its line `| Findings | findings |`, written by `npm run docs:palette`; `tests/checks/diagrams/palette.test.ts` fails while the page names a view that does not exist. Accepted by round 1 item 8.
-- `config/options/behavior.yml:975`, the help of `editor.languages`, which named the Findings view. Accepted by round 1 item 8.
-- `src/lib/server/machine/apps/read/across/ids.ts`, `languages.ts`, `key-notes.ts`: they raise app findings too, so each carries `appFolder: app.row.folder`. `across/stored.ts` raises findings about stored values in the settings file, drawn in Settings, and carries none.
-- `src/lib/state/system/findings/findings.svelte.ts`: `FindingRow.appFolder`, and `signatureOf` for the tile, which takes the place of `ofFile` (no reader: `grep -rn "ofFile" src tests` named only that file).
-- `src/lib/views/apps/Apps.svelte`: the new `apps.ts` shape and the row's name.
-- `src/lib/views/boards/collection/Collection.svelte:184-186`: the call of `missingCollection` without the message.
-- `src/lib/state/life/present.svelte.ts`: `TallMark.finding`, the finding written for the slide's place.
-- `tests/state/findings/apps.test.ts`, `settings.test.ts`, `tests/server/machine/apps/manifest/app-folder.test.ts`: the tests of items 2 and 5.
-- `docs/diagrams/*`: written by `npm run diagrams`.
+Paths: every file is under the round's paths (`src/**` of O232's brief, `src/lib/ui/display/ticker/**` for the general `lead`, `link`, `onlink` and `runEnd`, `config/text/**`); `config/defaults/behavior.yml` and `config/options/behavior.yml` are in O232's brief ("What is on the tree"), changed here only for the words of the muted line.
 
 ## Raise sites given an owner
 
-File findings (`record` set at the raise site; the hub name written by `partFindings`, `src/lib/data/snapshot/hubs/merge.ts:306`, and by `src/lib/server/root/watch/build.ts:122` for a repository's project):
+Unchanged by this round and by the landing fixes (`git diff --stat HEAD` over `src/lib/data/snapshot src/lib/data/sources src/lib/server/content/audit src/lib/server/root` names only an import line of `normalise-parts/retrieval.ts`). File findings (`record` set at the raise site; the hub name written by `partFindings`, `src/lib/data/snapshot/hubs/merge.ts:306`, and by `src/lib/server/root/watch/build.ts:122` for a repository's project):
 
 - `src/lib/data/snapshot/validate.ts`: `projectRecord` :50; manifest findings :115, :168, :188, :219, :238, :371, :410; collection field findings :287 (`recordOf`); a reference :466; registry rows :516, :545.
 - `src/lib/data/snapshot/validate-kinds.ts`: :29 (`recordAbout`), :49, :70.
@@ -865,177 +183,72 @@ File findings (`record` set at the raise site; the hub name written by `partFind
 - `src/lib/data/snapshot/schema/run.ts`: :218 (an entry of a collection), :590 (a project's file).
 - `src/lib/data/sources/collections.ts:367`: an entry of a collection file.
 - `src/lib/data/sources/documents/places.ts:167`: a project's places.
-- `src/lib/data/sources/documents/feeds.ts`: the lead findings by the feed's primary key (`identityFindings(..., 'leads')`, `leadStatusFindings(..., primaryKey)`).
+- `src/lib/data/sources/documents/feeds.ts`: the lead findings by the feed's primary key.
 
-Audit findings (`record` written with the hub at `src/lib/server/content/audit/rules.ts:340-344`):
+Audit findings (`record` written with the hub at `src/lib/server/content/audit/rules.ts:340-344`): `projects.ts` project findings :147, :198, :216, :231, :247, :259, :305, :368, :393, :430, :479, :508, :521, entry findings :161, :567, :579, :588, :599; `freshness.ts:143`.
 
-- `src/lib/server/content/audit/projects.ts`: project findings :147, :198, :216, :231, :247, :259, :305, :368, :393, :430, :479, :508, :521; entry findings :161, :567, :579, :588, :599 (`entryAbout`, `rules.ts:313-319`).
-- `src/lib/server/content/audit/freshness.ts:143`: a project's deposit and reproduction findings.
-
-Each line above was printed with `sed -n <line>p` in this round. Findings left with no record, each about no one record: a file that does not parse, a schema block, a collection's own list entry, the config findings, the apps findings, the workspace file's findings, the deck findings (`present.yml`), the docs findings, the Career source findings, the audit's hub-wide kinds (a missing collection, a website file). Each goes to the workspace, Oculus, its folder or its hub by `findingOwner`.
+Findings with no record, each about no one record: a file that does not parse, a schema block, a collection's own list entry, the config findings, the apps findings, the workspace file's findings, the deck findings, the docs findings, the Career source findings, the audit's hub-wide kinds. Each goes to the workspace, Oculus, its folder or its hub by `findingOwner`.
 
 ## Kind files of the card
 
-`grep -c -E 'findingAbout|projectAbout|findingsOf'` over each kind file: 2 for each that hands its record, 0 for the rest; `RecordCard.svelte:347` draws `<FindingsMark about={findingsOf} />`.
-
-| Kind file | Hands its record |
-| --- | --- |
-| `views/shared/card/project/ProjectCard.svelte` | yes, `projectAbout(item.project)` |
-| `views/shared/forms/entry/card/EntryCard.svelte` (entries of every collection, people included) | yes |
-| `views/shared/card/record/registry/VenueCard.svelte` | yes |
-| `views/shared/card/record/registry/DatasetCard.svelte` | yes |
-| `views/shared/card/record/registry/DomainCard.svelte` | yes |
-| `views/shared/card/record/registry/LineCard.svelte` (pillar line) | yes |
-| `views/shared/card/feed/LeadCard.svelte` | yes, collection `leads` |
-| `views/shared/card/feed/RadarCard.svelte` (Lit Watch paper) | yes, collection `radar` |
-| `views/shared/card/feed/PostCard.svelte` (LinkedIn post) | yes, collection `linkedin` |
-| `views/shared/card/record/sets/ArchivalCard.svelte`, `OrphansCard.svelte`, `NoFundingCard.svelte` | no: a set is no record |
-| `views/feeds/literature/LiteratureCard.svelte` | no: a search result, not a record of a file |
-| `views/feeds/inbox/InboxCard.svelte`, `views/academic/career/CareerCard.svelte`, `views/system/status/Gallery.svelte` | no: no record of a hub |
-
-Pages: `Project.svelte`, `Entry.svelte`, `Person.svelte` and `Post.svelte` hand `findingsOf` to `RecordPage`; `Listing.svelte` has no record.
+`RecordCard.svelte:347` draws `<FindingsMark about={findingsOf} />`. Hands its record: `ProjectCard.svelte` (`projectAbout`), `EntryCard.svelte` (every collection, people included), `VenueCard.svelte`, `DatasetCard.svelte`, `DomainCard.svelte`, `LineCard.svelte`, `LeadCard.svelte` (`leads`), `RadarCard.svelte` (`radar`), `PostCard.svelte` (`linkedin`). Hands none, being no record of a hub's file: `ArchivalCard`, `OrphansCard`, `NoFundingCard`, `LiteratureCard`, `InboxCard`, `CareerCard`, `Gallery`. Pages handing `findingsOf` to `RecordPage`: `Project`, `Entry`, `Person`, `Post`.
 
 ## Doc text
 
-The current lines, printed with `sed -n <line>p` this round:
+The docs are not written by the step. The current lines, printed with `sed -n <line>p` this round, and what each should read:
 
-- `docs/HELP.md:45` now: "- Eleven views exist once: Settings, Focus, Usage, Live HPC, Findings, History, Processes, Pages, Workbenches, Status and Apps. Opening one goes to wherever it is." Should read: "- Ten views exist once: Settings, Focus, Usage, Live HPC, History, Processes, Pages, Workbenches, Status and Apps. Opening one goes to wherever it is."
-- `docs/HELP.md:101` now: "- Its sections, and their order, are `focus.sections` of `config/defaults/behavior.yml`: the command center, the tasks, the quick add, the Awaiting box, the band and the lanes." Should read: "- Its sections, and their order, are `focus.sections` of `config/defaults/behavior.yml`: the command center, the tasks, the findings, the quick add, the Awaiting box, the band and the lanes."
-- `docs/HELP.md:386` now: "- The entries of a file with no primary key are read-only, and the Findings view offers Set as primary key on it." Should read: "- The entries of a file with no primary key are read-only, and its finding in Focus's findings section offers Set as primary key on it."
-- `docs/HELP.md:540-546` (the section "Findings") should read:
+- `docs/HELP.md:45`: "- Eleven views exist once: Settings, Focus, Usage, Live HPC, Findings, History, Processes, Pages, Workbenches, Status and Apps. Opening one goes to wherever it is." Should read: "- Ten views exist once: Settings, Focus, Usage, Live HPC, History, Processes, Pages, Workbenches, Status and Apps. Opening one goes to wherever it is."
+- `docs/HELP.md:101`: "... the command center, the tasks, the quick add, the Awaiting box, the band and the lanes." Should read: "... the command center, the tasks, the findings, the quick add, the Awaiting box, the band and the lanes."
+- `docs/HELP.md:386`: "- The entries of a file with no primary key are read-only, and the Findings view offers Set as primary key on it." Should read: "- The entries of a file with no primary key are read-only, and its finding in Focus's findings section offers Set as primary key on it."
+- `docs/HELP.md:540-546`, the section "Findings", should read:
 
   ```
   ### Findings
 
-  The problems found in the hubs' files and the configuration, each with its file and line, and what the audit finds a hub is missing, are drawn where they belong: a record's finding on its card ("2 findings", each message on hover) and at the top of its page; a setting's finding under its row in Settings, and a finding of the scope's file that no setting covers under the file the scope bar names; an app's under its row in Apps, and a folder that is no app as its own row, named by the folder, saying "not an app"; a slide drawn taller than its frame as a line under its tile in Present, with its mute control; a missing collection file at the top of its view; a website file at the top of Career. Every finding is also in Focus's findings section, grouped by the record, hub, workspace, Oculus or folder it is about, with the muted ones last. The status bar counts the open ones and opens that section.
+  The problems found in the hubs' files and the configuration, each with its file and line, and what the audit finds a hub is missing, are drawn where they belong: a record's findings as a red chip with their count on its card, each message in the chip's hover, and as a section at the top of its page; a setting's finding under its row in Settings, and a finding of the scope's file that no setting covers under the scope bar; an app's under its row in Apps, and a folder that is no app as its own row, saying "not an app"; a slide drawn taller than its frame as a line under its tile in Present; a missing collection file at the top of its view; a website file at the top of Career. Every open finding is also in Focus's findings section: one line per record on the left, one per hub, the workspace, Oculus or a folder on the right, each opening to its findings, with the muted findings last. The status bar counts the open ones and opens that section.
 
   - Each convention under `audit:` ([the hub's settings](data-map.md#the-hubs-settings)) applies once the hub sets it.
-  - Mute, on any finding's row, writes the finding's signature to `audit_ignore:` in the open workspace file's `settings:`; a muted finding leaves every count and every place but the group Muted.
+  - Mute, on any finding's line, writes the finding's signature to `audit_ignore:` in the open workspace file's `settings:`; a muted finding leaves every count and every place but the line of muted findings in Focus.
   - A website finding of a generated file that differs is drawn at the top of Career, whose toolbar holds Write the website while `website.cv_sections` holds a section, `website.cv_lists` a row, every key of `website.cv_fields` a word, `website.paper_fields` a row and `website.paper_list` a word.
   ```
-- `docs/data-map.md:15` now: "A finding is a fault in a hub's files that oculus reports in the Findings view, with the file and the line." Should read: "A finding is a fault in a hub's files that oculus reports with the file and the line, on the record it is about and in Focus's findings section."
-- `docs/decks.md:13` ends now: "... one that lacks it is a finding: a fault oculus reports in the Findings view, with the file and the line." Should end: "... one that lacks it is a finding: a fault oculus reports with the file and the line in Focus's findings section."
-- `docs/apps.md:119` now: "A fault makes the folder no app; the Findings view names it as `apps[<name>]` with a sentence. An unknown `glyph` is the one fault that still offers the app." Should read: "A fault makes the folder no app; Apps lists the folder as its own row, named by the folder, saying "not an app", with each finding under it, and Focus's findings section names it as `apps[<name>]`. An unknown `glyph` is the one fault that offers the app all the same."
+- `docs/data-map.md:15`: "A finding is a fault in a hub's files that oculus reports in the Findings view, with the file and the line." Should read: "A finding is a fault in a hub's files that oculus reports with the file and the line, on the record it is about and in Focus's findings section."
+- `docs/decks.md:13` ends: "... a fault oculus reports in the Findings view, with the file and the line." Should end: "... a fault oculus reports with the file and the line in Focus's findings section."
+- `docs/apps.md:119`: "A fault makes the folder no app; the Findings view names it as `apps[<name>]` with a sentence. An unknown `glyph` is the one fault that still offers the app." Should read: "A fault makes the folder no app; Apps lists the folder as its own row, named by the folder, saying "not an app", with each finding under it, and Focus's findings section names it as `apps[<name>]`. An unknown `glyph` is the one fault that offers the app all the same."
 - `docs/apps.md:846`, the last cell: "look for `apps[<name>]` in Findings" should read "look for the folder's row in Apps, or `apps[<name>]` in Focus's findings section".
 - `docs/apps.md:860`, the last cell: "read `apps[<name>]` in Findings" should read "read the lines under the app's row in Apps".
 - `docs/templates.md:79`: "(the Findings view's Set as primary key" should read "(the Set as primary key of the file's finding in Focus's findings section".
-- `README.md:51` now: "- **System**: change settings and look at oculus itself: its views, pages, processes, status, findings, audit and the history of its writes." Should read: "- **System**: change settings and look at oculus itself: its views, pages, processes, status and the history of its writes."
+- `README.md:51`: "- **System**: change settings and look at oculus itself: its views, pages, processes, status, findings, audit and the history of its writes." Should read: "- **System**: change settings and look at oculus itself: its views, pages, processes, status and the history of its writes."
 
 ## Data change
 
-Files outside the repository that name the view `findings`. None was opened: the step's rules bar reading `~/.oculus/` and any hub, so what each holds is not verified.
+Files outside the repository that name the view `findings`; none was opened (the spec bars `~/.oculus/` and any hub), so what each holds is not verified:
 
-- `~/.oculus/layouts.json`: a saved layout made from the shipped System page holds, in that page's pane, the tab entry for the view `findings` (`{ "view": "findings", "pinned": true }` in its shipped form), and a page's view list may name `findings`. The landing removes those entries once (`grep -n '"findings"' ~/.oculus/layouts.json` shows them). Left in place, the tab opens as a tab of a view that does not exist, with no code added for it.
-- A hub's `.oculus/config.yml` that overrides `counts` whole with a `findings` row: that row is a finding of the config check ("counts.findings names no view that draws a count; the row is not read"). The landing takes the row out where one exists (`grep -n "findings:" <hub>/.oculus/config.yml`).
-- A workspace file or hub setting that sets `focus.sections` to a list without `findings`: the section is not drawn there, and the status bar item shows its count with no press. Add `findings` to the list to draw it.
-
-## Visible changes, before and after
-
-Before is the base (`b310b49ee`), after is this worktree.
-
-- Focus, a `missing_dir` finding of the workspace file `~/workspace/research-hub/.oculus/workspaces/research-hub.yml` (round 1 item 1): before, a row of the Findings view; after, a row in the group "Workspace" of Focus's findings section.
-- Focus, a finding of a file under `~/workspace/research-hub/side-projects/theaxec.github.io` (item 1): before, a row of the Findings view; after, a row in the group "theaxec.github.io".
-- Focus, a finding of the hub's `.oculus/config.yml` (item 1): before, a row of the Findings view; after, a row in the group "research-hub".
-- Focus, a finding of oculus's `config/defaults/behavior.yml` (item 1): before, a row of the Findings view; after, a row in the group "Oculus".
-- Apps, a root folder `ordo/.oculus/apps/ordo` refused as an app (item 2): before, not listed; after, a row "ordo" with "not an app" in the error colour and its findings under it.
-- Apps, a root's apps folder that is a link out of its root, or one folder reached through two roots (item 2): before, not listed; after, not listed either, and the finding is a row in Focus's findings section only.
-- Present tile of a slide too tall (item 4): before, a "Too tall" chip; after, the line "slide too tall: <title> runs past its frame by 12% of the frame's height" under the caption, cut to the tile and whole on hover, with the mute control at its end; a press on the line or the control does not show the slide; once muted, the line is gone.
-- Settings, Workspace scope, a finding of the workspace file's `folders:` entry (item 5): before, nothing; after, the finding's line (message, place, mute control) under the scope bar that names the workspace file. The same holds for a finding of a hub's `.oculus/config.yml` that no setting covers, in that hub's scope.
-- A record's card mark hover (item 6): before, no mark; after, the messages of the open findings, one to a line, with no heading line.
-- A record's page (item 6): before, nothing; after, a section headed "Findings" in the error colour with no glyph, one line per open finding.
-- Focus's findings section heading (item 6): before, no section; after, "Findings" with its count and a search box, with no glyph.
-- Focus's findings section, each row's message (item 6): before, no section; after, in the error colour (`--c-red-txt`), as every other finding line.
-- Focus's findings section, its left edge: before, no section; after, the error colour (`--c-red`). See "Judgment calls".
-- Status bar usage item, backup and uhasselt logged out, backup's tick reading its screen (item 7): before, "down", hover "Usage refreshers: down. Open Usage."; after, "logged out", hover "Usage refreshers: logged out. Logged out: backup, uhasselt. Open Usage." The Usage view's line for backup stays "refresher: logged out since 00:22: Claude Code is not logged in" through the tick (before: "refresher: down since 00:22: Claude Code needs a login", and "refreshing" while each tick ran).
-- Write the website (Behaviour 6, round 1 item 9): before, a "Write the website" button on each website row of the Findings view's Audit section (`AuditSection.svelte:160-168` at the base) and one in the Career toolbar; after, the Findings view and its rows are gone, so only the Career toolbar's button remains (`Career.svelte:153-156`).
-- A collection whose file is missing: before, nothing in its view; after, the finding's line at the top.
-- Career: before, nothing; after, each website finding as a line under its toolbar.
-- System page: before, a pinned Findings tab and the System rail button counting findings; after, no Findings tab, no findings count on any tab or rail button.
-- Status bar findings item: before, a press opened the Findings view; after, it opens Focus at its findings section, unfolded and scrolled into view; with the section off, it shows its count, takes no press, and its hover ends "Focus's findings section is turned off in focus.sections."
-- Status bar usage item, gmail running and backup and uhasselt logged out: before "down", hover "Usage refreshers: down. Open Usage."; after "ok", hover "Usage refreshers: ok. Logged out: backup, uhasselt. Open Usage."
-- Status bar findings item hover, three findings: before "3 findings: the errors in the hub's files and the configuration, and what the audit has open. Open Findings."; after "3 findings: the errors in the files and the configuration, and what the audit has open. Open the findings section of Focus."
-- A finding's mute control hover: before "Park this finding. It stays true and moves to the muted section."; after "Mute this finding. It stays true, leaves every count, and moves to the group Muted of Focus's findings section."
-- No finding at all: before (the Findings view) "No findings: every id resolves, every status is in the vocabulary, and the audit has nothing open: no markers, no data gaps or missing sections, no missing required files, no status chip or project folder out of place, no readability warnings and no website file that differs from what the hub's files give."; after (Focus's findings section) "No findings: every id resolves, every status is in the vocabulary, and the audit has nothing open."
-- Settings help of `audit_ignore`: before "The finding signatures the reader has parked, each the twelve hex characters the mute control of the Audit section of Findings writes here. A parked finding stays true and is drawn in the muted section."; after "The signatures of the findings the reader has muted, each the twelve hex characters the mute control on a finding's row writes here. A muted finding stays true, leaves every count, and is drawn only in the group Muted of Focus's findings section."
-- Settings help of `focus.sections`: the list gains "findings (every open finding, grouped by what it is about, with the muted ones last)" after tasks, and the sentence "Without findings, the status bar's findings item shows its count and opens nothing."; its choices gain `findings`.
-- Settings help of `editor.languages`, `latex.literate_recipes`, `latex.program_recipes`, `latex.recipes`, `latex.tools`: before "... is listed in the Findings view"; after "... is a finding, drawn under this setting's row and in Focus's findings section".
-- The comment of `counts` in `config/defaults/layout.yml:317`, which Show Defaults shows: the clause "Findings its file findings and the open findings of its Audit section," is gone (`git grep` finds it at the base, `grep -rln` over `config` finds it nowhere now).
-- The Settings list `audit_ignore` refusal: before "This list only drops items; an item is added from the Audit section of Findings"; after "This list only drops items; an item is added by the mute control on a finding's row".
-- A write to a file whose schema does not read: before "... the Audit section of Findings names the fault; correct the schema"; after "... Focus's findings section names the fault; correct the schema" (server sentence and the collection view's banner).
-- Present, a deck whose `present.yml` does not parse: before "... The Audit section of Findings says where."; after "... Focus's findings section says where."
-
-## Judgment calls
-
-- The left edge of Focus's findings section is the error colour (`FocusFindings.svelte:204`, `--c-red`), the edge `FindingsSection.svelte` draws on a record's page, so no finding place draws amber; the round named the row's message, not the edge. The tasks section's edge is teal (`Tasks.svelte:186`). If Axel wants another edge, it is one token.
-- The tile finds its row by signature through the finding the store writes for the slide's place, not one per deck: a slide drawn in two decks (its project's and the portfolio) is one finding, and its key or message may differ between the decks (a repeated key gets `~2`, `read.ts:671-679`), so each tile reads the one written finding.
-- The uncovered user-file findings of Settings are drawn under the scope bar, the one line that names the scope's file until O234's file box lands. A user file read by no row of the scope (another hub's file) is drawn in Focus only.
-- `missingCollection` matches by scope, hub, kind `data`, no file and no record. Every other finding the audit raises for a collection's scope is about an entry of a file that is there, so it names the file (`fileOf`) and, for an entry with a key, its record (`projects.ts:563-603`).
-- The record's hub is written at the merge (`partFindings`) and for a repository's project at the build, since a check reads one hub's files and does not know the hub's name.
-- Signatures of non-audit findings are computed on the page (`signature.ts`), FNV-1a 64-bit cut to twelve hex characters, the length of an audit signature, so `audit_ignore:` holds both kinds. A finding carrying its catalog key (`worded`) is signed by the key and arguments, so a mute holds in every display language.
-- Muted is the union of the audit's muted list and the merged `audit_ignore:`.
-- The mute words stay in `audit.yml`; the shared finding words are in `config/text/views/shared/findings.yml`.
-- Record groups are ordered by their label, as the lanes name a record (`labelOf`, short title else title), handed in by the view (`RecordReader.projectLabel`), so `state/system` imports nothing from `state/boards`.
-- `key-choice.ts` moved from `state/boards/collection/` to `state/system/findings/`, beside the store that reads it.
-- The Muted group's heading draws no count.
-- A press on a refused folder's row in Apps opens its first finding.
-- Website lines include `publink` findings about a record, which also show on the record.
-- `recordAbout` and `recordPart` live in `data/helpers/findings/record.ts`, which keeps `model-entities.ts` at 880 lines.
-- `addRow` (`state/system/findings/audit.ts`) is the one way the store, Settings and Apps gather rows under a key.
-- `loggedOut`, `usageTip`, `signedPlace`, `FINDINGS_REVEAL`, `outOf`, `markWords`, `sourceFile` and `inUserFile` are module-private (`grep -rn -E "(const|function) <name>"`: no `export`), so no export is added without an importer.
+- `~/.oculus/layouts.json`: a saved layout made from the shipped System page holds the tab entry `{ "view": "findings", "pinned": true }`, and a page's view list may name `findings`. The landing removes those entries once (`grep -n '"findings"' ~/.oculus/layouts.json`).
+- A hub's `.oculus/config.yml` overriding `counts` whole with a `findings` row: that row is a config finding. The landing takes it out where one exists.
+- A workspace file or hub setting whose `focus.sections` leaves out `findings`: the section is not drawn there; add `findings` to draw it.
+- `~/.oculus/page-state.json` may hold, in a Focus tab's state, fold keys written by the round-1 build. An `opened` entry `findings:muted` keeps its meaning (the muted line open; `git show HEAD:src/lib/state/boards/focus/tab.ts` line 75 put that key in `opened` too). A `closed` entry `findings:<group>` of a group the reader closed is not read, since every findings key is now looked up in `opened` (`tab.ts:71-73`), and `foldToggled` (`tab.ts:86-93`) leaves it in place. It changes nothing drawn; the landing may drop such entries once.
 
 ## Wrong premises
 
-- The brief's visible-change line for the usage item says gmail refreshing with two logged out gives "ok". The step keeps "refreshing" while a refresher runs, so that combination gives "refreshing" with the hover naming backup and uhasselt; gmail running gives "ok" (case output above).
-- `Listing.svelte` shows a set of projects, which is no record, so it hands no record to its page.
-- The docs findings (`data/sources/documents/docs.ts`) are about config documents, not records, so they carry none.
-- The tasks section draws no empty line of its own, so the findings section has its own (`focus.findings.none`, `none_match`).
-- No check raises a finding about a LinkedIn post; the post card and page hand their record.
-- Round 1 item 2: the Apps view has no line per root, so a finding about a root's apps folder is drawn in Focus only.
+- The step's usage line: gmail refreshing with two logged out gives "refreshing", not "ok"; gmail running gives "ok".
+- `Listing.svelte` shows a set of projects, no record, so it hands none to its page.
+- The docs findings are about config documents, not records.
+- No check raises a finding about a LinkedIn post; the post card and page hand their record all the same.
+- The Apps view has no line per root, so a finding about a root's apps folder is drawn in Focus only.
 
-## Limitations
+## First runs on the base copy, and the round-1 case programs
 
-- Pre-existing, not changed: `RecordPage.svelte:121` uses `--danger`, which no token defines (`grep -rn -- "--danger:" src config`: no output).
-
-## Unused-exports lines added
-
-None. The only difference from the base list is the moved file's existing line (`AuditKind`).
+The runs of every case on the unchanged tree, and the case programs run on the round-1 tree, are recorded in the report as the wip commit holds it: `git show HEAD:.scratch/migration/agents/reviews/O232-report.md`, sections "The round's case program", "The step's cases on the built tree" and "First runs on the base copy". They ran before the landing fixes: since then the missing-collection case matches by file, not by scope alone, and the four placement test files those sections name are deleted. This round changes drawing only, apart from the fold of the findings groups (`tab.ts`), which `npm run check` and the Focus state tests above cover.
 
 ## History-words grep
 
-Over the added lines of `src tests config` and the new files: `grep -E "\bbefore\b|used to|no longer|\bstill\b|always has been|always had|as before|previously|the step adds|after this package lands|\b[OQDZXG][0-9]+[a-z]?\b|20[0-9][0-9]-[0-9][0-9]"` on comment, test-title and test-case-title lines. Hits, each judged:
-
-```
-+// themselves, a bad id or an unknown chip; this is what is true of the files and still wants
-+     * name their files under; empty before the server has answered.
-+    /** The message of the slide's finding, empty while the slide fits and before it is laid out. */
-+    // the dated lines, in place of its blocks. A kind that hands `deleting` has the question before
-+// a catalog string with and the one the server words every finding with before the snapshot
-+// holds one, and the server formats every finding before it goes on the wire as a plain `message`.
-+ * forms and the key before it holding an `other` form. A display language and a workspace's
-+ * The record of one hub's files a check names, before the merge writes the hub's name into it: the
-+    // each column hides; a column that had cards before the filter is drawn with its count and
-```
-
-Each "before" is an order at run time (before the server answers, before a slide is laid out, before the merge writes), and "still wants doing" in `scan.ts` means "remains to be done"; none compares with an earlier state of the code.
-
-## Edits to existing assertions and test titles
-
-- `tests/checks/config/config-folder.test.ts`: the expected file list, before `'views/system/findings.yml'`, after `'views/shared/findings.yml'`.
-- `tests/checks/tree/layer-rows.ts` (`ALLOWED`, state row): before `'data/helpers/finding-text'`, after `'data/helpers/findings/finding-text'` and `'data/helpers/findings/signature'`.
-- `tests/data/sources/config/counts.test.ts`: a row added, `{ findings: { tab: true, rail: true } }` giving `['counts.findings: counts.findings names no view that draws a count; the row is not read']` (G116).
-- `tests/routes/docs/primary-key.test.ts`: describe title, before 'the choices the Findings view offers', after "the choices a finding's row offers"; its import of `keyChoicesOf` points at the moved file.
-- `tests/server/root/workspace-follow.test.ts`: test title, before 'keeps the port in force and gives the Findings view a finding naming the key and the restart', after 'keeps the port in force and gives the config payload a finding naming the key and the restart'.
-- Comment and title edits naming the removed view: `config.test.ts:197`, `workspace-follow.test.ts:5`, `hub-portfolio.test.ts:78`, `decks.test.ts:3`, `primary-key.test.ts:8-10`.
-- Fixtures, no assertion: `tests/views/system/workbench/workbench-fixture.ts` hands `findings: []` to Item; `tests/state/sessions/served-roots.client.test.ts` gains `config: ''`.
-- Import paths only (the moved `finding-text.ts`, `key-choice.ts` and fixtures): 21 test files, counted by `git diff -U0` per file with import lines left out.
-- `tests/server/machine/usage/logged-out.test.ts` (new in this step): the test 'stays logged out while its tick reads the screen', `vi` imported, and its head comment saying the state is kept while a tick reads the screen.
+`git diff -U0 HEAD` over this round's files, its added comment lines, against `\bbefore\b|used to|no longer|\bstill\b|always has been|always had|as before|previously|the step adds|after this package lands|\b[OQDZXG][0-9]+[a-z]?\b|20[0-9][0-9]-[0-9][0-9]`: one hit, `/** Draw the warning glyph before the message. */` (`FindingLine.svelte`), an order on the line.
 
 ## Commands that wrote files
 
-Every edit of the tree's source, tests, config and the ledger report was made with the Edit and Write tools. Besides those:
+Every edit of the source, config and this report was made with the Edit and Write tools. Besides those:
 
-- `npx prettier --write` formatted, after edits: `Tile.svelte`, `present.svelte.ts`, `places.ts`, `Collection.svelte`, `Apps.svelte`, `apps.ts`, `scan.ts`, `owner.ts`, `refresh.ts`, `logged-out.test.ts`, `Settings.svelte`, `List.svelte`, `ScopeBar.svelte`, `config/view/findings.ts`, `findings.svelte.ts`, `app-folder.test.ts`, `tests/state/findings/apps.test.ts`, `settings.test.ts`, `owner.test.ts`.
-- `npm run diagrams` wrote `docs/diagrams/*`; `npm run docs:palette` wrote `docs/palette.md`.
-- Shell redirects wrote run outputs under `.agents/scratch/` (`first-run.txt`, `first-case-run.txt`, `round1-run.txt`, `built-run.txt`, `cases-final.txt`) and under the session scratch folder (the changed-file list, eslint, check, unused-exports and test-run outputs); all deleted before this report. The case files and the two configs under `.agents/scratch/` were written with Write and are deleted.
-- `ln -s` and `rm` of the `node_modules` link in the base copy, three times, as round 1 item 10 says.
-- Read only, against spec.md's list of git commands: one `git ls-files --others --exclude-standard` listed the untracked files; it changed nothing.
+- `rm src/lib/views/boards/focus/findings/FindingsGroup.svelte`.
+- `npx prettier --write src/lib/ui/display/ticker/ticker-rows.ts src/lib/views/shared/card/record/findings/FindingLine.svelte`, after the check flagged both (line breaks only; the diff was read against a copy in the session's scratch folder).
+- `npm run diagrams` wrote `docs/diagrams/*`.
+- Shell redirects wrote run outputs and file lists to the session's scratch folder `/private/tmp/claude-502/s/422489677454/scratchpad/` only.
