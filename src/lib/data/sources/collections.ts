@@ -237,12 +237,16 @@ function readCollection(
     shipped: Shipped,
     claim: IdClaim | undefined
 ): RawCollection {
-    const file = join(hub, asked.file);
-    const data = readYamlMap(file, catalog, findings, (error) =>
-        unnamed && isAbsent(error)
+    // The hubs collection names no file: its records are read from their folders alone.
+    const file = asked.file === '' ? '' : join(hub, asked.file);
+    const data =
+        file === ''
             ? null
-            : findingText(catalog, 'findings.collections.file_missing')
-    );
+            : readYamlMap(file, catalog, findings, (error) =>
+                  unnamed && isAbsent(error)
+                      ? null
+                      : findingText(catalog, 'findings.collections.file_missing')
+              );
     const shown = { file, shown: asked.file };
     const listName = listKey(asked);
 
@@ -381,9 +385,14 @@ export function folderFields(record: FolderRecord, key: string | null): Record<s
     return fields;
 }
 
-/** Where a record read from its own folder lies, as an entry's provenance names it. */
+/**
+ * Where a record read from its own folder lies, as an entry's provenance names it: by the nearest
+ * workspace folder that holds it and its path there, which for a record inside its hub's folder
+ * holds the hub's own path in front, so a hub below its workspace folder's top names its records'
+ * folders as the Files view does.
+ */
 function folderOfRecord(record: FolderRecord): RecordFolder {
-    const own = record.workspaceFolder;
+    const own = record.workspaceFolder ?? record.inFolder;
     if (own === undefined) return { path: record.folder, dir: record.dir };
     return { root: own.root, path: own.path, dir: record.dir };
 }

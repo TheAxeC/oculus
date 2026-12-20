@@ -53,7 +53,7 @@ text:
         chat:
             chat_focus_note: "FOCUS: answer specifically about project `{0}` ({1}). Your working directory is the project's own folder `{2}` (absolute); read its files for depth."
             chat_index_note: The portfolio index is the file {0}; read it first.
-            chat_instruction: "You are an assistant embedded in the private, local-only research hub of {2} (oculus). This chat runs in the hub whose folder is `{0}`. The portfolio index holds one section per hub of the workspace, each headed by the hub's name and its absolute folder; every folder in a section is relative to that hub's folder unless it is absolute. Your working directory is `{1}`; for a project chat this is the project's own folder, also named in the focus note. The portfolio index file named below is your authoritative INDEX (every project's id, status, venue, headline results, and folder paths); it is real, so do not doubt it or claim you have no source. Answer surface questions from it directly. For depth (methods, full results, dead-ends, manuscript text, code), read the project's own files with your read tools. Resolve its index folder against the folder of the hub whose section lists it before reading its {3}; use those absolute paths from any working directory. Cite what you read (project id + file). Be concise. The data is private (dead-ends, unpublished numbers) and can be discussed here. Do not read human-only files named NOTES.md or DIARY.md. If neither the index nor the files say, say so."
+            chat_instruction: "You are an assistant embedded in the private, local-only research hub of {2} (oculus). This chat runs in the hub whose folder is `{0}`. The portfolio index holds one section per hub of the workspace, each headed by the hub's key and its absolute folder; every folder in a section is relative to that hub's folder unless it is absolute. Your working directory is `{1}`; for a project chat this is the project's own folder, also named in the focus note. The portfolio index file named below is your authoritative INDEX (every project's id, status, venue, headline results, and folder paths); it is real, so do not doubt it or claim you have no source. Answer surface questions from it directly. For depth (methods, full results, dead-ends, manuscript text, code), read the project's own files with your read tools. Resolve its index folder against the folder of the hub whose section lists it before reading its {3}; use those absolute paths from any working directory. Cite what you read (project id + file). Be concise. The data is private (dead-ends, unpublished numbers) and can be discussed here. Do not read human-only files named NOTES.md or DIARY.md. If neither the index nor the files say, say so."
             chat_name: Chat {0}
             chat_name_focus: '{0}'
             chat_user_fallback: its user
@@ -125,7 +125,9 @@ text:
             not_glyph: This option takes a glyph name of config/catalogs/glyphs.yml
             not_hue: This option takes a hue name of the palette
             not_colour: This option takes a colour of the palette that is a hue
-            not_hub_path: This option takes a path inside the hub, written relative to it, with no .. and no backslash
+            not_hub_path: This option takes a path inside its folder, not absolute, with no .. and no backslash
+            not_place: 'This option takes a place, a workspace folder and a path inside it: { root: <folder>, path: <path> }'
+            no_root: 'This option names the folder {0}, which the workspace does not list'
             no_folder: 'This option takes a folder of the hub, and {0} is not one'
             no_file: 'This option takes a file of the hub, and {0} is not one'
             not_a_path: This option takes an absolute path or one that starts with ~/
@@ -264,10 +266,13 @@ text:
             repo_key: "A repository's .oculus/settings.yml takes editor.languages alone"
             repo_problem: '{0} would no longer read: {1}'
             no_folder: The workspace has no folder named {0}
-            not_hub: '{0} is no hub, since it holds no .oculus/config.yml, so it cannot be the primary'
+            not_hub: No hub of the workspace has the key {0}, so it cannot be the primary
             name_empty: 'A folder name cannot be empty, so {0} keeps its name'
             name_invalid: '{0} is no folder name: a name is letters, digits, dots, dashes and underscores, and not . or ..'
             name_taken: The workspace has a folder named {0} already
+            path_missing: '{0}: no such folder'
+            path_file: '{0}: no folder, it is a file'
+            path_taken: '{0} is the folder {1} of the workspace already'
             folders_unreadable: The workspace file does not read, so its folders were not written
             folders_invalid: The folders of the workspace file are written in a form this cannot edit in place, so the file is left as it is
         deposit:
@@ -563,6 +568,9 @@ text:
         make:
             id_unusable: '{0} cannot be the id of a project: an id holds no / and no :, so the folder is not made a project'
             id_taken: 'the project {0} is in {1} already, so the folder is not made a project'
+            key_empty: A hub needs a key; type one
+            key_unusable: '{0} cannot be the key of a hub: a key holds no / and no :'
+            key_taken: '{0} is the key of another hub of the workspace already'
         project_files:
             no_folder: 'the project {0} has no folder'
         manifest_write:
@@ -643,12 +651,13 @@ text:
             tmux_silent: tmux failed without saying why
             tmux_timeout: tmux did not answer within {0} s
         workspace:
-            no_hub: The workspace lists no hub, so there is no .oculus folder to write in; add a folder that holds .oculus/config.yml first
-            no_hub_named: The workspace has no hub named {0}
+            no_hub: 'The workspace holds no hub, so there is no .oculus folder to write in; make a folder of it a hub first (a project.yml with collection: hubs)'
+            no_hub_named: The workspace has no hub with the key {0}
             record_no_hub: '{0} in the folder {1} belongs to no hub, since it lies outside every hub and the workspace has no primary hub, so it is not written; name a hub as primary in the workspace file, or give its project.yml a hub: key'
             which_hub: The workspace has several hubs and none of those that take this is the primary hub, so the write names no hub to go to; pick the hub to write it in, or name a hub as primary in the workspace file
             no_primary: The workspace has no primary hub, so there is nowhere to keep this; name a hub as primary in the workspace file
             no_primary_doc: The workspace has no primary hub, so there is no hub document to show
+            no_folder_doc: The workspace has no folder named {0}, so its document cannot be shown
             primary_only: "{0} is not one of a hub's own settings, so it is not set for the hub {1}"
             restart_key: '{0} is set to another value in the workspace just opened; the running server keeps its own value, and a restart takes the new one'
         write_route:

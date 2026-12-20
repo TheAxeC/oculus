@@ -66,7 +66,8 @@ import type {
     SearchFile,
     SearchHit
 } from '../../../data/model/index.ts';
-import { notesMark } from '../../../data/helpers/files/private-folders.ts';
+import { notesMarks } from '../../../data/helpers/files/private-folders.ts';
+import { joinPath } from '../../../data/helpers/files/paths.ts';
 import { anyNumberShape } from '../../../data/shapes/shapes.ts';
 import { gitCredentials, type GitCredentials } from '../../core/git/credentials.ts';
 import { ignoredIn } from '../../core/git/files.ts';
@@ -514,9 +515,10 @@ export async function runSearch(
         }
         const place = places.find((one) => one.key === root.key);
         if (place?.private === true) continue;
-        const own = notesMark(root);
-        const there = own !== '' && notesFolderState(expandHome(root.dir), own).state === 'ok';
-        const notes = there ? own : '';
+        const top = expandHome(root.dir);
+        const notes = notesMarks(root).filter(
+            (own) => notesFolderState(joinPath(top, own), top).state === 'ok'
+        );
         const args = rootSearchArgs(query, {
             withheld: place?.withheld ?? [],
             notes,

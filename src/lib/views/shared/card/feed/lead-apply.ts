@@ -70,8 +70,8 @@ export async function applyFromLead(
     const key = bareId(held);
     const file =
         hub === primary
-            ? viewSourceFile('collection', configMap(), primary, key)
-            : fileUnder(held.file, client.fs.roots(), primary);
+            ? viewSourceFile('collection', configMap(), client.fs.primaryHub(), key)
+            : fileUnder(held.file, client.fs.roots(), client.fs.primaryHub());
     if (file === null) return '';
     const placed = await placeInFile(
         client,

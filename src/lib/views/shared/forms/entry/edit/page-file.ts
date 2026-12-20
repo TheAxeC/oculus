@@ -11,19 +11,21 @@ import {
     type IdentityFault
 } from '$lib/state/boards/collection';
 import { feedSchemaOf, isPageFeed, type PageEntry } from '$lib/state/forms/page-entry';
-import { fileUnder, keyOf } from '$lib/state/shared/page/hubs';
+import { fileUnder, hubFileName, keyOf } from '$lib/state/shared/page/hubs';
 import { feedIdCount } from '$lib/state/shared/page/idents';
 import { viewSourceFile, type ViewSource } from '$lib/state/sessions/view-source';
 
 /** The file of the feed `kind` in the hub `root`, the primary hub's named by the configuration. */
 function feedFile(client: ClientState, kind: 'leads' | 'radar', root: string): ViewSource | null {
-    const primary = client.fs.primary();
-    if (root === primary) {
+    if (root === client.fs.primary()) {
         const config = client.selectors.configMap();
-        return viewSourceFile(kind, config, primary, undefined, client.entities.reads);
+        const hub = client.fs.primaryHub();
+        return viewSourceFile(kind, config, hub, undefined, client.entities.reads);
     }
     const hubFiles = client.feeds.feed(kind)?.hubFiles ?? {};
-    return Object.hasOwn(hubFiles, root) ? { root, path: hubFiles[root] } : null;
+    return Object.hasOwn(hubFiles, root)
+        ? hubFileName(client.fs.hubs(), root, hubFiles[root])
+        : null;
 }
 
 /**
@@ -54,16 +56,17 @@ export function keylessFeedEntry(
 export function pageFile(client: ClientState, page: PageEntry): ViewSource | null {
     const { configMap, collectionsOfKey } = client.selectors;
     const primary = client.fs.primary();
-    if (page.kind === 'career') return viewSourceFile('career', configMap(), primary);
+    const hub = client.fs.primaryHub();
+    if (page.kind === 'career') return viewSourceFile('career', configMap(), hub);
     if (page.kind === 'feed') {
         return isPageFeed(page.collection) ? feedFile(client, page.collection, page.root) : null;
     }
     if (page.root === primary) {
         const reads = client.entities.reads;
-        return viewSourceFile('collection', configMap(), primary, page.collection, reads);
+        return viewSourceFile('collection', configMap(), hub, page.collection, reads);
     }
     const held = collectionsOfKey(page.collection).find((one) => entryById(one, page.key) !== null);
-    return held === undefined ? null : fileUnder(held.file, client.fs.roots(), primary);
+    return held === undefined ? null : fileUnder(held.file, client.fs.roots(), hub);
 }
 
 /**

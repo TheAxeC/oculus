@@ -89,7 +89,7 @@ type Worked = { members: BoardItem[]; preset: BoardPreset; filter: BoardFilter }
 export function createFilter(reads: Reads): PaneFilter {
     const {
         entities: { portfolio },
-        fs: { primary, roots },
+        fs: { primary, hubs: hubPlaces },
         present: { asking, deck: deckOf },
         selectors: { board, boardStats, configMap, selfNamed, staleLag },
         ui: { instanceState }
@@ -105,7 +105,7 @@ export function createFilter(reads: Reads): PaneFilter {
         if (portfolio() === null) return undefined;
         const preset = mapped;
         const members = memberItems(whole.deck, board(preset));
-        const hubs = hubList(roots(), primary());
+        const hubs = hubList(hubPlaces(), primary());
         const saved = instanceState(instance);
         const filter = boardFilter(members, preset, selfNamed(), hubs, saved, staleLag());
         return { members, preset, filter };

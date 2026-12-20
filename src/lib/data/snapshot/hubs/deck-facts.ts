@@ -5,7 +5,7 @@
 //
 // Each project is read from its manifest (`manifestProject` of normalise.ts) with the places the
 // read gave it, whose deck folder the deck read looks in, and given the internal id `<hub>:<key>`
-// and its hub's name in `root`. Each reference a deck reads (the domain, the people, the pillars,
+// and its hub's key in `root`. Each reference a deck reads (the domain, the people, the pillars,
 // the datasets, the funding, the venue, the compute) resolves to the record of its own hub when
 // that hub holds the key, else to the record of the one other hub of the workspace that holds it,
 // and to none when no hub or two or more other hubs hold it (`resolvedId` of

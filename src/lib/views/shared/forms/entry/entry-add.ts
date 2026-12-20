@@ -56,6 +56,7 @@ import {
     bareId,
     chosenHub,
     hubsTaking,
+    HUBS_REGISTRY,
     keyOf,
     rootOf,
     type RegistryWord
@@ -189,7 +190,7 @@ function openPage(
 
 /**
  * The question an Add asks for the hub among the hubs `names`, the primary first, each choice a
- * hub's name, which is what a write names it by: a pick the box requires, holding `chosen` when it
+ * hub's key, which is what a write names it by: a pick the box requires, holding `chosen` when it
  * is one of them, else the primary when it is, else the empty choice, so the Add stays off until a
  * hub is picked.
  */
@@ -350,6 +351,7 @@ export function collectionAsk(
         collection: keyIn(opened),
         ...(tier === undefined ? {} : { tier }),
         ...(keyAt < 0 ? {} : { keyAt }),
+        always: (own ?? held.at(0))?.registry === HUBS_REGISTRY,
         at: asked.length + hub.fields.length
     });
     return {
@@ -413,9 +415,8 @@ export function leadAsk(client: ClientState): Ask {
  * the hub picked.
  */
 export function paperAsk(client: ClientState, chosen?: string): Ask {
-    const roots = client.fs.roots().filter((one) => one.hub === true);
     const hubs = hubsTaking(
-        roots.map((one) => one.key),
+        client.fs.hubs().map((one) => one.key),
         client.fs.primary()
     );
     const home =

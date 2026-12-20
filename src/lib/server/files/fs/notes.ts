@@ -5,10 +5,12 @@
 // moved and trashed by the file operations (fs/ops.ts) like any other file of the hub, so it is
 // logged and undone like one; this module reads the folder and writes only the order.
 //
-// A notes folder that is a link to a folder outside its hub is refused for that hub: its notes are
-// not listed. A file or folder inside it that is a link out of the folder is not listed either, so
-// it is never opened, linked or counted from here, which is the rule server/files/files.ts serves a
-// root by. Dotfiles are left out, as the tree leaves them out, and so is the order file.
+// A notes folder is a place (data/helpers/keys/setting-place.ts), so it may lie in another
+// workspace folder than its hub; one that is a link to a folder outside the workspace folder it is
+// placed in is refused for that hub: its notes are not listed. A file or folder inside it that is
+// a link out of the folder is not listed either, so it is never opened, linked or counted from
+// here, which is the rule server/files/files.ts serves a root by. Dotfiles are left out, as the
+// tree leaves them out, and so is the order file.
 //
 // The order is `order.json` at the top of the folder, `{ "version": 1, "order": [paths] }`, each
 // note by its path inside the folder without `.md`. In each folder the folders come first, by name,
@@ -31,6 +33,7 @@ import { lstatSync, readFileSync, readdirSync, statSync, type Dirent } from 'nod
 import { join, resolve } from 'node:path';
 import { z } from 'zod';
 import type { HubNotes, NoteEntry } from '../../../data/model/index.ts';
+import { placeOfPath } from '../../../data/helpers/keys/setting-place.ts';
 import { resolveNote, scanNote } from '../../../data/prose/markdown/note-links.ts';
 import {
     NOTE_SUFFIX,
@@ -48,32 +51,27 @@ const SCAN_MAX = 1024 * 1024;
 /** The most characters of a link's line kept for the Backlinks section. */
 const LINE_MAX = 200;
 
-/** A hub as its notes are read: its folder and its notes folder against it, its `notes_dir`. */
-export type NotesHub = { dir: string; notes: string };
+/** A notes folder as it is read: the absolute folder, its `notes_dir` placed, '' for none. */
+export type NotesHub = { notes: string };
 
-/** The folder of a hub its notes live in, `notes` its `notes_dir`. */
-export function notesFolderOf(hubDir: string, notes: string): string {
-    return join(hubDir, ...notes.split('/').filter((one) => one !== ''));
-}
-
-/** Why a notes folder is not read: a link out of its hub, or a read that failed. */
+/** Why a notes folder is not read: a link out of its folder, or a read that failed. */
 type FolderState = { state: 'ok' | 'none' | 'refused' } | { state: 'unreadable'; error: string };
 
 /**
- * What a hub's notes folder is: there and in the hub, not there yet, a link out or no folder at all
- * (an empty `notes`, which the hub's settings never give), unreadable.
+ * What a notes folder `folder` is, placed in the workspace folder `within`: there and in that
+ * folder, not there yet, a link out of it or no folder at all (an empty `folder`, a place the
+ * workspace does not hold), unreadable.
  */
-export function notesFolderState(hubDir: string, notes: string): FolderState {
-    if (notes === '') return { state: 'refused' };
-    const folder = notesFolderOf(hubDir, notes);
+export function notesFolderState(folder: string, within: string): FolderState {
+    if (folder === '' || within === '') return { state: 'refused' };
     try {
         lstatSync(folder);
     } catch {
         return { state: 'none' };
     }
     const real = realPath(folder);
-    const hub = realPath(hubDir);
-    if (real === null || hub === null || !inside(real, hub)) return { state: 'refused' };
+    const top = realPath(within);
+    if (real === null || top === null || !inside(real, top)) return { state: 'refused' };
     try {
         if (!statSync(real).isDirectory()) return { state: 'unreadable', error: 'not_a_folder' };
         readdirSync(real);
@@ -239,26 +237,43 @@ function linksOf(text: string, paths: readonly string[]): Pick<NoteEntry, 'links
 }
 
 /**
+ * What a notes folder is (`notesFolderState`), placed in the innermost folder of `roots` that
+ * holds it; a folder no root holds is refused.
+ */
+export function notesStateIn(
+    folder: string,
+    roots: readonly { key: string; dir: string }[]
+): FolderState {
+    const place = folder === '' ? null : placeOfPath(folder, roots);
+    const within = roots.find((one) => one.key === place?.root)?.dir ?? '';
+    return notesFolderState(folder, within);
+}
+
+/**
  * The notes of one hub's folder for the Notes section: every file and folder in the section's
  * order, each note with its links and tags. A folder that is not there, a link out of the hub and
  * a folder that does not read answer their state with no entries.
  */
-function readHubNotes(hub: { name: string } & NotesHub, primary: boolean): HubNotes {
+function readHubNotes(
+    hub: { name: string } & NotesHub,
+    primary: boolean,
+    roots: readonly { key: string; dir: string }[]
+): HubNotes {
+    const place = hub.notes === '' ? null : placeOfPath(hub.notes, roots);
     const answer = (state: HubNotes['state'], error = ''): HubNotes => ({
-        root: hub.name,
+        hub: hub.name,
+        root: place?.root ?? '',
         primary,
-        folder: hub.notes
-            .split('/')
-            .filter((one) => one !== '')
-            .join('/'),
+        folder: place?.path ?? '',
         state,
         error,
         entries: []
     });
-    const held = notesFolderState(hub.dir, hub.notes);
+    const within = roots.find((one) => one.key === place?.root)?.dir ?? '';
+    const held = notesFolderState(hub.notes, within);
     if (held.state === 'unreadable') return answer('unreadable', held.error);
     if (held.state !== 'ok') return answer(held.state);
-    const dir = notesFolderOf(hub.dir, hub.notes);
+    const dir = hub.notes;
     const found = walk(dir);
     const paths = found.flatMap((one) => (one.kind === 'file' ? [one.path] : []));
     const entries = ordered(found, readNoteOrder(dir) ?? []).map((one): NoteEntry => {
@@ -270,13 +285,15 @@ function readHubNotes(hub: { name: string } & NotesHub, primary: boolean): HubNo
 }
 
 /**
- * The notes of every hub, in the workspace's folder order, a folder served under two names read
- * once, under its first, each hub's notes read from its notes folder as `notesDir` gives it.
+ * The notes of every hub, in the hubs' order, a folder reached under two names read once, under
+ * its first, each hub's notes read from its notes folder as `notesDir` gives it (absolute), named
+ * by the innermost workspace folder of `roots` that holds it and its path inside that folder.
  */
 export function readAllNotes(
     hubs: readonly { name: string; dir: string }[],
     primary: string | null,
-    notesDir: (dir: string) => string
+    notesDir: (dir: string) => string,
+    roots: readonly { key: string; dir: string }[]
 ): HubNotes[] {
     const seen = new Set<string>();
     const out: HubNotes[] = [];
@@ -284,7 +301,8 @@ export function readAllNotes(
         const real = realPath(hub.dir) ?? resolve(hub.dir);
         if (seen.has(real)) continue;
         seen.add(real);
-        out.push(readHubNotes({ ...hub, notes: notesDir(hub.dir) }, hub.name === primary));
+        const notes = notesDir(hub.dir);
+        out.push(readHubNotes({ name: hub.name, notes }, hub.name === primary, roots));
     }
     return out;
 }
@@ -339,9 +357,7 @@ function wouldBeReal(path: string): string {
  */
 function inNotesFolder(hubs: readonly NotesHub[], folder: string): boolean {
     const real = wouldBeReal(folder);
-    return hubs.some(
-        (hub) => hub.notes !== '' && inside(real, wouldBeReal(notesFolderOf(hub.dir, hub.notes)))
-    );
+    return hubs.some((hub) => hub.notes !== '' && inside(real, wouldBeReal(hub.notes)));
 }
 
 /**

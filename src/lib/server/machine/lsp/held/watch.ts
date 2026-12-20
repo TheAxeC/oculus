@@ -12,10 +12,10 @@
 // reported yet.
 //
 // A folder whose name starts with a dot, and `node_modules`, are no place a server hears of, with
-// one exception: in a hub, the notes folder (its `notes_dir`, which the caller names) and the
-// folders under it that are not dot folders themselves (data/prose/markdown/note-names.ts's
-// inHiddenFolder), whose notes the Markdown server reads as it reads the hub's other Markdown
-// files.
+// one exception: the notes folders of the hubs that lie in the root (their `notes_dir`, which the
+// caller names) and the folders under them that are not dot folders themselves
+// (data/prose/markdown/note-names.ts's inHiddenFolder), whose notes the Markdown server reads as it
+// reads the hubs' other Markdown files.
 //
 // A document open in a tab is the tab's text and not the disk's, so its own path's events are not
 // sent. The library audit kept `fs.watch` over a watching library, as the other watchers of this
@@ -58,17 +58,17 @@ export type WatchOptions = {
     /** The watch of the platform; `fs.watch` unless a test says otherwise. */
     watchFolder?: typeof watch;
     /**
-     * The root's notes folder under it, a hub's `notes_dir`, which is heard of; the empty text or
-     * absent for a root that is no hub.
+     * The notes folders of the hubs in the root, their `notes_dir`, each by its path inside the
+     * root, which are heard of; none or absent for a root that holds none.
      */
-    notes?: string;
+    notes?: readonly string[];
 };
 
 /**
- * Whether a path relative to the root is one a registration wants to hear of, with the root's
- * notes folder, the empty text for a root that has none.
+ * Whether a path relative to the root is one a registration wants to hear of, with the notes
+ * folders in the root, none for a root that has none.
  */
-export type Match = (relative: string, notes?: string) => boolean;
+export type Match = (relative: string, notes?: readonly string[]) => boolean;
 
 /** The globs one server registered, by registration id, and the watch they share. */
 export class RootWatch {
@@ -80,11 +80,11 @@ export class RootWatch {
     #timer: ReturnType<typeof setTimeout> | null = null;
     #folderTimer: ReturnType<typeof setTimeout> | null = null;
     #closed = false;
-    #notes: string;
+    #notes: readonly string[];
 
     constructor(options: WatchOptions) {
         this.#options = options;
-        this.#notes = options.notes ?? '';
+        this.#notes = options.notes ?? [];
     }
 
     /** Take the globs of a registration, starting the watch of the root with the first one. */
@@ -259,12 +259,11 @@ export function entryFiles(
     globs: readonly string[],
     refused: (relative: string) => boolean
 ): Match {
-    return (relative, notes = '') => {
+    return (relative, notes = []) => {
         if (inHiddenFolder(relative, notes)) return false;
-        const inside = inNotes(relative.split(sep).join('/'), notes) !== null;
-        return (
-            globs.some((glob) => matches(relative, glob, inside ? notes : '')) && !refused(relative)
-        );
+        const path = relative.split(sep).join('/');
+        const holding = notes.find((one) => inNotes(path, one) !== null) ?? '';
+        return globs.some((glob) => matches(relative, glob, holding)) && !refused(relative);
     };
 }
 

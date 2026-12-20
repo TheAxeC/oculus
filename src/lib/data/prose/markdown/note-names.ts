@@ -162,25 +162,35 @@ function hiddenName(part: string): boolean {
 
 /**
  * Whether a path under a root lies in a folder whose name starts with a dot, or in
- * `node_modules`, the folders no language server's file event reaches, with one exception:
- * a hub's notes folder `notes` and every folder under it that is not a dot folder itself. `notes`
- * is empty for a root that is no hub, which holds no notes.
+ * `node_modules`, the folders no language server's file event reaches, with one exception: the
+ * notes folders `notes` of the hubs that lie in the root, each by its path inside it, and every
+ * folder under them that is not a dot folder itself. `notes` is empty for a root that holds none.
  */
-export function inHiddenFolder(pathInRoot: string, notes: string): boolean {
+export function inHiddenFolder(pathInRoot: string, notes: readonly string[]): boolean {
     const folders = foldersOf(pathInRoot);
-    return folders.slice(leading(folders, notes)).some(hiddenName);
+    return folders.slice(longestLeading(folders, notes)).some(hiddenName);
+}
+
+/** How many of a path's first folders the longest of `unders` holding the path covers. */
+function longestLeading(folders: readonly string[], unders: readonly string[]): number {
+    return Math.max(0, ...unders.map((one) => leading(folders, one)));
 }
 
 /**
  * Whether a path under a root lies where no edit a language server asks for is made: a folder whose
- * name starts with a dot, or `node_modules`, with two exceptions: a hub's own `.oculus` folder and
- * its notes folder `notes`, and every folder under them that is not a dot folder or `node_modules`
- * itself, which hold the hub's notes and the files a rename of a hub key reaches (its data files,
- * its settings and the primary's `local.yml`). `hub` says whether the root is a hub; a folder that
- * is not one has no such folder, and `notes` is then empty.
+ * name starts with a dot, or `node_modules`, with two exceptions: the own `.oculus` folder of each
+ * hub that lies in the root (`hubs`, each hub's folder by its path inside the root) and the notes
+ * folders `notes` of those hubs, and every folder under them that is not a dot folder or
+ * `node_modules` itself, which hold the hubs' notes and the files a rename of a hub key reaches
+ * (their data files, their settings and the primary's `local.yml`). A root that holds no hub has
+ * no such folder, and both lists are then empty.
  */
-export function outsideEdits(pathInRoot: string, hub: boolean, notes: string): boolean {
+export function outsideEdits(
+    pathInRoot: string,
+    hubs: readonly string[],
+    notes: readonly string[]
+): boolean {
     const folders = foldersOf(pathInRoot);
-    const own = hub && folders[0] === HUB_OWN_FOLDER ? 1 : 0;
-    return folders.slice(Math.max(own, hub ? leading(folders, notes) : 0)).some(hiddenName);
+    const own = hubs.map((one) => [...segmentsOf(one), HUB_OWN_FOLDER].join('/'));
+    return folders.slice(longestLeading(folders, [...own, ...notes])).some(hiddenName);
 }

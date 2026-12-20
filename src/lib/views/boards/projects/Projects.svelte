@@ -154,7 +154,7 @@
     const {
         clock: { minuteNow, startMinuteClock },
         entities: { portfolio },
-        fs: { primary, roots },
+        fs: { primary, hubs: hubPlaces },
         registry,
         selectors: {
             board,
@@ -178,7 +178,7 @@
     const transient = $derived(instance.view === AWAITING_VIEW);
     const awaiting = $derived(transient ? awaitingTabOf(instance.state) : null);
     /** The hubs the Hub group lists, none while the workspace has one hub. */
-    const hubs = $derived(hubList(roots(), primary()));
+    const hubs = $derived(hubList(hubPlaces(), primary()));
 
     // The Awaiting box's board counts its projects with the minute clock, as the Focus page does.
     $effect(() => (transient ? startMinuteClock() : undefined));
@@ -237,9 +237,9 @@
      * with the board's tier in each and its roles.
      */
     function newProjectAsk(): Ask {
-        const hubs = roots()
-            .filter((one) => one.hub === true && offersNewProject(preset, one.key))
-            .map((one) => one.key);
+        const hubs = hubPlaces()
+            .map((one) => one.key)
+            .filter((key) => offersNewProject(preset, key));
         const vocabs = hubVocabs();
         const held = projectHolders(vocabs, hubs, (hub) => projectSchema(hub));
         const key = projectsKeyOf(vocabs, primary() ?? '');

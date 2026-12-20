@@ -33,6 +33,12 @@ type At = {
     insideTop: string;
     /** A folder holding a top `project.yml` and no `.oculus/config.yml`. */
     topAway: string;
+    /** A folder holding `.oculus/config.yml` and no hubs record. */
+    bare: string;
+    /** A folder holding a hubs record of the key `hub`, the key of `hub`. */
+    twin: string;
+    /** A folder holding a hubs record whose key holds a colon. */
+    colon: string;
 };
 
 /** A folder made here. */
@@ -65,7 +71,15 @@ function world(): At {
     writeFileSync(join(insideTop, 'project.yml'), 'tier: research\nstage: exploring\n');
     const topAway = folder(base, 'top-away');
     writeFileSync(join(topAway, 'project.yml'), 'tier: personal\nstage: exploring\n');
+    const bare = join(base, 'bare');
+    writeFileSync(join(folder(bare, '.oculus'), 'config.yml'), '{}\n');
+    const twin = plantHub(join(base, 'twin'), undefined, 'hub');
+    const colon = join(base, 'colon');
+    writeFileSync(join(folder(colon), 'project.yml'), 'collection: hubs\nid: "a:b"\n');
     return {
+        bare,
+        twin,
+        colon,
         hub,
         lab,
         folderOnly,
@@ -152,19 +166,46 @@ const ROWS: Row[] = [
         primary: null
     },
     {
-        name: 'a primary that names a folder with no .oculus/config.yml as a finding and no primary',
+        name: "a primary that names a hub's folder and no hub's key as a finding and no primary, the folders served",
         text: (at) =>
-            `folders:\n${entry('hub', at.hub)}\n${entry('notes', at.notes)}\nprimary: notes\n`,
-        served: ['hub', 'notes'],
-        findings: [['primary', 'findings.workspace.primary_not_hub']],
+            `folders:\n${entry('hub', at.hub)}\n${entry('other', at.lab)}\nprimary: other\n`,
+        served: ['hub', 'other'],
+        findings: [['primary', 'findings.workspace.primary_unknown']],
         primary: null
     },
     {
-        name: 'a primary that names a hub folder as the primary, with no finding',
-        text: (at) => `folders:\n${entry('hub', at.hub)}\n${entry('lab', at.lab)}\nprimary: lab\n`,
-        served: ['hub', 'lab'],
+        name: 'a primary that names a folder that holds no hub as a finding and no primary',
+        text: (at) =>
+            `folders:\n${entry('hub', at.hub)}\n${entry('notes', at.notes)}\nprimary: notes\n`,
+        served: ['hub', 'notes'],
+        findings: [['primary', 'findings.workspace.primary_unknown']],
+        primary: null
+    },
+    {
+        name: "a primary that names a hub's key as the primary, whatever the folder's name, with no finding",
+        text: (at) =>
+            `folders:\n${entry('hub', at.hub)}\n${entry('other', at.lab)}\nprimary: lab\n`,
+        served: ['hub', 'other'],
         findings: [],
         primary: 'lab'
+    },
+    {
+        name: 'a folder holding .oculus/config.yml and no hubs record as a finding, the folder no hub',
+        text: (at) => `folders:\n${entry('hub', at.hub)}\n${entry('bare', at.bare)}\n`,
+        served: ['hub', 'bare'],
+        findings: [['', 'findings.workspace.hub_no_record']]
+    },
+    {
+        name: 'a second hubs record of a key as a finding, the second folder no hub',
+        text: (at) => `folders:\n${entry('hub', at.hub)}\n${entry('twin', at.twin)}\n`,
+        served: ['hub', 'twin'],
+        findings: [['id', 'findings.workspace.hub_key_twice']]
+    },
+    {
+        name: 'a hubs record whose key holds a colon as a finding, the folder no hub',
+        text: (at) => `folders:\n${entry('hub', at.hub)}\n${entry('colon', at.colon)}\n`,
+        served: ['hub', 'colon'],
+        findings: [['id', 'findings.workspace.hub_key_unusable']]
     },
     {
         name: 'a key a workspace file does not take as a finding on the key, the folders served',
@@ -214,26 +255,36 @@ describe('the folders of a workspace file', () => {
         expect(open.primary).toBe(row.primary === undefined ? null : row.primary);
     });
 
-    it('marks a folder that holds .oculus/config.yml as a hub and no other, a .oculus/config folder included', () => {
+    it('marks a folder that holds a hubs record as a hub and no other, a .oculus/config folder included', () => {
         const at = world();
         const { open } = opened(
             at,
             `folders:\n${entry('hub', at.hub)}\n${entry('cathedra', at.cathedra)}\n${entry('notes', at.notes)}\n${entry('folder-only', at.folderOnly)}\nprimary: hub\n`
         );
-        expect(open.folders.map((one) => [one.name, one.hub])).toEqual([
-            ['hub', true],
-            ['cathedra', false],
-            ['notes', false],
-            ['folder-only', false]
+        expect(open.roots.map((one) => [one.key, one.hubs ?? []])).toEqual([
+            ['hub', ['']],
+            ['cathedra', []],
+            ['notes', []],
+            ['folder-only', []]
         ]);
-        expect(open.roots.map((one) => [one.key, one.hub === true])).toEqual([
-            ['hub', true],
-            ['cathedra', false],
-            ['notes', false],
-            ['folder-only', false]
+        expect(open.hubs.map((one) => [one.name, one.root, one.path])).toEqual([
+            ['hub', 'hub', '']
         ]);
-        expect(open.hubs.map((one) => one.name)).toEqual(['hub']);
         expect(open.primaryDir).toBe(at.hub);
+    });
+
+    it('finds a hub at any depth inside a workspace folder, by its key and its path there', () => {
+        const at = world();
+        const deep = plantHub(join(at.notes, 'hubs', 'main'), undefined, 'main');
+        const { open } = opened(at, `folders:\n${entry('notes', at.notes)}\nprimary: main\n`);
+        expect(open.hubs.map((one) => [one.name, one.dir, one.root, one.path])).toEqual([
+            ['main', deep, 'notes', 'hubs/main']
+        ]);
+        expect(open.roots.map((one) => [one.key, one.hubs ?? []])).toEqual([
+            ['notes', ['hubs/main']]
+        ]);
+        expect(open.primary).toBe('main');
+        expect(open.findings).toEqual([]);
     });
 
     it.each([

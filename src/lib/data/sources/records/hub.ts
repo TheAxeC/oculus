@@ -90,7 +90,12 @@ export function heldUnnamed(
 
 /** The workspace a hub's records are read in, from its config (`HubScope`). */
 function scopeOf(config: PortfolioConfig): HubScope {
-    return { folders: config.workspaceFolders, own: config.hubKey, primary: config.primaryHub };
+    return {
+        folders: config.workspaceFolders,
+        hubs: config.hubs,
+        own: config.hubKey,
+        primary: config.primaryHub
+    };
 }
 
 /** The schema oculus ships for a registry word, out of a merged config. */

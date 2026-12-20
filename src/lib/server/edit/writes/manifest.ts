@@ -121,7 +121,7 @@ function sourced(entries: [string, unknown][]): SchemaField[] {
 }
 
 /**
- * The fields with the hub's name and a colon taken off every value that names an entry (a
+ * The fields with the hub's key and a colon taken off every value that names an entry (a
  * `foreign_key:` of the manifest schema that names no vocabulary list), since the portfolio names
  * an entry by its hub and its key (data/snapshot/hubs/merge.ts) and the hub's own manifest holds
  * the key. A value without the prefix, the key a form sends, is kept as it is.
@@ -422,7 +422,7 @@ function putBack(
  * way. Every check of the write is made first, so a record that fails one is refused as any
  * other.
  *
- * `hubKey` is the name of the hub the manifest belongs to: a value of a field that names a record
+ * `hubKey` is the key of the hub the manifest belongs to: a value of a field that names a record
  * may come with that name in front, and is written without it.
  *
  * `quoted` names the fields whose text is written in double quotes whether the key is new or held

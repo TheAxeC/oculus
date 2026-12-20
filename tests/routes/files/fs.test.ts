@@ -20,6 +20,7 @@ import {
     type FsTarget
 } from '../../../src/lib/server/files/fs.ts';
 import { fsWrites } from '../../../src/lib/server/core/json.ts';
+import { workspaceFoldersOf } from '../../../src/lib/server/files/roots.ts';
 import { noCredentials } from '../../fixtures/doubles.ts';
 import { it, scratchDir } from '../../fixtures/scratch.ts';
 import { plantHub, workspaceWith } from '../../fixtures/hubs/workspace.ts';
@@ -117,13 +118,18 @@ describe("the fs route, a hub's notes in the folder its notes_dir names", () => 
     function journalHub(): FsTarget & { hub: string } {
         const hub = plantHub(
             folder({ 'journal/Kickoff.md': '# k\n', 'journal/Plan.md': '# p\n' }),
-            'notes_dir: journal\n'
+            'notes_dir: { root: hub, path: journal }\n',
+            'hub'
         );
+        const workspace = workspaceWith([{ name: 'hub', dir: hub }]);
         return {
             ...target(),
             hub,
-            workspace: workspaceWith([{ name: 'hub', dir: hub }]),
-            notesDir: notesOf((dir) => loadConfig(engineDir(), { hub: dir }))
+            workspace,
+            notesDir: notesOf(
+                (dir) => loadConfig(engineDir(), { hub: dir }),
+                () => workspaceFoldersOf(workspace.open())
+            )
         };
     }
 
@@ -136,8 +142,8 @@ describe("the fs route, a hub's notes in the folder its notes_dir names", () => 
         expect(one.folder).toBe('journal');
         expect(one.entries.map((entry) => entry.path).sort()).toEqual(['Kickoff.md', 'Plan.md']);
         const answer = await read(await handleFs(new Request(`http://${HOST}/api/fs`), into));
-        const [hub] = answer.folders as { notes?: string }[];
-        expect(hub.notes).toBe('journal');
+        const [hub] = answer.folders as { notes?: string[] }[];
+        expect(hub.notes).toEqual(['journal']);
         const order = { action: 'order-notes', root: 'hub', ids: ['Plan', 'Kickoff'] };
         const written = await handleFsWrite(post(order), TOKEN, into);
         expect(written.status).toBe(200);

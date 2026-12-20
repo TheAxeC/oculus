@@ -9,12 +9,12 @@
 //
 // The choice is `wallpaper.image` in the primary hub's `.oculus/config.yml`: empty for
 // none, `random` for one image of any hub chosen once per server process, or
-// `<hub name>/<file path>` for one file of the wallpaper folder of that hub, the file path relative
+// `<hub key>/<file path>` for one file of the wallpaper folder of that hub, the file path relative
 // to the folder so that a picture in a folder under it is named by its folders too. A value that
 // names a hub the workspace does not list, a file the folder does not hold, a file path that is
 // not one the folder's listing could hold (a part that is empty, a dot name or `..`), or neither
 // form, serves no image and is a finding. The picker in Settings lists every hub's images and
-// serves each of them as `<hub name>/<file path>` (`?image=`).
+// serves each of them as `<hub key>/<file path>` (`?image=`).
 
 import { json } from '@sveltejs/kit';
 import { findingText, type TextCatalog } from '../../data/helpers/findings/finding-text.ts';
@@ -28,7 +28,7 @@ export { images } from './images.ts';
 const RANDOM = 'random';
 
 /**
- * What the owning server context remembers: the random pick, as `<hub name>/<file path>`, so one
+ * What the owning server context remembers: the random pick, as `<hub key>/<file path>`, so one
  * image is shown for the life of the process.
  */
 export type WallpaperMemory = { chosen: string | null };
@@ -49,7 +49,7 @@ function wallpaperImages(pictures: readonly HubPictures[]): WallpaperImage[] {
 
 /**
  * The image a value names, or the id of the finding it is wrong by: `form` for a value that is
- * neither `random` nor `<hub name>/<file path>`, `name` for a file path that leaves the folder or
+ * neither `random` nor `<hub key>/<file path>`, `name` for a file path that leaves the folder or
  * holds a dot name, `hub` for a hub the workspace does not list, `gone` for a file the folder does
  * not hold. An empty value names none and is no fault. The hub is the part before the first `/`,
  * so the file path may hold further ones.
@@ -105,7 +105,7 @@ export function serve(
     return image === null ? new Response(null, { status: 404 }) : stream(image.dir, image.file);
 }
 
-/** One image asked for by `<hub name>/<file path>`, as the picker draws its thumbnails. */
+/** One image asked for by `<hub key>/<file path>`, as the picker draws its thumbnails. */
 export function serveImage(asked: string, pictures: readonly HubPictures[]): Response {
     const found = named(asked, pictures);
     return found === null || 'fault' in found

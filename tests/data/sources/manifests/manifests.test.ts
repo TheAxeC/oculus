@@ -1,8 +1,8 @@
 // Layer 1, data tests. The walk of a workspace for records (readHubRecords through buildHubs and
-// buildOneHub) against a synthetic hub in a temporary directory, under G32. Nothing outside it is
-// read or written. A record is any folder holding a project.yml at its top or a
-// .oculus/project.yml, wherever it lies in the hub's folder or a workspace folder; its `id:` is its
-// id, its `collection:` its collection (none for a project), and a project's own `tier` and
+// buildOneHub) against the synthetic hub of walk-fixture.ts in a temporary directory, under G32.
+// Nothing outside it is read or written. A record is any folder holding a project.yml at its top or
+// a .oculus/project.yml, wherever it lies in the hub's folder or a workspace folder; its `id:` is
+// its id, its `collection:` its collection (none for a project), and a project's own `tier` and
 // `stage` say where it is shown. A project with no folder is a row of the projects file.
 // @module-tag slow: its slowest case takes 664 ms in a run of its own, and its cases time out under
 // the load of a full run.
@@ -10,72 +10,14 @@
 import { symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
-import { readOtherHub } from '../../../../src/lib/data/index.ts';
-import { buildHubs } from '../../../../src/lib/server/root/watch/build.ts';
-import { engineDir, loadConfig, textCatalog } from '../../../../src/lib/data/sources/config.ts';
+import { textCatalog } from '../../../../src/lib/data/sources/config.ts';
 import { findingText } from '../../../../src/lib/data/helpers/findings/finding-text.ts';
-import { createChecker } from '../../../../src/lib/data/snapshot/schema/check.ts';
-import { folderGlobs } from '../../../../src/lib/data/sources/documents/folder-globs.ts';
 import type { Snapshot } from '../../../../src/lib/data/model/index.ts';
-import type { OpenWorkspace } from '../../../../src/lib/server/files/workspace/open.ts';
-import { primaryConfig } from '../../../../src/lib/server/files/roots.ts';
 import { boardItems } from '../../../../src/lib/state/boards/board/items.ts';
 import { presetFor } from '../../../../src/lib/state/boards/board/presets.ts';
 import { it, plantFile, plantScratch } from '../../../fixtures/scratch.ts';
 import { plantHub, workspaceWith, type FolderSpec } from '../../../fixtures/hubs/workspace.ts';
-
-const MERGED = loadConfig(engineDir()).config;
-
-/**
- * The portfolio the watcher builds over the primary `hub` of the workspace `open`, read with the
- * settings `merged`, and the second hub `lab` when there is one.
- */
-function built(
-    hub: string,
-    merged: Record<string, unknown>,
-    open: OpenWorkspace,
-    lab: string | null
-): Snapshot {
-    const portfolio = primaryConfig(merged, open);
-    const others =
-        lab === null
-            ? []
-            : [
-                  readOtherHub(
-                      { key: 'lab', dir: lab },
-                      loadConfig(engineDir(), { hub: lab }),
-                      portfolio
-                  )
-              ];
-    const order = open.folders.map((one) => one.name);
-    const primary = { key: 'hub', dir: hub, portfolio, workspace: null };
-    const read = { primary, others, config: portfolio, order, self: '' };
-    return buildHubs(read, 0, createChecker(), null, folderGlobs()).snapshot;
-}
-
-/** A project's manifest: its id, tier and stage, and `extra` lines after them. */
-const project = (id: string, tier = 'research', stage = 'nascent', extra = ''): string =>
-    `id: ${id}\ntier: ${tier}\nstage: ${stage}\n${extra}`;
-
-/** The hub every row is read over: two registries at oculus's own paths, and three projects. */
-const HUB_FILES: Record<string, string> = {
-    '.oculus/data/research/venues.yml':
-        'entries:\n  - { id: jmlr, name: Journal of Machine Learning }\n',
-    '.oculus/data/people/people.yml': 'entries:\n  - { key: rivera, name: Ana Rivera }\n',
-    'projects/ideas/tensor-spark/project.yml': project(
-        'tensor-spark',
-        'research',
-        'nascent',
-        'title: Tensor spark\n'
-    ),
-    'projects/ideas/beta/project.yml': project('beta', 'research', 'nascent', 'title: Beta\n'),
-    'projects/active/loewner/project.yml': project(
-        'loewner',
-        'research',
-        'exploring',
-        'title: Loewner layers\n'
-    )
-};
+import { HUB_FILES, HUB_IDS, MERGED, built, project } from './walk-fixture.ts';
 
 /** A workspace folder's manifest: a personal project with a venue, a collaborator and a link. */
 const PERSONAL =
@@ -92,9 +34,6 @@ const FUNDING_FILE = '.oculus/data/academic/funding.yml';
 
 /** The events file of a hub, at the path oculus's collections list gives it. */
 const EVENTS_FILE = '.oculus/data/academic/events.yml';
-
-/** The ids of the hub's own projects. */
-const HUB_IDS = ['hub:beta', 'hub:loewner', 'hub:tensor-spark'];
 
 /** Where a row's folders are. */
 type Places = {
@@ -493,16 +432,18 @@ const ROWS: Row[] = [
         }
     },
     {
-        name: "a hub's own .oculus/project.yml as no project, with the projects below it read",
-        hub: plain([
-            '.oculus/project.yml',
-            project('the-hub', 'research', 'nascent', 'title: The hub\n')
-        ]),
+        name: "a hub's own .oculus/project.yml as its hubs record and no project, with the projects below it read",
+        hub: plain(['.oculus/project.yml', 'collection: hubs\nid: hub\ntitle: The hub\n']),
         check: (read) => {
             expect(idsOf(read)).toEqual(withHub());
             expect(
                 Object.values(read.snapshot.entities.projects).map((one) => one.title)
             ).not.toContain('The hub');
+            const hubs = read.snapshot.entities.collections['hub:hubs'] as
+                { entries: { id: string; title?: string }[] } | undefined;
+            expect(hubs?.entries.map((one) => [one.id, one.title])).toEqual([
+                ['hub:hub', 'The hub']
+            ]);
         }
     },
     {
@@ -646,6 +587,20 @@ const ROWS: Row[] = [
             expect(read.snapshot.entities.projects['hub:p'].folder).toBe('side-projects/p');
             expect(read.snapshot.findings.filter((one) => one.file.includes('alpha'))).toEqual([]);
             expect(read.snapshot.findings.filter((one) => one.key === 'id')).toEqual([]);
+        }
+    },
+    {
+        name: "a hub's folder whose repository's origin is a hub project's repository url, as the hubs record beside that project",
+        hub: plain([
+            'side-projects/r/project.yml',
+            project('r', 'software', 'exploring', 'repository:\n  url: https://example.org/o/r\n')
+        ]),
+        setup: (at) => origin(at.hub, 'https://example.org/o/r.git'),
+        check: (read) => {
+            expect(idsOf(read)).toEqual(withHub('r'));
+            const hubs = read.snapshot.entities.collections['hub:hubs'] as
+                { entries: { id: string }[] } | undefined;
+            expect(hubs?.entries.map((one) => one.id)).toEqual(['hub:hub']);
         }
     },
     {
@@ -833,11 +788,8 @@ function joinedWith(
     files: Record<string, string>
 ): { snapshot: Snapshot; lab: string } {
     const hub = plantScratch('oculus-unnamed-primary-', HUB_FILES);
-    plantHub(hub);
-    const lab = plantScratch('oculus-unnamed-lab-', {
-        '.oculus/config.yml': sources,
-        ...files
-    });
+    plantHub(hub, undefined, 'hub');
+    const lab = plantHub(plantScratch('oculus-unnamed-lab-', files), sources, 'lab');
     const open = workspaceWith(
         [
             { name: 'hub', dir: hub },
@@ -864,7 +816,7 @@ describe('a hub reports only the files its own configuration names', () => {
 
     it('raises the finding for a registry its own collections list names and does not hold', () => {
         const { snapshot, lab } = joinedWith(
-            'collections:\n  - { key: venues, file: lists/venues.yml, registry: venues }\n',
+            'collections:\n  - { key: venues, file: { root: lab, path: lists/venues.yml }, registry: venues }\n',
             PROJECTS
         );
         expect(

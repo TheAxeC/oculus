@@ -620,10 +620,11 @@ describe("the audit's placement findings", () => {
 
     /** The findings of the status guardrails over one project of the cases. */
     function placed(id: string): AuditFinding[] {
-        const { found, add } = collector(CATALOG, 'hub', true);
+        const { found, add } = collector(CATALOG, 'hub', true, { root: 'hub', path: '' });
         const input = {
             hub: '/hub',
             root: 'hub',
+            place: { root: 'hub', path: '' },
             primary: true,
             projects: [project(id)],
             collections: [],

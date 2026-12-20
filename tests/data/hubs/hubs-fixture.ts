@@ -6,7 +6,6 @@
 // and the watcher's first build is read from its channels and the watcher is closed after it, so
 // nothing here waits on the disk.
 
-import { cpSync } from 'node:fs';
 import { join } from 'node:path';
 import { portfolioConfigFrom } from '../../../src/lib/data/index.ts';
 import { engineDir, loadConfig } from '../../../src/lib/data/sources/config.ts';
@@ -26,10 +25,7 @@ import {
 } from '../../../src/lib/server/root/watch/portfolio/portfolio.ts';
 import { globSource } from '../../../src/lib/server/root/watch/portfolio/glob-watch.ts';
 import { scratchDir } from '../../fixtures/scratch.ts';
-import { workspaceWith, type FolderSpec } from '../../fixtures/hubs/workspace.ts';
-
-/** The demo hub the copies are made from. */
-const DEMO = join(engineDir(), 'tests', 'fixtures', 'hubs', 'demo');
+import { copyDemo, workspaceWith, type FolderSpec } from '../../fixtures/hubs/workspace.ts';
 
 /** Two copies of the demo hub, the first hub's and the second's, and the folder holding both. */
 type Copies = { base: string; hub: string; lab: string };
@@ -41,9 +37,7 @@ export function copies(): Copies {
 
 /** One more copy of the demo hub in the folder `base`, under the name `name`, for a third hub. */
 export function copyHub(base: string, name: string): string {
-    const dir = join(base, name);
-    cpSync(DEMO, dir, { recursive: true });
-    return dir;
+    return copyDemo(join(base, name), name);
 }
 
 /** What the watcher published for a hub on its first build. */
@@ -112,8 +106,12 @@ export function hubsTarget(
     folders: readonly FolderSpec[],
     primary: string
 ): PrimaryTarget {
+    const named = folders.map((one) => ({ key: one.name, dir: one.dir }));
     const configOf = (dir: string) =>
-        portfolioConfigFrom(loadConfig(engineDir(), { hub: dir }).config);
+        portfolioConfigFrom(loadConfig(engineDir(), { hub: dir }).config, undefined, {
+            hub: dir,
+            folders: named
+        });
     const own = folders.find((one) => one.name === primary);
     if (own === undefined) throw new Error(`no folder is named ${primary}`);
     return {

@@ -116,8 +116,8 @@ export function world(): World {
         primary: 'A',
         primaryDir: hub,
         hubs: [
-            { name: 'A', dir: hub },
-            { name: 'B', dir: other }
+            { name: 'A', dir: hub, root: 'hub', path: '' },
+            { name: 'B', dir: other, root: 'other', path: '' }
         ],
         settingsOf: (folder) => (folder === hub ? LISTED : SHIPPED)
     };

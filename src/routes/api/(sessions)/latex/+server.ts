@@ -17,6 +17,7 @@ const target = (locals: App.Locals): LatexTarget => {
     return {
         project: (id) => project(server.hub, id),
         roots: () => server.workspace.open().roots,
+        hubs: () => server.workspace.open().hubs,
         formatting: () => latexFormatting(config),
         building: () => latexBuild(config),
         text: () => textCatalog(config),

@@ -36,7 +36,7 @@ export type DepositChanges = {
  */
 export type DepositRow = {
     id: string;
-    /** The name of the hub the project is read from. */
+    /** The key of the hub the project is read from. */
     hub: string;
     /** The manifest's `title`, the empty text for none. */
     title: string;

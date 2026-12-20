@@ -1,16 +1,21 @@
 <script lang="ts">
-    // Layer 3, shared view partial, drawn by the explorer tree. The dialogs of Make Folder a
-    // Hub... and Add Repository Configuration... (control/making.svelte.ts holds their state),
-    // which differ only in their words: the title, the sentence saying what the make does, one
-    // MakeGroup per group of the view, the sentence of a refused make, which keeps the dialog
-    // open, and Cancel beside the make's own button, Make or Add. The hub dialog has the group of
-    // hub files (`config.yml`, always written; `local.yml` with its `.gitignore`; `schedules.yml`)
-    // and the group of collections, each box ticked to begin with; the repository dialog has the
-    // group of the four configuration files, a file the repository holds drawn as there and each
-    // missing one ticked. Escape and a press on the ground cancel.
+    // Layer 3, shared view partial, drawn by the explorer tree. The dialogs of Make Folder a Hub...
+    // and Add Repository Configuration... (control/making.svelte.ts holds their state), which
+    // differ only in their words: the title, the sentence saying what the make does, one MakeGroup
+    // per group of the view, the sentence of a refused make, which keeps the dialog open, and
+    // Cancel beside the make's own button, Make or Add. The hub dialog draws the Key label and its
+    // box on one line above its groups, the box starting at the folder's name, with the sentence of
+    // a refused key under it, which keeps the dialog open; then the group of hub files (the hubs
+    // record `project.yml` at the folder's top and `config.yml`, always written; `local.yml` with
+    // its `.gitignore`; `schedules.yml`) and the group of collections, each box ticked to begin
+    // with, or, on a folder that holds `config.yml` already, the hubs record alone with
+    // `config.yml` drawn as there. The repository dialog has the group of the four configuration
+    // files, a file the repository holds drawn as there and each missing one ticked. Escape and a
+    // press on the ground cancel.
 
     import Modal from '$lib/ui/frame/Modal.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
+    import TextInput from '$lib/ui/forms/TextInput.svelte';
     import { t } from '$lib/state/shared/words/text';
     import type { MakeGroup as Group, MakeView } from '../control/making.svelte';
     import MakeGroup from './MakeGroup.svelte';
@@ -18,11 +23,12 @@
     type Props = {
         view: MakeView;
         ontick: (group: Group['id'], key: string, on: boolean) => void;
+        onkey: (text: string) => void;
         onconfirm: () => void;
         oncancel: () => void;
     };
 
-    let { view, ontick, onconfirm, oncancel }: Props = $props();
+    let { view, ontick, onkey, onconfirm, oncancel }: Props = $props();
 
     const hub = $derived(view.kind === 'hub');
     const title = $derived(
@@ -39,6 +45,22 @@
         <div {...props} class="box" aria-label={title}>
             <p class="title">{title}</p>
             <p class="detail">{detail}</p>
+            {#if hub}
+                <label class="key">
+                    <span class="name">{t('files.make_hub_key')}</span>
+                    <TextInput
+                        value={view.key}
+                        label={t('files.make_hub_key')}
+                        disabled={view.writing}
+                        invalid={view.keyReason === '' ? undefined : view.keyReason}
+                        oninput={onkey}
+                        onenter={onconfirm}
+                    />
+                </label>
+                {#if view.keyReason !== ''}
+                    <p class="refused">{view.keyReason}</p>
+                {/if}
+            {/if}
             <div class="groups">
                 {#each view.groups as group (group.id)}
                     <MakeGroup {group} writing={view.writing} {ontick} />
@@ -93,6 +115,31 @@
         color: var(--muted-txt, var(--muted));
         font-size: var(--fs-xs);
         overflow-wrap: anywhere;
+    }
+
+    /* The Key label and its box on one line, the label muted as a prompt's name (Prompt.svelte). */
+    .key {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .key :global(input) {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .name {
+        flex: none;
+        color: var(--muted-txt, var(--muted));
+        font-size: var(--fs-xs);
+    }
+
+    /* A refused key, worded as a settings box's refusal is (FieldControl.svelte). */
+    .refused {
+        margin: 0;
+        color: var(--c-red-txt);
+        font-size: var(--fs-sm);
     }
 
     /* The groups scroll together under the title when they are taller than the dialog. */

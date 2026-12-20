@@ -108,7 +108,7 @@
     /**
      * The projects a paper added to the radar may name, by key and shown by the project form's
      * display (`projectDisplay`): the radar is the primary hub's, so its projects come first, then
-     * another hub's under that hub's name, each group by those words.
+     * another hub's under that hub's key, each group by those words.
      */
     const projects = $derived(
         selectChoices(

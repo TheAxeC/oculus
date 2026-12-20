@@ -15,7 +15,8 @@ import {
 import type { MachineProblem } from '../../../../data/sources/config/machine.ts';
 import { READER_FINDINGS } from '../../../../data/sources/config/sections/findings.ts';
 import type { Finding } from '../../../../data/model/index.ts';
-import { docsFindings } from '../../../content/docs.ts';
+import { docsFindings } from '../../../../data/sources/documents/doc-list.ts';
+import { workspaceFoldersOf } from '../../../files/roots.ts';
 import { helperFindings } from '../../../core/git/credentials.ts';
 import { words } from '../../../core/words.ts';
 import { workspaceFindings } from '../../../files/workspace/words.ts';
@@ -49,7 +50,10 @@ export type FindingSources = {
 export function startFindings(sources: FindingSources): Finding[] {
     const { engine, config, from, open, problems } = sources;
     return [
-        ...readerFindings({ engine, hub: open.primaryDir, from }, config),
+        ...readerFindings(
+            { engine, hub: open.primaryDir, from, folders: workspaceFoldersOf(open) },
+            config
+        ),
         ...localFindings(config, problems),
         ...workspaceFindings(open, textCatalog(config))
     ];

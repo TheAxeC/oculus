@@ -90,11 +90,12 @@ import {
     type FileText,
     type Listing,
     type NotesState,
+    type WorkspaceHubRef,
     type WorkspacesState,
     notesAnswer,
     workspacesAnswer
 } from './fs-transport.ts';
-import { notesMark } from '../../data/helpers/files/private-folders.ts';
+import { notesMarks } from '../../data/helpers/files/private-folders.ts';
 import { inNotes } from '../../data/prose/markdown/note-names.ts';
 import { diskPlan } from './explorer/view/disk.ts';
 import {
@@ -195,8 +196,18 @@ export type FsStore = BookmarksStore & {
     workspacesNow: () => Promise<WorkspacesState>;
     /** The folders of the open workspace, which are the roots the file routes serve. */
     roots: () => FsRoot[];
-    /** The name of the open workspace's primary hub, or null when it names none. */
+    /** The key of the open workspace's primary hub, or null when it names none. */
     primary: () => string | null;
+    /** The hubs of the open workspace, each by its key and its place in a workspace folder. */
+    hubs: () => WorkspaceHubRef[];
+    /** The primary hub by its key and its place in a workspace folder, or null with none. */
+    primaryHub: () => WorkspaceHubRef | null;
+    /**
+     * The absolute folder of the workspace folder holding the primary hub, or null while the
+     * workspace is being read and when it names no primary. A terminal of the primary hub starts
+     * there.
+     */
+    primaryHubFolder: () => string | null;
     fileText: (root: string, path: string) => FileText;
     markText: (root: string, path: string) => void;
     /**
@@ -264,10 +275,10 @@ export type FsStore = BookmarksStore & {
      */
     orderRoots: (keys: string[], options?: SendOptions) => Promise<WriteAnswer>;
     /**
-     * Put one hub's notes in the order the paths name (each a path inside the notes folder without
-     * `.md`), newest first for any a list leaves out.
+     * Put the notes of the hub of the key `hub` in the order the paths name (each a path inside the
+     * notes folder without `.md`), newest first for any a list leaves out.
      */
-    orderNotes: (root: string, paths: string[], options?: SendOptions) => Promise<WriteAnswer>;
+    orderNotes: (hub: string, paths: string[], options?: SendOptions) => Promise<WriteAnswer>;
     /**
      * Save the open workspace as `.oculus/workspaces/<name>.yml` of the primary hub (or the first).
      */
@@ -381,8 +392,8 @@ export function createFs(
         const plan = diskPlan(payload, heldRoots());
         for (const key of plan.roots) refresh(key, message.version);
         for (const folder of plan.folders) relistFiles(folder.root, folder.path);
-        const notes = plan.folders.some(
-            (folder) => inNotes(folder.path, notesOf(folder.root)) !== null
+        const notes = plan.folders.some((folder) =>
+            notesOf(folder.root).some((one) => inNotes(folder.path, one) !== null)
         );
         if (plan.roots.length > 0 || notes) queries.mark(NOTES, 'replace');
     });
@@ -393,9 +404,9 @@ export function createFs(
         return held === undefined ? [] : held.folders;
     }
 
-    /** The notes folder of a root as far as it has been read: the empty text for no hub's. */
-    function notesOf(key: string): string {
-        return notesMark(heldRoots().find((one) => one.key === key));
+    /** The notes folders in a root as far as it has been read, each by its path inside it. */
+    function notesOf(key: string): string[] {
+        return notesMarks(heldRoots().find((one) => one.key === key));
     }
 
     /**
@@ -456,9 +467,12 @@ export function createFs(
     }
 
     function relistFolder(root: string, path: string, below = false): void {
-        const notes = notesOf(root);
-        const holds = below && notes !== '' && (path === '' || `${notes}/`.startsWith(`${path}/`));
-        if (inNotes(path, notes) !== null || holds) queries.mark(NOTES, 'replace');
+        const touches = notesOf(root).some(
+            (notes) =>
+                inNotes(path, notes) !== null ||
+                (below && (path === '' || `${notes}/`.startsWith(`${path}/`)))
+        );
+        if (touches) queries.mark(NOTES, 'replace');
         const own = treeKey(root, path);
         for (const one of queries.entries<Listing>(['fs', 'listing', root])) {
             const at = one.key[3];
@@ -599,6 +613,24 @@ export function createFs(
         return workspaces().primary;
     }
 
+    /** The hubs of the open workspace, each by its key and its place in a workspace folder. */
+    function hubs(): WorkspaceHubRef[] {
+        return workspaces().hubs;
+    }
+
+    /** The primary hub by its key and its place in a workspace folder, or null with none. */
+    function primaryHub(): WorkspaceHubRef | null {
+        const { primary: key, hubs: held } = workspaces();
+        return held.find((one) => one.key === key) ?? null;
+    }
+
+    /** The absolute folder of the workspace folder holding the primary hub, or null with none. */
+    function primaryHubFolder(): string | null {
+        const own = primaryHub();
+        if (own === null) return null;
+        return workspaces().folders.find((one) => one.key === own.root)?.dir ?? null;
+    }
+
     /**
      * Ask again for what is held under each root that joined the workspace or now names another
      * folder: a listing, a text or a kind held under its key was read while the key served nothing
@@ -730,11 +762,11 @@ export function createFs(
      * refused order is drawn as the server holds it.
      */
     async function orderNotes(
-        root: string,
+        hub: string,
         paths: string[],
         options: SendOptions = {}
     ): Promise<WriteAnswer> {
-        const fields = { action: 'order-notes', root, ids: paths };
+        const fields = { action: 'order-notes', root: hub, ids: paths };
         const answer = await writes.send(fields, FS_PATH, coded(options));
         queries.mark(NOTES, 'replace');
         return answer;
@@ -756,6 +788,9 @@ export function createFs(
         workspacesNow,
         roots,
         primary,
+        hubs,
+        primaryHub,
+        primaryHubFolder,
         fileText,
         markText,
         readFileKind: kinds.readFileKind,

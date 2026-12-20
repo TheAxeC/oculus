@@ -22,7 +22,7 @@ import {
 } from '../../../../src/lib/state/system/config/rows.ts';
 import { scopeGroups } from '../../../../src/lib/state/system/config/scopes/rows.ts';
 import type { Scope, ScopeGround } from '../../../../src/lib/state/system/config/scopes/scope.ts';
-import { shipped } from './fixture.ts';
+import { TWO_HUBS, shipped } from './fixture.ts';
 
 const DEFAULTS = { port: '8790', rite_dap_bin: 'rite_dap', claude_bin: 'claude' };
 
@@ -58,14 +58,7 @@ function machineRows(of: Omit<LocalScope, 'machine'>): ConfigRow[] {
 const topKey = (row: ConfigRow): string => row.key.split('.')[0];
 
 /** The ground of a workspace of the hubs `hub`, the primary, and `lab`. */
-const GROUND: ScopeGround = {
-    folders: [
-        { key: 'hub', dir: '/w/hub', hub: true },
-        { key: 'lab', dir: '/w/lab', hub: true }
-    ],
-    primary: 'hub',
-    workspaceFile: '.oculus/workspaces/w.yml'
-};
+const GROUND: ScopeGround = TWO_HUBS;
 
 /** The keys of `local.yml` rows a scope draws over groups that hold the primary's file. */
 function drawnIn(scope: Scope): string[] {

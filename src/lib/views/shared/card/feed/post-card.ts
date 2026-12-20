@@ -1,9 +1,14 @@
 // Layer 3, support of PostCard.svelte and of the post's page, views/feeds/post/Post.svelte. Where
-// one post's source file sits under the hub root, what opening it does, the state its page opens
-// with and the file an idea became, apart from the card so they can be read without a rendering.
+// one post's source file sits in the hub and in the workspace folder that holds the hub, what
+// opening it does, the state its page opens with and the file an idea became, apart from the card
+// so they can be read without a rendering.
 
 import type { LayoutStore } from '$lib/state/workbench/layout.svelte';
 import { sourceTabState } from '$lib/state/sessions/source/draft';
+import { hubFileName, type HubPlaceRef } from '$lib/state/shared/page/hubs';
+
+/** A file by the workspace folder that holds it and its path inside that folder. */
+type FileName = { root: string; path: string };
 
 /** The state of the page of the post `file` of `hub`, `label` the words of its tab. */
 export function postState(
@@ -25,15 +30,25 @@ export function promotedFile(file: string, files: readonly string[], idea: strin
     return files.find((one) => /^\d+-/.test(one) && one.replace(/^\d+-/, '') === rest) ?? null;
 }
 
+/** The path of the post `file` in the hub, under the hub's LinkedIn folder `folder`. */
 export function linkedinSourcePath(folder: string, file: string): string {
     return `${folder.replace(/\/$/, '')}/${file}`;
 }
 
-export function openLinkedinSource(
-    layout: LayoutStore,
+/**
+ * The post `file` of the hub `hub` as the workspace serves it: the workspace folder that holds the
+ * hub and the path inside it, the hub's path in front; null for a hub no folder holds.
+ */
+export function linkedinSource(
+    hubs: readonly HubPlaceRef[],
+    hub: string,
     folder: string,
-    file: string,
-    root: string
-): string {
-    return layout.openView('source', sourceTabState(root, linkedinSourcePath(folder, file)));
+    file: string
+): FileName | null {
+    return hubFileName(hubs, hub, linkedinSourcePath(folder, file));
+}
+
+/** Open a post's source file in a source tab; nothing for a post no folder holds. */
+export function openLinkedinSource(layout: LayoutStore, source: FileName | null): void {
+    if (source !== null) layout.openView('source', sourceTabState(source.root, source.path));
 }

@@ -532,19 +532,23 @@ describe('the rules of a hub schema', () => {
         for (const finding of own) expect(finding.message).toContain('does not parse');
     });
 
-    it("governs the bookmarks file where the hub's bookmarks setting names it (G13)", () => {
+    it("governs the bookmarks file where the hub's bookmarks setting names it, a place in a workspace folder, and none for a place whose folder the workspace does not list (G13)", () => {
         const marks = 'schema:\n  - { field: path, type: text, key: true }\nentries: []\n';
         const hub = plantScratch(
             'oculus-schema-bookmarks-',
             { 'notes/marks.yml': marks, '.oculus/bookmarks.yml': marks },
             ['projects/active']
         );
-        const moved = portfolioConfigFrom({ ...LOADED, bookmarks: 'notes/marks.yml' });
-        const home = portfolioConfigFrom({ ...LOADED, bookmarks: '~/marks.yml' });
+        const root = basename(hub);
+        const placed = (bookmarks: unknown): typeof CONFIG => ({
+            ...portfolioConfigFrom({ ...LOADED, bookmarks }),
+            workspaceFolders: [{ key: root, dir: hub }]
+        });
+        const moved = placed({ root, path: 'notes/marks.yml' });
+        const gone = placed({ root: 'no-such-folder', path: 'notes/marks.yml' });
         const globsOf = (config: typeof CONFIG) =>
             buildOneHub(hub, config).schemas.rules.find((one) => one.name === 'bookmarks')?.roots;
-        const root = basename(hub);
-        expect([globsOf(CONFIG), globsOf(moved), globsOf(home)]).toEqual([
+        expect([globsOf(CONFIG), globsOf(moved), globsOf(gone)]).toEqual([
             { [root]: ['.oculus/bookmarks.yml'] },
             { [root]: ['notes/marks.yml'] },
             undefined
@@ -807,6 +811,15 @@ describe('the primary key, the foreign keys, the display ranks and the sort fiel
         };
         expect(named('alpha')).toEqual(['projects/active/alpha/project.yml']);
         expect(named('only-here')).toEqual([]);
+    });
+
+    it("gives no finding on oculus's own collections list, the hubs collection keyed hubs among them", () => {
+        const hub = plantScratch('oculus-schema-shipped-', {}, ['projects/active']);
+        const found = buildOneHub(hub, CONFIG).snapshot.findings.filter((one) =>
+            one.key.startsWith('collections[')
+        );
+        expect((LOADED.collections as { key: string }[]).map((one) => one.key)).toContain('hubs');
+        expect(found.map((one) => one.message)).toEqual([]);
     });
 
     it.each([

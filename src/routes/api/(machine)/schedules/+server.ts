@@ -20,8 +20,7 @@ export const POST: RequestHandler = ({ request, locals }) => {
     const server = locals.server;
     return handleSchedules(request, server.token, {
         files: () => ({
-            schedules: perOculus(server.workspace.open().primaryDir, locals.config().config)
-                .schedules,
+            schedules: perOculus(server.workspace.open(), locals.config().config).schedules,
             record: server.local.scheduleRecord ?? defaultRecordPath()
         }),
         rootsFor: () => repositoryRoots(server.workspace.open()),

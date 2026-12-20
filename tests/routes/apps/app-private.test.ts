@@ -225,7 +225,7 @@ describe('the folders closed to every app', () => {
                 schedules: null,
                 appsDir: null
             },
-            roots: [{ key: 'hub', dir: join(base, 'hub'), hub: true, secrets: 'secrets' }]
+            roots: [{ key: 'hub', dir: join(base, 'hub'), hubs: [''], secrets: ['secrets'] }]
         });
         const real = (path: string) => realpathSync(join(base, path));
         expect(set.sort()).toEqual(

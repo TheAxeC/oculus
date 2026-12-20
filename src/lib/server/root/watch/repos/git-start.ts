@@ -16,7 +16,7 @@ import { repositoryScanDepth, textCatalog, worktreesDir } from '../../../../data
 import type { Hub } from '../../../core/channels.ts';
 import type { FetchFailures } from '../../../core/git/state.ts';
 import { project, projectIds } from '../../../sessions/stores/hooks.ts';
-import { hubFolders, repositoryDepths, repositoryRoots } from '../../../files/roots.ts';
+import { hubRepositories, repositoryDepths, repositoryRoots } from '../../../files/roots.ts';
 import type { Workspace } from '../../../files/workspace/follow.ts';
 import type { AutofetchOptions, AutofetchWatcher } from '../autofetch.ts';
 import type { GitCredentials } from '../../../core/git/credentials.ts';
@@ -100,7 +100,7 @@ export function startGit(
         worktreesDir: () => worktreesDir(config()),
         rootDepths: () => repositoryDepths(workspace.open()),
         cloned: () => clonedFolders(hub),
-        hubs: () => hubFolders(workspace.open()),
+        hubs: () => hubRepositories(workspace.open()),
         found,
         follow: (listener) => workspace.subscribe(listener)
     });

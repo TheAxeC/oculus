@@ -29,7 +29,7 @@ import {
     slurp
 } from './rules.ts';
 import { differences, websiteFiles } from './website/files.ts';
-import { badPaths, readSite, type Problem, type SiteFile } from './website/site.ts';
+import { badPaths, readSite, websiteWhere, type Problem, type SiteFile } from './website/site.ts';
 
 /**
  * What the section checks besides the hub's records: the website's setting, its folder on disk (the
@@ -96,8 +96,9 @@ function raised(input: AuditInput, problem: Problem, where: string): Raised {
 /** The website's generated files against the files on disk, for the primary hub alone. */
 export function publications(input: AuditInput, add: (f: Raised) => void): void {
     const check = input.website;
-    if (check === null || check.setting.folder === '') return;
-    const where = check.setting.folder;
+    if (check === null) return;
+    if (check.setting.folder === null) return;
+    const where = websiteWhere(check.setting.folder);
     if (!isFolder(check.dir)) {
         add({
             scope: WEBSITE,

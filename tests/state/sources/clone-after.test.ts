@@ -32,6 +32,9 @@ import { TOKEN, request, target, warmConfig } from '../../routes/edit/write-fixt
 setCatalog(textCatalog(loadConfig(engineDir()).config));
 test.beforeAll(warmConfig);
 
+/** What the hub's `.oculus` folder holds as planted: its settings file and its hubs record. */
+const HUB_FILES = ['config.yml', 'project.yml'];
+
 /** A folder that exists, named `name`, in a fresh temporary directory of its own. */
 function folderNamed(name: string): string {
     const dir = join(scratchDir('oculus-clone-after-'), name);
@@ -76,7 +79,8 @@ function world(setup: (hub: string, notes: string, clone: string) => object) {
             const open = openWorkspace(state);
             return Promise.resolve({
                 open: open.file === null ? null : { path: open.file, name: open.name },
-                folders: open.roots.map((root) => ({ key: root.key, dir: root.dir, hub: root.hub }))
+                folders: open.roots.map((root) => ({ key: root.key, dir: root.dir })),
+                hubs: open.hubs.map((one) => ({ key: one.name, root: one.root, path: one.path }))
             } as unknown as WorkspacesState);
         }
     };
@@ -139,7 +143,7 @@ describe('Open after a clone while the unsaved workspace holds folders', () => {
         await w.after.dontSave();
         expect(w.after.asking()).toBeNull();
         expect(dirs(w.now())).toEqual([w.clone]);
-        expect(readdirSync(join(w.hub, '.oculus'))).toEqual(['config.yml']);
+        expect(readdirSync(join(w.hub, '.oculus'))).toEqual(HUB_FILES);
     });
 
     test('Save with a name writes the two folders as that workspace file and opens the clone', async () => {
@@ -169,7 +173,7 @@ describe('Open after a clone while the unsaved workspace holds folders', () => {
         expect(held?.step).toBe('name');
         expect(held !== null && 'said' in held ? held.said : '').not.toBe('');
         expect(dirs(w.now())).toEqual([w.hub, w.notes]);
-        expect(readdirSync(join(w.hub, '.oculus'))).toEqual(['config.yml']);
+        expect(readdirSync(join(w.hub, '.oculus'))).toEqual(HUB_FILES);
     });
 
     test('a name the reader cancels cancels the whole Open and leaves both folders', async () => {
@@ -180,7 +184,7 @@ describe('Open after a clone while the unsaved workspace holds folders', () => {
         w.after.cancel();
         expect(w.after.asking()).toBeNull();
         expect(dirs(w.now())).toEqual([w.hub, w.notes]);
-        expect(readdirSync(join(w.hub, '.oculus'))).toEqual(['config.yml']);
+        expect(readdirSync(join(w.hub, '.oculus'))).toEqual(HUB_FILES);
     });
 });
 

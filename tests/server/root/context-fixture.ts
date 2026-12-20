@@ -31,6 +31,7 @@ import { LiteratureDesk } from '../../../src/lib/server/content/literature/desk.
 import { wallpaperMemory } from '../../../src/lib/server/content/wallpaper.ts';
 import { idleDriver, noCredentials, noop } from '../../fixtures/doubles.ts';
 import { configOptions } from '../../../src/lib/server/files/workspace/paths.ts';
+import { workspaceFoldersOf } from '../../../src/lib/server/files/roots.ts';
 import { workspaceWith } from '../../fixtures/hubs/workspace.ts';
 import { hostsFixture } from '../machine/apps/world/hosts-fixture.ts';
 
@@ -87,6 +88,7 @@ export function contextFixture(overrides: Partial<ServerContext> = {}): ServerCo
     const comments = new HeldComments();
     let closed = false;
     const workspace = overrides.workspace ?? workspaceWith([]);
+    const folders = () => workspaceFoldersOf(workspace.open());
     const configCache =
         overrides.configCache ??
         createConfigCache({
@@ -199,8 +201,8 @@ export function contextFixture(overrides: Partial<ServerContext> = {}): ServerCo
         repositories: () => [],
         engine,
         configCache,
-        secretsDir: overrides.secretsDir ?? secretsOf(configCache.hub),
-        notesDir: overrides.notesDir ?? notesOf(configCache.hub),
+        secretsDir: overrides.secretsDir ?? secretsOf(configCache.hub, folders),
+        notesDir: overrides.notesDir ?? notesOf(configCache.hub, folders),
         fsWrites: overrides.fsWrites ?? fsWrites(),
         opsWrites: overrides.opsWrites ?? fsWrites(),
         gitRunning: overrides.gitRunning ?? createRunningGit(),

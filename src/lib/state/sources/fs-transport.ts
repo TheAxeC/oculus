@@ -46,6 +46,9 @@ export type Listing = {
 /** One workspace file the switcher offers, and where it lies. */
 export type WorkspaceFile = { path: string; name: string; hub: string };
 
+/** One hub of the workspace: its key, the folder holding it by name and its path inside it. */
+export type WorkspaceHubRef = { key: string; root: string; path: string };
+
 /**
  * The open workspace file, with `real`: its path with every link resolved, which is what names the
  * workspace to the arrangement saved for it.
@@ -66,7 +69,7 @@ type WorkspaceMachine = {
     values: Record<string, string>;
     hubs: Record<string, string[]>;
     portRefused: { port: number; reason: string } | null;
-    /** Each hub's own `local.yml` as the This machine scope edits it, by the hub's name. */
+    /** Each hub's own `local.yml` as the This machine scope edits it, by the hub's key. */
     files: Record<string, LocalFile>;
 };
 
@@ -85,6 +88,12 @@ export type WorkspacesState = {
     home: string;
     open: OpenWorkspaceFile | null;
     folders: FsRoot[];
+    /**
+     * The hubs of the workspace in the walk's order: each hub's key, the workspace folder holding
+     * it by name and its path inside that folder, '' at its top.
+     */
+    hubs: WorkspaceHubRef[];
+    /** The key of the primary hub, or null with no primary. */
     primary: string | null;
     /** Where oculus's own `config/` folder lies among the folders, or null when none holds it. */
     engine: { root: string; path: string } | null;
@@ -207,6 +216,7 @@ export function noWorkspaces(): WorkspacesState {
         home: '',
         open: null,
         folders: [],
+        hubs: [],
         primary: null,
         engine: null,
         config: '',
@@ -251,27 +261,31 @@ const folderShape = z
     .object({
         name: z.string(),
         dir: z.string(),
+        path: z.string().optional().catch(undefined),
         real: z.string().optional().catch(undefined),
-        hub: z.boolean().catch(false),
+        hubs: z.array(z.string()).optional().catch(undefined),
         folds: z.literal(true).optional().catch(undefined),
-        secrets: z.string().optional().catch(undefined),
-        notes: z.string().optional().catch(undefined),
+        secrets: z.array(z.string()).optional().catch(undefined),
+        notes: z.array(z.string()).optional().catch(undefined),
         marks: marksShape,
-        above: z.literal(true).optional().catch(undefined),
         settings: z.string().nullable().optional().catch(null)
     })
     .transform((one): FsRoot => ({
         key: one.name,
         dir: one.dir,
+        ...(one.path === undefined ? {} : { path: one.path }),
         ...(one.real === undefined ? {} : { real: one.real }),
-        ...(one.hub ? { hub: true as const } : {}),
+        ...(one.hubs === undefined || one.hubs.length === 0 ? {} : { hubs: one.hubs }),
         ...(one.folds === undefined ? {} : { folds: true as const }),
-        ...(one.hub && one.secrets !== undefined ? { secrets: one.secrets } : {}),
-        ...(one.hub && one.notes !== undefined ? { notes: one.notes } : {}),
+        ...(one.secrets === undefined || one.secrets.length === 0 ? {} : { secrets: one.secrets }),
+        ...(one.notes === undefined || one.notes.length === 0 ? {} : { notes: one.notes }),
         ...(one.marks === undefined ? {} : { marks: one.marks }),
-        ...(one.above === undefined ? {} : { above: true as const }),
         settings: one.settings ?? null
     }));
+
+const workspaceHubShape = unchanged(
+    z.object({ key: z.string(), root: z.string(), path: z.string() })
+) satisfies z.ZodType<WorkspaceHubRef>;
 
 const workspaceFileShape = unchanged(
     z.object({ path: z.string(), name: z.string(), hub: z.string() })
@@ -292,6 +306,7 @@ const workspacesShape = z.object({
         .nullable()
         .catch(null),
     folders: rowsShape(folderShape).catch([]),
+    hubs: survivorsShape(workspaceHubShape).catch([]),
     primary: z.string().nullable().catch(null),
     engine: z.object({ root: z.string(), path: z.string() }).nullable().catch(null),
     config: z.string().catch(''),
@@ -339,6 +354,7 @@ const noteEntryShape = unchanged(
 
 /** One hub's notes, answered as the endpoint sent them: its well-formed entries. */
 const hubNotesShape = z.object({
+    hub: z.string(),
     root: z.string(),
     primary: z.boolean().catch(false),
     folder: z.string(),
@@ -477,6 +493,7 @@ export async function workspacesAnswer(): Promise<WorkspacesState> {
             home: body?.home ?? '',
             open: body?.open ?? null,
             folders: body?.folders ?? [],
+            hubs: body?.hubs ?? [],
             primary: body?.primary ?? null,
             engine: body?.engine ?? null,
             config: body?.config ?? '',

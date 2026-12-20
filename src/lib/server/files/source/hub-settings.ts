@@ -6,13 +6,14 @@
 // keeps per hub (`HubSettings`, server/root/process/config-cache.ts), so a read costs no parse
 // while the files are as they were.
 //
-// A name no hub of the open workspace has, and a hub whose settings file is gone, which is no hub
-// any more, are refused with the sentence that the workspace has no hub of that name. The Settings
+// A key no hub of the open workspace has, and a hub whose hubs record is gone, which is no hub any
+// more, are refused with the sentence that the workspace has no hub of that key. A hub whose
+// settings file is not there reads oculus's defaults. The Settings
 // view alone reads this: no channel carries it, and an app's frame cannot reach the /api routes.
 
 import type { HubSettings } from '../../../data/index.ts';
 import { hubSlice } from '../../../data/sources/config/settings/hub-slice.ts';
-import { isHubFolder } from '../../../data/sources/records/manifests.ts';
+import { isHubFolder } from '../../../data/sources/records/hub-list.ts';
 import { words } from '../../core/words.ts';
 
 /** The answer of a read: its status and the body the route sends as JSON. */

@@ -18,7 +18,7 @@
 // Server side only: it reads the files it checks.
 
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { LineCounter, isNode, parse, parseDocument } from 'yaml';
 import { findingText, type TextCatalog } from '../../helpers/findings/finding-text.ts';
 import { recordAbout } from '../../helpers/findings/record.ts';
@@ -45,6 +45,7 @@ import {
     reservedTarget
 } from '../../helpers/hub-names.ts';
 import { isMap } from '../../helpers/guards.ts';
+import { hubRelative } from '../../helpers/keys/setting-place.ts';
 import { projectRecord } from '../validate.ts';
 import { checkDocument, type Checker, type DocOwner, type SchemaDoc } from './check.ts';
 import { entriesSchema, fileSchema, writtenFields, type FileKind } from './hub.ts';
@@ -165,15 +166,14 @@ function hubFiles(config: PortfolioConfig): HubFile[] {
 }
 
 /**
- * The reader's bookmarks file as a path relative to the hub, the value of the merged config's
- * `bookmarks` (read as server/files/workspace/paths.ts reads it), or null when that names no path
- * or one under the home folder or absolute, which is no file of the hub.
+ * The reader's bookmarks file as a path against the hub's folder, from the merged config's
+ * `bookmarks`, a place (data/helpers/keys/setting-place.ts `hubRelative`): oculus's text a path in
+ * the hub, a place with a `root` under that workspace folder. Null for a value that names no file.
  */
-function bookmarksFile(merged: Readonly<Record<string, unknown>>): string | null {
-    const named = merged.bookmarks;
-    if (typeof named !== 'string' || named.trim() === '') return null;
-    const path = named.trim();
-    return path.startsWith('/') || path === '~' || path.startsWith('~/') ? null : path;
+function bookmarksFile(config: PortfolioConfig, hub: string): string | null {
+    const where = { hub, folders: config.workspaceFolders };
+    const path = hubRelative(config.merged.bookmarks, where);
+    return path === null || path === '' ? null : path;
 }
 
 /**
@@ -506,9 +506,9 @@ function displayNone(
     });
 }
 
-/** The names of the hubs of the workspace a hub is read in, its own name among them. */
+/** The keys of the hubs of the workspace a hub is read in, its own key among them. */
 function hubNames(config: PortfolioConfig): string[] {
-    const named = config.workspaceFolders.filter((one) => one.hub === true).map((one) => one.key);
+    const named = config.hubs.map((one) => one.key);
     const own = config.hubKey;
     return own === null || named.includes(own) ? named : [own, ...named];
 }
@@ -577,13 +577,26 @@ export function runSchemas(
         rules.push({ name, ...rule });
     };
 
-    // Every `project.yml` of the hub is a record's folder file. The project form is the schema of
-    // the projects' own; a record of another collection is checked by the reader of its collection.
+    // Every `project.yml` of the hub is a record's folder file, and so is the file of each project
+    // the hub reads outside its folder, by its path in the workspace folder that holds it. The
+    // project form is the schema of the projects' own; a record of another collection is checked by
+    // the reader of its collection.
     const manifest = context('');
     if (config.schema !== undefined) {
+        const outside: Record<string, string[]> = {};
+        for (const one of raw.manifests) {
+            const at = one.workspaceFolder;
+            if (at === undefined || one.row !== undefined) continue;
+            const own = relative(at.dir, one.file).split(sep).join('/');
+            outside[at.root] = [
+                ...(outside[at.root] ?? []),
+                at.path === '' ? own : `${at.path}/${own}`
+            ];
+        }
         add('manifest', manifestSchema(config.schema, manifest, config.merged.groups), {
             hub: [`**/${MANIFEST}`, `**/${ROOT_FOLDER}/${MANIFEST}`],
-            every: [MANIFEST, `${ROOT_FOLDER}/${MANIFEST}`]
+            every: [MANIFEST, `${ROOT_FOLDER}/${MANIFEST}`],
+            ...(Object.keys(outside).length === 0 ? {} : { roots: outside })
         });
         for (const one of raw.manifests) {
             if (one.row !== undefined) continue;
@@ -665,11 +678,11 @@ export function runSchemas(
     }
     findings.push(...displayNone(config, hub, targeted, schemas));
 
-    // The reader's bookmarks are a collection file in the hub's own folder that the portfolio does
-    // not build from: its schema is made from its own `schema:` block as a data file's is, and
+    // The reader's bookmarks are a collection file, wherever its place puts it, that the portfolio
+    // does not build from: its schema is made from its own `schema:` block as a data file's is, and
     // serves the editor, and its primary key, which every write to a bookmark addresses, is checked
     // as a data file's is.
-    const marksFile = bookmarksFile(config.merged);
+    const marksFile = bookmarksFile(config, hub);
     const marks = marksFile === null ? undefined : readText(join(hub, marksFile));
     const marked = marks === undefined ? undefined : ownBlock(marks);
     if (marksFile !== null && marks !== undefined && marked !== undefined) {

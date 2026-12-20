@@ -143,7 +143,7 @@ export const SCHEDULE_WORDS = [
 export type ScheduleWord = (typeof SCHEDULE_WORDS)[number];
 
 /**
- * What a schedule runs: an update task, with the name of the hub whose task it is (the primary's
+ * What a schedule runs: an update task, with the key of the hub whose task it is (the primary's
  * when `hub` is absent), a command of a repository's `.oculus/commands.yml` or the first message of
  * a Claude session.
  */
@@ -225,7 +225,7 @@ export type SchedulePayload = {
      * null while the workspace holds no hub.
      */
     tasks: HubTask[] | null;
-    /** The primary hub's name, whose task a task entry with no `hub` runs; null with no primary. */
+    /** The primary hub's key, whose task a task entry with no `hub` runs; null with no primary. */
     primary: string | null;
     /** The files that do not read, with the parser's line when it gave one. */
     unread: { file: 'schedules' | 'record'; line: number | null }[];

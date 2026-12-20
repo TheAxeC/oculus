@@ -1,7 +1,9 @@
 // Layer 2, route tests. The writes that give a record a folder of its own and take it back
 // (server/edit/records/records.ts and record-undo.ts): Add with the box "Give it a folder"
 // ticked or clear, Make Folder for Entry, Attach Folder to Entry... and Detach Folder, each with
-// the sentence it refuses with, and the undo of each, which puts both files back.
+// the sentence it refuses with, and the undo of each, which puts both files back; and the delete
+// of a hub's record (records/hub-delete.ts), which takes the workspace's `primary:` line with it
+// when the line names the hub, and whose undo puts both back.
 //
 // The hub, its funding file and the change log are the fixture of tests/routes/edit/write-fixture
 // .ts, all under the system temporary directory, so no case reaches ~/.oculus or the checkout. The
@@ -15,8 +17,11 @@ import { describe, expect, vi } from 'vitest';
 import { parse } from 'yaml';
 import { handleWrite } from '../../../src/lib/server/edit/writes.ts';
 import type { PrimaryTarget } from '../../../src/lib/server/edit/writes.ts';
+import { openWorkspace } from '../../../src/lib/server/files/workspace/open.ts';
 import { changesOf, request, target, TOKEN, warmConfig } from '../edit/write-fixture.ts';
 import { it, scratchDir, test } from '../../fixtures/scratch.ts';
+import { plantSaved } from '../../fixtures/hubs/workspace.ts';
+import { hubRecordIn } from '../../../src/lib/data/sources/records/hub-list.ts';
 
 test.beforeAll(warmConfig);
 
@@ -459,8 +464,6 @@ describe('Attach Folder to Entry... (G8, G9)', () => {
         }
     ])('refuses $name', async (row) => {
         const into = fundingTarget();
-        mkdirSync(join(into.hub, '.oculus'), { recursive: true });
-        writeFileSync(join(into.hub, '.oculus/config.yml'), '');
         const out = await sent(into, {
             kind: 'attach-folder',
             collection: 'funding',
@@ -548,5 +551,44 @@ describe('Detach Folder (G8, G9)', () => {
         expect(out.answer).toMatchObject({ ok: true, refused: [] });
         const rows = (parse(textIn(into, FUNDING_FILE) ?? '') as { entries: unknown[] }).entries;
         expect(rows).toEqual([ROW]);
+    });
+});
+
+describe("Delete of a hub's record (G9)", () => {
+    /** The fixture's hub opened as a saved workspace whose `primary:` line names `primary`. */
+    function opened(primary: string): { into: PrimaryTarget; file: string } {
+        const base = target();
+        const saved = plantSaved(base.hub);
+        writeFileSync(
+            saved.file,
+            readFileSync(saved.file, 'utf8').replace('primary: hub', `primary: ${primary}`)
+        );
+        return { into: { ...base, workspace: openWorkspace(saved.state) }, file: saved.file };
+    }
+
+    it.each([
+        { name: 'the primary hub, whose primary line goes in the same write', primary: 'hub' },
+        { name: 'a hub the primary line does not name, which keeps the line', primary: 'other' }
+    ])('sends the record of $name to the Trash, and the undo puts both files back', async (row) => {
+        const { into, file } = opened(row.primary);
+        const record = hubRecordIn(into.hub)?.file ?? '';
+        expect(record).not.toBe('');
+        const before = {
+            record: readFileSync(record, 'utf8'),
+            workspace: readFileSync(file, 'utf8')
+        };
+        const bin = trashed();
+        const body = { kind: 'delete-entry', collection: 'hubs', id: 'hub:hub' };
+        const out = await sent(into, body, bin.trash);
+        expect(out.answer).toMatchObject({ ok: true, refused: [] });
+        expect(bin.paths).toEqual([record]);
+        expect(readFileSync(file, 'utf8')).toBe(
+            row.primary === 'hub'
+                ? before.workspace.replace('primary: hub\n', '')
+                : before.workspace
+        );
+        expect((await undoNewest(into)).status).toBe(200);
+        expect(readFileSync(record, 'utf8')).toBe(before.record);
+        expect(readFileSync(file, 'utf8')).toBe(before.workspace);
     });
 });

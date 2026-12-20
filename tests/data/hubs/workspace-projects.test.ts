@@ -17,6 +17,7 @@ import { engineDir, loadConfig, textCatalog } from '../../../src/lib/data/source
 import { createChecker } from '../../../src/lib/data/snapshot/schema/check.ts';
 import { folderGlobs } from '../../../src/lib/data/sources/documents/folder-globs.ts';
 import type { Snapshot } from '../../../src/lib/data/model/index.ts';
+import type { SchemaSet } from '../../../src/lib/data/snapshot/schema/set.ts';
 import { primaryConfig } from '../../../src/lib/server/files/roots.ts';
 import type { OpenWorkspace } from '../../../src/lib/server/files/workspace/open.ts';
 import { workspaceFindings } from '../../../src/lib/server/files/workspace/words.ts';
@@ -41,7 +42,7 @@ const HUB_FILES: Record<string, string> = {
 const settings = (hub: string): ReturnType<typeof loadConfig> => loadConfig(engineDir(), { hub });
 
 /** What a workspace is read into: the snapshot of the build and the workspace it was read from. */
-type Read = { snapshot: Snapshot; open: OpenWorkspace };
+type Read = { snapshot: Snapshot; open: OpenWorkspace; schemas: SchemaSet };
 
 /**
  * The portfolio of a workspace over `folders` in their order, each of `others` a second hub read
@@ -71,7 +72,7 @@ function read(
         null,
         folderGlobs()
     );
-    return { snapshot: built.snapshot, open };
+    return { snapshot: built.snapshot, open, schemas: built.schemas };
 }
 
 /** The ids of the projects a read holds, sorted. */
@@ -124,6 +125,66 @@ describe('which hub a record belongs to', () => {
             dir
         });
         expect(findingsIn(got, dir)).toEqual([]);
+    });
+
+    it('names a project deeper in a workspace folder than its top by its own folder, so projects beside a hub inside that folder share no name, and two folders of one name still do', () => {
+        const repo = plantScratch('oculus-workspace-repo-', {
+            'projects/ideas/alpha/project.yml': manifest('alpha', 'Alpha', 'research'),
+            'projects/ideas/beta/project.yml': manifest('beta', 'Beta', 'research'),
+            'projects/active/twin/project.yml': manifest('twin-a', 'Twin A', 'research'),
+            'projects/archive/twin/project.yml': manifest('twin-b', 'Twin B', 'research')
+        });
+        const hub = plantHub(join(repo, 'hubs', 'main'), undefined, 'hub');
+        const got = read(hub, [{ name: 'repo', dir: repo }]);
+        const shared = got.snapshot.findings
+            .filter((one) => one.key === 'folder')
+            .map((one) => [one.file.slice(repo.length + 1), one.message]);
+
+        expect(shared).toEqual([
+            [
+                'projects/active/twin/project.yml',
+                findingText(CATALOG, 'findings.validate.folder_shared', 2, 'twin')
+            ],
+            [
+                'projects/archive/twin/project.yml',
+                findingText(CATALOG, 'findings.validate.folder_shared', 2, 'twin')
+            ]
+        ]);
+    });
+
+    it("reads a portfolio deck placed in the workspace folder beside its hub's folder under that workspace folder, with no finding", () => {
+        const repo = plantScratch('oculus-workspace-deck-', {
+            'deck/present.yml':
+                "deck:\n    title: 'Projects'\ngroups:\n    projects:\n        find: { folders: [projects/**/present], tiers: [research] }\norder:\n    - title.md\n    - { slides: projects }\n",
+            'deck/title.md': '# Projects\n',
+            'projects/ideas/alpha/project.yml': manifest('alpha', 'Alpha', 'research')
+        });
+        const hub = plantHub(
+            join(repo, 'hubs', 'main'),
+            'portfolio_deck: { root: repo, path: deck }\n',
+            'hub'
+        );
+        const got = read(hub, [{ name: 'repo', dir: repo }]);
+
+        expect(
+            got.snapshot.findings.filter((one) => one.file.startsWith(join(repo, 'deck')))
+        ).toEqual([]);
+    });
+
+    it("governs the manifest of each project read outside its hub's folder by the project form, by its path in its workspace folder", () => {
+        const repo = plantScratch('oculus-workspace-manifests-', {
+            'projects/ideas/alpha/project.yml': manifest('alpha', 'Alpha', 'research'),
+            'tools/beta/.oculus/project.yml': manifest('beta', 'Beta', 'research')
+        });
+        const got = read(plantedHub(), [{ name: 'repo', dir: repo }]);
+        const rule = got.schemas.rules.find((one) => one.name === 'manifest');
+
+        expect(rule?.roots?.repo).toEqual(
+            expect.arrayContaining([
+                'projects/ideas/alpha/project.yml',
+                'tools/beta/.oculus/project.yml'
+            ])
+        );
     });
 
     it('is the hub its hub: names, for a project outside every hub', () => {

@@ -4,7 +4,7 @@
 // target, with the version of the `recover` channel it was read at. The channel is the Recover
 // watcher's push: a fetch the POST starts is pushed with its bytes and pushed again when its
 // process exits, and the sessions Live HPC's batch lists on the socket are each read back to the
-// longest hub name they start with.
+// longest hub key they start with.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -208,7 +208,7 @@ describe('the recover route', () => {
     });
 
     it(
-        'pushes the sessions on the socket, each read back to the longest hub name it starts with',
+        'pushes the sessions on the socket, each read back to the longest hub key it starts with',
         { tags: ['slow'] },
         () => {
             const stand = standIns(['tmux'], { tmux: 'research-hub-two-mitdb' });

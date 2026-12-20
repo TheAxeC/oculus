@@ -153,7 +153,7 @@ const FIELD_SETTINGS = `  cv_lists:
 /** The website's sections of the hub's settings file, the row of an accepted paper first. */
 export const SETTINGS = `
 website:
-  folder: site
+  folder: { root: hub, path: site }
   kinds:
     - { kind: journal, stages: [accepted], forms: [journal], order: true, pub_pre: '', pub_post: '(Accepted)' }
     - { kind: journal, stages: [published], forms: [journal], order: true, pub_pre: 'In: ' }

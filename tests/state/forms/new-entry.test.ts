@@ -2,7 +2,7 @@
 // task or a person is added to (the one chosen, else the one hub that could take it, else the
 // primary when it holds the collection, else none, said by asking which), the task `:task-add`
 // makes of a title, and what `addTask` says when the title, the key, the collection or the write
-// refuses. The write is a stub that records the call. Each tasks collection carries its hub's name,
+// refuses. The write is a stub that records the call. Each tasks collection carries its hub's key,
 // `research` unless another is given.
 
 import { describe, expect, it } from 'vitest';

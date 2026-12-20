@@ -77,7 +77,7 @@
     function goTo(path: string, line?: number): void {
         if (note === null) return;
         const place = line === undefined ? {} : { line: line + 1, column: 1 };
-        const at = notePathOf(notes().hubs, note.root, path);
+        const at = notePathOf(notes().hubs, note.hub, path);
         openSourceFile(client, { root: note.root, path: at, ...place });
     }
 </script>

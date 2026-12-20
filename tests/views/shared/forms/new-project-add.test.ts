@@ -32,7 +32,7 @@ import { collectionAsk, type Ask } from '../../../../src/lib/views/shared/forms/
 const OWN = loadConfig(engineDir()).config;
 setCatalog(textCatalog(OWN));
 
-/** The primary hub's name, and a second hub. */
+/** The primary hub's key, and a second hub. */
 const PRIMARY = 'main';
 const LAB = 'lab';
 
@@ -82,7 +82,8 @@ function clientOf(sent: Sent[], asked: Asked[], opened: unknown[]): ClientState 
     const client = {
         fs: {
             primary: () => PRIMARY,
-            roots: () => [PRIMARY, LAB].map((key) => ({ key, hub: true }))
+            roots: () => [PRIMARY, LAB].map((key) => ({ key, hub: true })),
+            hubs: () => [PRIMARY, LAB].map((key) => ({ key, root: key, path: '' }))
         },
         entities: { config: () => null },
         selectors: {
@@ -251,7 +252,8 @@ describe('a hub whose projects entry is keyed work', () => {
                 })),
                 projects: projectsKeyOf(VOCABS, PRIMARY),
                 tiers: ['research', 'personal'],
-                tierLabel: (projects, tier) => `${projects}, ${tier}`
+                tierLabel: (projects, tier) => `${projects}, ${tier}`,
+                own: { root: PRIMARY, path: '' }
             }
         );
         expect(rows.map((one) => [one.collection, one.tier, one.label])).toEqual([

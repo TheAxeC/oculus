@@ -46,8 +46,6 @@ import { gitSignIns, sleep } from '../accounts/connect/git/signins.ts';
 import { machineOpener, pathOpener } from '../files/open.ts';
 import { LiteratureDesk } from '../content/literature/desk.ts';
 import { target, type Carried } from '../edit/writes.ts';
-import { withNotes, withSecrets } from '../../data/helpers/files/private-folders.ts';
-import { notesOf, secretsOf } from '../../data/sources/config/settings/hub-rows.ts';
 import { registerFilesChannel } from '../files/files-channel.ts';
 import { registerStateChannel } from '../files/workspace/page-state/routes.ts';
 import { RateLimiter, type HookTarget } from './hooks.ts';
@@ -71,7 +69,7 @@ import { markdownExtensions } from '../machine/lsp/adapters/markdown/settings.ts
 import { heldIndent } from '../machine/lsp/adapters/web/formatting.ts';
 import { defaultLspPath } from '../machine/lsp/choices.ts';
 import { debugControl } from '../machine/debug/session/start.ts';
-import { repositoryRoots } from '../files/roots.ts';
+import { hubPrivateFolders, repositoryRoots } from '../files/roots.ts';
 import { SchemaFeed } from '../machine/lsp/schema-feed.ts';
 import { spawnChild } from '../machine/lsp/held/process.ts';
 import { withheldFolders } from '../machine/lsp/library/rules.ts';
@@ -217,14 +215,16 @@ export function createServerContext(
         defaults: configCache.defaults
     });
     const appServers = appFeed();
-    const secretsDir = secretsOf(configCache.hub);
-    const notesDir = notesOf(configCache.hub);
+    const { secretsDir, notesDir, secretRoots, markedRoots } = hubPrivateFolders(
+        configCache.hub,
+        open
+    );
     const relay = make.createRelay({
         schemas,
         appServers: appServers.feed,
         oculus: ownFolder(),
         node: process.execPath,
-        roots: () => withNotes(withSecrets(open().roots, secretsDir), notesDir),
+        roots: markedRoots,
         lspFolder: () => expandHome(local.lsp ?? defaultLspPath()),
         approvals: () => local.approvals ?? defaultApprovalsPath(),
         latex: () => latexBuild(configCache.quiet().config),
@@ -235,7 +235,7 @@ export function createServerContext(
         changes: () => target(engine, configCache.quiet().config, held(), context).changes,
         library: () => ({
             closed: closedPaths(configCache.quiet().config).folders,
-            withheld: withheldFolders(configDir(engine), withSecrets(open().roots, secretsDir))
+            withheld: withheldFolders(configDir(engine), secretRoots())
         })
     });
     const debug = make.createDebug({
@@ -380,7 +380,7 @@ export function createServerContext(
     const mirrors = startMirrors(make, hub, () => configCache.quiet().config, credentials);
     const startAutofetchWatcher = (): AutofetchWatcher =>
         startAutofetch(make, hub, () => owned().git, gitFetchFailures, credentials, depositChecks);
-    const paths = () => perOculus(open().primaryDir, configCache.quiet().config);
+    const paths = () => perOculus(open(), configCache.quiet().config);
     // The per-oculus paths the watchers were built with. Every rebuild of the portfolio compares
     // them with the merged config's, so a change of `bookmarks`, `schedules` or `apps_dir` in the
     // primary hub's settings file builds again what reads it; the comparison is set once the

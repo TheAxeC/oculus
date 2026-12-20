@@ -84,7 +84,7 @@
 
     const {
         entities: { portfolio },
-        fs: { primary, roots },
+        fs: { primary, hubs: hubPlaces },
         layout: { openView },
         selectors: { board, configMap, selfNamed },
         ui: { instanceState, setInstanceState },
@@ -106,7 +106,7 @@
     /** Whether a person is marked as the user, which Mine only and the Role group need. */
     const named = $derived(selfNamed());
     /** The hubs the Hub group lists, none while the workspace has one hub. */
-    const hubs = $derived(hubList(roots(), primary()));
+    const hubs = $derived(hubList(hubPlaces(), primary()));
     /** The bar's groups and slices with their counts, and the projects it keeps. */
     const made = $derived(
         mapBar({

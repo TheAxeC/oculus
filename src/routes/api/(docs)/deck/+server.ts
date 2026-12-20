@@ -8,10 +8,9 @@
 // settings are. The POST reads the same deck over the drafts of the body. A group's folder globs
 // are read through the ServerContext's store, warm from the snapshot build.
 
-import { portfolioConfigFrom } from '$lib/data/index';
 import { handleDeck, handleDeckDrafts } from '$lib/server/content/deck/endpoint';
 import type { DeckSource } from '$lib/server/content/deck/read';
-import { hubTargets } from '$lib/server/files/roots';
+import { hubTargets, primaryConfig } from '$lib/server/files/roots';
 import { entities, projects } from '$lib/server/sessions/stores/hooks';
 import type { RequestHandler } from './$types';
 
@@ -25,7 +24,7 @@ function sourceOf(locals: App.Locals): DeckSource {
             open.primary === null || open.primaryDir === null
                 ? null
                 : { key: open.primary, dir: open.primaryDir },
-        config: portfolioConfigFrom(config, from),
+        config: primaryConfig(config, open, from),
         projects: projects(locals.server.hub),
         entities: (kind) => entities(locals.server.hub, kind),
         hubs: hubTargets(open, locals.server.configCache.hub),

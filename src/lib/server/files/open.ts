@@ -244,12 +244,15 @@ async function openTarget(
 
 /**
  * Resolve an absolute or primary-hub-relative path to an existing directory or regular file,
- * without following a symlink beyond an allowed root. A relative path in a workspace with no
- * primary is resolved against nothing, so it names no file.
+ * without following a symlink beyond an allowed root. `primaryDir` is the primary hub's folder;
+ * a relative path in a workspace with no primary is resolved against nothing, so it names no file.
  */
-function allowed(path: string, roots: Root[], primary: string | null): string | null {
-    const hub = roots.find((root) => root.key === primary);
-    const candidate = isAbsolute(path) ? path : hub === undefined ? path : resolve(hub.dir, path);
+function allowed(path: string, roots: Root[], primaryDir: string | null): string | null {
+    const candidate = isAbsolute(path)
+        ? path
+        : primaryDir === null
+          ? path
+          : resolve(primaryDir, path);
     let real: string;
     try {
         real = realpathSync(candidate);
@@ -362,10 +365,10 @@ async function target(
     roots: Root[],
     apps: ProgramApps,
     reader: FinderInfoReader,
-    primary: string | null,
+    primaryDir: string | null,
     platform: OpenPlatform
 ): Promise<OpenTarget | Response> {
-    const real = resolved(body, path, roots, primary);
+    const real = resolved(body, path, roots, primaryDir);
     if (real instanceof Response) return real;
     // A reveal only shows where the path is, so no program is asked for and no file is run.
     if (body.reveal === true) return { kind: 'reveal', path: real };
@@ -382,9 +385,9 @@ function resolved(
     body: Record<string, unknown>,
     path: string,
     roots: Root[],
-    primary: string | null
+    primaryDir: string | null
 ): string | Response {
-    if (!('root' in body)) return allowed(path, roots, primary) ?? refuse(403, 'path', OUTSIDE);
+    if (!('root' in body)) return allowed(path, roots, primaryDir) ?? refuse(403, 'path', OUTSIDE);
     const key = body.root;
     if (typeof key !== 'string' || !roots.some((one) => one.key === key)) {
         return refuse(400, 'root', NO_ROOT);
@@ -407,8 +410,9 @@ const openBodyShape = z.looseObject({ path: z.string().refine((path) => path.tri
 /**
  * Refuse an untrusted path, or hand its canonical file or folder to the opener. `appsFor` reads
  * `open.program_ext` of the configuration as it is now, once per request; a map that cannot be read
- * answers 500 naming the key. `platform` decides which files a request may name, as `openable`
- * does; with none, every request that reaches the opener is refused by it.
+ * answers 500 naming the key. `primaryDir` is the primary hub's folder, which a path with no root
+ * is read against. `platform` decides which files a request may name, as `openable` does; with
+ * none, every request that reaches the opener is refused by it.
  */
 export async function handleOpen(
     request: Request,
@@ -418,7 +422,7 @@ export async function handleOpen(
     appsFor: () => ProgramApps,
     opener: PathOpener = pathOpener(),
     reader: FinderInfoReader = readFinderInfo,
-    primary: string | null = null,
+    primaryDir: string | null = null,
     platform: OpenPlatform | null = openPlatform()
 ): Promise<Response> {
     const read = await tokenedBody(request, token, { text });
@@ -437,7 +441,15 @@ export async function handleOpen(
             { status: 500 }
         );
     }
-    const found = await target(body, body.path, roots, apps, reader, primary, platform ?? 'darwin');
+    const found = await target(
+        body,
+        body.path,
+        roots,
+        apps,
+        reader,
+        primaryDir,
+        platform ?? 'darwin'
+    );
     if (found instanceof Response) return found;
     try {
         await opener(found);

@@ -37,10 +37,12 @@
 // runs is found. Under no limit a `rename` event asks for the walk when it names a folder (or a
 // path that is gone) or a `.git`, since a file made or moved cannot be a repository.
 //
-// A hub is also walked at any depth for the repositories inside it (nested.ts), whatever its
-// `repository_scan_depth` is, when the roots are read and when a `rename` event names a folder made
-// or moved, a `.git`, or a repository that is gone. The `found` option is called with the lists of
-// each hub and the repositories of the workspace as the Repositories view lists them, once for
+// The repository that holds a hub is also walked at any depth for the repositories nested in it
+// (nested.ts), from its top, whatever its `repository_scan_depth` is, when the roots are read and
+// when a `rename` event names a folder made or moved, a `.git`, or a repository that is gone. A
+// hub inside a workspace folder is never opened as a root of its own: the repository holding it is
+// the workspace folder's, already open. The `found` option is called with the lists of each such
+// repository and the repositories of the workspace as the Repositories view lists them, once for
 // every change of them.
 //
 // The root the `always` option names is on the channel whether or not a session names it; it is
@@ -173,8 +175,9 @@ export type GitWatchOptions = {
      */
     cloned?: () => string[];
     /**
-     * The folders of the workspace that are hubs. The repositories inside each are looked for at
-     * any depth (nested.ts), whatever the scan depth of the folder says.
+     * The tops of the repositories that hold the hubs of the workspace (server/files/roots.ts
+     * `hubRepositories`). The repositories inside each are looked for at any depth (nested.ts),
+     * whatever the scan depth of the folder says.
      */
     hubs?: () => string[];
     /**

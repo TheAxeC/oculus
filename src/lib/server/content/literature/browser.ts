@@ -13,8 +13,8 @@
 // of the refusals is the order of the checks below.
 //
 // A browser that does not answer is the state of its answer, as a literature source's is
-// (data/model/model-search.ts), never an error of the route. A hit's fields are plain text, its
-// ISSNs each in the `1234-567X` form, and a hit with none of the fields is no hit.
+// (data/model/files/model-search.ts), never an error of the route. A hit's fields are plain text,
+// its ISSNs each in the `1234-567X` form, and a hit with none of the fields is no hit.
 
 import { json } from '@sveltejs/kit';
 import {
@@ -36,7 +36,7 @@ import { readLookup, readPage, type Item, type Setup } from '../../core/reader/r
 import { applyAuth, askedOf, type Account, type Asked } from '../../core/reader/request.ts';
 import type { LiteratureDesk } from './desk.ts';
 
-/** One hub's journal browser: the hub's name and the row of its `venues.browser`. */
+/** One hub's journal browser: the hub's key and the row of its `venues.browser`. */
 export type HubBrowser = { hub: string; row: ReaderRow };
 
 /** What the handler is given by the route. */

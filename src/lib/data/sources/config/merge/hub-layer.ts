@@ -13,7 +13,9 @@
 // naming the hub's file at the word's place there. The options' defaults lose the word the same
 // way. The lists of service rows oculus ships (`literature.sources`, `recover.sources`, `links`,
 // `sign_in` and `connections.failures`, in-place.ts's `ROW_SHAPES`) are laid over oculus's row by
-// row, with the same findings as `categories`. Every other key replaces oculus's value whole.
+// row, with the same findings as `categories`. Every other key replaces oculus's value whole. A
+// place the file writes (data/helpers/keys/place-keys.ts) names its workspace folder; one written
+// as a text, which only oculus's defaults write, is a finding and is not used.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -39,6 +41,7 @@ import { categoriesOf } from '../../../shapes/boards/categories.ts';
 import { LOCAL_NAME } from '../local.ts';
 import { keysShape, notAMap, unparsed, type PendingFinding } from './text.ts';
 import { setAt, valueAt } from './tree.ts';
+import { checkedPlaces, placeIssueText } from '../../../helpers/keys/place-keys.ts';
 
 /**
  * A value the hub's settings file holds for a key of oculus's vocabulary or a list of its service
@@ -423,7 +426,7 @@ function orderNamingRows(
  * laid in, with a finding. `from` names the hub's file for every key it set, and for a map of the
  * vocabulary, oculus's file for each of oculus's words the merged map holds and the hub did not
  * write. `text` is the file's text to read instead of the disk, null for the file removed. `other`
- * is the hub's name when it is not the workspace's primary: a key the primary hub alone is read for
+ * is the hub's key when it is not the workspace's primary: a key the primary hub alone is read for
  * (`primaryOnly`) is then a finding naming the hub, its file and the key, and is not applied.
  */
 export function mergeHub(
@@ -488,7 +491,15 @@ export function mergeHub(
     const hubValues: Record<string, unknown> = {};
     const refused: Record<string, unknown> = {};
     for (const path of listed) {
-        const value = valueAt(written, path);
+        const checked = checkedPlaces(path, valueAt(written, path));
+        for (const issue of checked.issues) {
+            pending.push({
+                file,
+                key: issue.key,
+                words: (catalog) => placeIssueText(catalog, issue)
+            });
+        }
+        const value = checked.value;
         if (value === undefined) continue;
         const oculus = valueAt(config, path);
         const laid = vocabValue(path, oculus, value, file, pending) ?? { value };

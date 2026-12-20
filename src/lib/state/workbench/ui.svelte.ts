@@ -40,6 +40,7 @@ import {
     type TerminalOwner
 } from './layout/tabs/close-hooks.ts';
 import { NO_OFFERS, type AppOffers } from '../../data/helpers/files/apps/choices.ts';
+import { placeForm, type SettingPlace } from '../../data/helpers/keys/setting-place.ts';
 import type { WriteAnswer } from '../shared/stores/shapes.ts';
 import type { PageStateStore } from '../shared/stores/page-state.svelte.ts';
 import { configGeneration } from '../shared/words/generation.svelte.ts';
@@ -166,8 +167,11 @@ export type UiStore = CloseHooks & {
     /** The status bar's hidden items and Do Not Disturb, each null while no look is installed. */
     statusHidden: () => string[] | null;
     statusQuiet: () => boolean | null;
-    /** The repository last chosen in the status bar's repository item, by its root, or null. */
-    statusRepository: () => string | null;
+    /**
+     * The repository last chosen in the status bar's repository item, as the place of the workspace
+     * the option holds (a workspace folder and the repository's path inside it), or null.
+     */
+    statusRepository: () => SettingPlace | null;
     /** The suggest list's description panel as just toggled, or null to read the option. */
     suggestDetails: () => boolean | null;
     /** The layout of the diffs as just chosen, side by side or not, or null to read the option. */
@@ -188,7 +192,7 @@ export type UiStore = CloseHooks & {
     setStatusHidden: (item: string, hidden: boolean) => void;
     setStatusQuiet: (on: boolean) => void;
     /** Keep the repository chosen in the status bar's repository item; null forgets it. */
-    setStatusRepository: (root: string | null) => void;
+    setStatusRepository: (place: SettingPlace | null) => void;
     /** Write the reader's choice of the suggest list's description panel. */
     setSuggestDetails: (shown: boolean) => void;
     /** Write the reader's choice of the diffs' layout: side by side, else one column. */
@@ -405,9 +409,10 @@ export function createUi(given: Partial<UiDeps> = {}): UiStore {
         return held('status_bar.quiet', configuredLook()?.statusQuiet) ?? null;
     }
 
-    function statusRepository(): string | null {
-        const root = held('status_bar.repository', configuredLook()?.statusRepository);
-        return root === undefined || root === '' ? null : root;
+    function statusRepository(): SettingPlace | null {
+        const value = held<unknown>('status_bar.repository', configuredLook()?.statusRepository);
+        const place = value === '' ? null : placeForm(value);
+        return place?.root === undefined ? null : place;
     }
 
     /**
@@ -505,9 +510,10 @@ export function createUi(given: Partial<UiDeps> = {}): UiStore {
     }
 
     /** Keep the repository chosen in the status bar, or forget it with null or the empty text. */
-    function setStatusRepository(root: string | null): void {
-        const next = root ?? '';
-        if (next === (statusRepository() ?? '')) return;
+    function setStatusRepository(place: SettingPlace | null): void {
+        const now = statusRepository();
+        if (place?.root === now?.root && place?.path === now?.path) return;
+        const next = place === null ? '' : { root: place.root, path: place.path };
         void writeOption(BEHAVIOR, 'status_bar.repository', next);
     }
 

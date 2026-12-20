@@ -39,6 +39,11 @@ import type {
 } from '../../../data/model/index.ts';
 import type { FsRoot } from '../../sources/fs.ts';
 import { deepestHolding, joinPath, underServedRoot } from '../../../data/helpers/files/paths.ts';
+import {
+    placeDir,
+    placeOfPath,
+    type SettingPlace
+} from '../../../data/helpers/keys/setting-place.ts';
 import { readAs } from '../../../data/shapes/shapes.ts';
 import { extensionOf, nameOf } from '../../sources/explorer/file-type.ts';
 import {
@@ -96,8 +101,34 @@ export type RepoStatus = {
     fetchFailure: GitFetchFailure | null;
 };
 
-/** One repository the repository item's picker lists: its root on the channel and its label. */
-export type RepoChoice = { root: string; label: string };
+/**
+ * One repository the repository item's picker lists: its root on the channel, its label, and its
+ * place in the workspace.
+ */
+export type RepoChoice = {
+    root: string;
+    label: string;
+    /** The repository as a place of the workspace, which a pick of it writes; null for none. */
+    place: SettingPlace | null;
+};
+
+/** The folders of the workspace by name, each by its real path where the answer gives one. */
+function namedFolders(roots: readonly FsRoot[]): { key: string; dir: string }[] {
+    return roots.map((root) => ({ key: root.key, dir: root.real ?? root.dir }));
+}
+
+/**
+ * The repository a place of `status_bar.repository` names, as its absolute path under the workspace
+ * folder its `root` names (`placeDir`); null for none, for a place with no root and for a root no
+ * folder of the workspace holds. `roots` null, the workspace not read yet, gives null.
+ */
+export function chosenDir(
+    place: SettingPlace | null,
+    roots: readonly FsRoot[] | null
+): string | null {
+    if (place?.root === undefined || roots === null) return null;
+    return placeDir(place, '', namedFolders(roots));
+}
 
 /**
  * What the branch and sync items ask of the page, which alone may write: check a branch out, push
@@ -476,7 +507,12 @@ export function repositoryChoices(
     if (git === null || roots === null) return [];
     const listed = listedRepositories(git, roots).map((group) => group.shown);
     const labels = repositoryLabels(listed, (root) => git[root] ?? null);
-    return listed.map((root) => ({ root, label: labels[root] }));
+    const folders = namedFolders(roots);
+    return listed.map((root) => ({
+        root,
+        label: labels[root],
+        place: placeOfPath(root, folders)
+    }));
 }
 
 /** What the repository last chosen comes to against the channel: see `chosenState`. */

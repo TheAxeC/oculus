@@ -77,7 +77,7 @@ beforeAll(() => {
     symlinkSync(join(base, 'outside.md'), join(hub, 'leak.md'));
     planted = {
         roots: servedRoots([
-            { key: 'hub', dir: hub, hub: true, secrets: 'secrets' },
+            { key: 'hub', dir: hub, hubs: [''], secrets: ['secrets'] },
             { key: 'home', dir: home }
         ]),
         hub: realpathSync(hub),
@@ -217,7 +217,7 @@ describe('the Markdown server may not be given the machine or the outside', () =
                 writeFileSync(join(dir, path), '# n\n');
             }
             const roots = servedRoots([
-                { key: 'notes', dir, hub: true, secrets: 'secrets', notes: '.oculus/notes' }
+                { key: 'notes', dir, hubs: [''], secrets: ['secrets'], notes: ['.oculus/notes'] }
             ]);
             const found = (await HANDLERS['markdown/findMarkdownFilesInWorkspace'](
                 {},
@@ -246,7 +246,7 @@ describe('the Markdown server may not be given the machine or the outside', () =
                     mkdirSync(join(dir, path, '..'), { recursive: true });
                     writeFileSync(join(dir, path), '# n\n');
                 }
-                const roots = servedRoots([{ key: 'notes', dir, hub: true, notes }]);
+                const roots = servedRoots([{ key: 'notes', dir, hubs: [''], notes: [notes] }]);
                 const found = (await HANDLERS['markdown/findMarkdownFilesInWorkspace'](
                     {},
                     { ...askOf('hub'), root: roots[0], roots }
@@ -368,7 +368,7 @@ describe('the Markdown server may not be given the machine or the outside', () =
                 entry?.fileEvents?.() ?? [],
                 (path) => entry?.refuses?.(join(planted.hub, path), planted.roots) ?? false
             );
-            expect(match(relative, '.oculus/notes')).toBe(told);
+            expect(match(relative, ['.oculus/notes'])).toBe(told);
         });
 
         it.each([
@@ -381,7 +381,7 @@ describe('the Markdown server may not be given the machine or the outside', () =
                     entry?.fileEvents?.() ?? [],
                     (path) => entry?.refuses?.(join(planted.hub, path), planted.roots) ?? false
                 );
-                expect(match(relative, '.lab/notes')).toBe(told);
+                expect(match(relative, ['.lab/notes'])).toBe(told);
             }
         );
     });

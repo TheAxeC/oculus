@@ -54,7 +54,7 @@ import {
     typedRefusal,
     type NoteGroup
 } from '$lib/state/sources/explorer/notes/note-tree';
-import { noteOf } from '$lib/state/sources/explorer/notes/note-index';
+import { noteOf, notesHolding } from '$lib/state/sources/explorer/notes/note-index';
 import type { Place } from '$lib/state/sources/explorer/ops.svelte';
 import { t } from '$lib/state/shared/words/text';
 import { openRow, type Opener } from '$lib/views/shared/explorer/opening';
@@ -112,9 +112,17 @@ export function createNotesSection(client: ClientState, deps: NotesSectionDeps) 
         ui.setInstanceState(key, patchedFilesView(held, { expanded: view.expanded, ...part }));
     }
 
-    /** The group a root key draws. */
-    function groupOf(root: string): NoteGroup | undefined {
-        return groups.find((one) => one.root.key === root);
+    /**
+     * The group whose notes folder holds a path of the root of the key `root`, the innermost when
+     * one notes folder lies in another.
+     */
+    function groupOf(root: string, path: string): NoteGroup | undefined {
+        const held = notesHolding(
+            groups.map((one) => one.hub),
+            root,
+            path
+        );
+        return groups.find((one) => one.hub === held?.hub);
     }
 
     /**
@@ -123,7 +131,7 @@ export function createNotesSection(client: ClientState, deps: NotesSectionDeps) 
      * refused or unreadable; `missing` for a notes folder not there; else the folder's entries.
      */
     function notesRead(folder: RowRef): FolderRead {
-        const hub = groupOf(folder.root)?.hub;
+        const hub = groupOf(folder.root, folder.path)?.hub;
         if (held.loading || held.error !== '' || hub === undefined) return null;
         if (hub.state === 'none') return 'missing';
         return hub.state === 'ok' ? noteEntries(hub, folder.path) : null;
@@ -165,7 +173,7 @@ export function createNotesSection(client: ClientState, deps: NotesSectionDeps) 
     const naming: NamingHooks = {
         refuse: (text: string) => typedRefusal(text, t),
         making: (at: NamingPlace, text: string) => {
-            const group = groupOf(at.root);
+            const group = groupOf(at.root, at.path);
             const typed = text.trim();
             const name =
                 at.mode === 'file' && !typed.toLowerCase().endsWith(NOTE_SUFFIX)
@@ -178,7 +186,7 @@ export function createNotesSection(client: ClientState, deps: NotesSectionDeps) 
             return { into: { root: at.root, path: making.into }, name: making.name };
         },
         entries: (root: string, path: string) => {
-            const group = groupOf(root);
+            const group = groupOf(root, path);
             return group === undefined ? null : noteEntries(group.hub, path);
         },
         made: (file: Place) => {
@@ -188,11 +196,11 @@ export function createNotesSection(client: ClientState, deps: NotesSectionDeps) 
         }
     };
 
-    /** Write a hub's order and say a refusal. */
-    async function order(root: string, paths: string[] | null): Promise<void> {
+    /** Write the order of the hub of the key `hub` and say a refusal. */
+    async function order(hub: string, paths: string[] | null): Promise<void> {
         if (paths === null) return;
         const owner = deps.owner();
-        const answer = await fs.orderNotes(root, paths, { said: true });
+        const answer = await fs.orderNotes(hub, paths, { said: true });
         deps.say(owner, answer.ok ? '' : refusal(answer.error ?? ''));
     }
 
@@ -213,15 +221,15 @@ export function createNotesSection(client: ClientState, deps: NotesSectionDeps) 
                     folderOf(one.path) === folderOf(onto.path)
             ),
         place: (moving, onto, place) => {
-            const group = groupOf(onto.root);
+            const group = groupOf(onto.root, onto.path);
             if (group === undefined) return;
             const paths = moving.map((one) => one.path);
-            void order(onto.root, orderPlaced(group.hub, paths, onto.path, place));
+            void order(group.hub.hub, orderPlaced(group.hub, paths, onto.path, place));
         },
         step: (row, direction) => {
-            const group = groupOf(row.root);
+            const group = groupOf(row.root, row.path);
             if (group === undefined || !isNoteRow(row)) return false;
-            void order(row.root, orderStepped(group.hub, row.path, direction));
+            void order(group.hub.hub, orderStepped(group.hub, row.path, direction));
             return true;
         }
     };

@@ -568,7 +568,7 @@ export class Held {
     #rootWatch(): RootWatch {
         this.#watch ??= new RootWatch({
             root: this.root.real,
-            notes: this.root.notes ?? '',
+            notes: this.root.notes ?? [],
             open: (real) => this.docs.has(docKey(pathToFileURL(real).href)),
             changed: (changes: FileChange[]) => this.#notices.tell(changes),
             folders: (folders) => this.#notices.folders(folders),

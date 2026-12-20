@@ -82,6 +82,8 @@
     import { registrationLabel, type ViewProps } from '$lib/state/workbench/navigation/registry';
     import type { TaskRef } from '$lib/state/sessions/terminals.svelte';
     import { useState } from '$lib/state/client/use';
+    import { HUBS_REGISTRY } from '$lib/state/shared/page/hubs';
+    import { hubRead } from '../../shared/forms/entry/card/hub-read';
     import { vocabOf } from '$lib/state/shared/words/tones';
 
     const client = useState();
@@ -182,7 +184,9 @@
     );
 
     /** The entry's own folder as a root and a path in it, undefined for a row of its file. */
-    const own = $derived(entry === null || hub === null ? undefined : ownFolder(entry, hub));
+    const own = $derived(
+        entry === null || hub === null ? undefined : ownFolder(entry, client.fs.hubs(), hub)
+    );
     const folder = $derived(own?.path);
     /** True while the listing of the folder that holds the entry's folder is read. */
     const reading = $derived(own !== undefined && listing(own.root, dirOf(own.path)).loading);
@@ -296,6 +300,9 @@
     findingsOf={page === null
         ? undefined
         : findingAbout(collectionKey, { id: key, root: page.root })}
+    findingsAlso={collection?.registry === HUBS_REGISTRY && page !== null
+        ? hubRead(client, page.root).found
+        : []}
     {row}
     data-entry={key}
     data-collection={collectionKey}
@@ -361,7 +368,7 @@
     {/snippet}
 
     {#if page !== null && own !== undefined}
-        <EntryFolder instance={instance.id} hub={own.root} {folder} {reading} />
+        <EntryFolder instance={instance.id} root={own.root} {folder} {reading} />
     {/if}
 </RecordPage>
 

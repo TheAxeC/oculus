@@ -65,11 +65,14 @@ export type StartHostsOptions = {
     /** The open workspace as it is now. */
     open: () => OpenWorkspace;
     /**
-     * The folder of secrets of the hub at a folder, its `secrets_dir`, which no app reaches and no
-     * file operation of an app's edits.
+     * The folder of secrets of the hub at a folder, its `secrets_dir` as an absolute folder ('' for
+     * none), which no app reaches and no file operation of an app's edits.
      */
     secretsDir: (dir: string) => string;
-    /** The notes folder of the hub at a folder, its `notes_dir`, where an app's new file lands. */
+    /**
+     * The notes folder of the hub at a folder, its `notes_dir` as an absolute folder, where an
+     * app's new file lands.
+     */
     notesDir: (dir: string) => string;
     /** Call the listener when the open workspace moves; the answer takes it away. */
     follow?: (listener: () => void) => () => void;
@@ -130,8 +133,8 @@ export function startHosts(options: StartHostsOptions): StartedHosts {
                 privateReal: closedToApps({
                     home: homedir(),
                     local: options.local(),
-                    perOculus: perOculus(options.open().primaryDir, options.config()),
-                    roots: withSecrets(roots(), options.secretsDir)
+                    perOculus: perOculus(options.open(), options.config()),
+                    roots: withSecrets(roots(), options.open().hubs, options.secretsDir)
                 }),
                 fs: diskFs
             }),
@@ -154,7 +157,8 @@ export function startHosts(options: StartHostsOptions): StartedHosts {
                 runOps(
                     {
                         roots: withNotes(
-                            withSecrets(roots(), options.secretsDir),
+                            withSecrets(roots(), options.open().hubs, options.secretsDir),
+                            options.open().hubs,
                             options.notesDir
                         ).map((root) => ({ ...root, dir: expandHome(root.dir) })),
                         writes: options.opsWrites,

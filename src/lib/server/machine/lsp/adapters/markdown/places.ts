@@ -5,14 +5,14 @@
 // `secrets_dir`) or in `~/.oculus`, whatever letter case names it.
 //
 // The Markdown files of a root leave out the folders `files.hidden_folders` names and every folder
-// whose name starts with a dot but one: a hub's notes folder (its `notes_dir`, which the served
-// root is marked with), whose notes are in the server's workspace as the hub's other Markdown files
-// are, and the folders under it that are not dot folders themselves.
+// whose name starts with a dot but the notes folders of the hubs in the root (their `notes_dir`,
+// which the served root is marked with), whose notes are in the server's workspace as the hubs'
+// other Markdown files are, and the folders under them that are not dot folders themselves.
 
 import { readdir, stat } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { notesMark } from '../../../../../data/helpers/files/private-folders.ts';
+import { notesMarks } from '../../../../../data/helpers/files/private-folders.ts';
 import { inHiddenFolder } from '../../../../../data/prose/markdown/note-names.ts';
 import { inside, realPath } from '../../../../core/paths.ts';
 import type { ServedRoot } from '../../uris.ts';
@@ -67,16 +67,19 @@ function hasExtension(name: string, extensions: readonly string[]): boolean {
 
 /**
  * The folders a walk for a root's Markdown files starts at, from a folder of the root: the root
- * with a hub's notes folder beside it, the notes folder for a folder above it, none for a folder in
- * another dot folder, and the folder itself otherwise.
+ * with the notes folders of the hubs in it beside it, the notes folders below a folder above them,
+ * none for a folder in another dot folder, and the folder itself otherwise.
  */
 function startsOf(reach: Reach, from: string): string[] {
-    const own = notesMark(reach.root);
-    const parts = own.split('/').filter((one) => one !== '');
-    const notes = parts.length === 0 ? null : realPath(join(reach.root.real, ...parts), true);
-    const there = notes !== null && served(notes, reach) ? notes : null;
-    if (resolve(from) === resolve(reach.root.real)) return there === null ? [from] : [from, there];
-    if (there !== null && inside(there, from)) return [there];
+    const own = notesMarks(reach.root);
+    const there = own.flatMap((path) => {
+        const parts = path.split('/').filter((one) => one !== '');
+        const notes = parts.length === 0 ? null : realPath(join(reach.root.real, ...parts), true);
+        return notes !== null && served(notes, reach) ? [notes] : [];
+    });
+    if (resolve(from) === resolve(reach.root.real)) return [from, ...there];
+    const below = there.filter((notes) => inside(notes, from));
+    if (below.length > 0) return below;
     const path = relative(reach.root.real, from).split(sep).join('/');
     return inHiddenFolder(`${path}/.`, own) ? [] : [from];
 }

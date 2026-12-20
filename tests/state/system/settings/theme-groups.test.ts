@@ -13,7 +13,7 @@
 //
 // The choice `self` of local.yml offers the people of every hub whose key resolves to them from the
 // primary hub: the primary's own, and a person of another hub whose key the primary and no third
-// hub holds, drawn with that hub's name after its words. It draws each by name, by key when the
+// hub holds, drawn with that hub's key after its words. It draws each by name, by key when the
 // name is empty, and as its words and key when they would read like another item's.
 //
 // It does not cover the choice as the view draws it, which the look does.
@@ -73,8 +73,7 @@ function listsFor(merged: Record<string, unknown>, offers: AppOffers = NONE) {
         tiers: null,
         themeClasses: [],
         codeThemeClasses: [...RULED],
-        offers,
-        folder: () => ({ state: 'ready', entries: [] })
+        offers
     });
 }
 
@@ -420,8 +419,7 @@ describe('the people of the choice self', () => {
             tiers: null,
             themeClasses: [],
             codeThemeClasses: [...RULED],
-            offers: NONE,
-            folder: () => ({ state: 'ready', entries: [] })
+            offers: NONE
         });
         const pool = poolOf(shipped['local.yml'].self, {}, lists);
         return pool.items.map((id) => pool.labels.get(id) ?? id);
@@ -443,7 +441,7 @@ describe('the people of the choice self', () => {
         expect(drawnPeople(row.people)).toEqual(row.drawn);
     });
 
-    it("offers a person of another hub whose key resolves to them from the primary, with that hub's name, and no person whose key the primary or a third hub holds (case 19)", () => {
+    it("offers a person of another hub whose key resolves to them from the primary, with that hub's key, and no person whose key the primary or a third hub holds (case 19)", () => {
         expect(
             drawnPeople({ ada: 'Ada' }, { bob: 'Bob', ada: 'Ada', kim: 'Kim' }, { kim: 'Kim' })
         ).toEqual(['Ada', 'Bob (other)']);

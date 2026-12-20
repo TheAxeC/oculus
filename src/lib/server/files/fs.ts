@@ -23,19 +23,18 @@
 // as the kind its target is, under the same rule the file route serves one by: inside the root it
 // is an ordinary entry, and pointing out of the root it is left out. A folder of a listing, and
 // each folder of the workspace, carries what it holds that Make Folder a Hub and Make Folder a
-// Project are offered by (project/make.ts, `folderMarks`), three stats of each folder listed, and a
-// folder of the workspace also whether a folder above it is a hub, so the Files view's menu draws
-// the two items as it opens. Each folder of the workspace also carries the text of its
-// `.oculus/settings.yml`, so the page's readers of the editor's per-folder records take it from the
-// folder list and ask for nothing; the git watch marks the workspaces changed when that file
-// changes.
+// Project are offered by (project/make.ts, `folderMarks`) and three stats of each folder listed,
+// so the Files view's menu draws the two items as it opens. Each folder of the workspace also
+// carries the text of its `.oculus/settings.yml`, so the page's readers of the editor's per-folder
+// records take it from the folder list and ask for nothing; the git watch marks the workspaces
+// changed when that file changes.
 //
 // The workspace is the open workspace file of server/files/workspace and nothing else: a GET with
 // no root answers it, and the actions on it as a whole are Save Workspace As (`save-workspace`, a
 // name), New Workspace (`new-workspace`, a name), Switch Workspace (`select-workspace`, a workspace
 // file's path) and Close Workspace (`close-workspace`). The folders of the open file are written
 // through the write route's `roots` kind. The notes of one hub are written in a new order through
-// the same route (`order-notes`, the hub's name and the notes' paths).
+// the same route (`order-notes`, the hub's key and the notes' paths).
 //
 // Nothing here holds state between calls: the workspace, the path of the bookmarks and the write
 // chain all come in from the request's ServerContext, so two servers in one process read two
@@ -60,8 +59,9 @@ import { resolveRootFileResult, resolveRootPath, type Root } from './files.ts';
 import { readBookmarks } from './fs/bookmarks.ts';
 import type { GitCredentials } from '../core/git/credentials.ts';
 import { ignoredIn } from '../core/git/files.ts';
-import { folderMarks, hubAbove } from './project/make.ts';
-import { notesFolderOf, notesFolderState, readAllNotes, writeNoteOrder } from './fs/notes.ts';
+import { folderMarks } from './project/make.ts';
+import { notesStateIn, readAllNotes, writeNoteOrder } from './fs/notes.ts';
+import { withNotes, withSecrets } from '../../data/helpers/files/private-folders.ts';
 import { chained, type FsWrites } from '../core/json.ts';
 import { foldsCase, inside, realPath } from '../core/paths.ts';
 import {
@@ -101,22 +101,26 @@ type AnsweredFolder = {
     path: string;
     dir: string;
     real: string;
-    hub: boolean;
     folds?: true;
     /**
-     * A hub's folder of secrets against its folder, its `secrets_dir`, which the page withholds
-     * from every language server's edit (`isPrivateFile`); absent on a folder that is no hub.
+     * The folders of the hubs that lie in the folder, each by its path inside it ('' for the
+     * folder itself); absent on a folder that holds no hub.
      */
-    secrets?: string;
+    hubs?: string[];
     /**
-     * A hub's notes folder against its folder, its `notes_dir`, which the Notes section and the
-     * note readers of the page place the notes by; absent on a folder that is no hub.
+     * The folders of secrets of the hubs, their `secrets_dir`, that lie in the folder, each by its
+     * path inside it, which the page withholds from every language server's edit
+     * (`isPrivateFile`); absent on a folder that holds none.
      */
-    notes?: string;
+    secrets?: string[];
+    /**
+     * The notes folders of the hubs, their `notes_dir`, that lie in the folder, each by its path
+     * inside it, which the note readers of the page place the notes by; absent on a folder that
+     * holds none.
+     */
+    notes?: string[];
     /** What the folder holds that the two make controls are offered by (project/make.ts). */
     marks?: FolderMarks;
-    /** A folder above it, up to the home folder and not including it, is a hub. */
-    above?: true;
     /**
      * The text of the folder's `.oculus/settings.yml`, or null when none reads (`settingsText`).
      */
@@ -130,6 +134,13 @@ export type WorkspacesAnswer = {
     /** The open workspace file, or null while the workspace is unsaved. */
     open: { path: string; name: string; hub: string; real: string } | null;
     folders: AnsweredFolder[];
+    /**
+     * The hubs of the workspace in the order of the walk for records
+     * (data/sources/records/manifests.ts `workspaceHubs`): each hub's key, the workspace folder
+     * holding it by name and its path inside that folder, '' at its top.
+     */
+    hubs: { key: string; root: string; path: string }[];
+    /** The key of the primary hub, or null with no primary. */
     primary: string | null;
     /**
      * Where oculus's own `config/` folder lies among the folders: the name of the folder holding it
@@ -155,7 +166,7 @@ export type WorkspacesAnswer = {
  * The names of the keys the primary's `local.yml` sets, the default text by key, the text of the
  * value in force by key (one line for each row of a joined list), the hubs whose files set each
  * joined list, the move to the port the file names that the server could not make, and each hub's
- * own file as the This machine scope edits it, by the hub's name, every secret masked (none from a
+ * own file as the This machine scope edits it, by the hub's key, every secret masked (none from a
  * target built without the hubs' files).
  */
 type MachineAnswer = {
@@ -239,9 +250,15 @@ export type FsTarget = {
     ignored: IgnoredCache;
     /** The server context's git credentials, which the ignored names are asked of git with. */
     credentials: GitCredentials;
-    /** The folder of secrets of the hub at a folder, its `secrets_dir`, which the answer marks. */
+    /**
+     * The folder of secrets of the hub at a folder, its `secrets_dir` as an absolute folder ('' for
+     * none), which the answer marks the folders holding it with.
+     */
     secretsDir: (dir: string) => string;
-    /** The notes folder of the hub at a folder, its `notes_dir`, which the answer marks. */
+    /**
+     * The notes folder of the hub at a folder, its `notes_dir` as an absolute folder ('' for none),
+     * which the answer marks the folders holding it with.
+     */
     notesDir: (dir: string) => string;
     /** The names of the folders a listing leaves out unless hidden files are asked for. */
     hiddenFolders: readonly string[];
@@ -413,8 +430,8 @@ export function settingsText(roots: Root[], name: string): string | null {
 
 /**
  * The answer a GET with no root gives: the open workspace and the files that can be switched to,
- * each hub's folder marked with its folder of secrets (`secretsDir`) and its notes folder
- * (`notesDir`).
+ * each folder marked with the hubs in it, the folders of secrets (`secretsDir`) and the notes
+ * folders (`notesDir`) of the hubs that lie in it.
  */
 export function workspacesAnswer(
     open: OpenWorkspace,
@@ -424,6 +441,9 @@ export function workspacesAnswer(
     notesDir: (dir: string) => string
 ): WorkspacesAnswer {
     const home = realHome();
+    const marked = withNotes(withSecrets(open.roots, open.hubs, secretsDir), open.hubs, notesDir);
+    const listed = (paths: string[] | undefined): string[] | undefined =>
+        paths === undefined || paths.length === 0 ? undefined : paths;
     return {
         home: homedir(),
         open:
@@ -438,19 +458,24 @@ export function workspacesAnswer(
         folders: open.folders.map((one) => {
             const real = realPath(one.dir);
             const marks = real === null ? {} : folderMarks(real, home);
+            const root = marked.find((each) => each.key === one.name);
+            const hubs = listed(root?.hubs);
+            const secrets = listed(root?.secrets);
+            const notes = listed(root?.notes);
             return {
                 name: one.name,
                 path: one.path,
                 dir: one.dir,
                 real: real ?? '',
-                hub: one.hub,
                 ...(foldsCase(one.dir) ? { folds: true as const } : {}),
-                ...(one.hub ? { secrets: secretsDir(one.dir), notes: notesDir(one.dir) } : {}),
+                ...(hubs === undefined ? {} : { hubs }),
+                ...(secrets === undefined ? {} : { secrets }),
+                ...(notes === undefined ? {} : { notes }),
                 ...(Object.keys(marks).length === 0 ? {} : { marks }),
-                ...(real !== null && hubAbove(real, home) ? { above: true as const } : {}),
                 settings: settingsText(open.roots, one.name)
             };
         }),
+        hubs: open.hubs.map((one) => ({ key: one.name, root: one.root, path: one.path })),
         primary: open.primary,
         engine: configPlace(open, engine),
         config: configDir(engine),
@@ -480,7 +505,7 @@ export async function handleFs(request: Request, into: FsTarget): Promise<Respon
     }
     if (url.searchParams.get('notes') !== null) {
         return json(
-            { hubs: readAllNotes(open.hubs, open.primary, into.notesDir) },
+            { hubs: readAllNotes(open.hubs, open.primary, into.notesDir, open.roots) },
             { headers: NO_STORE }
         );
     }
@@ -566,16 +591,16 @@ function actionAnswer(
  */
 function orderNotes(
     fields: FsFields,
-    hubs: readonly { name: string; dir: string }[],
+    open: OpenWorkspace,
     notesDir: (dir: string) => string
 ): Response {
-    const hub = hubs.find((one) => one.name === fields.root);
+    const hub = open.hubs.find((one) => one.name === fields.root);
     if (hub === undefined)
         return json({ error: 'no-such-hub' }, { status: 400, headers: NO_STORE });
     const notes = notesDir(hub.dir);
-    if (notesFolderState(hub.dir, notes).state !== 'ok')
+    if (notesStateIn(notes, open.roots).state !== 'ok')
         return json({ error: 'no-such-note' }, { status: 400, headers: NO_STORE });
-    const refused = writeNoteOrder(notesFolderOf(hub.dir, notes), fields.ids);
+    const refused = writeNoteOrder(notes, fields.ids);
     if (refused !== null) return json({ error: refused }, { status: 400, headers: NO_STORE });
     return json({ ok: true, changed: ['note'], refused: [] }, { headers: NO_STORE });
 }
@@ -586,7 +611,7 @@ function orderNotes(
 function act(fields: FsFields, into: FsTarget): Response {
     const action = fields.action;
     if (action === 'order-notes') {
-        return orderNotes(fields, into.workspace.open().hubs, into.notesDir);
+        return orderNotes(fields, into.workspace.open(), into.notesDir);
     }
     if (action === 'save-workspace') {
         return actionAnswer(saveWorkspaceAs(into.workspace.stateFolder, fields.name));

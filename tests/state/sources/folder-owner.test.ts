@@ -2,7 +2,8 @@
 // own folder the folder is (`folderOwnerAt`), an entry of a collection read from that folder or a
 // project whose folder it is, a workspace folder's own project included; a folder that is no
 // record's own folder, such as the folder above one or the hub's folder of a project that is a row
-// of the projects file, offers no Detach Folder.
+// of the projects file, and the folder of a hub's record, which is always its folder, offer no
+// Detach Folder.
 //
 // Nothing here reads or writes a file: the records are written out as the page holds them.
 
@@ -82,5 +83,26 @@ describe('the record Detach Folder moves (folderOwnerAt)', () => {
     it("names no record for a folder above a record's folder, nor for the hub's folder", () => {
         expect(ownerOf('hub', 'funding')).toBeNull();
         expect(ownerOf('hub', '')).toBeNull();
+    });
+
+    it("names no record for the folder of a hub's record, which is always its folder", () => {
+        const record: Entry = {
+            id: 'lab',
+            title: 'Lab',
+            fields: { id: 'lab' },
+            root: 'lab',
+            file: '/w/hub/lab/project.yml',
+            index: -1,
+            folder: { path: 'lab', dir: '/w/hub/lab' }
+        };
+        const hubs: Collection = {
+            id: 'lab:hubs',
+            root: 'lab',
+            title: 'Hubs',
+            file: '',
+            registry: 'hubs',
+            entries: [record]
+        };
+        expect(folderOwnerAt([hubs], [], 'lab', 'lab', () => 'projects')).toBeNull();
     });
 });

@@ -20,11 +20,11 @@ import {
 import { mapShape, readAs, textOrNumberOnlyShape } from '../../shapes/shapes.ts';
 import { vocabKeys } from '../../shapes/vocab-keys.ts';
 import {
-    HUBS_TARGET,
+    HUBS_REGISTRY,
     MANIFEST,
-    PROJECTS_TARGET,
     REGISTRY_SHAPES,
-    VOCAB_PREFIX
+    VOCAB_PREFIX,
+    reservedTarget
 } from '../../helpers/hub-names.ts';
 import { keptResources } from '../normalise.ts';
 import { keyedSchema } from '../../shapes/schema-field.ts';
@@ -135,17 +135,12 @@ export function listsOf(
     };
 }
 
-/** Whether a `foreign_key:` target names itself: `projects`, `hubs`, or a vocabulary list. */
-function selfNamed(target: string): boolean {
-    return target === PROJECTS_TARGET || target === HUBS_TARGET || target.startsWith(VOCAB_PREFIX);
-}
-
 /**
- * The lists `lists` gives, with the target `hubs` giving the names `hubs`: the hubs of the
+ * The lists `lists` gives, with the target `hubs` giving the keys `hubs`: the hubs of the
  * workspace a record may name in its `hub:`.
  */
 export function withHubs(lists: Lists, hubs: readonly string[]): Lists {
-    return (target) => (target === HUBS_TARGET ? [...hubs] : lists(target));
+    return (target) => (target === HUBS_REGISTRY ? [...hubs] : lists(target));
 }
 
 /**
@@ -157,7 +152,7 @@ export function targetRegistry(
     target: string,
     collections: readonly Pick<CollectionEntry, 'key' | 'registry'>[]
 ): RegistryName | undefined {
-    if (selfNamed(target)) return undefined;
+    if (reservedTarget(target)) return undefined;
     const registry = collections.find((one) => one.key === target)?.registry;
     return REGISTRIES.find((name) => name === registry);
 }
@@ -173,7 +168,7 @@ export function targetName(
     target: string,
     collections: readonly Pick<CollectionEntry, 'key' | 'registry'>[]
 ): string | undefined {
-    if (selfNamed(target)) return target;
+    if (reservedTarget(target)) return target;
     if (!collections.some((one) => one.key === target)) return undefined;
     return targetRegistry(target, collections) ?? target;
 }
@@ -192,7 +187,7 @@ export function targetLists(
     lists: Lists
 ): Lists {
     return (target) => {
-        if (selfNamed(target)) return lists(target);
+        if (reservedTarget(target)) return lists(target);
         if (!collections.some((one) => one.key === target)) return undefined;
         const registry = targetRegistry(target, collections);
         if (registry !== undefined) return lists(registry);

@@ -42,8 +42,10 @@ text:
             missing_dir: '{0}: no such folder'
             bad_scan_depth: '{0}: repository_scan_depth not a whole number from -1'
             same_dir: 'same folder as {0}'
-            primary_unknown: 'primary {0} is no folder'
-            primary_not_hub: 'primary {0} is no hub'
+            primary_unknown: 'primary {0} is no hub key'
+            hub_no_record: 'settings but no hub record'
+            hub_key_unusable: 'hub key {0}: empty, or holds / or :'
+            hub_key_twice: 'hub key {0} already used at {1}'
             file_unreadable: 'unreadable: {0}'
             file_unparsed: 'does not parse'
             file_not_a_map: 'not a map'
@@ -105,8 +107,6 @@ text:
             new_entry_folders_outside: 'new_entry_folders.{0}: outside the workspace'
             new_entry_folders_dot: 'new_entry_folders.{0}: under a dot folder or node_modules'
             new_entry_folders_record: "new_entry_folders.{0}: inside a record's folder"
-            picture_folder_text: '{0}: not a folder name'
-            picture_folder_outside: '{0}: outside the hub'
         places:
             not_map: 'paths not a map'
             not_text: '{0} not text'
@@ -157,6 +157,10 @@ text:
             hub_word_gone: '{0}: no word {1}'
             hub_key_not_map: '{0} not a map'
             hub_key_primary: '{0}: read from the primary hub only'
+            place_no_root: '{0}: {1} names no workspace folder'
+            place_shape: '{0}: {1} is not a place'
+            place_outside: '{0}: {1} leaves its folder'
+            place_root: '{0}: no workspace folder {1}'
             settings_not_a_map: 'settings not a map'
             settings_hub_key: "{0} belongs in the hub's config.yml"
             settings_unknown: 'unknown option {0}'
@@ -337,7 +341,8 @@ text:
             hue: 'a hue name'
             colour: 'a hue of the palette'
             path: 'an absolute or ~/ path'
-            hub_path: 'a path in the hub'
+            hub_path: 'a path in its folder'
+            place: 'a place, { root, path }'
             slots:
                 one: 'a list of {0} item'
                 other: 'a list of {0} items'

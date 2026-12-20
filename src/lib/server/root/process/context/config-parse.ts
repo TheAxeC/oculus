@@ -87,7 +87,8 @@ export function contextConfig(
                 {
                     folders: open().folders.map((one) => one.name),
                     own: own.config
-                }
+                },
+                open().folders.map((one) => ({ key: one.name, dir: one.dir }))
             )
     });
     return { configCache, appsHeld, language };

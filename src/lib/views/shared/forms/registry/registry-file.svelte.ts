@@ -58,7 +58,7 @@ export function registryFile(client: ClientState, kind: RegistryKind): RegistryF
     /** The registry's collection of each hub that holds one, the primary hub's first. */
     const held = $derived(registryCollections(kind));
     const collection = $derived(held.find((one) => rootOf(one) === client.fs.primary()) ?? null);
-    const source = $derived(viewSourceFile(kind, configMap(), client.fs.primary()));
+    const source = $derived(viewSourceFile(kind, configMap(), client.fs.primaryHub()));
     /** The registry file of each hub that holds one, the primary hub's first. */
     const parts = $derived(
         held.map((one) => ({
@@ -66,7 +66,7 @@ export function registryFile(client: ClientState, kind: RegistryKind): RegistryF
             file:
                 rootOf(one) === client.fs.primary()
                     ? source
-                    : fileUnder(one.file, client.fs.roots(), client.fs.primary()),
+                    : fileUnder(one.file, client.fs.roots(), client.fs.primaryHub()),
             faults: identityFaults(one.entries, one.primary_key ?? null, one.key_fault)
         }))
     );

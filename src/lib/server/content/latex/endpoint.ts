@@ -37,6 +37,8 @@ import type {
 import type { OpsRefusal } from '../../../data/file-ops.ts';
 import { tokenedBody } from '../../core/auth.ts';
 import { realPath } from '../../core/paths.ts';
+import { joinPath } from '../../../data/helpers/files/paths.ts';
+import type { WorkspaceHub } from '../../files/workspace/open.ts';
 import { projectDirectory, resolveRootPath, type Root } from '../../files/files.ts';
 import {
     buildStateIn,
@@ -68,6 +70,11 @@ export type LatexTarget = {
     project: (id: string) => Pick<Project, 'folder' | 'root' | 'workspaceFolder' | 'places'> | null;
     /** The roots the file browser serves, which a root key of a request is looked up in. */
     roots: () => Root[];
+    /**
+     * The hubs of the open workspace, each by its key, its folder, and the served root holding it
+     * with its path there, which a project's hub is looked up in.
+     */
+    hubs: () => readonly WorkspaceHub[];
     /** The formatter Format Document runs, read from the merged config at each request. */
     formatting: () => LatexFormatting;
     /** What a build and SyncTeX are set by, read from the merged config at each request. */
@@ -87,8 +94,8 @@ export type LatexTarget = {
 type AnsweredMain = MainState & { build: BuildOutcome };
 
 /**
- * The state of a project: the served root that holds it (the folder name of its hub, or its
- * repository's root), its folder under that root, the folder its mains sit in against that folder,
+ * The state of a project: the served root that holds it (the workspace folder holding its hub, or
+ * its repository's root), its folder under that root, the folder its mains sit in against that folder,
  * and one state per main file. The folder is empty for a project of a repository, which is its
  * root's top.
  */
@@ -212,10 +219,11 @@ function projectScope(into: LatexTarget, id: string): Scope | Response {
     if (id === '') return refuse(400, 'not-an-action');
     const project = into.project(id);
     if (project === null) return refuse(404, 'no-project');
-    // The hub a project lies in is the served root of its own name.
+    // The hub a project lies in, found by the hub's key among the workspace's hubs.
     const key = hubOf(project);
-    const hub = into.roots().find((one) => one.key === key)?.dir;
-    if (hub === undefined) return refuse(404, 'no-project');
+    const held = into.hubs().find((one) => one.name === key);
+    if (held === undefined) return refuse(404, 'no-project');
+    const hub = held.dir;
     // One rule for resolving a project's folder beneath the hub, the one the terminal actions run
     // through: a folder that would leave the hub throws there and is a 404 here. A project of a
     // repository lies in the repository, which is its own root and bounds what is read.
@@ -225,8 +233,8 @@ function projectScope(into: LatexTarget, id: string): Scope | Response {
     } catch {
         return refuse(404, 'outside');
     }
-    const home = project.workspaceFolder ?? { root: key, dir: hub };
-    const under = project.workspaceFolder === undefined ? project.folder : '';
+    const home = project.workspaceFolder ?? { root: held.root, dir: hub };
+    const under = project.workspaceFolder === undefined ? joinPath(held.path, project.folder) : '';
     // A project whose documents name no `.tex` file (its `paths.<label>`, else its hub's
     // `project_docs`) has no folder of mains, so it holds no main file and draws no LaTeX panel.
     const manuscript = project.places === undefined ? null : manuscriptFolder(project.places.docs);

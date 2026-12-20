@@ -62,7 +62,8 @@ import {
     type OpsRefusal,
     type OpsRequest
 } from '../../../data/file-ops.ts';
-import { notesMark, privateFolders } from '../../../data/helpers/files/private-folders.ts';
+import { notesMarks, privateFolders } from '../../../data/helpers/files/private-folders.ts';
+import { joinPath } from '../../../data/helpers/files/paths.ts';
 import {
     FILES_KIND,
     type FileField,
@@ -159,8 +160,8 @@ export type Scope = {
     /** The folders no `lsp-edit` or `writing-fix` writes in (`privateFolders`). */
     withheld: readonly string[];
     /**
-     * The served hubs with their notes folders (`withNotes` marks them), a name landing in one of
-     * those by its rule.
+     * The notes folders the served roots are marked with (`withNotes`), as absolute folders, a name
+     * landing in one of those by its rule.
      */
     hubs: readonly NotesHub[];
     history?: string;
@@ -694,7 +695,7 @@ export function runOpsFrom(
             trashReplaced: deps.trashReplaced ?? true,
             withheld: privateFolders(into.roots, into.home ?? homedir()),
             hubs: into.roots.flatMap((one) =>
-                one.hub === true ? [{ dir: one.dir, notes: notesMark(one) }] : []
+                notesMarks(one).map((path) => ({ notes: joinPath(one.dir, path) }))
             ),
             history: into.history,
             search: { timeout: into.searchTimeout, run: deps.search },

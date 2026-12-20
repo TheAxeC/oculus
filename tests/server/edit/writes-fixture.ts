@@ -162,7 +162,8 @@ export function personalWorld(): PersonalWorld {
     const config: PortfolioConfig = {
         ...base,
         repositories: [served],
-        workspaceFolders: [{ key: 'hub', dir: root, hub: true }, served],
+        workspaceFolders: [{ key: 'hub', dir: root }, served],
+        hubs: [{ key: 'hub', dir: root, root: 'hub', path: '' }],
         hubKey: 'hub',
         primaryHub: 'hub'
     };

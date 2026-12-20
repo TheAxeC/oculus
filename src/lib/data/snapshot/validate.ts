@@ -192,18 +192,20 @@ function checkSelfRelated(manifest: RawManifest, catalog: TextCatalog, findings:
  * Every project folder has a name of its own. The folder name is the project's id, and a
  * repository's id is its root's key, so two manifests under folders of one name are one id: the
  * second card overwrites the first, and the sessions matcher, which finds a project by its folder
- * name, cannot tell the two apart.
+ * name, cannot tell the two apart. A project at the top of a workspace folder is named by that
+ * folder's key, and any other by the last name of its folder.
  */
 function checkFolderNames(raw: RawPortfolio, catalog: TextCatalog, findings: Finding[]): void {
     const byName = new Map<string, RawManifest[]>();
     for (const manifest of raw.manifests) {
+        const at = manifest.workspaceFolder;
         const name =
-            manifest.workspaceFolder?.root ??
-            manifest.folder
-                .split('/')
-                .filter((part) => part !== '')
-                .pop() ??
-            '';
+            at?.path === ''
+                ? at.root
+                : ((at?.path ?? manifest.folder)
+                      .split('/')
+                      .filter((part) => part !== '')
+                      .pop() ?? '');
         if (name === '') continue;
         byName.set(name, [...(byName.get(name) ?? []), manifest]);
     }

@@ -18,6 +18,7 @@
 import { z } from 'zod';
 import { readJson } from '../../../data/shapes/shapes.ts';
 import { foldedPath, joinPath } from '../../../data/helpers/files/paths.ts';
+import { placeName } from '../../../data/helpers/keys/setting-place.ts';
 import {
     WEBSITE_REFUSALS,
     type ChainLine,
@@ -41,7 +42,7 @@ export type WebsiteDeps = {
     /** The merged configuration as the page last received it. */
     config: () => Record<string, unknown> | null;
     snapshot: () => Snapshot | null;
-    look: Pick<FileLookups, 'primary' | 'unsavedUnknown'>;
+    look: Pick<FileLookups, 'primary' | 'hubs' | 'unsavedUnknown'>;
     heldUnsaved: (file: { root: string; path: string }) => boolean;
     /** Approve a chain of lines in a folder, as the command form approves a command. */
     approve: (repo: string, lines: ChainLine[]) => Promise<{ ok: boolean; error?: string }>;
@@ -124,7 +125,7 @@ export function createWebsite(deps: WebsiteDeps): WebsiteStore {
     function off(): string | null {
         if (!selfKnown(deps.snapshot())) return t('career.website_no_person');
         const setting = settingsOf(deps.config());
-        if ((setting?.folder ?? '') === '') return t('career.website_no_folder');
+        if ((setting?.folder ?? null) === null) return t('career.website_no_folder');
         if (setting?.cvSections.length === 0) return t('career.website_no_cv_sections');
         if (setting?.paperFields.length === 0 || setting?.paperList === '') {
             return t('career.website_no_paper_fields');
@@ -148,13 +149,16 @@ export function createWebsite(deps: WebsiteDeps): WebsiteStore {
 
     /** The refusal of a press over a generated file a source tab holds unsaved text of. */
     function unsaved(): string | null {
-        const root = deps.look.primary();
+        const key = deps.look.primary();
+        const hub = deps.look.hubs().find((one) => one.key === key);
         const setting = settingsOf(deps.config());
-        if (root === null || setting === null) return null;
+        if (hub === undefined || setting === null) return null;
+        if (setting.folder === null) return null;
+        const folder = placeName(setting.folder, hub);
         const { cv, papers, industry } = setting.files;
         for (const name of [cv, papers, industry]) {
-            const path = foldedPath(joinPath(setting.folder, name)).slice(1);
-            const answer = unsavedAnswer({ root, path }, deps.look, deps.heldUnsaved);
+            const path = foldedPath(joinPath(folder.path, name)).slice(1);
+            const answer = unsavedAnswer({ root: folder.root, path }, deps.look, deps.heldUnsaved);
             if (answer !== null) return answer.error ?? '';
         }
         return null;

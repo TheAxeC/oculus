@@ -2,11 +2,13 @@
     // Layer 3, view partial. The control of one option of a defaults file, drawn from the option's
     // catalog entry by editors/FieldControl.svelte: a checkbox for a toggle, a number box held to
     // its range, a text box for a text or a scalar, a text area, a choice, a glyph, hue or colour
-    // picker, a folder, file or path box, a password box for a secret, and for a list, a multi, a
-    // parked list or a family its editor (../editors/Editor.svelte), drawn empty with its Add when
-    // no layer gives a value. A list or family in force in a shape the editor does not draw has no
-    // control: the item says which key holds which shape (Item.svelte), and nothing opens the
-    // file. A row set one value at a time with no value in force draws its control empty.
+    // picker, a place for a folder or file (../editors/PlaceControl.svelte: a pick of the workspace
+    // folder, a path box and in the app Choose), a path box, a password box for a secret, and for a
+    // list, a multi, a parked list or a family its editor (../editors/Editor.svelte), drawn empty
+    // with its Add when no layer gives a value. A list or family in force in a shape the editor
+    // does not draw has no control: the item says which key holds which shape (Item.svelte), and
+    // nothing opens the file. A row set one value at a time with no value in force draws its
+    // control empty.
     //
     // A box keeps its unsent text in the tab's instance state under the row's slot, its file and
     // key and the hub or folder of the scope when that is not the primary or the workspace
@@ -36,6 +38,7 @@
     import { useState } from '$lib/state/client/use';
     import Editor from '../editors/Editor.svelte';
     import FieldControl from '../editors/FieldControl.svelte';
+    import PlaceControl from '../editors/PlaceControl.svelte';
     import { plainText, said } from './said';
 
     const {
@@ -135,7 +138,20 @@
     const drawn = $derived(drawsEditor(row));
 </script>
 
-{#if single}
+{#if single && (control === 'folder' || control === 'file')}
+    <div class="box" role="presentation" onkeydown={revert}>
+        <PlaceControl
+            spec={row.entry}
+            {held}
+            label={row.title}
+            {lists}
+            text={typed}
+            ontext={type}
+            onsettle={settle}
+            invalid={refusal}
+        />
+    </div>
+{:else if single}
     <div class="box" class:wide={control === 'long'} role="presentation" onkeydown={revert}>
         <FieldControl
             spec={row.entry}

@@ -15,8 +15,18 @@
 // are findings through settings/problems.ts, and another hub's through `hubRowFindings` of
 // config/catalogs.ts, which its own read (data/index.ts, `readOtherHub`) calls.
 
-import { LAST_RUNS, type FeedKind, type HubLayout, type LastRun } from '../../../model/index.ts';
+import {
+    LAST_RUNS,
+    type CollectionEntry,
+    type FeedKind,
+    type HubLayout,
+    type LastRun,
+    type PortfolioConfig,
+    type RegistryName
+} from '../../../model/index.ts';
+import { REGISTRY_SHAPES, fromHubFile } from '../../../helpers/hub-names.ts';
 import { valueProblem } from '../catalog/value-rule.ts';
+import { placeDir } from '../../../helpers/keys/setting-place.ts';
 import {
     checkedRows,
     heldAt,
@@ -123,6 +133,35 @@ export function feedRegistries(
         }
     }
     return kept;
+}
+
+/** Whether the hub's own settings file holds a key, by the `from` that loadConfig returned. */
+export function named(from: Readonly<Partial<Record<string, string>>>, key: string): boolean {
+    const file = from[key];
+    return file !== undefined && fromHubFile(file);
+}
+
+/**
+ * What the hub's own settings file leaves to the engine's defaults, see `PortfolioConfig.unnamed`.
+ * A registry or a feed is named when an entry of the hub's `collections:` list names it in
+ * `registry:`; the feeds are the words of `feed_registries`.
+ */
+export function unnamedBy(
+    from: Readonly<Partial<Record<string, string>>>,
+    collections: readonly CollectionEntry[],
+    feedWords: readonly FeedKind[]
+): NonNullable<PortfolioConfig['unnamed']> {
+    const listed = named(from, 'collections');
+    const names = (registry: string): boolean =>
+        listed && collections.some((file) => file.registry === registry);
+    const all = Object.keys(REGISTRY_SHAPES) as RegistryName[];
+    return {
+        registries: all.filter((name) => !names(name)),
+        feeds: feedWords.filter((feed) => !names(feed)),
+        collections: !listed,
+        literature: listed && !names('literature'),
+        deck: !named(from, 'portfolio_deck')
+    };
 }
 
 /** The words of a value the rule of a multi reads as words: a list of texts, or one text. */
@@ -236,23 +275,34 @@ export function projectDocList(
 }
 
 /**
- * The folder of secrets of a hub by its folder, its `secrets_dir`, read from the hub's settings as
- * `settings` gives them; the finding of a refused value is the finding passes'.
+ * The folder of secrets of a hub by its folder, its `secrets_dir`, as an absolute folder, '' for
+ * none: read from the hub's settings as `settings` gives them and placed in the workspace's folders
+ * `folders` gives (data/helpers/keys/setting-place.ts). The finding of a refused value is the
+ * finding passes'.
  */
 export function secretsOf(
-    settings: (dir: string) => { config: Record<string, unknown> }
+    settings: (dir: string) => { config: Record<string, unknown> },
+    folders: () => readonly { key: string; dir: string }[]
 ): (dir: string) => string {
-    return (dir) => hubLayout(settings(dir).config, []).secretsDir;
+    return (dir) => {
+        const place = hubLayout(settings(dir).config, []).secretsDir;
+        return place === null ? '' : (placeDir(place, dir, folders()) ?? '');
+    };
 }
 
 /**
- * The notes folder of a hub by its folder, its `notes_dir`, read from the hub's settings as
- * `settings` gives them; the finding of a refused value is the finding passes'.
+ * The notes folder of a hub by its folder, its `notes_dir`, as an absolute folder, '' for none:
+ * read from the hub's settings as `settings` gives them and placed in the workspace's folders
+ * `folders` gives. The finding of a refused value is the finding passes'.
  */
 export function notesOf(
-    settings: (dir: string) => { config: Record<string, unknown> }
+    settings: (dir: string) => { config: Record<string, unknown> },
+    folders: () => readonly { key: string; dir: string }[]
 ): (dir: string) => string {
-    return (dir) => hubLayout(settings(dir).config, []).notesDir;
+    return (dir) => {
+        const place = hubLayout(settings(dir).config, []).notesDir;
+        return place === null ? '' : (placeDir(place, dir, folders()) ?? '');
+    };
 }
 
 /**
@@ -268,10 +318,10 @@ export function hubLayout(config: Record<string, unknown>, problems: SettingProb
         codeDir: sources.text('code_dir'),
         deckDir: sources.text('deck_dir'),
         leadsRunWord: sources.text('leads_run_word'),
-        linkedinDir: sources.text('linkedin_dir'),
+        linkedinDir: sources.place('linkedin_dir'),
         linkedinIdeaPrefix: sources.text('linkedin_idea_prefix'),
-        secretsDir: sources.text('secrets_dir'),
-        notesDir: sources.text('notes_dir'),
+        secretsDir: sources.place('secrets_dir'),
+        notesDir: sources.place('notes_dir'),
         depositIgnored: behavior.strings('deposit.default_ignore'),
         clusterFolder: behavior.text('slurm.cluster_folder'),
         unsent: behavior.strings('slurm.unsent'),

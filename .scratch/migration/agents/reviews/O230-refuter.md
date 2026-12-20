@@ -374,3 +374,149 @@ Cases of the brief's "Cases":
 Usage: a287389c0295f051f, claude-opus-5-5, 378678 tokens (context at the end, from its transcript; the completion notice was not kept), 148 tool uses, 1463 s
 
 No file was written outside the scratch folder `/private/tmp/claude-502/s/422489677454/scratchpad/O230-review`, which is removed. The worktree's `git status --short` count is unchanged at 324. No process of this review is left running.
+## Repair round 1, refuted
+
+Both defects of `defects_from_axel` are fixed in the code. Round items 9 (13 tests handed back) and 12 (some sentences still say "a hub name") are partial, and brief items 7 and 13 are violated on the same words. Every red test line of the reruns read "Test timed out in 5000ms", run while another reviewer's vitest ran (load average 6 to 15); all pass with `--testTimeout 60000`.
+
+### Verification lines
+
+All commands ran from `.agents/worktrees/migration-O230`. The changed-file list is `git status --short` (342 lines) with `.scratch/` left out and untracked folders expanded.
+
+- prettier over the 326 changed files, svg and dot left out, `xargs -0 npx prettier --check`: "All matched files use Prettier code style!", exit 0.
+- eslint over the 304 changed `.ts`, `.svelte`, `.js` and `.mjs` files: no output, exit 0.
+- ASCII gate, the spec's perl form over `$(find src tests config -type f ! -name local.yml)`: no line, "exit 0". The same perl test over `README.md`, `docs/apps.md`, `docs/templates.md`, `docs/palette.md` and `utils/shots/hub.mjs`: no line.
+- `npm run check`: "COMPLETED 4840 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS".
+- `sh utils/unused-exports.sh | diff ../migration-O230-base/unused-exports.txt -`: "diff exit 0". The script's first line reads "Unused exports (222)".
+- `npm run diagrams`: `md5 -q docs/diagrams/* | md5` gave 4f1c0076a05b88aa1352d0f9c993cd26 before and after, the builder's figure.
+- `npm run docs:palette`: `md5 -q docs/palette.md` gave b5a5d036b01eb72eb44a00d819d66b77 before and after.
+- `npx vitest run --maxWorkers 2 --reporter=dot tests/checks/`, under `env -u TMPDIR nice -n 10`: "Test Files  7 failed | 16 passed (23)", "Tests  12 failed | 333 passed | 9 skipped (354)"; every red line "Error: Test timed out in 5000ms." (cycles, order, diagrams, palette, catalog-file-keys, history, boundaries). The same with `--testTimeout 60000`: "Test Files  23 passed (23)", "Tests  345 passed | 9 skipped (354)".
+- The 291 related non-check files the report lists (report line 449, every path present): "Test Files  4 failed | 287 passed (291)", "Tests  10 failed | 4393 passed (4403)", "10 Error: Test timed out in 5000ms." (deck-folders, deposit-rows, self, hub-portfolio). Those 4 with `--testTimeout 60000`: "Test Files  4 passed (4)", "Tests  54 passed (54)". Again at the default timeout: "Test Files  1 failed | 3 passed (4)", "Tests  2 failed | 52 passed (54)", both in deposit-rows, "Test timed out in 5000ms". Verbose at 60 s: deposit-rows "reads the first tag that applies ..." 5043ms and "fetches every made mirror ..." 4231ms; hub-portfolio cases 1503 to 3858 ms.
+- Size: no changed `.ts` over 880 lines, no `.svelte` over 520 (`FieldControl.svelte` is 520), no folder over 10 items. `sh utils/tree/folder-check.sh` printed nothing.
+- The builder's quoted evidence for round 1, rerun: `grep -n readdirSync src/lib/data/sources/records/hub-list.ts`: nothing; `grep -rn HUBS_TARGET src tests config docs README.md`: nothing; `grep -rnw HUBS`: 6 lines, all test-local constants in `hub-names.test.ts` and `scopes.client.test.ts`; name counts `hub_folder_top` 0, `hub_findings_none` 0, `hub-found` 0, `pickedOf` 9, `pickerLine` 8, `served as \{0\}` 1, `HUB_RECORD` 12, `workspaceHubs` 14, all reproduce. `ls ~/workspace/research-hub/.oculus/`: "apps bookmarks.yml config.yml data local.yml memories notes tasks wallpaper workspaces", reproduces. `ls -A .agents/` in the worktree: "plan.yaml", reproduces. The history-words grep over added comment lines, test titles and untracked files: only sequence or state words ("earlier hub", "before the sheet", "still holds", "no longer a hub at the next read"), none history. Not rerun: the case program, the base-copy runs and the base timings (Declined to judge).
+
+### Item verdicts over the whole diff
+
+1. A hub is a record: holds. One walk function serves both callers, but the disk is walked twice (Spec 2).
+2. Which hub a record belongs to: holds.
+3. Primary by key: holds.
+4. Hubs collection: holds.
+5. Hub card: holds by reading. Its drawing is for the look; Behaviour 2 is a landing merge.
+6. Make Folder a Hub: holds.
+7. Places: violated (Standards 1, the `wallpaper.image` help still says "a hub name").
+8. Paths in the workspace file: holds.
+9. Folder path in Settings: holds. The open edit state is Behaviour 1.
+10. Data change: holds.
+11. Git watch: holds by reading. No run.
+12. Fixtures and tests: holds.
+13. Words and docs: violated (Standards 1, Standards 2).
+
+### Case verdicts
+
+Cases 1 to 13 met (case 2's `local.yml` read at start by reading). 14 not verifiable (no test; it needs the look). 15 met. 16 not verifiable by a run; met by reading `place.ts` `pickedPlace`; no test reaches it. 17 to 19 met. 20 not verifiable by a run; met by reading `hub-card.ts` `foundOfHub`. 21 met (config-save table); the written path shown met by reading `fs.ts:462` and `fs-transport.ts`. 22 and 23 met by reading.
+
+### Round item verdicts
+
+1 holds (Behaviour 1). 2 holds; the brief's stated cause did not reproduce (Spec 3). 3, 4 hold. 5 holds (Behaviour 4). 6 holds; the rewritten regions are byte-identical to the snapshot except `config-save.ts`, whose diff is a comment rewrap. 7 holds. 8 holds, quoted, not rerun. 9 partial (Spec 1). 10, 11 hold. 12 partial (Standards 1). 13 to 16 hold. 17 holds by reading. 18 and 19 hold by reading (Behaviour 2). 20 holds. 21 holds (Behaviour 3). 22, 23 hold.
+
+### Spec
+
+1. Round item 9: 13 changed tests handed back (report lines 85-90, "none can be built as written"). For the rows whose only edit is an argument shape (config-key `PICTURES`, changes-file `atTop`, make `key: 'f'`), the reason holds: the refusal they check is the base's. For make "a hub, a folder holding its hubs record, offers neither" (`tests/routes/hubs/make.test.ts:207-211`) it does not: its outcome is the next row's, "a folder holding .oculus/project.yml offers neither" (`:228-232`). It could fail on the base by also asserting the folder's marks: the report's case program shows base marks `{"hub":true,"project":true}` and worktree marks `{"hub":true}` for a hub folder. The round item says to rewrite such a test. Failure: the row stays a duplicate that checks nothing the change adds.
+2. The hubs are not read from the records walk's result: `open.ts:282` calls `workspaceHubs` (`manifests.ts:166`, `reach`), and `manifests.ts:613` `walked()` runs `reach` again for the records. Round item 2 asked to "read the hubs from the records walk". The code is one function, so the skip rules cannot drift apart; the disk is still walked twice. Failure: none of behaviour; the cost of the second traversal on a large hub is not measured.
+3. The round brief's stated cause did not reproduce: the snapshot's `walked()` already took a start folder's own record (`const dirs = [...(own ? [start] : []), ...]`). The cause the builder found is the clone rule in `standing()`: the hub folder's `origin` equals the `repository.url` of a project inside it; by reading that is right, fixed at `manifests.ts:339-349`.
+4. The builder ran `git archive` (report lines 433 and 1154, "the second by `git archive | tar -x`"); spec.md "Where you work" allows `git status`, `git diff` and `git show` only. No effect in the diff; the copy was removed.
+
+### Proof
+
+1. The regression rows sit in files `npm test` leaves out and the report does not name them: the row for Axel's second defect, "a hub's folder whose repository's origin is a hub project's repository url ..." (`tests/data/sources/manifests/manifests.test.ts:592`), is in a file tagged `// @module-tag slow` (`:7`), as are the config-save rename and path tables (`tests/routes/edit/undo/config-save.test.ts:9`); `package.json:15` runs `npm test` with `--tagsFilter '!slow'`. spec.md requires a test that can only be slow to be named in the report; `grep -n slow` over the report finds no such line. Failure: a later change dropping the hubs-record exemption from `standing()` leaves `npm test` and `npm run test:quick` green.
+2. That row's quoted failure on the unchanged tree, "expected undefined to deeply equal [ 'hub:hub' ]", comes from cae5cf79f, where no hubs collection exists, so it proves nothing about the defect. By reading, the row would also fail on round 0's code, whose `standing()` dropped the hub's record as a clone of `r`; the test holds, its quoted line is not its proof.
+
+### Standards
+
+1. "Hub name" left where the value is now a hub's key (round item 12, brief items 7 and 13): `config/options/appearance.yml:136` "The wallpaper: a hub name and a file name joined by a slash (lab/photo.jpg) ..."; `config/defaults/appearance.yml:93` "(a hub name and a file name joined by a slash ...)"; `config/text/findings.yml:117` "... neither random nor a hub name and a file path joined by a slash ...". The new schema calls a hub's name its title (`config/schemas/collections/registries/hubs.yml:9`); `config/defaults/sources.yml` already says `<hub key>`. Failure: a reader writes `Research hub/x.jpg` from the card's title and gets the finding.
+2. Test titles the change makes false, `tests/data/hubs/hub-portfolio.test.ts`: `:109` "holds every record of both hubs, each under the name of its hub's folder"; `:265` "... begins with the name of a hub folder and a colon ..."; `:396` "names each hub's project by its hub's folder ...". Records are now named by the hub's key.
+3. The builder's copy of its report in the worktree holds the literal horizontal ellipsis at lines 903-972; the main checkout's copy has `<horizontal ellipsis>` there (`cmp`: "differ: char 89943, line 903").
+4. One name, two values: `tests/fixtures/hubs/workspace.ts:25` `const HUB_RECORD = '.oculus/project.yml'`, while `src/lib/data/helpers/hub-names.ts:569` exports `HUB_RECORD = MANIFEST` (`project.yml`). Failure: a test author imports the wrong one.
+
+### Behaviour
+
+1. The Workspace folder row's edit state still draws two unlabelled boxes side by side (`WorkspaceRows.svelte:165-203`; each TextInput's `label` only an `aria-label`, `TextInput.svelte:98`). The closed row matches the round: the name, the muted written path, an edit button on hover. Pressing edit opens the unlabelled pair; the neighbouring Settings rows title each control. Before: two unlabelled boxes on every row. After: one line per folder, the two unlabelled boxes under it on edit. The look decides.
+2. Landing merge with O232, now on main: main's `EntryCard.svelte:346` passes `findingsOf`, so `RecordCard` draws `FindingsMark`; this step adds `HubMark` to the same meta snippet (worktree `EntryCard.svelte:320-327`) and a findings section to `HubLines`. Main's `RecordPage` draws `FindingsSection`. `HubMark` cuts messages at 44 characters (`HubMark.svelte:24-30`); main's mark uses Tooltip `lines` and `finding.card_line`; main's section has mute controls (`FindingLine`), the hub page's none. Failure: a hub card with findings on its record and its settings shows two red chips, its page two Findings sections drawn two ways. Round item 18 says the two become one at landing.
+3. The Hubs glyph `worktree` is the git-worktree glyph of `Worktrees.svelte:193` and `WorktreeToggle.svelte:41`; it meets round item 21 as written.
+4. Two place controls on one Settings page clear their refusal differently: `NewEntryRows.svelte` keeps a Choose refusal "until its next Choose"; `PlaceControl.svelte:100` and `:110` clear it on any change. Failure: after typing a valid path on a New entries line, the red "lies in no folder" line stays.
+
+### Declined to judge
+
+- The case program, the base-copy runs (round items 8 and 9) and the base timings: running them writes files, and a base copy needs a git command other than the three allowed. One run of hub-portfolio and deposit-rows on a base copy at no load would settle whether they are slower than on the base.
+- Whether two disk walks cost measurable time on the research hub: needs a timing on the real tree.
+- What git says of the untracked files (`config/schemas/collections/registries/hubs.yml`, `tests/fixtures/hubs/demo/.oculus/project.yml`, `src/lib/data/model/files/`): needs `git check-ignore` or `git add --dry-run`.
+- The look on 8790: the Workspace folder rows and their edit state, the place controls in cards and lists, Choose on New entries, the hub card and page, the Make dialog, the Hubs glyph, every before and after line of the report.
+- The data change, carried out at landing.
+- Scratchpad files `now.txt`, `delta.txt` and `delta/` were written and removed during the review; whether a file of one of those names was there before is not known. The worktree's `git status --short` count is unchanged at 342; no process of the review runs.
+
+Usage: a8c20de028e99c426, claude-opus-5-5, 360597 tokens, 90 tool uses, 1260 s.
+
+## Closed
+
+First run (findings of the review before round 1, each sent in round 1):
+- Spec 1, Behaviour 7, Design 13: round 1 item 3; holds.
+- Spec 2: round 1 item 4; holds.
+- Spec 3, Design 14: round 1 item 5; holds.
+- Spec 4: round 1 item 6; holds.
+- Spec 5: round 1 item 7; holds.
+- Proof 1: round 1 item 8; holds.
+- Proof 2: round 1 item 9; the run over round 1 finds it partial (its Spec 1), fixed at landing as below.
+- Proof 3: round 1 item 10; the data change is carried out at landing.
+- Proof 4 and Proof 5: round 1 item 11; holds.
+- Standards 1 and Standards 2: round 1 item 12; the run over round 1 finds it partial (its Standards 1 and 2), fixed at landing as below.
+- Standards 3: round 1 item 13; holds.
+- Standards 4: round 1 item 16; holds.
+- Standards 5: round 1 item 15; holds.
+- Standards 6: round 1 items 2 and 14; the second walk is closed under the run over round 1, Spec 2.
+- Behaviour 1, Design 4: round 1 item 17; holds.
+- Behaviour 2, Design 5: round 1 item 18; the merge into the record's findings mark and section is done at landing as below.
+- Behaviour 3, Design 6 and 7: round 1 item 19; holds, and the page's findings section is the record page's one section after the merge below.
+- Behaviour 4, Design 9: round 1 item 20; holds.
+- Behaviour 5, Design 1: round 1 item 21; holds.
+- Behaviour 6: round 1 item 22; holds, with every comment and test title that still called the key a name rewritten at landing as below.
+- Behaviour 8 and Axel's two defects: round 1 items 1 and 2; hold.
+- Behaviour 9: round 1 item 23; holds.
+
+Run over round 1 (never sent to the builder; fixed at landing, or closed):
+- Spec 1 (the make row that duplicates the next one): fixed at landing; the table 'what a folder offers' in `tests/routes/hubs/make.test.ts` gives each row the marks its folder carries in the listing of the folder above it, and the hub row expects `{ hub: true }` alone; the base marks such a folder `{ hub: true, project: true }`, as the builder's case program shows (quoted in the review above), so the row checks what the change adds.
+- Spec 2 (the hubs walked apart from the records): closed. Both readers run the one walk function `reach` (`manifests.ts:136`), so the skip rules are one. The two calls run at different times, the workspace's hubs at each open and each poll tick, the records at each snapshot build; handing the open's walk to the build would serve a folder list older than the build, so a new record folder would go unread until the next open.
+- Spec 3: nothing to change.
+- Spec 4 (the builder's `git archive`): closed, recorded in the booking; nothing in the diff came from it and the copy was removed.
+- Proof 1 (regression rows in files tagged slow): the landing report names them, `tests/data/sources/manifests/manifests.test.ts` (tagged slow at `:7`) and `tests/routes/edit/undo/config-save.test.ts` (tagged slow at `:9`), and the landing's related run takes slow files.
+- Proof 2: nothing to change.
+- Standards 1 ("a hub name" where the value is a key): fixed at landing; `config/options/appearance.yml` and `config/defaults/appearance.yml` say "a hub's key", and every comment, doc line and test title across `src`, `tests`, `config` and `docs` that called a hub's key its name says key (141 lines), each read after the change; the lines where "names" is a verb are unchanged.
+- Standards 2 (hub-portfolio test titles): fixed at landing; the three titles say the hub's key.
+- Standards 3: nothing to change; the main copy is right.
+- Standards 4 (two values of `HUB_RECORD`): fixed at landing; the fixture's constant is `OCULUS_RECORD` (`tests/fixtures/hubs/workspace.ts:25`).
+- Behaviour 1 (the folder row's two boxes with no visible label): decided at the look on 8790.
+- Behaviour 2 (two findings marks and two Findings sections on a hub): fixed at landing; `HubMark.svelte` is removed, the record card's findings mark (`FindingsMark.svelte`) and the record page's findings section (`RecordPage.svelte`) take a hub's own findings beside those about its record (`findingsAlso`, each row once, `findings/rows.ts`), and the hub's own findings are the open rows whose files are the hub's (`hub-card.ts` `hubOwnRows`); `HubLines.svelte` draws no findings section. The findings owner places a file in the hub whose folder holds it most closely, by the workspace's hubs (`owner.ts` `hubOfFinding`).
+- Behaviour 3: nothing to change.
+- Behaviour 4 (the New entries refusal kept after a change): fixed at landing; a change of a line's place drops its refusal, as a place row's does (`NewEntryRows.svelte` `put`, `forget`).
+
+Found at landing, inside the step's brief (item 1, readers that take a hub's folder as a served root's top):
+- The LaTeX route (`endpoint.ts` `projectScope`), the LaTeX terminal (`pty/latex/latex.ts`) and the cluster submit (`hpc/submit.ts` `rootDirOf`) looked a project's hub up as a served root named by the hub's key, so a hub whose key is not its workspace folder's name, or that lies deeper in its folder, answered no project. Fixed at landing: each finds the hub by its key among the workspace's hubs, and the LaTeX route answers the project under the workspace folder holding the hub with the hub's path in front; `tests/routes/sessions/latex.test.ts`, 'finds the folder of a project of a hub nested in a workspace folder under another name by the hub key, and answers it under that workspace folder'.
+- The guarded bookmarks test wrote `bookmarks` in the forms item 7 ended: fixed at landing, it writes a place and checks a place whose folder the workspace does not list.
+
+Found at landing, at the first read of the research hub moved to `hubs/main` (items 1, 2, 7 and 10 of the brief):
+- The folder-name check (`validate.ts` `checkFolderNames`) named a project read from a workspace folder by that folder's key, so every project of the research hub's repository shared the name `research-hub`. Fixed: a project at the top of a workspace folder is named by the folder's key and any other by the last name of its own folder; `tests/data/hubs/workspace-projects.test.ts`, 'names a project deeper in a workspace folder than its top by its own folder...'.
+- The reserved-key check of a collections list (`hub-names.ts` `readList`) refused oculus's own entry for the hubs collection as a reserved key. Fixed: the projects and the hubs collections are oculus's own targets; `tests/data/snapshot/schema-rules.test.ts`, 'gives no finding on oculus's own collections list, the hubs collection keyed hubs among them'.
+- The portfolio deck placed beside the hub's folder (`decks.ts` `readDecks`) was read as a path outside the hub. Fixed: the deck is read under the hub when the hub holds it, else under the nearest workspace folder that holds it; `tests/data/hubs/workspace-projects.test.ts`, 'reads a portfolio deck placed in the workspace folder beside its hub's folder...'.
+- A hub's schema rules were written for the top of the workspace folder holding it, so a hub deeper in its folder had its data files governed by no schema in the editor. Fixed: `resolvedSchemas` writes them below the hub's path in that folder (`set.ts` `hubAt`), and `scopedSchemas` keeps the globs of that folder for a hub other than the primary; `tests/data/snapshot/hub-schemas.test.ts`.
+- A project the hub reads outside its folder had no manifest schema rule. Fixed: `run.ts` adds each such project's file under its workspace folder to the manifest rule; `tests/data/hubs/workspace-projects.test.ts`, 'governs the manifest of each project read outside its hub's folder...'.
+- The Audit's collection check (`audit/projects.ts` `collections`) reported the hubs collection, which names no file, as "collection file missing". Fixed: a collection that names no file is not checked for one; `tests/routes/docs/audit.test.ts`, 'name a collection file that is not there, and give none for the hubs collection, which names no file'.
+
+Found at the look on 8790 (items 5 and 7 of the brief, Behaviour 1 to 4 of the run over round 1):
+- Behaviour 1: the folder row's edit state draws its name and path boxes with a hidden label each, as the place controls and the New entries rows beside it draw theirs; kept as built.
+- Behaviour 2: closed at landing as listed above; the hub card and page draw the shared findings chip and section.
+- Behaviour 4: closed at landing as listed above.
+- The New entries rows cut the folder selector to "resear" in a Settings pane of ordinary width. Fixed: the lines stand on one grid, the label column as wide as its longest label, and the folder and the path share the place's width evenly (`NewEntryRows.svelte`).
+- The hub card counted every file under the website's folder as the hub's, so the website repository's own manifest finding ("no id") showed on the research hub's card. Fixed as item 5 words it: the primary hub owns the website's files its `website.files` names (`hub-card.ts` `hubWebsite`, `hubOwnRows`); no test, since what a card counts is drawing and no guarded entry holds it (ruling 971 Q1 (a)); seen on 8790.
+- The Hubs view failed to draw on a fresh load ("website.kinds cannot be read") while the page held a configuration without its catalog. Fixed: `hubWebsite` reads no website for such a configuration, as `doiAddress` does; the card reads again when the whole configuration arrives; no test, as above; seen on 8790 after a fresh load.
+- The Help page described neither the Hubs view nor the hub card. Fixed in `docs/HELP.md`, Collection views.
+- Axel's request at the look: the Hubs view is a pinned tab of the Registries page in oculus's default arrangement (`config/defaults/layout.yml`).
+- Axel's ruling 992 at the look: the hub card draws the strip of the hub's own projects by stage, as an organisation card does (`namedProjects` in `src/lib/state/boards/structure/cross-links.ts`); seen on 8790: 11 in review, 23 in flight, 3 umbrellas, 15 ideas, 18 publications, 14 other outputs, 29 released, 14 dead-ends, 127 in all, as RECORDS counts.
+- Axel's ruling 993 at the look: the hub card's RECORDS line draws a tag per collection, each a press that opens that collection's view on the hub's entries alone (its Hub group picked while the workspace has more than one hub, no other pick, the search cleared), as a field's record tags open their record; the projects' tag has no press, since the strip opens the projects (`hub-card.ts` `hubCountState`, `HubLines.svelte`); seen on 8790: "funding 13" opened Funding with 13 entries.

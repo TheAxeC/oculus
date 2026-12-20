@@ -1,5 +1,5 @@
 // Layer 2, route tests. The folder of secrets of every hub of the open workspace (a folder holding
-// `.oculus/config.yml`), the folder its `secrets_dir` names, is withheld through every caller of
+// a hubs record), the folder its `secrets_dir` names, is withheld through every caller of
 // `privateFolders` (G3): the page's `isPrivateFile`, the language server relay's, the library
 // rules, the folder Fix All plan, the write of `lsp-edit` and `writing-fix`, and the names search.
 //
@@ -24,6 +24,7 @@ import { configDir, engineDir, loadConfig } from '../../../src/lib/data/sources/
 import { secretsOf } from '../../../src/lib/data/sources/config/settings/hub-rows.ts';
 import { workspacesAnswer } from '../../../src/lib/server/files/fs.ts';
 import { openWorkspace } from '../../../src/lib/server/files/workspace/open.ts';
+import { workspaceFoldersOf } from '../../../src/lib/server/files/roots.ts';
 import { mintToken } from '../../../src/lib/server/core/auth.ts';
 import { foldsCase, under } from '../../../src/lib/server/core/paths.ts';
 import type { Root } from '../../../src/lib/server/files/workspace/folders.ts';
@@ -54,14 +55,15 @@ const ELLIPSIS = '\u2026';
 const FOLDS = foldsCase(tmpdir());
 
 /** The folder of secrets of every hub of these cases: the shipped default of `secrets_dir`. */
-const SECRETS = (): string => 'secrets';
+const SECRETS = (dir: string): string => join(dir, 'secrets');
 
 /** The notes folder of every hub of these cases: the shipped default of `notes_dir`. */
-const NOTES = (): string => '.oculus/notes';
+const NOTES = (dir: string): string => join(dir, '.oculus', 'notes');
 
 /** The roots a state folder's open workspace serves, each hub marked as the server marks it. */
 function servedOf(state: string): Root[] {
-    return withSecrets(openWorkspace(state).roots, SECRETS);
+    const open = openWorkspace(state);
+    return withSecrets(open.roots, open.hubs, SECRETS);
 }
 
 /**
@@ -108,7 +110,7 @@ describe('the secrets folder of a hub', () => {
         );
         const state = plantState([{ name: 'plain', dir: join(base, 'plain') }]);
         const roots = servedOf(state);
-        expect(roots.map((one) => one.hub === true)).toEqual([false]);
+        expect(roots.map((one) => one.hubs ?? [])).toEqual([[]]);
         expect(isPrivateForPage({ root: 'plain', path: 'secrets/s.yml' }, roots, '/home/me')).toBe(
             false
         );
@@ -124,9 +126,9 @@ describe('the secrets folder of a hub', () => {
             NOTES
         );
         const held = (await pageWorkspaces(answer)).folders;
-        expect(held.map((one) => [one.key, one.hub, one.secrets])).toEqual([
-            ['hub', true, 'secrets'],
-            ['lab', true, 'secrets']
+        expect(held.map((one) => [one.key, one.hubs, one.secrets])).toEqual([
+            ['hub', [''], ['secrets']],
+            ['lab', [''], ['secrets']]
         ]);
         expect(isPrivateForPage({ root: 'lab', path: 'secrets/s.yml' }, held, '/home/me')).toBe(
             true
@@ -135,7 +137,7 @@ describe('the secrets folder of a hub', () => {
 
     it('is private to the language server relay', () => {
         const { hub, lab, roots } = hubs();
-        const served = roots.map((one) => ({ ...one, real: one.dir, hub: one.hub }));
+        const served = roots.map((one) => ({ ...one, real: one.dir }));
         expect(isPrivateForServer(join(lab, 'secrets', 's.yml'), served)).toBe(true);
         expect(isPrivateForServer(join(lab, 'secrets', 'deep', 'd.yml'), served)).toBe(true);
         expect(isPrivateForServer(join(hub, 'secrets', 's.yml'), served)).toBe(true);
@@ -146,7 +148,7 @@ describe('the secrets folder of a hub', () => {
         'is private to the relay in another letter case the file system folds',
         () => {
             const { lab, roots } = hubs();
-            const served = roots.map((one) => ({ ...one, real: one.dir, hub: one.hub }));
+            const served = roots.map((one) => ({ ...one, real: one.dir }));
             expect(existsSync(join(lab, 'SECRETS', 's.yml'))).toBe(true);
             expect(isPrivateForServer(join(lab, 'SECRETS', 's.yml'), served)).toBe(true);
             expect(isPrivateForServer(join(lab, 'Secrets', 'deep', 'd.yml'), served)).toBe(true);
@@ -172,15 +174,19 @@ describe('the secrets folder of a hub', () => {
                 'hub/secrets/s.yml': TEXT
             })
         );
-        const lab = plantHub(join(base, 'lab'), 'secrets_dir: vault\n');
+        const lab = plantHub(join(base, 'lab'), 'secrets_dir: { root: lab, path: vault }\n');
         const hub = plantHub(join(base, 'hub'), "secrets_dir: ''\n");
         const state = plantState([
             { name: 'lab', dir: lab },
             { name: 'hub', dir: hub }
         ]);
-        const read = secretsOf((dir) => loadConfig(engineDir(), { hub: dir }));
-        expect([read(lab), read(hub)]).toEqual(['vault', '']);
-        const roots = withSecrets(openWorkspace(state).roots, read);
+        const read = secretsOf(
+            (dir) => loadConfig(engineDir(), { hub: dir }),
+            () => workspaceFoldersOf(openWorkspace(state))
+        );
+        expect([read(lab), read(hub)]).toEqual([join(lab, 'vault'), '']);
+        const opened = openWorkspace(state);
+        const roots = withSecrets(opened.roots, opened.hubs, read);
         const withheld = withheldFolders(configDir(engineDir()), roots);
         expect(withheld).toContain(`${lab}/vault`);
         expect(under(join(lab, 'secrets', 's.yml'), withheld)).toBe(false);
@@ -283,8 +289,9 @@ describe('the secrets folder of a hub', () => {
                 const answer = (await response.json()) as { roots: { paths: string[] }[] };
                 return answer.roots.flatMap((one) => one.paths).sort();
             };
-            expect(await listed('lab')).toEqual(['.oculus/config.yml', 'open.yml']);
-            expect(await listed('hub')).toEqual(['.oculus/config.yml', 'open.yml']);
+            const names = ['.oculus/config.yml', '.oculus/project.yml', 'open.yml'];
+            expect(await listed('lab')).toEqual(names);
+            expect(await listed('hub')).toEqual(names);
 
             const answer = workspacesAnswer(
                 openWorkspace(state),

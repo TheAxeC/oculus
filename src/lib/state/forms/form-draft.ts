@@ -8,7 +8,7 @@
 // keeps there (the folds of the editor's sections). It names the kind of form and the thing the
 // edits were typed for, so a draft is never read by the form of another project or another entry.
 // The record is written to the state folder's files, so the thing is held there as two fields, the
-// name of its hub (`hub`) and its name inside that hub (`name`: a project's key, an entry page's
+// key of its hub (`hub`) and its name inside that hub (`name`: a project's key, an entry page's
 // collection and key); the form names it by the two joined, the internal id the portfolio gives it
 // (`addressOfId`, `hubId`).
 //

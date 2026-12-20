@@ -195,23 +195,35 @@ function folderOf(path: string): string {
     return path.slice(0, Math.max(0, path.lastIndexOf('/')));
 }
 
-/** A served root as the edits read it: a hub's is marked, with its notes folder once it is read. */
-type HubRoot = RootFolder & { hub?: true; notes?: string };
+/**
+ * A served root as the edits read it: marked with the folders of the hubs in it and their notes
+ * folders, each by its path inside it, once they are read.
+ */
+type HubRoot = RootFolder & { hubs?: string[]; notes?: string[] };
 
-/** The notes folder of each root that is a hub, by its key, as the workspaces answer marks it. */
-export type HubNotesFolders = ReadonlyMap<string, string>;
+/**
+ * The folders of the hubs in each root and their notes folders, each by its path inside the root,
+ * by the root's key, as the workspaces answer marks them; a root that holds no hub is left out.
+ */
+export type HubNotesFolders = ReadonlyMap<string, { hubs: string[]; notes: string[] }>;
 
-/** The notes folder of each root of `roots` that is a hub, by its key. */
+/** The hubs' folders and notes folders in each root of `roots` that holds a hub, by its key. */
 export function hubNotes(roots: readonly HubRoot[]): HubNotesFolders {
-    return new Map(roots.flatMap((one) => (one.hub === true ? [[one.key, one.notes ?? '']] : [])));
+    return new Map(
+        roots.flatMap((one) =>
+            (one.hubs ?? []).length === 0
+                ? []
+                : [[one.key, { hubs: one.hubs ?? [], notes: one.notes ?? [] }]]
+        )
+    );
 }
 
 /**
  * The note a workspace edit renames and its new name, or null for any other edit: its one entry
- * that is no text edit renames a note of the notes folder of a hub (`hubs` the notes folder of each
- * root that is a hub, by its key, as `hubNotes` reads them) to another note's name in the same
- * folder. The text edits beside it are left aside, since the rename of the note makes the rewrite
- * of the links itself.
+ * that is no text edit renames a note of the notes folder of a hub (`hubs` the hubs' folders and
+ * notes folders in each root, by its key, as `hubNotes` reads them) to another note's name in the
+ * same folder. The text edits beside it are left aside, since the rename of the note makes the
+ * rewrite of the links itself.
  */
 export function noteRenameOf(
     edit: unknown,
@@ -226,12 +238,13 @@ export function noteRenameOf(
     if (typeof change.oldUri !== 'string' || typeof change.newUri !== 'string') return null;
     const from = placeOf(change.oldUri);
     const to = placeOf(change.newUri);
-    const notes = from === null ? undefined : hubs.get(from.root);
-    if (from === null || to?.root !== from.root || notes === undefined) return null;
-    const note = (path: string): boolean => {
-        const inside = inNotes(path, notes);
-        return inside !== null && isNote(inside);
-    };
+    const marks = from === null ? undefined : hubs.get(from.root);
+    if (from === null || to?.root !== from.root || marks === undefined) return null;
+    const note = (path: string): boolean =>
+        marks.notes.some((notes) => {
+            const inside = inNotes(path, notes);
+            return inside !== null && isNote(inside);
+        });
     if (!note(from.path) || !note(to.path) || folderOf(from.path) !== folderOf(to.path)) {
         return null;
     }
@@ -243,8 +256,8 @@ export function noteRenameOf(
  * The files a workspace edit names with the edits of each, or the refusal: an entry that creates,
  * renames or deletes a file, an address that is a library file or is no file of the page, a file
  * under a `node_modules` folder or a dot folder but a hub's own `.oculus` folder and its notes
- * folder (`hubs` the notes folder of each root that is a hub, by its key), or a file `withheld`
- * names.
+ * folder (`hubs` the hubs' folders and notes folders in each root, by its key), or a file
+ * `withheld` names.
  */
 function namedBy(
     edit: unknown,
@@ -257,8 +270,9 @@ function namedBy(
         if (libraryOf(address) !== null)
             return refuse('lsp_edit_library', libraryOf(address)?.name ?? '');
         const place = placeOf(address);
-        const notes = place === null ? undefined : hubs.get(place.root);
-        const hidden = place !== null && outsideEdits(place.path, notes !== undefined, notes ?? '');
+        const marks = place === null ? undefined : hubs.get(place.root);
+        const hidden =
+            place !== null && outsideEdits(place.path, marks?.hubs ?? [], marks?.notes ?? []);
         if (place === null || hidden || withheld(place)) return refuse('lsp_edit_outside', address);
         const key = nameOf(place);
         // A file named twice is refused as the server refuses it, so the answer does not depend on

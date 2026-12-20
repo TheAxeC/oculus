@@ -1,7 +1,7 @@
 // Layer 2, state tests. Which hubs could take a new record (G8), the list every path that makes
 // one asks from: a new entry of a collection, a paper saved to Literature, a task, an application
 // and a new project. The holders are given as the selectors give them, in the workspace's folder
-// order: the collections of one key, each carrying its hub's name in `root`, or, for a new
+// order: the collections of one key, each carrying its hub's key in `root`, or, for a new
 // project, the names of the workspace's hubs. The primary is `hub`. A hub holding two collections
 // of one kind (two flagged `tasks`, two flagged `lead_applications`) offers each, by its rail name.
 

@@ -1,18 +1,21 @@
 // Layer 2, server. Taking back a write of records.ts beside it: a new entry made in a folder, Make
-// Folder for Entry, Attach Folder to Entry... and Detach Folder, and the undo of any of them.
+// Folder for Entry, Attach Folder to Entry... and Detach Folder, and of hub-delete.ts, the delete
+// of a hub's record, and the undo of any of them.
 //
 // One act is the records one write appended together (`actWith` of server/core/changes.ts): a
 // record per file of the record's folder it wrote or took away (its `project.yml`, and the README
 // of a new project), each of the field `file` with the file's text before and after in `replaced`,
-// the empty text for no file, and for a move the record of the row of the collection file beside
-// them. The undo refuses as `moved` while a file is not as the act left it: a folder file's text,
-// or the row present or absent with its fields. It then does the half that puts the entry back
-// first and the half that takes it away second, so an undo cut short leaves the entry in two places
-// and never in none: a folder file the act wrote goes to the Trash after the row is back, with each
-// folder the act made that is empty again; a `project.yml` the act sent to the Trash is written
-// back from the text its record keeps before the row is taken out. A collection file the act made
-// from its template goes to the Trash once its row is gone and it holds no entry. The undo is
-// recorded as a write of the same shape, so it is taken back the same way.
+// the empty text for no file, for a move the record of the row of the collection file beside them,
+// and for the delete of the primary hub's record the record of the workspace file's list and
+// primary. The undo refuses as `moved` while a file is not as the act left it: a folder file's
+// text, the row present or absent with its fields, or the workspace file's list and primary. It
+// then does the half that puts the entry back first and the half that takes it away second, so an
+// undo cut short leaves the entry in two places and never in none: a folder file the act wrote goes
+// to the Trash after the row is back, with each folder the act made that is empty again; a
+// `project.yml` the act sent to the Trash is written back from the text its record keeps before the
+// row is taken out, and before the primary is written back. A collection file the act made from its
+// template goes to the Trash once its row is gone and it holds no entry. The undo is recorded as a
+// write of the same shape, so it is taken back the same way.
 
 import {
     existsSync,
@@ -23,12 +26,20 @@ import {
     writeFileSync
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import trashLibrary from 'trash';
 import { actWith, same, type Change, type ChangeRecord } from '../../core/changes.ts';
 import { realPath } from '../../core/paths.ts';
 import { entryOf, readCollection } from '../../files/fs/collections.ts';
 import { createEntry, idOfIdentity, putBackEntry, removeEntry } from '../writes/entries.ts';
 import { holding } from '../writes/hubs.ts';
+import {
+    foldersValueNow,
+    isFoldersRecord,
+    workspaceValueShape,
+    writeFolders,
+    type FoldersOutcome
+} from '../writes/config/lists/folders.ts';
 import type { UndoOutcome } from '../writes/undo.ts';
 import type { PrimaryTarget, WriteOutcome, WriteTarget } from '../writes.ts';
 import { FOLDER_FILE, FOLDER_MOVES, missingFolders, type Trash } from './records.ts';
@@ -148,21 +159,33 @@ async function madeFileAway(
     }
 }
 
-/** The records of an act split into the row of a collection file and the folder files. */
+/**
+ * The records of an act split into the row of a collection file, the folder files, and the open
+ * workspace file's list and primary that the delete of the primary hub's record wrote.
+ */
 type Act = {
     files: Change[];
     row?: { record: Change; into: PrimaryTarget; key: string };
+    workspace?: Change;
 };
 
 /**
- * Whether `change` is a record of an act of records.ts: a move between a row and a folder, or a
- * new entry whose act wrote a file of a record's folder or made its collection file.
+ * Whether `change` is a record of an act of records.ts or records/hub-delete.ts: a move between a
+ * row and a folder, a new entry whose act wrote a file of a record's folder or made its collection
+ * file, or the delete of a hub's record.
  */
 export function isFolderAct(request: WriteTarget, change: Change): boolean {
     if (FOLDER_MOVES.some((kind) => kind === change.kind)) return true;
-    if (change.kind !== 'new-entry') return false;
+    if (change.kind !== 'new-entry' && change.kind !== 'delete-entry') return false;
     const all = request.changes === undefined ? [change] : actWith(request.changes, change);
     return all.some((one) => one.field === FOLDER_FILE || (one.created?.length ?? 0) > 0);
+}
+
+/** Whether the workspace file holds the list and the primary its record left, or there is none. */
+function workspaceAsLeft(record: Change | undefined): boolean {
+    if (record === undefined) return true;
+    const now = foldersValueNow(record.file);
+    return now.found && isDeepStrictEqual(now.value, workspaceValueShape.parse(record.after));
 }
 
 /**
@@ -173,9 +196,14 @@ function actOf(request: WriteTarget, change: Change): Act | 'outside' {
     const all = request.changes === undefined ? [change] : actWith(request.changes, change);
     const files: Change[] = [];
     let row: Act['row'];
+    let workspace: Change | undefined;
     for (const record of all) {
         if (record.field === FOLDER_FILE) {
             files.push(record);
+            continue;
+        }
+        if (isFoldersRecord(request.workspace, record)) {
+            workspace = record;
             continue;
         }
         const into = holding(request, record.file);
@@ -183,7 +211,16 @@ function actOf(request: WriteTarget, change: Change): Act | 'outside' {
         if (into === null || key === null) return 'outside';
         row = { record, into, key };
     }
-    return row === undefined ? { files } : { files, row };
+    return {
+        files,
+        ...(row === undefined ? {} : { row }),
+        ...(workspace === undefined ? {} : { workspace })
+    };
+}
+
+/** Put the workspace file's list and primary back as the act found them. */
+function workspaceBack(record: Change): FoldersOutcome {
+    return writeFolders(record.file, workspaceValueShape.parse(record.before));
 }
 
 /**
@@ -198,8 +235,8 @@ export async function undoFolderMove(
 ): Promise<UndoOutcome> {
     const act = actOf(request, change);
     if (act === 'outside') return { error: 'outside' };
-    const { files, row } = act;
-    if (!files.every(fileAsLeft)) return { error: 'moved' };
+    const { files, row, workspace } = act;
+    if (!files.every(fileAsLeft) || !workspaceAsLeft(workspace)) return { error: 'moved' };
     if (row !== undefined && !rowAsLeft(row.into, row.key, row.record)) return { error: 'moved' };
     const records: ChangeRecord[] = [];
     const changed: string[] = [];
@@ -225,6 +262,14 @@ export async function undoFolderMove(
     const rowFirst = row?.record.after === null;
     const done = rowFirst ? doRow() && (await doFiles()) : (await doFiles()) && doRow();
     if (!done) return { error: 'unwritable', records };
+    // The primary goes back once its hub's record is back, so it never names a folder that is no
+    // hub.
+    if (workspace !== undefined) {
+        const back = workspaceBack(workspace);
+        if ('error' in back) return { error: 'unwritable', records };
+        records.push(...(back.records ?? []).map((one) => ({ ...one, key: workspace.key })));
+        changed.push(workspace.file);
+    }
     if (row !== undefined && !rowFirst) {
         await madeFileAway(row.into, row.key, row.record, trash);
     }

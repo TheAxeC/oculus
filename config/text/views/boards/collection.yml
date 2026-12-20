@@ -53,6 +53,14 @@ text:
             one: '{0} entry'
             other: '{0} entries'
         count_shown: '{0} of {1} shown'
+        hub_count: '{0} {1}'
+        hub_counts: Records
+        hub_count_tip: "{0}\nOpen these records of the hub {1}"
+        hub_folder: Folder
+        hub_folder_path: '{0} / {1}'
+        hub_key: Key
+        hub_primary: primary
+        hub_primary_tip: The workspace's primary hub
         slices: Collection slices
         title_column: Title
     views:
@@ -65,6 +73,8 @@ text:
         events_glyph: events
         funding: Funding
         funding_glyph: funding
+        hubs: Hubs
+        hubs_glyph: worktree
         literature: Literature
         literature_glyph: book
         organisations: Organisations

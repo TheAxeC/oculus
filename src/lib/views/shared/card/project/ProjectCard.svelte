@@ -279,7 +279,7 @@
                 onclick: () => {
                     // The project's deck is the identity of its tab: one tab per deck, activated
                     // when it is open already.
-                    showDeck({ root: hub, path: deck }, '', true);
+                    showDeck(deck, '', true);
                 }
             });
         }

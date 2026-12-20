@@ -37,6 +37,7 @@ import type { ClusterConnection, ConnectionFound } from './clusters/connections.
 import { scratchRule } from './scratch.ts';
 import type { Runner } from './ssh.ts';
 import { copyTarget, copyVector, type Copier } from './transfer.ts';
+import type { WorkspaceHub } from '../../files/workspace/open.ts';
 
 /** Milliseconds the remote `sbatch` is given: one command that queues the job or does not. */
 const SUBMIT_TIMEOUT_MS = 30000;
@@ -111,6 +112,8 @@ export function submitState(): SubmitState {
 export type PlanDeps = {
     /** The roots the request may name. */
     roots: () => Root[];
+    /** The hubs of the open workspace, each by its key and its folder. */
+    hubs: () => readonly Pick<WorkspaceHub, 'name' | 'dir'>[];
     /** The projects of the latest portfolio snapshot. */
     projects: () => Project[];
     /** The text catalog the manifest reader words its findings from. */
@@ -191,10 +194,10 @@ function remoteOf(folder: string, script: string): string {
     return `cd ${where} && sbatch --parsable ${shellWord(script.startsWith('-') ? `./${script}` : script)}`;
 }
 
-/** The folder of the served root a project is of, its hub or its repository, or null for none. */
+/** The folder of the hub a project is of, found by the hub's key, or null when no hub has it. */
 function rootDirOf(project: Project, deps: PlanDeps): string | null {
     const key = rootOf(project);
-    return deps.roots().find((one) => one.key === key)?.dir ?? null;
+    return deps.hubs().find((one) => one.name === key)?.dir ?? null;
 }
 
 /**

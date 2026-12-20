@@ -115,9 +115,10 @@ function worldOf(
     const paths = Object.entries({ ...PATHS, ...files }).map(
         ([key, path]) => `    ${key}: '${path}'\n`
     );
+    const place = folder === '' ? "''" : `{ root: hub, path: '${folder}' }`;
     appendFileSync(
         join(hub, HUB_FILE),
-        `\nwebsite:\n  folder: '${folder}'\n  cv: ${CV}\n${sections}  files:\n${paths.join('')}`
+        `\nwebsite:\n  folder: ${place}\n  cv: ${CV}\n${sections}  files:\n${paths.join('')}`
     );
     if (self) writeFileSync(localFile(hub), `self: ${SELF}\n`);
     const site = join(hub, folder);
@@ -275,7 +276,7 @@ describe('a press of Write the website that is refused', () => {
         const missing = worldOf('elsewhere', false);
         expect((await press(missing)).body).toEqual({
             error: 'website-folder-missing',
-            names: ['elsewhere']
+            names: ['hub/elsewhere']
         });
         expect(existsSync(missing.site)).toBe(false);
         expect(missing.log.listed()).toEqual([]);

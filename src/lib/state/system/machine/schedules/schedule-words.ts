@@ -7,14 +7,14 @@
 //
 // The labels an update task goes by are here too, since the tray, its dialog, the Focus board's
 // refresh lines and the notices all name a task of a hub by the same words: the `label` of the
-// hub's row of `update_tasks`, with the hub's name beside it when two or more offered rows have
+// hub's row of `update_tasks`, with the hub's key beside it when two or more offered rows have
 // that label.
 
 import { SCHEDULE_WORDS, type HubTask, type ScheduleWord } from '../../../../data/model/index.ts';
 import { terminalSentence, terminalWord } from '../../../shared/answers/terminal-words.ts';
 import { t as catalogText } from '../../../shared/words/text.ts';
 
-/** A task of one hub by its task and its hub's name, as a schedule entry names it. */
+/** A task of one hub by its task and its hub's key, as a schedule entry names it. */
 export type TaskOfHub = Pick<HubTask, 'task' | 'hub'>;
 
 /**
@@ -26,13 +26,13 @@ function taskLabel(pair: TaskOfHub, offered: readonly HubTask[]): string {
     return row?.label ?? pair.task;
 }
 
-/** The label of a task of one hub, with the hub's name beside it as `app.tasks.in_hub` puts it. */
+/** The label of a task of one hub, with the hub's key beside it as `app.tasks.in_hub` puts it. */
 export function hubTaskLabel(pair: TaskOfHub, offered: readonly HubTask[]): string {
     return catalogText('app.tasks.in_hub', taskLabel(pair, offered), pair.hub);
 }
 
 /**
- * The label of a task of one hub as the tray names its row: its label, with the hub's name beside
+ * The label of a task of one hub as the tray names its row: its label, with the hub's key beside
  * it when two or more of the `offered` rows have that label.
  */
 export function pairLabel(pair: TaskOfHub, offered: readonly HubTask[]): string {

@@ -728,7 +728,7 @@ describe('chatContext', () => {
     });
     /** Oculus's default chat_context keys but tasks, which a hub's own collections list holds. */
     const KEPT = ['funding', 'events', 'education', 'applications'];
-    const KEPT_LIST = `collections:\n${KEPT.map((key) => `  - { key: ${key}, file: ${key}.yml }\n`).join('')}`;
+    const KEPT_LIST = `collections:\n${KEPT.map((key) => `  - { key: ${key}, file: { root: hub, path: ${key}.yml } }\n`).join('')}`;
     /** The merged map `loadConfig` reads for a planted hub whose settings file holds `text`. */
     const planted = (text: string) => (): Record<string, unknown> =>
         loadConfig(engineDir(), {

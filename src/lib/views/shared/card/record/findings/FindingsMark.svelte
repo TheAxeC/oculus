@@ -8,24 +8,26 @@
     // of its own (`finding.card_line`), cut with an ellipsis at the tooltip's width so no message
     // wraps (ui/menu/Tooltip.svelte `lines`). A muted finding is not counted, and a record with no
     // open finding draws nothing. The card hands the record it draws (RecordCard.svelte
-    // `findingsOf`), and a card about no record draws no mark.
+    // `findingsOf`) and, for a hub's card, the hub's own findings by their files (`also`, each
+    // counted once beside the findings about the record); a card about no record draws no mark.
 
     import Chip from '$lib/ui/controls/Chip.svelte';
     import Tooltip from '$lib/ui/menu/Tooltip.svelte';
     import { plural, t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
-    import type { FindingRecord } from '$lib/state/system/findings/findings.svelte';
+    import type { FindingRecord, FindingRow } from '$lib/state/system/findings/findings.svelte';
+    import { withRows } from './rows';
 
     const { findings } = useState();
 
-    let { about }: { about: FindingRecord } = $props();
+    let { about, also = [] }: { about: FindingRecord; also?: FindingRow[] } = $props();
 
     /** A message on one line of the hover, its white space run together. */
     function line(message: string): string {
         return message.replace(/\s+/g, ' ').trim();
     }
 
-    const rows = $derived(findings.ofRecord(about));
+    const rows = $derived(withRows(findings.ofRecord(about), also));
     const lines = $derived([
         plural('finding.card_count', rows.length, rows.length),
         ...rows.map((row) => t('finding.card_line', line(row.message), row.place))

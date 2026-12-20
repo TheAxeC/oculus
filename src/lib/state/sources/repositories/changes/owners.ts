@@ -29,8 +29,8 @@
 // title for the row's hover where the two differ. The records under a kind are ordered by their
 // title, the case and the accents ignored, then by id, and the kind's loose paths keep the group's
 // order. A record drawn as a row, a project or an entry, of a hub other than the repository's own
-// carries that hub's name as the workspace names it; a collection's own file is drawn as a file
-// row, which carries no hub name, and its folder tells it apart.
+// carries that hub's key as the workspace names it; a collection's own file is drawn as a file
+// row, which carries no hub key, and its folder tells it apart.
 
 import type { Collection, GitEntry, Project } from '../../../../data/model/index.ts';
 import { deepestHolding, pathUnder, trimSlash } from '../../../../data/helpers/files/paths.ts';
@@ -58,7 +58,7 @@ type OwnerRecord = {
      * row's hover; the empty text for every other record.
      */
     full: string;
-    /** The name of the hub the record is of. */
+    /** The key of the hub the record is of. */
     hub: string;
     /** The absolute real folders and files the record owns. */
     places: string[];
@@ -209,7 +209,7 @@ export type OwnerIndex = {
     kinds: Map<string, OwnerKind>;
     /** The name of the repository's own kind: Hub, or the repository's folder name. */
     leftover: string;
-    /** The hub the repository is of, whose records carry no hub name. */
+    /** The hub the repository is of, whose records carry no hub key. */
     hub: string;
 };
 
@@ -265,7 +265,7 @@ function ownerOf(index: OwnerIndex, path: string): OwnerRecord | null {
     }
 }
 
-/** One record's row under its kind: the record, the hub name it carries, and its entries. */
+/** One record's row under its kind: the record, the hub key it carries, and its entries. */
 type OwnedRecord = { record: OwnerRecord; detail: string; entries: GitEntry[] };
 
 /**

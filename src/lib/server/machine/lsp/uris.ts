@@ -46,16 +46,17 @@ const PAGE_NAME = 'oculus-file';
 const PAGE_SCHEME = `${PAGE_NAME}:`;
 
 /**
- * A root the file browser serves, with its real path resolved. A hub's carries its folder of
- * secrets, its `secrets_dir`, and its notes folder, its `notes_dir`, each when it is marked.
+ * A root the file browser serves, with its real path resolved. It carries the folders of the hubs
+ * that lie in it, their folders of secrets (`secrets_dir`) and their notes folders (`notes_dir`),
+ * each by its path inside the root, when it is marked with them.
  */
 export type ServedRoot = {
     key: string;
     dir: string;
     real: string;
-    hub?: true;
-    secrets?: string;
-    notes?: string;
+    hubs?: string[];
+    secrets?: string[];
+    notes?: string[];
 };
 
 /**
@@ -90,7 +91,7 @@ export function servedRoots(roots: readonly Root[]): ServedRoot[] {
                 key: root.key,
                 dir,
                 real,
-                ...(root.hub === true ? { hub: true as const } : {}),
+                ...(root.hubs === undefined ? {} : { hubs: root.hubs }),
                 ...(root.secrets === undefined ? {} : { secrets: root.secrets }),
                 ...(root.notes === undefined ? {} : { notes: root.notes })
             });

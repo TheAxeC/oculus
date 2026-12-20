@@ -10,8 +10,6 @@
 // What this does NOT cover: the scope bar and the look of the rows, which the look on TEST does,
 // and the route's reach from an app, which the same-origin guard of the /api routes closes.
 
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { HUB_FILE } from '../../../../src/lib/data/helpers/hub-names.ts';
 import { engineDir, loadConfig, textCatalog } from '../../../../src/lib/data/sources/config.ts';
@@ -27,6 +25,7 @@ import {
     type HubRead
 } from '../../../../src/lib/state/system/config/view/hub-settings.svelte.ts';
 import { scratchDir } from '../../../fixtures/scratch.ts';
+import { plantHub } from '../../../fixtures/hubs/workspace.ts';
 import {
     LAB_FILE,
     LAB_SLICE,
@@ -236,13 +235,8 @@ describe('the route that answers the settings of a hub', { tags: ['slow'] }, () 
         const engine = engineDir();
         const hub = scratchDir('oculus-hub-');
         const lab = scratchDir('oculus-lab-');
-        for (const [dir, body] of [
-            [hub, 'stages:\n  nascent: null\n'],
-            [lab, LAB_FILE]
-        ]) {
-            mkdirSync(join(dir, '.oculus'), { recursive: true });
-            writeFileSync(join(dir, HUB_FILE), body);
-        }
+        plantHub(hub, 'stages:\n  nascent: null\n', 'hub');
+        plantHub(lab, LAB_FILE, 'lab');
         const settings = (dir: string) => loadConfig(engine, { hub: dir });
         const open = {
             hubs: [

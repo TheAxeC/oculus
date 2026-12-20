@@ -42,6 +42,8 @@ import { pageView } from '../../../src/lib/state/forms/page-entry.ts';
 import { fixtureProject } from '../../fixtures/entities-fixture.ts';
 
 const HUB = '/work/hub';
+/** The primary hub's place: the top of the workspace folder `hub`. */
+const AT_HUB = { root: 'hub', path: '' };
 const WORKTREE = '/work/hub/.agents/worktrees/feature';
 
 type Row = {
@@ -81,7 +83,7 @@ const rows: Row[] = [
         same: false
     },
     {
-        title: 'is one file for a configured root inside the hub and the hub name of its folder',
+        title: 'is one file for a configured root inside the hub and the workspace folder holding the hub',
         roots: [
             { key: 'hub', dir: HUB, real: HUB },
             { key: 'x', dir: `${HUB}/projects/x`, real: `${HUB}/projects/x` }
@@ -175,16 +177,16 @@ describe('two names while the roots are not yet read', () => {
 describe('the name of a recorded absolute path', () => {
     it('is its name under the root that holds it, and null for a path no root holds', () => {
         const roots = [{ key: 'hub', dir: HUB, real: HUB }];
-        expect(fileNamed(`${HUB}/.oculus/data/academic/tasks.yml`, roots, 'hub')).toEqual({
+        expect(fileNamed(`${HUB}/.oculus/data/academic/tasks.yml`, roots, AT_HUB)).toEqual({
             root: 'hub',
             path: '.oculus/data/academic/tasks.yml'
         });
-        expect(fileNamed('/elsewhere/x.yml', roots, 'hub')).toBeNull();
+        expect(fileNamed('/elsewhere/x.yml', roots, AT_HUB)).toBeNull();
     });
 
     it('is a name under no root while the roots are not read, which no tab name equals', () => {
         const file = `${HUB}/.oculus/data/academic/tasks.yml`;
-        const named = fileNamed(file, [], 'hub');
+        const named = fileNamed(file, [], AT_HUB);
         expect(named).toEqual({ root: '', path: file });
         const tab: FileName = { root: 'hub', path: '.oculus/data/academic/tasks.yml' };
         expect(diskRelation(tab, { root: '', path: file }, [])).toBe('unread');

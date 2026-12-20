@@ -18,7 +18,7 @@ import { failedAnswer } from '../../shared/answers/answers.ts';
 import { inBrowser } from '../../shared/stores/in-browser.ts';
 import type { Queries } from '../../shared/stores/shapes.ts';
 
-/** One hub's wallpaper images: the hub's name and the paths of the files in its folder. */
+/** One hub's wallpaper images: the hub's key and the paths of the files in its folder. */
 type HubImages = { hub: string; images: string[] };
 
 /**
@@ -38,7 +38,7 @@ export const WALLPAPER_RANDOM = 'random';
 /** The address that lists the images of every hub. */
 const LIST_URL = '/api/wallpaper?list';
 
-/** The address of one image, as `<hub name>/<file path>`, which the browser draws at any size. */
+/** The address of one image, as `<hub key>/<file path>`, which the browser draws at any size. */
 export function wallpaperUrl(hub: string, file: string): string {
     return `/api/wallpaper?image=${encodeURIComponent(`${hub}/${file}`)}`;
 }

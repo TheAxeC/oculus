@@ -15,13 +15,16 @@
 // folder whose marks a program outside oculus changed is listed again by the git watcher
 // (server/root/watch/git.ts).
 //
-// The hub dialog has two groups: the hub files (`config.yml`, always written and drawn with no box;
-// `local.yml` with its `.gitignore`; `schedules.yml`) and the collections, every box ticked to
-// begin with. The repository dialog has one group of the four configuration files, a file that is
-// there drawn as there with no box and each missing one ticked. A refused make of a dialog is said
-// in the dialog, which stays open; a refused make of a project or a git repository, and an item
-// the folder no longer offers, are said on the tree's refusal line. A made folder shows itself:
-// every listing and the workspaces are read again, so each menu offers what it offers now.
+// The hub dialog asks the hub's key, starting at the folder's name, and a key the route refuses is
+// said under its box, the dialog kept open. It has two groups: the hub files (the hubs record, the
+// folder's `project.yml`, and `config.yml`, always written and drawn with no box; `local.yml` with
+// its `.gitignore`; `schedules.yml`) and the collections, every box ticked to begin with; a folder
+// that holds `config.yml` already has the hubs record alone, `config.yml` drawn as there. The
+// repository dialog has one group of the four configuration files, a file that is there drawn as
+// there with no box and each missing one ticked. A refused make of a dialog is said in the dialog,
+// which stays open; a refused make of a project or a git repository, and an item the folder no
+// longer offers, are said on the tree's refusal line. A made folder shows itself: every listing and
+// the workspaces are read again, so each menu offers what it offers now.
 //
 // Attach Folder to Entry... sits in the same group, on a folder that is no record's own folder, no
 // hub's folder and lies inside no record's folder (`heldAttach`). It opens a picker, "Pick the
@@ -38,6 +41,7 @@ import { t } from '$lib/state/shared/words/text';
 import {
     HUB_CHOICES,
     HUB_FILE,
+    HUB_RECORD,
     heldAttach,
     heldOffer,
     type ListingShown,
@@ -69,7 +73,8 @@ const offerShape = z.object({
     collections: z.array(
         z.looseObject({ key: z.string(), file: z.string(), about: z.string().optional() })
     ),
-    configs: z.array(z.object({ name: z.string(), file: z.string(), there: z.boolean() }))
+    configs: z.array(z.object({ name: z.string(), file: z.string(), there: z.boolean() })),
+    settings: z.boolean()
 });
 
 /** What a folder offers, as the server answered. */
@@ -117,6 +122,10 @@ export type MakeView = {
     writing: boolean;
     /** The sentence of a refused make, or the empty text. */
     reason: string;
+    /** The key a hub is made with, as typed; it starts as the folder's name. */
+    key: string;
+    /** Why the route refused the key, drawn under its box, or the empty text. */
+    keyReason: string;
 };
 
 /** A row that may be ticked, ticked to begin with. */
@@ -124,12 +133,22 @@ function row(key: string, paths: readonly string[], there = false): MakeRow {
     return { key, paths, ticked: !there, fixed: false, there };
 }
 
-/** The groups of the hub dialog, over the collections a new hub may keep. */
+/**
+ * The groups of the hub dialog, over the collections a new hub may keep: the hubs record, always
+ * written, then the settings file and the choices; a folder that holds its settings file already
+ * gets the record alone, its settings file drawn as there.
+ */
 function hubGroups(offered: MakeOffer): MakeGroup[] {
+    const record = { key: 'record', paths: [HUB_RECORD], ticked: true, fixed: true, there: false };
+    if (offered.settings) {
+        const kept = { key: 'config', paths: [HUB_FILE], ticked: false, fixed: false, there: true };
+        return [{ id: 'hub-files', rows: [record, kept] }];
+    }
     return [
         {
             id: 'hub-files',
             rows: [
+                record,
                 { key: 'config', paths: [HUB_FILE], ticked: true, fixed: true, there: false },
                 ...HUB_CHOICES.map(([key, paths]) => row(key, paths))
             ]
@@ -218,7 +237,24 @@ export function createMaking(client: ClientState, say: (note: string) => void) {
                           rows: offered.configs.map((one) => row(one.name, [one.file], one.there))
                       }
                   ];
-        view = { kind, root: at.root, path: at.path, label, groups, writing: false, reason: '' };
+        view = {
+            kind,
+            root: at.root,
+            path: at.path,
+            label,
+            groups,
+            writing: false,
+            reason: '',
+            key: label,
+            keyReason: ''
+        };
+    }
+
+    /** Hold the key typed in the hub dialog's box, which clears the sentence under it. */
+    function keyed(text: string): void {
+        if (view === null) return;
+        view.key = text;
+        view.keyReason = '';
     }
 
     function tick(group: MakeGroup['id'], key: string, on: boolean): void {
@@ -246,7 +282,11 @@ export function createMaking(client: ClientState, say: (note: string) => void) {
         asked.writing = true;
         const body =
             asked.kind === 'hub'
-                ? { keys: chosen(asked, 'collections'), files: chosen(asked, 'hub-files') }
+                ? {
+                      keys: chosen(asked, 'collections'),
+                      files: chosen(asked, 'hub-files'),
+                      key: asked.key.trim()
+                  }
                 : { files: chosen(asked, 'repository') };
         const posted = await client.writes.postCommand(MAKE_PATH, {
             action: asked.kind,
@@ -257,6 +297,11 @@ export function createMaking(client: ClientState, say: (note: string) => void) {
         if (view !== asked) return;
         asked.writing = false;
         if (!madeShape.safeParse(posted.body).success) {
+            const refused = refusedShape.safeParse(posted.body);
+            if (refused.success && refused.data.error === 'key') {
+                asked.keyReason = refused.data.said ?? unreachableAnswer();
+                return;
+            }
             asked.reason = makeRefusal(posted.body, posted.failed, asked.kind);
             return;
         }
@@ -386,6 +431,7 @@ export function createMaking(client: ClientState, say: (note: string) => void) {
         startHub: (at: TreeRow, label: string) => start('hub', at, label),
         startRepository: (at: TreeRow, label: string) => start('repository', at, label),
         tick,
+        keyed,
         confirm,
         project: (at: TreeRow) => direct('project', at),
         git: (at: TreeRow) => direct('git', at),

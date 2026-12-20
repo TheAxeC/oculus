@@ -42,7 +42,7 @@ import {
 import { readLocalText, type LocalProblem } from '../../../../data/sources/config/local.ts';
 import { READER_FINDINGS } from '../../../../data/sources/config/sections/findings.ts';
 import type { Finding } from '../../../../data/model/index.ts';
-import { docsFindings } from '../../../content/docs.ts';
+import { docsFindings } from '../../../../data/sources/documents/doc-list.ts';
 import { helperFindings } from '../../../core/git/credentials.ts';
 import type { ReplacedText } from '../../../core/changes.ts';
 import { writeTextAtomic } from '../../../core/json.ts';
@@ -181,17 +181,18 @@ export function refusedBy(
         }
     }
     const hub = layers.hub ?? null;
+    const folders = layers.folders ?? [];
     for (const find of FINDERS) {
         let seen: Set<string> | null = null;
         try {
-            const where = { engine, hub, from: before.from };
+            const where = { engine, hub, from: before.from, folders };
             seen = new Set(find(where, before.config).map((finding) => finding.message));
         } catch {
             seen = null;
         }
         let given: Finding[];
         try {
-            given = find({ engine, hub, from: after.from }, after.config);
+            given = find({ engine, hub, from: after.from, folders }, after.config);
         } catch (error) {
             return sentenceOf(error);
         }

@@ -19,7 +19,7 @@ type OpenWorkspace = { name: string; hub: string };
 
 /**
  * The Command Center's words: the open workspace's name, as VS Code shows the workspace there,
- * after the name of the hub that holds it when the two differ, as the workspace list writes a name
+ * after the key of the hub that holds it when the two differ, as the workspace list writes a name
  * two hubs share (`hub/name`); `untitled` with no workspace file open; nothing while the
  * workspaces are still being read.
  */

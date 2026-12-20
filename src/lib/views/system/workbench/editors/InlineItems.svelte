@@ -1,23 +1,30 @@
 <script lang="ts">
     // Layer 3, view partial. The inline list of items of a `list` or `parked` field, drawn by
-    // FieldControl.svelte: one box per item, a number box when the spec's items are numbers and a
-    // text box otherwise, each with its Up, Down and Remove, and an Add under them. The caller of a
-    // list whose spec sets `empty` tells a key its record lacks from a list held empty: while there
-    // is no item it passes the words that say which (`note`), drawn above the Add, and for a list
-    // held empty what takes the key out (`onclear`), a Clear beside those words. A press of Clear
-    // removes the button that holds the focus, so the focus goes to the Add first. It holds
-    // nothing: every change hands on the whole new list of items (`onpick`).
+    // FieldControl.svelte: one box per item, a number box when the spec's items are numbers, for a
+    // list of places (`place`) a place's control as a place row of Settings draws it
+    // (PlaceControl.svelte: a pick of the workspace's folders, a path box and in the app Choose),
+    // and a text box otherwise, each with its Up, Down and Remove, and an Add under them. The
+    // caller of a list whose spec sets `empty` tells a key its record lacks from a list held empty:
+    // while there is no item it passes the words that say which (`note`), drawn above the Add, and
+    // for a list held empty what takes the key out (`onclear`), a Clear beside those words. A press
+    // of Clear removes the button that holds the focus, so the focus goes to the Add first. It
+    // holds nothing: every change hands on the whole new list of items (`onpick`).
 
     import NumberInput from '$lib/ui/forms/NumberInput.svelte';
     import TextInput from '$lib/ui/forms/TextInput.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import { t } from '$lib/state/shared/words/text';
+    import type { CatalogEntry } from '$lib/state/system/config/editors/fields';
+    import type { Lists } from '$lib/state/system/config/editors/sources';
+    import PlaceControl from './PlaceControl.svelte';
 
     type Props = {
         /** The items as they stand. */
         items: string[];
         /** Whether the items are numbers, drawn in number boxes. */
         numbers: boolean;
+        /** The spec of a list of places and the lists it reads, drawing each item as a place. */
+        place?: { spec: CatalogEntry; lists: Lists } | undefined;
         /** The field's accessible name, already translated, which each item's names carry. */
         label: string;
         /** The new list of items after a keystroke, a move, a removal or an Add. */
@@ -28,7 +35,12 @@
         onclear?: () => void;
     };
 
-    let { items, numbers, label, onpick, note, onclear }: Props = $props();
+    let { items, numbers, place, label, onpick, note, onclear }: Props = $props();
+
+    /** The spec each item of a list of places is drawn with: a folder's. */
+    const itemSpec = $derived(
+        place === undefined ? undefined : { ...place.spec, control: 'folder' as const }
+    );
 
     let box: HTMLDivElement | undefined = $state();
 
@@ -58,6 +70,14 @@
                     value={item}
                     label={t('settings.editor_item', at + 1, label)}
                     oninput={(next: string) => setItem(at, next)}
+                />
+            {:else if place !== undefined && itemSpec !== undefined}
+                <PlaceControl
+                    spec={itemSpec}
+                    value={item}
+                    label={t('settings.editor_item', at + 1, label)}
+                    lists={place.lists}
+                    ontext={(next: string) => setItem(at, next)}
                 />
             {:else}
                 <TextInput

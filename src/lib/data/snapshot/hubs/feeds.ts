@@ -1,6 +1,6 @@
 // Layer 1, data. The `feeds` channel's payload of the hubs of a workspace as one: Position Leads,
 // Lit Watch and LinkedIn each hold the entries of every hub in the workspace's folder order, every
-// entry marked with its hub's name in `root`, the primary's included, and given its internal id in
+// entry marked with its hub's key in `root`, the primary's included, and given its internal id in
 // `id`: its hub and its value of the primary key of its hub's file (`FeedData.primary_key`), or for
 // a LinkedIn post its file name (`FEED_IDENTITY`), by `hubId`, as every other record of the
 // portfolio is. A feed write names its entry by that id. The feed's file, meta and posting cadence
@@ -14,7 +14,7 @@ import { scalar } from '../../helpers/guards.ts';
 import { hubId } from '../../helpers/hub-names.ts';
 import type { FeedData, FeedEntry, FeedKind, FeedsPayload } from '../../model/index.ts';
 
-/** One hub's feeds and the name of the hub. */
+/** One hub's feeds and the key of the hub. */
 export type HubFeeds = { key: string; feeds: FeedsPayload };
 
 /** The kinds, in the order the payload lists them. */

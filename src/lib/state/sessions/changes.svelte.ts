@@ -20,7 +20,7 @@
 // is dropped, and the older page is merged into the rows held inside the request.
 
 import { z } from 'zod';
-import { fileUnder, type RootFolder } from '../../data/helpers/files/paths.ts';
+import { fileUnder, type PrimaryPlace, type RootFolder } from '../../data/helpers/files/paths.ts';
 import {
     anyNumberShape,
     readAs,
@@ -75,17 +75,24 @@ export type ChangesStore = {
 
 /**
  * The file of a row as the History view names it. A record holds the absolute path; a file under
- * the primary's folder is shown by its path inside it, a file under another served folder by that
- * folder's name and the path inside it, and any other file by its absolute path.
+ * the primary hub's folder (`primary`, its place in a workspace folder) is shown by its path inside
+ * it, a file under a served folder by that folder's name and the path inside it, and any other file
+ * by its absolute path.
  */
 export function fileShown(
     file: string,
     roots: readonly RootFolder[],
-    primary: string | null
+    primary: PrimaryPlace | null
 ): string {
     const under = fileUnder(file, roots, primary);
     if (under === null) return file;
-    return under.root === primary ? under.path : `${under.root}/${under.path}`;
+    if (primary !== null && under.root === primary.root) {
+        if (primary.path === '') return under.path;
+        if (under.path.startsWith(`${primary.path}/`)) {
+            return under.path.slice(primary.path.length + 1);
+        }
+    }
+    return `${under.root}/${under.path}`;
 }
 
 /** The words one row is matched against: the file it wrote, what it addressed, and the field. */

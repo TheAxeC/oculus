@@ -84,7 +84,7 @@ export function createCloneAfter(fs: CloneAfterFs, notices: Pick<NoticeSink, 'po
         if (held?.step !== 'after') return;
         const now = await fs.workspacesNow();
         if (now.open === null && now.folders.length > 0) {
-            const savable = now.folders.some((one) => one.hub === true);
+            const savable = now.hubs.length > 0;
             asking = { step: 'leave', dir: held.dir, savable };
             return;
         }

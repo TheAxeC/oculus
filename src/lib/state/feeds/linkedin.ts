@@ -16,7 +16,7 @@ export type LinkedinEntry = {
     category: string;
     body: string;
     idea: boolean;
-    /** The name of the hub the post is of; absent for a post the feed gave no hub. */
+    /** The key of the hub the post is of; absent for a post the feed gave no hub. */
     root?: string;
 };
 

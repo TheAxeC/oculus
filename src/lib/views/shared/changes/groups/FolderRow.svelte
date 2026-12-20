@@ -10,7 +10,7 @@
     //
     // With Group by Owner (state/sources/repositories/changes/owner-rows.ts) the same row stands
     // for a kind of record or a record (`owner`): named by the kind or the record's title, with
-    // the count of its paths at its right edge and, for a record of another hub, that hub's name
+    // the count of its paths at its right edge and, for a record of another hub, that hub's key
     // after its title, muted. A project named by its short handle shows its full title on hover.
     // Its controls and its menu are a folder row's over its paths, less Add to .gitignore, and its
     // questions name the kind or the record.
@@ -62,7 +62,7 @@
         /** The row's id in the tree, when it is not the folder's own (`folderId`). */
         id?: string;
         /**
-         * A kind or a record row: the count of its paths, the hub name it carries and the full
+         * A kind or a record row: the count of its paths, the hub key it carries and the full
          * title its hover shows, the empty text for none.
          */
         owner?: { count: number; detail: string; full: string };

@@ -155,19 +155,31 @@ function sourceOffer(spec: CatalogEntry, lists: Lists): Offer {
 
 /**
  * What a text, folder or file box offers for the text typed: the items of its source, or for a
- * folder or file the entries of the hub folder typed so far (folders only for a folder), each as
- * the path that would be written.
+ * folder or file, whose box holds a place as the workspace folder's name and the path after it
+ * (editors/place.ts), the workspace's folders while no `/` is typed and then the entries of the
+ * folder typed so far (folders only for a folder), each as the text that would be written.
  */
 export function offerFor(spec: CatalogEntry, text: string, lists: Lists): Offer {
     const control = controlOf(spec);
     if (control !== 'folder' && control !== 'file') return sourceOffer(spec, lists);
-    if (text.startsWith('/') || text.includes('\\')) return { items: [], note: null, error: '' };
+    const places = lists.places;
+    if (places === undefined || text.startsWith('/') || text.includes('\\')) {
+        return { items: [], note: null, error: '' };
+    }
     const cut = text.lastIndexOf('/');
-    const parent = cut < 0 ? '' : text.slice(0, cut);
-    const folder = lists.folder(parent);
+    if (cut < 0) {
+        const items = places.folders.map((one) => `${one.key}/`);
+        return {
+            items: items.sort((left, right) => left.localeCompare(right)),
+            note: null,
+            error: ''
+        };
+    }
+    const top = text.indexOf('/');
+    const folder = places.folder(text.slice(0, top), text.slice(top + 1, cut));
     if (folder.state === 'loading') return { items: [], note: 'loading', error: '' };
     if (folder.state === 'failed') return { items: [], note: 'failed', error: folder.error };
-    const base = cut < 0 ? '' : `${text.slice(0, cut)}/`;
+    const base = `${text.slice(0, cut)}/`;
     const items = folder.entries
         .filter((entry) => control === 'file' || entry.kind === 'dir')
         .map(

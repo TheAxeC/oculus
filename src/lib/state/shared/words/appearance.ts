@@ -156,7 +156,8 @@ export type Look = {
     crt: boolean;
     statusHidden: string[];
     statusQuiet: boolean;
-    statusRepository: string;
+    /** `status_bar.repository` as written: a place, or the empty text for none. */
+    statusRepository: unknown;
 };
 
 let list: Theme[] = [];
@@ -346,7 +347,7 @@ const lookShape = z
         status_bar: z.object({
             hidden: z.array(z.string().min(1)).transform((items) => [...new Set(items)]),
             quiet: z.boolean(),
-            repository: z.string()
+            repository: z.unknown()
         })
     })
     .transform((node): Omit<Look, keyof BodyLooks> => ({

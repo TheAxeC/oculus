@@ -27,7 +27,7 @@ import type {
 export type { RegistryFiles } from '../model/index.ts';
 
 /** The eight registries, in the order they are read. */
-export const REGISTRY_NAMES = Object.keys(REGISTRY_SHAPES) as RegistryName[];
+const REGISTRY_NAMES = Object.keys(REGISTRY_SHAPES) as RegistryName[];
 
 /**
  * The path of each registry: the file of the entry of `listed` whose `registry:` names it, else

@@ -1,5 +1,6 @@
-// Layer 2, server. One Markdown document, read from disk and rendered to HTML: a project's, the
-// hub's own, one of oculus's own, or oculus's manual.
+// Layer 2, server. One Markdown document, read from disk and rendered to HTML: a project's, one
+// of a workspace folder, one of oculus's own, or oculus's manual. Whether the `docs:` list names
+// its documents well is data/sources/documents/doc-list.ts's check.
 //
 // routes/api/(docs)/docs/+server.ts is the endpoint and holds nothing but its GET, since a route
 // module may export only its verbs; everything the request does is here. The wire model
@@ -10,11 +11,12 @@
 // `manual`, `engine`, `path` and `project`, in that order. `project` with `name` is one of that
 // project's own documents, the project named by its id `<hub>:<key>`; the documents of a project
 // read from a repository (a project folder holding its own manifest) are read from the repository;
-// `path` is a path relative to a hub, which is what the `docs:` list of config/defaults/layout.yml
-// lists in the view catalogue, and `hub` beside it names the hub it is relative to (the primary
-// when it is missing, and nothing with no primary); `engine` is a Markdown file of oculus's own
-// folder, named by a path relative to that folder, wherever the folder sits; `manual` is the
-// engine's own docs/HELP.md and takes no path. Everything else is a 404 naming what was wrong.
+// `path` is a path inside a folder of the workspace, which is what a place of the `docs:` list of
+// config/defaults/layout.yml names in the view catalogue, and `root` beside it names that folder
+// by its name (the folder holding the primary hub when it is missing, and nothing with no
+// primary); `engine` is a Markdown file of oculus's own folder, named by a path relative to that
+// folder, wherever the folder sits; `manual` is the engine's own docs/HELP.md and takes no path.
+// Everything else is a 404 naming what was wrong.
 //
 // The path read is the reader's, never the request's: the id names a project the server already
 // holds in its portfolio, the name is one of the Markdown files of the project's places, the
@@ -43,10 +45,12 @@
 // A document's answer names its own path and the manual's, which the page resolves a relative link
 // to another document from. For the manual and an `engine` document (`engine: true`) both are
 // relative to the engine folder, so a link between oculus's own documents opens on a workspace that
-// does not hold them; for any other document both are relative to the hub it is of (`hub`). Every
-// answer also names where the engine folder sits in a hub (`engineHub` and `engineAt`: the hub of
-// the document, else the first hub of the workspace that holds the folder), so the page can tell a
-// hub path that lies in the engine folder from one that does not.
+// does not hold them; for any other document both are relative to the workspace folder it is read
+// in (`root`): the folder the request names, the folder holding a project's hub, or a project's
+// own repository. Every answer also names where the engine folder sits in a workspace folder
+// (`engineRoot` and `engineAt`: the document's folder, else the first folder of the workspace
+// that holds it, the primary hub's first), so the page can tell a path that lies in the engine
+// folder from one that does not.
 //
 // The HTML is rendered here and filtered on the page: ui/html/html.ts's sanitise runs over every
 // body this route answers with, before views/shared/prose/Markdown.svelte draws it. One filter, at
@@ -57,8 +61,7 @@
 // (`inside`, `realPath`).
 
 import { json } from '@sveltejs/kit';
-import { z } from 'zod';
-import { existsSync, statSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { decodeHTML } from 'entities';
@@ -66,21 +69,13 @@ import type { MarkedExtension, Token, Tokens } from 'marked';
 import { fileBytesUrl } from '../../data/helpers/files/address.ts';
 import { hasHiddenSegment } from '../../data/helpers/files/paths.ts';
 import { renderDocumentParts } from '../../data/prose/markdown/markdown.ts';
-import { keyFile, type ConfigWhere } from '../../data/sources/config.ts';
 import { hubProjects } from '../../data/index.ts';
 import { manifestDir } from '../../data/sources/records/manifests.ts';
 import { isFinding, readDoc } from '../../data/sources/documents/docs.ts';
 import { hubPlaces, projectPlaces } from '../../data/sources/documents/places.ts';
 import { hubId, splitHubId } from '../../data/helpers/hub-names.ts';
-import { catalogueGroupIds } from '../../data/helpers/keys/oculus/rail-letters.ts';
 import type { HubTarget } from '../files/roots.ts';
-import type {
-    Finding,
-    DocPart,
-    PortfolioConfig,
-    Project,
-    RenderedHeading
-} from '../../data/model/index.ts';
+import type { DocPart, PortfolioConfig, Project, RenderedHeading } from '../../data/model/index.ts';
 import { inside, realPath } from '../core/paths.ts';
 import { words } from '../core/words.ts';
 
@@ -91,7 +86,7 @@ import { words } from '../core/words.ts';
  * alone.
  */
 export type DocTarget = {
-    /** The primary hub's name and folder, or null when the workspace has none. */
+    /** The primary hub's key and folder, or null when the workspace has none. */
     primary: { key: string; dir: string } | null;
     /** The engine directory, which is where the manual and oculus's own documents sit. */
     engine: string;
@@ -100,9 +95,39 @@ export type DocTarget = {
     project?: (id: string) => Project | null;
     /** The hubs other than the primary. */
     hubs?: HubTarget[];
+    /** The folders of the workspace, each by its name and its absolute directory. */
+    folders: readonly { key: string; dir: string }[];
 };
 
-/** A document read inside one hub: the hub's name and folder, its settings and project lookup. */
+/** A folder of the workspace a document is read in: its name and its absolute directory. */
+type Space = { root: string; dir: string };
+
+/**
+ * The innermost folder of the workspace holding the directory `dir`, as written or through links,
+ * so a hub below the top of a folder is read in that folder; null when no folder holds it.
+ */
+function spaceOf(into: Pick<DocTarget, 'folders'>, dir: string): Space | null {
+    const real = realPath(dir) ?? resolve(dir);
+    let best: Space | null = null;
+    for (const one of into.folders) {
+        const holds = inside(dir, one.dir) || inside(real, realPath(one.dir) ?? one.dir);
+        if (holds && (best === null || one.dir.length > best.dir.length)) {
+            best = { root: one.key, dir: one.dir };
+        }
+    }
+    return best;
+}
+
+/** The folders of the workspace in the order the engine folder is looked for in them. */
+function spacesOf(into: DocTarget): Space[] {
+    const first = into.primary === null ? null : spaceOf(into, into.primary.dir);
+    const rest = into.folders
+        .filter((one) => one.key !== first?.root)
+        .map((one) => ({ root: one.key, dir: one.dir }));
+    return first === null ? rest : [first, ...rest];
+}
+
+/** A document read inside one hub: the hub's key and folder, its settings and project lookup. */
 type Scope = {
     key: string;
     hub: string;
@@ -112,8 +137,8 @@ type Scope = {
 };
 
 /**
- * The scope of the hub named `root`: the primary's, or another hub's folder, scan rules and a
- * project lookup that takes the id inside that hub. Null for a name that is no hub of the
+ * The scope of the hub whose key is `root`: the primary's, or another hub's folder, scan rules and a
+ * project lookup that takes the id inside that hub. Null for a key that is no hub of the
  * workspace.
  */
 function within(into: DocTarget, root: string): Scope | null {
@@ -176,14 +201,15 @@ function markdownDocs(into: Scope, id: string): string[] {
  * file can have changed it. `engine` says the document is one of oculus's own that the page reads
  * in the engine folder's space: `path` is then the file's path relative to the engine folder and
  * `manual` is the manual's name in it. For any other document `path` is the file's path relative to
- * the hub and `manual` the manual's, each null when the file lies outside the hub. A relative link
- * in the document is resolved from `path`, and one that resolves to `manual` opens the Help view.
- * `hub` is the hub that `path` is relative to (empty for a document read in the engine's space).
- * `engineAt` is the engine folder's path relative to the hub `engineHub`, which is the document's
- * own hub when the folder lies in it and, for a document read in the engine's space, the primary
- * hub of the workspace that holds the folder; both are empty when no hub holds it. A document of
- * oculus's own that holds a diagram also carries its runs of prose and diagrams as `parts`, cut
- * from the same parse as its HTML; no other answer does.
+ * the workspace folder it is read in and `manual` the manual's, each null when the file lies
+ * outside that folder. A relative link in the document is resolved from `path`, and one that
+ * resolves to `manual` opens the Help view. `root` is the name of the folder that `path` is
+ * relative to (empty for a document read in the engine's space). `engineAt` is the engine folder's
+ * path relative to the workspace folder `engineRoot`, which is the document's own folder when the
+ * engine folder lies in it and, for a document read in the engine's space, the first folder of the
+ * workspace that holds it; both are empty when no folder holds it. A document of oculus's own that
+ * holds a diagram also carries its runs of prose and diagrams as `parts`, cut from the same parse
+ * as its HTML; no other answer does.
  */
 export type DocAnswer = {
     html: string;
@@ -193,8 +219,8 @@ export type DocAnswer = {
     path: string | null;
     manual: string | null;
     engine: boolean;
-    hub: string;
-    engineHub: string;
+    root: string;
+    engineRoot: string;
     engineAt: string;
     parts?: DocPart[];
 };
@@ -436,9 +462,9 @@ function ownScope(engine: string, file: string): OwnScope | null {
     return { folder: dirname(real), engine: root };
 }
 
-/** A file's path relative to the hub with `/` separators, or null for one outside the hub. */
-function hubPath(hub: string, file: string): string | null {
-    const base = realPath(hub) ?? resolve(hub);
+/** A file's path relative to a folder with `/` separators, or null for one outside the folder. */
+function spacePath(dir: string, file: string): string | null {
+    const base = realPath(dir) ?? resolve(dir);
     const real = realPath(file) ?? resolve(file);
     if (!inside(real, base)) return null;
     return relative(base, real).split(sep).join('/');
@@ -450,60 +476,67 @@ function slashed(path: string): string {
 }
 
 /**
- * The engine folder's path relative to a hub folder: on the paths as configured when the engine
- * path lies under the hub path, else on the real paths when the engine's real folder lies under the
- * hub's real folder (an engine reached through a link in the hub), else the empty string. The empty
- * string is also what an engine folder that is the hub itself gives, since the page reads it as "no
- * place in the hub".
+ * The engine folder's path relative to a workspace folder: on the paths as configured when the
+ * engine path lies under the folder's path, else on the real paths when the engine's real folder
+ * lies under the folder's real path (an engine reached through a link in the folder), else the
+ * empty string. The empty string is also what an engine folder that is the workspace folder itself
+ * gives, since the page reads it as "no place in the folder".
  */
-function engineAtIn(engine: string, hub: string): string {
-    if (inside(engine, hub)) return slashed(relative(resolve(hub), resolve(engine)));
-    const real = realPath(hub);
+function engineAtIn(engine: string, dir: string): string {
+    if (inside(engine, dir)) return slashed(relative(resolve(dir), resolve(engine)));
+    const real = realPath(dir);
     const folder = realPath(engine);
     if (real === null || folder === null || !inside(folder, real)) return '';
     return slashed(relative(real, folder));
 }
 
 /**
- * Where the engine folder sits in a hub: in `scope` for a document of that hub, else in the first
- * hub of the workspace that holds it. Both parts are empty when no hub does.
+ * Where the engine folder sits in a workspace folder: the first of `spaces` that holds it, its
+ * name and the engine folder's path in it. Both parts are empty when none does.
  */
-function enginePlace(
-    into: { engine: string },
-    hubs: readonly { key: string; dir: string }[]
-): { hub: string; at: string } {
-    for (const one of hubs) {
-        const at = engineAtIn(into.engine, one.dir);
-        if (at !== '') return { hub: one.key, at };
+function enginePlace(engine: string, spaces: readonly Space[]): { root: string; at: string } {
+    for (const one of spaces) {
+        const at = engineAtIn(engine, one.dir);
+        if (at !== '') return { root: one.root, at };
     }
-    return { hub: '', at: '' };
+    return { root: '', at: '' };
 }
 
-/** The manual's path relative to the hub: where the file really is, else where the engine sits. */
-function manualInHub(into: Scope, engineAt: string): string | null {
-    const real = hubPath(into.hub, join(into.engine, MANUAL));
+/**
+ * The manual's path relative to a workspace folder: where the file really is, else where the
+ * engine sits.
+ */
+function manualIn(space: Space, engine: string, engineAt: string): string | null {
+    const real = spacePath(space.dir, join(engine, MANUAL));
     if (real !== null || engineAt === '') return real;
     return `${engineAt}/${MANUAL}`;
 }
 
 /**
- * What an answer is made over: the settings its words come from, the hub its path is relative to
- * (none for a document read in the engine's space) and where the engine folder sits in a hub.
+ * What an answer is made over: the settings its words come from, the workspace folder its path is
+ * relative to (none for a document read in the engine's space) and where the engine folder sits
+ * in a workspace folder.
  */
-type Ctx = { config: PortfolioConfig; scope: Scope | null; place: { hub: string; at: string } };
+type Ctx = {
+    config: PortfolioConfig;
+    engine: string;
+    space: Space | null;
+    place: { root: string; at: string };
+};
 
-/** The context of a document of one hub. */
-function inScope(scope: Scope): Ctx {
-    return {
-        config: scope.config,
-        scope,
-        place: enginePlace(scope, [{ key: scope.key, dir: scope.hub }])
-    };
+/** The context of a document read in one workspace folder, its words those of `config`. */
+function inSpace(config: PortfolioConfig, engine: string, space: Space): Ctx {
+    return { config, engine, space, place: enginePlace(engine, [space]) };
 }
 
-/** The context of a document read in the engine's space, over the hubs of the workspace. */
+/** The context of a document read in the engine's space, over the folders of the workspace. */
 function inEngine(into: DocTarget): Ctx {
-    return { config: into.config, scope: null, place: enginePlace(into, hubsOf(into)) };
+    return {
+        config: into.config,
+        engine: into.engine,
+        space: null,
+        place: enginePlace(into.engine, spacesOf(into))
+    };
 }
 
 /**
@@ -529,16 +562,17 @@ function answer(
     const read = readDoc(file, ctx.config.text);
     if (isFinding(read))
         return json({ error: read.message, file }, { status: 404, headers: NO_STORE });
-    const { scope, place } = ctx;
+    const { space, place } = ctx;
     const body: DocAnswer = {
         ...draw(read.text),
         frontmatter: read.frontmatter,
         file,
-        path: own ?? (scope === null ? null : hubPath(scope.hub, file)),
-        manual: own === null ? (scope === null ? null : manualInHub(scope, place.at)) : MANUAL,
+        path: own ?? (space === null ? null : spacePath(space.dir, file)),
+        manual:
+            own === null ? (space === null ? null : manualIn(space, ctx.engine, place.at)) : MANUAL,
         engine: own !== null,
-        hub: own === null && scope !== null ? scope.key : '',
-        engineHub: place.hub,
+        root: own === null && space !== null ? space.root : '',
+        engineRoot: place.root,
         engineAt: place.at
     };
     return json(body, { headers: tag === '' ? NO_STORE : { ...NO_STORE, etag: tag } });
@@ -563,7 +597,10 @@ function renderRepositoryDoc(
         );
     }
     const base = { root: repository.root, folder: dirname(name) };
-    return answer(inScope(into), path, held, (text) => renderMarkdown(text, base));
+    const space = { root: repository.root, dir: repository.dir };
+    return answer(inSpace(into.config, into.engine, space), path, held, (text) =>
+        renderMarkdown(text, base)
+    );
 }
 
 /**
@@ -599,28 +636,46 @@ export function renderDoc(into: DocTarget, id: string, name: string, held = ''):
             { status: 404, headers: NO_STORE }
         );
 
-    const base = { root: named.root, folder: dirname(join(folder, name)) };
-    return answer(inScope(owner), path, held, (text) => renderMarkdown(text, base));
+    // The document is read in the workspace folder holding the hub, so its path, its figures and
+    // its links are that folder's, as the Files view names them.
+    const space = spaceOf(into, owner.hub);
+    if (space === null)
+        return json(
+            { error: 'the hub lies in no folder of the workspace' },
+            { status: 404, headers: NO_STORE }
+        );
+    const base = { root: space.root, folder: dirname(spacePath(space.dir, path) ?? name) };
+    return answer(inSpace(owner.config, owner.engine, space), path, held, (text) =>
+        renderMarkdown(text, base)
+    );
+}
+
+/** The folder a document of a folder is read in: the folder named, else the primary hub's. */
+function namedSpace(target: DocTarget, root: string): Space | string {
+    const text = target.config.text;
+    if (root !== '') {
+        const named = target.folders.find((one) => one.key === root);
+        if (named === undefined) return words(text, 'server.workspace.no_folder_doc', root);
+        return { root: named.key, dir: named.dir };
+    }
+    const primary = target.primary === null ? null : spaceOf(target, target.primary.dir);
+    return primary ?? words(text, 'server.workspace.no_primary_doc');
 }
 
 /**
- * One Markdown document of the hub, named by a path relative to it: the documents the `docs:` list
- * of config/defaults/layout.yml lists in the view catalogue and the Markdown files of the folder an
- * entry's page shows (views/boards/entry/Entry.svelte). Only a Markdown file is served, since
- * nothing else renders, and the joined path is checked against the hub again before the file is
- * opened, so a path climbing out of it is a 404 and nothing is opened. The hub's own files are
- * already served to this page by api/file under the hub's folder name; this is the same ground,
+ * One Markdown document of a folder of the workspace, named by the folder's name and a path inside
+ * it: the documents the `docs:` list of config/defaults/layout.yml lists in the view catalogue and
+ * the Markdown files of the folder an entry's page shows (views/boards/entry/Entry.svelte). With no
+ * folder named the folder is the one holding the primary hub. Only a Markdown file is served,
+ * since nothing else renders, and the joined path is checked against the folder again before the
+ * file is opened, so a path climbing out of it is a 404 and nothing is opened. The folder's files
+ * are already served to this page by api/file under the folder's name; this is the same ground,
  * rendered as prose.
  */
-export function renderHubDoc(target: DocTarget, path: string, held = '', hub = ''): Response {
-    const root = hub === '' ? (target.primary?.key ?? '') : hub;
-    const into = root === '' ? null : within(target, root);
-    if (into === null) {
-        const sentence =
-            hub === ''
-                ? words(target.config.text, 'server.workspace.no_primary_doc')
-                : words(target.config.text, 'server.workspace.no_hub_named', hub);
-        return json({ error: sentence }, { status: 404, headers: NO_STORE });
+export function renderHubDoc(target: DocTarget, path: string, held = '', root = ''): Response {
+    const space = namedSpace(target, root);
+    if (typeof space === 'string') {
+        return json({ error: space }, { status: 404, headers: NO_STORE });
     }
     if (path === '' || !path.endsWith('.md')) {
         return json(
@@ -628,15 +683,17 @@ export function renderHubDoc(target: DocTarget, path: string, held = '', hub = '
             { status: 404, headers: NO_STORE }
         );
     }
-    const full = join(into.hub, path);
-    if (escapes(full, into.hub))
+    const full = join(space.dir, path);
+    if (escapes(full, space.dir))
         return json(
-            { error: 'the document is not inside the hub' },
+            { error: 'the document is not inside the folder' },
             { status: 404, headers: NO_STORE }
         );
-    const base = { root, folder: dirname(path) };
-    const own = ownScope(into.engine, full);
-    return answer(inScope(into), full, held, (text) => renderMarkdown(text, base, own));
+    const base = { root: space.root, folder: dirname(path) };
+    const own = ownScope(target.engine, full);
+    return answer(inSpace(target.config, target.engine, space), full, held, (text) =>
+        renderMarkdown(text, base, own)
+    );
 }
 
 /** Whether a path is a file: false for a folder and for a path that cannot be read. */
@@ -689,8 +746,8 @@ function engineFile(
  * not hold them. Only a `.md` file whose real path lies inside the engine's real folder is
  * served, outside `node_modules` and any dot folder, by its name and by its real path, so a link
  * inside the folder that leads out of it or into such a folder is a 404 and nothing outside the
- * folder is opened. A figure beside the document is addressed through the hub's root when the
- * engine folder lies in the hub, and kept as written otherwise.
+ * folder is opened. A figure beside the document is addressed through the root of the workspace
+ * folder that holds the engine folder, and kept as written when none does.
  */
 function renderEngineDoc(into: DocTarget, path: string, held = ''): Response {
     const found = engineFile(into.engine, path);
@@ -699,123 +756,11 @@ function renderEngineDoc(into: DocTarget, path: string, held = ''): Response {
     }
     const ctx = inEngine(into);
     const base =
-        ctx.place.hub === ''
+        ctx.place.root === ''
             ? null
-            : { root: ctx.place.hub, folder: join(ctx.place.at, dirname(found.at)) };
+            : { root: ctx.place.root, folder: join(ctx.place.at, dirname(found.at)) };
     const own = ownScope(into.engine, found.file);
     return answer(ctx, found.file, held, (text) => renderMarkdown(text, base, own), found.at);
-}
-
-/** A document of the `docs:` list: a label, a path and a group, each a text with a character. */
-const docShape = z.object({
-    label: z.string().min(1),
-    path: z.string().min(1),
-    group: z.string().min(1)
-});
-
-/** One entry of the `docs:` list: a map, whose three fields are checked one at a time. */
-const docEntryShape = z.looseObject({
-    label: z.unknown().optional(),
-    path: z.unknown().optional(),
-    group: z.unknown().optional()
-});
-
-/** The `docs:` value: a list, of entries nothing has checked yet. */
-const docListShape = z.array(z.unknown());
-
-/**
- * The ways the `docs:` list of the merged configuration fails to draw, as findings naming `file`:
- * an entry that is not a map of three strings, a group that is neither a rail page nor a group of
- * `nav_groups` (`catalogueGroupIds`), a path that leaves the hub, a path with no file at it, a
- * directory, and a file that is not Markdown, which is all this route renders. It
- * is the same rule readRoots applies to a root whose directory is not on this machine: what the
- * config names and what is on the disk are checked where the disk is, and a finding is reported and
- * never repaired, so a document whose file has moved shows up as a finding under its Settings row
- * and in Focus's findings section rather than as a rail button that opens an empty tab.
- */
-function docFindings(config: Record<string, unknown>, hub: string | null, file: string): Finding[] {
-    const findings: Finding[] = [];
-    // The list is the primary hub's, so a workspace with no primary hub has none to check.
-    if (hub === null) return findings;
-    // The groups are checked only against a config that names some, which every real one does.
-    const named = catalogueGroupIds(config);
-    const known = named.length > 0 ? named : null;
-    if (config.docs === undefined) return findings;
-    const list = docListShape.safeParse(config.docs);
-    if (!list.success) {
-        findings.push({ file, key: 'docs', message: 'docs is not a list' });
-        return findings;
-    }
-    for (const item of list.data) {
-        const entry = docEntryShape.safeParse(item);
-        if (!entry.success) {
-            findings.push({
-                file,
-                key: 'docs',
-                message: 'a document is not a map of label, path and group'
-            });
-            continue;
-        }
-        const label = docShape.shape.label.safeParse(entry.data.label);
-        const group = docShape.shape.group.safeParse(entry.data.group);
-        if (!label.success || !group.success) {
-            findings.push({
-                file,
-                key: 'docs',
-                message: 'a document names no label or no group'
-            });
-            continue;
-        }
-        const path = docShape.shape.path.safeParse(entry.data.path);
-        if (!path.success) {
-            findings.push({ file, key: label.data, message: 'the document names no path' });
-            continue;
-        }
-        if (known !== null && !known.includes(group.data)) {
-            findings.push({
-                file,
-                key: label.data,
-                message: `no rail page or nav_groups group is ${group.data}; this document trails the groups`
-            });
-        }
-        const full = join(hub, path.data);
-        if (escapes(full, hub)) {
-            findings.push({
-                file,
-                key: label.data,
-                message: `the path ${path.data} is not inside the hub`
-            });
-            continue;
-        }
-        if (!existsSync(full)) {
-            findings.push({
-                file,
-                key: label.data,
-                message: `no file at ${full}; this document draws nothing`
-            });
-        } else if (statSync(full).isDirectory()) {
-            findings.push({
-                file,
-                key: label.data,
-                message: `${full} is a directory; this document draws nothing`
-            });
-        } else if (!path.data.endsWith('.md')) {
-            findings.push({
-                file,
-                key: label.data,
-                message: `${path.data} is not a Markdown file; this document draws nothing`
-            });
-        }
-    }
-    return findings;
-}
-
-/**
- * The findings of the `docs:` list of a merged configuration, over the primary hub of `where`,
- * naming the file the list was read from.
- */
-export function docsFindings(where: ConfigWhere, config: Record<string, unknown>): Finding[] {
-    return docFindings(config, where.hub, keyFile(where, 'docs'));
 }
 
 /**
@@ -843,8 +788,8 @@ export function renderManual(into: DocTarget, held = ''): Response {
  * The whole endpoint: the document the request names. A request carries one of four things, and the
  * first of these that it holds is the one answered: `manual`, which is the engine's own
  * docs/HELP.md and takes no path; `engine`, a Markdown file of the engine folder by its path in it;
- * a hub path (`path`, with the `hub` it is relative to); or a project and one of that project's
- * document names.
+ * a path of a folder of the workspace (`path`, with the `root` that names the folder); or a project
+ * and one of that project's document names.
  */
 export function handleDocs(request: Request, into: DocTarget): Response {
     const url = new URL(request.url);
@@ -853,7 +798,7 @@ export function handleDocs(request: Request, into: DocTarget): Response {
     const engine = url.searchParams.get(ENGINE_PARAM);
     if (engine !== null) return renderEngineDoc(into, engine, held);
     const path = url.searchParams.get('path');
-    if (path !== null) return renderHubDoc(into, path, held, url.searchParams.get('hub') ?? '');
+    if (path !== null) return renderHubDoc(into, path, held, url.searchParams.get('root') ?? '');
     return renderDoc(
         into,
         url.searchParams.get('project') ?? '',

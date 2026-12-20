@@ -28,27 +28,31 @@ import { t } from '../../shared/words/text.ts';
 export type NavGroup = { id: string; label: string; glyph?: string; chord?: string };
 
 /**
- * One entry of the `docs:` list of config/defaults/layout.yml: a Markdown document of the hub,
- * listed inside the group it names and opened by the `doc` view over api/docs. An entry with
- * `engine` is a document of oculus's own folder that a rail page's arrangement shows as a tab,
- * listed in that page's group (arrangement.ts `arrangedDocs`), its path relative to the engine
- * folder.
+ * One entry of the `docs:` list of config/defaults/layout.yml: a Markdown document of a workspace
+ * folder, the folder named by `root` and the document by its `path` there, listed inside the group
+ * it names and opened by the `doc` view over api/docs. An entry with `engine` is a document of
+ * oculus's own folder that a rail page's arrangement shows as a tab, listed in that page's group
+ * (arrangement.ts `arrangedDocs`), its path relative to the engine folder and no `root`.
  */
-export type DocEntry = { label: string; path: string; group: string; engine?: true };
+export type DocEntry = { label: string; path: string; group: string; root?: string; engine?: true };
 
 /**
- * What openView is handed for a document. The `id` is the path, so a second press on one document
- * activates the tab it already has and another document opens a tab of its own beside it; for an
- * entry with `engine`, it is the engine document tab's state (`engineDocState`).
+ * What openView is handed for a document. The `id` is the folder's name and the path joined by a
+ * `/`, so a second press on one document activates the tab it already has and another document
+ * opens a tab of its own beside it; for an entry with `engine`, it is the engine document tab's
+ * state (`engineDocState`).
  */
 export function docState(entry: DocEntry): {
     id: string;
     path: string;
     label: string;
+    root?: string;
     engine?: true;
 } {
     if (entry.engine === true) return { ...engineDocState(entry.path), label: entry.label };
-    return { id: entry.path, path: entry.path, label: entry.label };
+    if (entry.root === undefined) return { id: entry.path, path: entry.path, label: entry.label };
+    const { root, path, label } = entry;
+    return { id: `${root}/${path}`, path, label, root };
 }
 
 /** What the id of a tab over a document of oculus's own folder starts with, then its path. */
@@ -72,9 +76,9 @@ export function engineDocState(
 
 /**
  * What openView is handed for a document row whose document some page or float already shows: the
- * state of that tab, which is the one over the entry's hub path or, for a path inside oculus's own
- * folder at `engineAt`, the engine document tab. Null when no tab (`holds` says which ids are held)
- * shows it.
+ * state of that tab, which is the one over the entry's place or, for a path inside oculus's own
+ * folder at `engineAt` in the entry's workspace folder, the engine document tab. Null when no tab
+ * (`holds` says which ids are held) shows it.
  */
 export function heldDocState(
     entry: DocEntry,
@@ -116,17 +120,19 @@ export function engineHubPath(path: string, engineAt: string): string {
 }
 
 /**
- * Which entry of the `docs:` list a document tab shows: the one at the path it holds, or, when
- * that path has left the list, the one entry carrying its label, which is what a moved file keeps.
- * `moved` says the tab's saved path is no longer the entry's, so the tab is to be restated. No
- * entry is found for a path the list does not hold and a label no entry or several entries carry.
+ * Which entry of the `docs:` list a document tab shows: the one at the place it holds, its folder
+ * `root` and its path, or, when that place has left the list, the one entry carrying its label,
+ * which is what a moved file keeps. `moved` says the tab's saved place is no longer the entry's,
+ * so the tab is to be restated. No entry is found for a place the list does not hold and a label
+ * no entry or several entries carry.
  */
 export function followDoc(
     docs: DocEntry[],
     path: string,
-    label: string
+    label: string,
+    root: string
 ): { entry: DocEntry | null; moved: boolean } {
-    const listed = docs.find((one) => one.path === path);
+    const listed = docs.find((one) => one.path === path && (one.root ?? '') === root);
     if (listed !== undefined) return { entry: listed, moved: false };
     const named = label === '' ? [] : docs.filter((one) => one.label === label);
     if (named.length !== 1) return { entry: null, moved: false };
@@ -311,20 +317,32 @@ export function readChord(raw: unknown): string | undefined {
     return readAs(chordShape, raw) ?? undefined;
 }
 
-/** One document of `docs`: a label, a path and a group, each a string that carries something. */
-const docEntryShape = z.object({
-    label: z.string().min(1),
-    path: z.string().min(1),
-    group: z.string().min(1)
-}) satisfies z.ZodType<DocEntry>;
+/**
+ * One document of `docs`: a label, a place and a group, the place a workspace folder by its name
+ * and a path inside it (data/helpers/keys/setting-place.ts), each part a string that carries
+ * something.
+ */
+const docEntryShape = z
+    .object({
+        label: z.string().min(1),
+        path: z.object({ root: z.string().min(1), path: z.string().min(1) }),
+        group: z.string().min(1)
+    })
+    .transform((entry): DocEntry => ({
+        label: entry.label,
+        path: entry.path.path,
+        group: entry.group,
+        root: entry.path.root
+    }));
 
 /** The `docs` list: the entries that are documents, and none when the value is not a list. */
 const docsShape = rowsShape(docEntryShape);
 
 /**
- * The `docs` list of config/defaults/layout.yml, in order: one Markdown document of the hub per
- * entry, listed in the group it names. An entry that is not three non-empty strings is dropped
- * rather than drawn half-formed; the server reports it as a finding.
+ * The `docs` list of config/defaults/layout.yml, in order: one Markdown document of a workspace
+ * folder per entry, listed in the group it names. An entry that is not a label, a place with a
+ * folder and a path, and a group is dropped rather than drawn half-formed; the server reports it
+ * as a finding.
  */
 export function readDocs(raw: unknown): DocEntry[] {
     return readAs(docsShape, raw) ?? [];

@@ -12,7 +12,8 @@ Every YAML file oculus reads, and the Markdown file of each update task, as a fi
 
 | File | Place | Who writes it |
 |---|---|---|
-| `config.yml` | `<hub>/.oculus/config.yml` | Make Folder a Hub..., or you; a folder holding it is a hub |
+| `project.yml` of a hub | `<hub>/.oculus/project.yml` or `<hub>/project.yml` | Make Folder a Hub..., or you; `collection: hubs` makes the folder a hub, at any depth, and its `id:` is the hub's key |
+| `config.yml` | `<hub>/.oculus/config.yml` | Make Folder a Hub..., or you; the hub's settings, and a hub with none runs on oculus's defaults |
 | `local.yml` | `<hub>/.oculus/local.yml` | Make Folder a Hub..., or you; this machine only, keep it out of git |
 | `.gitignore` | `<hub>/.oculus/.gitignore` | Make Folder a Hub..., with `local.yml`, or you |
 | `bookmarks.yml` | `<hub>/.oculus/bookmarks.yml` | the Files view's star, or you |
@@ -42,23 +43,28 @@ The hub's own settings. A key of oculus's `config/catalogs/vocab.yml` set here i
 oculus finds the hub's records by walking every folder of the workspace: a folder holding `project.yml`, or `.oculus/project.yml`, is a record's folder, at any depth; the walk skips dot folders, `node_modules` and links, and never enters them. A record's folder is never walked further, so a record inside another record's folder is never read.
 
 ```yaml
+# Every key below that names a folder or a file names it as a place: a workspace folder by its name
+# (`root`) and a path inside it (`path`), `{ root: <folder>, path: <path> }`, the path empty for
+# the folder's top. A place written as a text, a `root` naming no folder of the workspace and a path
+# that leaves its folder are each a finding, and oculus's default is used. oculus's defaults name
+# a path inside the hub's own folder, shown below as `<folder>` and the hub's path in it.
+
 # Where a new entry of each collection goes, keyed by the collection's key: `place`, the folder its
-# own folder is made in, a workspace folder by its name (`root`, none for the hub's own folder) and
-# a path inside it (`path`); and `folder_by_default`, whether the Add form's box "Give it a folder"
+# own folder is made in; and `folder_by_default`, whether the Add form's box "Give it a folder"
 # starts ticked. With the box ticked, Add makes `<place>/<key>/project.yml` holding the entry; with
 # it clear, Add writes a row of the collection's file. The projects have one setting per tier. A
 # place outside the workspace's folders, inside a record's folder or under a dot folder is a
 # finding, and the default is used: the hub's own folder, the box ticked for the projects and
 # clear for every other collection.
-# new_entry_folders: { projects: { research: { place: { path: "" }, folder_by_default: true }, personal: { place: { path: "" }, folder_by_default: true }, software: { place: { path: "" }, folder_by_default: true } } }
+# new_entry_folders: { projects: { research: { place: { root: <folder>, path: <hub path> }, folder_by_default: true }, personal: { place: { root: <folder>, path: <hub path> }, folder_by_default: true }, software: { place: { root: <folder>, path: <hub path> }, folder_by_default: true } } }
 #   example:
 #   projects:
-#     research: { place: { path: projects/ideas }, folder_by_default: true }
-#     personal: { place: { path: side-projects }, folder_by_default: true }
+#     research: { place: { root: research-hub, path: projects/ideas }, folder_by_default: true }
+#     personal: { place: { root: research-hub, path: side-projects }, folder_by_default: true }
 #   funding: { place: { root: research-hub, path: funding }, folder_by_default: true }
 
 # The folder of the hub's own deck, opened by the Present view when no deck is named.
-# portfolio_deck: deck
+# portfolio_deck: { root: <folder>, path: deck }
 
 # The hub's data files, one entry each, a `key` and a `file`, and fields that say what the file is
 # and which features read it, so a hub keys its files as it likes: `registry:` the registry or feed
@@ -82,23 +88,23 @@ oculus finds the hub's records by walking every folder of the workspace: a folde
 # words as the options of their `themes` field. A file the list leaves out has no view, and Make
 # Folder a Hub writes the ticked entries as they stand here.
 # collections:
-#   - { key: data, file: ".oculus/data/research/data.yml", registry: datasets, about: files.make_collection_line_data }
-#   - { key: venues, file: ".oculus/data/research/venues.yml", registry: venues, ticker: { category: conference }, about: files.make_collection_line_venues }
-#   - { key: pillars, file: ".oculus/data/pillars/pillars.yml", registry: pillars, about: files.make_collection_line_pillars }
-#   - { key: domains, file: ".oculus/data/pillars/domains.yml", registry: domains, about: files.make_collection_line_domains }
-#   - { key: statements, file: ".oculus/data/research/statements.yml", registry: statements, sort: [status, title], group: registries, order: 3, label: views.statements, glyph: views.statements_glyph, about: files.make_collection_line_statements }
-#   - { key: people, file: ".oculus/data/people/people.yml", registry: people, sort: [name], group: registries, order: 4, label: views.people, glyph: views.people_glyph, about: files.make_collection_line_people }
-#   - { key: organisations, file: ".oculus/data/people/organisations.yml", registry: organisations, sort: [name], group: registries, order: 5, label: views.organisations, glyph: views.organisations_glyph, about: files.make_collection_line_organisations }
-#   - { key: resources, file: ".oculus/data/research/resources.yml", registry: resources, sort: [kind, name], group: registries, order: 6, label: views.resources, glyph: views.resources_glyph, about: files.make_collection_line_resources }
-#   - { key: funding, file: ".oculus/data/academic/funding.yml", registry: funding, ticker: { category: funding }, sort: [status, when, deadline], group: academic, order: 0, label: views.funding, glyph: views.funding_glyph, about: files.make_collection_line_funding }
-#   - { key: events, file: ".oculus/data/academic/events.yml", registry: events, dissemination: true, dissemination_skip: { role: attend }, ticker: { category: event }, sort: [status, when], group: academic, order: 1, label: views.events, glyph: views.events_glyph, about: files.make_collection_line_events }
-#   - { key: education, file: ".oculus/data/academic/education.yml", registry: education, band_teaching: true, dissemination: true, ticker: { category: teaching }, sort: [status, when], group: academic, order: 2, label: views.education, glyph: views.education_glyph, about: files.make_collection_line_education }
-#   - { key: applications, file: ".oculus/data/academic/applications.yml", registry: applications, band_positions: true, awaiting: true, open_badge: true, lead_applications: true, dissemination: true, ticker: { category: position }, sort: [status, deadline, when], group: academic, order: 3, label: views.applications, glyph: views.applications_glyph, about: files.make_collection_line_applications }
-#   - { key: tasks, file: ".oculus/data/academic/tasks.yml", registry: tasks, tasks: true, ticker: { category: task, undated: true }, sort: [status, deadline], group: academic, order: 5, label: views.tasks, glyph: views.tasks_glyph, about: files.make_collection_line_tasks }
-#   - { key: literature, file: ".oculus/data/literature/literature.yml", registry: literature, sort: [title], group: literature, order: 2, label: views.literature, glyph: views.literature_glyph, about: files.make_collection_line_literature }
-#   - { key: leads, file: ".oculus/data/academic/leads.yml", registry: leads, ticker: { category: lead }, about: files.make_collection_line_leads }
-#   - { key: radar, file: ".oculus/data/literature/radar.yml", registry: radar, about: files.make_collection_line_radar }
-#   - { key: projects, file: ".oculus/data/projects/projects.yml", registry: projects, about: files.make_collection_line_projects }
+#   - { key: data, file: { root: <folder>, path: ".oculus/data/research/data.yml" }, registry: datasets, about: files.make_collection_line_data }
+#   - { key: venues, file: { root: <folder>, path: ".oculus/data/research/venues.yml" }, registry: venues, ticker: { category: conference }, about: files.make_collection_line_venues }
+#   - { key: pillars, file: { root: <folder>, path: ".oculus/data/pillars/pillars.yml" }, registry: pillars, about: files.make_collection_line_pillars }
+#   - { key: domains, file: { root: <folder>, path: ".oculus/data/pillars/domains.yml" }, registry: domains, about: files.make_collection_line_domains }
+#   - { key: statements, file: { root: <folder>, path: ".oculus/data/research/statements.yml" }, registry: statements, sort: [status, title], group: registries, order: 3, label: views.statements, glyph: views.statements_glyph, about: files.make_collection_line_statements }
+#   - { key: people, file: { root: <folder>, path: ".oculus/data/people/people.yml" }, registry: people, sort: [name], group: registries, order: 4, label: views.people, glyph: views.people_glyph, about: files.make_collection_line_people }
+#   - { key: organisations, file: { root: <folder>, path: ".oculus/data/people/organisations.yml" }, registry: organisations, sort: [name], group: registries, order: 5, label: views.organisations, glyph: views.organisations_glyph, about: files.make_collection_line_organisations }
+#   - { key: resources, file: { root: <folder>, path: ".oculus/data/research/resources.yml" }, registry: resources, sort: [kind, name], group: registries, order: 6, label: views.resources, glyph: views.resources_glyph, about: files.make_collection_line_resources }
+#   - { key: funding, file: { root: <folder>, path: ".oculus/data/academic/funding.yml" }, registry: funding, ticker: { category: funding }, sort: [status, when, deadline], group: academic, order: 0, label: views.funding, glyph: views.funding_glyph, about: files.make_collection_line_funding }
+#   - { key: events, file: { root: <folder>, path: ".oculus/data/academic/events.yml" }, registry: events, dissemination: true, dissemination_skip: { role: attend }, ticker: { category: event }, sort: [status, when], group: academic, order: 1, label: views.events, glyph: views.events_glyph, about: files.make_collection_line_events }
+#   - { key: education, file: { root: <folder>, path: ".oculus/data/academic/education.yml" }, registry: education, band_teaching: true, dissemination: true, ticker: { category: teaching }, sort: [status, when], group: academic, order: 2, label: views.education, glyph: views.education_glyph, about: files.make_collection_line_education }
+#   - { key: applications, file: { root: <folder>, path: ".oculus/data/academic/applications.yml" }, registry: applications, band_positions: true, awaiting: true, open_badge: true, lead_applications: true, dissemination: true, ticker: { category: position }, sort: [status, deadline, when], group: academic, order: 3, label: views.applications, glyph: views.applications_glyph, about: files.make_collection_line_applications }
+#   - { key: tasks, file: { root: <folder>, path: ".oculus/data/academic/tasks.yml" }, registry: tasks, tasks: true, ticker: { category: task, undated: true }, sort: [status, deadline], group: academic, order: 5, label: views.tasks, glyph: views.tasks_glyph, about: files.make_collection_line_tasks }
+#   - { key: literature, file: { root: <folder>, path: ".oculus/data/literature/literature.yml" }, registry: literature, sort: [title], group: literature, order: 2, label: views.literature, glyph: views.literature_glyph, about: files.make_collection_line_literature }
+#   - { key: leads, file: { root: <folder>, path: ".oculus/data/academic/leads.yml" }, registry: leads, ticker: { category: lead }, about: files.make_collection_line_leads }
+#   - { key: radar, file: { root: <folder>, path: ".oculus/data/literature/radar.yml" }, registry: radar, about: files.make_collection_line_radar }
+#   - { key: projects, file: { root: <folder>, path: ".oculus/data/projects/projects.yml" }, registry: projects, about: files.make_collection_line_projects }
 
 # The keys of the collections list whose files a chat's index holds for this hub, in this order.
 # chat_context: [funding, events, education, applications, tasks]
@@ -152,8 +158,10 @@ oculus finds the hub's records by walking every folder of the workspace: a folde
 # leads_run_word: ''
 #   example: scout
 
-# A website's LinkedIn posts folder, read by the LinkedIn view. None by default.
-# linkedin_dir: path/to/_linkedin
+# A website's LinkedIn posts folder, read by the LinkedIn view. None by default, and empty names
+# none.
+# linkedin_dir: ''
+#   example: { root: website, path: _linkedin }
 
 # The start of a file name in the LinkedIn folder that marks the file as an idea not yet posted:
 # the LinkedIn view's new idea is written under it, and Mark posted renames such a file to the
@@ -162,37 +170,41 @@ oculus finds the hub's records by walking every folder of the workspace: a folde
 #   example: xx-
 
 # The career file, shown in the Career view and edited in its editor, which the website's CV is written from.
-# career_file: .oculus/data/academic/career.yml
+# career_file: { root: <folder>, path: <hub path>/.oculus/data/academic/career.yml }
 
-# The photo wall's folder, inside the hub.
-# memories_dir: .oculus/memories
+# The photo wall's folder.
+# memories_dir: { root: <folder>, path: <hub path>/.oculus/memories }
 
-# The wallpaper images' folder, inside the hub.
-# wallpaper_dir: .oculus/wallpaper
+# The wallpaper images' folder.
+# wallpaper_dir: { root: <folder>, path: <hub path>/.oculus/wallpaper }
 
 # The hub's folder of secrets, which no language server, app, library lookup or writing fix
 # reaches. Empty names none.
-# secrets_dir: secrets
+# secrets_dir: ''
+#   example: { root: research-hub, path: secrets }
 
-# The hub's notes folder, inside the hub: its .md files are the notes of the Notes section, with
-# `order.json` and `attachments/` at its top. oculus ships `.oculus/notes`.
-# notes_dir: .oculus/notes
+# The hub's notes folder: its .md files are the notes of the Notes section, with `order.json` and
+# `attachments/` at its top. oculus ships `.oculus/notes` in the hub's own folder.
+# notes_dir: { root: <folder>, path: <hub path>/.oculus/notes }
 
-# Where oculus keeps the bookmarks, the schedules and the apps. A path that starts with `~` is
-# under your home folder; any other relative path is read from the primary hub's folder. Read from
-# the primary hub.
-# bookmarks: .oculus/bookmarks.yml
-# schedules: .oculus/schedules.yml
-# apps_dir: .oculus/apps
+# Where oculus keeps the bookmarks, the schedules and the apps, each a place in a folder of the
+# workspace. Read from the primary hub.
+# bookmarks: { root: <folder>, path: <hub path>/.oculus/bookmarks.yml }
+# schedules: { root: <folder>, path: <hub path>/.oculus/schedules.yml }
+# apps_dir: { root: <folder>, path: <hub path>/.oculus/apps }
 
-# The wallpaper: `<hub name>/<file path>` (the path inside that hub's wallpaper folder), `random`, or empty for none. Read from the primary hub.
+# The wallpaper: `<hub key>/<file path>` (the key of the hub and the path inside that hub's
+# wallpaper folder), `random`, or empty for none. Read from the primary hub.
 # wallpaper:
 #   image: ""
+#   example:
+#   wallpaper:
+#     image: main/ss_7f42.jpg
 
 # The hub's own documents, each a tab of the page its group names.
 # docs: []
 #   example:
-#   - { label: "Lab handbook", path: docs/handbook.md, group: help }
+#   - { label: "Lab handbook", path: { root: research-hub, path: docs/handbook.md }, group: help }
 
 # The clusters Live HPC polls, in the order it draws them: the keys of `kind: cluster` entries of
 # the resources registry. The empty list is no cluster. Read from the primary hub alone.
@@ -396,12 +408,12 @@ oculus finds the hub's records by walking every folder of the workspace: a folde
 # `required_files`: a file a project must hold, a row requiring its file when each key it names
 # is met: the project's stage meets `stages` (a word block of the stages: `words`, `not_words`,
 # `flags`, `not_flags`), its tier meets `tiers` (a word block of the tiers: `words`, `not_words`),
-# the project holds the folder `folder`, and it lies under one of the hub folders `folders` (a
-# project of a workspace repository lies under none).
+# the project holds the folder `folder`, and it lies under one of the folders `folders`, each a
+# place (a project of a workspace repository lies under none).
 # `required_sections`: a heading a file of a project must hold while the dotted manifest key `key`
 # has a value; a line holds it when it is the heading or starts with it and a space.
-# `stage_folders`: the hub folders a project at the stages `stages` is kept under, matched by whole
-# path segments; a project of a workspace repository is held to none.
+# `stage_folders`: the folders, each a place, a project at the stages `stages` is kept under,
+# matched by whole path segments; a project of a workspace repository is held to none.
 # `markers`: the open markers a project's documents and the collection entries are scanned for,
 # each matched in its own case; a marker that starts and ends with a letter or a digit is matched
 # only as a whole word, and any other as it is written, so `%TODO` is found in `%TODO2`.
@@ -429,13 +441,13 @@ oculus finds the hub's records by walking every folder of the workspace: a folde
 #     required_sections:
 #       - { file: README.md, heading: "## Data", key: datasets }
 #     stage_folders:
-#       - { stages: { words: [accepted, published] }, folders: [projects/archive/published] }
+#       - { stages: { words: [accepted, published] }, folders: [{ root: research-hub, path: projects/archive/published }] }
 #     markers: ['%TODO', '%VERIFY', TODO, FIXME, TBD]
 #     provisional_mark: '[PROVISIONAL]'
 #     skip_folders: [attic]
 
 # The website the primary hub's files are written into, a setting of the primary hub only. `folder`
-# is the website's folder relative to the hub: the Career view's Write the website writes the three
+# is the website's folder, a place: the Career view's Write the website writes the three
 # files of `files` named `cv`, `papers` and `industry` from the hub's files, and the audit compares
 # the three with what the hub gives; empty writes and checks nothing. `cv` is the command run in
 # that folder once the files are written, approved on its first run; empty runs nothing. `kinds`
@@ -1008,8 +1020,13 @@ folders:
   - { name: my-hub, path: ~/research/my-hub }
 #  - { name: my-tool, path: ~/code/my-tool, repository_scan_depth: 2 }
 
-# The hub whose .oculus/local.yml and own files this machine uses.
+# The hub whose .oculus/local.yml and own files this machine uses, by its key: the `id:` of the
+# hubs record in its folder. A key no hub of the workspace has is a finding, and the workspace then
+# has no primary.
 primary: my-hub
+
+# A place in the settings below names a folder of this list by its name, `{ root: my-hub, path: ... }`,
+# and renaming a folder in Settings renames it in every place that names it.
 
 # The workspace's own values of oculus's options, keyed as oculus's config/defaults/ files key
 # them, with no file names. The Settings view writes them. A key of a hub's config.yml (the
@@ -1057,7 +1074,7 @@ A list of schedules. Each runs one thing: an update task, a command of a reposit
 #   unattended: true                # runs without asking for permissions
 #
 # - name: Lab radar
-#   runs: { task: litwatch, hub: lab }  # the task of the hub named lab; without `hub`, the primary's
+#   runs: { task: litwatch, hub: lab }  # the task of the hub whose key is lab; without `hub`, the primary's
 #   when: "0 7 * * 3"
 #
 # - name: Nightly build
@@ -1234,8 +1251,8 @@ One project, or one record of another collection. `id`, `tier` and `stage` are r
 id: my-project          # the record's id, which every other record names it by: any text without
                         # `/` or `:`; two records with one id are a finding, and the second is
                         # not read
-# hub: my-hub           # the hub the record belongs to, by its name in the workspace file; with
-                        # none, the nearest hub whose folder holds this folder, else the primary
+# hub: my-hub           # the hub the record belongs to, by the hub's key; with none, the
+                        # nearest hub whose folder holds this folder, else the primary
 # collection: funding   # the collection of a record that is no project, by its key
 tier: research          # research, personal or software: the kind of project, which with your
                         # role and the stage puts it on its boards
@@ -1343,6 +1360,15 @@ stage: nascent          # nascent, scoping, umbrella, de-risking, exploring, in-
 ```
 
 `id` is written once, when the record is made, and no edit changes it. `subtasks` and `snooze` are written by the card.
+
+A hub is the record of the collection `hubs` in its folder, the top `project.yml` Make Folder a Hub... writes (a hubs record in `.oculus/project.yml` is read as well, as every record's is): its `id:` is the hub's key, which the workspace file's `primary:`, a record's `hub:` and every record's internal id `<hub key>:<record key>` name it by, and its `title:` is the name its card shows. A key is any text without `/` or `:`; two hubs with one key, a hub with an empty key and a `.oculus/config.yml` in a folder with no hubs record are each a finding.
+
+```yaml
+collection: hubs
+id: main
+title: Research hub
+# note: ""
+```
 
 ## settings.yml
 

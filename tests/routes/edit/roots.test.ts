@@ -1,9 +1,10 @@
 // Layer 2, route tests. What the /api/write route does with the folders of the open workspace: Add
 // Folder to Workspace appends `{ name, path }` to the `folders:` list of the open workspace file
 // over its bytes with every other line kept, Remove Folder takes the entry out (and the `primary:`
-// line with it when the entry is the primary), the order write moves entries, and the change log
-// holds each write with an undo that puts the file back. An unsaved workspace is changed in the
-// state file and nowhere else, and a file that does not parse is never written.
+// line with it when the entry's folder holds the primary hub, whose key the line names), the order
+// write moves entries, and the change log holds each write with an undo that puts the file back.
+// An unsaved workspace is changed in the state file and nowhere else, and a file that does not
+// parse is never written.
 //
 // The workspace file, the state and the folders added are under the system temporary directory,
 // asserted to be inside it before anything is written. A hook loads the configuration once, since
@@ -42,7 +43,7 @@ function fileText(hub: string, other: string): string {
         'folders:',
         `  - { name: research-hub, path: ${hub} }`,
         `  - { name: claude, path: ${other} }`,
-        'primary: research-hub',
+        'primary: hub',
         ''
     ].join('\n');
 }
@@ -83,8 +84,8 @@ describe('the folders write of an open workspace file', () => {
         });
         expect(readFileSync(world.file, 'utf8')).toBe(
             before.replace(
-                'primary: research-hub',
-                `  - { name: thesis, path: ${pathAsWritten(dir)} }\nprimary: research-hub`
+                'primary: hub',
+                `  - { name: thesis, path: ${pathAsWritten(dir)} }\nprimary: hub`
             )
         );
         const [made] = changesOf(world.into());

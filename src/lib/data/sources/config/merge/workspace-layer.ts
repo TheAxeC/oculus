@@ -15,7 +15,8 @@
 // workspace's entries first (keyed.ts); any other value replaces oculus's whole. A key of the hub
 // list, a key no option names, a value the option refuses and an entry a merge cannot apply are
 // findings that name the workspace file and the key under `settings.`, and oculus's value stands
-// for it. `from` names the workspace file for every key it set (and for each word of `text` it
+// for it; a place written with no `root` (data/helpers/keys/place-keys.ts) is such a value. `from`
+// names the workspace file for every key it set (and for each word of `text` it
 // set), and for a map it set, the file each of oculus's keys left in the map came from.
 //
 // A workspace file that is not there, does not read, does not parse or is no map adds nothing and
@@ -23,7 +24,12 @@
 
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
-import { findingText, isPluralForm } from '../../../helpers/findings/finding-text.ts';
+import {
+    findingText,
+    isPluralForm,
+    type TextCatalog
+} from '../../../helpers/findings/finding-text.ts';
+import { checkedPlaces, placeIssueText } from '../../../helpers/keys/place-keys.ts';
 import { isMap } from '../../../helpers/guards.ts';
 import { hubKeys } from '../../../shapes/hub-keys.ts';
 import { catalogOf, flaggedItems, sourcedItems, type CatalogEntry } from '../catalog/options.ts';
@@ -311,10 +317,18 @@ export function mergeWorkspace(
                 applied.push([path, { ...taken, kept: left }]);
             } else if (entry !== undefined) {
                 const at = { file, key };
+                const checked = checkedPlaces(path, value);
+                for (const issue of checked.issues) {
+                    const where = `${SETTINGS_KEY}.${issue.key}`;
+                    const words = (catalog: TextCatalog): string =>
+                        placeIssueText(catalog, { ...issue, key: where });
+                    pending.push({ file, key: where, words });
+                }
+                if (checked.value === undefined) continue;
                 const taken = appliedValue(
                     entry,
                     valueAt(config, path),
-                    value,
+                    checked.value,
                     config,
                     at,
                     pending

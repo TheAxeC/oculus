@@ -110,8 +110,8 @@
         return entry === undefined ? null : wordShape.parse(readAs(mapShape, entry)?.title);
     }
 
-    /** The folders of the workspace that are no hub, in the workspace file's order. */
-    const folders = $derived(roots().flatMap((root) => (root.hub === true ? [] : [root.key])));
+    /** The folders of the workspace, in the workspace file's order, which orders their groups. */
+    const folders = $derived(roots().map((root) => root.key));
 
     const groups = $derived.by((): FindingGroup[] => {
         if (whole === null) return [];

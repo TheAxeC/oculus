@@ -44,7 +44,7 @@ import { readPeriod } from '../../data/helpers/dates.ts';
 import { byKey } from '../../data/helpers/guards.ts';
 import { asList, asText, fieldDiffers, payloadOf, toEdit } from './record-values.ts';
 import {
-    HUBS_TARGET,
+    HUBS_REGISTRY,
     PROJECTS_TARGET,
     VOCAB_PREFIX,
     bareId,
@@ -281,7 +281,7 @@ export function resourceGlyph(kind: string): string | undefined {
  * The entities of one kind a record of the hub `root` may name, as choices, each by the key its own
  * hub's file gives it, which is what the field writes, and shown by `label` (by the key when it
  * gives nothing): the records of the hub `root` first, then the record of another hub whose key the
- * hub `root` does not hold, with that hub's name. A key the field writes resolves in the record's
+ * hub `root` does not hold, with that hub's key. A key the field writes resolves in the record's
  * own hub first, then in the others, so a key the hub `root` holds is offered once, as its own
  * record's, and a key two or more other hubs hold, which would resolve to none, is not offered.
  */
@@ -309,7 +309,7 @@ export function recordChoices<T extends { root?: string }>(
 }
 
 /**
- * Choices as a plain pick draws them: a choice of another hub's record under its hub's name, the
+ * Choices as a plain pick draws them: a choice of another hub's record under its hub's key, the
  * group a pick draws its hub chip as.
  */
 export function selectChoices(
@@ -429,7 +429,7 @@ function targetChoices(
     if (target === PROJECTS_TARGET) {
         return recordChoices(snapshot?.entities.projects, projectDisplay(config), root);
     }
-    if (target === HUBS_TARGET) return hubChoices(snapshot);
+    if (target === HUBS_REGISTRY) return hubChoices(snapshot);
     if (target.startsWith(VOCAB_PREFIX)) {
         return vocabChoices(config, target.slice(VOCAB_PREFIX.length));
     }

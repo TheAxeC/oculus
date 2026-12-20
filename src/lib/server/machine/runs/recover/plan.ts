@@ -38,7 +38,7 @@ export type PlanRow = RecoverRow;
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 
 /**
- * Whether a hub's name or a dataset's key can stand in a file name and a session name of Recover:
+ * Whether a hub's key or a dataset's key can stand in a file name and a session name of Recover:
  * one that starts with a dash or holds a slash would read as an option or a path.
  */
 export function validName(value: string): boolean {

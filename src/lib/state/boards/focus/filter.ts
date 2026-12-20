@@ -109,7 +109,7 @@ function filterLists(words: Record<string, unknown>): { roles: Offered[]; tiers:
 
 /**
  * The values of the Pillar group: every pillar of the workspace by id, labelled by its title, with
- * its hub's name after it while the Hub group names hubs (`hubs`, none while there is one).
+ * its hub's key after it while the Hub group names hubs (`hubs`, none while there is one).
  */
 function pillarRows(pillars: Record<Id, Pillar>, hubs: readonly string[]): Offered[] {
     return Object.values(pillars).map((pillar) => ({

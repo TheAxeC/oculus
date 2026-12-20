@@ -12,7 +12,11 @@
 // places the tag index holds, and runs it.
 
 import type { ClientState } from '$lib/state/client/context';
-import { tagPattern, TAGGED_UNDER } from '$lib/state/sources/explorer/notes/note-index';
+import {
+    notesHolding,
+    tagPattern,
+    TAGGED_UNDER
+} from '$lib/state/sources/explorer/notes/note-index';
 import {
     attachFiles,
     sentenceOf,
@@ -57,17 +61,17 @@ async function openAt(client: ClientState, root: string, path: string, heading: 
 }
 
 /**
- * Answer a press on an address of a note drawn from a file of `root`: true when it was a link's or
- * a tag's, which the caller keeps from the browser, and false for any other address. `say` is told
- * the sentence of a press that made nothing.
+ * Answer a press on an address of a note drawn from the file `file` of a served root: true when it
+ * was a link's or a tag's, which the caller keeps from the browser, and false for any other
+ * address. `say` is told the sentence of a press that made nothing.
  */
 export function pressNote(
     client: ClientState,
-    root: string,
+    file: { root: string; path: string },
     href: string,
     say: (sentence: string) => void
 ): boolean {
-    const press = notePressed(client.fs.notes().hubs, root, href, t);
+    const press = notePressed(client.fs.notes().hubs, file, href, t);
     if (press === null) return false;
     if (press.kind === 'tag') openTagSearch(client, press.tag);
     else if (press.kind === 'refused') say(press.sentence);
@@ -84,16 +88,17 @@ export function pressNote(
 }
 
 /**
- * Write files pasted or dropped into a note of `root` into its hub's attachments folder and answer
- * the links to insert at the caret and why any file was refused; nothing for a file of no hub.
+ * Write files pasted or dropped into the note `file` of a served root into its hub's attachments
+ * folder and answer the links to insert at the caret and why any file was refused; nothing for a
+ * file of no hub.
  */
 export async function attachToNote(
     client: ClientState,
-    root: string,
+    file: { root: string; path: string },
     files: readonly Attached[]
 ): Promise<Attachment> {
-    const hub = client.fs.notes().hubs.find((one) => one.root === root && one.state === 'ok');
-    if (hub === undefined) return { inserted: '', said: '' };
+    const hub = notesHolding(client.fs.notes().hubs, file.root, file.path)?.hub;
+    if (hub?.state !== 'ok') return { inserted: '', said: '' };
     const upload = (into: { root: string; path: string }, name: string, data: string) =>
         client.explorer.upload(into, name, data, () => Promise.resolve(false));
     return attachFiles(hub, files, {

@@ -1,10 +1,11 @@
 <script lang="ts">
     // Layer 3, view partial of views/boards/entry/Entry.svelte. What an entry's folder holds, for
-    // an entry whose `link` names a folder of the hub: the Markdown documents of the folder, one at
-    // a time, then the folder's files, then the sessions working in the folder. The documents are
-    // fetched, not selected: state/system/docs.svelte.ts asks api/docs for the chosen one and the
-    // shared Markdown partial draws what comes back, as the project view draws its own. The files
-    // are views/shared/links/FolderFiles.svelte, the block the person view draws for a student's
+    // an entry whose `link` names a folder of the workspace: the Markdown documents of the folder,
+    // one at a time, then the folder's files, then the sessions working in the folder. The
+    // documents are fetched, not selected: state/system/docs.svelte.ts asks api/docs for the chosen
+    // one by the workspace folder and the path in it, and the shared Markdown partial draws what
+    // comes back, as the project view draws its own. The files are
+    // views/shared/links/FolderFiles.svelte, the block the person view draws for a student's
     // folder, and each session is views/shared/sessions/SessionRow.svelte, the row the project view
     // draws. The chosen document is kept in the view instance's state, every other key of it kept.
     //
@@ -37,17 +38,17 @@
     type Props = {
         /** The view instance the chosen document is kept in. */
         instance: string;
-        /** The key of the hub the folder is in. */
-        hub: string;
+        /** The name of the workspace folder the entry's folder is in. */
+        root: string;
         /** The folder the entry's link names; undefined while the listing of its parent is read. */
         folder: string | undefined;
         /** Whether the folder's listing is being fetched. */
         reading: boolean;
     };
 
-    let { instance, hub, folder, reading }: Props = $props();
+    let { instance, root, folder, reading }: Props = $props();
 
-    const files = $derived(folder === undefined ? null : listing(hub, folder));
+    const files = $derived(folder === undefined ? null : listing(root, folder));
     const names = $derived(
         (files?.entries ?? [])
             .filter((one) => one.kind === 'file' && /\.md$/i.test(one.name))
@@ -55,13 +56,15 @@
     );
     const chosen = $derived(instanceChoice(instanceState(instance), 'doc', names));
     const shown = $derived(
-        folder === undefined || chosen === '' ? null : hubDocument(`${folder}/${chosen}`, hub)
+        folder === undefined || chosen === '' ? null : hubDocument(`${folder}/${chosen}`, root)
     );
     const documents: SegmentItem[] = $derived(names.map((name) => ({ id: name, label: name })));
 
-    const hubDir = $derived(roots().find((one) => one.key === hub)?.dir ?? '');
+    const rootDir = $derived(roots().find((one) => one.key === root)?.dir ?? '');
     const rows = $derived(
-        folder === undefined || hubDir === '' ? [] : sessionsForProject(absoluteOf(hubDir, folder))
+        folder === undefined || rootDir === ''
+            ? []
+            : sessionsForProject(absoluteOf(rootDir, folder))
     );
 
     /** Read once, so the stamps of one rendering all agree on what day it is. */
@@ -105,7 +108,7 @@
         </RecordField>
     </Surface>
 
-    <FolderFiles {folder} root={hub}>
+    <FolderFiles {folder} {root}>
         {#snippet heading(controls: Snippet, body: Snippet)}
             <Surface>
                 <RecordField data-block="files" label={t('entry.files', folder)} actions={controls}>

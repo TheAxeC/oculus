@@ -5,12 +5,13 @@
 //
 // The server says `listening` on every listen of the http server (the first one and each move of
 // the port), `failed` when the first listen fails, and `pick-folders` when the reader asks for a
-// folder panel, with the folder to open at and whether one folder is wanted. The host answers a
-// `pick-folders` with a `picked` carrying the same id and either the chosen paths, `cancelled`, or
-// `failed`. The server also says `app-themes` before its first listen and after every read of the
-// apps that changes them: the colour themes of apps the `theme` and `app_theme` options name, as a
-// page's first load carries them (machine/apps/routes/theme.ts, `firstAppThemes`), which the host
-// fills a new window by (desktop/windows/start-colours.ts).
+// folder panel, with the folder to open at, whether one folder is wanted and whether one file is
+// wanted in place of folders. The host answers a `pick-folders` with a `picked` carrying the same
+// id and either the chosen paths, `cancelled`, or `failed`. The server also says `app-themes`
+// before its first listen and after every read of the apps that changes them: the colour themes of
+// apps the `theme` and `app_theme` options name, as a page's first load carries them
+// (machine/apps/routes/theme.ts, `firstAppThemes`), which the host fills a new window by
+// (desktop/windows/start-colours.ts).
 //
 // `HEALTH_BODY` is what `GET /api/health` answers. The host asks that route on a port that refused
 // the server, so a port held by an oculus is told from a port held by another program.
@@ -24,7 +25,7 @@ export const HEALTH_BODY = { app: 'oculus' } as const;
 export type ServerMessage =
     | { kind: 'listening'; port: number }
     | { kind: 'failed'; reason: string; port: number }
-    | { kind: 'pick-folders'; id: number; start?: string; single?: true }
+    | { kind: 'pick-folders'; id: number; start?: string; single?: true; file?: true }
     | { kind: 'app-themes'; files: AppThemeFiles };
 
 /** What the parent says to the server process. */
@@ -99,7 +100,8 @@ export function readServerMessage(raw: unknown): ServerMessage | null {
             kind: 'pick-folders',
             id: raw.id,
             ...(typeof raw.start === 'string' && raw.start !== '' ? { start: raw.start } : {}),
-            ...(raw.single === true ? { single: true as const } : {})
+            ...(raw.single === true ? { single: true as const } : {}),
+            ...(raw.file === true ? { file: true as const } : {})
         };
     }
     if (raw.kind === 'app-themes') {
@@ -143,7 +145,7 @@ export function parentOf(port: ParentPort | undefined): Parent | null {
  */
 export function askParentToPick(
     parent: Parent
-): (options: { start?: string; single?: boolean }) => Promise<string[] | null> {
+): (options: { start?: string; single?: boolean; file?: boolean }) => Promise<string[] | null> {
     let next = 0;
     const waiting = new Map<number, (message: MainMessage) => void>();
     parent.onMain((message) => {
@@ -165,7 +167,8 @@ export function askParentToPick(
                 kind: 'pick-folders',
                 id,
                 ...(options.start === undefined ? {} : { start: options.start }),
-                ...(options.single === true ? { single: true as const } : {})
+                ...(options.single === true ? { single: true as const } : {}),
+                ...(options.file === true ? { file: true as const } : {})
             });
         });
 }

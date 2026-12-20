@@ -42,6 +42,12 @@ setCatalog(textCatalog(loadConfig(engineDir()).config));
 
 type Writes = ReturnType<typeof createWrites>;
 
+/** The lookups of a workspace whose primary is the hub `hub`, at the top of the folder `hub`. */
+const AT_HUB = {
+    primary: () => 'hub',
+    hubs: () => [{ key: 'hub', root: 'hub', path: '' }]
+};
+
 /** The merged configuration as the page receives it: the collection files and the career file. */
 const CONFIG = {
     career_file: '.oculus/data/academic/career.yml',
@@ -94,7 +100,7 @@ describe('a write over a file a source tab holds unsaved text of', () => {
         const writes = createWrites(
             () => CONFIG,
             (file) => file.root === 'hub' && file.path === '.oculus/data/academic/tasks.yml',
-            { ...NO_LOOKUPS, primary: () => 'hub' }
+            { ...NO_LOOKUPS, ...AT_HUB }
         );
         const told: string[] = [];
         writes.onUnwritten((reason) => told.push(reason));
@@ -158,7 +164,7 @@ describe('the writes of the entry pages over a file a source tab holds unsaved t
                 ]
             }),
             (file) => file.root === 'hub' && file.path === path,
-            { ...NO_LOOKUPS, primary: () => 'hub' }
+            { ...NO_LOOKUPS, ...AT_HUB }
         );
         const answer = await send(writes);
         expect(posted).toEqual([]);
@@ -178,7 +184,7 @@ describe('the writes of the entry pages over a file a source tab holds unsaved t
         const writes = createWrites(
             () => CONFIG,
             (file) => file.path === '.oculus/data/academic/tasks.yml',
-            { ...NO_LOOKUPS, primary: () => 'hub' }
+            { ...NO_LOOKUPS, ...AT_HUB }
         );
         expect((await writes.writeCareer({ milestone: 'Veni' })).ok).toBe(true);
         expect(posted).toEqual([{ kind: 'career', fields: { milestone: 'Veni' } }]);
@@ -202,7 +208,7 @@ describe('a write to an entry of a hub other than the primary', () => {
             (file) => file.root === lab.root && file.path === lab.path,
             {
                 ...NO_LOOKUPS,
-                primary: () => 'hub',
+                ...AT_HUB,
                 collectionFile: (hub, name) => (hub === 'lab' && name === 'tasks' ? lab : null)
             }
         );
@@ -243,7 +249,7 @@ describe('a write to an entry of a hub other than the primary', () => {
             (file) => file.root === lab.root && file.path === lab.path,
             {
                 ...NO_LOOKUPS,
-                primary: () => 'hub',
+                ...AT_HUB,
                 registryKey: (_hub, registry) => (registry === 'literature' ? 'papers' : ''),
                 collectionFile: (hub, name) => (hub === 'lab' && name === 'papers' ? lab : null)
             }
@@ -300,7 +306,7 @@ describe('a Settings write over a file a source tab holds unsaved text of', () =
         const writes = createWrites(
             () => ({}),
             (file) => env.source.unsavedFile(file.root, file.path),
-            { ...NO_LOOKUPS, primary: () => 'hub', workspaceFile: () => open }
+            { ...NO_LOOKUPS, ...AT_HUB, workspaceFile: () => open }
         );
         const answer = await write(writes);
         return { posted, error: answer.error };
@@ -374,7 +380,12 @@ describe('a Settings write over a file a source tab holds unsaved text of', () =
         const writes = createWrites(
             () => ({}),
             (file) => env.source.unsavedFile(file.root, file.path),
-            { ...NO_LOOKUPS, primary: () => 'hub', workspaceFile: () => OPEN }
+            {
+                ...NO_LOOKUPS,
+                ...AT_HUB,
+                hubs: () => [...AT_HUB.hubs(), { key: 'lab', root: 'lab', path: '' }],
+                workspaceFile: () => OPEN
+            }
         );
         const held = [
             await writes.writeConfigKey('sources.yml', 'memories_dir', 'x', false, 'lab'),
@@ -415,7 +426,7 @@ describe('a write while the roots are not read and a source tab holds unsaved te
             (file) => env.source.unsavedFile(file.root, file.path),
             {
                 ...NO_LOOKUPS,
-                primary: () => 'hub',
+                ...AT_HUB,
                 unsavedUnknown: (file) => env.source.unsavedUnknown(file.root, file.path)
             }
         );
@@ -452,9 +463,12 @@ describe('a write while the roots are not read and a source tab holds unsaved te
             (file) => env.source.unsavedFile(file.root, file.path),
             {
                 ...NO_LOOKUPS,
-                primary: () => 'hub',
+                ...AT_HUB,
                 changeFile: () =>
-                    fileNamed('/work/hub/.oculus/data/academic/tasks.yml', roots, 'hub'),
+                    fileNamed('/work/hub/.oculus/data/academic/tasks.yml', roots, {
+                        root: 'hub',
+                        path: ''
+                    }),
                 unsavedUnknown: (file) => env.source.unsavedUnknown(file.root, file.path)
             }
         );
@@ -499,7 +513,7 @@ describe('a write that adds a record and names no hub, in a workspace with no pr
         });
         return createWrites(() => CONFIG, held, {
             ...NO_LOOKUPS,
-            hubs: () => hubs,
+            hubs: () => hubs.map((key) => ({ key, root: key, path: '' })),
             feeds,
             registryKey: (_hub, registry) => (registry === 'literature' ? 'papers' : ''),
             collectionFile: (hub, name) =>

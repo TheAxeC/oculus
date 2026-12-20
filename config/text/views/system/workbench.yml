@@ -34,6 +34,7 @@ text:
         desc_data: "The fields of every collection of datasets, whatever its key, as oculus's code reads them. A hub adds its own fields in its file's `schema:`."
         desc_organisations: "The fields of every collection of organisations, whatever its key, as oculus's code reads them. A hub adds its own fields in its file's `schema:`."
         desc_people: "The fields of every collection of people, whatever its key, as oculus's code reads them. A hub adds its own fields in its file's `schema:`."
+        desc_hubs: "The fields of every hub's record, the project.yml whose `collection: hubs` makes its folder a hub: the key the workspace names the hub by, its title and its note."
         desc_resources: "The fields of every collection of resources, whatever its key, as oculus's code reads them. A hub adds its own fields in its file's `schema:`."
         desc_statements: "The fields of every collection of statements, whatever its key, as oculus's code reads them. A hub adds its own fields in its file's `schema:`."
         desc_venues: "The fields of every collection of venues, whatever its key, as oculus's code reads them. A hub adds its own fields in its file's `schema:`."
@@ -82,6 +83,11 @@ text:
         block_list: '{0}, {1}'
         local_tag: This machine
         not_in_list: not in the list
+        place_choose: Choose...
+        place_choose_tip: 'Pick it in a panel; it must lie in a folder of the workspace'
+        place_folder: '{0}: workspace folder'
+        place_none: None
+        place_path: '{0}: path inside the folder'
         show_defaults: Show Defaults
         show_defaults_tip: "Open oculus's {0}, the values in force where you set none, to read"
         show_file: Show File
@@ -139,11 +145,14 @@ text:
         secret_clear: Clear
         secret_keep: Keep the stored secret
         workspace_primary: Primary hub
-        workspace_primary_help: The hub whose .oculus/config.yml and .oculus/local.yml give the values that have one value per workspace, kept as primary in the workspace file.
+        workspace_primary_help: The hub whose .oculus/config.yml and .oculus/local.yml give the values that have one value per workspace, kept by its key as primary in the workspace file.
         workspace_primary_none: No primary
-        workspace_folders: Folder names
-        workspace_folders_help: The name each folder of the workspace is shown and served under, unique in the workspace; a renamed folder that is the primary stays the primary under its new name.
+        workspace_folders: Folders
+        workspace_folders_help: "The name each folder of the workspace is shown and served under, unique in the workspace, and the folder's path on this machine. Renaming a folder renames it in every place a hub's settings or the workspace file's settings name it; a path must be a folder that is no other folder of the workspace, and may lie inside one."
         workspace_folder_name: 'Name of the folder {0}'
+        workspace_folder_path: 'Path of the folder {0}'
+        workspace_folder_choose_tip: Pick the folder in a panel
+        workspace_folder_edit: 'Rename the folder {0} or change its path'
     workbench:
         catalogue_hint: A click opens the view on the page you came from and shows that page; a shift-click opens it in a pane beside, on that page. Drag a view onto a pane, or right-click it, to open it on this page.
         catalogue_key: '{0}, key {1}'
@@ -279,10 +288,13 @@ text:
         settings_hub_failed: 'The settings of the hub {0} could not be read, so nothing is written: {1}.'
         settings_network: 'Not written: the server could not be reached.'
         settings_blank: 'It must not be blank.'
-        settings_no_file: 'The file {0} is not in the hub.'
-        settings_no_folder: 'The folder {0} is not in the hub.'
+        settings_no_file: 'The workspace folder {1} holds no file {0}.'
+        settings_no_folder: 'The workspace folder {1} holds no folder {0}.'
         settings_not_a_path: 'It must be an absolute path or one that starts with ~/.'
-        settings_not_hub_path: 'It must be a path inside the hub: not absolute, with no .. and no backslash.'
+        settings_not_hub_path: 'It must be a path inside its folder: not absolute, with no .. and no backslash.'
+        settings_not_place: 'It must be a place: a workspace folder and a path inside it.'
+        settings_no_root: 'The workspace has no folder named {0}.'
+        settings_outside_folders: 'That lies in no folder of the workspace, so nothing was filled in.'
         settings_not_number: 'That is not a decimal number, so nothing was written.'
         settings_not_whole: 'It must be a whole number.'
         settings_not_program: 'It must be a program name, with no slash and no white space.'

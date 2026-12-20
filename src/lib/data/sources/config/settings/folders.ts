@@ -1,24 +1,29 @@
 // Layer 1, data. The values of a hub's sources settings that place its folders:
 // `new_entry_folders:`, where a new entry of each collection goes and whether the Add form's box
-// "Give it a folder" starts ticked, and `wallpaper_dir:` and `memories_dir:`, the picture folders.
-// Each is read here and checked, every finding filed on the sources file the value was read from;
-// the build (data/index.ts) reads the values and gathers the findings.
+// "Give it a folder" starts ticked, and the default of `wallpaper_dir:` and `memories_dir:`, the
+// picture folders, which server/content/images.ts reads where a hub's place is refused. The folders
+// of new entries are read here and checked, every finding filed on the sources file the value was
+// read from, and so is the `root` of every place a setting names (`sourcesFindings`); the build
+// (data/index.ts) reads the values and gathers the findings.
 
 import { join } from 'node:path';
 import { z } from 'zod';
 import { isMap } from '../../../helpers/guards.ts';
-import { hubFolderIn } from '../../../helpers/files/paths.ts';
 import { findingText, type TextCatalog } from '../../../helpers/findings/finding-text.ts';
-import { entersFolder } from '../../../helpers/hub-names.ts';
+import { entersFolder, projectsKeyIn } from '../../../helpers/hub-names.ts';
+import { placeRootFindings } from '../../../helpers/keys/place-keys.ts';
 import { readAs } from '../../../shapes/shapes.ts';
+import { vocabKeys } from '../../../shapes/vocab-keys.ts';
 import type {
+    CollectionEntry,
     EntryPlace,
     Finding,
     NewEntryFolder,
     NewEntryFolders,
+    PortfolioConfig,
     RepositoryRoot
 } from '../../../model/index.ts';
-import { projectFileIn } from '../../records/manifests.ts';
+import { hubRecordIn, projectFileIn } from '../../records/hub-list.ts';
 import { noRule, settingEntry } from './reader.ts';
 
 /** The options file the picture folder keys are described in. */
@@ -100,12 +105,20 @@ function placeProblem(
     const steps = place.path === '' ? [] : place.path.split('/');
     if (!steps.every(entersFolder)) return 'dot';
     let dir = base;
-    if (projectFileIn(dir) !== null) return 'record';
+    if (holdsRecord(dir)) return 'record';
     for (const step of steps) {
         dir = join(dir, step);
-        if (projectFileIn(dir) !== null) return 'record';
+        if (holdsRecord(dir)) return 'record';
     }
     return null;
+}
+
+/**
+ * Whether a folder is a record's folder the walk does not enter: it holds a folder file that is
+ * not a hubs record, since the walk goes on into a hub's folder (records/manifests.ts).
+ */
+function holdsRecord(dir: string): boolean {
+    return projectFileIn(dir) !== null && hubRecordIn(dir) === null;
 }
 
 /** The finding of a place with a problem, for the setting `name`. */
@@ -195,20 +208,53 @@ export function pictureDefault(merged: Record<string, unknown>, key: string): st
     return shipped;
 }
 
-/** What is wrong with a picture folder key of a hub: no text, or a folder outside the hub. */
-export function pictureFolderFindings(
+/**
+ * The sources file the value of `new_entry_folders:` came from, and the file any key's value came
+ * from (`of`).
+ */
+export type SourcesFiles = {
+    newEntryFolders: string;
+    of: (key: string) => string;
+};
+
+/** What `new_entry_folders:` is checked against in a merged config, from its collections. */
+export function folderWords(
     merged: Record<string, unknown>,
-    hub: string,
-    key: string,
-    file: string,
-    text: TextCatalog
+    collections: readonly CollectionEntry[]
+): FolderWords {
+    return {
+        collections: collections.map((one) => one.key),
+        projects: projectsKeyIn(collections),
+        tiers: vocabKeys(merged.tiers)
+    };
+}
+
+/**
+ * What is wrong with the value `new_entry_folders:` holds in the config `config` of the hub folder
+ * `hub`, and with the `root` of every place a setting names (`placeRootFindings`), each finding
+ * filed on the file its value was read from. A place is checked against the workspace's folders
+ * the config holds (`workspaceFolders`); a place that is no place or leaves its folder is a
+ * finding of the merge (data/sources/config/merge/), which reads the default in its place.
+ */
+export function sourcesFindings(
+    config: PortfolioConfig,
+    files: SourcesFiles,
+    hub: string
 ): Finding[] {
-    const fallback = pictureDefault(merged, key);
-    const { problem } = hubFolderIn(hub, merged[key], fallback);
-    if (problem === null) return [];
-    const message =
-        problem === 'text'
-            ? findingText(text, 'findings.manifests.picture_folder_text', key)
-            : findingText(text, 'findings.manifests.picture_folder_outside', key);
-    return [{ file, key, message }];
+    const { merged, text } = config;
+    return [
+        ...newEntryFolders(
+            merged[NEW_ENTRY_FOLDERS],
+            folderWords(merged, config.collections),
+            files.newEntryFolders,
+            text,
+            { hub, folders: config.workspaceFolders }
+        ).findings,
+        ...placeRootFindings(
+            merged,
+            config.workspaceFolders.map((one) => one.key),
+            files.of,
+            text
+        )
+    ];
 }

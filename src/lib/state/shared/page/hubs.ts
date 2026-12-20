@@ -16,6 +16,7 @@
 // same order (`hubList`). The hub a record's mark names, its own unless it is the primary, is
 // `otherRoot`.
 
+import type { HubPlaceRef } from '../../../data/helpers/files/paths.ts';
 import { bareId, rootOf } from '../../../data/helpers/hub-names.ts';
 
 export {
@@ -23,6 +24,7 @@ export {
     bareId,
     collectionFiles,
     holdersOf,
+    HUBS_REGISTRY,
     hubId,
     keyOf,
     PROJECTS_TARGET,
@@ -31,14 +33,15 @@ export {
     rootOf,
     type RegistryWord
 } from '../../../data/helpers/hub-names.ts';
-export { fileUnder } from '../../../data/helpers/files/paths.ts';
-export { placeOf } from '../../../data/snapshot/place.ts';
+export { fileUnder, hubFileName } from '../../../data/helpers/files/paths.ts';
+export type { HubPlaceRef } from '../../../data/helpers/files/paths.ts';
+export { deckRefOf, placeOf } from '../../../data/snapshot/place.ts';
 
 /**
  * The hubs that could take a new record, by name: the hubs of `holders`, each once, the primary
  * first and the others in the order given, which is the workspace's. A new entry of a collection is
  * taken by the hubs whose file of that collection the portfolio holds, given as the collections of
- * that key, each carrying its hub's name in `root`; a new project by every hub of the workspace,
+ * that key, each carrying its hub's key in `root`; a new project by every hub of the workspace,
  * given as their names. A holder of no hub is no hub a write can name and is left out.
  */
 export function hubsTaking(
@@ -71,7 +74,7 @@ export type WritingTarget = { hub: string; collection: string; shared: boolean }
 
 /**
  * The collections a new record of one kind can be written into, from the collections of the hubs
- * carrying the kind's flag (`holders`, each carrying its hub's name in `root`): in the order of
+ * carrying the kind's flag (`holders`, each carrying its hub's key in `root`): in the order of
  * their hubs (`hubsTaking`, the primary first), each hub's in the order given. A hub holding two
  * collections of the kind, two flagged `tasks` or two flagged `lead_applications`, offers each, so
  * a path that writes one asks which as it asks the hub, and the second receives an entry when it is
@@ -92,9 +95,9 @@ export function writingTargets(
 }
 
 /**
- * The words a writing target is offered by: its hub's name for a hub holding one collection of the
+ * The words a writing target is offered by: its hub's key for a hub holding one collection of the
  * kind; for a hub holding several, the collection's name as the rail shows it (`rail`), with its
- * hub's name before it when more than one hub is offered.
+ * hub's key before it when more than one hub is offered.
  */
 export function targetWords(
     target: WritingTarget,
@@ -108,20 +111,17 @@ export function targetWords(
 
 /**
  * The hubs a Hub list names, the Focus filter's, a project board's group and a collection view's
- * chips: the names of the workspace's folders that are hubs (`hub: true` of `roots`), the primary
- * first and the others in the workspace's order, while there is more than one, and none while
+ * chips: the keys of the workspace's hubs (`hubs`, as the workspaces answer lists them), the
+ * primary first and the others in the walk's order, while there is more than one, and none while
  * there is one or none, since a list of one hub could hide nothing worth asking for. A record's
  * hub is its `root`.
  */
-export function hubList(
-    roots: readonly { key: string; hub?: true }[],
-    primary: string | null
-): string[] {
-    const hubs = hubsTaking(
-        roots.filter((one) => one.hub === true).map((one) => one.key),
+export function hubList(hubs: readonly HubPlaceRef[], primary: string | null): string[] {
+    const keys = hubsTaking(
+        hubs.map((one) => one.key),
         primary
     );
-    return hubs.length > 1 ? hubs : [];
+    return keys.length > 1 ? keys : [];
 }
 
 /**

@@ -8,6 +8,7 @@
 // `declined` when the reader answered no, `failed` when the run was refused, `missing` when the
 // root is not shown or the file holds no command of the name.
 
+import { joinPath } from '../../../data/helpers/files/paths.ts';
 import type { CommandOutcome } from './frame/methods.ts';
 
 /**
@@ -25,10 +26,20 @@ export type AppCommandsDeps = {
     };
     served: () => { key: string; dir: string }[];
     /**
-     * The name of the open workspace's primary hub, whose machine apps have no root of their own.
+     * The place of the open workspace's primary hub, whose folder runs the commands of the machine
+     * apps, which have no root of their own: the workspace folder holding it by name and its path
+     * inside that folder.
      */
-    primary: () => string | null;
+    primary: () => { root: string; path: string } | null;
 };
+
+/** The folder whose commands file an app's command is looked up in, or undefined for none. */
+function repoOf(deps: AppCommandsDeps, root: string): string | undefined {
+    if (root !== '') return deps.served().find((one) => one.key === root)?.dir;
+    const hub = deps.primary();
+    const dir = hub === null ? undefined : deps.served().find((one) => one.key === hub.root)?.dir;
+    return dir === undefined || hub === null ? undefined : joinPath(dir, hub.path);
+}
 
 /** The runner of an app's commands, called with the app's root key (empty for a machine app). */
 export function appCommands(deps: AppCommandsDeps): {
@@ -36,8 +47,7 @@ export function appCommands(deps: AppCommandsDeps): {
 } {
     return {
         async run(root, name) {
-            const key = root === '' ? deps.primary() : root;
-            const repo = deps.served().find((one) => one.key === key)?.dir;
+            const repo = repoOf(deps, root);
             if (repo === undefined) return 'missing';
             const listed = await deps.commands.load(repo);
             if (!listed.commands.some((one) => one.name === name && one.source === 'file')) {

@@ -1,21 +1,23 @@
 // Layer 2, client state, pure. The lists the Settings view's controls offer, built from what the
 // page already holds: the merged configuration, the portfolio snapshot, the registry's view ids,
 // the usage store's tiers, the theme classes of the sheet, the themes and file icon themes of the
-// config and the apps, and the file browser's listings of hub folders. The lists the merged
-// configuration alone holds are read through `configItems` of the options catalog's module, which
-// the server's write checks read as well, so the page and the server cannot disagree on them. The
-// domains and the clusters are the keys of the records of the hub the lists are built for
-// (`hubRecords`), the primary's or the hub of the Hub scope on screen, since a setting names a
-// record of that hub by the key its file gives it. The people are the keys that name a person when
-// read from the primary hub (`resolvedRecords`, which the server's check reads too), since the key
-// `self` of the primary's `local.yml` is resolved from the primary against every hub: each is drawn
-// by their name, a person of another hub followed by that hub's name.
+// config and the apps, and the places: the workspace folders and the file browser's listings of
+// their folders. The lists the merged configuration alone holds are read through `configItems` of
+// the options catalog's module, which the server's write checks read as well, so the page and the
+// server cannot disagree on them. The domains and the clusters are the keys of the records of the
+// hub the lists are built for (`hubRecords`), the primary's or the hub of the Hub scope on screen,
+// since a setting names a record of that hub by the key its file gives it. The people are the keys
+// that name a person when read from the primary hub (`resolvedRecords`, which the server's check
+// reads too), since the key `self` of the primary's `local.yml` is resolved from the primary
+// against every hub: each is drawn by their name, a person of another hub followed by that hub's
+// name.
 //
 // A list that is not there yet answers `loading` (no snapshot, no usage payload, a listing in
 // flight) and one that could not be read answers `failed` with the reason, so a control says which
-// of the two it is waiting on instead of offering an empty list. A folder is listed by its path
-// under the hub, which is also how a folder or file box finds the entries of the folder it has
-// typed so far.
+// of the two it is waiting on instead of offering an empty list. A folder is listed by the
+// workspace folder holding it and its path inside that folder (`places`), which is also how a
+// folder or file box finds the entries of the folder it has typed so far, and the place of the
+// scope's hub is where oculus's defaults, paths in the hub, come to.
 
 import type { Person, Project } from '../../../../data/model/index.ts';
 import { registered } from '../../../../data/prose/languages.ts';
@@ -51,7 +53,7 @@ export type ListInputs = {
     config: Record<string, unknown>;
     /** The snapshot's entities the lists read, or null before the first snapshot. */
     portfolio: {
-        /** The name of the hub the lists are built for, whose records a setting names, or null. */
+        /** The key of the hub the lists are built for, whose records a setting names, or null. */
         primary: string | null;
         domains: Record<string, unknown>;
         resources: Record<string, unknown>;
@@ -71,8 +73,20 @@ export type ListInputs = {
     codeThemeClasses: readonly string[];
     /** The themes the acting apps offer. */
     offers: AppOffers;
-    /** One hub folder, by its path under the hub (the empty string is the hub itself). */
-    folder: (path: string) => Folder;
+    /** The workspace's folders a place may name, absent where no workspace is read. */
+    places?: Places;
+};
+
+/**
+ * The folders of the workspace a place (data/helpers/keys/setting-place.ts) names: their names,
+ * each with its absolute path and that path with its links resolved when it has any, one folder of
+ * one of them by its name and the path inside it, and where the hub of the rows lies, the
+ * workspace folder holding it and its path inside that folder, null while it is not known.
+ */
+type Places = {
+    folders: readonly { key: string; dir: string; real?: string }[];
+    folder: (root: string, path: string) => Folder;
+    hub: { root: string; path: string } | null;
 };
 
 /** Every list a control draws from. */
@@ -87,7 +101,8 @@ export type Lists = {
     groups: (source: Source) => ReadonlyMap<string, string>;
     /** The names of the palette's hues. */
     hues: string[];
-    folder: (path: string) => Folder;
+    /** The workspace's folders a place may name, absent where no workspace is read. */
+    places?: Places;
     /**
      * What a choice or multi of one row offers of a source in place of all its items, by the
      * record the field is in, or undefined where it offers them all: a row of the Settings view's
@@ -124,7 +139,7 @@ function groupsOf(items: { id: string; group: string }[]): ReadonlyMap<string, s
 /**
  * The people `named`, by the key that names each from the primary hub `primary`, each with the
  * words its item is drawn under: the person's name, or the key for an empty name, followed by the
- * hub's name for a person of a hub other than the primary. An item whose label equals another
+ * hub's key for a person of a hub other than the primary. An item whose label equals another
  * item's label is followed by its key, and this is repeated until no new item is keyed, since a
  * keyed label can equal another item's words; labels then differ unless two keys themselves read
  * as words followed by a key.
@@ -222,6 +237,6 @@ export function listsOf(inputs: ListInputs): Lists {
         labels: (source) => labels[source] ?? none,
         groups: (source) => groups[source] ?? none,
         hues: hueNames(config),
-        folder: inputs.folder
+        ...(inputs.places === undefined ? {} : { places: inputs.places })
     };
 }

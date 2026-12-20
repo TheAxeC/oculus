@@ -2,7 +2,7 @@
 // can be added to, asked after the title when there is more than one, the primary's first and
 // selected, as `:language`'s second list asks the language of an association. Each is a tasks
 // collection of a hub (`taskTargets` of state/forms/new-entry.ts): a hub holding one offers it
-// by the hub's name, and a hub holding two offers each, by the collection's name as the rail shows
+// by the hub's key, and a hub holding two offers each, by the collection's name as the rail shows
 // it, so the second is picked as the first is. The collections are read live, so a hub that leaves
 // the workspace leaves the list. The list belongs to the title it was asked for, with whether Shift
 // was held at that press, and is left once the query is another, so a palette opened again starts

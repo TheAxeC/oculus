@@ -93,9 +93,9 @@
     const {
         agents: { agentChoices },
         entities: { git },
-        fs: { workspaces },
+        fs: { primaryHubFolder, workspaces },
         repositories: { makeWorktree },
-        selectors: { hubRoot, sessionsByWorkspace },
+        selectors: { sessionsByWorkspace },
         terminals: { approveSeed, composeTerminal, dropTask, loadTask, taskOf },
         ui: { instanceState, setInstanceState }
     } = useState();
@@ -121,7 +121,7 @@
     /** The prompt being typed, and the files attached, which a Codex start passes on as images. */
     const prompt = $derived(record.draft ?? '');
     const attached = $derived(record.attached ?? []);
-    const hub = $derived(hubRoot());
+    const hub = $derived(primaryHubFolder());
     const places = $derived(
         offeredPlaces(composerPlaces(hub, workspaces().folders, sessionsByWorkspace(true)), record)
     );
@@ -368,7 +368,7 @@
                 <WorkspacePicker
                     workspace={planned}
                     {places}
-                    hubs={hubPlaces(workspaces().folders, workspaces().primary)}
+                    hubs={hubPlaces(workspaces().folders, workspaces().hubs)}
                     placement="down"
                     onpick={(dir: string) => keep({ workspace: dir })}
                 />

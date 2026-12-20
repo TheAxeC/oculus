@@ -5,49 +5,58 @@
 // more.
 //
 // A record's folder is a folder holding `project.yml` at its top or `.oculus/project.yml`. A folder
-// holding both is read from its top file and the other is a finding naming both. A folder that is a
-// hub (it holds `.oculus/config.yml`) is never a record's folder and is walked through. The file's
+// holding both is read from its top file and the other is a finding naming both. The file's
 // `collection:` key names the collection the record belongs to, a key of the hub's `collections:`
-// list; no key, or the key of the projects collection, makes the record a project. Its id is its
-// `id:` key, never the folder's name: a file with no `id:`, or one whose `id:` is no text or holds
-// `/` or `:` (`recordIdOf`), is a finding and no record.
+// list or `hubs`, the collection oculus registers in every hub; no key, or the key of the projects
+// collection, makes the record a project. Its id is its `id:` key, never the folder's name: a file
+// with no `id:`, or one whose `id:` is no text or holds `/` or `:` (`recordIdOf`), is a finding and
+// no record. A record of the hubs collection makes its folder a hub (records/hub-list.ts).
 //
-// The walk starts at the hub's own folder and at every folder of the workspace, and goes down every
-// folder to any depth, stopping at a record's folder, so nothing inside one is a record of its own,
-// and walking through a hub's folder. It skips dot folders, `node_modules` and symbolic links. A
-// folder two walks reach is read once, by its real path, by the first walk: the hub's own walk
+// The walk starts at the hub's own folder and at every folder of the workspace, a start folder that
+// is a record's folder being that record, and goes down every folder to any depth, stopping at a
+// record's folder, so nothing inside one is a record of its own, except a hub's folder, which is a
+// record's folder and is walked through. It skips dot folders, `node_modules` and symbolic links.
+// A folder two walks reach is read once, by its real path, by the first walk: the hub's own walk
 // comes before the workspace folders'.
 //
-// Each record found belongs to one hub, and a hub reads only its own: the hub its file's `hub:` key
-// names; else the nearest hub whose folder holds the record's folder, so a hub inside another
-// hub's folder owns the records inside its own folder; else the workspace's primary hub; with no
-// primary, no hub. A hub is a workspace folder holding `.oculus/config.yml`, named by its name in
-// the workspace. A `hub:` naming no hub of the workspace is a finding, and the record belongs to
-// no hub.
+// The same walk finds the hubs of a workspace (`workspaceHubs`), since a hubs record is a record:
+// the hubs records it meets, in its order, each a hub unless its key is empty or holds `/` or `:`
+// (`recordIdOf`) or an earlier hub holds the key, each of which is a finding and no hub; and a
+// folder it walks through that holds `.oculus/config.yml` and no record, which is no hub, its
+// settings file the finding. A finding there is a finding id of findings.yml's `workspace` group,
+// which the workspace words with the rest of its findings.
+//
+// Each record found belongs to one hub, and a hub reads only its own: a hubs record belongs to the
+// hub it makes; any other record to the hub its file's `hub:` key names by the hub's key; else the
+// nearest hub whose folder holds the record's folder, so a hub inside another hub's folder owns the
+// records inside its own folder; else the workspace's primary hub; with no primary, no hub. A
+// `hub:` naming no hub of the workspace is a finding, and the record belongs to no hub. A hubs
+// record the workspace's walk for hubs took as no hub (its key held by an earlier hub) is no record
+// either; that walk's finding says why.
 //
 // A folder that is a clone of another project is not a record of its own: when the `origin` of the
 // folder's repository is the `repository.url` of another record read in the same pass, the folder
 // is that record's clone. It is left out with no finding, whichever of the two the walk met first.
+// A hubs record is never a clone: its folder is the hub, and a project that names the hub's
+// repository (a software project of the hub's own repository) is another record beside it.
 
-import { lstatSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { lstatSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { findingText, type TextCatalog } from '../../helpers/findings/finding-text.ts';
 import { isMap } from '../../helpers/guards.ts';
 import {
+    HUBS_REGISTRY,
     recordIdOf,
     type Finding,
+    type HubFolder,
     type RawManifest,
+    type RepositoryRoot,
     type WorkspaceRoot
 } from '../../model/index.ts';
-import {
-    HUB_FILE,
-    MANIFEST,
-    PROJECTS_TARGET,
-    ROOT_FOLDER,
-    entersFolder
-} from '../../helpers/hub-names.ts';
+import { HUB_FILE, MANIFEST, PROJECTS_TARGET, entersFolder } from '../../helpers/hub-names.ts';
 import { gitFolderOf, originOf, repositoryStandIns, sameAddress } from '../origin.ts';
 import { errorCode, readYamlMap, rowLine } from '../yaml-file.ts';
+import { hubRecordIn, isFile, nearestHub, placeOf, projectFileIn } from './hub-list.ts';
 
 /**
  * The most a record's folder file may hold. Its keys are a few lines each, so a larger file is not
@@ -72,47 +81,6 @@ function mtimeOf(file: string): number | undefined {
     }
 }
 
-/** Whether a path is a file, a link to one included. */
-function isFile(path: string): boolean {
-    try {
-        return statSync(path).isFile();
-    } catch {
-        return false;
-    }
-}
-
-/** Whether a folder is a hub: it holds the hub's settings file, `.oculus/config.yml`. */
-export function isHubFolder(dir: string): boolean {
-    return isFile(join(dir, HUB_FILE));
-}
-
-/** The folder file of a record's folder, and the file it shadows when the folder holds both. */
-export type ProjectFile = { file: string; shadowed: string | null };
-
-/**
- * The folder file of the record a folder is: its top `project.yml`, else `.oculus/project.yml`,
- * with the second named as `shadowed` when the folder holds both. Null for a folder that holds
- * neither and for a hub, which is never a record's folder.
- */
-export function projectFileIn(dir: string): ProjectFile | null {
-    if (isHubFolder(dir)) return null;
-    const top = join(dir, MANIFEST);
-    const nested = join(dir, ROOT_FOLDER, MANIFEST);
-    const hasTop = isFile(top);
-    const hasNested = isFile(nested);
-    if (hasTop) return { file: top, shadowed: hasNested ? nested : null };
-    return hasNested ? { file: nested, shadowed: null } : null;
-}
-
-/** A folder's place on disk, links followed, or the folder as it is when that cannot be read. */
-function placeOf(dir: string): string {
-    try {
-        return realpathSync(dir);
-    } catch {
-        return dir;
-    }
-}
-
 /**
  * Subfolders in name order that a walk enters: the ones that are folders themselves, so a symbolic
  * link to a folder is not entered, and that are neither dot folders nor a package tree.
@@ -132,25 +100,111 @@ function subdirs(dir: string): string[] {
 
 /**
  * The record folders under `top`, at any depth, in the order the walk meets them: a folder that is
- * a record's is taken and not walked further, and any other folder is walked through, a hub's
- * included. A folder whose real path `seen` holds was reached by an earlier walk and is not entered
+ * a record's is taken and not walked further, except a hub's folder, which is taken and walked
+ * through, and any other folder is walked through, added to `loose` when it holds a hub's settings
+ * file. A folder whose real path `seen` holds was reached by an earlier walk and is not entered
  * again; every folder taken or entered is added to it.
  */
-function walk(top: string, seen: Set<string>): string[] {
+function walk(top: string, seen: Set<string>, loose: string[] = []): string[] {
     const found: string[] = [];
     seen.add(placeOf(top));
     for (const name of subdirs(top)) {
         const dir = join(top, name);
         const place = placeOf(dir);
         if (seen.has(place)) continue;
-        if (projectFileIn(dir) !== null) {
-            seen.add(place);
-            found.push(dir);
-        } else {
-            found.push(...walk(dir, seen));
+        if (projectFileIn(dir) === null) {
+            if (isFile(join(dir, HUB_FILE))) loose.push(dir);
+            found.push(...walk(dir, seen, loose));
+            continue;
         }
+        seen.add(place);
+        found.push(dir);
+        if (hubRecordIn(dir) !== null) found.push(...walk(dir, seen, loose));
     }
     return found;
+}
+
+/** A record's folder the walk reached, and the start folder whose walk reached it. */
+type Reached = { dir: string; start: string };
+
+/**
+ * Every record's folder the walks from `starts` reach, in their order: a start folder that is a
+ * record's folder first, then what lies below it when it is no record or a hub's, a folder two
+ * walks reach read once by the first. The folders walked through that hold a hub's settings file
+ * and no record are added to `loose`, a start folder among them.
+ */
+function reach(starts: readonly string[], loose: string[] = []): Reached[] {
+    const seen = new Set<string>();
+    const found: Reached[] = [];
+    for (const start of starts) {
+        const place = placeOf(start);
+        if (seen.has(place)) continue;
+        const own = projectFileIn(start) !== null;
+        if (own) {
+            seen.add(place);
+            found.push({ dir: start, start });
+        } else if (isFile(join(start, HUB_FILE))) {
+            loose.push(start);
+        }
+        if (own && hubRecordIn(start) === null) continue;
+        for (const dir of walk(start, seen, loose)) found.push({ dir, start });
+    }
+    return found;
+}
+
+/** A problem of the walk for hubs: the file, the key, the finding id and its values. */
+type HubProblem = { file: string; key: string; id: string; args: string[] };
+
+/** What the walk for hubs finds: the hubs in the order found and what is wrong. */
+export type HubsRead = { hubs: HubFolder[]; problems: HubProblem[] };
+
+/**
+ * Every hub of the workspace whose folders are `folders`, in the order the walk for records meets
+ * their hubs records, and the problems it meets (see the head comment): each hub by its key, its
+ * folder, the workspace folder whose walk reached it and its path inside that folder.
+ */
+export function workspaceHubs(folders: readonly RepositoryRoot[]): HubsRead {
+    const hubs: HubFolder[] = [];
+    const problems: HubProblem[] = [];
+    const loose: string[] = [];
+    const reached = reach(
+        folders.map((one) => one.dir),
+        loose
+    );
+    for (const { dir, start } of reached) {
+        const held = hubRecordIn(dir);
+        if (held === null) continue;
+        const key = recordIdOf(held.id);
+        const twin = key === null ? undefined : hubs.find((one) => one.key === key);
+        if (key === null) {
+            const shown = typeof held.id === 'string' ? held.id : JSON.stringify(held.id ?? '');
+            problems.push({
+                file: held.file,
+                key: 'id',
+                id: 'findings.workspace.hub_key_unusable',
+                args: [shown]
+            });
+        } else if (twin !== undefined) {
+            problems.push({
+                file: held.file,
+                key: 'id',
+                id: 'findings.workspace.hub_key_twice',
+                args: [key, twin.dir]
+            });
+        } else {
+            const root = folders.find((one) => one.dir === start)?.key ?? '';
+            hubs.push({ key, dir, root, path: slashed(start, dir) });
+        }
+    }
+    for (const dir of loose) {
+        problems.push({
+            file: join(dir, HUB_FILE),
+            key: '',
+            id: 'findings.workspace.hub_no_record',
+            args: []
+        });
+    }
+    return { hubs, problems };
 }
 
 /**
@@ -222,6 +276,11 @@ export type FolderRecord = {
     data: Record<string, unknown>;
     fileMtime?: number;
     workspaceFolder?: { root: string; dir: string; path: string };
+    /**
+     * For a record inside its hub's folder: the nearest workspace folder that holds the record's
+     * folder, by name, and the folder's path inside it, which is where the page names its files.
+     */
+    inFolder?: { root: string; path: string };
 };
 
 /**
@@ -269,15 +328,19 @@ function urlOf(data: Record<string, unknown> | null): string | null {
  * out, with their findings (`repositoryStandIns` of origin.ts). A folder whose repository's
  * `origin` is the `repository.url` of a folder of another repository is that record's clone and is
  * left out, with its findings. Two folders that are clones of each other's address are two clones
- * of one repository, and the one found first stays.
+ * of one repository, and the one found first stays. A hubs record always stays and stands for no
+ * other folder: its folder is the hub, whatever repository it lies in.
  */
 function standing(found: Found[]): Found[] {
+    const hub = found.map((one) => one.data?.[COLLECTION_KEY] === HUBS_REGISTRY);
     const urls = found.map((one) => urlOf(one.data));
     const origins = found.map((one) => originOf(one.dir));
-    const standIns = repositoryStandIns(found.map((one) => gitFolderOf(one.dir)));
+    const standIns = repositoryStandIns(
+        found.map((one, at) => (hub[at] ? null : gitFolderOf(one.dir)))
+    );
     const cloneOf = (at: number): boolean => {
         const origin = origins[at];
-        if (origin === null) return false;
+        if (hub[at] || origin === null) return false;
         return urls.some((url, other) => {
             if (standIns[other] === standIns[at]) return false;
             if (url === null || !sameAddress(url, origin)) return false;
@@ -349,7 +412,7 @@ function recordOf(
     hub: string,
     one: Found & { data: Record<string, unknown> } & Pick<
             FolderRecord,
-            'folder' | 'workspaceFolder'
+            'folder' | 'workspaceFolder' | 'inFolder'
         >,
     collections: RecordCollections,
     catalog: TextCatalog,
@@ -382,7 +445,8 @@ function recordOf(
     const named = data[COLLECTION_KEY];
     let collection = '';
     if (named !== undefined && named !== PROJECTS_TARGET && named !== collections.projects) {
-        if (typeof named !== 'string' || !collections.keys.includes(named)) {
+        const listed = named === HUBS_REGISTRY || collections.keys.includes(named as string);
+        if (typeof named !== 'string' || !listed) {
             findings.push({
                 file,
                 key: COLLECTION_KEY,
@@ -408,17 +472,19 @@ function recordOf(
     const changed = mtimeOf(file);
     if (changed !== undefined) built.fileMtime = changed;
     if (one.workspaceFolder !== undefined) built.workspaceFolder = one.workspaceFolder;
+    if (one.inFolder !== undefined) built.inFolder = one.inFolder;
     return built;
 }
 
 /**
- * The workspace a hub's records are read in: its folders by name, each hub marked (`hubs` in their
- * order), the name of the hub read (`own`, null for the records of no hub) and the name of the
- * primary hub, null for none. A hub read outside a workspace has no folders and reads every record
- * its own folder holds.
+ * The workspace a hub's records are read in: its folders by name, its hubs (`hubs`, each by its key
+ * and folder, in the order the walk for hubs found them), the key of the hub read (`own`, null for
+ * the records of no hub) and the key of the primary hub, null for none. A hub read outside a
+ * workspace has no folders, is the one hub, and reads every record its own folder holds.
  */
 export type HubScope = {
     folders: readonly WorkspaceRoot[];
+    hubs: readonly Pick<HubFolder, 'key' | 'dir'>[];
     own: string | null;
     primary: string | null;
 };
@@ -429,22 +495,12 @@ export const HUB_KEY = 'hub';
 /**
  * Every folder the walks reach, read: the folder `hub` first ('' for none), then each folder of the
  * workspace in its order, a workspace folder that is a record's folder being that record and any
- * other walked through, hubs inside it included. A folder two walks reach is read once.
+ * other walked through, hubs inside it included; a hub's folder is its hubs record and is walked
+ * through too. A folder two walks reach is read once.
  */
 function walked(hub: string, folders: readonly WorkspaceRoot[], catalog: TextCatalog): Found[] {
-    const seen = new Set<string>();
-    const found: Found[] = [];
     const starts = [...(hub === '' ? [] : [hub]), ...folders.map((one) => one.dir)];
-    for (const start of starts) {
-        const place = placeOf(start);
-        if (seen.has(place)) continue;
-        const own = projectFileIn(start) !== null;
-        if (own) seen.add(place);
-        for (const dir of own ? [start] : walk(start, seen)) {
-            found.push(foundAt(dir, catalog));
-        }
-    }
-    return found;
+    return reach(starts).map((one) => foundAt(one.dir, catalog));
 }
 
 /** Whether the folder `dir` lies inside the folder `outer`, both as real paths. */
@@ -454,35 +510,31 @@ function within(dir: string, outer: string): boolean {
 
 /**
  * The hub a record's folder `dir` belongs to when its file names no `hub:`: the nearest hub whose
- * folder holds it, else the primary hub; null for no hub.
+ * folder holds it (records/hub-list.ts `nearestHub`), else the primary hub; null for no hub.
  */
 export function folderOwner(
     dir: string,
-    hubs: readonly Pick<WorkspaceRoot, 'key' | 'dir'>[],
+    hubs: readonly Pick<HubFolder, 'key' | 'dir'>[],
     primary: string | null
 ): string | null {
-    const place = placeOf(dir);
-    let nearest: { key: string; length: number } | null = null;
-    for (const hub of hubs) {
-        const at = placeOf(hub.dir);
-        if (!within(place, at)) continue;
-        if (nearest === null || at.length > nearest.length) {
-            nearest = { key: hub.key, length: at.length };
-        }
-    }
-    return nearest?.key ?? primary;
+    return nearestHub(dir, hubs)?.key ?? primary;
 }
 
 /**
- * The hub a record belongs to: the one its file's `hub:` names, else the one its folder gives
- * (`folderOwner`); null for no hub. A `hub:` that names no hub of the workspace is returned as
- * `unknown`, and the record belongs to no hub.
+ * The hub a record belongs to: a hubs record to the hub its folder is, and to no hub when the
+ * workspace took it as none; any other record to the one its file's `hub:` names by the hub's key,
+ * else the one its folder gives (`folderOwner`); null for no hub. A `hub:` that names no hub of the
+ * workspace is returned as `unknown`, and the record belongs to no hub.
  */
 function ownerOf(
     one: Found,
-    hubs: readonly WorkspaceRoot[],
+    hubs: readonly Pick<HubFolder, 'key' | 'dir'>[],
     primary: string | null
 ): { owner: string | null; unknown?: string } {
+    if (one.data?.[COLLECTION_KEY] === HUBS_REGISTRY) {
+        const place = placeOf(one.dir);
+        return { owner: hubs.find((hub) => placeOf(hub.dir) === place)?.key ?? null };
+    }
     const named = one.data?.[HUB_KEY];
     if (named !== undefined && named !== null) {
         if (typeof named === 'string' && hubs.some((hub) => hub.key === named)) {
@@ -495,16 +547,16 @@ function ownerOf(
 
 /**
  * Where an owned record lies, as its record names it: inside the folder `hub` of its hub, by its
- * path there; else inside the nearest workspace folder that holds it, by that folder's name, the
+ * path there, with the nearest workspace folder that holds it and its path inside that folder
+ * (`inFolder`); else inside the nearest workspace folder that holds it, by that folder's name, the
  * record's own folder and its path inside the workspace folder.
  */
 function placeIn(
     one: Found,
     hub: string,
     folders: readonly WorkspaceRoot[]
-): Pick<FolderRecord, 'folder' | 'workspaceFolder'> {
+): Pick<FolderRecord, 'folder' | 'workspaceFolder' | 'inFolder'> {
     const place = placeOf(one.dir);
-    if (hub !== '' && within(place, placeOf(hub))) return { folder: slashed(hub, one.dir) };
     let nearest: WorkspaceRoot | null = null;
     for (const folder of folders) {
         if (!within(place, placeOf(folder.dir))) continue;
@@ -512,8 +564,12 @@ function placeIn(
             nearest = folder;
         }
     }
+    const path = nearest === null ? '' : slashed(placeOf(nearest.dir), place);
+    if (hub !== '' && within(place, placeOf(hub))) {
+        const folder = slashed(hub, one.dir);
+        return nearest === null ? { folder } : { folder, inFolder: { root: nearest.key, path } };
+    }
     if (nearest === null) return { folder: one.dir };
-    const path = slashed(placeOf(nearest.dir), place);
     return { folder: one.dir, workspaceFolder: { root: nearest.key, dir: one.dir, path } };
 }
 
@@ -545,11 +601,7 @@ export function readHubRecords(
     const claim = options.claim ?? idClaims(hub, catalog, findings);
     const outside = scope.folders.length === 0;
     const own = outside ? (scope.own ?? '') : scope.own;
-    const hubs = outside
-        ? hub === ''
-            ? []
-            : [{ key: own ?? '', dir: hub, hub: true as const }]
-        : scope.folders.filter((one) => one.hub === true);
+    const hubs = outside ? (hub === '' ? [] : [{ key: own ?? '', dir: hub }]) : scope.hubs;
     const primary = outside ? own : scope.primary;
     const manifests: RawManifest[] = [];
     const records: FolderRecord[] = [];
@@ -588,6 +640,7 @@ function manifestOf(read: FolderRecord): RawManifest {
     const built: RawManifest = { ...read.data, file: read.file, folder: read.folder, id: read.id };
     if (read.fileMtime !== undefined) built.fileMtime = read.fileMtime;
     if (read.workspaceFolder !== undefined) built.workspaceFolder = read.workspaceFolder;
+    if (read.inFolder !== undefined) built.inFolder = read.inFolder;
     return built;
 }
 

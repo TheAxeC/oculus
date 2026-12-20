@@ -110,7 +110,7 @@ text:
         make_group_repository: Configuration files
         make_group_repository_about: The files oculus reads for this repository's editor, commands, debugging and C++ compiling. A file that is there already is left as it is.
         make_hub_button: Make
-        make_hub_detail: 'Oculus writes the ticked files into .oculus/ in {0}, each from its template in its docs/templates.md with every key commented out at its default. A file that is there already stops the make, and nothing is written.'
+        make_hub_detail: 'Oculus writes the hub record project.yml at the top of {0}, with the key below as its id and its title, and the ticked files into its .oculus/, each from its template in its docs/templates.md with every key commented out at its default. A folder that holds its config.yml already gets the record alone. A key no hub holds, with no / and no :, is asked; a file that is there already stops the make, and nothing is written.'
         make_hub_line_config: "The hub's own settings: where projects are found, the collections it keeps and the values it sets for oculus."
         make_hub_line_local: "This machine's own values: the port, the programs, the accounts and the keys, with the .gitignore that keeps it out of git."
         make_hub_line_schedules: 'The schedules of the update tray: an update task, a command of a repository or a prompt, each run at its time.'
@@ -130,6 +130,8 @@ text:
         make_repo_line_settings: Editor settings for the files of this repository, per language.
         make_repo_title: Add Repository Configuration to {0}
         make_there: there already
+        make_hub_key: Key
+        make_hub_line_record: "The hub's record: collection: hubs, with the key as its id and its title, which makes the folder a hub."
         memory: Memory Usage
         memory_close: Close
         memory_close_title: Close the memory usage
@@ -255,7 +257,7 @@ text:
         refused_name_held: A workspace file of that name is already there.
         refused_network: The server could not be reached.
         refused_no_dir: Type the path of a folder.
-        refused_no_hub: This workspace has no hub folder (a folder that holds .oculus/config.yml) to keep the file in.
+        refused_no_hub: 'This workspace has no hub (a folder whose project.yml says collection: hubs) to keep the file in.'
         refused_no_name: Type a name for the workspace.
         refused_no_such_dir: There is no folder at that path.
         refused_no_such_note: That note is not on this machine.

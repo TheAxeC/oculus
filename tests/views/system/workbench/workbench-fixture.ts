@@ -61,8 +61,7 @@ export function drawnItem(row: ConfigRow, client: ClientState, id: string): stri
         tiers: null,
         themeClasses: [],
         codeThemeClasses,
-        offers: { themes: [], icons: [] },
-        folder: () => ({ state: 'ready', entries: [] })
+        offers: { themes: [], icons: [] }
     });
     const stage = memoryStage();
     const writer = createRowWriter(

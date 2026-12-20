@@ -289,6 +289,7 @@
     <MakeDialog
         view={make}
         ontick={picks.making.tick}
+        onkey={picks.making.keyed}
         onconfirm={() => void picks.making.confirm()}
         oncancel={picks.making.cancel}
     />

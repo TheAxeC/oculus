@@ -77,7 +77,7 @@ import {
 import { placeClones } from '../../../../data/sources/clones.ts';
 import { primaryConfig } from '../../../files/roots.ts';
 import { engineConfigIn } from '../../../files/workspace/folders.ts';
-import { folderOfHub, hubOfFile, type OpenWorkspace } from '../../../files/workspace/open.ts';
+import { hubAt, hubOfFile, type OpenWorkspace } from '../../../files/workspace/open.ts';
 import { configOptions } from '../../../files/workspace/paths.ts';
 import type { MachineProblem } from '../../../../data/sources/config/machine.ts';
 import { buildFeeds, isLinkedinFile } from '../../../edit/feeds/feeds.ts';
@@ -198,17 +198,19 @@ export const DEBOUNCE = 200;
 export const MAX_WAIT = 2 * DEBOUNCE;
 
 /**
- * The open workspace file as the reference index names it, under the workspace folder of the hub
- * it lies in, so a rename of a key one of its settings names edits the file; null for the unsaved
- * workspace and for a file whose hub is no folder of the workspace, which the page cannot open.
+ * The open workspace file as the reference index names it, under the workspace folder holding the
+ * hub it lies in and its path inside that folder, so a rename of a key one of its settings names
+ * edits the file; null for the unsaved workspace and for a file whose hub is no hub of the
+ * workspace, which the page cannot open.
  */
 function settingsFileOf(workspace: OpenWorkspace): SettingsFile | null {
     const hub = workspace.file === null ? null : hubOfFile(workspace.file);
     if (workspace.file === null || hub === null) return null;
-    const folder = folderOfHub(hub, workspace.folders);
-    if (folder === undefined) return null;
-    const path = [ROOT_FOLDER, WORKSPACES_FOLDER, basename(workspace.file)].join('/');
-    return { file: workspace.file, root: folder.name, path };
+    const held = hubAt(hub, workspace.hubs);
+    if (held === undefined) return null;
+    const inside = [ROOT_FOLDER, WORKSPACES_FOLDER, basename(workspace.file)];
+    const path = [...(held.path === '' ? [] : [held.path]), ...inside].join('/');
+    return { file: workspace.file, root: held.root, path };
 }
 
 function reason(error: unknown): string {
@@ -686,11 +688,21 @@ export function watchPortfolio(
                     const { key, dir, portfolio: held } = other;
                     return [{ key, dir, merged: held.merged, layout: held.layout }];
                 })
-                .map((one) => ({ ...one, setting: hubAuditSetting(one.dir, one.merged) }));
+                .map((one) => {
+                    const at = workspace.hubs.find((hub) => hub.name === one.key);
+                    return {
+                        ...one,
+                        place: { root: at?.root ?? one.key, path: at?.path ?? '' },
+                        setting: hubAuditSetting(one.dir, one.merged, portfolio.workspaceFolders)
+                    };
+                });
             // The website the primary hub's files are written into, whose files the audit compares
             // with what the hub's files give and so watches one by one.
             const website = websiteSettings(config);
-            const siteDir = primaryDir === null ? '' : websiteDir(primaryDir, website.folder);
+            const siteDir =
+                primaryDir === null
+                    ? ''
+                    : websiteDir(primaryDir, website.folder, portfolio.workspaceFolders);
             // The filters under the hubs' settings and the places of the projects `places` holds:
             // those of the last snapshot before this build, and this build's after it, so a
             // project's own code folder, deck folder and documents are followed from the build

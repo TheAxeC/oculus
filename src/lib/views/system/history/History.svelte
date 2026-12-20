@@ -69,7 +69,7 @@
     const {
         changes: { error, loading, more, older, reload, rows },
         explorer,
-        fs: { primary, roots, workspaces },
+        fs: { primaryHub, roots, workspaces },
         ui: { instanceState, setInstanceState },
         writes: { pending, undoWrite }
     } = useState();
@@ -207,14 +207,14 @@
                 row.field === 'lsp-edit' ||
                 row.field === 'writing-fix'
                 ? operation
-                : t('history.file_named', operation, fileShown(row.file, roots(), primary()));
+                : t('history.file_named', operation, fileShown(row.file, roots(), primaryHub()));
         }
         // A deck edit's key is the id its records share, so the row names what the act did.
         if (row.kind === 'deck-edit')
             return t(
                 'history.deck_named',
                 deckAct(row.field),
-                fileShown(row.file, roots(), primary())
+                fileShown(row.file, roots(), primaryHub())
             );
         // The order's record is named by its key alone; the kind beside it says it is the order.
         if (row.kind === 'deck-slides' && row.field === 'order') return row.key;
@@ -273,7 +273,9 @@
                             <span class="words">
                                 <span class="when">{stamp(row.at)}</span>
                                 <span class="kind" data-kind={row.kind}>{kindOf(row)}</span>
-                                <span class="file">{fileShown(row.file, roots(), primary())}</span>
+                                <span class="file"
+                                    >{fileShown(row.file, roots(), primaryHub())}</span
+                                >
                                 <span class="what">{whatOf(row)}</span>
                                 {#if row.app !== undefined}
                                     <span class="app">{t('history.by_app', row.app)}</span>

@@ -17,10 +17,14 @@
 // Whether a path lies in a folder is read from server/core/paths.ts (`below`).
 
 import { readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { parse } from 'yaml';
-import { z } from 'zod';
 import { isMap } from '../../../data/helpers/guards.ts';
+import {
+    placeDir,
+    readPlace,
+    type SettingPlace
+} from '../../../data/helpers/keys/setting-place.ts';
 import { engineDefaults } from '../../../data/sources/collections.ts';
 import {
     FOLLOWUP,
@@ -276,20 +280,36 @@ export function writeSubtaskAdd(
     return { ...out, records: subtaskRecord(host, edit, '', target, block) };
 }
 
-/** Where the career file is. */
-export type CareerRules = { file: string };
+/**
+ * Where the career file is: its place (data/helpers/keys/setting-place.ts) and the workspace's
+ * folders by name, under which a place with a `root` lies; a place with no `root` lies in the hub.
+ */
+export type CareerRules = {
+    place: SettingPlace;
+    folders: readonly { key: string; dir: string }[];
+};
 
 /**
- * The career file of the merged config. A `career_file` that is not text is oculus's own path of
- * config/defaults/sources.yml.
+ * The career file of the merged config, `career_file`, read against the workspace's folders
+ * `folders`. A value the merge refused never reaches here; a `root` no folder holds is oculus's own
+ * path of config/defaults/sources.yml, as the build reads it.
  */
-const careerRulesShape = z
-    .object({ career_file: z.string().catch(() => engineDefaults().career ?? '') })
-    .transform((held) => ({ file: held.career_file })) satisfies z.ZodType<CareerRules>;
+export function careerRules(
+    merged: Record<string, unknown>,
+    folders: readonly { key: string; dir: string }[] = []
+): CareerRules {
+    const fallback = engineDefaults().career ?? '';
+    const names = folders.map((one) => one.key);
+    return { place: readPlace(merged.career_file, fallback, names).place, folders };
+}
 
-/** The career file, out of the request's merged config. */
-export function careerRules(merged: Record<string, unknown>): CareerRules {
-    return careerRulesShape.parse(merged);
+/** The career file on disk for the hub at `hub`, or null for a place that names none. */
+function careerFile(hub: string, rules: CareerRules): string | null {
+    const dir = placeDir(rules.place, hub, rules.folders);
+    if (dir === null) return null;
+    const file = resolve(dir);
+    const within = [hub, ...rules.folders.map((one) => one.dir)];
+    return within.some((one) => below(file, one)) ? file : null;
 }
 
 /**
@@ -317,8 +337,8 @@ export function careerSection(
     section: string,
     rules: CareerRules
 ): { found: boolean; value: unknown } {
-    const file = resolve(join(hub, rules.file));
-    if (!below(file, hub)) return { found: false, value: null };
+    const file = careerFile(hub, rules);
+    if (file === null) return { found: false, value: null };
     try {
         const data: unknown = parse(readFileSync(file, 'utf8'));
         return isMap(data) ? { found: true, value: plain(data[section]) } : ABSENT;
@@ -363,8 +383,8 @@ export function writeCareer(
     rules: CareerRules,
     text: Record<string, string>
 ): WriteOutcome {
-    const file = resolve(join(hub, rules.file));
-    if (!below(file, hub)) return { found: false, changed: [], refused: [] };
+    const file = careerFile(hub, rules);
+    if (file === null) return { found: false, changed: [], refused: [] };
     let source: string;
     try {
         source = readFileSync(file, 'utf8');

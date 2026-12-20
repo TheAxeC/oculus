@@ -87,13 +87,13 @@ const ATTENTION = 'attention';
 export function createShow(reads: Reads): DepositShow {
     const {
         deposit: { mark },
-        fs: { primary, roots },
+        fs: { primary, hubs: hubPlaces },
         selectors: { board, boardStats, configMap, selfNamed, staleLag }
     } = useState();
 
     /** The Map's preset, made once per config and hub words, so its board is joined once each. */
     const mapped = $derived(mapPreset(configMap(), vocabOf));
-    const hubs = $derived(hubList(roots(), primary()));
+    const hubs = $derived(hubList(hubPlaces(), primary()));
     const ticked = $derived(shownWords(configMap(), reads.view().shown));
 
     /** The rows whose status Show ticks. */

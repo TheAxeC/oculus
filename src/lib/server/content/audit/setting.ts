@@ -26,6 +26,7 @@ import { parse } from 'yaml';
 import { z } from 'zod';
 import { isMap } from '../../../data/helpers/guards.ts';
 import { folderOf, HUB_FILE } from '../../../data/helpers/hub-names.ts';
+import { hubRelative, placeForm, type PlacesIn } from '../../../data/helpers/keys/setting-place.ts';
 import type { WordBlock } from '../../../data/shapes/boards/words.ts';
 import { wordBlock } from '../../../data/shapes/catalog-files/vocab.ts';
 import { engineDir, loadConfig } from '../../../data/sources/config.ts';
@@ -118,11 +119,24 @@ const VALUES = ['markers', 'provisional_mark', 'skip_folders'];
 /** A text with a character in it. */
 const filledShape = z.string().min(1);
 
-/** A list of texts, each with a character in it. */
-const textsShape = z.array(filledShape);
-
-/** A list of folders of the hub, as the scan writes a folder: no leading `./`, no trailing `/`. */
-const foldersShape = textsShape.transform((all) => all.map(folderOf));
+/**
+ * A list of folders, each a place of the workspace with its `root` (data/helpers/keys/
+ * setting-place.ts), read as a path against the hub's folder (`hubRelative`) as the scan writes a
+ * folder: no leading `./`, no trailing `/`. A folder with no `root`, a `root` naming no folder of
+ * `where` and a path leaving its folder make the list not of its shape.
+ */
+function foldersShape(where: PlacesIn | undefined): z.ZodType<string[]> {
+    return z.array(z.unknown()).transform((all, context) => {
+        const read = all.map((one) =>
+            placeForm(one)?.root === undefined ? null : hubRelative(one, where)
+        );
+        if (read.some((one) => one === null || one === '')) {
+            context.addIssue({ code: 'custom', message: 'place' });
+            return z.NEVER;
+        }
+        return read.map((one) => folderOf(one ?? ''));
+    });
+}
 
 /** The fields of a row, as one row of a part reads them. */
 type Fields = Record<string, z.ZodType>;
@@ -178,31 +192,34 @@ function rowsOf(
  */
 const tiersBlock = wordBlock.omit({ flags: true, not_flags: true });
 
-/** The fields of a row of `required_files`. */
-const FILE_FIELDS: Fields = {
+/** The fields of a row of `required_files`, its folders read in `where`. */
+const fileFields = (where: PlacesIn | undefined): Fields => ({
     file: filledShape,
     stages: wordBlock,
     tiers: tiersBlock,
     folder: filledShape.transform(folderOf),
-    folders: foldersShape
-};
+    folders: foldersShape(where)
+});
 
-/** The fields of a row of `required_sections`. */
-const SECTION_FIELDS: Fields = {
+/** The fields of a row of `required_sections`, its folders read in `where`. */
+const sectionFields = (where: PlacesIn | undefined): Fields => ({
     file: filledShape,
     heading: filledShape,
     key: filledShape,
-    folders: foldersShape
-};
+    folders: foldersShape(where)
+});
 
-/** The fields of a row of `stage_folders`. */
-const STAGE_FIELDS: Fields = { stages: wordBlock, folders: foldersShape };
+/** The fields of a row of `stage_folders`, its folders read in `where`. */
+const stageFields = (where: PlacesIn | undefined): Fields => ({
+    stages: wordBlock,
+    folders: foldersShape(where)
+});
 
 /**
  * A hub's `audit:` value read into its checks, each part not of its shape named and left off, the
- * deposit checks at `shipped` when the hub does not set them.
+ * deposit checks at `shipped` when the hub does not set them, the rows' folders read in `where`.
  */
-function auditSetting(value: unknown, shipped: boolean): AuditSetting {
+function auditSetting(value: unknown, shipped: boolean, where: PlacesIn | undefined): AuditSetting {
     if (value === undefined) return noSetting(shipped);
     const problems: string[] = [];
     if (!isMap(value)) return { ...noSetting(shipped), problems: [AUDIT] };
@@ -217,13 +234,16 @@ function auditSetting(value: unknown, shipped: boolean): AuditSetting {
         Object.hasOwn(value, key)
             ? (rowsOf(value[key], `${AUDIT}.${key}`, fields, needed, problems) as T[])
             : [];
-    const requiredFiles = part<RequiredFile>('required_files', FILE_FIELDS, ['file']);
-    const requiredSections = part<RequiredSection>('required_sections', SECTION_FIELDS, [
+    const requiredFiles = part<RequiredFile>('required_files', fileFields(where), ['file']);
+    const requiredSections = part<RequiredSection>('required_sections', sectionFields(where), [
         'file',
         'heading',
         'key'
     ]);
-    const stageFolders = part<StageFolders>('stage_folders', STAGE_FIELDS, ['stages', 'folders']);
+    const stageFolders = part<StageFolders>('stage_folders', stageFields(where), [
+        'stages',
+        'folders'
+    ]);
     const depositFreshness = typeof freshness === 'boolean' ? freshness : shipped;
     return { requiredFiles, requiredSections, stageFolders, depositFreshness, problems };
 }
@@ -244,11 +264,13 @@ function hubAuditValue(hub: string): unknown {
 
 /**
  * The setting of a hub, read from its own settings file, with the deposit checks at the value of
- * the hub's merged configuration `config` when the file does not set them.
+ * the hub's merged configuration `config` when the file does not set them; the folders its rows
+ * name are read against the workspace's folders `folders`, none when not given.
  */
 export function hubAuditSetting(
     hub: string,
-    config: Readonly<Record<string, unknown>>
+    config: Readonly<Record<string, unknown>>,
+    folders: readonly { key: string; dir: string }[] = []
 ): AuditSetting {
-    return auditSetting(hubAuditValue(hub), shippedFreshness(config));
+    return auditSetting(hubAuditValue(hub), shippedFreshness(config), { hub, folders });
 }

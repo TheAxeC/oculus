@@ -1,11 +1,12 @@
-// Layer 2, client state. The documents the views draw: a project's, one of the hub's own, one of
-// oculus's own folder, and the manual, each held under a key of its own.
+// Layer 2, client state. The documents the views draw: a project's, one of a workspace folder,
+// one of oculus's own folder, and the manual, each held under a key of its own.
 //
 // The wire model keeps documents out of the snapshot, so a document is fetched rather than
 // selected: document(id, name) asks api/docs the first time a pair is wanted and holds the answer,
-// and every later call for that pair reads what is held. hubDocument(path), engineDocument(path)
-// and manual() are the same rule over the other shapes the endpoint answers, and enginePlace() is
-// the engine folder's place in a hub as the manual's answer gives it. Each answer is held in the
+// and every later call for that pair reads what is held. hubDocument(path, root),
+// engineDocument(path) and manual() are the same rule over the other shapes the endpoint answers,
+// and enginePlace() is the engine folder's place in a workspace folder, by the folder's name and
+// the path in it, as the manual's answer gives it. Each answer is held in the
 // client state's query client through state/client/queries/queries.svelte.ts, which schedules the
 // fetch on a microtask, so reading this from a $derived never writes state while a derived is
 // running. docOfHtml(html) is the same state for HTML a view already holds and fetches nothing.
@@ -55,20 +56,26 @@ export type DocState = {
     parts: DocPart[];
     /**
      * The document's path: relative to the engine folder when `engine` is true, else relative to
-     * the hub, or the empty string outside it.
+     * the workspace folder `root`, or the empty string outside it.
      */
     path: string;
-    /** The manual's path in the same space as `path`, or the empty string outside the hub. */
+    /** The manual's path in the same space as `path`, or the empty string outside the folder. */
     manual: string;
     /** True for the manual and a document of oculus's own folder, read in that folder's space. */
     engine: boolean;
-    /** The hub the document's `path` is relative to, or the empty string for an engine document. */
-    hub: string;
     /**
-     * The hub that holds the engine folder, or the empty string when no hub of the workspace does.
+     * The name of the workspace folder the document's `path` is relative to, or the empty string
+     * for an engine document.
      */
-    engineHub: string;
-    /** The engine folder's path relative to `engineHub`, or the empty string when it is in none. */
+    root: string;
+    /**
+     * The name of the workspace folder that holds the engine folder, or the empty string when no
+     * folder of the workspace does.
+     */
+    engineRoot: string;
+    /**
+     * The engine folder's path relative to `engineRoot`, or the empty string when it is in none.
+     */
     engineAt: string;
 };
 
@@ -83,8 +90,8 @@ const PENDING: DocState = {
     path: '',
     manual: '',
     engine: false,
-    hub: '',
-    engineHub: '',
+    root: '',
+    engineRoot: '',
     engineAt: ''
 };
 
@@ -99,8 +106,8 @@ const NOTHING: DocState = {
     path: '',
     manual: '',
     engine: false,
-    hub: '',
-    engineHub: '',
+    root: '',
+    engineRoot: '',
     engineAt: ''
 };
 
@@ -113,10 +120,10 @@ export function docOfHtml(html: string): DocState {
 export type DocsStore = {
     document: (id: string, name: string) => DocState;
     /**
-     * One Markdown document of a hub, by its path relative to the hub, the primary's unless `hub`
-     * names another hub of the workspace.
+     * One Markdown document of a folder of the workspace, by its path inside the folder that
+     * `root` names, the folder holding the primary hub when it names none.
      */
-    hubDocument: (path: string, hub?: string) => DocState;
+    hubDocument: (path: string, root?: string) => DocState;
     /**
      * One Markdown document of oculus's own folder, by its path relative to that folder, which the
      * server reads wherever the folder sits.
@@ -125,9 +132,9 @@ export type DocsStore = {
     /** Oculus's own manual, which the server reads from the engine directory. */
     manual: () => DocState;
     /**
-     * The engine folder's place in a hub as the manual's answer gives it: the hub and the folder's
-     * path in it, both empty while that answer is on its way, when it failed, and when no hub of
-     * the workspace holds the folder.
+     * The engine folder's place in a workspace folder as the manual's answer gives it: the
+     * folder's name and the engine folder's path in it, both empty while that answer is on its
+     * way, when it failed, and when no folder of the workspace holds it.
      */
     enginePlace: () => EnginePlace;
     /**
@@ -137,8 +144,8 @@ export type DocsStore = {
     enginePlaceSettled: () => Promise<EnginePlace>;
 };
 
-/** Where the engine folder sits: the hub holding it and its path relative to that hub. */
-export type EnginePlace = { hub: string; at: string };
+/** Where the engine folder sits: the workspace folder holding it by name, and its path there. */
+export type EnginePlace = { root: string; at: string };
 
 /** The endpoint every document is read at. */
 const DOCS = '/api/docs';
@@ -173,8 +180,8 @@ const headingShape = z.object({
 /**
  * What api/docs answers in JSON, every field read as absent when it is of the wrong type, since an
  * error answer carries fewer. The runs that fail their shape are dropped, and an answer without
- * runs reads as none. A path the server names as outside the hub reads as the empty string, and an
- * answer without the engine's fields reads as no engine document in no place.
+ * runs reads as none. A path the server names as outside its folder reads as the empty string, and
+ * an answer without the engine's fields reads as no engine document in no place.
  */
 const bodyShape = z.object({
     html: z.string().catch(''),
@@ -185,8 +192,8 @@ const bodyShape = z.object({
     path: z.string().catch(''),
     manual: z.string().catch(''),
     engine: z.boolean().catch(false),
-    hub: z.string().catch(''),
-    engineHub: z.string().catch(''),
+    root: z.string().catch(''),
+    engineRoot: z.string().catch(''),
     engineAt: z.string().catch('')
 });
 
@@ -208,8 +215,8 @@ function same(one: DocState, other: DocState): boolean {
         one.path === other.path &&
         one.manual === other.manual &&
         one.engine === other.engine &&
-        one.hub === other.hub &&
-        one.engineHub === other.engineHub &&
+        one.root === other.root &&
+        one.engineRoot === other.engineRoot &&
         one.engineAt === other.engineAt
     );
 }
@@ -254,15 +261,15 @@ export function createDocs(entities: EntitiesStore, queries: Queries): DocsStore
     }
 
     /**
-     * One Markdown document of a hub, by the path its `docs:` entry in layout.yml names or, on an
-     * entry's page, by the path of a Markdown file in the folder its `link` names. A missing `hub`
-     * is the primary hub.
+     * One Markdown document of a folder of the workspace, by the place its `docs:` entry in
+     * layout.yml names or, on an entry's page, by the place of a Markdown file in the folder its
+     * `link` names. A missing `root` is the folder holding the primary hub.
      */
-    function hubDocument(path: string, hub = ''): DocState {
+    function hubDocument(path: string, root = ''): DocState {
         if (path === '') return NOTHING;
-        const named = hub === '' ? '' : `&hub=${encodeURIComponent(hub)}`;
+        const named = root === '' ? '' : `&root=${encodeURIComponent(root)}`;
         return reading(
-            ownKey(HUB, `${hub}:${path}`),
+            ownKey(HUB, `${root}:${path}`),
             `${DOCS}?path=${encodeURIComponent(path)}${named}`
         );
     }
@@ -351,8 +358,8 @@ export function createDocs(entities: EntitiesStore, queries: Queries): DocsStore
                         path: body.path,
                         manual: body.manual,
                         engine: body.engine,
-                        hub: body.hub,
-                        engineHub: body.engineHub,
+                        root: body.root,
+                        engineRoot: body.engineRoot,
                         engineAt: body.engineAt,
                         error: '',
                         loading: false
@@ -394,12 +401,12 @@ export function createDocs(entities: EntitiesStore, queries: Queries): DocsStore
         return next;
     }
 
-    /** The engine folder's place in a hub, from the manual's answer. */
+    /** The engine folder's place in a workspace folder, from the manual's answer. */
     function enginePlace(): EnginePlace {
         return placeOf(manual());
     }
 
-    /** The engine folder's place in a hub, waiting for the manual's answer while it is out. */
+    /** The engine folder's place in a workspace folder, waiting for the manual's answer. */
     async function enginePlaceSettled(): Promise<EnginePlace> {
         const held = await queries.fetch([KIND, ownKey(MANUAL, MANUAL)], fetcherOf(MANUAL_URL));
         return placeOf(held.doc);
@@ -408,8 +415,8 @@ export function createDocs(entities: EntitiesStore, queries: Queries): DocsStore
     /** The place a manual's answer gives, empty while pending or after failing. */
     function placeOf(guide: DocState): EnginePlace {
         return guide.loading || guide.error !== ''
-            ? { hub: '', at: '' }
-            : { hub: guide.engineHub, at: guide.engineAt };
+            ? { root: '', at: '' }
+            : { root: guide.engineRoot, at: guide.engineAt };
     }
 
     return { document, hubDocument, engineDocument, manual, enginePlace, enginePlaceSettled };

@@ -15,9 +15,10 @@ import { LOCAL_NAME } from '../../../data/sources/config.ts';
 import { ROOT_FOLDER } from '../../../data/helpers/hub-names.ts';
 
 /**
- * The folders of a workspace as the machine's files need them: where they are and whether a hub.
+ * The folders of a workspace as the machine's files need them: where they are and the folders of
+ * the hubs that lie in each, by their paths inside it (workspace/open.ts marks them).
  */
-export type MachineRoots = readonly { dir: string; hub?: boolean }[];
+export type MachineRoots = readonly { dir: string; hubs?: readonly string[] }[];
 
 /** The device and inode of what is at a path, a link followed, or null when nothing is there. */
 function identityOf(path: string): string | null {
@@ -30,13 +31,19 @@ function identityOf(path: string): string | null {
 }
 
 /**
- * The paths of the machine's files: the `.oculus/local.yml` of each hub among the folders, in the
- * folders' order. This is the one list the checks of this module and its callers read.
+ * The paths of the machine's files: the `.oculus/local.yml` of each hub in the folders, in the
+ * folders' order, each once. This is the one list the checks of this module and its callers read.
  */
 export function machineFilesOf(roots: MachineRoots): string[] {
-    return roots
-        .filter((one) => one.hub === true)
-        .map((one) => join(one.dir, ROOT_FOLDER, LOCAL_NAME));
+    const files = roots.flatMap((one) =>
+        (one.hubs ?? []).map((path) => join(one.dir, ...splitPath(path), ROOT_FOLDER, LOCAL_NAME))
+    );
+    return [...new Set(files)];
+}
+
+/** The segments of a path inside a folder, none for the folder itself. */
+function splitPath(path: string): string[] {
+    return path.split('/').filter((one) => one !== '');
 }
 
 /** The identities of the machine's files that are there. */

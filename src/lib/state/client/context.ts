@@ -191,11 +191,7 @@ export function createClientState(
         (file) => source.unsavedFile(file.root, file.path),
         {
             primary: () => fs.primary(),
-            hubs: () =>
-                fs
-                    .roots()
-                    .filter((one) => one.hub === true)
-                    .map((one) => one.key),
+            hubs: () => fs.hubs(),
             workspaceFile: () => {
                 const place = workspaceFilePlace(fs.workspaces());
                 return place?.root == null ? null : { root: place.root, path: place.path };
@@ -203,14 +199,16 @@ export function createClientState(
             projectManifest: (id) => manifestOfProject(entities.portfolio()?.entities.projects[id]),
             collectionFile: (hub, name) => {
                 const held = entities.portfolio()?.entities.collections[hubId(hub, name)];
-                return held === undefined ? null : fileNamed(held.file, fs.roots(), fs.primary());
+                return held === undefined
+                    ? null
+                    : fileNamed(held.file, fs.roots(), fs.primaryHub());
             },
             registryKey: (hub, registry) =>
                 registryKeyOf(entities.config()?.hubs ?? null, hub, registry) ?? '',
             feeds: () => entities.feeds(),
             changeFile: (at) => {
                 const file = changes.rows().find((row) => row.at === at)?.file;
-                return file === undefined ? null : fileNamed(file, fs.roots(), fs.primary());
+                return file === undefined ? null : fileNamed(file, fs.roots(), fs.primaryHub());
             },
             unsavedUnknown: (file) => source.unsavedUnknown(file.root, file.path)
         },
@@ -261,11 +259,11 @@ export function createClientState(
         ...terminalHost(layout, ui),
         selected: selection.selected,
         select: selection.select,
-        hubRoot: () => selectors.hubRoot(),
+        hubRoot: () => fs.primaryHubFolder(),
         defaultFolder: async () => {
             const read = await fs.workspacesNow();
-            const own = read.folders.find((one) => one.key === read.primary);
-            return own?.dir ?? read.home;
+            const hub = read.hubs.find((one) => one.key === read.primary);
+            return read.folders.find((one) => one.key === hub?.root)?.dir ?? read.home;
         },
         pageFolder: (page) => {
             const folder = layout.pages().find((one) => one.id === page)?.folder;
@@ -442,7 +440,7 @@ export function createClientState(
     const wallpapers = withQueries('wallpapers', createWallpapers(queries));
     const present = withQueries(
         'present',
-        createPresent(entities, queries, writes.writeToken, fs.roots, fs.primary)
+        createPresent(entities, queries, writes.writeToken, fs.roots, fs.primaryHub)
     );
     // The Source Control views open a repository's file in the view its kind needs by the root the
     // file routes serve it under, and point the Repositories view at a commit by its state.
@@ -596,6 +594,7 @@ export function createClientState(
         snapshot: entities.portfolio,
         look: {
             primary: () => fs.primary(),
+            hubs: () => fs.hubs(),
             unsavedUnknown: (file) => source.unsavedUnknown(file.root, file.path)
         },
         heldUnsaved: (file) => source.unsavedFile(file.root, file.path),
@@ -653,7 +652,8 @@ export function createClientState(
         audit,
         pageFindings: () => [...registry.refused(), ...present.findings()],
         roots: fs.roots,
-        primary: fs.primary,
+        hubs: fs.hubs,
+        primaryHub: fs.primaryHub,
         workspaces: fs.workspaces,
         muteFinding: writes.muteFinding
     });
@@ -744,7 +744,7 @@ export function createClientState(
         entities,
         writes,
         socket,
-        commands: appCommands({ commands, served: servedRoots, primary: fs.primary }),
+        commands: appCommands({ commands, served: servedRoots, primary: fs.primaryHub }),
         ui,
         registry,
         layout,

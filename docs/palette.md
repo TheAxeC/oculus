@@ -86,6 +86,7 @@ Every registered view is listed by its words.
 | Applications | applications |
 | Tasks | tasks |
 | Literature | literature |
+| Hubs | hubs |
 | Projects | projects |
 | Supervision | supervision |
 | Coauthor | coauthor |

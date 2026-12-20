@@ -39,7 +39,7 @@ import { toggled } from '../../shared/lists/lists.ts';
  * so a project naming only such a key carries the value for none too. The Code and Reproduced
  * facets give a status by its word, one their list lacks included. The other facets leave a
  * project with nothing there under no value: the slice facet a project with no stage, the Role
- * facet a project on which the user has no role, the Hub facet a project that carries no hub name
+ * facet a project on which the user has no role, the Hub facet a project that carries no hub key
  * (`root`) and the Tier facet a project with no `tier`; the Sessions facet gives every project one
  * value. The Situation facet reads the project's own chips and the Form facet its form, apart; a
  * venue is its key, so a venue two hubs catalogue is one value; and the Waiting on facet holds

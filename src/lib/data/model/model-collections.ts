@@ -14,8 +14,8 @@ import type {
 /**
  * The words a `collections:` entry's `registry:` names the kind of its collection by: the eight
  * registries, the Literature collection, the statements, events, education, applications and tasks
- * collections, the projects, and the Position Leads and Lit Watch feeds. A collection's shipped
- * schema is found by this word (`shippedSchema` of data/shapes/vocab-keys.ts).
+ * collections, the projects, the hubs, and the Position Leads and Lit Watch feeds. A collection's
+ * shipped schema is found by this word (`shippedSchema` of data/shapes/vocab-keys.ts).
  */
 export const REGISTRY_WORDS = [
     'datasets',
@@ -33,12 +33,21 @@ export const REGISTRY_WORDS = [
     'applications',
     'tasks',
     'projects',
+    'hubs',
     'leads',
     'radar'
 ] as const;
 
 /** One word of `registry:`. */
 export type RegistryWord = (typeof REGISTRY_WORDS)[number];
+
+/**
+ * The one word of the hubs collection: its key and registry word, which oculus lists itself with
+ * no file, every hub being a record of it read from the folder whose `project.yml` says
+ * `collection: hubs`; the `collection:` a hubs record writes; and the `foreign_key:` target that
+ * names the hubs of the workspace by their keys.
+ */
+export const HUBS_REGISTRY: RegistryWord = 'hubs';
 
 /**
  * The flags a `collections:` entry sets to true, each the feature that reads its file: the Focus
@@ -447,8 +456,8 @@ export function newEntryFolder(
 export type ListedCollection = CollectionEntry & { title?: string };
 
 /**
- * The vocabulary of every hub the workspace holds, by the hub's name, and the name of the primary
- * hub (null in a workspace with none). `order` is every name a record's hub can carry, in the order
+ * The vocabulary of every hub the workspace holds, by the hub's key, and the key of the primary
+ * hub (null in a workspace with none). `order` is every key a record's hub can carry, in the order
  * a list drawn over several hubs reads them: the primary, then the other hubs in the workspace's
  * order, and in a workspace with no primary each folder that is no hub at its place among them.
  * `own` is oculus's own words (the same keys as `words`), which the records of a folder that is no
@@ -587,18 +596,18 @@ export type FeedsPayload = Record<
         hubFiles?: Record<string, string>;
         /**
          * The schema of this feed's file in each hub of the workspace that carries one, by the
-         * hub's name: the fields a page of one of its entries edits. Absent before the hubs are
+         * hub's key: the fields a page of one of its entries edits. Absent before the hubs are
          * merged.
          */
         hubSchemas?: Record<string, SchemaField[]>;
         /**
          * The primary key of this feed's file in each hub of the workspace that has one, by the
-         * hub's name. Absent before the hubs are merged.
+         * hub's key. Absent before the hubs are merged.
          */
         hubPrimaryKeys?: Record<string, string>;
         /**
          * The start of an idea's name in the LinkedIn folder of each hub whose folder was read, by
-         * the hub's name (`ideaPrefix`). Absent before the hubs are merged.
+         * the hub's key (`ideaPrefix`). Absent before the hubs are merged.
          */
         hubIdeaPrefixes?: Record<string, string>;
         missing?: boolean;

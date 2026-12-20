@@ -13,7 +13,7 @@
     // `deadline` field only. The records of Project are the live projects the part that draws it
     // hands it; the records of a collection are its entries in every hub, by their display title,
     // sorted by it. Two records with the same words carry their primary key after them, and with
-    // more than one hub each record carries its hub's name after it. A kind with no record leaves
+    // more than one hub each record carries its hub's key after it. A kind with no record leaves
     // the record dropdown empty and Save disabled.
     //
     // A follow-up is added with its "Not before" date, a subtask with its deadline, each with the
@@ -37,7 +37,7 @@
     const client = useState();
     const {
         entities: { portfolio },
-        fs: { roots },
+        fs: { hubs },
         writes: { addFollowup, addSubtask, writeEntry, writeManifest }
     } = client;
 
@@ -61,7 +61,7 @@
     type Row = { id: string; words: string; hub: string; deadline: string };
 
     /** Whether the workspace has more than one hub, which names each record's hub after it. */
-    const many = $derived(roots().filter((one) => one.hub === true).length > 1);
+    const many = $derived(hubs().length > 1);
 
     /** The collections with a schema, and with a `deadline` field for a deadline. */
     const collections = $derived(

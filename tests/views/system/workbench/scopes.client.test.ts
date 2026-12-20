@@ -55,10 +55,17 @@ import {
 import { createRowWriter } from '../../../../src/lib/state/system/config/scopes/write.ts';
 import type { WriteAnswer } from '../../../../src/lib/state/shared/stores/shapes.ts';
 import { createScopes } from '../../../../src/lib/views/system/workbench/settings/scopes/scopes.svelte.ts';
-import { bareLists, config, shipped, text } from '../../../state/system/settings/fixture.ts';
+import {
+    TWO_HUBS,
+    bareLists,
+    config,
+    shipped,
+    text
+} from '../../../state/system/settings/fixture.ts';
 
 const GROUND: ScopeGround = {
-    folders: [{ key: 'hub', dir: '/w/hub', hub: true }],
+    folders: [{ key: 'hub', dir: '/w/hub', hubs: [''] }],
+    hubs: ['hub'],
     primary: 'hub',
     workspaceFile: '.oculus/workspaces/w.yml'
 };
@@ -137,14 +144,7 @@ describe('a change and a secret typed while the Save of their file is out', () =
 });
 
 /** A workspace of the primary `hub` and the hub `lab`. */
-const HUBS: ScopeGround = {
-    folders: [
-        { key: 'hub', dir: '/w/hub', hub: true },
-        { key: 'lab', dir: '/w/lab', hub: true }
-    ],
-    primary: 'hub',
-    workspaceFile: '.oculus/workspaces/w.yml'
-};
+const HUBS: ScopeGround = TWO_HUBS;
 
 const PRIMARY: Scope = { kind: 'primary' };
 const LAB: Scope = { kind: 'hub', hub: 'lab' };
@@ -207,15 +207,21 @@ function inherited(value: unknown): ConfigRow {
     return made;
 }
 
-/** The `apps_dir` row of the primary's file holding `value`, or with null holding no key for it. */
-function appsDir(value: string | null): ConfigRow {
+/** The place `path` of the workspace folder `hub`, as a place row sends it and a file holds it. */
+const inHub = (path: string): { root: string; path: string } => ({ root: 'hub', path });
+
+/**
+ * The `apps_dir` row of the primary's file holding the place `path` of the folder `hub`, or with
+ * null holding no key for it.
+ */
+function appsDir(path: string | null): ConfigRow {
     const made = fileRows(
         'sources.yml',
         shipped['sources.yml'],
-        value === null ? config : { ...config, apps_dir: value },
+        path === null ? config : { ...config, apps_dir: inHub(path) },
         {
             hubFile: {
-                text: text(value === null ? '{}\n' : `apps_dir: ${value}\n`),
+                text: text(path === null ? '{}\n' : `apps_dir: { root: hub, path: ${path} }\n`),
                 present: true
             },
             workspace: null
@@ -541,20 +547,20 @@ const LANDINGS: Landing[] = [
         name: "apps_dir changed and typed back to the file's value while its Save is out",
         run: async () => {
             const view = bench(PRIMARY);
-            view.rows.submit(appsDir('apps'), 'more-apps');
-            await view.save(WRITTEN, () => view.rows.submit(appsDir('apps'), 'apps'));
+            view.rows.submit(appsDir('apps'), 'hub/more-apps');
+            await view.save(WRITTEN, () => view.rows.submit(appsDir('apps'), 'hub/apps'));
             const held = view.scopes.changes.of('hub:hub');
             const pending = view.rows.pending(appsDir('more-apps'));
             await view.save(WRITTEN);
             return [held, pending, view.told, view.sent()];
         },
         left: [
-            [{ file: 'sources.yml', key: 'apps_dir', value: 'apps' }],
+            [{ file: 'sources.yml', key: 'apps_dir', value: inHub('apps') }],
             true,
             [[], [{ file: 'sources.yml', key: 'apps_dir' }]],
             [
-                [{ file: 'sources.yml', key: 'apps_dir', value: 'more-apps' }],
-                [{ file: 'sources.yml', key: 'apps_dir', value: 'apps' }]
+                [{ file: 'sources.yml', key: 'apps_dir', value: inHub('more-apps') }],
+                [{ file: 'sources.yml', key: 'apps_dir', value: inHub('apps') }]
             ]
         ]
     },
@@ -562,7 +568,7 @@ const LANDINGS: Landing[] = [
         name: 'apps_dir the file holds no key for, set and its box emptied while its Save is out',
         run: async () => {
             const view = bench(PRIMARY);
-            view.rows.submit(appsDir(null), 'more-apps');
+            view.rows.submit(appsDir(null), 'hub/more-apps');
             await view.save(WRITTEN, () => view.rows.submit(appsDir(null), ''));
             return [view.scopes.changes.of('hub:hub'), view.rows.pending(appsDir('more-apps'))];
         },
@@ -572,10 +578,10 @@ const LANDINGS: Landing[] = [
         name: 'apps_dir changed, the saved value reaching the view and typed back to while its Save is out',
         run: async () => {
             const view = bench(PRIMARY);
-            view.rows.submit(appsDir('apps'), 'more-apps');
+            view.rows.submit(appsDir('apps'), 'hub/more-apps');
             await view.save(WRITTEN, () => {
-                view.rows.submit(appsDir('more-apps'), 'other-apps');
-                view.rows.submit(appsDir('more-apps'), 'more-apps');
+                view.rows.submit(appsDir('more-apps'), 'hub/other-apps');
+                view.rows.submit(appsDir('more-apps'), 'hub/more-apps');
             });
             return [view.scopes.changes.of('hub:hub'), view.rows.pending(appsDir('more-apps'))];
         },
@@ -585,18 +591,18 @@ const LANDINGS: Landing[] = [
         name: 'apps_dir typed back while two Saves of its file are out, the second refused first',
         run: async () => {
             const view = bench(PRIMARY);
-            view.rows.submit(appsDir('apps'), 'more-apps');
+            view.rows.submit(appsDir('apps'), 'hub/more-apps');
             const first = await view.start();
-            view.rows.submit(appsDir('apps'), 'other-apps');
+            view.rows.submit(appsDir('apps'), 'hub/other-apps');
             const second = await view.start();
-            view.rows.submit(appsDir('apps'), 'apps');
+            view.rows.submit(appsDir('apps'), 'hub/apps');
             view.answerAt(1, STALE_DIGEST);
             const refused = await second.saving;
             view.answerAt(0, WRITTEN);
             const landed = await first.saving;
             return [refused, landed, view.scopes.changes.of('hub:hub')];
         },
-        left: [false, true, [{ file: 'sources.yml', key: 'apps_dir', value: 'apps' }]]
+        left: [false, true, [{ file: 'sources.yml', key: 'apps_dir', value: inHub('apps') }]]
     },
     {
         name: "scout's stale_days of a family the file holds no key for, set back while its Save is out",

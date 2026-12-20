@@ -36,7 +36,7 @@ export type ForkOptions = {
     /** Called with each output line of the process. */
     say: (line: string, error: boolean) => void;
     /** Called when the process asks for the folder panel. */
-    onPick: (id: number, options: { start?: string; single?: true }) => void;
+    onPick: (id: number, options: { start?: string; single?: true; file?: true }) => void;
 };
 
 /** A server process. */
@@ -125,7 +125,11 @@ export function forkServer(options: ForkOptions): ServerProcess {
         } else if (message.kind === 'app-themes') {
             appThemes = message.files;
         } else {
-            options.onPick(message.id, { start: message.start, single: message.single });
+            options.onPick(message.id, {
+                start: message.start,
+                single: message.single,
+                file: message.file
+            });
         }
     });
     const gone = new Promise<void>((resolve) => {

@@ -66,7 +66,7 @@ describe('what an lsp-edit writes', () => {
         const note = '.lab/notes/A.md';
         const other = '.lab/drafts/x.md';
         const w = replaceWorld({ [note]: 'foo [[Kickoff]]\n', [other]: 'foo\n' });
-        for (const root of w.ops.roots) root.notes = '.lab/notes';
+        for (const root of w.ops.roots) root.notes = ['.lab/notes'];
         const edits = [lspEdit([0, 6], [0, 13], 'Plan')];
         const written = await lspEditPost(w, [lspFile(note, 'foo [[Kickoff]]\n', edits)]);
         expect(written.body).toEqual({ ok: true, paths: [`hub/${note}`] });

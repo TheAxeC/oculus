@@ -145,6 +145,8 @@ export function mustBe(
             return findingText(catalog, 'findings.words.path');
         case 'hub_path':
             return findingText(catalog, 'findings.words.hub_path');
+        case 'place':
+            return findingText(catalog, 'findings.words.place');
         case 'slots':
             return pluralFindingText(
                 catalog,

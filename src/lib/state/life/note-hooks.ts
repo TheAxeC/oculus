@@ -8,7 +8,7 @@
 // dropped, so no file is written at the place a note was removed from. The source tab asks the
 // same `isNoteFile` whether its file is a note, which is when it offers Markdown: Add Front Matter.
 
-import { notesMark } from '../../data/helpers/files/private-folders.ts';
+import { notesMarks } from '../../data/helpers/files/private-folders.ts';
 import { inNotes, isNote } from '../../data/prose/markdown/note-names.ts';
 import { autosaveMs } from './notes.ts';
 import type { AutosaveStore } from '../sessions/source/autosave.svelte.ts';
@@ -30,8 +30,11 @@ function placeOfFile(file: string): Place | null {
 export function isNoteFile(roots: readonly FsRoot[], file: string): boolean {
     const place = placeOfFile(file);
     if (place === null) return false;
-    const inside = inNotes(place.path, notesMark(roots.find((one) => one.key === place.root)));
-    return inside !== null && inside !== '' && isNote(inside);
+    const marks = notesMarks(roots.find((one) => one.key === place.root));
+    return marks.some((notes) => {
+        const inside = inNotes(place.path, notes);
+        return inside !== null && inside !== '' && isNote(inside);
+    });
 }
 
 /**

@@ -23,7 +23,7 @@
 // key; a manifest its `id:` line; vocab.yml the items of the lists some reference names; and a hub
 // file the keys of the option rows of its own schema's fields.
 //
-// Files are named by the workspace folder they are served under: the hub's name for a hub's files,
+// Files are named by the workspace folder they are served under: the hub's key for a hub's files,
 // and for oculus's own configuration folder the name of the first workspace folder that holds it,
 // with the path of the config folder in it. A workspace that lists no folder holding oculus's
 // config has no openable file there, so the index holds none of its files and a reference into it

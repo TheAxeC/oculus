@@ -24,6 +24,7 @@
         type RailEntry
     } from '$lib/state/workbench/navigation/rail';
     import {
+        chosenDir,
         chosenState,
         repoStatus,
         repositoryChoices,
@@ -228,10 +229,12 @@
 
     /**
      * What the repository last chosen in the status bar comes to against the `git` channel and the
-     * current workspace's roots. A choice that names a repository no root of the workspace holds
-     * is not used; the `status_bar.repository` option keeps it, so nothing is written for it.
+     * current workspace's roots: the place the option holds read as a path under the workspace
+     * folder it names. A choice that names a repository no root of the workspace holds is not
+     * used; the `status_bar.repository` option keeps it, so nothing is written for it.
      */
-    const chosen = $derived(chosenState(statusRepository(), gitPayload(), workspaceRoots));
+    const chosenRoot = $derived(chosenDir(statusRepository(), workspaceRoots));
+    const chosen = $derived(chosenState(chosenRoot, gitPayload(), workspaceRoots));
 
     /**
      * The words of the status bar's items whose stores the shell may not read, the repository being
@@ -249,7 +252,7 @@
                 {
                     file: tabFile(activeInstance()?.state),
                     folder: currentPage().folder ?? null,
-                    chosen: chosen === 'use' ? statusRepository() : null
+                    chosen: chosen === 'use' ? chosenRoot : null
                 },
                 served,
                 gitPayload(),

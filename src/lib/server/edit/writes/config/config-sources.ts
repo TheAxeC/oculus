@@ -53,6 +53,8 @@ export type Sources = {
     config: Record<string, unknown>;
     /** The items of a list, or null when the server does not hold it. */
     items: (source: Source) => string[] | null;
+    /** The workspace's folders a place must lie in, or null when the write checks none. */
+    folders: readonly RepositoryRoot[] | null;
 };
 
 /** The lists the server reads, over the merged configuration a write checks against. */
@@ -89,5 +91,5 @@ export function sourcesFor(inputs: SourceInputs, config: Record<string, unknown>
                 return null;
         }
     };
-    return { hub: inputs.hub, config, items };
+    return { hub: inputs.hub, config, items, folders: inputs.folders ?? null };
 }

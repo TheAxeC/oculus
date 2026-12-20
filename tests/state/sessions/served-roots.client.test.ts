@@ -37,6 +37,7 @@ function read(roots: FsRoot[]): WorkspacesState {
         home: '/home/u',
         open: null,
         folders: roots,
+        hubs: [],
         primary: null,
         engine: null,
         config: '',

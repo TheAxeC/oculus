@@ -32,7 +32,12 @@ import { scratchDir } from '../../fixtures/scratch.ts';
 import { demoConfigCopy, engineConfigCopy, engineParses } from '../../fixtures/hubs/engine-load.ts';
 import { careerRules } from '../../../src/lib/server/edit/writes/subtasks.ts';
 import { fixtureProject } from '../../fixtures/entities-fixture.ts';
-import { plantHub, plantSaved, workspaceWith } from '../../fixtures/hubs/workspace.ts';
+import {
+    plantHub,
+    plantHubRecord,
+    plantSaved,
+    workspaceWith
+} from '../../fixtures/hubs/workspace.ts';
 import { hubTargets, primaryConfig } from '../../../src/lib/server/files/roots.ts';
 
 /** The folder of the synthetic hub a new project of the tier `research` is made in. */
@@ -144,13 +149,15 @@ export function warmConfig(): void {
 /**
  * The write target over a synthetic hub whose overrides file, bookmarks and change log were
  * checked to be inside it, over the engine's own configuration with the hub as the one folder of
- * its workspace and the place a new project of the tier `research` is made in.
+ * its workspace and the place a new project of the tier `research` is made in. The folder gets its
+ * hubs record of the key `hub`, which makes it a hub.
  */
 export function targetOver(
     dir: string,
     files: { overrides: string; bookmarks: string; changes: string },
     keep = 500
 ): PrimaryTarget {
+    plantHubRecord(dir, 'hub');
     // The hub reads its leads and radar registries as feeds, as its settings file names them.
     const merged = { ...engineConfigCopy(), feed_registries: ['leads', 'radar'] };
     const real = portfolioConfigFrom(merged);
@@ -159,7 +166,8 @@ export function targetOver(
         primary: 'hub',
         config: {
             ...real,
-            workspaceFolders: [{ key: 'hub', dir, hub: true }],
+            workspaceFolders: [{ key: 'hub', dir }],
+            hubs: [{ key: 'hub', dir, root: 'hub', path: '' }],
             hubKey: 'hub',
             primaryHub: 'hub',
             newEntryFolders: {
@@ -469,7 +477,8 @@ export function secondHubPersonal(
     const config: PortfolioConfig = {
         ...first.into.config,
         repositories: [],
-        workspaceFolders: [{ key: 'two', dir: second, hub: true }],
+        workspaceFolders: [{ key: 'two', dir: second }],
+        hubs: [{ key: 'two', dir: second, root: 'two', path: '' }],
         hubKey: 'two',
         primaryHub: 'two'
     };
@@ -602,19 +611,20 @@ export function configTarget(
     return { ...base, engine, workspace: plantSaved(base.hub, settings).open };
 }
 
-/** The name of the hub other than the primary that `labTarget` adds to the workspace. */
+/** The key of the hub other than the primary that `labTarget` adds to the workspace. */
 export const LAB = 'lab';
 
 /** What `labTarget` makes: the target, and the folders of the primary hub and of `lab`. */
 export type LabTarget = { into: WriteTarget; hub: string; lab: string };
 
 /** Lab's settings file unless a case gives another: a comment and one key, which a map holds. */
-export const LAB_SETTINGS = '# the lab\nwallpaper_dir: pictures\n';
+export const LAB_SETTINGS = '# the lab\nwallpaper_dir: { root: lab, path: pictures }\n';
 
 /**
  * The config target of a scratch engine with a second hub, `lab`, holding `.oculus/config.yml`
- * (`settings`) and a folder `pictures` of its own. The primary hub and lab are the folders `hub`
- * and `lab` of one scratch directory of their own, so `<hub>/..` is that directory and never the
+ * (`settings`), its hubs record of the key `lab` and a folder `pictures` of its own. The primary
+ * hub and lab are the workspace folders `hub` and `lab`, two folders of one scratch directory of
+ * their own, so `<hub>/..` is that directory and never the
  * shared temporary directory, and a case can prove nothing was written beside the hubs. With
  * `primary` false the workspace has no primary, and the target lists both hubs as its other hubs,
  * the primary's folder under the name `hub`.
@@ -628,11 +638,16 @@ export function labTarget(settings = LAB_SETTINGS, primary = true): LabTarget {
         mkdirSync(join(lab, folder), { recursive: true });
     }
     writeFileSync(join(lab, '.oculus', 'config.yml'), settings);
-    const second = { key: LAB, hub: lab, config: base.config };
-    if (primary) return { into: { ...base, hubs: [second] }, hub: base.hub, lab };
-    const first = { key: base.primary, hub: base.hub, config: base.config };
+    plantHubRecord(lab, LAB);
+    const config = {
+        ...base.config,
+        workspaceFolders: [...base.config.workspaceFolders, { key: LAB, dir: lab }]
+    };
+    const second = { key: LAB, hub: lab, config };
+    if (primary) return { into: { ...base, config, hubs: [second] }, hub: base.hub, lab };
+    const first = { key: base.primary, hub: base.hub, config };
     return {
-        into: { ...base, hub: null, primary: null, hubs: [first, second] },
+        into: { ...base, config, hub: null, primary: null, hubs: [first, second] },
         hub: base.hub,
         lab
     };

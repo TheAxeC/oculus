@@ -121,7 +121,7 @@ describe('the new_entry_folders setting', () => {
         const hub = plantScratch('oculus-new-entry-', {
             'projects/ideas/a/project.yml': 'id: a\ntier: research\nstage: nascent\ntitle: A\n'
         });
-        const folders = [{ key: 'research-hub', dir: hub, hub: true as const }];
+        const folders = [{ key: 'research-hub', dir: hub }];
         const read = newEntryFolders(row.value, WORDS, SOURCES, CATALOG, { hub, folders });
         expect(read.folders).toEqual(row.read);
         expect(read.findings).toEqual(
@@ -139,11 +139,7 @@ describe('the new_entry_folders setting', () => {
             ...MERGED,
             new_entry_folders: { nosuch: { place: { path: 'x' } } }
         });
-        const found = sourcesFindings(
-            config,
-            { newEntryFolders: SOURCES, memoriesDir: SOURCES, wallpaperDir: SOURCES },
-            hub
-        );
+        const found = sourcesFindings(config, { newEntryFolders: SOURCES, of: () => SOURCES }, hub);
         expect(found.filter((one) => one.key === 'new_entry_folders')).toEqual([
             {
                 file: SOURCES,

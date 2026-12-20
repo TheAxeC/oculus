@@ -11,9 +11,9 @@
 
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { z } from 'zod';
+import { hubRelative, type PlacesIn } from './helpers/keys/setting-place.ts';
 import { isMap, str } from './helpers/guards.ts';
-import { filledTextShape, mapShape, readAs, readOr, rowsShape } from './shapes/shapes.ts';
+import { mapShape, readOr, rowsShape } from './shapes/shapes.ts';
 import {
     PROJECT_FIELDS_KEY,
     coloredWords,
@@ -30,7 +30,7 @@ import {
     withProjectForm
 } from './sources/records/hub.ts';
 import { settingReader } from './sources/config/settings/reader.ts';
-import { REGISTRY_NAMES, registryFiles } from './sources/registries.ts';
+import { registryFiles } from './sources/registries.ts';
 import {
     collectionFiles,
     collectionListFindings,
@@ -46,13 +46,12 @@ import type { TextCatalog } from './helpers/findings/finding-text.ts';
 import {
     DATA_FOLDER,
     HUB_FILE,
-    fromHubFile,
+    HUBS_REGISTRY,
     hasCardList,
-    projectsKeyIn,
     type RegistryWord
 } from './helpers/hub-names.ts';
 import { hubKeysOf } from './shapes/hub-keys.ts';
-import { feedRegistries, hubLayout } from './sources/config/settings/hub-rows.ts';
+import { feedRegistries, hubLayout, named, unnamedBy } from './sources/config/settings/hub-rows.ts';
 import { hubRowFindings } from './sources/config/catalogs.ts';
 import { engineDir } from './places/engine-dir.ts';
 import { engineFile } from './sources/config/folder.ts';
@@ -65,9 +64,9 @@ import { vocabFindings } from './sources/config/sections/vocab.ts';
 import { readYamlMap } from './sources/yaml-file.ts';
 import {
     NEW_ENTRY_FOLDERS,
+    folderWords,
     newEntryFolders,
-    pictureFolderFindings,
-    type FolderWords
+    sourcesFindings
 } from './sources/config/settings/folders.ts';
 import { fieldsOf } from './shapes/schema-field.ts';
 import { factRecords, normalise } from './snapshot/normalise.ts';
@@ -81,6 +80,7 @@ import { listedFields } from './snapshot/schema/manifest.ts';
 import { runSchemas } from './snapshot/schema/run.ts';
 import {
     emptySchemaSet,
+    hubAt,
     resolvedSchemas,
     withSchemas,
     type EngineConfigAt,
@@ -104,7 +104,6 @@ import { domainColorOf, optionKeys, optionLabel } from './model/index.ts';
 import type {
     CollectionEntry,
     FeedFiles,
-    FeedKind,
     Finding,
     HubSnapshot,
     HubVocab,
@@ -120,21 +119,7 @@ import type {
 
 export { hubProjects, projectsEntry, withProjectForm } from './sources/records/hub.ts';
 
-/** The sources files the values of `new_entry_folders:` and the picture folders came from. */
-export type SourcesFiles = {
-    newEntryFolders: string;
-    memoriesDir: string;
-    wallpaperDir: string;
-};
-
-/** What `new_entry_folders:` is checked against in a merged config, from its collections. */
-function folderWords(merged: Record<string, unknown>, collections: CollectionEntry[]): FolderWords {
-    return {
-        collections: collections.map((one) => one.key),
-        projects: projectsKeyIn(collections),
-        tiers: vocabKeys(merged.tiers)
-    };
-}
+export { sourcesFindings } from './sources/config/settings/folders.ts';
 
 /**
  * The first thing wrong with `value` as the `new_entry_folders:` of the merged config `merged`, by
@@ -147,34 +132,9 @@ export function newEntryFoldersProblem(
     merged: Record<string, unknown>,
     where?: { hub: string; folders: readonly RepositoryRoot[] }
 ): string | null {
-    const config = portfolioConfigFrom(merged);
+    const config = portfolioConfigFrom(merged, undefined, where);
     const words = folderWords(merged, config.collections);
     return newEntryFolders(value, words, '', config.text, where).findings.at(0)?.message ?? null;
-}
-
-/**
- * What is wrong with the values `new_entry_folders:`, `wallpaper_dir:` and `memories_dir:` hold in
- * the config `config` of the hub folder `hub`, each finding filed on the sources file its value was
- * read from. A place of `new_entry_folders` is checked against the workspace's folders the config
- * holds (`workspaceFolders`).
- */
-export function sourcesFindings(
-    config: PortfolioConfig,
-    files: SourcesFiles,
-    hub: string
-): Finding[] {
-    const { merged, text } = config;
-    return [
-        ...newEntryFolders(
-            merged[NEW_ENTRY_FOLDERS],
-            folderWords(merged, config.collections),
-            files.newEntryFolders,
-            text,
-            { hub, folders: config.workspaceFolders }
-        ).findings,
-        ...pictureFolderFindings(merged, hub, 'wallpaper_dir', files.wallpaperDir, text),
-        ...pictureFolderFindings(merged, hub, 'memories_dir', files.memoriesDir, text)
-    ];
 }
 
 /** The `tag_tones` of the engine's `defaults:`, each class with the hue name it wears. */
@@ -187,8 +147,10 @@ function tagTones(defaults: unknown): Record<string, string> {
     );
 }
 
-/** A config path: the text the key holds. */
-const pathShape = z.string();
+/** The portfolio deck's folder against the hub: null for no place and for the empty path. */
+function deckOf(path: string | null): string | null {
+    return path === null || path === '' ? null : path;
+}
 
 /**
  * The portfolio's half of the merged config. The `collections:` list gives the eight registry
@@ -199,12 +161,26 @@ const pathShape = z.string();
  * oculus's own entry of it in config/defaults/sources.yml (`engineDefaults`, read only then), so a
  * config that leaves one of them out builds. The text catalog travels with it, since every reader
  * words its findings from config/text/findings.yml.
+ *
+ * The files and folders the settings name are places (data/helpers/keys/setting-place.ts). With
+ * `where`, the hub's folder and the workspace's folders, each place is read as a path against the
+ * hub's folder (`hubRelative`), so every reader joins it to the hub as it joins oculus's defaults;
+ * a place whose `root` the folders do not hold, and every place with a `root` without `where`, is
+ * not read, and the registry, feed or file falls back to oculus's entry of it.
  */
 export function portfolioConfigFrom(
     merged: Record<string, unknown>,
-    from?: Readonly<Partial<Record<string, string>>>
+    from?: Readonly<Partial<Record<string, string>>>,
+    where?: PlacesIn
 ): PortfolioConfig {
-    const listed = collectionFiles(merged.collections, listWords(merged));
+    const placedPath = (value: unknown): string | null => hubRelative(value, where);
+    const listed = collectionFiles(merged.collections, listWords(merged)).flatMap((entry) => {
+        if (entry.root === undefined) return [entry];
+        const file = placedPath({ root: entry.root, path: entry.file });
+        if (file === null) return [];
+        const { root: _root, ...rest } = entry;
+        return [{ ...rest, file }];
+    });
     const feedWords = feedRegistries(merged);
     const isFeed = (file: CollectionEntry): boolean =>
         feedWords.some((feed) => feed === file.registry);
@@ -215,9 +191,14 @@ export function portfolioConfigFrom(
         defaults()
             .collections.filter((file) => file.registry === registry)
             .slice(0, 1);
+    // The hubs collection is oculus's own: a hub whose list names it not reads oculus's entry.
+    const hubs = listed.some((file) => file.registry === HUBS_REGISTRY)
+        ? []
+        : engineEntry(HUBS_REGISTRY);
     const collections = [
         ...listed.filter((file) => !isFeed(file)),
-        ...(unnamed?.literature === true ? engineEntry('literature') : [])
+        ...(unnamed?.literature === true ? engineEntry('literature') : []),
+        ...hubs
     ];
     const registries = registryFiles(collections, () => defaults().collections);
     const feedFile = (registry: 'leads' | 'radar'): string => {
@@ -242,13 +223,14 @@ export function portfolioConfigFrom(
     const feeds: FeedFiles = {
         leads: feedFile('leads'),
         radar: feedFile('radar'),
-        linkedin: layout.linkedinDir
+        linkedin: layout.linkedinDir === null ? '' : (placedPath(layout.linkedinDir) ?? '')
     };
 
     const text = textCatalog(merged);
     return {
         repositories: [],
         workspaceFolders: [],
+        hubs: [],
         hubKey: '',
         primaryHub: null,
         ...(unnamed === undefined ? {} : { unnamed }),
@@ -264,44 +246,13 @@ export function portfolioConfigFrom(
         // A refused cadence is a finding of the focus block's pass (sections/focus.ts).
         linkedinCadenceDays: settingReader(merged).number('focus.linkedin_cadence_days'),
         layout,
-        career: readAs(pathShape, merged.career_file) ?? defaults().career,
+        career: placedPath(merged.career_file) ?? defaults().career,
         schema: projectForm(merged, []),
         vocab,
         merged,
-        portfolioDeck: readAs(filledTextShape, merged.portfolio_deck) ?? null,
+        portfolioDeck: deckOf(placedPath(merged.portfolio_deck)),
         tagTones: tagTones(merged.defaults),
         text
-    };
-}
-
-/** Whether the hub's own settings file holds a key, by the `from` that loadConfig returned. */
-function named(from: Readonly<Partial<Record<string, string>>>, key: string): boolean {
-    const file = from[key];
-    return file !== undefined && fromHubFile(file);
-}
-
-/**
- * What the hub's own settings file leaves to the engine's defaults, see `PortfolioConfig.unnamed`.
- * A registry or a feed is named when an entry of the hub's `collections:` list names it in
- * `registry:`; the feeds are the words of `feed_registries`.
- */
-function unnamedBy(
-    from: Readonly<Partial<Record<string, string>>>,
-    collections: readonly CollectionEntry[],
-    feedWords: readonly FeedKind[]
-): NonNullable<PortfolioConfig['unnamed']> {
-    const listed = named(from, 'collections');
-    const names = (registry: string): boolean =>
-        listed && collections.some((file) => file.registry === registry);
-    const registries = REGISTRY_NAMES.filter((name) => !names(name));
-    const feeds = feedWords.filter((feed) => !names(feed));
-    const literature = listed && !names('literature');
-    return {
-        registries,
-        feeds,
-        collections: !listed,
-        literature,
-        deck: !named(from, 'portfolio_deck')
     };
 }
 
@@ -323,7 +274,7 @@ function placed(
     return { ...at, findings: [...read.findings, ...at.findings] };
 }
 
-/** The records of the hub `read` that a project's facts name, under the hub's name. */
+/** The records of the hub `read` that a project's facts name, under the hub's key. */
 function recordsOf(read: HubRead): HubRecords {
     return { key: read.root, records: factRecords(read.raw.registries) };
 }
@@ -550,7 +501,7 @@ export function builtHub(read: HubRead, options: BuildOptions): HubBuild {
         ),
         schemas: resolvedSchemas(
             withSchemas(run.set, engineSchemas(raw, config)),
-            root,
+            hubAt(hub, root, config.workspaceFolders),
             engine?.held ?? []
         ),
         references
@@ -598,7 +549,7 @@ export function buildFolderProjects(
         ),
         schemas: resolvedSchemas(
             withSchemas(emptySchemaSet(), engineSchemas(raw, config)),
-            '',
+            { root: '', path: '' },
             options.engine?.held ?? []
         ),
         references: { files: [] }
@@ -649,15 +600,20 @@ const VOCAB_FILE = 'catalogs/vocab.yml';
 export function readOtherHub(
     root: HubRoot,
     loaded: ReturnType<typeof loadConfig>,
-    workspace: Pick<PortfolioConfig, 'workspaceFolders' | 'primaryHub'> = {
+    workspace: Pick<PortfolioConfig, 'workspaceFolders' | 'hubs' | 'primaryHub'> = {
         workspaceFolders: [],
+        hubs: [],
         primaryHub: null
     }
 ): OtherHub {
     const { config, findings, from } = loaded;
     const portfolio = withProjectForm(root.dir, {
-        ...portfolioConfigFrom(config, from),
+        ...portfolioConfigFrom(config, from, {
+            hub: root.dir,
+            folders: workspace.workspaceFolders
+        }),
         workspaceFolders: workspace.workspaceFolders,
+        hubs: workspace.hubs,
         primaryHub: workspace.primaryHub,
         hubKey: root.key,
         career: null,
@@ -676,11 +632,7 @@ export function readOtherHub(
         vocab: hubVocabOf(root.dir, portfolio),
         findings: [
             ...findings,
-            ...sourcesFindings(
-                portfolio,
-                { newEntryFolders: sources, memoriesDir: sources, wallpaperDir: sources },
-                root.dir
-            ),
+            ...sourcesFindings(portfolio, { newEntryFolders: sources, of: fileOf }, root.dir),
             ...hubRowFindings(config, sources),
             ...categories,
             ...words
@@ -847,9 +799,13 @@ export function hubVocabs(
 /**
  * The vocabulary of the hub at `root` and the files it was read from, by its own settings.
  */
-function readHubVocab(root: HubRoot, settings: HubSettings): { vocab: HubVocab; files: string[] } {
+function readHubVocab(
+    root: HubRoot,
+    settings: HubSettings,
+    folders: PlacesIn['folders']
+): { vocab: HubVocab; files: string[] } {
     const { config, from } = settings(root.dir);
-    const portfolio = portfolioConfigFrom(config, from);
+    const portfolio = portfolioConfigFrom(config, from, { hub: root.dir, folders });
     return { vocab: hubVocabOf(root.dir, portfolio), files: hubVocabFiles(root.dir, portfolio) };
 }
 
@@ -857,18 +813,21 @@ function readHubVocab(root: HubRoot, settings: HubSettings): { vocab: HubVocab; 
  * The vocabulary of a workspace and every file it was read from: the primary hub's, read from its
  * folder `dir` by the settings `read` holds (none when the workspace has no primary folder), and
  * each other hub's, read by its own settings as `settings` gives them; `places` names the folders
- * and oculus's own config (`hubVocabs`).
+ * and oculus's own config (`hubVocabs`), and `roots` holds the workspace's folders by name and
+ * folder, which the places of the settings name (`portfolioConfigFrom`).
  */
 export function workspaceVocabs(
     primary: { name: string | null; dir: string | null },
     read: { config: Record<string, unknown>; from?: ReturnType<typeof loadConfig>['from'] },
     others: readonly HubRoot[],
     settings: HubSettings,
-    places: Omit<VocabPlaces, 'primary'>
+    places: Omit<VocabPlaces, 'primary'>,
+    roots: PlacesIn['folders'] = []
 ): { vocabs: HubVocabs; files: string[] } {
-    const own = portfolioConfigFrom(read.config, read.from);
+    const where = primary.dir === null ? undefined : { hub: primary.dir, folders: roots };
+    const own = portfolioConfigFrom(read.config, read.from, where);
     const vocab = primary.dir === null ? null : hubVocabOf(primary.dir, own);
-    const held = others.map((one) => ({ key: one.key, ...readHubVocab(one, settings) }));
+    const held = others.map((one) => ({ key: one.key, ...readHubVocab(one, settings, roots) }));
     return {
         vocabs: hubVocabs({ ...places, primary: primary.name }, vocab, held),
         files: [

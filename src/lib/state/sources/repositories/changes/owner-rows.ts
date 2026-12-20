@@ -37,7 +37,7 @@ import { groupByOwner, type OwnerIndex } from './owners.ts';
 /**
  * One row a group draws: the row of change-tree.ts it is (a folder row stands for a kind, a record
  * and a folder), its id in the tree, the id it folds under, whether it is open, and for a kind or
- * a record its count, the hub name a record of another hub carries and the full title a project
+ * a record its count, the hub key a record of another hub carries and the full title a project
  * row shows on hover where its name is its short handle (owners.ts `full`).
  */
 type GroupRow = {

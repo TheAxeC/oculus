@@ -18,6 +18,7 @@ import {
     type CatalogEntry
 } from '../catalog/options.ts';
 import { valueProblem, type RuleLists, type ValueProblem } from '../catalog/value-rule.ts';
+import { placeForm, type SettingPlace } from '../../../helpers/keys/setting-place.ts';
 import type { RowIssue } from './rows/check.ts';
 
 /**
@@ -63,6 +64,11 @@ export type SettingReader = {
     strings: (key: string) => string[];
     /** The members of a family that the entry's fields accept, as key and value. */
     family: (key: string) => [string, unknown][];
+    /**
+     * The place a folder or file option names (data/helpers/keys/setting-place.ts), or null for the
+     * empty text of an option that takes it as no place.
+     */
+    place: (key: string) => SettingPlace | null;
 };
 
 /** The file the settings of the merged map are read from unless a reader names another. */
@@ -283,6 +289,13 @@ export function settingReader(
             }
             return value;
         },
-        family
+        family,
+        place: (key) => {
+            const value = leaf(key);
+            if (value === '') return null;
+            const form = placeForm(value);
+            if (form === null) throw noRule(key, file);
+            return form;
+        }
     };
 }

@@ -232,7 +232,7 @@
         openDoc: (id, at) => {
             const entry = listedDocs.find((one) => docState(one).id === id);
             if (entry === undefined) return;
-            void client.selectors.engineAtSettled().then((engineAt) => {
+            void client.selectors.engineAtSettled(entry.root ?? '').then((engineAt) => {
                 const held = heldDocState(
                     entry,
                     engineAt,

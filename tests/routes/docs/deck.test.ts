@@ -19,6 +19,7 @@ import { mintToken } from '../../../src/lib/server/core/auth.ts';
 import { handleDeck, handleDeckDrafts } from '../../../src/lib/server/content/deck/endpoint.ts';
 import type { DeckSource } from '../../../src/lib/server/content/deck/read.ts';
 import { it, plantScratch } from '../../fixtures/scratch.ts';
+import { placesOfHub } from '../../fixtures/hubs/hub-build.ts';
 
 const TOKEN = mintToken();
 
@@ -173,7 +174,7 @@ describe('the deck route', () => {
             },
             {
                 row: 'a hub that names the deck',
-                layer: 'portfolio_deck: deck\n',
+                layer: 'portfolio_deck: { root: hub, path: deck }\n',
                 path: 'deck',
                 state: 'missing'
             },
@@ -193,7 +194,7 @@ describe('the deck route', () => {
             const held: DeckSource = {
                 roots: [{ key: 'hub', dir: hub }],
                 primary: { key: 'hub', dir: hub },
-                config: portfolioConfigFrom(loaded.config, loaded.from),
+                config: portfolioConfigFrom(loaded.config, loaded.from, placesOfHub(hub, 'hub')),
                 projects: [],
                 entities: () => null,
                 globs: folderGlobs()

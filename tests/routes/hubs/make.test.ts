@@ -106,6 +106,7 @@ function hubWorld(folders: string[] = []) {
     const w = world(
         {
             '.oculus/config.yml': '{}\n',
+            '.oculus/project.yml': 'collection: hubs\nid: ws\ntitle: ws\n',
             'papers/manuscript/project.yml': 'id: manuscript\ntier: research\n',
             '.oculus/data/projects/projects.yml': 'entries:\n  - id: row-one\n    tier: research\n'
         },
@@ -113,7 +114,8 @@ function hubWorld(folders: string[] = []) {
     );
     const config: PortfolioConfig = {
         ...ENGINE,
-        workspaceFolders: [{ key: 'ws', dir: w.ws, hub: true }],
+        workspaceFolders: [{ key: 'ws', dir: w.ws }],
+        hubs: [{ key: 'ws', dir: w.ws, root: 'ws', path: '' }],
         hubKey: 'ws',
         primaryHub: 'ws'
     };
@@ -185,12 +187,16 @@ describe('the request', () => {
     });
 });
 
-/** One folder the offer is asked of: what is planted, and what it is offered. */
+/**
+ * One folder the offer is asked of: what is planted, what it is offered, and the marks its row
+ * carries in the listing of the folder above it.
+ */
 type OfferRow = {
     name: string;
     files: Record<string, string>;
     folders: string[];
     offer: { hub: boolean; project: boolean };
+    marks: { hub?: true; project?: true } | undefined;
 };
 
 describe('what a folder offers', () => {
@@ -199,34 +205,52 @@ describe('what a folder offers', () => {
             name: 'an empty folder offers both controls',
             files: {},
             folders: ['f'],
-            offer: { hub: true, project: true }
+            offer: { hub: true, project: true },
+            marks: undefined
         },
         {
-            name: 'a hub, a folder holding .oculus/config.yml, offers neither',
+            name: 'a hub, a folder holding its hubs record, offers neither and is marked a hub alone',
+            files: { 'f/.oculus/project.yml': 'collection: hubs\nid: f\n' },
+            folders: [],
+            offer: { hub: false, project: false },
+            marks: { hub: true }
+        },
+        {
+            name: 'a folder holding .oculus/config.yml and no hubs record offers both',
             files: { 'f/.oculus/config.yml': '' },
             folders: [],
-            offer: { hub: false, project: false }
+            offer: { hub: true, project: true },
+            marks: undefined
         },
         {
-            name: 'a folder inside a hub offers a project only',
-            files: { '.oculus/config.yml': '' },
+            name: 'a folder inside a hub, one with its settings file, offers both',
+            files: {
+                '.oculus/config.yml': '',
+                '.oculus/project.yml': 'collection: hubs\nid: ws\n'
+            },
             folders: ['f'],
-            offer: { hub: false, project: true }
+            offer: { hub: true, project: true },
+            marks: undefined
         },
         {
             name: 'a folder holding .oculus/project.yml offers neither',
             files: { 'f/.oculus/project.yml': 'tier: research\n' },
             folders: [],
-            offer: { hub: false, project: false }
+            offer: { hub: false, project: false },
+            marks: { project: true }
         },
         {
             name: 'a folder holding project.yml offers neither',
             files: { 'f/project.yml': 'tier: research\n' },
             folders: [],
-            offer: { hub: false, project: false }
+            offer: { hub: false, project: false },
+            marks: { project: true }
         }
-    ])('$name', async ({ files, folders, offer }) => {
+    ])('$name', async ({ files, folders, offer, marks }) => {
         const w = world(files, folders);
+        const listed = await listShown(w.target.roots, 'ws', '', NONE, []);
+        const row = 'entries' in listed ? listed.entries.find((one) => one.name === 'f') : null;
+        expect(row?.marks).toEqual(marks);
         const answer = await post(w.target, { action: 'offer', root: 'ws', path: 'f' });
         expect(answer.status).toBe(200);
         expect({ hub: answer.body.hub, project: answer.body.project }).toEqual(offer);
@@ -258,12 +282,13 @@ describe('what a folder offers', () => {
 });
 
 describe('a make', () => {
-    it('makes a hub of two collections: .oculus/config.yml listing them and their two data files, recorded as one create of the .oculus folder', async () => {
+    it('makes a hub of two collections: its project.yml, .oculus/config.yml listing them and their two data files, recorded as one create of project.yml and the .oculus folder', async () => {
         const w = world({}, ['f']);
         const answer = await post(w.target, {
             action: 'hub',
             root: 'ws',
             path: 'f',
+            key: 'f',
             keys: ['funding', 'tasks']
         });
         expect(answer).toEqual({
@@ -271,6 +296,7 @@ describe('a make', () => {
             body: {
                 ok: true,
                 written: [
+                    'project.yml',
                     '.oculus/config.yml',
                     '.oculus/data/academic/funding.yml',
                     '.oculus/data/academic/tasks.yml'
@@ -278,14 +304,20 @@ describe('a make', () => {
             }
         });
         const folder = join(w.ws, 'f');
+        expect(parse(readFileSync(join(folder, 'project.yml'), 'utf8'))).toEqual({
+            collection: 'hubs',
+            id: 'f',
+            title: 'f'
+        });
         const config = parse(readFileSync(join(folder, '.oculus/config.yml'), 'utf8')) as {
             collections: Record<string, unknown>[];
         };
-        // Each entry as the template line writes it: its registry, flags, ticker, sort and words.
+        // Each entry as the template line writes it, its registry, flags, ticker, sort and words,
+        // with its file a place in the workspace folder `ws` under the hub's folder `f`.
         expect(config.collections).toEqual([
             {
                 key: 'funding',
-                file: '.oculus/data/academic/funding.yml',
+                file: { root: 'ws', path: 'f/.oculus/data/academic/funding.yml' },
                 registry: 'funding',
                 ticker: { category: 'funding' },
                 sort: ['status', 'when', 'deadline'],
@@ -297,7 +329,7 @@ describe('a make', () => {
             },
             {
                 key: 'tasks',
-                file: '.oculus/data/academic/tasks.yml',
+                file: { root: 'ws', path: 'f/.oculus/data/academic/tasks.yml' },
                 registry: 'tasks',
                 tasks: true,
                 ticker: { category: 'task', undated: true },
@@ -321,7 +353,10 @@ describe('a make', () => {
             kind: 'files',
             field: 'create',
             before: [],
-            after: [{ path: join(folder, '.oculus'), kind: 'dir' }]
+            after: [
+                { path: join(folder, 'project.yml'), kind: 'file' },
+                { path: join(folder, '.oculus'), kind: 'dir' }
+            ]
         });
     });
 
@@ -331,13 +366,14 @@ describe('a make', () => {
             action: 'hub',
             root: 'ws',
             path: 'f',
+            key: 'f',
             keys: ['projects']
         });
         expect(answer).toEqual({
             status: 200,
             body: {
                 ok: true,
-                written: ['.oculus/config.yml', '.oculus/data/projects/projects.yml']
+                written: ['project.yml', '.oculus/config.yml', '.oculus/data/projects/projects.yml']
             }
         });
         const file = join(w.ws, 'f', '.oculus/data/projects/projects.yml');
@@ -353,6 +389,7 @@ describe('a make', () => {
                 action: 'hub',
                 root: 'ws',
                 path: 'f',
+                key: 'f',
                 keys: ['venues', 'literature']
             })
         ).toEqual({
@@ -374,6 +411,7 @@ describe('a make', () => {
                 action: 'hub',
                 root: 'ws',
                 path: 'f',
+                key: 'f',
                 keys: ['venues', 'no-such-collection']
             })
         ).toEqual({
@@ -382,6 +420,52 @@ describe('a make', () => {
         });
         expect(tree(w.ws)).toEqual(before);
         expect(readChanges(w.log)).toEqual([]);
+    });
+
+    it("refuses a hub make whose key is empty, holds / or :, or is another hub's key, saying why, and writes nothing", async () => {
+        const w = hubWorld(['f']);
+        const before = tree(w.ws);
+        for (const [key, said] of [
+            ['  ', 'A hub needs a key; type one'],
+            ['a/b', '"a/b" cannot be the key of a hub: a key holds no / and no :'],
+            ['a:b', '"a:b" cannot be the key of a hub: a key holds no / and no :'],
+            ['ws', 'ws is the key of another hub of the workspace already']
+        ]) {
+            const answer = await post(w.target, {
+                action: 'hub',
+                root: 'ws',
+                path: 'f',
+                key,
+                keys: []
+            });
+            expect({ key, answer }).toEqual({
+                key,
+                answer: { status: 409, body: { error: 'key', said } }
+            });
+        }
+        expect(tree(w.ws)).toEqual(before);
+        expect(readChanges(w.log)).toEqual([]);
+    });
+
+    it('makes a folder that holds .oculus/config.yml a hub by its hubs record alone, the settings file left as it is', async () => {
+        const w = world({ 'f/.oculus/config.yml': 'port: 1\n' });
+        expect(
+            await post(w.target, {
+                action: 'hub',
+                root: 'ws',
+                path: 'f',
+                key: 'lab',
+                keys: ['venues'],
+                files: ['local']
+            })
+        ).toEqual({ status: 200, body: { ok: true, written: ['project.yml'] } });
+        expect(parse(readFileSync(join(w.ws, 'f/project.yml'), 'utf8'))).toEqual({
+            collection: 'hubs',
+            id: 'lab',
+            title: 'lab'
+        });
+        expect(readFileSync(join(w.ws, 'f/.oculus/config.yml'), 'utf8')).toBe('port: 1\n');
+        expect(tree(join(w.ws, 'f'))).toEqual(['.oculus', '.oculus/config.yml', 'project.yml']);
     });
 
     it('makes a project: .oculus/project.yml from the template, recorded as one create of the .oculus folder', async () => {
@@ -484,12 +568,19 @@ describe('a make', () => {
     });
 
     it('refuses a make the folder does not offer as not-offered, and writes nothing', async () => {
-        const w = world({ 'f/project.yml': 'tier: research\n', '.oculus/config.yml': '' }, ['g']);
+        const w = world(
+            {
+                'f/project.yml': 'tier: research\n',
+                '.oculus/config.yml': '',
+                '.oculus/project.yml': 'collection: hubs\nid: ws\ntitle: ws\n'
+            },
+            ['g']
+        );
         const before = tree(w.ws);
         for (const [action, path] of [
             ['hub', 'f'],
             ['project', 'f'],
-            ['hub', 'g'],
+            ['hub', ''],
             ['project', '']
         ]) {
             const answer = await post(w.target, { action, root: 'ws', path, keys: [] });
@@ -505,12 +596,13 @@ describe('a make', () => {
 });
 
 describe('the hub files, a git repository and the repository configuration', () => {
-    it('makes a hub with every hub file ticked: config.yml, local.yml written mode 600, the .gitignore that keeps it out of git, schedules.yml and the collections, recorded as one create of the .oculus folder (G9)', async () => {
+    it('makes a hub with every hub file ticked: project.yml, config.yml, local.yml written mode 600, the .gitignore that keeps it out of git, schedules.yml and the collections, recorded as one create of project.yml and the .oculus folder (G9)', async () => {
         const w = world({}, ['f']);
         const answer = await post(w.target, {
             action: 'hub',
             root: 'ws',
             path: 'f',
+            key: 'f',
             keys: ['venues'],
             files: ['local', 'schedules']
         });
@@ -519,6 +611,7 @@ describe('the hub files, a git repository and the repository configuration', () 
             body: {
                 ok: true,
                 written: [
+                    'project.yml',
                     '.oculus/config.yml',
                     '.oculus/local.yml',
                     '.oculus/.gitignore',
@@ -538,7 +631,10 @@ describe('the hub files, a git repository and the repository configuration', () 
             expect.objectContaining({
                 kind: 'files',
                 field: 'create',
-                after: [expect.objectContaining({ path: join(folder, '.oculus'), kind: 'dir' })]
+                after: [
+                    expect.objectContaining({ path: join(folder, 'project.yml'), kind: 'file' }),
+                    expect.objectContaining({ path: join(folder, '.oculus'), kind: 'dir' })
+                ]
             })
         ]);
     });
@@ -549,17 +645,22 @@ describe('the hub files, a git repository and the repository configuration', () 
             action: 'hub',
             root: 'ws',
             path: 'f',
+            key: 'f',
             keys: [],
             files: ['schedules']
         });
         expect(answer).toEqual({
             status: 200,
-            body: { ok: true, written: ['.oculus/config.yml', '.oculus/schedules.yml'] }
+            body: {
+                ok: true,
+                written: ['project.yml', '.oculus/config.yml', '.oculus/schedules.yml']
+            }
         });
         expect(tree(join(w.ws, 'f'))).toEqual([
             '.oculus',
             '.oculus/config.yml',
-            '.oculus/schedules.yml'
+            '.oculus/schedules.yml',
+            'project.yml'
         ]);
     });
 
@@ -571,6 +672,7 @@ describe('the hub files, a git repository and the repository configuration', () 
                 action: 'hub',
                 root: 'ws',
                 path: 'f',
+                key: 'f',
                 keys: [],
                 files: ['local', 'schedules']
             })
@@ -651,11 +753,13 @@ describe('what the Files view holds of a folder before its menu opens', () => {
             {
                 'p/project.yml': 'tier: research\n',
                 'q/.oculus/project.yml': 'tier: research\n',
+                'c/.oculus/config.yml': '',
+                'h/.oculus/project.yml': 'collection: hubs\nid: h\n',
                 'h/.oculus/config.yml': ''
             },
             ['a/b', 'h/in']
         );
-        const top = planted({ '.oculus/config.yml': '' }, ['inside/x']);
+        const top = planted({ '.oculus/project.yml': 'collection: hubs\nid: top\n' }, ['inside/x']);
         const open = openWorkspace(
             plantState([
                 { name: 'free', dir: free },
@@ -670,15 +774,16 @@ describe('what the Files view holds of a folder before its menu opens', () => {
             () => '.oculus/notes'
         );
         const roots = (await pageWorkspaces(answer)).folders;
-        expect(roots.map((one) => [one.key, one.marks, one.above])).toEqual([
-            ['free', undefined, undefined],
-            ['inside', undefined, true]
+        expect(roots.map((one) => [one.key, one.marks])).toEqual([
+            ['free', undefined],
+            ['inside', undefined]
         ]);
         const listed = await listShown(open.roots, 'free', '', NONE, []);
         expect(
             'entries' in listed ? listed.entries.map((one) => [one.name, one.marks]) : listed
         ).toEqual([
             ['a', undefined],
+            ['c', undefined],
             ['h', { hub: true }],
             ['p', { project: true }],
             ['q', { project: true }]
@@ -702,10 +807,11 @@ describe('what the Files view holds of a folder before its menu opens', () => {
             ['free', 'a/b', items(true, true, false)],
             ['free', 'p', items(false, false, false)],
             ['free', 'q', items(false, false, false)],
+            ['free', 'c', items(true, true, false)],
             ['free', 'h', items(false, false, false)],
-            ['free', 'h/in', items(false, true, false)],
-            ['inside', '', items(false, true, true)],
-            ['inside', 'x', items(false, true, false)]
+            ['free', 'h/in', items(true, true, false)],
+            ['inside', '', items(true, true, true)],
+            ['inside', 'x', items(true, true, false)]
         ];
         for (const [key, path, offer] of rows) {
             const root = roots.find((one) => one.key === key);
@@ -719,7 +825,7 @@ describe('what the Files view holds of a folder before its menu opens', () => {
                 ) as { name: string; marks?: FolderMarks }[];
                 below.push(entries.find((one) => one.name === names[at])?.marks ?? {});
             }
-            const page = offerAlong(root?.marks ?? {}, root?.above === true, below);
+            const page = offerAlong(root?.marks ?? {}, below);
             const route = await post(target, { action: 'offer', root: key, path });
             expect({
                 key,

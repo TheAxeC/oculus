@@ -39,7 +39,12 @@ export const POST: RequestHandler = ({ request, locals }) => {
     );
     return handleOps(request, locals.token, {
         roots: withNotes(
-            withSecrets(roots(locals), locals.server.secretsDir),
+            withSecrets(
+                roots(locals),
+                locals.server.workspace.open().hubs,
+                locals.server.secretsDir
+            ),
+            locals.server.workspace.open().hubs,
             locals.server.notesDir
         ),
         writes: locals.server.opsWrites,

@@ -21,7 +21,7 @@
 // The notes are read as the page holds them open, else from the disk (`PageView.read`).
 
 import { join, relative, sep } from 'node:path';
-import { notesMark } from '../../../../../../data/helpers/files/private-folders.ts';
+import { notesMarks } from '../../../../../../data/helpers/files/private-folders.ts';
 import {
     linkAt,
     linkPath,
@@ -40,7 +40,7 @@ import {
 } from '../../../../../../data/prose/markdown/note-names.ts';
 import { inside, realPath } from '../../../../../core/paths.ts';
 import { words } from '../../../../../core/words.ts';
-import { noteFiles, notesFolderOf } from '../../../../../files/fs/notes.ts';
+import { noteFiles } from '../../../../../files/fs/notes.ts';
 import type { PageAnswer, PageRequest, PageView } from '../../../servers.ts';
 import { normal } from '../../../uris.ts';
 import { addressOf } from './answers.ts';
@@ -67,13 +67,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  */
 function placeOf(real: string, view: PageView): Place | null {
     for (const root of view.roots) {
-        const notes = notesMark(root);
-        if (notes === '') continue;
-        const folder = realPath(notesFolderOf(root.real, notes), true);
-        if (folder === null || !inside(real, folder) || normal(real) === normal(folder)) continue;
-        const path = relative(folder, real).split(sep).join('/');
-        if (!isNote(path) || path.split('/').some((one) => one.startsWith('.'))) continue;
-        return { folder, path, paths: noteFiles(folder) };
+        for (const notes of notesMarks(root)) {
+            const parts = notes.split('/').filter((one) => one !== '');
+            const folder = realPath(join(root.real, ...parts), true);
+            if (folder === null || !inside(real, folder) || normal(real) === normal(folder)) {
+                continue;
+            }
+            const path = relative(folder, real).split(sep).join('/');
+            if (!isNote(path) || path.split('/').some((one) => one.startsWith('.'))) continue;
+            return { folder, path, paths: noteFiles(folder) };
+        }
     }
     return null;
 }

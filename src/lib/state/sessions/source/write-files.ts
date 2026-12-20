@@ -23,6 +23,7 @@
 // the workspace folder of its hub, so the unsaved workspace and a workspace file outside every
 // folder name none.
 
+import { hubFileName, type HubPlaceRef } from '../../../data/helpers/files/paths.ts';
 import { fields } from '../../../data/helpers/guards.ts';
 import {
     HUB_FILE,
@@ -41,10 +42,13 @@ import { t } from '../../shared/words/text.ts';
 
 /** The lookups the page makes of its own stores to name a file a write carries only an id of. */
 export type FileLookups = {
-    /** The folder name of the open workspace's primary hub, or null when it names none. */
+    /** The key of the open workspace's primary hub, or null when it names none. */
     primary: () => string | null;
-    /** The folder names of the open workspace's hubs, in the folders' order, the primary's too. */
-    hubs: () => string[];
+    /**
+     * The open workspace's hubs in the walk's order, the primary too, each by its key and its
+     * place in a workspace folder.
+     */
+    hubs: () => readonly HubPlaceRef[];
     /** The open workspace file under the workspace folder that holds it, or null. */
     workspaceFile: () => ViewSource | null;
     /**
@@ -110,8 +114,12 @@ function text(value: unknown): string {
 
 /** A file of the primary hub, or null for an empty path and for a workspace with no primary. */
 function inHub(path: string, look: FileLookups): ViewSource | null {
-    const primary = look.primary();
-    return path === '' || primary === null ? null : { root: primary, path };
+    return hubFileName(look.hubs(), look.primary(), path);
+}
+
+/** The hub of the key `key` by its place, or null for a key no hub of the workspace has. */
+function hubOf(key: string | null, look: FileLookups): HubPlaceRef | null {
+    return look.hubs().find((one) => one.key === key) ?? null;
 }
 
 /**
@@ -127,21 +135,16 @@ function settingsFile(
 ): ViewSource | null {
     if (file === '' || key === '') return null;
     if (hubFileOf(key) !== file) return look.workspaceFile();
-    return root === '' ? inHub(HUB_FILE, look) : inRoot(root, HUB_FILE);
+    return root === '' ? inHub(HUB_FILE, look) : hubFileName(look.hubs(), root, HUB_FILE);
 }
 
 /**
- * The file of the feed `kind` in the hub named `root`, the hub part of the entry's internal id;
- * none for a write that names no hub, which the server refuses.
+ * The file of the feed `kind` in the hub of the key `hub`, the hub part of the entry's internal
+ * id; none for a write that names no hub, which the server refuses.
  */
-function feedFileOf(kind: FeedKind, root: string, feeds: FeedsPayload | null): ViewSource | null {
-    const hubFiles = feeds?.[kind].hubFiles ?? {};
-    return Object.hasOwn(hubFiles, root) ? inRoot(root, hubFiles[root]) : null;
-}
-
-/** A file under a root, or null for an empty root or path. */
-function inRoot(root: string, path: string): ViewSource | null {
-    return root === '' || path === '' ? null : { root, path };
+function feedFileOf(kind: FeedKind, hub: string, look: FileLookups): ViewSource | null {
+    const hubFiles = look.feeds()?.[kind].hubFiles ?? {};
+    return Object.hasOwn(hubFiles, hub) ? hubFileName(look.hubs(), hub, hubFiles[hub]) : null;
 }
 
 /**
@@ -155,6 +158,7 @@ export function writtenFile(
 ): ViewSource | null {
     const body = fields(request);
     const merged = config ?? {};
+    const keys = (): string[] => look.hubs().map((one) => one.key);
     // The file of the collection `name` of the hub `hub`: the file the hub's collection was read
     // from, or for the primary's, before it holds one, the file the configuration names.
     const collection = (hub: string, name: unknown): ViewSource | null =>
@@ -162,7 +166,7 @@ export function writtenFile(
             ? null
             : (look.collectionFile(hub, text(name)) ??
               (hub === look.primary()
-                  ? viewSourceFile('collection', merged, hub, text(name))
+                  ? viewSourceFile('collection', merged, hubOf(hub, look), text(name))
                   : null));
     // The file of the collection `name` that holds the entry of the id `id` in the portfolio.
     const holding = (name: unknown, id: unknown): ViewSource | null =>
@@ -170,7 +174,7 @@ export function writtenFile(
     // The hub a write that adds a record names, else the primary's, else the one hub's, and none
     // with several hubs and no primary, a write the server refuses.
     const home = (root: unknown): string =>
-        text(root) || (look.primary() ?? chosenHub(look.hubs(), null) ?? '');
+        text(root) || (look.primary() ?? chosenHub(keys(), null) ?? '');
     // The Literature collection of a hub: the file of its key of the `literature` registry.
     const literature = (hub: string): ViewSource | null => {
         const key = look.registryKey(hub, 'literature');
@@ -182,7 +186,7 @@ export function writtenFile(
     const literatureHome = (): string => {
         const primary = look.primary();
         if (primary !== null && literature(primary) !== null) return primary;
-        const holding = look.hubs().filter((hub) => hub !== primary && literature(hub) !== null);
+        const holding = keys().filter((hub) => hub !== primary && literature(hub) !== null);
         if (holding.length === 0) return home('');
         return chosenHub(holding, null) ?? '';
     };
@@ -192,8 +196,8 @@ export function writtenFile(
     const added = (kind: 'leads' | 'radar', root: unknown): ViewSource | null => {
         const primary = look.primary();
         const hub = home(root);
-        if (hub !== '' && hub === primary) return viewSourceFile(kind, merged, primary);
-        return feedFileOf(kind, hub, look.feeds());
+        if (hub !== '' && hub === primary) return viewSourceFile(kind, merged, hubOf(hub, look));
+        return feedFileOf(kind, hub, look);
     };
     switch (body.kind) {
         case 'manifest':
@@ -220,12 +224,12 @@ export function writtenFile(
             return look.projectManifest(text(target.id));
         }
         case 'career':
-            return inRoot(home(''), text(merged.career_file));
+            return viewSourceFile('career', merged, hubOf(home(''), look));
         case 'feed-field':
         case 'feed-delete': {
             const feed = text(body.feed);
             if (feed !== 'leads' && feed !== 'radar') return null;
-            return feedFileOf(feed, addressOfId(text(body.id)).hub, look.feeds());
+            return feedFileOf(feed, addressOfId(text(body.id)).hub, look);
         }
         case 'lead-add':
             return added('leads', undefined);
@@ -233,7 +237,7 @@ export function writtenFile(
             return added('radar', body.root);
         case 'linkedin-post': {
             const { hub, key } = addressOfId(text(body.id));
-            const folder = feedFileOf('linkedin', hub, look.feeds());
+            const folder = feedFileOf('linkedin', hub, look);
             return folder === null || key === ''
                 ? null
                 : { root: folder.root, path: `${folder.path}/${key}` };

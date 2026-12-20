@@ -1,6 +1,6 @@
 // The settings of one hub for the Settings view. A route module may export only its verbs, so
 // everything it does lives in lib/server/files/source/hub-settings.ts and these are the lines that
-// join them: `?hub=<hub name>` answers the slice of that hub's merged settings the Settings rows of
+// join them: `?hub=<hub key>` answers the slice of that hub's merged settings the Settings rows of
 // the keys each hub's own file is read for draw, and refuses a name no hub of the open workspace
 // has.
 

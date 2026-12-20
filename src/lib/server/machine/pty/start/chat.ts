@@ -15,6 +15,7 @@ import { defaultOverridesPath } from '../../../sessions/overrides.ts';
 import { writeTextAtomic } from '../../../core/json.ts';
 import { words } from '../../../core/words.ts';
 import { projectDirectory } from '../../../files/files.ts';
+import { hubStartFolder } from '../../../files/roots.ts';
 import type { OpenWorkspace } from '../../../files/workspace/open.ts';
 import { TerminalRefused } from '../refusal.ts';
 import { portfolioContext } from './context.ts';
@@ -129,11 +130,13 @@ export async function startChat(id: unknown, cols: unknown, rows: unknown, optio
     const portfolio = project === null;
     // A project lies under its own hub's folder, and a project of a workspace folder in that
     // folder's own folder. The folder is the workspace's, so no hub's settings are read for it.
+    // The portfolio chat runs at the top of the repository holding the primary hub
+    // (`hubStartFolder`), so a hub below that top runs it where the repository's files are.
     const home = portfolio
         ? open.primaryDir
         : (open.hubs.find((one) => one.name === project.root)?.dir ?? open.primaryDir);
     if (home === null) throw new TerminalRefused('no-primary');
-    const cwd = portfolio ? home : projectDirectory(home, project);
+    const cwd = portfolio ? hubStartFolder(home) : projectDirectory(home, project);
 
     const focus =
         typeof id === 'string' && project !== null

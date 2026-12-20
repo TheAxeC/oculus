@@ -16,7 +16,7 @@ import { join } from 'node:path';
 import { describe, expect } from 'vitest';
 import { bareId, holdersOf, resolvedId } from '../../../src/lib/data/helpers/hub-names.ts';
 import { portfolioConfigFrom } from '../../../src/lib/data/index.ts';
-import { buildOneHub } from '../../fixtures/hubs/hub-build.ts';
+import { buildOneHub, placesOfHub } from '../../fixtures/hubs/hub-build.ts';
 import { engineDir, loadConfig } from '../../../src/lib/data/sources/config.ts';
 import type { Entry, Relations, Snapshot } from '../../../src/lib/data/model/index.ts';
 import { handleWrite } from '../../../src/lib/server/edit/writes.ts';
@@ -86,7 +86,11 @@ describe('the portfolio of several hubs', () => {
         { tags: ['slow'] },
         () => {
             const from = copies();
-            const config = portfolioConfigFrom(loadConfig(engineDir(), { hub: from.hub }).config);
+            const config = portfolioConfigFrom(
+                loadConfig(engineDir(), { hub: from.hub }).config,
+                undefined,
+                placesOfHub(from.hub)
+            );
             const direct = buildOneHub(from.hub, config).snapshot;
             const watched = published([{ name: 'hub', dir: from.hub }], 'hub').snapshot;
             for (const kind of KINDS) {
@@ -101,36 +105,32 @@ describe('the portfolio of several hubs', () => {
         }
     );
 
-    it(
-        "holds every record of both hubs, each under the name of its hub's folder",
-        { tags: ['slow'] },
-        () => {
-            const from = copies();
-            const { first, alone, merged } = builds(from);
-            for (const kind of KINDS) {
-                const own = Object.keys(first.entities[kind]).length;
-                const added = Object.keys(alone.entities[kind]).length;
-                expect(Object.keys(merged.entities[kind]).length, kind).toBe(own + added);
-                const records = Object.values(merged.entities[kind]) as RootedId[];
-                for (const record of records) {
-                    expect(record.root, `${kind} ${record.id}`).toBe(
-                        record.id.startsWith('lab:') ? 'lab' : 'hub'
-                    );
-                }
-                const prefixed = Object.keys(merged.entities[kind]).filter((id) =>
-                    id.startsWith('lab:')
+    it("holds every record of both hubs, each under its hub's key", { tags: ['slow'] }, () => {
+        const from = copies();
+        const { first, alone, merged } = builds(from);
+        for (const kind of KINDS) {
+            const own = Object.keys(first.entities[kind]).length;
+            const added = Object.keys(alone.entities[kind]).length;
+            expect(Object.keys(merged.entities[kind]).length, kind).toBe(own + added);
+            const records = Object.values(merged.entities[kind]) as RootedId[];
+            for (const record of records) {
+                expect(record.root, `${kind} ${record.id}`).toBe(
+                    record.id.startsWith('lab:') ? 'lab' : 'hub'
                 );
-                expect(prefixed.length, kind).toBe(added);
             }
-            // What the second hub shows is what its files say: each project reads as it does when
-            // the hub is the only one.
-            for (const project of Object.values(alone.entities.projects)) {
-                const held = merged.entities.projects[project.id];
-                expect(held.title).toBe(project.title);
-                expect(held.folder).toBe(project.folder);
-            }
+            const prefixed = Object.keys(merged.entities[kind]).filter((id) =>
+                id.startsWith('lab:')
+            );
+            expect(prefixed.length, kind).toBe(added);
         }
-    );
+        // What the second hub shows is what its files say: each project reads as it does when
+        // the hub is the only one.
+        for (const project of Object.values(alone.entities.projects)) {
+            const held = merged.entities.projects[project.id];
+            expect(held.title).toBe(project.title);
+            expect(held.folder).toBe(project.folder);
+        }
+    });
 
     it(
         'names a record of the second hub in a relation pair only by ids of the second hub',
@@ -258,7 +258,7 @@ describe('the portfolio of several hubs', () => {
     );
 
     it(
-        'keeps a primary-hub lead whose title begins with the name of a hub folder and a colon as a lead of the primary, with no finding (G32)',
+        'keeps a primary-hub lead whose title begins with the key of a hub and a colon as a lead of the primary, with no finding (G32)',
         { tags: ['slow'] },
         () => {
             const from = copies();
@@ -389,7 +389,7 @@ describe('a workspace of several hubs, every record under its hub and its key', 
     );
 
     it(
-        "names each hub's project by its hub's folder, and a project outside every hub by its workspace folder, in a workspace with no primary (C3)",
+        "names each hub's project by its hub's key, and a project outside every hub by its workspace folder, in a workspace with no primary (C3)",
         { tags: ['slow'] },
         () => {
             const base = copies().base;

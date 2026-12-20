@@ -119,11 +119,11 @@ options:
     docs:
         heading: rail
         section: View catalogue
-        help: Hub documents listed in the view catalogue. Each is one entry inside its group, listed after the group's views, and opens the doc view. An entry that is not three non-empty strings is dropped, and a path with no file there draws the view's own missing line. This is a setting of the hub, kept in the hub's .oculus/config.yml; the engine's list is empty.
+        help: Hub documents listed in the view catalogue. Each is one entry inside its group, listed after the group's views, and opens the doc view. An entry that is not a label, a place with a folder and a path, and a group, each holding a character, is dropped and is a finding, and a path with no file there draws the view's own missing line. This is a setting of the hub, kept in the hub's .oculus/config.yml; the engine's list is empty.
         fields:
             label: the words of the tab
             path:
-                help: the document's path relative to the research hub
+                help: "the document, a workspace folder and a path inside it, picked from the list of the workspace's folders with the path typed in its box or, in the desktop app, chosen, and written { root: <folder>, path: <path> }"
                 control: file
                 allow_missing: true
             group:

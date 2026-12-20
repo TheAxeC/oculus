@@ -14,7 +14,7 @@ import type {
     SchemaField
 } from '../../model/index.ts';
 import {
-    HUBS_TARGET,
+    HUBS_REGISTRY,
     PROJECTS_TARGET,
     VOCAB_PREFIX,
     collectionFiles
@@ -58,7 +58,7 @@ export const SCHEMA_FILES = [
  * list. Which keys a list holds on disk does not matter here.
  */
 function namesList(target: string, merged: Record<string, unknown>): boolean {
-    if (target === PROJECTS_TARGET || target === HUBS_TARGET) return true;
+    if (target === PROJECTS_TARGET || target === HUBS_REGISTRY) return true;
     if (!target.startsWith(VOCAB_PREFIX)) {
         return collectionFiles(merged.collections).some((one) => one.key === target);
     }

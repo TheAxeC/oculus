@@ -22,7 +22,7 @@ export type AccountProvider = ConnectProvider | 'ics';
 
 /**
  * One account row of `calendars:` or `mail:` as the rows, the files and the cadence handle it
- * alike, whatever its provider. `hub` is the name of the hub whose `.oculus/local.yml` holds it.
+ * alike, whatever its provider. `hub` is the key of the hub whose `.oculus/local.yml` holds it.
  */
 export type AccountRow = { provider: AccountProvider; label: string; hub?: string };
 

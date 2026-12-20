@@ -7,20 +7,22 @@
 // walk (data/sources/records/manifests.ts) and the check of the places of `new_entry_folders`
 // (data/sources/config/settings/folders.ts) share it, so they agree on what is walked.
 //
-// A workspace lists folders, and the ones that hold `.oculus/config.yml` are hubs. Every record of
-// the merged portfolio, the primary hub's included, carries the name of its hub in `root` and has
-// the internal id `<hub>:<key>`, the key being what its own hub's file names it by; a project of a
-// workspace folder that is no hub, in a workspace with no primary, has the folder's name for its
-// hub. A reference names a key, and resolves in its own hub first, then in the other hubs: one
-// other hub holding the key gives that hub's record, and two or more give none, which the merge
-// reports. The joined id is internal: a file, a form, a finding, a label and an address name a
-// record by its hub and its key apart, and a page shows the key with the hub chip.
+// A workspace lists folders, and a folder at any depth inside one that holds a hubs record is a hub
+// (data/sources/records/hub-list.ts). Every record of the merged portfolio, the primary hub's
+// included, carries its hub's key in `root` and has the internal id `<hub>:<key>`, the key being
+// what its own hub's file names it by; a project of a workspace folder that is no hub, in a
+// workspace with no primary, has the folder's name for its hub. A reference names a key, and
+// resolves in its own hub first, then in the other hubs: one other hub holding the key gives that
+// hub's record, and two or more give none, which the merge reports. The joined id is internal: a
+// file, a form, a finding, a label and an address name a record by its hub and its key apart, and a
+// page shows the key with the hub chip.
 
 import { z } from 'zod';
 import { byKey, isMap } from './guards.ts';
 import { findingText, type TextCatalog } from './findings/finding-text.ts';
 import {
     COLLECTION_FLAGS,
+    HUBS_REGISTRY,
     REGISTRY_WORDS,
     type Collection,
     type CollectionEntry,
@@ -33,13 +35,13 @@ import {
     type Rooted
 } from '../model/index.ts';
 
-/** The name of the hub a record was read from: the `root` it carries, the empty name for none. */
+/** The key of the hub a record was read from: the `root` it carries, the empty text for none. */
 export function rootOf(record: Rooted): string {
     return record.root ?? '';
 }
 
 /**
- * The internal id of the record `key` of the hub named `root`: the hub's name, a colon and the key.
+ * The internal id of the record `key` of the hub named `root`: the hub's key, a colon and the key.
  * A record of no hub keeps its key.
  */
 export function hubId(root: string, key: string): string {
@@ -61,8 +63,8 @@ export function splitHubId(id: string, keys: readonly string[]): { root: string;
 }
 
 /**
- * The hub and the key of an internal id, read from the id alone. A hub's name is the name of a
- * workspace folder, which holds no colon (`validName` of server/files/workspace/folders.ts), so the
+ * The hub and the key of an internal id, read from the id alone. A hub's key holds no colon, since
+ * a hubs record whose key holds one is no hub (records/manifests.ts `workspaceHubs`), so the
  * first colon ends it and the key is the rest, colons included; an id with no colon is a key of no
  * hub. `hubId` of the two gives the id back, whatever text it was.
  */
@@ -76,13 +78,13 @@ export function keyOf(id: string): string {
     return addressOfId(id).key;
 }
 
-/** The key a record has inside its own hub's files: its internal id with the hub's name off. */
+/** The key a record has inside its own hub's files: its internal id with the hub's key off. */
 export function bareId(record: Rooted & { id: string }): string {
     const { root } = record;
     return root === undefined ? record.id : splitHubId(record.id, [root]).id;
 }
 
-/** Where a record is: the name of its hub and its key, the two fields a file names it by. */
+/** Where a record is: the key of its hub and its key, the two fields a file names it by. */
 export type RecordAddress = { hub: string; key: string };
 
 /** The hub and the key of a record. */
@@ -92,7 +94,7 @@ export function addressOf(record: Rooted & { id: string }): RecordAddress {
 
 /**
  * The records of the hub named `key`, each with the id its own hub's files give it: the records of
- * the merged portfolio of that hub, the hub's name taken off their ids.
+ * the merged portfolio of that hub, the hub's key taken off their ids.
  */
 export function ofHub<T extends { id: string; root?: string }>(records: T[], key: string): T[] {
     return records
@@ -110,7 +112,7 @@ export function collectionsOf(collections: Record<Id, Collection>, key: string):
 
 // The registry words and the flags of a `collections:` entry live in the model, whose collection
 // types name them, and are read here with the helpers that find a collection by them.
-export { COLLECTION_FLAGS, REGISTRY_WORDS, type CollectionFlag, type RegistryWord };
+export { COLLECTION_FLAGS, HUBS_REGISTRY, REGISTRY_WORDS, type CollectionFlag, type RegistryWord };
 
 /**
  * The registries one of oculus's own views draws, by that view's id. Their entries get no card-list
@@ -218,8 +220,18 @@ export function registryKeyOf(
     return registryEntryOf(hubs, hub, registry)?.key;
 }
 
-/** One entry of the `collections:` list as written: a key and a file, both texts, and the rest. */
-const entryShape = z.looseObject({ key: z.string(), file: z.string() });
+/**
+ * One entry of the `collections:` list as written: a key and a file, and the rest. The file is a
+ * place (data/helpers/keys/setting-place.ts): a workspace folder and a path inside it, or the text
+ * of a path inside the hub's own folder, the form oculus's defaults alone write. The entry of the
+ * hubs collection, which oculus lists itself, names no file and is read with the empty text.
+ */
+const entryShape = z.looseObject({
+    key: z.string(),
+    file: z
+        .union([z.string(), z.strictObject({ root: z.string().trim().min(1), path: z.string() })])
+        .optional()
+});
 
 /** A condition of the `When` shape: each field a value or a list of values. */
 const whenShape = z.record(z.string(), z.union([z.string(), z.array(z.string())]));
@@ -287,7 +299,12 @@ function entryOf(
     words: ListWords | undefined,
     problems: ListProblem[]
 ): CollectionEntry {
-    const entry: CollectionEntry = { key: raw.key, file: raw.file };
+    const entry: CollectionEntry =
+        raw.file === undefined
+            ? { key: raw.key, file: '' }
+            : typeof raw.file === 'string'
+              ? { key: raw.key, file: raw.file }
+              : { key: raw.key, file: raw.file.path, root: raw.file.root.trim() };
     const problem = (field: string, word: string, value: string): void => {
         problems.push({ index, field, word, values: [value] });
     };
@@ -359,9 +376,6 @@ export function projectsKeyIn(
     return collections.find((one) => one.registry === PROJECTS_TARGET)?.key ?? PROJECTS_TARGET;
 }
 
-/** The `foreign_key:` target that names the hubs of the workspace, by their names. */
-export const HUBS_TARGET = 'hubs';
-
 /** The prefix of a `foreign_key:` target that names a list of config/catalogs/vocab.yml. */
 export const VOCAB_PREFIX = 'vocab.';
 
@@ -371,7 +385,7 @@ export const VOCAB_PREFIX = 'vocab.';
  * key names the manifests, the hubs or the list.
  */
 export function reservedTarget(key: string): boolean {
-    return key === PROJECTS_TARGET || key === HUBS_TARGET || key.startsWith(VOCAB_PREFIX);
+    return key === PROJECTS_TARGET || key === HUBS_REGISTRY || key.startsWith(VOCAB_PREFIX);
 }
 
 /**
@@ -379,10 +393,10 @@ export function reservedTarget(key: string): boolean {
  * the later entry, the first being the one read; a flag may be carried by several entries, and a
  * feature writing into the flagged collection asks which one. A plain collection keyed by the id of
  * the view of one of oculus's registries, and a collection keyed by a reserved `foreign_key:`
- * target (`reservedTarget`) other than the projects collection, is kept, and is a problem, since
- * the one gets no card-list view and the other's key names the manifests or a list; so is, in
- * `taken`, an entry drawn as a card list under a key `views` holds. Anything that is no list names
- * no entry, and an item with no text key or file is none.
+ * target (`reservedTarget`) other than the projects and the hubs collections, is kept, and is a
+ * problem, since the one gets no card-list view and the other's key names the manifests or a list;
+ * so is, in `taken`, an entry drawn as a card list under a key `views` holds. Anything that is no
+ * list names no entry, and an item with no text key or file is none.
  */
 function readList(value: unknown, words?: ListWords, views?: ReadonlySet<string>): ReadList {
     const entries: CollectionEntry[] = [];
@@ -392,7 +406,8 @@ function readList(value: unknown, words?: ListWords, views?: ReadonlySet<string>
     const registries = new Map<string, string>();
     (Array.isArray(value) ? value : []).forEach((item: unknown, index) => {
         const raw = parsed(entryShape, item);
-        if (raw === null) return;
+        // Only the hubs collection is listed with no file: its records are its hubs' folders.
+        if (raw === null || (raw.file === undefined && raw.registry !== HUBS_REGISTRY)) return;
         const entry = entryOf(raw, index, words, problems);
         const registry = entry.registry;
         if (registry !== undefined) {
@@ -408,7 +423,8 @@ function readList(value: unknown, words?: ListWords, views?: ReadonlySet<string>
                 });
             }
         }
-        if (reservedTarget(entry.key) && entry.registry !== PROJECTS_TARGET) {
+        const ownTarget = entry.registry === PROJECTS_TARGET || entry.registry === HUBS_REGISTRY;
+        if (reservedTarget(entry.key) && !ownTarget) {
             problems.push({
                 index,
                 field: 'key',
@@ -545,9 +561,13 @@ export const WORKSPACES_FOLDER = 'workspaces';
 
 /**
  * The hub's own settings file, `<hub>/.oculus/config.yml`: one map of the keys of the hub list
- * (data/shapes/hub-keys.ts), read after the engine's config. A folder that holds it is a hub.
+ * (data/shapes/hub-keys.ts), read after the engine's config. A folder is a hub by its hubs record,
+ * never by this file; a hub with none reads oculus's defaults.
  */
 export const HUB_FILE = `${ROOT_FOLDER}/config.yml`;
+
+/** The file Make Folder a Hub writes a hub's hubs record to, the folder's top `project.yml`. */
+export const HUB_RECORD = MANIFEST;
 
 /**
  * The configuration files a repository keeps in its `.oculus` folder, by the name Add Repository
@@ -586,13 +606,14 @@ export const HUB_CHOICES = [
 ] as const;
 
 /**
- * What a folder holds that the make items of the Files view are offered by: `hub` a
- * `.oculus/config.yml`, `project` a project manifest (`.oculus/project.yml` or `project.yml`),
- * `home` that it is the home folder, `state` that it is the home folder's `.oculus`, oculus's own
- * state folder, or a folder under it, `git` a `.git` file or folder of its own, `inGit` that it
- * lies inside a `.git` folder, and `configured` that it holds all four repository configuration
- * files (REPOSITORY_FILES). The file server reads them (server/files/project/make.ts), and the page
- * holds them in its listings, so a menu knows what a folder offers as it opens.
+ * What a folder holds that the make items of the Files view are offered by: `hub` a hubs record (a
+ * folder file saying `collection: hubs`), `project` the folder file of any other record
+ * (`project.yml` or `.oculus/project.yml`), `home` that it is the home folder, `state` that it is
+ * the home folder's `.oculus`, oculus's own state folder, or a folder under it, `git` a `.git` file
+ * or folder of its own, `inGit` that it lies inside a `.git` folder, and `configured` that it holds
+ * all four repository configuration files (REPOSITORY_FILES). The file server reads them
+ * (server/files/project/make.ts), and the page holds them in its listings, so a menu knows what a
+ * folder offers as it opens.
  */
 export type FolderMarks = {
     hub?: true;
@@ -611,21 +632,20 @@ export type FolderMarks = {
 export type MakeItems = { hub: boolean; project: boolean; git: boolean; repository: boolean };
 
 /**
- * Which make items a folder offers, from its marks, whether a folder above it, up to the home
- * folder and not including it, holds a `.oculus/config.yml` (`above`), and whether it is a served
- * root (`root`). The home folder, the state folder and every folder under the state folder offer
- * none. Make Folder a Hub... is offered when neither the folder nor a folder above it is a hub and
- * it is no project, so a folder inside a hub is never made a hub of its own; Make Folder a Project
+ * Which make items a folder offers, from its marks and whether it is a served root (`root`). The
+ * home folder, the state folder and every folder under the state folder offer none. Make Folder a
+ * Hub... is offered when the folder is no hub and no other record's folder, inside a hub's folder
+ * too and on a folder that holds a hub settings file and no hubs record; Make Folder a Project
  * when it is no hub and no project, since a hub is never a project; Make Folder a Git Repository
  * when it has no `.git` of its own and lies inside no `.git` folder; Add Repository
  * Configuration... on a repository (a served root, or a folder holding `.git`) that lacks one of
  * the four configuration files.
  */
-export function makeOffer(marks: FolderMarks, above: boolean, root: boolean): MakeItems {
+export function makeOffer(marks: FolderMarks, root: boolean): MakeItems {
     const closed = marks.home === true || marks.state === true;
     const made = closed || marks.project === true;
     return {
-        hub: !made && !above && marks.hub !== true,
+        hub: !made && marks.hub !== true,
         project: !made && marks.hub !== true,
         git: !closed && marks.git !== true && marks.inGit !== true,
         repository: !closed && (root || marks.git === true) && marks.configured !== true
@@ -633,24 +653,13 @@ export function makeOffer(marks: FolderMarks, above: boolean, root: boolean): Ma
 }
 
 /**
- * What a folder offers, read down a tree: the marks of the folder of the workspace it lies in and
- * whether a hub is above that folder (`above`), then the marks of each folder on the way down to
- * it, its own last; the folder of the workspace itself, with nothing below, is a served root. A
- * folder has a hub above it when the folder over it is a hub or has one above it, except below
- * the home folder, where the walk up stops.
+ * What a folder offers, read down a tree: the marks of the folder of the workspace it lies in,
+ * then the marks of each folder on the way down to it, its own last; the folder of the workspace
+ * itself, with nothing below, is a served root.
  */
-export function offerAlong(
-    top: FolderMarks,
-    above: boolean,
-    below: readonly FolderMarks[]
-): MakeItems {
-    let marks = top;
-    let over = above;
-    for (const next of below) {
-        over = marks.home !== true && (over || marks.hub === true);
-        marks = next;
-    }
-    return makeOffer(marks, over, below.length === 0);
+export function offerAlong(top: FolderMarks, below: readonly FolderMarks[]): MakeItems {
+    const marks = below.length === 0 ? top : below[below.length - 1];
+    return makeOffer(marks, below.length === 0);
 }
 
 /**

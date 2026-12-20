@@ -39,7 +39,6 @@
     import { STATE_KEY } from '$lib/state/client/use';
     import type { ClientState } from '$lib/state/client/context';
     import { noteDrawing } from '$lib/state/sources/explorer/notes/note-press';
-    import { notePathOf } from '$lib/state/sources/explorer/notes/note-tree';
     import { pressNote } from '$lib/views/shared/explorer/control/note-actions';
     import { MATH_OPTIONS, holdsMath, loadMarkdownMath } from '$lib/views/shared/latex/math';
     import { t } from '$lib/state/shared/words/text';
@@ -92,8 +91,7 @@
             : noteDrawing(
                   client.fs.notes().hubs,
                   { root, path },
-                  (inside: string) => {
-                      const at = notePathOf(client.fs.notes().hubs, root, inside);
+                  (at: string) => {
                       const read = client.fs.fileText(root, at);
                       return read.loading || read.error !== '' ? null : read.text;
                   },
@@ -126,7 +124,7 @@
     /** A press on a note's link or tag, which the note's actions answer. */
     function pressed(href: string): boolean {
         if (client === undefined || root === '') return false;
-        return pressNote(client, root, href, (sentence: string) =>
+        return pressNote(client, { root, path }, href, (sentence: string) =>
             client.notices.post(sentence, { tone: 'warning' })
         );
     }

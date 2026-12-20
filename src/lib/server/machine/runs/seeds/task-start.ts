@@ -42,7 +42,7 @@ export type SeedFacts = { seed: string; cwd: string; name: string };
  * The facts a reference names, or the refusal word thrown as a TerminalRefused. The reference names
  * its record by the id `<hub>:<key>`, so the hub is the one the id names; an id that names no hub
  * of the workspace names no task. Its collection is named by the collection's key in that hub, bare
- * (`tasks`, as the focus ticker sends it) or with the hub's name before it (`<hub>:tasks`, the
+ * (`tasks`, as the focus ticker sends it) or with the hub's key before it (`<hub>:tasks`, the
  * collection's id in the snapshot, as a card sends it), and the hub's files are read by the bare
  * key either way.
  */

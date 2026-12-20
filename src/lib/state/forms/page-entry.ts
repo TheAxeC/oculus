@@ -88,7 +88,7 @@ export type PageEntry = {
     name: string;
     /** The id a write names the entry by: its internal id; the empty text for the career file. */
     writeId: string;
-    /** The name of the hub the entry is of; the empty text for the career file. */
+    /** The key of the hub the entry is of; the empty text for the career file. */
     root: string;
     title: string;
     /** The file's schema; undefined for a file with no `schema:` list that reads. */

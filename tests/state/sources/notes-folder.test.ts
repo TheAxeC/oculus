@@ -23,6 +23,7 @@ import { it } from '../../fixtures/scratch.ts';
 /** The notes answer of a hub whose notes folder is `journal`, holding one note. */
 function journal(state: HubNotes['state'] = 'ok'): HubNotes {
     return {
+        hub: 'hub',
         root: 'hub',
         primary: true,
         folder: 'journal',
@@ -34,7 +35,7 @@ function journal(state: HubNotes['state'] = 'ok'): HubNotes {
 
 /** The roots as the workspaces answer marks them: the hub with its notes folder, and another. */
 const ROOTS: FsRoot[] = [
-    { key: 'hub', dir: '/w/hub', hub: true, notes: 'journal' },
+    { key: 'hub', dir: '/w/hub', hubs: [''], notes: ['journal'] },
     { key: 'plain', dir: '/w/plain' }
 ];
 
@@ -49,6 +50,7 @@ describe("the page's place of a hub's notes, the folder its notes_dir names", ()
         expect(noteEntries(hub, 'journal').map((one) => one.name)).toEqual(['Kickoff.md']);
         expect(noteEntries(hub, '.oculus/notes')).toEqual([]);
         expect(noteOf([hub], 'hub', 'journal/Kickoff.md')).toEqual({
+            hub: 'hub',
             root: 'hub',
             path: 'Kickoff.md'
         });
@@ -61,8 +63,8 @@ describe("the page's place of a hub's notes, the folder its notes_dir names", ()
     });
 
     it("reads the root's notes folder from the workspaces answer for the landing rule and the note a tab holds (G13)", () => {
-        expect(rootNotes(ROOTS, 'hub')).toBe('journal');
-        expect(rootNotes(ROOTS, 'plain')).toBe('');
+        expect(rootNotes(ROOTS, 'hub')).toEqual(['journal']);
+        expect(rootNotes(ROOTS, 'plain')).toEqual([]);
         expect(landingRefusal(rootNotes(ROOTS, 'hub'), 'journal/a:b.md', words)).not.toBe('');
         expect(landingRefusal(rootNotes(ROOTS, 'hub'), '.oculus/notes/a:b.md', words)).toBe('');
         expect(landingRefusal(rootNotes(ROOTS, 'plain'), 'journal/a:b.md', words)).toBe('');

@@ -56,7 +56,7 @@ export function tileRatio(picture: Picture): string | undefined {
 const sideShape = z.number().refine(Number.isInteger).positive().nullable().catch(null);
 
 /**
- * One picture of the answer: the name of the hub whose folder holds it, its name, and its size when
+ * One picture of the answer: the key of the hub whose folder holds it, its name, and its size when
  * both sides read, else no size. An item that is no map, or whose hub or name is no text, fails.
  */
 const pictureShape = z

@@ -138,7 +138,7 @@ describe('the edit a language server asks for', () => {
 
     it("refuses a file under the hub's secrets folder and one under the home folder's .oculus before any post (case 30a)", async () => {
         const roots = [
-            { key: 'hub', dir: '/work/hub', hub: true, secrets: 'secrets' },
+            { key: 'hub', dir: '/work/hub', hubs: [''], secrets: ['secrets'] },
             { key: 'home', dir: '/home/me' }
         ];
         const open = page({
@@ -164,7 +164,7 @@ describe('the edit a language server asks for', () => {
 
     it("posts the files of a hub's own .oculus folder, its local.yml among them, and refuses a nested dot folder and node_modules there (case 28)", async () => {
         const open = page({
-            roots: [{ key: 'hub', dir: '/work/hub', real: '/work/hub', hub: true }]
+            roots: [{ key: 'hub', dir: '/work/hub', real: '/work/hub', hubs: [''] }]
         });
         const edits = createLspEdits(open.parts);
         const people = pageUri({ root: 'hub', path: '.oculus/data/people/people.yml' });
@@ -192,7 +192,7 @@ describe('the edit a language server asks for', () => {
         const local = pageUri({ root: 'hub', path: '.oculus/local.yml' });
         const reason = 'local.yml: port must be an integer';
         const open = page({
-            roots: [{ key: 'hub', dir: '/work/hub', real: '/work/hub', hub: true }],
+            roots: [{ key: 'hub', dir: '/work/hub', real: '/work/hub', hubs: [''] }],
             answer: { ok: false, error: 'local', reason, done: [], failed: 'hub/.oculus/local.yml' }
         });
         expect(await createLspEdits(open.parts).apply(rename(local))).toEqual({

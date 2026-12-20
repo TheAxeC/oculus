@@ -2,10 +2,10 @@
 // unsaved workspace the case names, or opens a saved workspace file the case plants, so a server
 // object under test reads folders the same way the server reads them: from `workspace.json` of a
 // state folder, never from the machine of the person running the test. A folder is a hub when it
-// holds `.oculus/config.yml`, as it is for the server.
+// holds a hubs record (a folder file saying `collection: hubs`), as it is for the server.
 
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { vi } from 'vitest';
 import { HUB_FILE } from '../../../src/lib/data/helpers/hub-names.ts';
 import { engineDir } from '../../../src/lib/data/places/engine-dir.ts';
@@ -20,6 +20,9 @@ import {
 } from '../../../src/lib/state/sources/fs-transport.ts';
 import { scratchDir } from '../scratch.ts';
 import { noCredentials, noop } from '../doubles.ts';
+
+/** The file a planted hubs record is written to, inside the hub's `.oculus` folder. */
+const OCULUS_RECORD = '.oculus/project.yml';
 
 /** A folder of a case's workspace: the name it is served under and where it lies. */
 export type FolderSpec = { name: string; dir: string };
@@ -37,8 +40,27 @@ export async function pageWorkspaces(body: unknown): Promise<WorkspacesState> {
     }
 }
 
-/** The state folder of an unsaved workspace with these folders and this primary. */
+/** The hubs record `plantHubRecord` writes for the key `key`. */
+const hubRecordText = (key: string): string => `collection: hubs\nid: ${key}\ntitle: ${key}\n`;
+
+/**
+ * A folder of the workspace whose hubs record `plantHubRecord` wrote with the key the folder's base
+ * name gives keyed by the workspace's name of the folder instead, so a case's hub `hub` planted in
+ * a scratch folder is the hub `hub`; a record that names its key otherwise is kept.
+ */
+function keyedByName(folder: FolderSpec): void {
+    const file = join(folder.dir, OCULUS_RECORD);
+    if (folder.name === basename(folder.dir) || !existsSync(file)) return;
+    if (readFileSync(file, 'utf8') !== hubRecordText(basename(folder.dir))) return;
+    writeFileSync(file, hubRecordText(folder.name));
+}
+
+/**
+ * The state folder of an unsaved workspace with these folders and this primary, each planted hub
+ * keyed by its folder's name (`keyedByName`).
+ */
 export function plantState(folders: readonly FolderSpec[], primary?: string): string {
+    folders.forEach(keyedByName);
     const state = scratchDir('oculus-workspace-state-');
     writeState(state, {
         open: null,
@@ -52,11 +74,42 @@ export function plantState(folders: readonly FolderSpec[], primary?: string): st
 }
 
 /**
- * A hub folder: a folder holding `.oculus/config.yml`, so the workspace reads it as a hub. The file
- * holds `settings` when given, else the empty map, and a file the folder already holds is kept.
+ * The hubs record of the key `key` in a folder, `.oculus/project.yml` saying `collection: hubs`, so
+ * the workspace reads the folder as a hub; a folder file the folder already holds is kept.
  */
-export function plantHub(dir: string, settings?: string): string {
+export function plantHubRecord(dir: string, key = basename(dir)): string {
     mkdirSync(join(dir, '.oculus'), { recursive: true });
+    if (!existsSync(join(dir, 'project.yml')) && !existsSync(join(dir, OCULUS_RECORD))) {
+        writeFileSync(join(dir, OCULUS_RECORD), hubRecordText(key));
+    }
+    return dir;
+}
+
+/** The demo hub the copies are made from, whose settings name its folder `demo`. */
+export const DEMO = join(engineDir(), 'tests', 'fixtures', 'hubs', 'demo');
+
+/**
+ * A copy of the demo hub at `dir` as the hub `name` in the workspace folder `name`: its hubs
+ * record holds the key `name`, and every place its settings file names lies in that folder.
+ */
+export function copyDemo(dir: string, name = basename(dir)): string {
+    cpSync(DEMO, dir, { recursive: true });
+    const settings = join(dir, HUB_FILE);
+    writeFileSync(
+        settings,
+        readFileSync(settings, 'utf8').replaceAll('root: demo,', `root: ${name},`)
+    );
+    writeFileSync(join(dir, OCULUS_RECORD), hubRecordText(name));
+    return dir;
+}
+
+/**
+ * A hub folder: a folder holding a hubs record of the key `key` (`plantHubRecord`, the folder's
+ * name unless named) and `.oculus/config.yml`. The settings file holds `settings` when given, else
+ * the empty map, and a file the folder already holds is kept.
+ */
+export function plantHub(dir: string, settings?: string, key = basename(dir)): string {
+    plantHubRecord(dir, key);
     if (settings !== undefined || !existsSync(join(dir, HUB_FILE))) {
         writeFileSync(join(dir, HUB_FILE), settings ?? '{}\n');
     }
@@ -73,7 +126,7 @@ export type SavedWorkspace = { file: string; state: string; open: OpenWorkspace 
  * state opens that file.
  */
 export function plantSaved(hub: string, settings = ''): SavedWorkspace {
-    plantHub(hub);
+    plantHub(hub, undefined, 'hub');
     const folder = join(hub, '.oculus', 'workspaces');
     mkdirSync(folder, { recursive: true });
     const file = join(folder, 'main.yml');

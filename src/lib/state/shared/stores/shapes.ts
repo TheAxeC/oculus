@@ -411,7 +411,7 @@ export type WritesStore = {
     /**
      * Save one paper to the Literature collection of the hub `root` names, else of the primary when
      * it names the collection, else of the one other hub that does; the answer's `id` is the
-     * paper's id in the portfolio, the key the server made under the name of the hub it was saved
+     * paper's id in the portfolio, the key the server made under the key of the hub it was saved
      * in.
      */
     saveLiterature: (

@@ -248,6 +248,11 @@ export function signatureOf(
 export type AuditInput = {
     hub: string;
     root: string;
+    /**
+     * Where the hub's folder is in the workspace: the workspace folder holding it and the path
+     * inside it, which a finding's file in the hub is named under.
+     */
+    place: { root: string; path: string };
     primary: boolean;
     projects: Project[];
     collections: Collection[];
@@ -320,30 +325,38 @@ export function entryAbout(
 
 /**
  * A collector, so a rule adds a finding without knowing how one is keyed or worded. Every finding
- * is marked with the hub `root` it is of, the record it names with it too, and its file is under
- * that hub's root unless the rule named a repository's. The scope it carries is the rule's own,
- * with no hub in it; the signature reads the scope of a hub other than the `primary` with the
- * hub's name and a colon in front, so a finding of the same place in two hubs has two signatures
- * and a stored mute keeps its hash.
+ * is marked with the hub `root` it is of, the record it names with it too, and a file the rule
+ * names in the hub is named under the workspace folder that holds the hub (`place`), the path
+ * inside it in front, unless the rule named a repository's. The scope it carries is the rule's
+ * own, with no hub in it; the signature reads the scope of a hub other than the `primary` with
+ * the hub's key and a colon in front, so a finding of the same place in two hubs has two
+ * signatures and a stored mute keeps its hash.
  */
 export function collector(
     catalog: Record<string, string>,
     root: string,
-    primary: boolean
+    primary: boolean,
+    place: { root: string; path: string }
 ): {
     found: AuditFinding[];
     add: (f: Raised) => void;
 } {
     const found: AuditFinding[] = [];
+    const inHub = (file: string): string =>
+        file === '' || place.path === '' ? file : `${place.path}/${file}`;
     return {
         found,
         add({ key, args, count, signed, record, ...finding }) {
             const scope = primary ? finding.scope : `${root}:${finding.scope}`;
+            const named =
+                finding.root === undefined
+                    ? { root: place.root, file: inHub(finding.file) }
+                    : { root: finding.root, file: finding.file };
             found.push({
                 ...finding,
+                ...named,
                 ...(record === undefined ? {} : { record: { ...record, hub: root } }),
                 hub: root,
-                root: finding.root ?? root,
                 message:
                     count === undefined
                         ? findingText(catalog, key, ...args)

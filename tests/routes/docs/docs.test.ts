@@ -46,7 +46,8 @@ function planted(): { dir: string; into: (hub: string) => DocTarget } {
         into: (hub) => ({
             primary: { key: 'hub', dir: hub },
             engine: join(dir, 'hub', 'engine'),
-            config
+            config,
+            folders: [{ key: 'hub', dir: hub }]
         })
     };
 }
@@ -157,15 +158,15 @@ describe('the engine read of the docs route', () => {
         expect(((await both.json()) as { path: string }).path, 'the manual wins over engine').toBe(
             'docs/HELP.md'
         );
-        const second = ask(inHub, 'engine=docs%2Fguide.md&hub=other.md');
-        expect(((await second.json()) as { path: string }).path, 'engine wins over hub').toBe(
+        const second = ask(inHub, 'engine=docs%2Fguide.md&path=other.md');
+        expect(((await second.json()) as { path: string }).path, 'engine wins over path').toBe(
             'docs/guide.md'
         );
     });
 });
 
-describe('the hub read of the docs route when no hub can be read', () => {
-    it('answers the catalog sentence for a workspace with no primary and for a hub the workspace lacks', async () => {
+describe('the folder read of the docs route when no folder can be read', () => {
+    it('answers the catalog sentence for a workspace with no primary and for a folder the workspace lacks', async () => {
         const { dir, into } = planted();
         const base = into(join(dir, 'hub'));
         const worded: DocTarget = { ...base, config: { ...base.config, text: TEXT } };
@@ -177,7 +178,7 @@ describe('the hub read of the docs route when no hub can be read', () => {
         const missing = renderHubDoc(worded, 'other.md', '', 'lab');
         expect(missing.status).toBe(404);
         expect(await missing.json()).toEqual({
-            error: words(TEXT, 'server.workspace.no_hub_named', 'lab')
+            error: words(TEXT, 'server.workspace.no_folder_doc', 'lab')
         });
     });
 });

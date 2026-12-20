@@ -87,7 +87,7 @@ The status bar, along the window's foot, follows the repository and the file of 
   1. the repository holding the active tab's file;
   2. the workbench's folder;
   3. the repository picked from the repository item's list;
-  4. the hub's repository.
+  4. the repository holding the primary hub's folder.
 - Switching branch and Sync ask first. Sync pushes when the branch is only ahead, and otherwise pulls then pushes.
 - The bar's right-click menu hides or shows an item, and writes what you hide into the open workspace file's `settings:`. With no workspace file open, the menu offers Save Workspace As... in place of the items.
 - Do Not Disturb, in the notifications list of the bell, keeps new notifications from showing as toasts. It holds on every page and after a reload.
@@ -203,7 +203,7 @@ The folders of the workspace as a tree, with Open Editors, Outline, Backlinks, T
 - `[[name]]` links to a note of the same hub, and renaming or moving a note rewrites every link that names it in its hub.
 - A note's name is refused when it is empty, starts with a dot, is over 200 characters, or holds a control character or one of `/ \ : [ ] # ^ |`.
 - A pasted picture is saved to `attachments/` of the hub's notes folder, up to 32 MB.
-- Make Folder a Hub..., Make Folder a Project, Make Folder a Git Repository and Add Repository Configuration..., in a folder's menu, write the files the [Data map](data-map.md#the-files) names, from their templates. Make Folder a Hub... writes nothing when a file it would write is there already, and names that file. Make Folder a Project writes the folder's name as the project's id, and writes nothing when the name holds `/` or `:` or a project of the folder's hub holds that id already.
+- Make Folder a Hub..., Make Folder a Project, Make Folder a Git Repository and Add Repository Configuration..., in a folder's menu, write the files the [Data map](data-map.md#the-files) names, from their templates. Make Folder a Hub... asks for the hub's key, the folder's name to start with, and refuses a key that is empty, holds `/` or `:`, or is another hub's key; it writes the hub's record `project.yml` at the folder's top (`collection: hubs`, the key as `id:` and `title:`) beside the files ticked, and writes nothing when a file it would write is there already, naming that file. On a folder that holds `.oculus/config.yml` and no hub record it writes the record alone. It is offered inside a hub's folder, and not on a folder that is a hub already. Make Folder a Project writes the folder's name as the project's id, and writes nothing when the name holds `/` or `:` or a project of the folder's hub holds that id already.
 - Attach Folder to Entry..., in the menu of a folder no record owns, picks an entry that is a row of its collection file, grouped under each collection's name as the rail shows it, and gives it the folder: the folder's `project.yml` takes the row's fields and the row leaves the file. It is not offered on a hub's folder or a folder inside a record's folder.
 - Detach Folder, in the menu of a record's own folder and of its card, moves the record back into a row of its collection file once asked: the folder and its files stay, and its `project.yml` goes to the Trash. It is refused when the `project.yml` holds a field the collection file has no place for, such as `repository:`.
 - Show What Points Here, on the toolbar, shows beside each folder a record owns the name of its collection as the rail shows it, or Project for a project, muted. It is kept per tab.
@@ -221,10 +221,10 @@ VS Code's Source Control over every repository of the workspace: its folders, th
 - A write that runs the repository's hooks, Stage All's add of new files, and each group action of a workbench's Repositories has no time limit and Cancel stops it. Other git commands time out after 10 seconds (60 for Fetch).
 - A git host you signed in to in Account setup answers git's requests for credentials at its `credential_address`, through oculus's credential helper.
 - Removing a worktree refuses while it holds uncommitted work.
-- Oculus keeps the repositories below a hub out of the hub's git, as the [Data map](data-map.md#repositories-below-a-hub) says.
+- Oculus keeps the repositories nested in the repository holding a hub's folder out of that repository's git, as the [Data map](data-map.md#repositories-below-a-hubs-repository) says.
 - `git.untracked_changes` lists new files in Changes with the letter U (mixed, the default), in an Untracked group of their own (separate), or nowhere and uncounted (hidden).
 - On a workbench, Changes lists the paths under the folder alone, and its counts, Stage All, Unstage All, Discard All, Open Changes, Suggest and Commit act on those paths. Commit commits what is staged under the folder and leaves a path staged outside it staged; with nothing staged there it first stages the folder's changed files, and its new files unless `git.untracked_changes` is hidden. It is refused during a merge or a cherry pick.
-- Group by Owner, in the head of Changes, sorts the change groups under Projects, the collections in the order of the view catalogue, and Hub (the repository's folder name in a repository that is no hub), then under the project or entry that holds each path; a collection's own data file, and the file of a feed, is drawn directly under its collection's group after the entry rows, and a path no record holds directly under Hub. A project is named as its card names it. A project or entry of another hub carries that hub's name. It is not offered on a workbench, nor for a repository that holds no record.
+- Group by Owner, in the head of Changes, sorts the change groups under Projects, the collections in the order of the view catalogue, and Hub (the repository's folder name in a repository that is no hub), then under the project or entry that holds each path; a collection's own data file, and the file of a feed, is drawn directly under its collection's group after the entry rows, and a path no record holds directly under Hub. A project is named as its card names it. A project or entry of another hub carries that hub's key. It is not offered on a workbench, nor for a repository that holds no record.
 
 ### Sessions
 
@@ -377,9 +377,10 @@ The last 2000 lines one language server wrote to its standard error, read-only.
 
 ### Collection views
 
-The entries of one data file as cards or as a table: Funding, Talks & Events, Education & Service, Applications and Tasks on the Academic Life page, Statements, People, Organisations and Resources on Registries, and Literature on its page.
+The entries of one data file as cards or as a table: Funding, Talks & Events, Education & Service, Applications and Tasks on the Academic Life page, Statements, People, Organisations, Resources and Hubs on Registries, and Literature on its page.
 
 - The file is the one the collection's entry of `collections:` names ([collection files](data-map.md#collection-files)). A collection has a view while a hub lists it.
+- Hubs names no file: its cards are the hubs of the workspace, each the record its folder's `project.yml` holds ([the files](data-map.md#the-files)). A hub's card shows its title, a primary mark on the primary hub, its key, its folder as the workspace folder's name and the path inside it, a tag per collection with the number of records it holds there, which opens that collection's view on the hub's entries alone (the projects' tag opens nothing, since the strip at the card's foot opens the projects by stage), and the count of its findings: those of its `.oculus/config.yml`, its `.oculus/local.yml`, the data files its collections read and, for the primary hub, the website's files. Its page lists those findings beside the findings about its record.
 - A card is headed by the entry's display, the filled field of the lowest `display:` rank of its file's schema, else its primary key.
 - The cards go pinned first, then by the `sort:` of the collection's entry.
 - Add asks for the new entry's primary key and the fields its schema marks required, writes the entry to the file of the hub whose `collections:` lists the collection, and opens its page. With more than one such hub it asks which.
@@ -511,10 +512,12 @@ The options by scope, with a search over them.
   - Primary hub and Hub: [a hub's settings](data-map.md#the-hubs-settings);
   - This machine: [this machine's values](data-map.md#this-machines-values);
   - Repository: a folder's `.oculus/settings.yml` ([the files](data-map.md#the-files)).
+- In the Workspace scope, each folder's row shows its name and its path; its edit button opens the boxes for both, with Choose... in the desktop app; a path that does not exist, is a file, or is another folder's path is refused under the row. Renaming a folder renames every place that names it in the hubs' settings and the workspace file's settings, in the same Save. The primary is picked among the hubs by key.
 - A change is held as unsaved until Save, and a save is one write of the file, its comments and its other keys kept.
 - A field whose text breaks its form is marked, with the sentence saying what it must be, and holds no change, so Save writes nothing for it until the text fits.
 - Reset takes your value out of its file. An entry of oculus's you remove is written as `removed: true` in a list or `null` in a map.
 - New entries, in a hub's sources, has one row per collection the hub lists, its feeds left out, and for the projects one per tier ("Projects, research"), each with the place its Folder starts at and the box "Give it a folder", which ticks that box in Add at first: the hub's `new_entry_folders`.
+- A place, a setting that names a folder or a file, is a workspace folder picked from a list and a path inside it typed beside it, with Choose... in the desktop app, in a setting's row and in a field of a list or family card alike; a pick outside every folder of the workspace is refused under the row.
 - The value of a `downloads` secret stays on the server.
 
 ### Account setup

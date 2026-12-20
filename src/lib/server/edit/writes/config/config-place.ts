@@ -8,8 +8,9 @@
 // the hub list has no place, and with no workspace file open (the unsaved workspace) no other
 // option has one: the write is refused with the sentence that says which (`placeRefusal`). The
 // file at a place may not hold the key yet, and the primary's settings file may not be there at
-// all; the write then adds the key (config-checks.ts). A hub other than the primary is a hub only
-// while its settings file is there, so a write naming one never makes that file.
+// all; the write then adds the key (config-checks.ts). A hub is a folder whose project.yml is a
+// record of the hubs collection (data/sources/records/hub-list.ts), named by its key; one with no
+// settings file reads oculus's defaults, and its first Settings write makes the file.
 //
 // The machine's own file, a hub's `.oculus/local.yml`, takes one key from a Settings write: the
 // user's key `self`, in the primary hub's file (`isUserKey`), which may not be there yet either.
@@ -25,7 +26,7 @@ import { HUB_FILE, USER_KEY, ofHub } from '../../../../data/helpers/hub-names.ts
 import { hubFileOf, readPerHub } from '../../../../data/shapes/hub-keys.ts';
 import { LOCAL_NAME, loadConfig, textCatalog } from '../../../../data/sources/config.ts';
 import { localFile } from '../../../../data/sources/config/local.ts';
-import { isHubFolder } from '../../../../data/sources/records/manifests.ts';
+import { isHubFolder } from '../../../../data/sources/records/hub-list.ts';
 import type { ReplacedFile } from '../../../../data/sources/config.ts';
 import {
     catalogOf,
@@ -36,6 +37,7 @@ import { SETTINGS_KEY } from '../../../../data/sources/config/merge/workspace-la
 import { words } from '../../../core/words.ts';
 import { isMachineFile } from '../../../files/workspace/machine-file.ts';
 import type { OpenWorkspace } from '../../../files/workspace/open.ts';
+import { workspaceFoldersOf } from '../../../files/roots.ts';
 import type { Refusal } from '../../../core/files/yaml/yaml-edit.ts';
 import type { ChangeRecord } from '../../../core/changes.ts';
 import type { WriteTarget } from '../../writes.ts';
@@ -44,9 +46,14 @@ import type { SourceInputs } from './config-sources.ts';
 /**
  * The layers a write may land in: the folder of the hub it writes (the primary's, none without a
  * primary, or the hub the write names), and the open workspace file, none for the unsaved
- * workspace.
+ * workspace. `folders` are the workspace's folders, by name and absolute directory, which the
+ * checks of a write read the places of the values in.
  */
-export type ConfigLayers = { hub?: string; workspace?: string };
+export type ConfigLayers = {
+    hub?: string;
+    workspace?: string;
+    folders?: readonly { key: string; dir: string }[];
+};
 
 /**
  * Where a write of one option lands: the hub's settings file, the workspace file or the primary
@@ -75,7 +82,8 @@ export function layersOf(into: { hub: string | null; workspace?: OpenWorkspace }
     const file = into.workspace?.file ?? null;
     return {
         ...(into.hub === null ? {} : { hub: into.hub }),
-        ...(file === null ? {} : { workspace: file })
+        ...(file === null ? {} : { workspace: file }),
+        ...(into.workspace === undefined ? {} : { folders: workspaceFoldersOf(into.workspace) })
     };
 }
 
@@ -194,20 +202,20 @@ export function placeText(place: Place): string | null {
 export function isMachinePlace(place: Place, hubs: readonly string[]): boolean {
     return isMachineFile(
         place.path,
-        hubs.map((dir) => ({ dir, hub: true }))
+        hubs.map((dir) => ({ dir, hubs: [''] }))
     );
 }
 
-/** Whether a hub name holds what a folder name of the workspace never holds: a path. */
+/** Whether a hub key the write names is no key: empty, `.`, `..`, or holding a slash. */
 function pathLike(name: string): boolean {
     return name === '' || name === '.' || name === '..' || /[\\/]/.test(name);
 }
 
 /**
- * The layers of the hub other than the primary named `name`: its folder and the open workspace
- * file, while the workspace holds a hub of that name and the hub's `.oculus/config.yml` is there,
- * since a folder without it is no hub and a write never makes one. Null for an empty name, a name
- * that holds path characters, and a name no other hub of the workspace has.
+ * The layers of the hub other than the primary of key `name`: its folder and the open workspace
+ * file, while the workspace holds a hub of that key and its folder still holds its hubs record,
+ * whether or not its `.oculus/config.yml` is there yet. Null for an empty key, a key that holds
+ * path characters, and a key no other hub of the workspace has.
  */
 function otherHubLayers(
     into: { workspace?: OpenWorkspace; hubs?: readonly { key: string; hub: string }[] },
@@ -217,7 +225,11 @@ function otherHubLayers(
     const found = (into.hubs ?? []).find((one) => one.key === name);
     if (found === undefined || !isHubFolder(found.hub)) return null;
     const file = into.workspace?.file ?? null;
-    return { hub: found.hub, ...(file === null ? {} : { workspace: file }) };
+    return {
+        hub: found.hub,
+        ...(file === null ? {} : { workspace: file }),
+        ...(into.workspace === undefined ? {} : { folders: workspaceFoldersOf(into.workspace) })
+    };
 }
 
 /**

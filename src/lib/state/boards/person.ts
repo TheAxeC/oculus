@@ -127,7 +127,7 @@ export type SelfStanding =
     | { kind: 'ambiguous'; hubs: readonly string[] }
     | { kind: 'no_primary' };
 
-/** What the "this is me" button of `person` can do, with `primary` the primary hub's name. */
+/** What the "this is me" button of `person` can do, with `primary` the primary hub's key. */
 export function selfStanding(
     snapshot: Snapshot | null,
     person: Person,

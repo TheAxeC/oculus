@@ -774,7 +774,7 @@ function readKeys(record: Record<string, unknown>, into: KeysRead): void {
     }
 }
 
-/** The rows with the name of the hub whose file holds them, when there is one. */
+/** The rows with the key of the hub whose file holds them, when there is one. */
 function marked<T>(rows: T[], hub: string | undefined): T[] {
     return hub === undefined ? rows : rows.map((row) => ({ ...row, hub }));
 }

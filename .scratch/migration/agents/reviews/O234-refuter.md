@@ -359,3 +359,150 @@ The items of the round brief:
 - GNU coreutils behaviour (`readlink -f` on a dangling link, GNU `find`'s words). It cannot be run on this machine.
 - The 25 related files tagged slow, which were not run.
 - Whether the No funding card should be a strip of its own "No funding" in the bar's order, or stay above the strips as the round brief ordered. This is a choice of placement for the orchestrator, given B7.
+
+## Repair round 2, refuted
+
+Summary: every verification command reproduces, but six round items are partial and one (16) is violated. The biggest issues: the step rewrites the Findings view, which main no longer has, so the cherry-pick will conflict (S1). GPU use is shown only in a narrow pane (S2). The No funding strip in List mode holds the card, not rows, and the report's first line leaves this out (S3). Eleven head comments are now false (T1). Three test files that start real `sh` processes are not tagged slow (T2). The GoTo Refresh is drawn as a text button (B2). Hovering a wide-table row reflows every row's name (B1).
+
+No ADR applies: `ls docs/adr` in the worktree and in /Users/axelfaes/workspace/oculus printed "No such file or directory". The round's delta was read as follows: `diff -u` of each path in `.agents/worktrees/migration-O234-round-2/files.txt` against the worktree, plus every path changed now that files.txt does not list (the comm of `git status --short` against files.txt: 38 paths, among them usage/, processes/, status/, keys/, account-setup/, boards/editor/, findings/, shell/rail/, ui/tree/row/RowField.svelte, RootedTree.svelte, poll/gpu.ts, state/.../hpc/capacity.ts and job-words.ts, gpu.test.ts and watch-options.ts). `jobs/Block.svelte` is gone from the worktree.
+
+### Verification lines
+
+These ran in /Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O234 under nice -n 10. The changed files are `git diff cd3df40e0 --name-only --diff-filter=d` plus the untracked files, `.scratch/` left out: 142 paths, 129 of them not .dot/.svg/.txt, 119 of them .ts/.svelte. These are the builder's counts.
+
+- `npx prettier --check <129 files>`: "All matched files use Prettier code style!" (exit 0)
+- `npx eslint <119 .ts/.svelte files>`: "eslint exit 0", output 0 bytes
+- ASCII gate of spec.md over `src tests config` with `! -name local.yml` (`ls bin`: "ls: bin: No such file or directory"): printed nothing. The same perl check over the changed .dot/.svg/.txt files and O234-report.md also printed nothing.
+- `npm run check`: "1797759139982 COMPLETED 4852 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS"
+- `sh utils/unused-exports.sh`, diffed with `../migration-O234-base/unused-exports.txt`: "Unused exports (222)". The diff holds only these changes: `hpc/parse.ts` listed again as `poll/parse.ts: memoryBytes, humanMemory, gpuCount` (`durationSeconds` gone); `hpc/prewarm.ts` listed again as `poll/prewarm.ts` with the same names; `Clipboard` and `Listing` gone. No new name.
+- `npx vitest run tests/checks/ --testTimeout 0 --hookTimeout 0 --maxWorkers 2 --reporter dot`: "Test Files  23 passed (23)", "Tests  345 passed | 9 skipped (354)"
+- Related files, built by the builder's grep form over each changed or deleted src/lib module, plus the changed and new test files and the importers of watch-options.ts, with tests/checks/ left out: 165 files, 25 of them tagged slow. `npx vitest run <165 files> --maxWorkers 2 --reporter dot` at load average 12.98: "Test Files  7 failed | 158 passed (165)", "Tests  16 failed | 2542 passed (2558)". 15 failures are "Error: Test timed out in 5000ms." (hub-portfolio 8; self, zenodo, website 1 each; config-value 2; deposit-rows 2). The 16th is `settings-watch.test.ts:149` "AssertionError: expected +0 to be 1". The same 7 files again, alone, at default timeout and load 18.70: hub-portfolio timed out again. The same 7 files with `--testTimeout 0 --hookTimeout 0`: "Test Files  7 passed (7)", "Tests  143 passed (143)".
+- `npx vitest run tests/routes/machine/hpc-files.test.ts tests/routes/machine/hpc-files-shell.test.ts tests/server/machine/hpc/gpu.test.ts tests/state/sessions/source/source-cluster.test.ts tests/server/machine/runs/recover/runs.test.ts --maxWorkers 2 --reporter verbose`: "Test Files  5 passed (5)", "Tests  52 passed (52)". Every round-2 title of the report is among the passing rows: the three upload rows; the five gpu.test.ts rows; the seven "passes the name ... and nowhere outside a quoted word (G7, G169)" rows; "lists every folder of both roots again in one request and one run on Refresh, and lists a deleted folder no more (G169)".
+- `grep -n 'setTimeout\|sleep\|settled' tests/routes/machine/hpc-files.test.ts`: no output.
+- `ls -a .agents` (worktree): ". .. plan.yaml".
+- `pgrep -fl migration-O234`: no process.
+- `LC_ALL=C grep -c '[^ -~]'` over the report: 0.
+- `grep -rn "jobs/Block" src tests`: no output.
+- The builder's GroupHead counts: `grep -rl "import GroupHead"` over the base copy's src: 33 files; the same grep over the worktree's src: 14 files. Both reproduce.
+- Builder's quoted lines compared: prettier, eslint, ASCII, check, unused-exports and tests/checks each reproduced with the same line. Related run: the count of 165 files and 2558 tests reproduces. The failures here were more (7 files, against the report's 1), all timeouts under load, plus the settings-watch assertion (a watcher test the step does not change). All pass with the timeout lifted.
+
+### Item verdicts over the whole diff
+
+1. Live HPC below 40em: holds as ruling 972 amends it. The blocks are gone, and each job is one line (JobLine.svelte, job-words.ts). The wide table puts State, Start and Reason after Name (Jobs.svelte:60-75). The wide Used text is changed outside any item: S6.
+2. Every finished job, and the days box: holds. Neither file sorts and slices to 40 (`grep -n "slice(0, 40)"` finds it in neither poll/parse.ts nor parse.ts); the box is Days.svelte:37-49. The hub case rests on a wrong premise (first review S2, unchanged).
+3. Sections with the explorer heading: holds. The order is at Cluster.svelte:359-399, nested heads carry `noTopLine` (:250), and the folds are in hpc.ts `sectionOpen`.
+4. Settings strips that fold: holds by reading (List.svelte:147-213). The sticky part is for the look.
+5. One box per file: holds by reading (FileBox.svelte).
+6. Collection views with no title line: holds.
+7. Views catalogue as Pages: holds by reading. The badge is right after the name and chord (Catalogue.svelte:381-421).
+8. Apps state line: not applicable, because the premise is wrong (first review S3, unchanged).
+9. Debug buttons on hover: holds.
+10. Recover's Log under SubHead: holds (RecoverLog.svelte:16).
+11. Collection views grouped by status: holds in function. The List-mode No funding part is partial: S3.
+12. The Files section: holds in function (52 tests green). Violated in look: B2.
+13. Waiting only on a permission prompt: holds (unchanged since round 1).
+14. Focus's command center: holds (unchanged since round 1).
+15. Defects fixed with 958: holds.
+16. Words and docs: violated. Head comments are made false: T1.
+
+### Case verdicts
+
+- parse with 57 and with 0 finished jobs: met (no cut in poll/parse.ts; earlier runs).
+- Outcome words: met. `outcomeWords` and `outcomeTone` are unchanged since the run of round 1.
+- Time, and a start with no estimate: met by reading `walltimeFraction` and `startWords` (job-words.ts:50-53). The over-100% display now reaches the wide table: S6.
+- 39em against 41em: not verifiable without the look. By reading, Shown.svelte:63-75 branches on `narrow`.
+- The days box: met by reading, apart from the hub case (wrong premise).
+- Section order, folds and a held state of the old shape: met by reading (`hpcStateShape` with `.catch({})`).
+- A row's buttons absent and taking no width: partial. Met for the job lines and the Debug heads. The wide tables take no width at rest, but hovering one row reflows every row: B1.
+- Settings strip opened by search and by the table of contents: met by reading; for the look.
+- Settings file box: met by reading; for the look.
+- A collection view: met for the strips and their hue (StatusStrips.svelte:60-71). Partial for List mode: S3.
+- Views catalogue: met by reading; for the look.
+- Apps: not applicable.
+- Recover Log uses SubHead: met.
+- The cluster route (G169, G1, G7): met (route rows pass).
+- The Files section against a stand-in run: met (rows pass). Go to folder after a tab switch is for the look.
+- The Files view's own tree: met (its tests are among the related run). The new RootedTree props `rowActions` and `failed` are optional and off for that view.
+- Sessions: met.
+- The command center: met.
+- A manifest behind its documents: met.
+- A project no lane takes: met.
+- Deposits: met.
+
+### Round 2 item verdicts
+
+1. Job as one session row with details: holds by reading (JobLine.svelte, job-words.ts `queueDetails` and `finishedDetails`; `dotTone`: pending amber, running green, completed green, cancelled slate, other ends red).
+2. GPU line: holds in the narrow pane. The command is in poll/gpu.ts, read in poll.ts `readGpus`; the id check is `/^\d+(_\d+)?$/`, and the id goes through `quoted`; AllocTRES, TRESUsage and nvidia-smi parsers are tested. Axel's defect is not met in a wide pane: S2. The test entry is unsettled: S4.
+3. Cluster capacity: holds (Capacity.svelte, capacity.ts: columns, four parts with hovers, node groups, no sinfo table). The handling of marks is against the ruling: B3.
+4. Disk, Login node and Log as main draws them: holds. Quota.svelte has main's meters; Log keeps main's box; the Login node failure box is at the rows' indent; the hint says "Press log" (`hpc.log_none`).
+5. noTopLine on nested headings: holds (Cluster.svelte:250).
+6. Wide tables: holds in markup (Shown.svelte, last unheaded cell, name cut with an ellipsis). Hovering reflows every row: B1.
+7. Files heading boxes, root row and one failure form: RowField holds; root row with x on hover holds (ClusterTree.svelte `rowActions`); one red-line failure form holds; the Refresh beside the box is a text button: B2.
+8. Upload through a neighbour file: holds (remote.ts `uploadCommand` over `throughNeighbour`; three shell rows pass).
+9. Usage drawn as Live HPC: holds by reading (Account.svelte, Usage.svelte). An unstated visible change: B4.
+10. TreeSection's six options: holds by reading. With every option off, it adds only a `div.head` with `display: contents` and `hidden={false}`. That trees draw as before is for the look.
+11. GroupHead groupings to TreeSection: holds for the eight ruled views. The ArgumentRows hand-back holds: `git show cd3df40e0:src/lib/shell/keys/rows/ArgumentRows.svelte` uses `Command.GroupHeading` (lines 110-121) and never GroupHead. The Findings view is moved too, though the ruling leaves it out: S1.
+12. Catalogue badge after name and chord: holds by reading.
+13. Status strips in their status's hue and a No funding strip: holds in Cards mode. Partial in List mode: S3.
+14. FileBox fold place kept and head comment: holds.
+15. Recover Log flush: holds by reading (`.log` padding 6px 0; `pre` padding 0 8px; SubHead inset 8px).
+16. No fixed sleep: holds (grep empty; the test awaits the store's promises).
+17. G7 test checks text outside quoted words: holds (hpc-files.test.ts:229-259 compares `outside` and `inside` with the plain name's). Its cache is a file-scope mutable: P1.
+18. Nothing written outside the worktree, and checks only after the last change: holds on the record. `ls -a .agents` shows only plan.yaml. The count of five runs is the report's word only.
+
+### Spec
+
+S1. `src/lib/views/system/findings/Findings.svelte` and `AuditSection.svelte` are moved from GroupHead to TreeSection (`git diff cd3df40e0 --stat` lists both; the report's table rows "Findings and Audit: before, GroupHead strips with counts; after, explorer headings with counts"). Ruling 978 leaves the Findings view out: the state file's closed item 978 says "Findings is left out: O232 removes the Findings view". O232 has landed, and on main `ls /Users/axelfaes/workspace/oculus/src/lib/views/system/findings/` prints "No such file or directory". What is wrong: this is a change no ruling covers, to files main has deleted. Failure: the cherry-pick of O234 conflicts on two deleted files. The before/after line describes a view the landing will not have.
+
+S2. Axel's defect in `defects_from_axel` ("GPU use: a job that held a GPU shows its GPU use in Live HPC") is fixed only in a pane under 40em. In a wide pane the Pending and Running table has a GPU count column only (Jobs.svelte:72, `gpus`); the Finished table has no GPU column (Finished.svelte:50-59). `gpuRead`, `gpuHeld` and `gpuUse` are drawn only in the JobLine details. Failure: in Live HPC at 40em or more, a running GPU job's live use and a finished job's held GPUs show nowhere.
+
+S3. Round 2 item 13 says "In List mode it is the same strip's rows". The strip holds the No funding card in both modes (StatusStrips.svelte:72-84, `<CardGrid role="list"><NoFundingCard .../></CardGrid>`). The report files this as judgment call 1, while its first line says every item is built except ArgumentRows. The reason given ("EntryList takes entries with their schema") is a design reason; it is not proof that rows cannot be drawn. Failure: in List mode the last strip is a card among table rows, which is the shape the item was written to remove.
+
+S4. The GPU tests are titled (G169) and (G7, G169) (`tests/server/machine/hpc/gpu.test.ts`). The report's "Doc text" puts them under G169 and G7. G169's text and Code line cover "the Live HPC Files section" and "the server module of the Live HPC Files section ... and its route" (guarded.md:73-74); poll/gpu.ts is not that module. G7 says a value is "never put into a shell string, except the Live HPC Files section"; the srun command puts a job id into a shell string. spec.md's test rule: "A step that needs a new entry stops and asks Axel for it." Failure: guarded.md would grow G169 beyond its ruled text without Axel's yes. This is a decision of Axel's, booked nowhere.
+
+S5. Script and git rule breaks. An inline `python3` script wrote three lines of Shown.svelte (admitted). This breaks spec.md's script rule ("an inline python3 ... is a script, needs that approval") and the brief ("No script is written for this step other than the code the step builds"). Shown.svelte was read whole; its text has no defect apart from B1. `git ls-tree` was run (admitted). The report also names other banned git commands as the sources of its figures, and its opening admits neither: `git ls-files --others --exclude-standard`, in "Related test files"; `git grep -l "import GroupHead" cd3df40e0 -- src`, in "GroupHead users and their side". spec.md "Where you work" bans `ls-files` and every git command but status, diff and show. The figures reproduce (165 files; 33 files by grep of the base copy), so no decision rests on a wrong count.
+
+S6. `src/lib/state/system/machine/hpc/hpc.ts` `walltimeFraction` no longer caps at 1. Jobs.svelte:131-135, `<Meter value={Math.min(1, row.used)} ... text={percent(row.used)} />`. The wide Used column now reads "110%" where main read "100%". The uncapped fraction came from the first brief's narrow-block clause ("a fraction over 100% is drawn as it is"); ruling 972 replaced those blocks. Round 2: "every other change to Live HPC that no ruling or item below names" goes. The report's before/after does not state it. Minor.
+
+### Proof
+
+P1. `tests/routes/machine/hpc-files.test.ts:157`, `let plainSplit: Promise<{ outside: string[]; inside: number[] }> | null = null;`, a file-scope mutable cache shared by every `it.each` row. `tests/server/machine/hpc/watch-options.ts` exports `CLUSTER_OPTIONS`, a shared object holding arrays (`failures: []`, `logDirs: ['.']`) that is neither frozen nor built per call. spec.md, "No globals": "This holds in test fixtures and helpers too, and a shared fallback object handed to callers is frozen or built per call." Failure: a row that pushes into `CLUSTER_OPTIONS.logDirs`, or reorders the cached split, changes what another test file or row reads.
+
+P2. The first runs quoted for round 2 are load failures on cd3df40e0, such as "Cannot find module '../../../src/lib/server/machine/hpc/files/remote.ts'". They meet the round brief as worded, but they show nothing of round 2's behaviour (B10 upload, P8, T8). By reading, the upload rows would fail against round 1's `uploadCommand`, which wrote with `tee` into the file itself. No finding against the builder; the evidence is weaker than its title.
+
+### Standards
+
+T1. Eleven head comments call GroupHead "the group every grouping of a view is drawn as". After the change, GroupHead's own head comment reads "the one heading every group of cards or tiles is drawn with", and the rows, text and forms groupings now use TreeSection. The comments: Career.svelte:20, Inbox.svelte:30, Leads.svelte:21, Radar.svelte:17, Bucket.svelte:3, Linkedin.svelte:21, StatusStrips.svelte:4 (changed in this round), Band.svelte:18, Lanes.svelte:8, Venues.svelte:20, Pillars.svelte:17. These sentences are made false by the change (spec.md:127). Failure: a reader of any of them takes GroupHead for the heading of every grouping and draws a new row grouping with it, against ruling 978.
+
+T2. Three test files start real processes and are not tagged slow: `tests/routes/machine/hpc-files.test.ts` (`execFileSync('sh', ...)` in every G7 row); `tests/routes/machine/hpc-files-shell.test.ts` (`spawnSync` of `sh`); `tests/server/machine/hpc/gpu.test.ts` (`spawnSync('sh', ...)`). The verbose run, with one worker at load 8, timed the G7 rows at 183 to 311 ms each and the GPU poll row at 306 ms. The rules: vite.config.ts:485-487: "A test tagged slow starts a process, waits on a real timer, opens a socket or takes 100 ms or more in a run of its own."; spec.md: "one that cannot (a real process, a timer, a network wait) is tagged slow". Failure: the builder's own report records the "a b" row timing out at 5000 ms under load, so `npm test` turns red on a loaded machine.
+
+No history words: the grep of the added comment lines and of the new files under src, tests and config for "no longer|used to|as before|previously|O2nn|round [12]" printed nothing. No non-ASCII. No secret quoted.
+
+### Behaviour
+
+B1. `src/lib/views/system/machine/hpc/jobs/Shown.svelte:91-94, 111-124`:
+
+```css
+.scroll :global(td:has(> .row-name)) { width: 100%; max-width: 0; }
+.scroll :global(.row-tools) { ... max-width: 0; overflow: hidden; }
+.scroll :global(tr:hover .row-tools), .scroll :global(tr:focus-within .row-tools) { max-width: none; padding: 0 8px; }
+```
+
+A table's columns are one width for every row. When one row's controls open, the last column widens in every row, and the Name column (width 100%) shrinks in every row. Moving the pointer down Pending, Running, Finished or Login node in a wide pane re-cuts every row's name on each hover. The neighbour, `ui/tree/row/TreeActions.svelte`, widens only its own row. Judged by reading; the look settles it.
+
+B2. `src/lib/views/system/machine/hpc/files/GoTo.svelte:69`, `<ToolButton small label={t('hpc.files_refresh')} glyph="refresh" onclick={onrefresh} />`. `small` is not icon-only: ToolButton.svelte:62 sets `iconOnly` only for `compact` or `bare`. It draws the bordered words "List the folders again" beside the glyph, inside the 22ch `.go` box, which also holds the Go to folder field (`flex: 1 1 auto; min-width: 0`). The neighbours draw heading refresh controls icon-only and `compact`: Pages.svelte:331-337, and Usage's Account.svelte:209-215. Failure: on the Files heading a text button takes most of the 22ch and squeezes the Go to folder box to a few characters. Round 2 item 7.
+
+B3. `src/lib/state/system/machine/hpc/capacity.ts:72-78`, `nodePart` reads only the base state. `idle$` (a maintenance reservation) counts as idle green while its words say "idle, maintenance" (MARKS `$`). `idle*` (not responding) also counts green. `drng` (draining, still running jobs) counts in the grey "not usable" part. Ruling 974: nodes "down, drained, reserved or in maintenance counted apart as a fourth grey part". Failure: a node in maintenance draws green on the bar and is counted in "n idle".
+
+B4. Visible changes without before/after lines: Usage: the per-account Refresh is now drawn only under the pointer or focus (Account.svelte:86-87; `showActions` only while it turns); main drew it at the card's corner at all times. The wide Used column over 100% (S6).
+
+### Declined to judge
+
+- Every part that only a page shows; the look on 8790 settles each: B1's reflow, and B2's widths; whether every tree with no option given draws as on main; the sticky Settings heads over "Each entry has: 4 fields"; find in page opening a kept body; the Capacity columns; JobLine against the session row; Usage against Live HPC; the strips' hues.
+- "Main before O233" for the wide tables. Compared against cd3df40e0 only. Finding O233's landing parent needs `git log`, which the reviewer may not run.
+- Whether the builder actually ran `git ls-files` and `git grep`. Rests on the report's own text.
+- GNU `readlink -f`, GNU `find`, `srun --overlap` and `nvidia-smi` on a cluster: they cannot be run here.
+- `npm run diagrams`, which writes files. tests/checks/diagrams passing stands for it.
+- The builder's count of five runs of the last round. Only its report records it.
+
+Usage: ad45c0aadaede5972, claude-opus-5-5, 369369 tokens, 112 tool uses, 1120 s.

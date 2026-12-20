@@ -33,7 +33,7 @@
 
 import { readFileSync } from 'node:fs';
 import type { FileStamp, LspEditFile, OpsAnswer } from '../../../data/file-ops.ts';
-import { notesMark } from '../../../data/helpers/files/private-folders.ts';
+import { notesMarks } from '../../../data/helpers/files/private-folders.ts';
 import { isWholeText } from '../../../data/helpers/files/text-kind.ts';
 import { outsideEdits } from '../../../data/prose/markdown/note-names.ts';
 import { LOCAL_NAME, checkLocal } from '../../../data/sources/config.ts';
@@ -74,7 +74,7 @@ function plan(
     operation: LspEditOperation
 ): Planned | LocalFail | Fail {
     const root = scope.roots.find((one) => one.key === file.root);
-    if (outsideEdits(file.path, root?.hub === true, notesMark(root))) return fail('outside');
+    if (outsideEdits(file.path, root?.hubs ?? [], notesMarks(root))) return fail('outside');
     const found = resolveRootPath(scope.roots, file.root, file.path);
     if ('path' in found && under(found.path, scope.withheld)) return fail('outside');
     const limit = copyLimit(operation);

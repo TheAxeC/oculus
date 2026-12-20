@@ -49,6 +49,7 @@ import {
     type ValueProblem
 } from '../../../../data/sources/config/catalog/value-rule.ts';
 import { message, type Message } from '../messages.ts';
+import { placedDefault, placeShown, placeTrouble, textPlace, type PlaceValue } from './place.ts';
 import type { Lists } from './sources.ts';
 
 export { BLOCK_LISTS, familyForm };
@@ -280,6 +281,10 @@ export function readField(spec: CatalogEntry, held: unknown): Read {
                 : STUCK;
         case 'list': {
             if (!Array.isArray(held)) return STUCK;
+            if (spec.items === 'place') {
+                const texts = held.map(placeShown);
+                return texts.every((one) => one !== null) ? value(texts) : STUCK;
+            }
             if (spec.items === 'number') {
                 return held.every((one) => typeof one === 'number' && Number.isFinite(one))
                     ? value(held.map(String))
@@ -301,6 +306,11 @@ export function readField(spec: CatalogEntry, held: unknown): Read {
             if (typeof held === 'boolean') return scalarText(held);
             if (typeof held === 'number' && Number.isFinite(held)) return scalarText(held);
             return typeof held === 'string' ? value(held) : STUCK;
+        case 'folder':
+        case 'file': {
+            const shown = placeShown(held);
+            return shown === null ? STUCK : value(shown);
+        }
         default:
             if (takesRecord(spec) && isMap(held)) return readFamily(spec, held);
             return typeof held === 'string' ? value(held) : STUCK;
@@ -435,8 +445,10 @@ export type Trouble =
     | { is: 'range'; min: number | undefined; max: number | undefined; whole: boolean }
     | { is: 'form'; form: Form }
     | { is: 'hubPath' }
-    | { is: 'noFolder'; path: string }
-    | { is: 'noFile'; path: string }
+    | { is: 'place' }
+    | { is: 'noRoot'; root: string }
+    | { is: 'noFolder'; path: string; root: string }
+    | { is: 'noFile'; path: string; root: string }
     | { is: 'aPath' }
     | { is: 'blank' }
     | { is: 'type' };
@@ -459,6 +471,8 @@ function troubleOf(problem: ValueProblem | null, spec: CatalogEntry): Trouble | 
             return { is: 'aPath' };
         case 'hub_path':
             return { is: 'hubPath' };
+        case 'place':
+            return { is: 'place' };
         default:
             return null;
     }
@@ -521,10 +535,14 @@ export function troubleMessage(trouble: Trouble): Message {
                 : message('rangeMin', trouble.min);
         case 'hubPath':
             return message('notHubPath');
+        case 'place':
+            return message('notPlace');
+        case 'noRoot':
+            return message('noRoot', trouble.root);
         case 'noFolder':
-            return message('noFolder', trouble.path);
+            return message('noFolder', trouble.path, trouble.root);
         case 'noFile':
-            return message('noFile', trouble.path);
+            return message('noFile', trouble.path, trouble.root);
         case 'aPath':
             return message('notAPath');
         case 'blank':
@@ -555,43 +573,12 @@ export function textFormRefusal(spec: CatalogEntry, text: string): Message | nul
     return formMessage(spec.form);
 }
 
-/** The hub folder's name and the folder it is in, for a path typed under the hub. */
-function splitPath(text: string): { parent: string; name: string } {
-    const trimmed = text.replace(/\/+$/, '');
-    const cut = trimmed.lastIndexOf('/');
-    return { parent: cut < 0 ? '' : trimmed.slice(0, cut), name: trimmed.slice(cut + 1) };
-}
-
 /**
- * Why a folder, file or path box's text is refused before the write, or null. A path is absolute or
- * starts with `~/`. A folder or file is a path inside the hub: not absolute, with no `..` and no
- * backslash, there unless the spec allows it absent, as far as the listing of its parent says;
- * while that listing loads or after it failed nothing is refused, and the server's check answers.
+ * Why a path box's text is refused before the write, or null: a path is absolute or starts with
+ * `~/`, as the entry's rule says.
  */
-function pathTrouble(
-    spec: CatalogEntry,
-    text: string,
-    record: Record<string, FieldValue>,
-    lists: Lists
-): Trouble | null {
-    const control = controlOf(spec);
-    const shape = troubleOf(valueProblem(spec, text), spec);
-    if (shape !== null || control === 'path' || text === '') return shape;
-    const wantsFolder = control === 'folder';
-    const missing: Trouble = wantsFolder
-        ? { is: 'noFolder', path: text }
-        : { is: 'noFile', path: text };
-    const { parent, name } = splitPath(text);
-    const folder = lists.folder(parent);
-    if (folder.state !== 'ready') return null;
-    const found = folder.entries.find((entry) => entry.name === name);
-    if (found === undefined) {
-        const allowed =
-            spec.allow_missing === true ||
-            (typeof spec.allow_missing === 'string' && record[spec.allow_missing] === true);
-        return allowed ? null : missing;
-    }
-    return (found.kind === 'dir') === wantsFolder ? null : missing;
+function pathTrouble(spec: CatalogEntry, text: string): Trouble | null {
+    return troubleOf(valueProblem(spec, text), spec);
 }
 
 /**
@@ -638,6 +625,19 @@ function heldAlready(spec: CatalogEntry, made: unknown, reading: Reading): boole
  */
 function listValue(spec: CatalogEntry, items: string[], reading: Reading): Written {
     const numbers = spec.items === 'number';
+    if (spec.items === 'place') {
+        if (items.some((item) => item.trim() === '')) return failed({ is: 'blank' });
+        if (heldAlready(spec, items, reading)) {
+            return done(items.map((item) => placedDefault(item, reading.lists)));
+        }
+        const places = items.map(textPlace);
+        if (heldAlready(spec, places, reading)) return done(places);
+        for (const place of places) {
+            const trouble = placeTrouble(spec, place, reading.record, reading.lists);
+            if (trouble !== null) return failed(trouble);
+        }
+        return done(places);
+    }
     const made: (string | number)[] = [];
     for (const item of items) {
         if (item.trim() === '') return failed({ is: 'blank' });
@@ -704,11 +704,19 @@ export function writtenField(
             return Object.keys(held).length === 0 ? OK_NOTHING : done(held);
         }
         case 'folder':
-        case 'file':
+        case 'file': {
+            if (typeof held !== 'string') return failed({ is: 'type' });
+            if (held.trim() === '') return OK_NOTHING;
+            if (heldAlready(spec, held, reading)) return done(placedDefault(held, reading.lists));
+            const place = textPlace(held);
+            if (heldAlready(spec, place, reading)) return done(place);
+            const trouble = placeTrouble(spec, place, reading.record, reading.lists);
+            return trouble === null ? done(place) : failed(trouble);
+        }
         case 'path': {
             if (typeof held !== 'string') return failed({ is: 'type' });
             if (heldAlready(spec, held, reading)) return done(held);
-            const trouble = pathTrouble(spec, held, reading.record, reading.lists);
+            const trouble = pathTrouble(spec, held);
             return trouble === null ? done(held) : failed(trouble);
         }
         case 'text':
@@ -736,7 +744,7 @@ export function writtenField(
 
 /** The value to write, or why none is. */
 export type Committed =
-    | { write: true; value: string | number | boolean }
+    | { write: true; value: string | number | boolean | PlaceValue }
     | { write: false; said?: Message }
     /** An emptied box of a row that holds no key: the row goes back to showing it unset. */
     | { write: false; unset: true };
@@ -746,8 +754,11 @@ export type Committed =
  * must be a decimal that is whole when the entry says so and inside its range, and `-0` is written
  * as `0`; empty text writes nothing and says so. A text is written once it has the form the entry
  * gives. A toggle gives its boolean. A choice, glyph, hue or colour gives its word, and the empty
- * choice writes `''` for an option that takes it and nothing for one that does not. A folder, file
- * or path is written once it passes the page's check. A scalar's text is written in the type of
+ * choice writes `''` for an option that takes it and nothing for one that does not. A folder or
+ * file is the text of a place, the folder's name and the path after it (editors/place.ts), written
+ * as the place `{ root, path }` once it passes the page's check, and as the value held when it is
+ * that value's text; the empty text writes `''` for an option that takes it. A path is written
+ * once it passes the page's check. A scalar's text is written in the type of
  * the value the option holds (`held`) when it reads as one, and as a text otherwise, once it
  * passes the rule. Empty text for a row whose scope's file holds no key for it (`own` false) asks
  * for the row unset, as it is, and writes nothing and says nothing, whatever the control; for an
@@ -797,9 +808,21 @@ export function commitValue(
             return { write: true, value: number };
         }
         case 'folder':
-        case 'file':
+        case 'file': {
+            if (input.trim() === '') {
+                return emptyIsValue(spec) ? { write: true, value: '' } : { write: false };
+            }
+            if (input === placeShown(held)) {
+                return { write: true, value: held as string | PlaceValue };
+            }
+            const place = textPlace(input);
+            const trouble = placeTrouble(spec, place, {}, lists);
+            return trouble === null
+                ? { write: true, value: place }
+                : { write: false, said: troubleMessage(trouble) };
+        }
         case 'path': {
-            const trouble = pathTrouble(spec, input, {}, lists);
+            const trouble = pathTrouble(spec, input);
             return trouble === null
                 ? { write: true, value: input }
                 : { write: false, said: troubleMessage(trouble) };

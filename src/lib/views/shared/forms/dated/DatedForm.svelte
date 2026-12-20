@@ -41,7 +41,7 @@
         type?: 'date' | 'text';
         /** Why Save is disabled, already translated; '' when it is not. */
         blocked?: string;
-        /** The name of the hub of the record, whose people the picks offer first. */
+        /** The key of the hub of the record, whose people the picks offer first. */
         root?: string;
         /**
          * Write what the form holds: the line's text, and its date or the deadline, and the people

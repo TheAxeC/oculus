@@ -121,7 +121,7 @@ export type {
 } from '../../data/model/index.ts';
 
 /**
- * One choice of a session's Pin control: the area's folder, its words, and the name of the hub its
+ * One choice of a session's Pin control: the area's folder, its words, and the key of the hub its
  * project is grouped under, empty for a known area of the session's workspace.
  */
 type PinChoice = { key: string; label: string; group: string };
@@ -234,14 +234,14 @@ export type SelectorsStore = FileSettings & {
      * workspace, or under the merged config in a workspace that lists none.
      */
     offersNewProject: (preset: BoardPreset, hub?: string) => boolean;
-    hubRoot: () => string | null;
     docPlaceFor: (tab: { view: string; state: unknown }) => DocPlace;
     /**
-     * The path of oculus's own folder in the primary hub once the server's answer is in, waiting
-     * for it while it is on its way, so a press made right after a reload finds a tab of that
-     * folder; the empty string when the primary hub does not hold the folder.
+     * The path of oculus's own folder in the workspace folder `root` (the one holding the primary
+     * hub when empty) once the server's answer is in, waiting for it while it is on its way, so a
+     * press made right after a reload finds a tab of that folder; the empty string when that
+     * folder does not hold oculus's.
      */
-    engineAtSettled: () => Promise<string>;
+    engineAtSettled: (root: string) => Promise<string>;
     hubDirOf: (id: Id) => string;
     collectionOf: (key: string) => Collection | null;
     collectionsOfKey: (key: string) => Collection[];
@@ -307,6 +307,7 @@ export function createSelectors(
     workspace: () => {
         primary: string | null;
         folders: { key: string; dir: string; real?: string }[];
+        hubs: readonly { key: string; root: string; path: string }[];
     },
     served: () => readonly { dir: string; real?: string }[]
 ): SelectorsStore {
@@ -406,33 +407,35 @@ export function createSelectors(
     }
 
     /**
-     * Where a document tab's file is placed (`fileOfTab`): the primary hub's name for a document of
-     * a hub, and for a document of oculus's own folder the hub that holds the folder and the
-     * folder's path in it. The engine part is empty for any other tab, which asks nothing of the
-     * server, and while the server's answer is on its way, failed, or names no hub because none of
-     * the workspace holds the folder.
+     * The name of the workspace folder holding the primary hub, or the empty string while the
+     * workspace is being read and when it names no primary.
      */
-    function docPlaceFor(tab: { view: string; state: unknown }): DocPlace {
-        const primary = workspace().primary ?? '';
-        const place = isEngineDoc(tab) ? enginePlace() : { hub: '', at: '' };
-        return { primary, engineHub: place.hub, engineAt: place.at };
-    }
-
-    /** The folder's path in the primary hub, for the `docs:` entries, which are the primary's. */
-    async function engineAtSettled(): Promise<string> {
-        const place = await enginePlaceSettled();
-        const primary = workspace().primary;
-        return primary !== null && place.hub === primary ? place.at : '';
+    function primaryFolder(): string {
+        const { primary, hubs } = workspace();
+        return hubs.find((one) => one.key === primary)?.root ?? '';
     }
 
     /**
-     * The absolute folder of the open workspace's primary hub, or null while the workspace is being
-     * read and when it names no primary. The terminal view offers the path as a place to start one
-     * in.
+     * Where a document tab's file is placed (`fileOfTab`): the folder holding the primary hub for
+     * a document that names no folder, and for a document of oculus's own folder the workspace
+     * folder that holds it and its path there. The engine part is empty for any other tab, which
+     * asks nothing of the server, and while the server's answer is on its way, failed, or names no
+     * folder because none of the workspace holds oculus's.
      */
-    function hubRoot(): string | null {
-        const { primary, folders } = workspace();
-        return primary === null ? null : (folders.find((one) => one.key === primary)?.dir ?? null);
+    function docPlaceFor(tab: { view: string; state: unknown }): DocPlace {
+        const place = isEngineDoc(tab) ? enginePlace() : { root: '', at: '' };
+        return { primary: primaryFolder(), engineRoot: place.root, engineAt: place.at };
+    }
+
+    /**
+     * The engine folder's path in the workspace folder `root`, the one holding the primary hub
+     * when it is empty, for the `docs:` entries, whose places name a folder; the empty string when
+     * that folder does not hold oculus's.
+     */
+    async function engineAtSettled(root: string): Promise<string> {
+        const place = await enginePlaceSettled();
+        const own = root === '' ? primaryFolder() : root;
+        return own !== '' && place.root === own ? place.at : '';
     }
 
     /** The absolute folder of the hub the project `id` is of, or the empty string. */
@@ -672,7 +675,7 @@ export function createSelectors(
     /**
      * The areas a session in the workspace `own` may be pinned to by hand: the known areas of the
      * grouping first, then every project of every hub of the portfolio, a folder no session has
-     * touched included, grouped under its hub's name: the session's own hub first, the others by
+     * touched included, grouped under its hub's key: the session's own hub first, the others by
      * name, each hub's projects by title. A project read from a repository workspace folder is
      * grouped under that folder's name, and a project that is already a known area is listed once,
      * among the areas. A pin to another hub's project moves the session to that hub's workspace
@@ -827,7 +830,6 @@ export function createSelectors(
             if (hubs.length === 0) return offersOfNewProjects(preset.rule, context);
             return hubs.some((one) => offersOfNewProjects(preset.rule, context, one));
         },
-        hubRoot,
         docPlaceFor,
         engineAtSettled,
         hubDirOf,

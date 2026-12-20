@@ -10,7 +10,11 @@
 // it. A muted row is left out of every count and every place but the muted group of Focus's
 // findings section, which reads the whole list.
 
-import { fileUnder } from '../../../data/helpers/files/paths.ts';
+import {
+    fileUnder,
+    type HubPlaceRef,
+    type PrimaryPlace
+} from '../../../data/helpers/files/paths.ts';
 import {
     findingSignature,
     type SignaturePlaces,
@@ -100,7 +104,10 @@ export type FindingsSources = {
     audit: AuditStore;
     pageFindings: () => Finding[];
     roots: () => FsRoot[];
-    primary: () => string | null;
+    /** The open workspace's hubs, each by its key and its place in a workspace folder. */
+    hubs: () => readonly HubPlaceRef[];
+    /** The primary hub's place, null when the workspace names none. */
+    primaryHub: () => PrimaryPlace | null;
     workspaces: () => Pick<WorkspacesState, 'home' | 'open' | 'config'>;
     muteFinding: (signature: string, muted: boolean) => Promise<MuteAnswer>;
 };
@@ -138,7 +145,7 @@ export function createFindings(sources: FindingsSources): FindingsStore {
         const saved = sources.workspaces();
         return {
             roots: sources.roots(),
-            primary: sources.primary(),
+            primary: sources.primaryHub(),
             home: saved.home,
             config: saved.config
         };
@@ -147,11 +154,12 @@ export function createFindings(sources: FindingsSources): FindingsStore {
     const rows = $derived.by((): FindingRow[] => {
         const collections = Object.values(entities.portfolio()?.entities.collections ?? {});
         const roots = sources.roots();
-        const primary = sources.primary();
+        const primary = sources.primaryHub();
         const saved = sources.workspaces();
         const open = saved.open;
         const places: OwnerPlaces = {
             folders: roots,
+            hubs: sources.hubs(),
             hubFiles: hubFiles(collections),
             workspace: open === null ? [] : [open.path, open.real],
             config: saved.config

@@ -1,6 +1,6 @@
 // Layer 2, client state, pure. The groups of Focus's findings section, in the order the section
 // draws them: one group per record a finding is about, named as Focus's lanes name a record and in
-// the order of those names; one group per hub, by the hub's name; "Workspace"; "Oculus"; one group
+// the order of those names; one group per hub, by the hub's key; "Workspace"; "Oculus"; one group
 // per folder of the workspace that is no hub, in the workspace file's order; then the muted group,
 // which holds every muted finding whatever it is about. A group with no row is not drawn.
 //
@@ -95,8 +95,8 @@ const KIND_ORDER: readonly GroupKind[] = [
 
 /**
  * The groups the section draws, every row in exactly one group but the rows of a record the
- * filter hides, which are in none. `folders` names the workspace's folders that are no hub, in
- * the workspace file's order; a folder the list does not name sorts after them by name.
+ * filter hides, which are in none. `folders` names the workspace's folders in the workspace
+ * file's order; a folder the list does not name sorts after them by name.
  */
 export function findingGroups(
     rows: readonly FindingRow[],

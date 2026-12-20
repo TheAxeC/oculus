@@ -87,14 +87,15 @@ type ValuesBy = { field: string; sources: Record<string, Source> };
  * words drawn nowhere; `min` and `max` bound a number, or each item of a list of numbers; `whole`
  * holds a number, or each item of a list of numbers, to a whole number; `form` holds a text, or
  * each item of a list of texts, to one of FORMS; `slots` names the fixed items of a list; `items:
- * number` makes a list's items numbers; `joined` writes a multi as one text separated by spaces;
- * `allow_missing` lets a folder or file be absent, always (true) or while the named toggle field of
- * the record is true; `fields` describes the records of a `records` field. A text field with
- * `fields` and `holds: record` takes a text or one record of its fields (takesRecord). `sparse` on
- * a family draws each card with the fields its record sets and a menu that adds the others.
- * `described` names the record of the file's `descriptions:` the field is, as `<file>#<name>`, with
- * `.record` after it for a field that holds one record of a family record, so the field's schema is
- * described once (schemas/options.ts).
+ * number` makes a list's items numbers and `items: place` places of the workspace, each a text or a
+ * `{ root, path }` map (data/helpers/keys/setting-place.ts); `joined` writes a multi as one text
+ * separated by spaces; `allow_missing` lets a folder or file be absent, always (true) or while the
+ * named toggle field of the record is true; `fields` describes the records of a `records` field. A
+ * text field with `fields` and `holds: record` takes a text or one record of its fields
+ * (takesRecord). `sparse` on a family draws each card with the fields its record sets and a menu
+ * that adds the others. `described` names the record of the file's `descriptions:` the field is, as
+ * `<file>#<name>`, with `.record` after it for a field that holds one record of a family record, so
+ * the field's schema is described once (schemas/options.ts).
  */
 export type FieldSpec = {
     help: string;
@@ -107,7 +108,7 @@ export type FieldSpec = {
     whole?: true;
     form?: Form;
     slots?: string[];
-    items?: 'number';
+    items?: 'number' | 'place';
     joined?: boolean;
     allow_missing?: boolean | string;
     fields?: Record<string, FieldSpec>;
@@ -472,7 +473,7 @@ function readSpec(
     if (map.allow_missing === true || typeof map.allow_missing === 'string') {
         entry.allow_missing = map.allow_missing;
     }
-    if (map.items === 'number') entry.items = 'number';
+    if (map.items === 'number' || map.items === 'place') entry.items = map.items;
     const min = finite(map.min);
     const max = finite(map.max);
     if (min !== undefined) entry.min = min;

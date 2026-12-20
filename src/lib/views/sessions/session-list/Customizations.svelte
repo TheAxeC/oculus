@@ -56,14 +56,14 @@
 
     const {
         agents: { agentChoices, customizations, refreshCustomizations },
-        fs: { workspaces },
+        fs: { primaryHubFolder, workspaces },
         layout: { openView },
-        selectors: { hubRoot, sessionsByWorkspace },
+        selectors: { sessionsByWorkspace },
         ui: { instanceState, setInstanceState }
     } = useState();
 
     const held = $derived(customizationScopeOf(instanceState(owner)));
-    const hub = $derived(hubRoot());
+    const hub = $derived(primaryHubFolder());
     const places = $derived(composerPlaces(hub, workspaces().folders, sessionsByWorkspace(true)));
     const workspace = $derived(
         held.workspace !== '' && places.includes(held.workspace) ? held.workspace : (hub ?? '')
@@ -230,7 +230,7 @@
                     <WorkspacePicker
                         {workspace}
                         {places}
-                        hubs={hubPlaces(workspaces().folders, workspaces().primary)}
+                        hubs={hubPlaces(workspaces().folders, workspaces().hubs)}
                         placement="up"
                         onpick={(dir: string) => keep({ workspace: dir })}
                     />

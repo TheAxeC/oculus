@@ -177,7 +177,7 @@
     async function openDoc(entry: DocEntry, event: MouseEvent): Promise<void> {
         const held = heldDocState(
             entry,
-            await engineAtSettled(),
+            await engineAtSettled(entry.root ?? ''),
             (id) => heldInstance(DOC_VIEW, id) !== null
         );
         if (held === null) {

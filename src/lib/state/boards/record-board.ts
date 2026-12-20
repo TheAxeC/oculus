@@ -64,7 +64,7 @@ export type RecordTab = {
     id: string;
     board: RecordBoard;
     kind: RecordRef['kind'];
-    /** The record's full id, its hub's name and its key. */
+    /** The record's full id, its hub's key and its key. */
     record: Id;
     /** The collection key of an entry, the empty text for a project or a person. */
     collection: string;

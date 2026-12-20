@@ -90,7 +90,7 @@ export type Disk = {
     /** The names of the open workspace's hubs, which a task's `hub` must be one of. */
     hubs: string[];
     /**
-     * The name of the hub a task's `hub` names (the primary for none) and the tasks its
+     * The key of the hub a task's `hub` names (the primary for none) and the tasks its
      * `update_tasks` lists, which the task must be one of; null when there is no such hub.
      */
     tasks: (hub: string | undefined) => { hub: string; tasks: readonly string[] } | null;

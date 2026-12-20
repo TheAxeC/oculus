@@ -428,7 +428,7 @@ describe("POST /api/source, a hub's .oculus/local.yml", () => {
             }),
             token,
             () => TEXT,
-            [{ key: 'hub', dir: hub, hub: true }],
+            [{ key: 'hub', dir: hub, hubs: [''] }],
             join(one.dir, 'history')
         );
         expect(response.status).toBe(400);
@@ -447,7 +447,7 @@ describe("POST /api/source, a hub's .oculus/local.yml", () => {
         const file = join(hub, '.oculus', 'local.yml');
         writeFileSync(file, 'port: 8800\n');
         const token = mintToken();
-        const roots = withLocalRoot([{ key: 'hub', dir: hub, hub: true }]);
+        const roots = withLocalRoot([{ key: 'hub', dir: hub, hubs: [''] }]);
         const response = await handleSource(
             request(token, { root: LOCAL_ROOT, path: file, content: 'port: abc\n' }),
             token,

@@ -48,20 +48,22 @@ export function openTarget(
 }
 
 /**
- * The open workspace file as the Settings view reads and opens it: the served root of the hub
- * folder that holds it, null when no folder of the workspace is that hub, and its path in the hub.
- * Null for the unsaved workspace, which has no file.
+ * The open workspace file as the Settings view reads and opens it: the served root of the
+ * workspace folder that holds its hub, null when no hub of the workspace has the hub's key, and its
+ * path in that folder, the hub's path inside it in front. Null for the unsaved workspace, which
+ * has no file.
  */
 export function workspaceFilePlace(saved: {
     open: { name: string; hub: string } | null;
-    folders: readonly { key: string }[];
+    hubs: readonly { key: string; root: string; path: string }[];
 }): { root: string | null; path: string } | null {
     const { open } = saved;
     if (open === null) return null;
-    const served = saved.folders.some((one) => one.key === open.hub);
+    const hub = saved.hubs.find((one) => one.key === open.hub);
+    const file = `${ROOT_FOLDER}/${WORKSPACES_FOLDER}/${open.name}${CONFIG_SUFFIX}`;
     return {
-        root: served ? open.hub : null,
-        path: `${ROOT_FOLDER}/${WORKSPACES_FOLDER}/${open.name}${CONFIG_SUFFIX}`
+        root: hub?.root ?? null,
+        path: hub === undefined || hub.path === '' ? file : `${hub.path}/${file}`
     };
 }
 
@@ -70,20 +72,19 @@ export const LOCAL_PATH = `${ROOT_FOLDER}/${LOCAL_NAME}`;
 
 /**
  * Whether a file of a served root is in a folder that is private to the machine: under the folder
- * of secrets of any hub (its `secrets_dir`, which the listing marks each hub with) or under
- * `~/.oculus`. The folders are the relay's (data/helpers/files/private-folders.ts); the roots are
- * as the file listing answers them, with absolute folders, and `home` is the machine's home folder
- * as that listing gives it. A root whose file system folds letter case (`folds`, which the listing
- * reports) reads `Secrets` as `secrets`, so the file is compared with the folders in one letter
- * case. No edit of a language server is made in such a file.
+ * of secrets of any hub (its `secrets_dir`, which the listing marks the folder holding it with) or
+ * under `~/.oculus`. The folders are the relay's (data/helpers/files/private-folders.ts); the roots
+ * are as the file listing answers them, with absolute folders, and `home` is the machine's home
+ * folder as that listing gives it. A root whose file system folds letter case (`folds`, which the
+ * listing reports) reads `Secrets` as `secrets`, so the file is compared with the folders in one
+ * letter case. No edit of a language server is made in such a file.
  */
 export function isPrivateFile(
     file: { root: string; path: string },
     roots: readonly {
         key: string;
         dir: string;
-        hub?: boolean;
-        secrets?: string;
+        secrets?: string[];
         folds?: boolean;
     }[],
     home: string

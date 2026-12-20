@@ -1,10 +1,10 @@
 // Layer 2, client state. The unsaved changes of the Settings view, kept per file under the name
 // scope.ts `fileOf` gives it, so each scope has its own and two scopes of one file share one set.
 // A change is what its Save sends (data/shapes/config-save.ts): a key of a defaults file set or
-// taken out, held under `<file>:<key>`, in the workspace file its primary (`@primary`) and a
-// folder's name (`@folder:<name>`), and in the primary hub's file a setting an app declares
-// (`@app:<key>`). A later change of a name replaces the earlier one. The changes of the unsaved
-// workspace move to the workspace file it is saved as (`move`).
+// taken out, held under `<file>:<key>`, in the workspace file its primary (`@primary`), a folder's
+// name (`@folder:<name>`) and a folder's path (`@path:<name>`), and in the primary hub's file a
+// setting an app declares (`@app:<key>`). A later change of a name replaces the earlier one. The
+// changes of the unsaved workspace move to the workspace file it is saved as (`move`).
 //
 // A secret typed into a `downloads` row is held apart, by the file and the row's service, and
 // only here: it is never part of a draft, the tab's state or a row's value, so nothing saved with
@@ -16,8 +16,10 @@
 // does meanwhile, so a change made for a hub that has since left the workspace stays, unsaved.
 
 import {
+    PATH_FIELD,
     SAVE_KIND,
     isKeyChange,
+    pathField,
     type SaveBody,
     type SaveChange,
     type SaveScope
@@ -26,6 +28,12 @@ import { isMap } from '../../../../data/helpers/guards.ts';
 
 /** The body of a scope's Save and one change it holds, as the Settings view reads them. */
 export type { SaveBody, SaveChange };
+
+/**
+ * The name a folder's path change is held under, the field a Save's refusal of it names, and what
+ * every such name starts with.
+ */
+export { PATH_FIELD, pathField };
 
 /** The key of the machine's file whose rows carry a secret, and the field that holds it. */
 const DOWNLOADS = 'downloads';

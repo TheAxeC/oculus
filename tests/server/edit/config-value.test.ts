@@ -302,10 +302,20 @@ describe("the machine's own file", { tags: ['slow'] }, () => {
 });
 
 describe("an entry's ticker and skip written into the hub's list", { tags: ['slow'] }, () => {
-    /** The hub's list in force with the `events` entry changed by `change`. */
+    /**
+     * The hub's list in force with the `events` entry changed by `change`, each file oculus's
+     * defaults name by a path in the hub written as the place it is in the workspace folder `hub`,
+     * since a user's file names a place by its folder.
+     */
     function withEvents(one: World, change: Record<string, unknown>): Record<string, unknown>[] {
         const list = inForce(one, 'collections') as Record<string, unknown>[];
-        return list.map((entry) => (entry.key === 'events' ? { ...entry, ...change } : entry));
+        return list.map((entry) => {
+            const placed =
+                typeof entry.file === 'string'
+                    ? { ...entry, file: { root: 'hub', path: entry.file } }
+                    : entry;
+            return entry.key === 'events' ? { ...placed, ...change } : placed;
+        });
     }
 
     /** A write of the list over a world's layers, its fields checked against the server's lists. */
@@ -385,6 +395,23 @@ function settingsMap(dir: string): unknown {
 }
 
 /**
+ * Lab's places of new entries in force, each place oculus's defaults name by a path in the hub
+ * written as the place it is in the workspace folder `lab`, as the Settings view sends them, since
+ * a hub's own file names a place by its folder.
+ */
+function labPlaced(held: unknown): Record<string, unknown> {
+    const placed = (value: unknown): unknown => {
+        if (typeof value !== 'object' || value === null || Array.isArray(value)) return value;
+        const map = value as Record<string, unknown>;
+        if (typeof map.path === 'string' && Object.keys(map).length === 1) {
+            return { root: LAB, path: map.path };
+        }
+        return Object.fromEntries(Object.entries(map).map(([key, one]) => [key, placed(one)]));
+    };
+    return placed(held) as Record<string, unknown>;
+}
+
+/**
  * The lists and families written with `lab` named, one row per key of the hub list each hub's own
  * file is read for: the value sent, made from lab's value in force, and what lab's file then holds
  * at the key.
@@ -414,12 +441,12 @@ const LAB_ROWS: {
         file: 'sources.yml',
         key: 'new_entry_folders',
         value: (held) => ({
-            ...(held as Record<string, unknown>),
-            funding: { place: { path: 'grants' }, folder_by_default: true }
+            ...labPlaced(held),
+            funding: { place: { root: LAB, path: 'grants' }, folder_by_default: true }
         }),
         holds: (stored) =>
             expect(stored).toMatchObject({
-                funding: { place: { path: 'grants' }, folder_by_default: true }
+                funding: { place: { root: LAB, path: 'grants' }, folder_by_default: true }
             })
     },
     {

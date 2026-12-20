@@ -2,4 +2,4 @@
 text:
     hubs:
         label_separator: ' / '
-        root_tip: 'This record is from the hub served as {0}'
+        root_tip: 'This record is from the hub {0}'

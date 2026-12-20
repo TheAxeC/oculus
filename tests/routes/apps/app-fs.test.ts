@@ -82,8 +82,8 @@ function reachOf(fixture: ReturnType<typeof plant>, scanEntries: number) {
                 {
                     key: 'lab',
                     dir: join(fixture.base, 'roots', 'lab'),
-                    hub: true,
-                    secrets: 'secrets'
+                    hubs: [''],
+                    secrets: ['secrets']
                 }
             ]
         }),

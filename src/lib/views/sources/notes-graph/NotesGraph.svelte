@@ -68,10 +68,10 @@
 
     /** Open the note a node stands for. */
     function open(node: PointNode): void {
-        const place = nodePlace(node);
+        const place = nodePlace(node, hubs);
         openSourceFile(client, {
             root: place.root,
-            path: notePathOf(hubs, place.root, place.path)
+            path: notePathOf(hubs, place.hub, place.path)
         });
     }
 </script>

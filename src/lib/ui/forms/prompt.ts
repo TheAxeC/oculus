@@ -21,11 +21,12 @@ type PromptChoice = { id: string; label: string; group?: string; hub?: string };
  * several lines instead, whose text is handed with its line breaks.
  *
  * A field with `check` is a box to tick, its text `true` while ticked and the empty text while
- * not. A field with `when`, the place of such a box, is drawn and asked only while that box is
- * ticked, and its `required` holds only then. A typed line with `roots` draws a pick of one of
- * them before its text, `root` the id picked to begin with, a place as a workspace folder and a
- * path inside it. A typed line with `follows` holds `prefix` and the text of the field at `at`,
- * trimmed, joined by a slash (the text alone for an empty prefix), until its own text is typed.
+ * not; with `locked` it holds its `value` and takes no press. A field with `when`, the place of
+ * such a box, is drawn and asked only while that box is ticked, and its `required` holds only
+ * then. A typed line with `roots` draws a pick of one of them before its text, `root` the id
+ * picked to begin with, a place as a workspace folder and a path inside it. A typed line with
+ * `follows` holds `prefix` and the text of the field at `at`, trimmed, joined by a slash (the text
+ * alone for an empty prefix), until its own text is typed.
  */
 export type PromptField = {
     label: string;
@@ -38,6 +39,7 @@ export type PromptField = {
     split?: string;
     lines?: boolean;
     check?: true;
+    locked?: true;
     when?: number;
     roots?: PromptChoice[];
     root?: string;

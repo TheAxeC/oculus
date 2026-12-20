@@ -51,30 +51,35 @@ export type FsEntry = {
 /**
  * One folder of the open workspace as /api/fs answers it, under the name the workspace gives it:
  * `real` is the folder with every symlink resolved, which is how a repository's folder is written;
- * it is empty for a folder that does not exist and absent where an answer carries none. `hub` is
- * true on a folder that holds `.oculus/config.yml`. `marks` are what it holds that the make
- * controls are offered by, read with the answer, and `above` is true when a folder above it, up to
- * the home folder and not including it, is a hub.
+ * it is empty for a folder that does not exist and absent where an answer carries none. `marks`
+ * are what it holds that the make controls are offered by, read with the answer.
  */
 export type FsRoot = {
     key: string;
     dir: string;
+    /** The folder's path as the workspace file writes it (`~/workspace/cathedra`), when sent. */
+    path?: string;
     real?: string;
-    hub?: true;
+    /**
+     * The folders of the hubs that lie in the folder, each by its path inside it ('' for the folder
+     * itself), as the answer marks them; absent on a folder that holds no hub.
+     */
+    hubs?: string[];
     /** Its file system reads a path in another letter case as the same path. */
     folds?: true;
     /**
-     * A hub's folder of secrets against its folder, its `secrets_dir` as the answer marks it, which
-     * no language server's edit is made in (config-files.ts `isPrivateFile`).
+     * The folders of secrets of the hubs, their `secrets_dir`, that lie in the folder, each by its
+     * path inside it, which no language server's edit is made in (config-files.ts
+     * `isPrivateFile`).
      */
-    secrets?: string;
+    secrets?: string[];
     /**
-     * A hub's notes folder against its folder, its `notes_dir` as the answer marks it, which the
-     * Notes section and the note readers place the hub's notes by (private-folders.ts `notesMark`).
+     * The notes folders of the hubs, their `notes_dir`, that lie in the folder, each by its path
+     * inside it, which the Notes section and the note readers place the notes by
+     * (private-folders.ts `notesMarks`).
      */
-    notes?: string;
+    notes?: string[];
     marks?: FolderMarks;
-    above?: true;
     /**
      * The text of the folder's `.oculus/settings.yml`, null when it has none that reads as text;
      * absent reads as null. The editor's per-folder records are read from it (`settingsOf`).
@@ -109,7 +114,7 @@ export function heldOffer(
     listed: (path: string) => FsEntry[] | null
 ): MakeItems | null {
     const below = marksBelow(path, listed);
-    return below === null ? null : offerAlong(root.marks ?? {}, root.above === true, below);
+    return below === null ? null : offerAlong(root.marks ?? {}, below);
 }
 
 /**

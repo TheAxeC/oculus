@@ -46,7 +46,7 @@ export function replaceWorld(files: Record<string, string | Buffer> = {}): Repla
     // whose `secrets_dir` is `secrets` and whose `notes_dir` is the shipped `.oculus/notes`
     // (withSecrets, withNotes).
     const roots = [
-        { key: 'hub', dir: hub, hub: true as const, secrets: 'secrets', notes: '.oculus/notes' }
+        { key: 'hub', dir: hub, hubs: [''], secrets: ['secrets'], notes: ['.oculus/notes'] }
     ];
     const history = join(into.hub, 'history');
     const writes = fsWrites();

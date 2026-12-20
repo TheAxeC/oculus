@@ -36,11 +36,11 @@ import {
     hubConfigText
 } from '../../../../../src/lib/data/sources/documents/templates.ts';
 import { withOwnSchemas } from '../../../../../src/lib/server/root/watch/build.ts';
-import { buildOneHub } from '../../../../fixtures/hubs/hub-build.ts';
+import { buildOneHub, placesOfHub } from '../../../../fixtures/hubs/hub-build.ts';
 import { DEMO_HUB } from '../../../../fixtures/hubs/real-hub.ts';
 
 const { config } = loadConfig(engineDir(), { hub: DEMO_HUB });
-const portfolio = portfolioConfigFrom(config);
+const portfolio = portfolioConfigFrom(config, undefined, placesOfHub(DEMO_HUB));
 const checker = createChecker();
 const dir = join(engineDir(), 'config');
 const { schemas } = buildOneHub(
@@ -95,7 +95,7 @@ describe('the schema of a collections entry', () => {
         const page = readFileSync(join(engineDir(), 'docs', 'templates.md'), 'utf8');
         const chosen = collectionTemplates(page);
         expect(chosen.some((one) => one.ticker !== undefined)).toBe(true);
-        const text = hubConfigText(page, chosen);
+        const text = hubConfigText(page, chosen, { root: 'lab', path: 'hubs/lab' });
         expect(problemsOf(hubSchemas, 'hub', HUB_FILE, text)).toEqual([]);
     });
 

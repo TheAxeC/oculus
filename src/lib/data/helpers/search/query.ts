@@ -224,10 +224,11 @@ export function fileArgs(query: MatchQuery, path: string): string[] {
 
 /**
  * What one root's search runs over besides the query: the folders inside it no hit is answered
- * from, the notes folder of a hub whose notes folder is there (its `notes_dir`, the empty text for
- * any other root), and the names of the folders no search descends into (`search.skip_folders`).
+ * from, the notes folders of the hubs (their `notes_dir`) that lie in it and are there, each by
+ * its path inside the root, and the names of the folders no search descends into
+ * (`search.skip_folders`).
  */
-export type RootPlace = { withheld: string[]; notes: string; skipped: readonly string[] };
+export type RootPlace = { withheld: string[]; notes: string[]; skipped: readonly string[] };
 
 /** The segments of a path written with `/`, without empty ones. */
 function segmentsOf(path: string): string[] {
@@ -235,20 +236,22 @@ function segmentsOf(path: string): string[] {
 }
 
 /**
- * The paths ripgrep searches in one root, or none: the whole root, with the notes folder beside it
- * when it lies in a folder whose name starts with a dot, which ripgrep passes over; the notes
- * folder for the notes of a search of every root; the scope's folder; and nothing for a scope
- * inside the root's own `.oculus` folder unless the scope is the notes folder or a folder under it.
+ * The paths ripgrep searches in one root, or none: the whole root, with each notes folder beside it
+ * that lies in a folder whose name starts with a dot, which ripgrep passes over; the notes folders
+ * for the notes of a search of every root; the scope's folder; and nothing for a scope inside a
+ * `.oculus` folder of the root unless the scope is a notes folder or a folder under one.
  */
 function searchedPaths(under: string, place: RootPlace, all: boolean): string[] {
-    const notes = place.notes === '' ? [] : [`./${segmentsOf(place.notes).join('/')}`];
+    const notes = place.notes.map((one) => `./${segmentsOf(one).join('/')}`);
     if (all) return notes;
     if (under === '') {
-        const dotted = segmentsOf(place.notes).some((one) => one.startsWith('.'));
-        return dotted ? [SEARCH_PATH, ...notes] : [SEARCH_PATH];
+        const dotted = place.notes
+            .filter((one) => segmentsOf(one).some((part) => part.startsWith('.')))
+            .map((one) => `./${segmentsOf(one).join('/')}`);
+        return [SEARCH_PATH, ...dotted];
     }
-    if (segmentsOf(under)[0] !== ROOT_FOLDER) return [`./${under}`];
-    return inNotes(under, place.notes) !== null ? [`./${under}`] : [];
+    if (!segmentsOf(under).includes(ROOT_FOLDER)) return [`./${under}`];
+    return place.notes.some((one) => inNotes(under, one) !== null) ? [`./${under}`] : [];
 }
 
 /**

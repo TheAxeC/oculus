@@ -160,7 +160,7 @@ function installed(raw: Record<string, unknown>): Words {
     };
 }
 
-/** Each hub's words by the hub's name, their union over the workspace, and oculus's own. */
+/** Each hub's words by the hub's key, their union over the workspace, and oculus's own. */
 let byHub: Record<string, Words | undefined> = {};
 let union: Words = installed({});
 let own: Words = installed({});

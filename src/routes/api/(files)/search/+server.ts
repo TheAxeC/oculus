@@ -19,7 +19,12 @@ export const GET: RequestHandler = ({ request, locals }) => {
     const settings = searchSettings(config);
     return handleSearch(request, locals.token, {
         roots: withNotes(
-            withSecrets(locals.server.workspace.open().roots, locals.server.secretsDir),
+            withSecrets(
+                locals.server.workspace.open().roots,
+                locals.server.workspace.open().hubs,
+                locals.server.secretsDir
+            ),
+            locals.server.workspace.open().hubs,
             locals.server.notesDir
         ),
         cap: settings.maxHits,

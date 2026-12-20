@@ -40,7 +40,7 @@ import { claudeRenderer } from '../pty/start/renderer.ts';
 import { writeOwnText } from '../../files/source/list-entries.ts';
 import { auditRules, slurp } from '../../content/audit/rules.ts';
 import { websiteFiles, type GeneratedFile } from '../../content/audit/website/files.ts';
-import { badPaths, readSite, websiteDir } from '../../content/audit/website/site.ts';
+import { badPaths, readSite, websiteDir, websiteWhere } from '../../content/audit/website/site.ts';
 
 /** What a press needs from the server that holds the portfolio. */
 export type WebsiteWriteOptions = StartOptions & {
@@ -145,15 +145,15 @@ function builtFiles(
     if (self.size === 0) return refused('website-no-person');
     const config = options.config();
     const setting = websiteSettings(config);
-    if (setting.folder === '') return refused('website-no-folder');
+    if (setting.folder === null) return refused('website-no-folder');
     if (setting.cvSections.length === 0) return refused('website-no-cv-sections');
     if (setting.paperFields.length === 0 || setting.paperList === '') {
         return refused('website-no-paper-fields');
     }
     if (!cvSettingsHeld(setting)) return refused('website-no-cv-fields');
-    const dir = websiteDir(primary.dir, setting.folder);
-    if (!existsSync(dir) || !statSync(dir).isDirectory()) {
-        return refused('website-folder-missing', [setting.folder]);
+    const dir = websiteDir(primary.dir, setting.folder, options.files().roots);
+    if (dir === '' || !existsSync(dir) || !statSync(dir).isDirectory()) {
+        return refused('website-folder-missing', [websiteWhere(setting.folder)]);
     }
     const bad = badPaths(dir, setting.files).at(0);
     if (bad !== undefined) return refused('website-bad-path', [bad.key, bad.value]);

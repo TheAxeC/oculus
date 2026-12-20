@@ -134,7 +134,8 @@ test.beforeAll(() => {
     ];
     into = depositTarget(dir, hub, {
         repositories: folders,
-        workspaceFolders: [{ key: 'hub', dir: hub, hub: true }, ...folders],
+        workspaceFolders: [{ key: 'hub', dir: hub }, ...folders],
+        hubs: [{ key: 'hub', dir: hub, root: 'hub', path: '' }],
         hubKey: 'hub',
         primaryHub: 'hub'
     });

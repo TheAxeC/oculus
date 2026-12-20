@@ -29,7 +29,7 @@ import {
 } from '../../../../data/sources/config.ts';
 import { picturesOf } from '../../../content/images.ts';
 import { wallpaperFindings } from '../../../content/wallpaper.ts';
-import { allHubs } from '../../../files/roots.ts';
+import { allHubs, workspaceFoldersOf } from '../../../files/roots.ts';
 import type { OpenWorkspace } from '../../../files/workspace/open.ts';
 import { workspaceFindings } from '../../../files/workspace/words.ts';
 import { readerFindings } from '../../process/context/findings.ts';
@@ -89,7 +89,15 @@ export function configPayload(
         findings: [
             ...findings,
             ...others.flatMap((one) => one.findings),
-            ...readerFindings({ engine: paths.engine, hub: primaryDir, from }, config),
+            ...readerFindings(
+                {
+                    engine: paths.engine,
+                    hub: primaryDir,
+                    from,
+                    folders: workspaceFoldersOf(workspace)
+                },
+                config
+            ),
             ...localFindings(config, paths.problems()),
             ...workspaceFindings(workspace, catalog),
             ...(paths.held?.() ?? []),
@@ -103,11 +111,7 @@ export function configPayload(
                 ? []
                 : sourcesFindings(
                       parts.portfolio,
-                      {
-                          newEntryFolders: source('new_entry_folders'),
-                          memoriesDir: source('memories_dir'),
-                          wallpaperDir: source('wallpaper_dir')
-                      },
+                      { newEntryFolders: source('new_entry_folders'), of: source },
                       primaryDir
                   ))
         ]

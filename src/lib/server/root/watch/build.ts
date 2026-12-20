@@ -34,6 +34,7 @@ import { shapeSchema } from '../../../data/snapshot/schema/json.ts';
 import { localFile } from '../../../data/sources/config/local.ts';
 import {
     joinedSchemas,
+    hubAt,
     scopedSchemas,
     withSchemas,
     type NamedSchema,
@@ -235,7 +236,13 @@ export function buildHubs(
         text
     );
     const sets = built.map(({ one, build }) =>
-        one === hubs[0] && primary !== null ? build.schemas : scopedSchemas(one.key, build.schemas)
+        one === hubs[0] && primary !== null
+            ? build.schemas
+            : scopedSchemas(
+                  one.key,
+                  build.schemas,
+                  hubAt(one.dir, one.key, read.config.workspaceFolders).root
+              )
     );
     const builds = [
         ...built.map(({ build }) => build),

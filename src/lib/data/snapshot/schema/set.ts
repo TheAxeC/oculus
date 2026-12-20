@@ -9,7 +9,7 @@
 // them, so a rule that reaches `schemaFor` names roots by their workspace names. A file no rule
 // matches has no schema.
 
-import { matchesGlob } from 'node:path';
+import { matchesGlob, posix } from 'node:path';
 import { schemaText, type JsonSchema } from './json.ts';
 
 /**
@@ -50,14 +50,37 @@ export function withSchemas(set: SchemaSet, added: NamedSchema[]): SchemaSet {
  */
 export type EngineConfigAt = { root: string; path: string };
 
+/** Where a hub's folder lies in the workspace: the workspace folder holding it and the path in it. */
+export type HubAt = { root: string; path: string };
+
 /**
- * The set with its `hub` globs as the globs of the workspace folder `root` that holds the hub, and
- * its `engine` globs as the globs of each folder that holds oculus's own config folder, written
- * below the path of the config folder in it. A rule left with no root to govern is dropped.
+ * Where the hub at the folder `dir` lies: in the nearest of the workspace folders `folders` that
+ * holds it, by that folder's key and the hub's path inside it; at the top of the root `key` when
+ * no workspace folder holds it.
+ */
+export function hubAt(
+    dir: string,
+    key: string,
+    folders: readonly { key: string; dir: string }[]
+): HubAt {
+    let nearest: { key: string; dir: string } | null = null;
+    for (const folder of folders) {
+        const holds = dir === folder.dir || dir.startsWith(`${folder.dir}/`);
+        if (holds && (nearest === null || folder.dir.length > nearest.dir.length)) nearest = folder;
+    }
+    if (nearest === null) return { root: key, path: '' };
+    return { root: nearest.key, path: dir.slice(nearest.dir.length).replace(/^\/+/, '') };
+}
+
+/**
+ * The set with its `hub` globs as the globs of the workspace folder that holds the hub, written
+ * below the hub's path in it (`at`), and its `engine` globs as the globs of each folder that holds
+ * oculus's own config folder, written below the path of the config folder in it. A rule left with
+ * no root to govern is dropped.
  */
 export function resolvedSchemas(
     set: SchemaSet,
-    root: string,
+    at: HubAt,
     engine: readonly EngineConfigAt[]
 ): SchemaSet {
     const rules: SchemaRule[] = [];
@@ -66,7 +89,12 @@ export function resolvedSchemas(
         const add = (key: string, globs: string[]): void => {
             roots[key] = [...(roots[key] ?? []), ...globs];
         };
-        if (hub !== undefined) add(root, hub);
+        if (hub !== undefined) {
+            add(
+                at.root,
+                at.path === '' ? hub : hub.map((glob) => posix.normalize(`${at.path}/${glob}`))
+            );
+        }
         if (own !== undefined) {
             for (const at of engine) {
                 add(at.root, at.path === '' ? own : own.map((glob) => `${at.path}/${glob}`));
@@ -79,22 +107,22 @@ export function resolvedSchemas(
 }
 
 /**
- * The schemas of a hub other than the primary, as rules for the files of its root alone: each rule
- * that governs files of the hub keeps its globs for the root `key`, and each name gets the key in
- * front so it cannot meet a schema of another hub. The rules for oculus's own config folder and for
- * any root are the primary's set to hold.
+ * The schemas of the hub `key` other than the primary, as rules for the files of the workspace
+ * folder `root` that holds it alone: each rule that governs files of the hub keeps its globs for
+ * that folder, and each name gets the key in front so it cannot meet a schema of another hub. The
+ * rules for oculus's own config folder and for any root are the primary's set to hold.
  */
-export function scopedSchemas(key: string, set: SchemaSet): SchemaSet {
+export function scopedSchemas(key: string, set: SchemaSet, root: string = key): SchemaSet {
     const rules: SchemaRule[] = [];
     const texts: Record<string, string> = {};
     for (const rule of set.rules) {
-        const globs = rule.roots?.[key];
+        const globs = rule.roots?.[root];
         if (globs === undefined || !Object.hasOwn(set.texts, rule.name)) continue;
         const name = `${key}:${rule.name}`;
         texts[name] = set.texts[rule.name];
         rules.push({
             name,
-            roots: { [key]: globs },
+            roots: { [root]: globs },
             ...(rule.within === undefined ? {} : { within: rule.within })
         });
     }

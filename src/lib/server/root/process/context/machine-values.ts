@@ -130,7 +130,7 @@ function maskedRows(value: unknown): unknown {
 }
 
 /**
- * Each hub's `.oculus/local.yml` for the This machine scope of Settings, by the hub's name: its
+ * Each hub's `.oculus/local.yml` for the This machine scope of Settings, by the hub's key: its
  * values as the file writes them, each `downloads` secret as `true`, and the digest of its text,
  * which a save of the scope is checked against. A file that does not parse gives the line it
  * stops at and no word of its text; a file that cannot be read is answered as not there.

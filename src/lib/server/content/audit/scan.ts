@@ -53,7 +53,7 @@ const KINDS: AuditKind[] = ['todo', 'data', 'conform', 'manifest', 'readability'
  * section order and, inside a section, by the project or collection they are about.
  */
 export function auditFindings(input: AuditInput): AuditFinding[] {
-    const { found, add } = collector(input.catalog, input.root, input.primary);
+    const { found, add } = collector(input.catalog, input.root, input.primary, input.place);
     markers(input, add);
     gaps(input, add);
     requiredSections(input, add);

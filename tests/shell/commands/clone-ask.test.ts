@@ -25,10 +25,14 @@ setGlyphs(glyphCatalog(config));
 const ANSWER = { ok: true, changed: [], refused: [] };
 
 /** An unsaved workspace holding one folder, a hub, which Open has to ask about. */
-const HOLDING = { open: null, folders: [{ key: 'notes', dir: '/work/notes', hub: true }] };
+const HOLDING = {
+    open: null,
+    folders: [{ key: 'notes', dir: '/work/notes', hubs: [''] }],
+    hubs: [{ key: 'notes', root: 'notes', path: '' }]
+};
 
 /** The same workspace when its folder is no hub, so a workspace file has nowhere to be kept. */
-const NO_HUB = { open: null, folders: [{ key: 'notes', dir: '/work/notes', hub: false }] };
+const NO_HUB = { open: null, folders: [{ key: 'notes', dir: '/work/notes' }], hubs: [] };
 
 /** The words on the buttons of the question as drawn for a store in this state. */
 async function drawn(

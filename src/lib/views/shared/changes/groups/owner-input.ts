@@ -18,8 +18,11 @@ import { registrationLabel, type Registration } from '$lib/state/workbench/navig
 import { realRoot } from '$lib/state/sources/repositories/repositories';
 import type { OwnerInput } from '$lib/state/sources/repositories/changes/owners';
 
-/** A folder of the workspace: its name, its folder, its real path, and whether it is a hub. */
-type Folder = { key: string; dir: string; real?: string; hub?: true };
+/** A folder of the workspace: its name, its folder and its real path. */
+type Folder = { key: string; dir: string; real?: string };
+
+/** A hub of the workspace: its key, the workspace folder holding it and its path there. */
+type Hub = { key: string; root: string; path: string };
 
 /** What the input is read from. */
 type OwnerSources = {
@@ -28,11 +31,12 @@ type OwnerSources = {
     /** The absolute folder of a project (selectors' `folderOf`). */
     folderOf: (project: Project) => string;
     folders: readonly Folder[];
+    hubs: readonly Hub[];
     /** Every view registration, and the merged configuration the catalogue's groups come from. */
     views: Registration[];
     config: Record<string, unknown> | undefined;
     /**
-     * The `collections:` list as written and the feed words of each hub by the hub's name (the
+     * The `collections:` list as written and the feed words of each hub by the hub's key (the
      * config payload's `hubs`), null before the config payload.
      */
     vocabs: {
@@ -72,16 +76,35 @@ export function ownerInput(sources: OwnerSources): OwnerInput {
         collections: sources.collections,
         folderOf: sources.folderOf,
         labelOf,
-        hubs: sources.folders.filter((one) => one.hub === true),
+        hubs: hubFolders(sources.folders, sources.hubs, false),
         real: (path) => realRoot(path, sources.folders),
         catalogue,
         files
     };
 }
 
+/**
+ * The hubs of the workspace by their folders: the folder of the workspace folder holding each, its
+ * real path when `real` and that path is known, joined with the hub's path there. A hub whose
+ * workspace folder is not listed is left out.
+ */
+function hubFolders(
+    folders: readonly Folder[],
+    hubs: readonly Hub[],
+    real: boolean
+): { key: string; dir: string }[] {
+    return hubs.flatMap((hub) => {
+        const folder = folders.find((one) => one.key === hub.root);
+        if (folder === undefined) return [];
+        const top = real ? (folder.real ?? folder.dir) : folder.dir;
+        return [{ key: hub.key, dir: hub.path === '' ? top : `${top}/${hub.path}` }];
+    });
+}
+
 /** The hubs of the workspace by the real paths of their folders, which the index compares. */
-export function realHubs(folders: readonly Folder[]): { key: string; dir: string }[] {
-    return folders
-        .filter((one) => one.hub === true)
-        .map((one) => ({ key: one.key, dir: one.real ?? one.dir }));
+export function realHubs(
+    folders: readonly Folder[],
+    hubs: readonly Hub[]
+): { key: string; dir: string }[] {
+    return hubFolders(folders, hubs, true);
 }

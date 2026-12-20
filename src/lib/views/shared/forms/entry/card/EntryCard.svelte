@@ -39,11 +39,15 @@
     //
     // The entry's own folder, when it is read from one, is a row of the menu's Open run: it opens a
     // Files tab rooted at it and offers Open Workbench, the workbench of that folder. An entry that
-    // is a row carries Make Folder for Entry, which moves it into a folder of its own, and one
-    // read from its own folder Detach Folder, which moves it back into its row
-    // (FolderMoveAsk.svelte asks first). The strip holds the Workbench of that folder, and Page.
-    // An entry whose lead is the user carries the Lead badge where the collection draws the roles
-    // (`lead`).
+    // is a row carries Make Folder for Entry, which moves it into a folder of its own, and one read
+    // from its own folder Detach Folder, which moves it back into its row (FolderMoveAsk.svelte
+    // asks first); a hub's record, which is always its folder, carries neither. The strip holds the
+    // Workbench of that folder, and Page. An entry whose lead is the user carries the Lead badge
+    // where the collection draws the roles (`lead`). A hub, an entry of the hubs collection,
+    // carries the primary mark first in its meta row when it is the workspace's primary, counts
+    // its own findings, those of its files (hub-read.ts), in the record's findings mark beside the
+    // findings about its record, and draws its key, its folder and its counts under its fields
+    // (HubLines.svelte).
 
     import { answerWords } from '../../answer-words';
     import type { WriteAnswer } from '$lib/state/client/writes.svelte';
@@ -64,6 +68,8 @@
     import FolderMoveAsk from '../FolderMoveAsk.svelte';
     import type { FolderMoveOf } from '../entry-folder';
     import NamedBy from './NamedBy.svelte';
+    import HubLines from './HubLines.svelte';
+    import { hubRead } from './hub-read';
     import type { Referrer } from '$lib/state/forms/referrers';
     import {
         entryStatus,
@@ -83,7 +89,7 @@
         stripNames,
         type Keeps
     } from '$lib/state/boards/structure/cross-links';
-    import { rootOf } from '$lib/state/shared/page/hubs';
+    import { HUBS_REGISTRY, rootOf } from '$lib/state/shared/page/hubs';
     import { findingAbout } from '$lib/state/system/findings/owner';
     import { entryWords } from '$lib/state/shared/page/idents';
     import type { ViewSource } from '$lib/state/sessions/view-source';
@@ -95,6 +101,7 @@
     const {
         entities: { portfolio },
         folders,
+        fs: { primary },
         layout: { showFolderInFiles },
         selectors: { collectionsOfKey, configMap },
         source: { unsavedFile },
@@ -209,6 +216,8 @@
     const held = $derived(
         collectionsOfKey(collection).find((one) => rootOf(one) === rootOf(entry))
     );
+    /** Whether the entry is a hub, a record of the hubs collection, whose card says more. */
+    const hub = $derived(held?.registry === HUBS_REGISTRY);
     const people = $derived(Object.values(portfolio()?.entities.people ?? {}));
     /** The names the strips' `waiting-on:` values are read against, once per snapshot. */
     const names = $derived(stripNames(portfolio(), client.entities.reads));
@@ -229,6 +238,7 @@
         showActions({
             entry,
             root,
+            hubs: client.fs.hubs(),
             served: (at) => folders.served(at),
             onfiles: (path, at) => showFolderInFiles(path, at),
             onworkbench: (path, at) =>
@@ -270,6 +280,7 @@
             onedit: () => openEntry(client, file, entry, schema, fault, onsaid),
             ondelete: () => (deleting = true),
             folder: entry.folder !== undefined,
+            alwaysFolder: hub,
             onmove: (kind) => {
                 moving = {
                     kind,
@@ -308,6 +319,11 @@
 </script>
 
 {#snippet meta()}
+    {#if hub && primary() === root}
+        <Tooltip text={t('collection.hub_primary_tip')}>
+            <Tag label={t('collection.hub_primary')} glyph="star" />
+        </Tooltip>
+    {/if}
     {#if lead}
         <Tag label={t('roles.lead')} glyph={t('roles.lead_glyph')} titled />
     {/if}
@@ -323,6 +339,9 @@
 
 {#snippet lines()}
     <EntryFields {entry} {collection} {schema} {root} {onsaid} {more} {onmore} />
+    {#if hub}
+        <HubLines {entry} />
+    {/if}
 {/snippet}
 
 {#snippet left()}
@@ -331,6 +350,9 @@
 
 {#snippet right()}
     <EntryFields {entry} {collection} {schema} {root} {onsaid} {more} {onmore} column="right" />
+    {#if hub}
+        <HubLines {entry} page />
+    {/if}
     <NamedBy {named} />
 {/snippet}
 
@@ -344,6 +366,7 @@
         {pinned}
         record={entry}
         findingsOf={findingAbout(collection, entry)}
+        findingsAlso={hub ? hubRead(client, root).found : []}
         {actions}
         {strip}
         {dated}

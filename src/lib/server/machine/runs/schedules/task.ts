@@ -137,7 +137,7 @@ export function offeredTasks(open: TaskHubs): HubTask[] | null {
 }
 
 /**
- * The name of the hub a schedule's task names (the primary for no name) and the tasks its
+ * The key of the hub a schedule's task names (the primary for no name) and the tasks its
  * `update_tasks` lists, or null when it names no hub of the workspace or there is no primary.
  */
 export function listedTasks(
@@ -150,9 +150,9 @@ export function listedTasks(
 }
 
 /**
- * The hub a press or a schedule names: the primary for no name, else the hub of that name, compared
- * as written. A name no hub of the workspace holds is refused with `hub-unknown` naming it, and no
- * name with no primary with `no-primary`.
+ * The hub a press or a schedule names: the primary for no name, else the hub whose key it is,
+ * compared as written. A key no hub of the workspace has is refused with `hub-unknown` naming it,
+ * and no name with no primary with `no-primary`.
  */
 export function namedHub(
     open: TaskHubs,
@@ -162,9 +162,9 @@ export function namedHub(
         const hub = open.hubs.find((one) => one.name === name);
         return hub === undefined ? { refused: 'hub-unknown', names: [name] } : { hub };
     }
-    if (open.primary === null || open.primaryDir === null)
-        return { refused: 'no-primary', names: [] };
-    return { hub: { name: open.primary, dir: open.primaryDir } };
+    const primary = open.hubs.find((one) => one.name === open.primary);
+    if (primary === undefined) return { refused: 'no-primary', names: [] };
+    return { hub: primary };
 }
 
 /**

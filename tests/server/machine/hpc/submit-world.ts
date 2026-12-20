@@ -82,7 +82,8 @@ export function world(
             Promise.resolve({ stdout: '12345;utwente\n', stderr: '', code: 0 })
     );
     const deps: SubmitDeps = {
-        roots: () => [{ key: 'hub', dir: hub, hub: true }],
+        roots: () => [{ key: 'hub', dir: hub, hubs: [''] }],
+        hubs: () => [{ name: 'hub', dir: hub }],
         projects: () => [
             fixtureProject({
                 id: 'hub:p',

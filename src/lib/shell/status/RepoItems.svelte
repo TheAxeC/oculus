@@ -78,9 +78,13 @@
     const BRANCH_GLYPH = 'branch';
     const DETACHED_GLYPH = 'commit';
 
-    /** A pick of the repository item's list makes that repository the last chosen. */
+    /**
+     * A pick of the repository item's list makes that repository the last chosen, written as its
+     * place in the workspace: the innermost workspace folder holding it and the path inside it.
+     */
     function chooseRepository(root: string): void {
-        setStatusRepository(root);
+        const place = listed.find((one) => one.root === root)?.place ?? null;
+        if (place !== null) setStatusRepository(place);
     }
 
     /** The words that say why the repository is the one followed, by the rule that chose it. */

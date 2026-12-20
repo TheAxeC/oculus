@@ -15,7 +15,7 @@ import {
     writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { parse } from 'yaml';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -26,8 +26,9 @@ import {
     unplacedGroup
 } from '../../../src/lib/data/sources/config.ts';
 import { collectionViews } from '../../../src/lib/data/snapshot/normalise.ts';
+import { placeForm } from '../../../src/lib/data/helpers/keys/setting-place.ts';
 import { portfolioConfigFrom } from '../../../src/lib/data/index.ts';
-import { buildOneHub } from '../../fixtures/hubs/hub-build.ts';
+import { buildOneHub, placesOfHub } from '../../fixtures/hubs/hub-build.ts';
 import { createChecker, checkDocument } from '../../../src/lib/data/snapshot/schema/check.ts';
 import { schemaFor } from '../../../src/lib/data/snapshot/schema/set.ts';
 import { HUB_FILE } from '../../../src/lib/data/helpers/hub-names.ts';
@@ -524,13 +525,14 @@ describe("oculus's own config directory", () => {
     function checkDocs(hub: string): void {
         const { config } = loadConfig(engineDir(), { hub });
         const groups = readGroups(config).map((group) => group.id);
-        const docs = config.docs as { label: string; path: string; group: string }[];
+        const docs = config.docs as { label: string; path: unknown; group: string }[];
         expect(docs.length).toBeGreaterThan(0);
         for (const entry of docs) {
             expect(groups).toContain(entry.group);
-            expect(entry.path.startsWith('/')).toBe(false);
-            expect(entry.path.includes('..')).toBe(false);
-            expect(entry.path.endsWith('.md')).toBe(true);
+            const path = placeForm(entry.path)?.path ?? '';
+            expect(path.startsWith('/')).toBe(false);
+            expect(path.includes('..')).toBe(false);
+            expect(path.endsWith('.md')).toBe(true);
             expect(entry.label.length).toBeGreaterThan(0);
         }
     }
@@ -555,7 +557,7 @@ describe("oculus's own config directory", () => {
     // registries' keys, so the portfolio is the demo hub's.
     it('passes every config file through the schema it is matched to', () => {
         const { config } = loadConfig(engineDir(), { hub: DEMO_HUB });
-        const portfolio = portfolioConfigFrom(config);
+        const portfolio = portfolioConfigFrom(config, undefined, placesOfHub(DEMO_HUB));
         const checker = createChecker();
         const dir = join(engineDir(), 'config');
         const held = [
@@ -587,7 +589,7 @@ describe("oculus's own config directory", () => {
 
     it('describes every flag of stages, forms, chips, statuses, lead_statuses and tiers and every key of a roles and categories row in the schema of vocab.yml', () => {
         const { config } = loadConfig(engineDir(), { hub: DEMO_HUB });
-        const portfolio = portfolioConfigFrom(config);
+        const portfolio = portfolioConfigFrom(config, undefined, placesOfHub(DEMO_HUB));
         const dir = join(engineDir(), 'config');
         const { schemas } = buildOneHub(
             DEMO_HUB,
@@ -635,7 +637,7 @@ describe("oculus's own config directory", () => {
      */
     function hubFileProblems(hub: string, files: Record<string, string> = {}): string[] {
         const { config } = loadConfig(engineDir(), { hub });
-        const portfolio = portfolioConfigFrom(config);
+        const portfolio = portfolioConfigFrom(config, undefined, placesOfHub(hub));
         const checker = createChecker();
         // The set the server serves: the build's, with the schemas of the files its readers own.
         const schemas = withOwnSchemas(
@@ -679,7 +681,7 @@ describe("oculus's own config directory", () => {
         const page = readFileSync(join(engineDir(), TEMPLATES_PAGE), 'utf8');
         const chosen = collectionTemplates(page);
         const written: [string, string][] = [
-            [HUB_FILE, hubConfigText(page, chosen)],
+            [HUB_FILE, hubConfigText(page, chosen, { root: basename(hub), path: '' })],
             ...chosen.map((one): [string, string] => [one.file, one.body]),
             [
                 '.oculus/workspaces/scratch.yml',

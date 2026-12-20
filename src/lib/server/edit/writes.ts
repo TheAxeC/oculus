@@ -23,22 +23,22 @@
 // Literature (edit/feeds/feeds.ts and edit/feeds/literature.ts write them), writes/entries.ts for a
 // collection file, records/records.ts for a new entry (a row, or a folder of its own) and the moves
 // of an entry between its row and a folder (Make Folder for Entry, Attach Folder to Entry...,
-// Detach Folder), writes/subtasks.ts for a subtask line, a follow-up note and the career file,
-// writes/bodies.ts for the body parsers (one per kind of write), writes/file-undo.ts for taking
-// back a file operation, and the writers of configuration files, in writes/config/: deck.ts for a
-// deck group's slides, audit-mute.ts for the audit's mute list, rail.ts for the rail list,
-// folders.ts for the open workspace's folders, config-key.ts for one option of oculus's defaults
-// files, config-value.ts for one list or family of one and config-reset.ts for taking one out
-// again, each written in the open workspace file or a hub's settings file, the primary's or the one
-// of the hub the write names (config-place.ts, config-write.ts). What an importer of this module
-// needs of them is re-exported here, so an importer may name this module or the one that holds the
-// function.
+// Detach Folder), records/hub-delete.ts for the delete of a hub's record, writes/subtasks.ts for a
+// subtask line, a follow-up note and the career file, writes/bodies.ts for the body parsers (one
+// per kind of write), writes/file-undo.ts for taking back a file operation, and the writers of
+// configuration files, in writes/config/: deck.ts for a deck group's slides, audit-mute.ts for the
+// audit's mute list, rail.ts for the rail list, folders.ts for the open workspace's folders,
+// config-key.ts for one option of oculus's defaults files, config-value.ts for one list or family
+// of one and config-reset.ts for taking one out again, each written in the open workspace file or a
+// hub's settings file, the primary's or the one of the hub the write names (config-place.ts,
+// config-write.ts). What an importer of this module needs of them is re-exported here, so an
+// importer may name this module or the one that holds the function.
 
 import { json } from '@sveltejs/kit';
 import { join, resolve } from 'node:path';
 import { appsSettings, changesKeep, type LocalConfig } from '../../data/sources/config.ts';
 import { FILES_KIND } from '../../data/file-ops.ts';
-import { keyOf } from '../../data/helpers/hub-names.ts';
+import { HUBS_REGISTRY, keyOf } from '../../data/helpers/hub-names.ts';
 import type { FactRecordKind } from '../../data/shapes/project-facts.ts';
 import { folderGlobs, type FolderGlobs } from '../../data/sources/documents/folder-globs.ts';
 import type { HubSettings } from '../../data/index.ts';
@@ -57,6 +57,7 @@ import { glyphNames } from '../../data/sources/config/rail.ts';
 import { writeManifest } from './writes/manifest.ts';
 import { folderMove, writeNewEntry } from './records/records.ts';
 import { isFolderAct, undoFolderMove } from './records/record-undo.ts';
+import { deleteHubRecord } from './records/hub-delete.ts';
 import { configWrite } from './writes/config/config-write.ts';
 import { writeDeckEdit } from './writes/config/lists/deck/deck-acts.ts';
 import { undoDeckEdit } from './writes/config/lists/deck/deck-undo.ts';
@@ -75,7 +76,13 @@ import {
     routedTarget,
     withHubId
 } from './writes/hubs.ts';
-import { primaryConfig, hubManifests, hubTargets, type HubTarget } from '../files/roots.ts';
+import {
+    primaryConfig,
+    hubManifests,
+    hubTargets,
+    workspaceFoldersOf,
+    type HubTarget
+} from '../files/roots.ts';
 import { filesTargetOf, undoFiles, type FilesDeps, type FilesTarget } from './writes/file-undo.ts';
 import { removeEntry, reorderCollection, writeEntry } from './writes/entries.ts';
 import {
@@ -122,7 +129,7 @@ import type { PortfolioConfig, Project } from '../../data/model/index.ts';
 export type WriteTarget = {
     /** The primary hub's folder, or null while the workspace has no primary. */
     hub: string | null;
-    /** The name of the hub `hub` is: the primary's, or null while the workspace has no primary. */
+    /** The key of the hub `hub` is: the primary's, or null while the workspace has no primary. */
     primary: string | null;
     config: PortfolioConfig;
     /** The engine directory this write's configuration was read from. */
@@ -338,13 +345,13 @@ export function target(
         config: primaryConfig(merged, open),
         engine,
         engineConfig: () => defaults().config,
-        career: careerRules(merged),
+        career: careerRules(merged, workspaceFoldersOf(open)),
         overrides: local.sessionsOverrides,
         nextBuild: server === undefined ? undefined : () => server.hub.nextVersion('portfolio'),
         projects: () => (server === undefined ? [] : projectsOf(server.hub)),
         entities: server === undefined ? undefined : (kind) => entitiesOf(server.hub, kind),
         deckGlobs: server?.deckGlobs ?? folderGlobs(),
-        bookmarks: perOculus(open.primaryDir, merged).bookmarks ?? undefined,
+        bookmarks: perOculus(open, merged).bookmarks ?? undefined,
         glyphs: glyphNames(merged) ?? [],
         hubs: hubTargets(open, settings),
         workspace: open,
@@ -637,7 +644,16 @@ export async function handleWrite(
         const outcome =
             at === null
                 ? NOT_FOUND
-                : removeEntry(at.into.hub, at.into.config, at.collection, at.id, at.into.bookmarks);
+                : removal.collection === HUBS_REGISTRY
+                  ? await deleteHubRecord(at.into, into.workspace, at.id, deps.trash)
+                  : removeEntry(
+                        at.into.hub,
+                        at.into.config,
+                        at.collection,
+                        at.id,
+                        at.into.bookmarks
+                    );
+        if ('error' in outcome) return json({ error: outcome.error }, { status: 500 });
         if (!outcome.found) {
             const error = words(
                 into.config.text,

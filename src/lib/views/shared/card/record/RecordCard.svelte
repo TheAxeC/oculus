@@ -8,7 +8,8 @@
     //
     // The head is the title (the page opener where the kind hands `ontitle`, words where it hands
     // none), then the meta row: the mark of the record's hub (RootChip.svelte), the chip of the
-    // open findings about the record the kind names (`findingsOf`, findings/FindingsMark.svelte),
+    // open findings about the record the kind names (`findingsOf`, with a hub's own beside them,
+    // `findingsAlso`, findings/FindingsMark.svelte),
     // the kind's chips and tags (`meta`), then one element CardActions.svelte draws under the
     // pointer, as `--card-at-rest` says (ui/frame/card/Card.svelte): the strip of at most three
     // icons the kind names (`strip`) and, last in it, the "..." opener of the menu this card hands
@@ -53,7 +54,7 @@
     import CardActions from './CardActions.svelte';
     import RecordDetails from './page/RecordDetails.svelte';
     import FindingsMark from './findings/FindingsMark.svelte';
-    import type { FindingRecord } from '$lib/state/system/findings/findings.svelte';
+    import type { FindingRecord, FindingRow } from '$lib/state/system/findings/findings.svelte';
     import RootChip from '../RootChip.svelte';
     import DatedForm from '../../forms/dated/DatedForm.svelte';
     import Followups from '../../forms/dated/Followups.svelte';
@@ -108,6 +109,8 @@
          * (findings/FindingsMark.svelte); a card about no record counts none.
          */
         findingsOf?: FindingRecord;
+        /** Findings the head counts beside those about the record: a hub's own, by their files. */
+        findingsAlso?: FindingRow[];
         /** The hover words of the card's title, where it is cut from a longer one. */
         tip?: string;
         /** The menu's accessible name. */
@@ -173,6 +176,7 @@
         ontitle,
         record,
         findingsOf,
+        findingsAlso = [],
         tip,
         label = t('project.menu.record_label'),
         actions = [],
@@ -343,7 +347,7 @@
             {#snippet meta()}
                 <RootChip {record} />
                 {#if findingsOf !== undefined}
-                    <FindingsMark about={findingsOf} />
+                    <FindingsMark about={findingsOf} also={findingsAlso} />
                 {/if}
                 {@render kindMeta?.()}
                 {#if every.length > 0}

@@ -278,6 +278,12 @@ describe("loadConfig with the hub's settings file", () => {
         return file;
     }
 
+    /** The place `path` in the workspace folder `hub`, as a settings file writes it and as read. */
+    const PHOTOS = { root: 'hub', path: '.oculus/photos' };
+    const CAREER = { root: 'hub', path: 'other/career.yml' };
+    const PHOTOS_LINE = 'memories_dir: { root: hub, path: .oculus/photos }';
+    const CAREER_LINE = 'career_file: { root: hub, path: other/career.yml }';
+
     /** The finding sentence of the catalog for a key, with its values filled in. */
     function sentence(config: Record<string, unknown>, key: string, ...values: string[]): string {
         return values.reduce(
@@ -294,10 +300,10 @@ describe("loadConfig with the hub's settings file", () => {
             [
                 'slurm:',
                 '  resource: [other]',
-                'memories_dir: .oculus/photos',
+                PHOTOS_LINE,
                 'project_docs:',
                 '  - { name: README.md, label: README }',
-                'career_file: other/career.yml',
+                CAREER_LINE,
                 'app_settings:',
                 '  notes.width: 100',
                 ''
@@ -310,9 +316,9 @@ describe("loadConfig with the hub's settings file", () => {
         expect(slurm.poll_min).toBe(
             (loadConfig(engine).config.slurm as Record<string, unknown>).poll_min
         );
-        expect(config.memories_dir).toBe('.oculus/photos');
+        expect(config.memories_dir).toEqual(PHOTOS);
         expect(config.project_docs).toEqual([{ name: 'README.md', label: 'README' }]);
-        expect(config.career_file).toBe('other/career.yml');
+        expect(config.career_file).toEqual(CAREER);
         expect(config.app_settings).toEqual({ 'notes.width': 100 });
         expect(from['slurm.resource']).toBe(HUB_FILE);
         expect(from.memories_dir).toBe(HUB_FILE);
@@ -324,7 +330,7 @@ describe("loadConfig with the hub's settings file", () => {
         const hub = scratch();
         const file = settings(
             hub,
-            'theme: dark\nslurm: { resource: [x], poll_min: 3 }\nvenues_file: other/venues.yml\ncareer_file: other/career.yml\n'
+            `theme: dark\nslurm: { resource: [x], poll_min: 3 }\nvenues_file: other/venues.yml\n${CAREER_LINE}\n`
         );
         const engineOnly = loadConfig(engine).config;
         const { config, findings } = loadConfig(engine, { hub });
@@ -339,7 +345,7 @@ describe("loadConfig with the hub's settings file", () => {
         expect(messages).toContain(sentence(config, 'hub_key_unknown', 'venues_file'));
         expect(config.theme).toEqual(engineOnly.theme);
         expect(config.venues_file).toBeUndefined();
-        expect(config.career_file).toBe('other/career.yml');
+        expect(config.career_file).toEqual(CAREER);
         const slurm = config.slurm as Record<string, unknown>;
         expect(slurm.poll_min).toBe((engineOnly.slurm as Record<string, unknown>).poll_min);
         expect(slurm.resource).toEqual(['x']);
@@ -348,10 +354,7 @@ describe("loadConfig with the hub's settings file", () => {
     it('names a key the primary hub alone is read for, set in another hub, and applies none of it', () => {
         const engine = engineCopy();
         const hub = scratch();
-        const file = settings(
-            hub,
-            'career_file: other/career.yml\nslurm: { resource: x }\nmemories_dir: .oculus/photos\n'
-        );
+        const file = settings(hub, `${CAREER_LINE}\nslurm: { resource: x }\n${PHOTOS_LINE}\n`);
         const engineOnly = loadConfig(engine).config;
         const { config, findings } = loadConfig(engine, { hub, other: 'lab' });
         expect(findings.map((one) => [one.file, one.key])).toEqual([
@@ -366,14 +369,14 @@ describe("loadConfig with the hub's settings file", () => {
         expect((config.slurm as Record<string, unknown>).resource).toEqual(
             (engineOnly.slurm as Record<string, unknown>).resource
         );
-        expect(config.memories_dir).toBe('.oculus/photos');
+        expect(config.memories_dir).toEqual(PHOTOS);
     });
 
     it.each([
         ['is empty', ''],
         ['is a list', '- a\n- b\n'],
         ['does not parse', 'slurm: [unclosed\n'],
-        ['holds a key twice', 'career_file: other/a.yml\ncareer_file: other/b.yml\n']
+        ['holds a key twice', `${CAREER_LINE}\n${CAREER_LINE}\n`]
     ])('keeps the engine values and names the file when the file %s', (_row, body) => {
         const engine = engineCopy();
         const hub = scratch();
@@ -392,14 +395,11 @@ describe("loadConfig with the hub's settings file", () => {
         expect(loadConfig(engine, { hub }).findings).toEqual([]);
         expect(loadConfig(engine, { hub }).config.memories_dir).toBe('.oculus/memories');
         mkdirSync(join(hub, '.oculus', 'config'), { recursive: true });
-        writeFileSync(
-            join(hub, '.oculus', 'config', 'sources.yml'),
-            'memories_dir: .oculus/photos\n'
-        );
+        writeFileSync(join(hub, '.oculus', 'config', 'sources.yml'), `${PHOTOS_LINE}\n`);
         expect(loadConfig(engine, { hub }).config.memories_dir).toBe('.oculus/memories');
-        settings(hub, 'memories_dir: .oculus/photos\n');
+        settings(hub, `${PHOTOS_LINE}\n`);
         expect(loadConfig(engine).config.memories_dir).toBe('.oculus/memories');
-        expect(loadConfig(engine, { hub }).config.memories_dir).toBe('.oculus/photos');
+        expect(loadConfig(engine, { hub }).config.memories_dir).toEqual(PHOTOS);
     });
 });
 

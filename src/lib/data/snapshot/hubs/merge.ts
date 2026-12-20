@@ -2,7 +2,7 @@
 // its own by `builtHub` of data/index.ts, with its own settings, and the builds are joined here,
 // which is the one place a record gets its id: every record of every hub, the primary's included,
 // has the internal id `<hub>:<key>`, the key being what its own hub's files name it by, and carries
-// the hub's name in `root`. A project of a workspace folder that is no hub, in a workspace with no
+// the hub's key in `root`. A project of a workspace folder that is no hub, in a workspace with no
 // primary, is a part of its own whose hub is the folder's name.
 //
 // A reference names a key, and resolves in its own hub first, then in the other hubs: one other
@@ -40,7 +40,7 @@ import { targetRegistry } from '../schema/lists.ts';
 import { throughSchema, type Reach, type SourceNames } from './references.ts';
 
 /**
- * One hub's own build, in the workspace's folder order: the hub's name, its snapshot, whose records
+ * One hub's own build, in the workspace's folder order: the hub's key, its snapshot, whose records
  * have the keys its files give them, and the absolute path of each of its registry files (the empty
  * text for a part with none).
  */
@@ -295,7 +295,7 @@ function joined<T extends { id: Id }>(
 
 /**
  * The findings of one part, the record each names given the part's hub where the check that
- * raised it, which reads one hub's files, left the hub's name empty.
+ * raised it, which reads one hub's files, left the hub's key empty.
  */
 function partFindings(part: HubPart): Finding[] {
     return part.snapshot.findings.map((finding) =>

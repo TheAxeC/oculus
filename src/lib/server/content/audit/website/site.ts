@@ -10,6 +10,7 @@
 
 import { basename, dirname, isAbsolute, join } from 'node:path';
 import { byKey, isMap } from '../../../../data/helpers/guards.ts';
+import { placeDir, type SettingPlace } from '../../../../data/helpers/keys/setting-place.ts';
 import type { Project } from '../../../../data/model/index.ts';
 import type { WebsiteFiles } from '../../../../data/sources/config/settings/files.ts';
 import { seen } from '../../../core/git/run.ts';
@@ -62,11 +63,22 @@ export function readSite(value: unknown, path: string, key: string): SiteFile {
 }
 
 /**
- * The website's folder on disk, the primary hub's folder and the setting's folder joined, and the
- * empty text while the setting names none.
+ * The website's folder on disk: the place the setting names under the workspace folder its `root`
+ * names (`placeDir`, the primary hub's folder `hub` for a place with no root), and the empty text
+ * while the setting names none or a folder the workspace does not hold.
  */
-export function websiteDir(hub: string, folder: string): string {
-    return folder === '' ? '' : join(hub, folder);
+export function websiteDir(
+    hub: string,
+    folder: SettingPlace | null,
+    folders: readonly { key: string; dir: string }[]
+): string {
+    return folder === null ? '' : (placeDir(folder, hub, folders) ?? '');
+}
+
+/** The website's folder as a message names it: `<folder>/<path>`, or the path alone. */
+export function websiteWhere(folder: SettingPlace | null): string {
+    if (folder === null) return '';
+    return [folder.root ?? '', folder.path].filter((one) => one !== '').join('/');
 }
 
 /**

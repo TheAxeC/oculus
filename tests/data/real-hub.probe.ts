@@ -54,7 +54,7 @@ const COLLECTIONS = portfolio.collections;
 
 const { manifests, findings } = readHubRecords(
     hub,
-    { folders: [], own: '', primary: null },
+    { folders: [], hubs: [], own: '', primary: null },
     portfolio.text,
     { collections: { keys: COLLECTIONS.map((one) => one.key), projects: 'projects' } }
 );

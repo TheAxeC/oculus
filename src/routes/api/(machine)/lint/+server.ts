@@ -17,7 +17,8 @@ import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = ({ request, locals }) => {
     const server = locals.server;
-    const roots = withSecrets(server.workspace.open().roots, server.secretsDir);
+    const open = server.workspace.open();
+    const roots = withSecrets(open.roots, open.hubs, server.secretsDir);
     return handleLint(request, locals.token, roots, {
         settings: () => lintSettings(locals.config().config),
         approvals: () => server.local.approvals ?? defaultApprovalsPath(),

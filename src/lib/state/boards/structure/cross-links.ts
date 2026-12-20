@@ -18,7 +18,7 @@
 // caller can draw a strip whose waiting states lack them.
 
 import { anyWord, hasWord, recordWords, type WordsOf } from '../../../data/shapes/vocab-keys.ts';
-import { holdersOf, resolvedId, rootOf } from '../../../data/helpers/hub-names.ts';
+import { HUBS_REGISTRY, holdersOf, resolvedId, rootOf } from '../../../data/helpers/hub-names.ts';
 import { listedWords } from '../../../data/shapes/project-facts.ts';
 import { categoriesOf, categoryOf, type Category } from '../../../data/shapes/boards/categories.ts';
 import { rolesOf } from '../../../data/shapes/boards/roles.ts';
@@ -228,12 +228,13 @@ function affiliatedTo(
  * The projects that name one entry, every one of them, a project in a row carrying `archival`
  * included.
  *
- * Which projects those are is the collection's own question and has four answers: an entry of the
+ * Which projects those are is the collection's own question and has five answers: an entry of the
  * collection whose entry names the `funding` registry is a scheme, named by the manifests'
  * `funding:` tags; an entry of the `organisations` registry is an organisation, named by the
  * projects whose team holds a person affiliated to it (`affiliatedTo`, among `people`, the people
- * of the snapshot); an entry of the `resources` registry is a resource, named by the manifests'
- * `compute:`; and every other collection has no project-side inverse, so it is the entry's own
+ * of the snapshot); an entry of the `hubs` registry is a hub, whose projects are those read in it;
+ * an entry of the `resources` registry is a resource, named by the manifests' `compute:`; and
+ * every other collection has no project-side inverse, so it is the entry's own
  * `related:` list of keys. `collection` is the collection of the entry's own hub that holds it,
  * none when the snapshot holds no such collection. An entry of a registry has the id of its record,
  * which every reference of a manifest is resolved to. A key of the entry's `related:` names the
@@ -252,6 +253,9 @@ export function namedProjects(
         return projects.filter((project) => project.fundingIds.includes(entry.id));
     }
     if (collection?.registry === 'organisations') return affiliatedTo(entry.id, projects, people);
+    if (collection?.registry === HUBS_REGISTRY) {
+        return projects.filter((project) => rootOf(project) === rootOf(entry));
+    }
     if (collection?.registry === 'resources') {
         return projects.filter((project) => project.resourceIds.includes(entry.id));
     }

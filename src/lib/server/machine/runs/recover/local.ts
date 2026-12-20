@@ -131,7 +131,7 @@ function finished(place: LocalPlace, deps: LocalDeps): void {
 export type LocalPlace = { hub: string; key: string; folder: string };
 
 /**
- * The dataset's place on this Mac, or null when the hub's name or the key is unusable or `path:`
+ * The dataset's place on this Mac, or null when the hub's key or the key is unusable or `path:`
  * is not under `~/<dataDir>`, the folder of `recover.data_dir`: nothing is written or started for
  * such a set.
  */

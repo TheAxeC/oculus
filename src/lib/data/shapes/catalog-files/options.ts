@@ -50,7 +50,12 @@ const optionWords = {
         .describe('true holds a number, or each item of a list of numbers, to a whole number.'),
     form: z.enum(FORMS).optional().describe('The form a text, or each item of a list, is held to.'),
     slots: z.array(text).optional().describe('The names of the fixed items of a list.'),
-    items: z.literal('number').optional().describe("number makes a list's items numbers."),
+    items: z
+        .enum(['number', 'place'])
+        .optional()
+        .describe(
+            "number makes a list's items numbers, place makes them places of the workspace: a text, or a workspace folder and a path inside it ({ root, path })."
+        ),
     joined: z
         .boolean()
         .optional()

@@ -7,7 +7,7 @@
     //
     // The choices are the people a `foreign_key: people` field of a record of the hub `root`
     // offers (state/forms/schema.ts `recordChoices`): that hub's people first, then a person only
-    // one other hub holds, with that hub's name. A pick writes the person's key, which is what the
+    // one other hub holds, with that hub's key. A pick writes the person's key, which is what the
     // line names, and offers no Add person: a line names the people the registry holds.
 
     import Field from '$lib/ui/forms/Field.svelte';
@@ -23,7 +23,7 @@
     } = useState();
 
     type Props = {
-        /** The name of the hub of the record the line is of, whose people come first. */
+        /** The key of the hub of the record the line is of, whose people come first. */
         root: string;
         /** The people picked, by field. */
         values: LinePeopleFields;

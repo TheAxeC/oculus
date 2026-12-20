@@ -3,7 +3,7 @@
 // A card's tree is the Files view's tree, whose state is a record of the same shape
 // (files-view.ts). The record is not the tab's own, which the project view keeps its
 // `{ hub, key, doc }` under, and one tab draws many cards, so each card has a record of its own:
-// the tab's id, `#files:`, the project's hub and its key, the two parts joined by `/`. A hub's name
+// the tab's id, `#files:`, the project's hub and its key, the two parts joined by `/`. A hub's key
 // and a key are folder names that may hold `#`, `:` or `/`, so each is percent-encoded, which
 // leaves no such character in either part and keeps one project's key from reaching another's. A
 // Files tab's Notes section keeps its tree in a record under the same prefix (`notesTreeKey`),

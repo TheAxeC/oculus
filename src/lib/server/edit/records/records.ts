@@ -57,12 +57,8 @@ import {
 } from '../../../data/model/index.ts';
 import { collectionSchema } from '../../../data/snapshot/normalise.ts';
 import { placeDir } from '../../../data/sources/config/settings/folders.ts';
-import {
-    COLLECTION_KEY,
-    HUB_KEY,
-    isHubFolder,
-    projectFileIn
-} from '../../../data/sources/records/manifests.ts';
+import { COLLECTION_KEY, HUB_KEY } from '../../../data/sources/records/manifests.ts';
+import { hubRecordIn, isHubFolder, projectFileIn } from '../../../data/sources/records/hub-list.ts';
 import { hubProjects, walkedRecords } from '../../../data/sources/records/hub.ts';
 import { TEMPLATES_PAGE, collectionTemplates } from '../../../data/sources/documents/templates.ts';
 import type { ChangeRecord } from '../../core/changes.ts';
@@ -222,7 +218,8 @@ function holdingFolder(into: PrimaryTarget, dir: string): string | null {
 
 /**
  * The folder file of the first record found in a folder below `dir`, as the walk finds records:
- * past dot folders, `node_modules`, links and the folders of hubs, which hold their own records.
+ * past dot folders, `node_modules` and links. A hub is a record of the hubs collection, so a hub
+ * below `dir` is the record found.
  */
 function recordBelow(dir: string): string | null {
     const waiting = [dir];
@@ -236,7 +233,6 @@ function recordBelow(dir: string): string | null {
         for (const one of names) {
             if (!one.isDirectory() || !entersFolder(one.name)) continue;
             const inner = join(at, one.name);
-            if (isHubFolder(inner)) continue;
             const held = projectFileIn(inner);
             if (held !== null) return held.file;
             waiting.push(inner);
@@ -267,7 +263,8 @@ function folderRefusal(into: PrimaryTarget, dir: string, fresh: boolean): string
     if (skipped === PACKAGES) return words(text, 'server.record_folders.packages', shown);
     if (skipped !== undefined) return words(text, 'server.record_folders.dot_folder', shown);
     for (let up = dirname(place); up === root || up.startsWith(root + sep); up = dirname(up)) {
-        const held = projectFileIn(up);
+        // A hub's folder holds its hubs record and is walked into, so it holds records of its own.
+        const held = hubRecordIn(up) === null ? projectFileIn(up) : null;
         if (held !== null) {
             return words(text, 'server.record_folders.in_record', shown, titleIn(into, held.file));
         }
@@ -288,9 +285,9 @@ function folderRefusal(into: PrimaryTarget, dir: string, fresh: boolean): string
     return fresh ? null : notFolder;
 }
 
-/** The hubs of the workspace, by name and folder, the primary among them. */
+/** The hubs of the workspace, by key and folder, the hub written to among them. */
 function hubsOf(into: PrimaryTarget): { key: string; dir: string }[] {
-    const others = into.config.workspaceFolders.filter((one) => one.hub === true);
+    const others = into.config.hubs;
     return [
         { key: into.primary, dir: into.hub },
         ...others.filter((one) => one.key !== into.primary)

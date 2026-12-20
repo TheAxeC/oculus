@@ -1,28 +1,32 @@
 // Layer 3, shared view helper. The words the workspace picker (WorkspacePicker.svelte) lists each
 // folder by, so no two places read the same, as VS Code's Open Recent tells two folders of one name
-// apart by the folders above them. A hub of the open workspace is named by its own name, the name
-// the workspace file gives it; any other folder by its last segment. While two places read the
+// apart by the folders above them. A hub of the open workspace is named by its key, the `id:` of
+// its hubs record; any other folder by its last segment. While two places read the
 // same, each of them takes one more segment of the path above it: a folder reads `research-hub/x`
-// and `ordo/x`, and a hub reads its name with the folders above it after it, `hub (ordo)`. A place
-// that has run out of segments reads its whole path. A folder whose last segment is a hub's name,
-// and two hubs of one name, are told apart by the same rule.
+// and `ordo/x`, and a hub reads its key with the folders above it after it, `hub (ordo)`. A place
+// that has run out of segments reads its whole path. A folder whose last segment is a hub's key,
+// and two hubs of one key, are told apart by the same rule.
 
 import { t } from '$lib/state/shared/words/text';
 
-/** A hub of the open workspace: its folder, absolute, and the name the workspace file gives it. */
+/** A hub of the open workspace: its folder, absolute, and its key. */
 export type HubPlace = { dir: string; name: string };
 
 /**
- * The hubs among the open workspace's folders, by their names: every folder marked a hub, and the
- * primary, which is one.
+ * The hubs of the open workspace, each by its folder (the folder of the workspace folder holding
+ * it joined with its path there) and its key; a hub whose workspace folder is not listed is left
+ * out.
  */
 export function hubPlaces(
-    folders: readonly { key: string; dir: string; hub?: boolean }[],
-    primary: string | null
+    folders: readonly { key: string; dir: string }[],
+    hubs: readonly { key: string; root: string; path: string }[]
 ): HubPlace[] {
-    return folders
-        .filter((one) => one.hub === true || one.key === primary)
-        .map((one) => ({ dir: one.dir, name: one.key }));
+    return hubs.flatMap((hub) => {
+        const folder = folders.find((one) => one.key === hub.root);
+        if (folder === undefined) return [];
+        const dir = hub.path === '' ? folder.dir : `${folder.dir}/${hub.path}`;
+        return [{ dir, name: hub.key }];
+    });
 }
 
 /** The words of each of `dirs`, absolute folders, by folder; `hubs` names the hubs among them. */

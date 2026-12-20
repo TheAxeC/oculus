@@ -134,7 +134,7 @@
         autosave,
         entities: { config, message },
         findings,
-        fs: { fileText, listing, primary, refresh, roots, saveWorkspace, workspaces },
+        fs: { fileText, hubs, listing, primary, refresh, roots, saveWorkspace, workspaces },
         layout: { instanceLayoutState, restateInstance },
         ui,
         writes: { send }
@@ -148,7 +148,7 @@
     /** The version of the config channel, which the server moves after a write of a layer. */
     const pushed = $derived(message('config')?.version ?? 0);
 
-    /** The folder name of the primary hub, or null while there is none. */
+    /** The key of the primary hub, or null while there is none. */
     const hubRoot = $derived(primary());
 
     /** The open workspace file's root and path, or null for the unsaved workspace. */
@@ -157,6 +157,7 @@
     /** What the scope pickers are built from. */
     const ground = $derived<ScopeGround>({
         folders: roots(),
+        hubs: hubs().map((one) => one.key),
         primary: hubRoot,
         workspaceFile: workspaceFile?.path ?? null
     });
@@ -180,6 +181,7 @@
         fileText,
         workspace: () => workspaceFile,
         primary: () => hubRoot,
+        hubs,
         local: (hub) => workspaces().machine.files[hub]
     });
 
@@ -201,15 +203,18 @@
     });
     provideScopes(scopes);
 
+    /** The workspace folder that serves the hub of a key, the key itself for none. */
+    const servedOf = (hub: string): string => hubs().find((one) => one.key === hub)?.root ?? hub;
+
     // Every folder whose file a scope reads, or whose file holds changes a Save All writes, is
-    // read again at each push.
+    // read again at each push: a hub's by the workspace folder holding it.
     $effect(() => {
         refresh(OCULUS_CONFIG_ROOT, pushed);
         const read: string[] = [];
-        if (hubRoot !== null) read.push(hubRoot);
+        if (hubRoot !== null) read.push(servedOf(hubRoot));
         if (workspaceFile?.root != null) read.push(workspaceFile.root);
         for (const one of [scope, ...scopes.changes.files().map((f) => scopeOfFile(f, hubRoot))]) {
-            if (one?.kind === 'hub' || one?.kind === 'local') read.push(one.hub);
+            if (one?.kind === 'hub' || one?.kind === 'local') read.push(servedOf(one.hub));
             if (one?.kind === 'repo') read.push(one.root);
         }
         for (const [at, root] of read.entries()) {
@@ -266,7 +271,14 @@
         primary: () => hubRoot,
         hub: () => scopeHub,
         hubConfig: (hub) => hubConfig(merged, reader.read(hub)),
-        folderIn: files.folderIn
+        hubPlace: files.hubPlace,
+        folders: () =>
+            roots().map((one) => ({
+                key: one.key,
+                dir: one.dir,
+                ...(one.real === undefined ? {} : { real: one.real })
+            })),
+        rootFolder: files.rootFolder
     });
 
     const query = $derived(settingsQuery(ui.instanceState(instance.id)));

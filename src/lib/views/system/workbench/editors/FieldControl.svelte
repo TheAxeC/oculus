@@ -1,15 +1,14 @@
 <script lang="ts">
-    // Layer 3, view partial. The control of one option of a config file or of one field of a
-    // family entry, drawn from its catalog spec: a checkbox for true or false (with a third state,
-    // unset, for a field a record may lack), a number box held to its range, a text box for a text
-    // or a scalar (with suggestions when the spec names a source), a text area, a choice or a
-    // multi-pick over the list the spec names, a glyph picker, a hue or colour picker drawing the
-    // palette, a folder, file or path box, an inline list of items (InlineItems.svelte), and a word
-    // block as four multi-picks (one of these words, none of them, a word with one of these flags,
-    // none with one), the words from the list the spec names and the flags from that list's
+    // Layer 3, view partial. The control of one option of a config file or of one field of a family
+    // entry, drawn from its catalog spec: a checkbox for true or false (with a third state, unset,
+    // for a field a record may lack), a number box held to its range, a text box for a text or a
+    // scalar (with suggestions when the spec names a source), a text area, a choice or a multi-pick
+    // over the list the spec names, a glyph picker, a hue or colour picker drawing the palette, a
+    // place (PlaceControl.svelte), a path box, an inline list of items (InlineItems.svelte), and a
+    // word block as four multi-picks (one of these words, none of them, a word with one of these
+    // flags, none with one), the words from the list the spec names and the flags from that list's
     // flags, and for a secret its password box (SecretBox.svelte), held by the record's `service`.
-    // The rules each control follows are state/system/config/editors/fields.ts and offers.ts; this
-    // draws them.
+    // It draws the rules of state/system/config/editors/fields.ts and offers.ts.
     //
     // The partial holds nothing: the value comes in as the field's typed value and every change
     // goes out as a call. A box hands on its text at each keystroke (`ontext`) and, when the caller
@@ -89,6 +88,7 @@
     import { useState } from '$lib/state/client/use';
     import { said } from '../settings/said';
     import InlineItems from './InlineItems.svelte';
+    import PlaceControl from './PlaceControl.svelte';
     import SecretBox from './SecretBox.svelte';
 
     const {
@@ -420,20 +420,21 @@
             {/each}
         </div>
     {:else if control === 'folder' || control === 'file'}
-        <SuggestInput
+        <PlaceControl
+            {spec}
             value={boxText}
             {label}
-            suggestions={offer.items}
-            note={offerNote}
+            {lists}
+            {text}
+            ontext={(next: string) => ontext?.(next)}
+            {onsettle}
             {invalid}
-            oninput={(next: string) => ontext?.(next)}
-            onenter={onsettle}
-            onblur={onsettle}
         />
     {:else if control === 'list' || control === 'parked'}
         <InlineItems
             items={wordsOf(value)}
             numbers={spec.items === 'number'}
+            place={spec.items === 'place' ? { spec, lists } : undefined}
             {label}
             note={emptyListNote}
             onclear={heldEmpty ? () => onpick(undefined) : undefined}

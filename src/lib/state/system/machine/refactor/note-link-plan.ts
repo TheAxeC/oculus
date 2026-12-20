@@ -39,6 +39,7 @@ import { noticeWords } from './notice-words.ts';
 import { t } from '../../../shared/words/text.ts';
 import { followedAny, type Move } from '../../../sources/explorer/follow.ts';
 import { NOTHING_MOVES, type NotesMoving } from '../../../sources/explorer/notes/note-moves.ts';
+import { notesHolding } from '../../../sources/explorer/notes/note-index.ts';
 import { notePath } from '../../../sources/explorer/notes/note-tree.ts';
 
 export type NoteMovesDeps = {
@@ -57,16 +58,16 @@ function folderOf(path: string): string {
     return at < 0 ? '' : path.slice(0, at);
 }
 
-/** The moves inside one hub's notes folder, as paths inside it, by hub. */
+/** The moves inside one hub's notes folder, as paths inside it, by the hub's key. */
 function movesByHub(moves: Move[], hubs: readonly HubNotes[]): Map<string, NoteMove[]> {
     const out = new Map<string, NoteMove[]>();
     for (const move of moves) {
-        const hub = hubs.find((one) => one.root === move.from.root && one.state === 'ok');
-        if (hub === undefined || move.to.root !== move.from.root) continue;
+        const hub = notesHolding(hubs, move.from.root, move.from.path)?.hub;
+        if (hub?.state !== 'ok' || move.to.root !== move.from.root) continue;
         const from = inNotes(move.from.path, hub.folder);
         const to = inNotes(move.to.path, hub.folder);
         if (from === null || to === null || from === '' || to === '') continue;
-        out.set(hub.root, [...(out.get(hub.root) ?? []), { from, to }]);
+        out.set(hub.hub, [...(out.get(hub.hub) ?? []), { from, to }]);
     }
     return out;
 }
@@ -93,6 +94,9 @@ function takenBy(hub: HubNotes, moves: readonly NoteMove[]): string | null {
  * by path inside the folder, and the edits.
  */
 type HubPlan = {
+    /** The hub's key. */
+    hub: string;
+    /** The workspace folder the hub's notes folder lies in, by name. */
     root: string;
     /** The hub's notes folder, its `folder` as its notes answer names it. */
     folder: string;
@@ -107,7 +111,7 @@ function editOf(plans: readonly HubPlan[], moves: Map<string, NoteMove[]>, after
     const held = new Map<string, string>();
     for (const plan of plans) {
         for (const [path, list] of plan.edits) {
-            const at = after ? movedPath(path, moves.get(plan.root) ?? []) : path;
+            const at = after ? movedPath(path, moves.get(plan.hub) ?? []) : path;
             const uri = pageUri({ root: plan.root, path: notePath(plan, at) });
             changes.push({ textDocument: { uri, version: null }, edits: list });
             held.set(uri, plan.texts.get(path) ?? '');
@@ -160,7 +164,7 @@ export function createNoteMoves(deps: NoteMovesDeps): NotesMoving {
             texts.set(note.path, text);
         }
         const edits = noteMoveEdits(paths, moves, texts);
-        return { root: hub.root, folder: hub.folder, paths, texts, edits };
+        return { hub: hub.hub, root: hub.root, folder: hub.folder, paths, texts, edits };
     }
 
     /** The plans of every hub the moves touch, or the sentence that refuses the moves. */
@@ -168,13 +172,13 @@ export function createNoteMoves(deps: NoteMovesDeps): NotesMoving {
         byHub: Map<string, NoteMove[]>
     ): Promise<{ plans: HubPlan[] } | { refused: string }> {
         const plans: HubPlan[] = [];
-        for (const [root, moves] of byHub) {
-            const hub = deps.notes().find((one) => one.root === root);
+        for (const [key, moves] of byHub) {
+            const hub = deps.notes().find((one) => one.hub === key);
             if (hub === undefined) continue;
             const taken = takenBy(hub, moves);
             if (taken !== null) return { refused: t('notes.name_taken', taken) };
             const plan = await planHub(hub, moves);
-            if (plan === null) return { refused: t('notes.links_unread', root) };
+            if (plan === null) return { refused: t('notes.links_unread', key) };
             if (plan.edits.size > 0) plans.push(plan);
         }
         return { plans };
@@ -210,7 +214,7 @@ export function createNoteMoves(deps: NoteMovesDeps): NotesMoving {
                 }
                 const kept = movesByHub(done, deps.notes());
                 const plans = all.plans.flatMap((plan) => {
-                    const own = kept.get(plan.root);
+                    const own = kept.get(plan.hub);
                     if (own === undefined) return [];
                     const edits = noteMoveEdits(plan.paths, own, plan.texts);
                     return edits.size === 0 ? [] : [{ ...plan, edits }];

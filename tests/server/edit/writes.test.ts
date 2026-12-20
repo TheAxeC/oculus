@@ -414,7 +414,7 @@ const ADD_ROWS = [
         after: KEYED
     },
     {
-        name: 'writes a key that begins with the name of a hub and a colon as any other key',
+        name: 'writes a key that begins with the key of a hub and a colon as any other key',
         path: '.oculus/data/academic/tasks.yml',
         file: KEYED,
         collection: 'tasks',

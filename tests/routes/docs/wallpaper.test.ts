@@ -1,14 +1,15 @@
 // Layer 2, server tests. Which image the wallpaper endpoint serves for a value of `wallpaper.image`
-// across the hubs of a workspace, and the finding each wrong value gets. Every folder is planted
-// under the system temporary directory; no hub of the checkout is read.
+// across the hubs of a workspace, and the finding each wrong value gets; and the wallpaper folder a
+// hub's `wallpaper_dir` names, a place under the workspace folder its root names. Every folder is
+// planted under the system temporary directory; no hub of the checkout is read.
 
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
 import { findingText } from '../../../src/lib/data/helpers/findings/finding-text.ts';
 import { portfolioConfigFrom, sourcesFindings } from '../../../src/lib/data/index.ts';
-import { hubFolderIn } from '../../../src/lib/data/helpers/files/paths.ts';
 import { engineDir, loadConfig, textCatalog } from '../../../src/lib/data/sources/config.ts';
-import type { HubPictures } from '../../../src/lib/server/content/images.ts';
+import { picturesOf, type HubPictures } from '../../../src/lib/server/content/images.ts';
+import type { HubTarget } from '../../../src/lib/server/files/roots.ts';
 import {
     choose,
     serve,
@@ -97,19 +98,59 @@ describe('wallpaper.image across the hubs of a workspace', () => {
     });
 });
 
-describe('a wallpaper_dir that leaves its hub', () => {
-    it('is a finding on the sources file, and the standard folder is used', () => {
-        const hub = '/tmp/oculus-wall-hub';
-        const found = hubFolderIn(hub, '../outside', WALLPAPER_DIR);
-        expect(found).toEqual({ dir: join(hub, WALLPAPER_DIR), problem: 'outside' });
+describe("a hub's wallpaper_dir", () => {
+    const HUB = '/tmp/oculus-wall-hub';
+    const SHARED = '/tmp/oculus-wall-shared';
+
+    /** The hub `main` at HUB whose merged config holds `value` as its wallpaper_dir. */
+    function target(value: unknown): HubTarget {
+        return {
+            key: 'main',
+            hub: HUB,
+            config: {
+                ...portfolioConfigFrom({ ...config, wallpaper_dir: value }),
+                workspaceFolders: [
+                    { key: 'main', dir: HUB },
+                    { key: 'shared', dir: SHARED }
+                ]
+            }
+        };
+    }
+
+    it('is the folder its place names, under the workspace folder of its root', () => {
+        const [pictures] = picturesOf([target({ root: 'shared', path: 'walls' })]);
+        expect(pictures.wallpaper).toBe(join(SHARED, 'walls'));
+    });
+
+    it.each([
+        [
+            'a root no folder of the workspace holds, where the root the workspace holds is read',
+            { root: 'nosuch', path: 'walls' },
+            { root: 'shared', path: 'walls' }
+        ],
+        [
+            'a path that leaves its folder, where the path inside it is read',
+            { root: 'shared', path: '../outside' },
+            { root: 'shared', path: 'outside' }
+        ],
+        [
+            'a text other than the default, where the place of that path in the hub is read',
+            'walls',
+            { root: 'main', path: 'walls' }
+        ]
+    ])('is the standard folder in the hub for %s', (_title, wrong, right) => {
+        const [refused] = picturesOf([target(wrong)]);
+        expect(refused.wallpaper).toBe(join(HUB, WALLPAPER_DIR));
+        const [read] = picturesOf([target(right)]);
+        const base = right.root === 'main' ? HUB : SHARED;
+        expect(read.wallpaper).toBe(join(base, right.path));
+    });
+
+    it('gives the finding of a root no folder of the workspace holds on its file', () => {
         const findings = sourcesFindings(
-            portfolioConfigFrom({ ...config, wallpaper_dir: '../outside' }),
-            {
-                newEntryFolders: 'sources.yml',
-                wallpaperDir: 'sources.yml',
-                memoriesDir: 'sources.yml'
-            },
-            hub
+            target({ root: 'nosuch', path: 'walls' }).config,
+            { newEntryFolders: 'sources.yml', of: () => 'sources.yml' },
+            HUB
         );
         expect(findings.filter((one) => one.key === 'wallpaper_dir')).toEqual([
             {
@@ -117,10 +158,9 @@ describe('a wallpaper_dir that leaves its hub', () => {
                 key: 'wallpaper_dir',
                 message: findingText(
                     CATALOG,
-                    'findings.manifests.picture_folder_outside',
+                    'findings.config.place_root',
                     'wallpaper_dir',
-                    '../outside',
-                    WALLPAPER_DIR
+                    'nosuch'
                 )
             }
         ]);

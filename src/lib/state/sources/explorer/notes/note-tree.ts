@@ -5,16 +5,16 @@
 // rows are read from the notes of every hub as GET /api/fs?notes=1 answers them (fs.svelte.ts's
 // `notes`), which come in the order the section keeps, so a listing of the tree is never asked for.
 //
-// A group is the depth-0 row at the hub's notes folder, named by the workspace's name of the hub. A
-// group that lists nothing has one muted row under it (`said`): the notes folder is empty or not
-// there yet, a link out of its hub, or unreadable, the last with the read again. A workspace with
-// no hub is that one row and no group.
+// A group is the depth-0 row at the hub's notes folder, named by the hub's key. A group that lists
+// nothing has one muted row under it (`said`): the notes folder is empty or not there yet, a link
+// out of its hub, or unreadable, the last with the read again. A workspace with no hub is that one
+// row and no group.
 //
 // The order (`orderStepped`, `orderPlaced`) is the paths of every note of the hub, each without
 // `.md`, in the order the section lists them, with the reader's move made: the whole list is
 // written, so the notes the order file did not name keep the place they were listed at.
 
-import { notesMark } from '../../../../data/helpers/files/private-folders.ts';
+import { notesMarks } from '../../../../data/helpers/files/private-folders.ts';
 import type { HubNotes } from '../../../../data/model/index.ts';
 import {
     NOTE_SUFFIX,
@@ -46,19 +46,20 @@ export function notePath(hub: Pick<HubNotes, 'folder'>, pathInNotes: string): st
 }
 
 /**
- * The notes folder of the root of `roots` with the key, its `notes_dir` as the workspaces answer
- * marks a hub with: the empty text for a root that is no hub or not served.
+ * The notes folders in the root of `roots` with the key, the `notes_dir` of each hub in it as the
+ * workspaces answer marks the root with, each by its path inside the root: none for a root that
+ * holds no hub or is not served.
  */
-export function rootNotes(roots: readonly FsRoot[], key: string): string {
-    return notesMark(roots.find((one) => one.key === key));
+export function rootNotes(roots: readonly FsRoot[], key: string): string[] {
+    return notesMarks(roots.find((one) => one.key === key));
 }
 
 /**
- * The path under its root of a path inside the notes folder of the hub of `hubs` served under
- * `root`; a root no hub of them is served under has no notes folder, and the path is its own.
+ * The path under its root of a path inside the notes folder of the hub of `hubs` with the key
+ * `hub`; a hub they do not hold has no notes folder, and the path is its own.
  */
-export function notePathOf(hubs: readonly HubNotes[], root: string, pathInNotes: string): string {
-    return notePath({ folder: hubs.find((one) => one.root === root)?.folder ?? '' }, pathInNotes);
+export function notePathOf(hubs: readonly HubNotes[], hub: string, pathInNotes: string): string {
+    return notePath({ folder: hubs.find((one) => one.hub === hub)?.folder ?? '' }, pathInNotes);
 }
 
 /**
@@ -84,8 +85,9 @@ function baseOf(path: string): string {
 }
 
 /**
- * The hubs the section draws, in the order the notes came in (the workspace's folder order), each
- * with the root of the same name; a hub no served root names is left out.
+ * The hubs the section draws, in the order the notes came in (the walk's order of the hubs), each
+ * with the served root its notes folder lies in; a hub whose notes folder no served root holds is
+ * left out.
  */
 export function noteGroups(hubs: readonly HubNotes[], roots: readonly FsRoot[]): NoteGroup[] {
     return hubs.flatMap((hub) => {
@@ -145,7 +147,7 @@ export function noteRows(
             [root],
             (_key, path) => noteEntries(hub, path),
             expanded,
-            { path: hub.folder, name: root.key },
+            { path: hub.folder, name: hub.hub },
             naming
         );
         const head = rows.at(0);
@@ -231,15 +233,16 @@ export function typedRefusal(text: string, t: Words): string {
 }
 
 /**
- * The sentence refusing a path of a hub's root whose names land in its notes folder (`notes`, the
- * empty text for a root with none) and break the rule of the notes (a note's name read without
- * `.md`, a folder's or another file's whole name), and the empty text for a path the rule takes or
- * that lands nowhere in a notes folder.
+ * The sentence refusing a path of a root whose names land in one of its notes folders (`notes`,
+ * each by its path inside the root, none for a root with none) and break the rule of the notes (a
+ * note's name read without `.md`, a folder's or another file's whole name), and the empty text for
+ * a path the rule takes or that lands nowhere in a notes folder.
  */
-export function landingRefusal(notes: string, path: string, t: Words): string {
+export function landingRefusal(notes: readonly string[], path: string, t: Words): string {
     const parts = path.split('/').filter((one) => one !== '');
     for (const [at, name] of parts.entries()) {
-        if (inNotes(parts.slice(0, at).join('/'), notes) === null) continue;
+        const above = parts.slice(0, at).join('/');
+        if (!notes.some((one) => inNotes(above, one) !== null)) continue;
         const made = noteName(isNote(name) ? name.slice(0, -NOTE_SUFFIX.length) : name);
         if (!made.ok) return nameRefusalSentence(made.refusal, t);
     }

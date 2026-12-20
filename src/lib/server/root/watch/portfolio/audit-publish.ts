@@ -29,11 +29,14 @@ import {
 import type { Hub } from '../../../core/channels.ts';
 
 /**
- * A hub the audit scans: its name, its folder, its merged settings and its own `audit:` setting.
+ * A hub the audit scans: its key, its folder, where that folder is in the workspace (the workspace
+ * folder holding it and the path inside it, which its findings' files are named under), its merged
+ * settings and its own `audit:` setting.
  */
 export type Audited = {
     key: string;
     dir: string;
+    place: { root: string; path: string };
     merged: Record<string, unknown>;
     layout: HubLayout;
     setting: AuditSetting;
@@ -83,10 +86,11 @@ export function auditPublisher(
                 career: entities.career
             };
             const results = deposits();
-            const scan = ({ key, dir, merged, layout, setting }: Audited): AuditFinding[] =>
+            const scan = ({ key, dir, place, merged, layout, setting }: Audited): AuditFinding[] =>
                 auditFindings({
                     hub: dir,
                     root: key,
+                    place,
                     primary: key === build.primary,
                     projects: Object.values(entities.projects).filter((one) => rootOf(one) === key),
                     collections: Object.values(entities.collections).filter(

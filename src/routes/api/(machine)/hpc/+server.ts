@@ -45,6 +45,7 @@ export const POST: RequestHandler = ({ request, locals }) => {
                 slurmSettings(locals.config().config).logDirs
             ),
         roots: () => server.workspace.open().roots,
+        hubs: () => server.workspace.open().hubs,
         projects: () => projects(server.hub),
         catalog: () => textCatalog(locals.config().config),
         layout: (dir) => portfolioConfigFrom(server.configCache.hub(dir).config).layout,

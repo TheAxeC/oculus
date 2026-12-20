@@ -57,8 +57,20 @@ function rowOf(
     return row;
 }
 
-/** Lists whose folders are being read, so a folder box's value is checked for its form alone. */
-const LOADING = { folder: () => ({ state: 'loading' }) } as unknown as Lists;
+/**
+ * Lists of a workspace of the folders `hub` and `lab` whose listings are being read, so a folder
+ * box's place is checked for its form and its folder alone.
+ */
+const LOADING = {
+    places: {
+        folders: [
+            { key: 'hub', dir: '/w/hub' },
+            { key: 'lab', dir: '/w/lab' }
+        ],
+        folder: () => ({ state: 'loading' }),
+        hub: { root: 'hub', path: '' }
+    }
+} as unknown as Lists;
 
 /** A writer over a stage in memory, and the rows the lists were asked for, by their hub. */
 function writerOf() {
@@ -244,10 +256,13 @@ describe('a Settings row of a hub other than the primary', () => {
         const row = fileRows(
             'sources.yml',
             shipped['sources.yml'],
-            { memories_dir: 'pictures' },
+            { memories_dir: { root: 'hub', path: 'pictures' } },
             {
                 workspace: workspace(''),
-                hubFile: { text: text('memories_dir: pictures\n'), present: true }
+                hubFile: {
+                    text: text('memories_dir: { root: hub, path: pictures }\n'),
+                    present: true
+                }
             }
         ).rows.find((one) => one.key === 'memories_dir');
         if (row === undefined) throw new Error('no memories_dir row');
@@ -259,17 +274,17 @@ describe('a Settings row of a hub other than the primary', () => {
 
     it("keeps lab's change and reset apart from the primary's, and checks lab's against lab's lists", () => {
         const { writer, stage, listed } = writerOf();
-        writer.submit(primaryRow(), 'photos');
+        writer.submit(primaryRow(), 'hub/photos');
         expect([writer.pending(primaryRow()), writer.pending(labRow())]).toEqual([true, false]);
         expect(writer.shown(labRow())).toBeUndefined();
-        writer.submit(labRow(), 'other');
+        writer.submit(labRow(), 'lab/other');
         expect([stage.held(primaryRow()), stage.held(labRow())]).toEqual([
-            { value: 'photos' },
-            { value: 'other' }
+            { value: { root: 'hub', path: 'photos' } },
+            { value: { root: 'lab', path: 'other' } }
         ]);
         writer.reset(labRow());
         expect([stage.held(primaryRow()), stage.held(labRow())]).toEqual([
-            { value: 'photos' },
+            { value: { root: 'hub', path: 'photos' } },
             { reset: true }
         ]);
         expect(listed).toEqual([undefined, 'lab']);

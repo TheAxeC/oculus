@@ -95,7 +95,10 @@ export type AppsRouteServer = {
     local: LocalConfig;
     /** The open workspace, whose folders are the roots an app reaches. */
     workspace: { open(): OpenWorkspace };
-    /** The folder of secrets of the hub at a folder, its `secrets_dir`, which no app reaches. */
+    /**
+     * The folder of secrets of the hub at a folder, its `secrets_dir` as an absolute folder ('' for
+     * none), which no app reaches.
+     */
     secretsDir: (dir: string) => string;
     /** The home folder; the machine's own when absent. */
     home?: string;
@@ -121,8 +124,12 @@ export function routeOptions(
             closedToApps({
                 home: server.home ?? homedir(),
                 local: server.local,
-                perOculus: perOculus(server.workspace.open().primaryDir, config()),
-                roots: withSecrets(server.workspace.open().roots, server.secretsDir)
+                perOculus: perOculus(server.workspace.open(), config()),
+                roots: withSecrets(
+                    server.workspace.open().roots,
+                    server.workspace.open().hubs,
+                    server.secretsDir
+                )
             }),
         text: () => textCatalog(config()),
         fs: diskFs,

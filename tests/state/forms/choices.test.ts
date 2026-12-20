@@ -66,9 +66,16 @@ function people(key: string, name: string): string {
     return ['entries:', `  - { key: ${key}, name: ${name} }`, ''].join('\n');
 }
 
-/** The settings file of a hub whose `collections:` list holds the given rows. */
-function settings(rows: string[]): string {
-    return `collections:\n${rows.map((row) => `  - ${row}`).join('\n')}\n`;
+/**
+ * The settings file of the hub at the top of the workspace folder `root` whose `collections:` list
+ * holds the given rows, each row's `file`, a path in the hub, written as the place it is in that
+ * folder.
+ */
+function settings(rows: string[], root = 'hub'): string {
+    const placed = rows.map((row) =>
+        row.replace(/file: ([^,}\s]+)/, `file: { root: ${root}, path: $1 }`)
+    );
+    return `collections:\n${placed.map((row) => `  - ${row}`).join('\n')}\n`;
 }
 
 /** A built workspace: its snapshot, the primary hub's merged config, and the primary's name. */
@@ -80,17 +87,21 @@ type Built = { snapshot: Snapshot; config: Record<string, unknown>; root: string
  */
 function built(files: Record<string, string>, labFiles?: Record<string, string>): Built {
     const hub = plantScratch('oculus-choices-', files);
+    const lab = labFiles === undefined ? null : plantScratch('oculus-choices-lab-', labFiles);
+    const folders = [{ key: 'hub', dir: hub }, ...(lab === null ? [] : [{ key: 'lab', dir: lab }])];
     const loaded = loadConfig(engineDir(), { hub });
-    const portfolio = portfolioConfigFrom(loaded.config, loaded.from);
+    const portfolio = portfolioConfigFrom(loaded.config, loaded.from, { hub, folders });
+    const workspace = { workspaceFolders: folders, hubs: [], primaryHub: 'hub' };
     const others =
-        labFiles === undefined
+        lab === null
             ? []
-            : (() => {
-                  const lab = plantScratch('oculus-choices-lab-', labFiles);
-                  return [
-                      readOtherHub({ key: 'lab', dir: lab }, loadConfig(engineDir(), { hub: lab }))
-                  ];
-              })();
+            : [
+                  readOtherHub(
+                      { key: 'lab', dir: lab },
+                      loadConfig(engineDir(), { hub: lab }),
+                      workspace
+                  )
+              ];
     const primary = { key: 'hub', dir: hub, portfolio, workspace: null };
     const order = ['hub', ...others.map((one) => one.key)];
     const read = { primary, others, config: portfolio, order, self: '' };
@@ -202,9 +213,10 @@ describe('offers the entries of the collection a reference names', () => {
                 'lists/people.yml': people('ada', 'Ada Lovelace')
             },
             {
-                [HUB_FILE]: settings([
-                    '{ key: persons, file: lists/persons.yml, registry: people }'
-                ]),
+                [HUB_FILE]: settings(
+                    ['{ key: persons, file: lists/persons.yml, registry: people }'],
+                    'lab'
+                ),
                 'lists/persons.yml': people('grace', 'Grace Hopper')
             }
         );

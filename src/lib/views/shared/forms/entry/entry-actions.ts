@@ -16,7 +16,7 @@ import {
 import type { ClientState } from '$lib/state/client/context';
 import type { ViewSource } from '$lib/state/sessions/view-source';
 import { entryPageState, feedSchemaOf } from '$lib/state/forms/page-entry';
-import { keyOf } from '$lib/state/shared/page/hubs';
+import { hubFileName, keyOf, type HubPlaceRef } from '$lib/state/shared/page/hubs';
 import { feedEntryId, feedRoot } from '$lib/state/shared/page/idents';
 import { t } from '$lib/state/shared/words/text';
 import { editAction, type CardAction } from '../../card/card';
@@ -60,6 +60,8 @@ export type EntryActionInput = {
     ondelete: () => void;
     /** Whether the entry is read from a folder of its own rather than a row of its file. */
     folder: boolean;
+    /** Whether the entry is always its folder, a hub's record, so no folder move is offered. */
+    alwaysFolder?: boolean;
     /** Ask Make Folder for Entry or Detach Folder (`folderAction`). */
     onmove: (kind: 'make' | 'detach') => void;
 };
@@ -154,10 +156,11 @@ function statusRows(input: EntryActionInput): RecordAction[] {
 }
 
 /**
- * The card's actions: Page, Edit, the pin, Edit in File, Make Folder for Entry or Detach Folder,
- * Delete, the Status submenu, and the Show in Files actions, then the actions the collection
- * passes in. A file with no schema has no identity to write by, so its cards carry the file's
- * lifecycle statuses and no Edit, pin, Edit in File, folder move or Delete.
+ * The card's actions: Page, Edit, the pin, Edit in File, Make Folder for Entry or Detach Folder
+ * (neither on a hub's record, which is always its folder), Delete, the Status submenu, and the Show
+ * in Files actions, then the actions the collection passes in. A file with no schema has no
+ * identity to write by, so its cards carry the file's lifecycle statuses and no Edit, pin, Edit in
+ * File, folder move or Delete.
  */
 export function entryActions(input: EntryActionInput): RecordAction[] {
     const page: RecordAction[] = input.onpage === undefined ? [] : [pageAction(input.onpage)];
@@ -183,7 +186,9 @@ export function entryActions(input: EntryActionInput): RecordAction[] {
             glyph: t('collection.edit_glyph'),
             onclick: input.onedit
         },
-        folderAction(input.folder, input.blocked, input.onmove),
+        ...(input.alwaysFolder === true
+            ? []
+            : [folderAction(input.folder, input.blocked, input.onmove)]),
         deleteAction(input.blocked, input.ondelete),
         ...statusRows(input)
     ];
@@ -270,8 +275,10 @@ export function feedDated(
 /** What the Show in Files actions of a card are made from. */
 export type ShowInput = {
     entry: Entry;
-    /** The root of the hub the entry is of, which a folder in the hub's own folder lies under. */
+    /** The key of the hub the entry is of, whose folder a folder naming no root lies in. */
     root: string;
+    /** The hubs of the workspace, each by the workspace folder that holds it and its path there. */
+    hubs: readonly HubPlaceRef[];
     /** Whether a root is served, which Open Workbench needs. */
     served: (root: string) => boolean;
     /** Show the folder `path` of the workspace folder `root` in a Files tab. */
@@ -280,13 +287,20 @@ export type ShowInput = {
     onworkbench: (path: string, root: string) => void;
 };
 
-/** The entry's own folder as a root and a path in it, undefined for a row of its file. */
+/**
+ * The entry's own folder as a workspace folder and a path in it: a folder naming no root lies in
+ * the folder of the hub `hub`, under the workspace folder that holds the hub with the hub's path
+ * in front. Undefined for a row of its file and for a hub no folder of the workspace holds.
+ */
 export function ownFolder(
     entry: Pick<Entry, 'folder'>,
-    root: string
+    hubs: readonly HubPlaceRef[],
+    hub: string
 ): { root: string; path: string } | undefined {
     const held = entry.folder;
-    return held === undefined ? undefined : { root: held.root ?? root, path: held.path };
+    if (held === undefined) return undefined;
+    if (held.root !== undefined) return { root: held.root, path: held.path };
+    return hubFileName(hubs, hub, held.path) ?? undefined;
 }
 
 /**
@@ -296,7 +310,7 @@ export function ownFolder(
  * gives none.
  */
 export function showActions(input: ShowInput): RecordAction[] {
-    const own = ownFolder(input.entry, input.root);
+    const own = ownFolder(input.entry, input.hubs, input.root);
     if (own === undefined) return [];
     const { root, path } = own;
     const show: RecordAction = {

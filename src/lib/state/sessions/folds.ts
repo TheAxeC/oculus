@@ -272,7 +272,7 @@ export function updateTaskOf(
 }
 
 /**
- * The name of the hub an update task's session ran in: the hub of the `offered` row of `task`
+ * The key of the hub an update task's session ran in: the hub of the `offered` row of `task`
  * whose settings file lies in the folder the session works in or is listed under; '' for none,
  * which the tray's label of a task names by the task's own word.
  */

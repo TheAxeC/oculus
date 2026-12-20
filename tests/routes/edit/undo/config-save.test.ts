@@ -10,14 +10,14 @@
 // engine copied for each case and the configuration each write reads before and after it writes
 // (`loadConfig`, about 220 ms a read); no case waits.
 
-import { chmodSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
 import { HUB_FILE } from '../../../../src/lib/data/helpers/hub-names.ts';
 import { textDigest } from '../../../../src/lib/data/shapes/config-save.ts';
 import { handleWrite } from '../../../../src/lib/server/edit/writes.ts';
 import type { PrimaryTarget } from '../../../../src/lib/server/edit/writes.ts';
-import { it } from '../../../fixtures/scratch.ts';
+import { it, scratchDir } from '../../../fixtures/scratch.ts';
 import {
     TOKEN,
     changesOf,
@@ -238,7 +238,7 @@ describe('every byte of a scope file that a save does not change is kept', () =>
 
 describe("a folder's name and the primary set in the Workspace scope", () => {
     it.each([
-        { row: 'a new name, which the primary follows', name: 'home', primary: 'home' },
+        { row: "a new name, the primary kept as the hub's key", name: 'home', primary: 'hub' },
         { row: 'an empty name', name: '', refused: 'hub' },
         { row: 'a name with a slash', name: 'a/b', refused: 'a/b' },
         { row: 'a name another folder holds', name: 'notes', refused: 'notes' }
@@ -258,5 +258,106 @@ describe("a folder's name and the primary set in the Workspace scope", () => {
         expect(textOf(path)).toContain(`primary: ${one.primary}`);
         expect((await undone(into, changesOf(into)[0])).status).toBe(200);
         expect(textOf(path)).toContain('primary: hub');
+    });
+
+    it("renames every place naming the folder in the hub's settings and the workspace file's, and the undo puts them back", async () => {
+        const into = configTarget();
+        const path = workspaceFileOf(into);
+        const listed = [
+            'folders:',
+            `  - { name: hub, path: ${into.hub} }`,
+            `  - { name: notes, path: ${into.hub}/n }`,
+            'primary: hub',
+            'settings:',
+            '  wallpaper_dir: { root: hub, path: pictures }  # kept',
+            ''
+        ].join('\n');
+        writeFileSync(path, listed);
+        const hubFile = join(into.hub, HUB_FILE);
+        const settings = [
+            '# the hub',
+            'wallpaper_dir:',
+            '    root: hub',
+            '    path: pics',
+            'other_dir: { root: notes, path: x }',
+            ''
+        ].join('\n');
+        writeFileSync(hubFile, settings);
+        const changes = [{ folder: 'hub', name: 'home' }];
+        expect((await save(into, { scope: 'settings', changes }, path)).status).toBe(200);
+        expect(textOf(path)).toBe(
+            listed.replace('{ name: hub,', '{ name: home,').replace('{ root: hub,', '{ root: home,')
+        );
+        expect(textOf(hubFile)).toBe(settings.replace('root: hub', 'root: home'));
+        expect((await undone(into, changesOf(into)[0])).status).toBe(200);
+        expect([textOf(path), textOf(hubFile)]).toEqual([listed, settings]);
+    });
+});
+
+describe("a folder's path set in the Workspace scope", () => {
+    /**
+     * A target whose workspace file lists two folders, `hub` and `notes`, both in a scratch
+     * directory of their own (`pair`), with a link `hub-link` there to the hub's folder.
+     */
+    function twoFolders(): {
+        into: PrimaryTarget;
+        path: string;
+        listed: string;
+        notes: string;
+        pair: string;
+    } {
+        const pair = scratchDir('oculus-paths-');
+        const into = configTarget(undefined, '', pair);
+        const notes = join(pair, 'notes');
+        mkdirSync(notes);
+        symlinkSync(into.hub, join(pair, 'hub-link'));
+        const listed = `folders:\n  - { name: hub, path: ${into.hub} }\n  - { name: notes, path: ${notes} }\nprimary: hub\n`;
+        const path = workspaceFileOf(into);
+        writeFileSync(path, listed);
+        return { into, path, listed, notes, pair };
+    }
+
+    it.each([
+        {
+            row: 'a path that is not there',
+            typed: (pair: string) => join(pair, 'gone'),
+            reason: 'no such folder'
+        },
+        {
+            row: 'a file',
+            typed: (pair: string) => join(pair, 'hub', HUB_FILE),
+            reason: 'no folder'
+        },
+        {
+            row: "the other folder's path with a slash after it",
+            typed: (pair: string) => `${join(pair, 'hub')}/`,
+            reason: 'the folder hub'
+        },
+        {
+            row: 'a link to the other folder',
+            typed: (pair: string) => join(pair, 'hub-link'),
+            reason: 'the folder hub'
+        }
+    ])('refuses $row under the row, naming why', async (one) => {
+        const { into, path, listed, pair } = twoFolders();
+        const changes = [{ folder: 'notes', path: one.typed(pair) }];
+        const answer = await save(into, { scope: 'settings', changes }, path);
+        const [refusal] = (answer.body.refused ?? []) as { field?: string; reason: string }[];
+        expect([refusal.field, refusal.reason]).toEqual([
+            '@path:notes',
+            expect.stringContaining(one.reason)
+        ]);
+        expect(textOf(path)).toBe(listed);
+    });
+
+    it('takes a path inside another folder, and the undo puts the old path back', async () => {
+        const { into, path, listed, notes } = twoFolders();
+        const inner = join(into.hub, 'inner');
+        mkdirSync(inner);
+        const changes = [{ folder: 'notes', path: `${inner}/` }];
+        expect((await save(into, { scope: 'settings', changes }, path)).status).toBe(200);
+        expect(textOf(path)).toBe(listed.replace(`path: ${notes} }`, `path: ${inner} }`));
+        expect((await undone(into, changesOf(into)[0])).status).toBe(200);
+        expect(textOf(path)).toBe(listed);
     });
 });

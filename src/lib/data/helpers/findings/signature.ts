@@ -14,7 +14,7 @@
 // draws, the ones it raises itself among them, where node's crypto does not exist. The hash is
 // FNV-1a over 64 bits of the UTF-8 bytes, cut to its first twelve hex characters.
 
-import { fileUnder, pathUnder, type RootFolder } from '../files/paths.ts';
+import { fileUnder, pathUnder, type PrimaryPlace, type RootFolder } from '../files/paths.ts';
 
 /** How many hex characters a signature has, the length of an audit finding's. */
 const SIGNATURE_LENGTH = 12;
@@ -40,12 +40,12 @@ export type SignedFinding = {
 };
 
 /**
- * The folders a file is named under: the folders of the workspace, the primary hub's name, the
- * home folder and oculus's own `config/` folder, each as the page holds it.
+ * The folders a file is named under: the folders of the workspace, the primary hub's place in
+ * one of them, the home folder and oculus's own `config/` folder, each as the page holds it.
  */
 export type SignaturePlaces = {
     roots: readonly RootFolder[];
-    primary: string | null;
+    primary: PrimaryPlace | null;
     home: string;
     config: string;
 };

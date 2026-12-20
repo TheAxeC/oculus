@@ -127,7 +127,7 @@ function checkMessageAccount(config: LocalConfig, file: string, problems: Machin
 
 /**
  * Read the `.oculus/local.yml` of every hub in `hubs` (in the workspace's folder order) and join
- * them. `primary` is the name of the hub whose file gives the one-per-oculus keys, or null. Nothing
+ * them. `primary` is the key of the hub whose file gives the one-per-oculus keys, or null. Nothing
  * throws, and an unknown key is warned of on stderr when `warn` is true.
  */
 export function readMachine(

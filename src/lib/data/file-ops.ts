@@ -27,7 +27,7 @@
 //
 // Nothing here runs a process or touches a file: text in, a verdict out.
 
-import type { SearchHit } from './model/model-search.ts';
+import type { SearchHit } from './model/files/model-search.ts';
 import type { TextEdit } from './prose/text-edits.ts';
 
 /** The largest text a code window draws, and the largest file a comparison reads. */

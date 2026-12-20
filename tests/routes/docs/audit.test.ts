@@ -168,7 +168,7 @@ describe('the required files of the audit', () => {
 
     it('require a file only of the hub projects under the folders a row names, and of no workspace repository project', () => {
         const hub = hubOf(
-            'audit:\n  required_files:\n    - { file: README.md, folders: [projects/manuscripts] }\n'
+            'audit:\n  required_files:\n    - { file: README.md, folders: [{ root: hub, path: projects/manuscripts }] }\n'
         );
         const projects = [
             projectAt('projects/manuscripts/x', { stage: 'nascent' }),
@@ -350,7 +350,7 @@ describe('the required sections of the audit', () => {
 
     it('require the heading only of the projects under the folders a row names', () => {
         const row =
-            'audit:\n  required_sections:\n    - { file: README.md, heading: "## Data", key: datasets, folders: [projects/manuscripts, projects/archive] }\n';
+            'audit:\n  required_sections:\n    - { file: README.md, heading: "## Data", key: datasets, folders: [{ root: hub, path: projects/manuscripts }, { root: hub, path: projects/archive }] }\n';
         const hub = hubOf(row, {
             'projects/coauthor/published/2025/x/project.yml': 'datasets: [d1]\n',
             'projects/manuscripts/x/project.yml': 'datasets: [d1]\n'
@@ -453,7 +453,15 @@ describe('the website of the audit', () => {
     /** The check of the website in the folder `folder` of the hub, with the paths given. */
     function checkOf(hub: string, folder = 'site', files = PATHS): WebsiteCheck {
         return {
-            setting: { folder, cv: '', kinds, cvSections, cvWords, files, ...paperSettings },
+            setting: {
+                folder: folder === '' ? null : { path: folder },
+                cv: '',
+                kinds,
+                cvSections,
+                cvWords,
+                files,
+                ...paperSettings
+            },
             dir: folder === '' ? '' : join(hub, folder),
             people: [me],
             career: null
@@ -703,9 +711,33 @@ describe('the website of the audit', () => {
     }
 });
 
+describe('the collection files of the audit', () => {
+    /** A collection of the hub with no entries, read from the file given. */
+    const collectionOf = (id: string, file: string): Collection => ({
+        id: `hub:${id}`,
+        root: 'hub',
+        title: id,
+        file,
+        entries: []
+    });
+
+    it('name a collection file that is not there, and give none for the hubs collection, which names no file', () => {
+        const hub = hubOf('');
+        const found = findingsOf(hub, [], true, null, new Set<string>(), [
+            collectionOf('talks', join(hub, '.oculus/data/talks.yml')),
+            collectionOf('hubs', '')
+        ]);
+        expect(
+            found
+                .filter((one) => one.message === said('audit.msg_collection_missing'))
+                .map((one) => one.scope)
+        ).toEqual(['talks']);
+    });
+});
+
 describe('the stage folders of the audit', () => {
     const row = (folder: string): string =>
-        `audit:\n  stage_folders:\n    - { stages: { words: [published] }, folders: [${folder}, projects/coauthor] }\n`;
+        `audit:\n  stage_folders:\n    - { stages: { words: [published] }, folders: [{ root: hub, path: ${folder} }, { root: hub, path: projects/coauthor }] }\n`;
     const message = said(
         'audit.msg_stage_folder',
         'published',
@@ -848,7 +880,7 @@ describe('the shape of the audit setting', () => {
   required_sections:
     - { file: README.md, heading: "## Data", key: datasets }
   stage_folders:
-    - { stages: { words: [published] }, folders: [projects/archive] }
+    - { stages: { words: [published] }, folders: [{ root: hub, path: projects/archive }] }
 `;
         const hub = hubOf(all, { 'projects/active/x/project.yml': 'datasets: [d1]\n' }, [
             'projects/active/x/code'

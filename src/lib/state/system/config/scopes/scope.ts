@@ -14,7 +14,7 @@
 // hub or folder left the workspace is offered no more, and the view falls back to the first one.
 //
 // The changes a scope holds are kept per file (`fileOf`), named so a change stays with the file it
-// was made for: the workspace file by its path, a hub's settings file by the hub's name, so the
+// was made for: the workspace file by its path, a hub's settings file by the hub's key, so the
 // Primary hub scope and the Hub scope with the primary picked hold one set of changes, a hub's
 // `local.yml` by the hub and a repository's file by the folder.
 
@@ -43,14 +43,17 @@ const FIRST_SCOPE: Scope = { kind: 'workspace' };
 /** What the scope pickers are built from: the workspace's folders and its primary. */
 export type ScopeGround = {
     folders: readonly FsRoot[];
+    /** The keys of the workspace's hubs, in the walk's order. */
+    hubs: readonly string[];
+    /** The key of the primary hub, or null with none. */
     primary: string | null;
     /** The open workspace file's path, or null for the unsaved workspace. */
     workspaceFile: string | null;
 };
 
-/** The hubs of the workspace, the primary first and the others in the workspace's order. */
+/** The hubs of the workspace by key, the primary first and the others in the walk's order. */
 export function hubsOf(ground: ScopeGround): string[] {
-    const hubs = ground.folders.filter((one) => one.hub === true).map((one) => one.key);
+    const hubs = [...ground.hubs];
     const primary = ground.primary;
     return primary !== null && hubs.includes(primary)
         ? [primary, ...hubs.filter((one) => one !== primary)]

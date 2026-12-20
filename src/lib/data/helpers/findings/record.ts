@@ -4,8 +4,8 @@
 import type { FindingRecord, Id } from '../../model/index.ts';
 
 /**
- * The record of one hub's files a check names, before the merge writes the hub's name into it: the
- * empty hub name, the collection and the key.
+ * The record of one hub's files a check names, before the merge writes the hub's key into it: the
+ * empty hub key, the collection and the key.
  */
 export function recordAbout(collection: string, id: Id): FindingRecord {
     return { hub: '', collection, id };

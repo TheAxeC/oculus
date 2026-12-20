@@ -22,7 +22,9 @@ export type PrivateSource = {
     local: LocalConfig;
     /** The bookmarks, the schedules and the apps folder the merged config places. */
     perOculus: PerOculus;
-    /** The folders of the workspace, the hubs among them marked. */
+    /**
+     * The folders of the workspace, each marked with the hubs in it and their folders of secrets.
+     */
     roots: readonly Root[];
 };
 
@@ -55,7 +57,7 @@ function placed(source: PrivateSource): string[] {
 export function closedToApps(source: PrivateSource): string[] {
     const folders = source.roots.map((root) => ({
         dir: expandHome(root.dir),
-        hub: root.hub,
+        hubs: root.hubs,
         secrets: root.secrets
     }));
     const paths = [

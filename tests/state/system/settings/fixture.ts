@@ -9,6 +9,7 @@ import { setAppearance } from '../../../../src/lib/state/shared/words/appearance
 import { vscodeRuleIds } from '../../../../src/lib/data/places/code-rules.ts';
 import { setCatalog } from '../../../../src/lib/state/shared/words/text.ts';
 import type { FsEntry } from '../../../../src/lib/state/sources/fs.ts';
+import type { ScopeGround } from '../../../../src/lib/state/system/config/scopes/scope.ts';
 import { listsOf, type Lists } from '../../../../src/lib/state/system/config/editors/sources.ts';
 import { settingsGroups } from '../../../../src/lib/state/system/config/groups.ts';
 import type { ConfigRow, HubFile } from '../../../../src/lib/state/system/config/rows.ts';
@@ -34,8 +35,7 @@ export function bareLists(merged: Record<string, unknown>): Lists {
         tiers: null,
         themeClasses: [],
         codeThemeClasses: [],
-        offers: { themes: [], icons: [] },
-        folder: () => ({ state: 'ready', entries: [] })
+        offers: { themes: [], icons: [] }
     });
 }
 
@@ -107,3 +107,17 @@ export function file(name: string): FsEntry {
 export function dir(name: string): FsEntry {
     return { name, kind: 'dir', size: 0, mtime: 0 };
 }
+
+/**
+ * The ground of the Settings scopes over a workspace of two folders, `hub` and `lab`, each holding
+ * a hub at its top, `hub` the primary.
+ */
+export const TWO_HUBS: ScopeGround = {
+    folders: [
+        { key: 'hub', dir: '/w/hub', hubs: [''] },
+        { key: 'lab', dir: '/w/lab', hubs: [''] }
+    ],
+    hubs: ['hub', 'lab'],
+    primary: 'hub',
+    workspaceFile: '.oculus/workspaces/w.yml'
+};

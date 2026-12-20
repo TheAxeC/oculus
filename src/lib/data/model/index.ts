@@ -7,6 +7,7 @@ import type {
     Domain,
     FeedFiles,
     Funding,
+    HubFolder,
     Id,
     Organisation,
     Person,
@@ -28,6 +29,7 @@ import type {
     Career,
     Collection,
     CollectionEntry,
+    EntryPlace,
     FeedKind,
     Feeds,
     HubVocabs,
@@ -88,14 +90,14 @@ export type HubLayout = {
     deckDir: string;
     /** The word of a scout run's `meta.log` line after its date, `leads_run_word`; empty none. */
     leadsRunWord: string;
-    /** The LinkedIn posts folder, `linkedin_dir`; empty names none. */
-    linkedinDir: string;
+    /** The LinkedIn posts folder, `linkedin_dir`, as a place (data/places); null names none. */
+    linkedinDir: EntryPlace | null;
     /** The start of a LinkedIn idea's file name, `linkedin_idea_prefix`; empty marks none. */
     linkedinIdeaPrefix: string;
-    /** The hub's folder of secrets, against the hub folder, `secrets_dir`; empty names none. */
-    secretsDir: string;
-    /** The hub's notes folder, against the hub folder, `notes_dir`. */
-    notesDir: string;
+    /** The hub's folder of secrets, `secrets_dir`, as a place; null names none. */
+    secretsDir: EntryPlace | null;
+    /** The hub's notes folder, `notes_dir`, as a place. */
+    notesDir: EntryPlace | null;
     /** What a deposit's generated .gitignore adds, `deposit.default_ignore`. */
     depositIgnored: string[];
     /** The folder a Submit copies code to, `{id}` the project's, `slurm.cluster_folder`, or ''. */
@@ -119,19 +121,25 @@ export type PortfolioConfig = {
      */
     repositories: RepositoryRoot[];
     /**
-     * The workspace's folders by name, each hub marked, in the workspace's order: the folders the
-     * walk for records goes through (data/sources/records/manifests.ts), each record going to the
-     * hub `hubOwner` names, and the folders a place of `new_entry_folders` names by `root`. The
-     * server sets them; a hub built without them walks only its own folder and takes no `root`.
+     * The workspace's folders by name, in the workspace's order: the folders the walk for records
+     * goes through (data/sources/records/manifests.ts), each record going to the hub `ownerOf`
+     * names, and the folders a place of the settings names by `root`. The server sets them; a hub
+     * built without them walks only its own folder and takes no `root`.
      */
     workspaceFolders: WorkspaceRoot[];
     /**
-     * The name of this hub among the workspace's folders, the hub a record's `hub:` key names it
-     * by; null for the records of no hub, read in a workspace with no primary hub; the empty text
-     * for a hub read outside a workspace.
+     * The hubs of the workspace, each by its key and folder, in the order the walk for records
+     * finds them (data/sources/records/manifests.ts `workspaceHubs`). The server sets them; a hub
+     * built without them knows no other hub.
+     */
+    hubs: HubFolder[];
+    /**
+     * The key of this hub, the `id:` of its hubs record, which a record's `hub:` key names it by;
+     * null for the records of no hub, read in a workspace with no primary hub; the empty text for a
+     * hub read outside a workspace.
      */
     hubKey: string | null;
-    /** The name of the workspace's primary hub, or null for a workspace with none. */
+    /** The key of the workspace's primary hub, or null for a workspace with none. */
     primaryHub: string | null;
     /** Where a new entry of each collection goes, `new_entry_folders:` of sources.yml. */
     newEntryFolders: NewEntryFolders;
@@ -353,16 +361,17 @@ export type ConfigPayload = {
 export type AuditKind = 'todo' | 'data' | 'conform' | 'manifest' | 'readability' | 'publink';
 
 /**
- * One thing a hub is missing. `hub` is the name of the hub it is of, which owns a finding about no
+ * One thing a hub is missing. `hub` is the key of the hub it is of, which owns a finding about no
  * record. `scope` is the project folder (the key of its root for a project read from a
  * repository), the collection key or the website, with no hub in it, `where` the file, field or
  * entry it is about, `file` the path of the file it is about relative to the folder its `root`
  * names (the empty text when there is none, which the signature does not read), and `signature`
- * the twelve hex characters the mute list `audit_ignore:` holds, read with the hub's name in front
+ * the twelve hex characters the mute list `audit_ignore:` holds, read with the hub's key in front
  * of the scope for a hub other than the primary, so the same place in two hubs has two
- * signatures. `root` is the Files root `file` is relative to: the hub's, and the repository's key
- * for a finding that names a file of a project read from a repository. `record` is the project or
- * the entry the finding is about, set by the rule that raises it.
+ * signatures. `root` is the Files root `file` is relative to: the workspace folder that holds the
+ * hub, `file` then starting with the hub's path inside it, and the repository's key for a finding
+ * that names a file of a project read from a repository. `record` is the project or the entry the
+ * finding is about, set by the rule that raises it.
  */
 export type AuditFinding = Rooted & {
     hub: string;
@@ -392,7 +401,7 @@ export type AuditPayload = {
  * pixels as the browser draws it, both null when its header gave no size.
  */
 export type Picture = {
-    /** The name of the hub whose photo wall holds the picture. */
+    /** The key of the hub whose photo wall holds the picture. */
     hub: string;
     name: string;
     width: number | null;
@@ -410,13 +419,11 @@ export type {
     FeedFiles,
     Followup,
     Funding,
-    HubNotes,
+    HubFolder,
     Id,
     DocPart,
     LinePeople,
     NamedLink,
-    NoteEntry,
-    NoteLinkRow,
     RenderedHeading,
     Organisation,
     Person,
@@ -448,6 +455,8 @@ export type {
 } from './entities/model-entities.ts';
 
 export type { Finding, FindingRecord } from './entities/model-findings.ts';
+export type { HubNotes, NoteEntry, NoteLinkRow } from './files/model-notes.ts';
+
 export type * from './machine/model-recover.ts';
 export { MAC_TARGET } from './machine/model-recover.ts';
 export type * from './machine/model-deposits.ts';
@@ -623,6 +632,7 @@ export { CV_FIELD_ROLES, domainColorOf, statedKind } from './entities/model-enti
 export {
     COLLECTION_FLAGS,
     FILTERED_TYPES,
+    HUBS_REGISTRY,
     REGISTRY_WORDS,
     newEntryFolder
 } from './model-collections.ts';
@@ -677,7 +687,7 @@ export type {
     SourceHits,
     SourceInfo,
     SourceState
-} from './model-search.ts';
+} from './files/model-search.ts';
 export {
     BROWSER_REFUSALS,
     DOC_TYPES,
@@ -685,7 +695,7 @@ export {
     LITERATURE_REFUSALS,
     QUERY_MAX,
     SOURCE_STATES
-} from './model-search.ts';
+} from './files/model-search.ts';
 export {
     BUILD_OUTCOMES,
     CHKTEX_FIXABLE,

@@ -5,12 +5,13 @@
 // src/hooks.server.ts.
 //
 // It is one module rather than a copy per route because the rules are the security of those routes:
-// the folder is resolved under its hub and replaced by the standard one if it is not inside it, the
-// chosen file is resolved and refused if it is not inside the folder, and a name that is not a
-// path `images` could list (a part that is empty, a dot name or `..`, a folder link on the way) is
-// refused outright. A second copy of that would be a second place for one of the four to go
-// missing. server/content/wallpaper.ts and server/content/memories.ts are the two readers. A folder
-// is read with every folder under it, so a picture is named by its path relative to the folder.
+// the folder is resolved under the workspace folder its place names and replaced by the standard
+// one in the hub if the place is refused or names no folder of the workspace, the chosen file is
+// resolved and refused if it is not inside the folder, and a name that is not a path `images` could
+// list (a part that is empty, a dot name or `..`, a folder link on the way) is refused outright. A
+// second copy of that would be a second place for one of the four to go missing.
+// server/content/wallpaper.ts and server/content/memories.ts are the two readers. A folder is read
+// with every folder under it, so a picture is named by its path relative to the folder.
 //
 // A picture's width and height are read here too, since the Memories wall draws each tile at its
 // picture's proportions before the picture arrives. The head of the file, its first READ_CAP bytes
@@ -53,7 +54,7 @@ import { Readable } from 'node:stream';
 import { imageSize } from 'image-size';
 import mime from 'mime';
 import { PICTURE_EXTENSIONS } from '../../data/file-ops.ts';
-import { hubFolderIn } from '../../data/helpers/files/paths.ts';
+import { placeFolderIn } from '../../data/helpers/keys/setting-place.ts';
 import { pictureDefault } from '../../data/sources/config/settings/folders.ts';
 import { inside } from '../core/paths.ts';
 import type { HubTarget } from '../files/roots.ts';
@@ -384,21 +385,23 @@ export function stream(dir: string, name: string | null): Response {
 }
 
 /**
- * The folders one hub keeps pictures in: the hub's name, its wallpaper folder and its photo wall.
+ * The folders one hub keeps pictures in: the hub's key, its wallpaper folder and its photo wall.
  */
 export type HubPictures = { hub: string; wallpaper: string; memories: string };
 
 /**
- * The picture folders of each hub: its `wallpaper_dir` and `memories_dir` resolved under the hub,
- * the key's shipped default where a key is absent, wrong or outside the hub (a finding of
+ * The picture folders of each hub: its `wallpaper_dir` and `memories_dir`, each a place under the
+ * workspace folder it names, and the key's shipped default in the hub where a key is absent or
+ * names a place the workspace does not hold (a finding of the merge's place checks or of
  * data/index.ts `sourcesFindings` says which). The hubs come with their settings, so a hub is
  * read through its own layer and no other hub's values reach it.
  */
 export function picturesOf(hubs: readonly HubTarget[]): HubPictures[] {
     return hubs.map((one) => {
         const merged = one.config.merged;
+        const where = { hub: one.hub, folders: one.config.workspaceFolders };
         const folder = (key: string): string =>
-            hubFolderIn(one.hub, merged[key], pictureDefault(merged, key)).dir;
+            placeFolderIn(merged[key], pictureDefault(merged, key), where);
         return {
             hub: one.key,
             wallpaper: folder('wallpaper_dir'),

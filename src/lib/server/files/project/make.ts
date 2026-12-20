@@ -5,25 +5,29 @@
 // The folder is a root's key and a path under it, resolved by real path inside its root, so no
 // name walks out of the workspace. `offer` answers which items the folder offers, with the
 // collections a new hub may keep and which repository configuration files the folder holds, by
-// the rule of data/helpers/hub-names.ts's `makeOffer` over what the folder holds (`folderMarks`),
-// whether a folder above it is a hub (`hubAbove`) and whether it is the served root: a project
-// offers no hub and no project, a folder inside a hub offers no hub, a hub is never a project,
-// and the home folder, oculus's state folder `~/.oculus` and every folder under it offer nothing,
-// the home folder also stopping the walk up. The Files view's listings carry the same marks of
-// each folder (fs.ts, `listShown`, and `workspacesAnswer` for the folders of the workspace), so
-// its menu draws the items as it opens; `markedBy` names the folder whose marks a written path may
-// change, which the git watcher lists again (watch/git.ts).
+// the rule of data/helpers/hub-names.ts's `makeOffer` over what the folder holds (`folderMarks`)
+// and whether it is the served root: a record's folder offers no hub and no project, a hub (a
+// folder holding a hubs record) is never a hub again nor a project, a folder inside a hub offers
+// a hub of its own, and the home folder, oculus's state folder `~/.oculus` and every folder under
+// it offer nothing. The Files view's listings carry the same marks of each folder (fs.ts,
+// `listShown`, and `workspacesAnswer` for the folders of the workspace), so its menu draws the
+// items as it opens; `markedBy` names the folder whose marks a written path may change, which the
+// git watcher lists again (watch/git.ts).
 //
-// `hub` writes `.oculus/config.yml` with the chosen collections, each entry as its template line
-// sets it (its registry, flags, ticker, sort and words with its key and file), then the chosen hub
-// files of HUB_CHOICES (`local`: `.oculus/local.yml`, mode 600, with the `.oculus/.gitignore` that
-// keeps it out of git; `schedules`: `.oculus/schedules.yml`), then each chosen collection's data
-// file at its default path. `project` writes `.oculus/project.yml` holding the folder's name as
-// its `id:` (`projectManifest`), once that name is an id the reader takes and no project of the
-// folder's hub holds it (`idRefusal`), and `repository` the chosen files of REPOSITORY_FILES. Every
-// file comes from its template in oculus's docs/templates.md (data/sources/documents/templates.ts),
-// and only on that press. `git` runs `git init -q` in the folder through the target's `initGit`,
-// one argument vector and no shell.
+// `hub` writes the hubs record, the folder's top `project.yml` (`collection: hubs`, with the key
+// the dialog asks as its `id:` and its `title:`), once that key is one the reader takes and no hub
+// of the workspace holds it (`keyRefusal`). A folder that holds no `.oculus/config.yml` gets one
+// with the chosen collections, each entry as its template line sets it (its registry, flags,
+// ticker, sort and words with its key and file), then the chosen hub files of HUB_CHOICES (`local`:
+// `.oculus/local.yml`, mode 600, with the `.oculus/.gitignore` that keeps it out of git;
+// `schedules`: `.oculus/schedules.yml`), then each chosen collection's data file at its default
+// path; a folder that holds its settings file already gets the record alone, its files kept as they
+// are. `project` writes `.oculus/project.yml` holding the folder's name as its `id:`
+// (`projectManifest`), once that name is an id the reader takes and no project of the folder's hub
+// holds it (`idRefusal`), and `repository` the chosen files of REPOSITORY_FILES. Every file comes
+// from its template in oculus's docs/templates.md (data/sources/documents/templates.ts), and only
+// on that press. `git` runs `git init -q` in the folder through the target's `initGit`, one
+// argument vector and no shell.
 //
 // A make runs in the write chain of the Files view's operations (fs/ops.ts), asks the offer again
 // there before it writes, refuses when any file it would write is there already, and writes each
@@ -33,7 +37,8 @@
 // highest folder it made; the `.git` folder of a git make), so History takes it back by moving
 // those paths to the Trash. A make that stopped part way records what it made. The refusals, in
 // order: the token, a body that is no make, `outside` and `missing` for the folder, `not-offered`,
-// `id` with the sentence of the project's id (`server.make` of config/text/server.yml),
+// `id` with the sentence of the project's id and `key` with the sentence of the hub's key
+// (`server.make` of config/text/server.yml),
 // `unknown-collection` and `unknown-file` with the name, `no-template`, `exists` with the path,
 // `failed` for what the system answers, and `git` with git's own sentence.
 
@@ -46,8 +51,10 @@ import { renderScalar } from '../../../data/helpers/files/yaml/collection-text.t
 import { FILES_KIND, type FileStamp } from '../../../data/file-ops.ts';
 import type { CollectionEntry } from '../../../data/model/index.ts';
 import {
+    HUBS_REGISTRY,
     HUB_CHOICES,
     HUB_FILE,
+    HUB_RECORD,
     LOCAL_FILE,
     MANIFEST,
     REPOSITORY_FILES,
@@ -62,10 +69,14 @@ import {
     fileText,
     hubConfigText,
     projectText,
-    type CollectionTemplate
+    type CollectionTemplate,
+    type HubAt
 } from '../../../data/sources/documents/templates.ts';
+import { parse, stringify } from 'yaml';
+import { isMap } from '../../../data/helpers/guards.ts';
 import { recordIdOf } from '../../../data/model/model-collections.ts';
-import { folderOwner } from '../../../data/sources/records/manifests.ts';
+import { COLLECTION_KEY, folderOwner } from '../../../data/sources/records/manifests.ts';
+import { hubRecordIn, projectFileIn } from '../../../data/sources/records/hub-list.ts';
 import { tokenedBody } from '../../core/auth.ts';
 import { logChanges, type ChangeLog } from '../../core/changes.ts';
 import { chained, type FsWrites } from '../../core/json.ts';
@@ -93,7 +104,8 @@ const makeShape = z.object({
     root: z.string(),
     path: z.string(),
     keys: z.array(z.string()).optional(),
-    files: z.array(z.string()).optional()
+    files: z.array(z.string()).optional(),
+    key: z.string().optional()
 });
 
 /** The items that write files from the templates. */
@@ -109,10 +121,15 @@ type MakeCollection = CollectionEntry;
 type MakeConfig = { name: string; file: string; there: boolean };
 
 /**
- * Which items a folder offers, the collections a new hub may keep, and the repository
- * configuration files with whether each is there.
+ * Which items a folder offers, the collections a new hub may keep, the repository configuration
+ * files with whether each is there, and whether the folder holds a hub settings file already, in
+ * which case a hub's make writes its hubs record alone.
  */
-type MakeOffer = MakeItems & { collections: MakeCollection[]; configs: MakeConfig[] };
+type MakeOffer = MakeItems & {
+    collections: MakeCollection[];
+    configs: MakeConfig[];
+    settings: boolean;
+};
 
 /** A file a make writes: its path under the folder, its text, and its mode if not the default. */
 type Planned = { file: string; text: string; mode?: number };
@@ -144,18 +161,6 @@ function refuse(error: string, status = 400, fields: Record<string, string> = {}
 }
 
 /**
- * Whether a folder or one above it holds a hub settings file. The walk stops below the home
- * folder, whose `.oculus` is oculus's own state folder, and at the file system's root.
- */
-function inHub(folder: string, home: string): boolean {
-    for (let dir = folder; dir !== home; dir = dirname(dir)) {
-        if (existsSync(join(dir, HUB_FILE))) return true;
-        if (dirname(dir) === dir) return false;
-    }
-    return false;
-}
-
-/**
  * Whether anything is at a path, a link included whatever it points at, so a link whose target is
  * gone is a path that is there: a make neither writes through it nor records it as its own.
  */
@@ -168,11 +173,12 @@ function present(path: string): boolean {
  * state folder is told by its path under the home folder, so nothing under it is read for it.
  */
 export function folderMarks(folder: string, home: string): FolderMarks {
-    const project = existsSync(join(folder, OWN_MANIFEST)) || existsSync(join(folder, MANIFEST));
+    const hub = hubRecordIn(folder) !== null;
+    const project = !hub && projectFileIn(folder) !== null;
     const state = join(home, ROOT_FOLDER);
     const configured = REPOSITORY_FILES.every(([, file]) => existsSync(join(folder, file)));
     return {
-        ...(existsSync(join(folder, HUB_FILE)) ? { hub: true as const } : {}),
+        ...(hub ? { hub: true as const } : {}),
         ...(project ? { project: true as const } : {}),
         ...(folder === home ? { home: true as const } : {}),
         ...(folder === state || folder.startsWith(state + sep) ? { state: true as const } : {}),
@@ -180,14 +186,6 @@ export function folderMarks(folder: string, home: string): FolderMarks {
         ...(folder.split(sep).includes(GIT_FOLDER) ? { inGit: true as const } : {}),
         ...(configured ? { configured: true as const } : {})
     };
-}
-
-/**
- * Whether a folder above the one at a real path, up to the home folder and not including it,
- * holds a hub settings file; `home` is the home folder's real path.
- */
-export function hubAbove(folder: string, home: string): boolean {
-    return folder !== home && dirname(folder) !== folder && inHub(dirname(folder), home);
 }
 
 /** Whether a path under a folder names a file of its `.oculus` whose presence changes its marks. */
@@ -230,7 +228,7 @@ function readPage(engine: string): string | null {
  */
 function offerOf(folder: string, page: string | null, home: string, root: boolean): MakeOffer {
     return {
-        ...makeOffer(folderMarks(folder, home), hubAbove(folder, home), root),
+        ...makeOffer(folderMarks(folder, home), root),
         collections: collectionTemplates(page ?? '').map(
             ({ line: _line, body: _body, ...entry }): MakeCollection => entry
         ),
@@ -238,7 +236,8 @@ function offerOf(folder: string, page: string | null, home: string, root: boolea
             name,
             file,
             there: present(join(folder, file))
-        }))
+        })),
+        settings: present(join(folder, HUB_FILE))
     };
 }
 
@@ -329,14 +328,21 @@ function idRefusal(folder: string, target: MakeTarget): string | null {
     return words(target.text, 'server.make.id_taken', name, hub.key);
 }
 
+/**
+ * What a make is asked to write besides its item: the chosen collections (`keys`), the chosen
+ * files (`names`) and the key of a new hub (`hubKey`).
+ */
+type Chosen = { keys: readonly string[]; names: readonly string[]; hubKey: string };
+
 /** The files a make writes, by their path under the folder, or the refusal that stops it. */
 function filesOf(
     action: FileAction,
     page: string | null,
-    keys: readonly string[],
-    names: readonly string[],
-    folder: string
+    chosenOf: Chosen,
+    folder: string,
+    at: HubAt
 ): Planned[] | Response {
+    const { keys, names, hubKey } = chosenOf;
     if (page === null) return refuse('no-template', 500);
     if (action === 'project') {
         const text = projectText(page);
@@ -348,14 +354,39 @@ function filesOf(
     const known = collectionTemplates(page);
     const unknown = keys.find((key) => !known.some((one) => one.key === key));
     if (unknown !== undefined) return refuse('unknown-collection', 400, { key: unknown });
+    const record = { file: HUB_RECORD, text: hubRecordText(hubKey) };
+    const read: unknown = parse(record.text);
+    if (!isMap(read) || read.id !== hubKey) return refuse('failed', 500, { written: '' });
+    if (present(join(folder, HUB_FILE))) return [record];
     const extra = chosenFiles(page, HUB_CHOICES, names);
     if (extra instanceof Response) return extra;
     const chosen: CollectionTemplate[] = known.filter((one) => keys.includes(one.key));
     return [
-        { file: HUB_FILE, text: hubConfigText(page, chosen) },
+        record,
+        { file: HUB_FILE, text: hubConfigText(page, chosen, at) },
         ...extra,
         ...chosen.map((one) => ({ file: one.file, text: one.body }))
     ];
+}
+
+/** The hubs record a hub's make writes: `collection: hubs`, the key as its id and its title. */
+function hubRecordText(key: string): string {
+    return stringify({ [COLLECTION_KEY]: HUBS_REGISTRY, id: key, title: key });
+}
+
+/**
+ * Why `key` cannot be the key of a new hub, or null when it can: it must be a key the reader takes
+ * (`recordIdOf`: not empty, no `/` and no `:`), and no hub of the workspace may hold it.
+ */
+function keyRefusal(key: string, target: MakeTarget): string | null {
+    if (key === '') return words(target.text, 'server.make.key_empty');
+    if (recordIdOf(key) === null) {
+        return words(target.text, 'server.make.key_unusable', JSON.stringify(key));
+    }
+    if (target.hubs().some((one) => one.key === key)) {
+        return words(target.text, 'server.make.key_taken', key);
+    }
+    return null;
 }
 
 /**
@@ -374,7 +405,7 @@ export async function handleMake(
     if (read instanceof Response) return read;
     const asked = makeShape.safeParse(read.body);
     if (!asked.success) return refuse('not-a-make');
-    const { action, root, path, keys = [], files = [] } = asked.data;
+    const { action, root, path, keys = [], files = [], key = '' } = asked.data;
     const found = resolveRootPath(target.roots, root, path);
     if ('error' in found) return refuse(found.error, found.error === 'outside' ? 403 : 404);
     if (!statSync(found.path).isDirectory()) return refuse('missing', 404);
@@ -382,17 +413,24 @@ export async function handleMake(
     const homeReal = realPath(home) ?? home;
     const dir = target.roots.find((one) => one.key === root)?.dir ?? '';
     const atRoot = found.path === realPath(dir);
-    const place: Place = { folder: found.path, home: homeReal, root: atRoot };
+    const inside = atRoot ? '' : found.path.slice((realPath(dir) ?? dir).length + 1);
+    const at: HubAt = { root, path: inside.split(sep).join('/') };
+    const place: Place = { folder: found.path, home: homeReal, root: atRoot, at };
     if (action === 'offer') {
         const offer = offerOf(found.path, readPage(target.engine), homeReal, atRoot);
         return json({ ok: true, ...offer }, { headers: NO_STORE });
     }
     if (action === 'git') return chained(target.writes, () => makeGit(place, target));
-    return chained(target.writes, () => make(place, action, keys, files, target));
+    const chosen = { keys, names: files, hubKey: key.trim() };
+    return chained(target.writes, () => make(place, action, chosen, target));
 }
 
-/** The folder a make is asked of, by its real path, with the home folder's real path. */
-type Place = { folder: string; home: string; root: boolean };
+/**
+ * The folder a make is asked of, by its real path, with the home folder's real path, whether it is
+ * the served root's top, and where it lies in the workspace: the served root's key and the path
+ * inside it (`at`), which a new hub's settings name its files by.
+ */
+type Place = { folder: string; home: string; root: boolean; at: HubAt };
 
 /**
  * Make the folder a git repository, in its turn of the write chain: the offer is asked again,
@@ -416,8 +454,7 @@ async function makeGit(place: Place, target: MakeTarget): Promise<Response> {
 async function make(
     place: Place,
     action: FileAction,
-    keys: readonly string[],
-    names: readonly string[],
+    chosen: Chosen,
     target: MakeTarget
 ): Promise<Response> {
     const { folder } = place;
@@ -427,7 +464,11 @@ async function make(
         const problem = idRefusal(folder, target);
         if (problem !== null) return refuse('id', 409, { said: problem });
     }
-    const planned = filesOf(action, page, keys, names, folder);
+    if (action === 'hub') {
+        const problem = keyRefusal(chosen.hubKey, target);
+        if (problem !== null) return refuse('key', 409, { said: problem });
+    }
+    const planned = filesOf(action, page, chosen, folder, place.at);
     if (planned instanceof Response) return planned;
     const taken = planned.find(({ file }) => present(join(folder, file)));
     if (taken !== undefined) return refuse('exists', 409, { path: taken.file });

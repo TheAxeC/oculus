@@ -15,6 +15,7 @@ import {
     type HubBuild
 } from '../../../src/lib/data/index.ts';
 import type { PortfolioConfig, WorkspaceRoot } from '../../../src/lib/data/model/index.ts';
+import type { PlacesIn } from '../../../src/lib/data/helpers/keys/setting-place.ts';
 import type { SettingsFile } from '../../../src/lib/data/snapshot/references/build.ts';
 import { createChecker, type Checker } from '../../../src/lib/data/snapshot/schema/check.ts';
 import { folderGlobs } from '../../../src/lib/data/sources/documents/folder-globs.ts';
@@ -39,4 +40,12 @@ export function buildOneHub(
     const given = folders.length === 0 ? config : { ...config, workspaceFolders: folders };
     const [{ read }] = withDecks([{ read: readHubBeforeDecks(hub, given, root) }], folderGlobs());
     return builtHub(read, { version, checker, engine, workspace, others: {} });
+}
+
+/**
+ * Where the places of a hub read alone lie: the hub's folder, which is the workspace folder `key`
+ * (the folder's base name when it is not given), and no other folder.
+ */
+export function placesOfHub(hub: string, key: string = basename(hub)): PlacesIn {
+    return { hub, folders: [{ key, dir: hub }] };
 }

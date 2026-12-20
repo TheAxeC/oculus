@@ -17,7 +17,7 @@ type End = { repo: string; name: string; outcome: { kind: string } };
 function store(
     kind: string,
     listed = [{ name: 'build', source: 'file' }],
-    primary: string | null = 'hub'
+    primary: { root: string; path: string } | null = { root: 'hub', path: '' }
 ) {
     const listeners = new Set<(end: End) => void>();
     const pressed: [string, string, string][] = [];
@@ -87,6 +87,13 @@ describe('runs the command of an app root and settles with how the press ended',
         const { run, pressed } = store('started', listed);
         expect(await run(root, name)).toBe('missing');
         expect(pressed).toEqual([]);
+    });
+
+    it('presses the command of a primary hub that lies in a folder of its workspace folder', async () => {
+        const nested = { root: 'hub', path: 'hubs/main' };
+        const { run, pressed } = store('started', [{ name: 'build', source: 'file' }], nested);
+        await run('', 'build');
+        expect(pressed).toEqual([['/hub/hubs/main', 'build', 'file']]);
     });
 
     it('answers missing for a machine app while the workspace has no primary hub', async () => {

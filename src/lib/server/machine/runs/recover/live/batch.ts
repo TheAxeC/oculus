@@ -94,7 +94,7 @@ export function readSection(text: string): SectionAnswer {
 }
 
 /**
- * The hub and the key a session's name gives: the longest hub name it starts with, or no hub and
+ * The hub and the key a session's name gives: the longest hub key it starts with, or no hub and
  * the whole name as the key.
  */
 export function sessionOwner(name: string, hubs: string[]): { hub: string; key: string } {

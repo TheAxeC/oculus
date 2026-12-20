@@ -10,17 +10,22 @@ import type { Graph, GraphEdge, GraphNode } from './graph.ts';
 /** The radius a note's node is drawn at. */
 const NOTE_RADIUS = 7;
 
-/** The id a note is a node by: its hub's root key and its path inside the notes folder. */
-function nodeId(root: string, path: string): string {
-    return `${root}/${path}`;
+/** The id a note is a node by: its hub's key and its path inside the notes folder. */
+function nodeId(hub: string, path: string): string {
+    return `${hub}/${path}`;
 }
 
-/** The note a node of the Notes Graph stands for: its hub's root key and its path in the folder. */
-export function nodePlace(node: Pick<GraphNode, 'id' | 'entityId'>): NotePlace {
-    return {
-        root: node.id.slice(0, node.id.length - node.entityId.length - 1),
-        path: node.entityId
-    };
+/**
+ * The note a node of the Notes Graph stands for: its hub's key, the workspace folder of its hub's
+ * notes folder (from `hubs`, '' for a hub they do not hold) and its path in the notes folder.
+ */
+export function nodePlace(
+    node: Pick<GraphNode, 'id' | 'entityId'>,
+    hubs: readonly HubNotes[]
+): NotePlace {
+    const hub = node.id.slice(0, node.id.length - node.entityId.length - 1);
+    const root = hubs.find((one) => one.hub === hub)?.root ?? '';
+    return { hub, root, path: node.entityId };
 }
 
 /**
@@ -31,15 +36,15 @@ export function nodePlace(node: Pick<GraphNode, 'id' | 'entityId'>): NotePlace {
  * edge with an arrow at each end.
  */
 export function noteGraph(hubs: readonly HubNotes[], shown: string | null): Graph {
-    const held = shown !== null && hubs.some((one) => one.root === shown) ? shown : null;
+    const held = shown !== null && hubs.some((one) => one.hub === shown) ? shown : null;
     const nodes: GraphNode[] = [];
     const pairs = new Map<string, { source: string; target: string; both: boolean }>();
     for (const hub of hubs) {
-        if (held !== null && hub.root !== held) continue;
+        if (held !== null && hub.hub !== held) continue;
         const notes = notesOf(hub);
         const paths = new Set(notes.map((one) => one.path));
         for (const note of notes) {
-            const id = nodeId(hub.root, note.path);
+            const id = nodeId(hub.hub, note.path);
             nodes.push({
                 id,
                 entityId: note.path,
@@ -50,7 +55,7 @@ export function noteGraph(hubs: readonly HubNotes[], shown: string | null): Grap
             });
             for (const link of note.links ?? []) {
                 if (!paths.has(link.to) || link.to === note.path) continue;
-                const to = nodeId(hub.root, link.to);
+                const to = nodeId(hub.hub, link.to);
                 const back = pairs.get(`${to}\n${id}`);
                 if (back !== undefined) back.both = true;
                 else if (!pairs.has(`${id}\n${to}`)) {
@@ -75,7 +80,7 @@ export function noteGraph(hubs: readonly HubNotes[], shown: string | null): Grap
     return { nodes, edges };
 }
 
-/** The hubs the graph's filter offers: every hub whose notes folder read. */
+/** The hubs the graph's filter offers, by key: every hub whose notes folder read. */
 export function graphHubs(hubs: readonly HubNotes[]): string[] {
-    return hubs.filter((one) => one.state === 'ok').map((one) => one.root);
+    return hubs.filter((one) => one.state === 'ok').map((one) => one.hub);
 }

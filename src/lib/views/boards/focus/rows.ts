@@ -143,11 +143,11 @@ function collectionFile(
 ): ViewSource | null {
     const parts = client.selectors.collectionsOfKey(key);
     const held = parts.find((one) => one.entries.some((entry) => entry.id === id));
-    const primary = client.fs.primary();
-    if (held === undefined || rootOf(held) === primary) {
-        return viewSourceFile('collection', client.selectors.configMap(), primary, key);
+    const hub = client.fs.primaryHub();
+    if (held === undefined || rootOf(held) === client.fs.primary()) {
+        return viewSourceFile('collection', client.selectors.configMap(), hub, key);
     }
-    return fileUnder(held.file, client.fs.roots(), primary);
+    return fileUnder(held.file, client.fs.roots(), hub);
 }
 
 /**

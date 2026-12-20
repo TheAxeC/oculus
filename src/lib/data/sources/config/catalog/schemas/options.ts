@@ -102,6 +102,14 @@ function numberSchema(spec: FieldSpec): JsonSchema {
     return schema;
 }
 
+/** A place written as a map: the name of a workspace folder and a path inside it. */
+const PLACE_SCHEMA: JsonSchema = {
+    type: 'object',
+    properties: { root: { type: 'string', minLength: 1 }, path: { type: 'string' } },
+    required: ['root', 'path'],
+    additionalProperties: false
+};
+
 /**
  * A text, held to its form; the empty text also fits an entry that sets `empty`, as the value rule
  * (catalog/value-rule.ts) reads it.
@@ -156,7 +164,12 @@ function multiSchema(spec: FieldSpec, lists: OptionLists): JsonSchema {
 
 /** A list of numbers or texts, with the fixed slots it must fill. */
 function listSchema(spec: FieldSpec): JsonSchema {
-    const items = spec.items === 'number' ? numberSchema(spec) : textSchema(spec);
+    const items =
+        spec.items === 'number'
+            ? numberSchema(spec)
+            : spec.items === 'place'
+              ? { anyOf: [textSchema(spec), PLACE_SCHEMA] }
+              : textSchema(spec);
     const schema: JsonSchema = { type: 'array', items };
     if (spec.slots !== undefined) {
         schema.minItems = spec.slots.length;
@@ -213,6 +226,11 @@ function controlSchema(spec: FieldSpec, lists: OptionLists): JsonSchema {
         }
         case 'scalar':
             return { anyOf: [textSchema(spec), { type: 'number' }, { type: 'boolean' }] };
+        case 'folder':
+        case 'file':
+            // A place: the text oculus's own defaults write, or a workspace folder and a path
+            // inside it, the form a hub writes (data/helpers/keys/setting-place.ts).
+            return { anyOf: [textSchema(spec), PLACE_SCHEMA] };
         default: {
             const schema = textSchema(spec);
             const offered = suggestions(spec, lists);

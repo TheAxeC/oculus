@@ -110,7 +110,9 @@ describe("the hub's notes folder a search reads, the hub's notes_dir", () => {
             given.push(args);
             return Promise.resolve(quiet());
         };
-        const roots: Root[] = [{ key: 'hub', dir: hubWithNotes(notes), hub: true, notes }];
+        const roots: Root[] = [
+            { key: 'hub', dir: hubWithNotes(notes), hubs: [''], notes: [notes] }
+        ];
         await runSearch(roots, query({ root: 'hub' }), { run, timeout: TIMEOUT, skipFolders: [] });
         expect(pathsOf(given)).toEqual([paths]);
     });
@@ -126,9 +128,9 @@ describe("the hub's notes folder a search reads, the hub's notes_dir", () => {
         const lab = hubWithNotes('.lab/notes');
         const journal = hubWithNotes('journal');
         const roots: Root[] = [
-            { key: 'lab', dir: lab, hub: true, notes: '.lab/notes' },
+            { key: 'lab', dir: lab, hubs: [''], notes: ['.lab/notes'] },
             { key: 'plain', dir: scratchDir('oculus-search-plain-') },
-            { key: 'journal', dir: journal, hub: true, notes: 'journal' }
+            { key: 'journal', dir: journal, hubs: [''], notes: ['journal'] }
         ];
         const all = query({ root: ALL_ROOTS, under: NOTES_SCOPE });
         await runSearch(roots, all, { run, timeout: TIMEOUT, skipFolders: [] });

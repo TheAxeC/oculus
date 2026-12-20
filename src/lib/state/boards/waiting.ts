@@ -59,7 +59,7 @@ export function waitedOn(
 
 /**
  * The value a project board's Waiting on group lists and its filter stores for one waited-on thing:
- * a person's or a project's key, its internal id with the hub's name off, so one key two hubs hold
+ * a person's or a project's key, its internal id with the hub's key off, so one key two hubs hold
  * is one value counted over both; and a value that names neither as it is written, trimmed.
  */
 export function waitingValue(one: WaitedOn): string {

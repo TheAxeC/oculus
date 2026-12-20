@@ -11,7 +11,9 @@
 // file is the view's own question, not this rule's.
 
 import { z } from 'zod';
+import { hubFileName, type HubPlaceRef } from '../../data/helpers/files/paths.ts';
 import { REGISTRY_WORDS, collectionFiles } from '../../data/helpers/hub-names.ts';
+import { placeForm, placeName, type SettingPlace } from '../../data/helpers/keys/setting-place.ts';
 import { readAs } from '../../data/shapes/shapes.ts';
 import type { CollectionEntry, FeedKind } from '../../data/model/index.ts';
 import type { ReadMemo } from '../shared/stores/shapes.ts';
@@ -56,38 +58,51 @@ function listedFiles(value: unknown, reads?: ReadMemo): CollectionEntry[] {
 }
 
 /**
- * The `file:` of the first entry of the config's `collections:` list the test takes: the one that
- * carries a key, or the one that names a registry.
+ * The place of the first entry of the config's `collections:` list the test takes: the one that
+ * carries a key, or the one that names a registry; its `file:` under its `root:`, or in the hub's
+ * folder for an entry of oculus's that names no `root:`.
  */
-function collectionPath(
+function collectionPlace(
     config: Record<string, unknown>,
     test: (entry: CollectionEntry) => boolean,
     reads?: ReadMemo
-): string | null {
+): SettingPlace | null {
     const held = listedFiles(config.collections, reads).find(test);
-    return held === undefined ? null : readAs(pathShape, held.file);
+    const path = held === undefined ? null : readAs(pathShape, held.file);
+    if (held === undefined || path === null) return null;
+    return held.root === undefined ? { path } : { root: held.root, path };
+}
+
+/** The place a key of the configuration names, or null when it names none. */
+function keyPlace(value: unknown): SettingPlace | null {
+    const place = placeForm(value);
+    return place === null || readAs(pathShape, place.path) === null ? null : place;
 }
 
 /**
- * The file of the primary hub (`primary` is its folder name) one view draws, and null when the
- * configuration names none for it and when the workspace has no primary. `reads` is the client's
+ * The file one view of the hub `hub` (the primary, as `fs.primaryHub` gives it) draws, named under
+ * the workspace folder that holds it, and null when the configuration names none for it and when
+ * the workspace has no primary. `reads` is the client's
  * memo, which reads the `collections:` list once for every card that asks.
  */
 export function viewSourceFile(
     kind: ViewSourceKind,
     config: Record<string, unknown>,
-    primary: string | null,
+    hub: HubPlaceRef | null,
     collection?: string,
     reads?: ReadMemo
 ): ViewSource | null {
-    if (primary === null) return null;
-    const file =
+    if (hub === null) return null;
+    const place =
         kind === 'collection'
             ? collection === undefined
                 ? null
-                : collectionPath(config, (entry) => entry.key === collection, reads)
+                : collectionPlace(config, (entry) => entry.key === collection, reads)
             : isListedKind(kind)
-              ? collectionPath(config, (entry) => entry.registry === kind, reads)
-              : readAs(pathShape, config[FILE_KEYS[kind]]);
-    return file === null ? null : { root: primary, path: file };
+              ? collectionPlace(config, (entry) => entry.registry === kind, reads)
+              : keyPlace(config[FILE_KEYS[kind]]);
+    if (place === null) return null;
+    return place.root === undefined
+        ? hubFileName([hub], hub.key, place.path)
+        : placeName(place, hub);
 }

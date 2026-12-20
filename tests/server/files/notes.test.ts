@@ -103,14 +103,19 @@ function hubWithTwoFolders(): string {
 describe('the notes of a hub, read from the folder its notes_dir names', () => {
     it('reads the notes of the folder notes_dir names and answers that folder (G13)', () => {
         const hub = hubWithTwoFolders();
-        const [read] = readAllNotes([{ name: 'hub', dir: hub }], 'hub', () => 'journal/');
-        expect(read).toMatchObject({ root: 'hub', folder: 'journal', state: 'ok' });
+        const [read] = readAllNotes(
+            [{ name: 'hub', dir: hub }],
+            'hub',
+            () => join(hub, 'journal'),
+            [{ key: 'top', dir: hub }]
+        );
+        expect(read).toMatchObject({ hub: 'hub', root: 'top', folder: 'journal', state: 'ok' });
         expect(read.entries.map((one) => one.path)).toEqual(['Kickoff.md']);
     });
 
     it('lands a name by the rule of the notes in the folder notes_dir names and in no other (G13)', () => {
         const hub = hubWithTwoFolders();
-        const hubs = [{ dir: hub, notes: 'journal' }];
+        const hubs = [{ notes: join(hub, 'journal') }];
         expect(noteLanding(hubs, join(hub, 'journal'), 'a:b.md')).toEqual({
             refused: 'invalid_name'
         });

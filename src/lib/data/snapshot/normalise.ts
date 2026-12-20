@@ -130,7 +130,7 @@ export function workspaceCollectionViews(
     };
 }
 
-/** The place of a hub's name in the workspace's order, a name it does not hold after them all. */
+/** The place of a hub's key in the workspace's order, a key it does not hold after them all. */
 function rank(order: readonly string[], name: string): number {
     const at = order.indexOf(name);
     return at < 0 ? order.length : at;
@@ -327,6 +327,7 @@ export function manifestProject(
         file: manifest.file,
         row: manifest.row === undefined ? undefined : { index: manifest.row.index },
         workspaceFolder: manifest.workspaceFolder,
+        inFolder: manifest.inFolder,
         links: Array.isArray(manifest.links) ? strings(manifest.links) : undefined,
         tags: Array.isArray(manifest.tags) ? strings(manifest.tags) : undefined
     });

@@ -117,7 +117,7 @@
     const source = $derived(
         data === null || data.missing
             ? null
-            : viewSourceFile('leads', configMap(), client.fs.primary())
+            : viewSourceFile('leads', configMap(), client.fs.primaryHub())
     );
     /** Why the controls that write the leads file are disabled, '' when they are not. */
     const blocked = $derived(

@@ -41,8 +41,9 @@ options:
                 help: a folder, relative to the project's folder, that the project must hold for the row to hold
                 control: text
             folders:
-                help: the folders of the hub, relative to it, under one of which the project must lie for the row to hold
+                help: "the folders under one of which the project must lie for the row to hold, each a workspace folder and a path inside it, picked from the list of the workspace's folders with the path typed in its box or, in the desktop app, chosen, and written { root: <folder>, path: <path> }; a folder with no root, a root naming no folder of the workspace or a path leaving its folder leaves the row off"
                 control: list
+                items: place
     audit.required_sections:
         heading: boards
         section: Audit checks
@@ -58,8 +59,9 @@ options:
                 help: the dotted key of project.yml whose value asks for the heading
                 control: text
             folders:
-                help: the folders of the hub, relative to it, under one of which the project must lie for the row to hold
+                help: "the folders under one of which the project must lie for the row to hold, each a workspace folder and a path inside it, picked from the list of the workspace's folders with the path typed in its box or, in the desktop app, chosen, and written { root: <folder>, path: <path> }; a folder with no root, a root naming no folder of the workspace or a path leaving its folder leaves the row off"
                 control: list
+                items: place
     audit.stage_folders:
         heading: boards
         section: Audit checks
@@ -70,8 +72,9 @@ options:
                 control: words
                 from: project_stages
             folders:
-                help: the folders of the hub, relative to it, one of which a project at those stages lies under
+                help: "the folders one of which a project at those stages lies under, each a workspace folder and a path inside it, picked from the list of the workspace's folders with the path typed in its box or, in the desktop app, chosen, and written { root: <folder>, path: <path> }; a folder with no root, a root naming no folder of the workspace or a path leaving its folder leaves the row off"
                 control: list
+                items: place
     audit.markers:
         heading: boards
         section: Audit checks
@@ -97,7 +100,7 @@ options:
     website.folder:
         heading: sources
         section: Website
-        help: "The folder of the website, relative to the hub, whose three generated files, the paths website.files.cv, website.files.papers and website.files.industry give, the Career view's Write the website writes from the hub's files and the audit compares with what the hub's files give. Empty writes nothing and checks nothing, and a folder that is not there is a finding of the audit. This is a setting of the primary hub, kept in its .oculus/config.yml."
+        help: "The folder of the website, a workspace folder and a path inside it, { root: <folder>, path: <path> }, whose three generated files, the paths website.files.cv, website.files.papers and website.files.industry give, the Career view's Write the website writes from the hub's files and the audit compares with what the hub's files give. Empty writes nothing and checks nothing, and a folder that is not there is a finding of the audit. A value with no root, a root naming no folder of the workspace or a path leaving its folder is a finding and names no folder. This is a setting of the primary hub, kept in its .oculus/config.yml."
         control: folder
         empty: true
         allow_missing: true
@@ -1946,8 +1949,9 @@ options:
     status_bar.repository:
         heading: appearance
         section: Status bar
-        help: The repository the reader last chose in the status bar's repository item, by the root the git channel names it with. Empty is none chosen.
-        control: text
+        help: "The repository the reader last chose in the status bar's repository item, a workspace folder and the path of the repository inside it, { root: <folder>, path: <path> }, the path empty for a repository at the folder's top. Empty is none chosen."
+        control: folder
+        empty: true
 descriptions:
     reader_value:
         help: 'a value read from an answer: a path (`[]` a list, `[name=value]` the element whose field has that value), a CSS selector for html, a text with {name} holes, or a record of where it is read and the operation applied to it'

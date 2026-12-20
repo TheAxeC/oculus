@@ -24,7 +24,7 @@ const target = (locals: App.Locals): FsTarget => {
     const server = locals.server;
     const open = server.workspace.open();
     const config = locals.config().config;
-    const own = perOculus(open.primaryDir, config);
+    const own = perOculus(open, config);
     return {
         engine: server.engine,
         workspace: { open: () => open, stateFolder: open.stateFolder },

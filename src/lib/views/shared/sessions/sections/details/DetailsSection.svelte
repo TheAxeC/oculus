@@ -4,7 +4,7 @@
     // controls that act on it on the section's head, drawn as every section head's controls are,
     // under the pointer or the focus. Rename opens the title row's value as the title's field;
     // Pin is a menu of the areas the session may be filed under, "(scored)" first, then the
-    // workspace's own areas, then every hub's projects under the hub's name, the one in force
+    // workspace's own areas, then every hub's projects under the hub's key, the one in force
     // marked; Resume runs the agent again on the transcript, which an ended session asks once for
     // and runs on the second press, and a running session cannot; Open the transcript shows the
     // session's turns in a Terminal tab.

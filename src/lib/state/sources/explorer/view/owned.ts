@@ -7,7 +7,7 @@
 // Detach Folder moves the record whose own folder a folder is (`folderOwnerAt`).
 
 import type { Collection, Project } from '../../../../data/model/index.ts';
-import { bareId, rootOf } from '../../../../data/helpers/hub-names.ts';
+import { HUBS_REGISTRY, bareId, rootOf } from '../../../../data/helpers/hub-names.ts';
 import { placeOf } from '../../../../data/snapshot/place.ts';
 import { treeKey } from './place.ts';
 
@@ -90,7 +90,8 @@ export type FolderOwner = {
 /**
  * The record whose own folder is the folder `path` of the workspace folder `root`, or null for a
  * folder that is no record's: an entry of a collection read from that folder, or a project whose
- * folder it is, under the key its hub lists the projects file by (`projectsKey`).
+ * folder it is, under the key its hub lists the projects file by (`projectsKey`). A hub's record is
+ * always its folder and is moved by no Detach Folder, so its folder is no record's here.
  */
 export function folderOwnerAt(
     collections: readonly Collection[],
@@ -101,6 +102,7 @@ export function folderOwnerAt(
 ): FolderOwner | null {
     const here = treeKey(root, path);
     for (const collection of collections) {
+        if (collection.registry === HUBS_REGISTRY) continue;
         for (const entry of collection.entries) {
             const folder = entry.folder;
             if (

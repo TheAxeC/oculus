@@ -125,7 +125,8 @@ export function fixture(
         plantFile(hub, join('projects/alpha/code', name), Buffer.from(body));
     }
     const merged = loadConfig(engineDir(), { hub, parses: engineParses() }).config;
-    const target = depositTarget(dir, hub, portfolioConfigFrom(merged));
+    const where = { hub, folders: [{ key: 'hub', dir: hub }] };
+    const target = depositTarget(dir, hub, portfolioConfigFrom(merged, undefined, where));
     const history = join(dir, 'history');
     return {
         dir,
@@ -161,9 +162,9 @@ export function withLab(primary: ManifestSetup, setup: ManifestSetup): Fixture {
 /** The settings lines that name the hub's three registries. */
 const REGISTRIES = [
     'collections:',
-    '    - { key: people, file: .oculus/data/people/people.yml, registry: people, primary_key: key }',
-    '    - { key: organisations, file: .oculus/data/people/organisations.yml, registry: organisations, primary_key: key }',
-    '    - { key: funding, file: .oculus/data/academic/funding.yml, registry: funding, primary_key: key }'
+    '    - { key: people, file: { root: hub, path: .oculus/data/people/people.yml }, registry: people, primary_key: key }',
+    '    - { key: organisations, file: { root: hub, path: .oculus/data/people/organisations.yml }, registry: organisations, primary_key: key }',
+    '    - { key: funding, file: { root: hub, path: .oculus/data/academic/funding.yml }, registry: funding, primary_key: key }'
 ];
 
 /** The manifest lines of a project with a team of three, one person named twice, and two grants. */

@@ -192,9 +192,9 @@ function latexFolder(
     const project = (options.projectFor ?? (() => null))(named.data.id);
     if (project === null) return refusal('no-project');
     const open = options.openFor();
-    // A project lies under the served root of its hub's name.
+    // A project lies in the folder of its hub, found by the hub's key among the workspace's hubs.
     const key = hubOf(project);
-    const hub = open.roots.find((one) => one.key === key)?.dir;
+    const hub = open.hubs.find((one) => one.name === key)?.dir;
     if (hub === undefined) return refusal('no-project');
     // A project of a repository is built from the repository, which also bounds what it reads.
     const bound = project.workspaceFolder?.dir ?? hub;

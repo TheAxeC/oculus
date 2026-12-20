@@ -33,7 +33,7 @@ function settingsOf(lines: string, files: Record<string, string> | null = {}): s
             : `  files:\n${Object.entries({ ...PATHS, ...files })
                   .map(([key, path]) => `    ${key}: ${path}\n`)
                   .join('')}`;
-    return `website:\n  folder: site\n  cv_sections:\n    - { key: news, fields: [title] }\n${FIELD_LINES}  paper_list: papers\n  paper_fields:\n    - { key: title, from: project_title }\n${lines}${paths}`;
+    return `website:\n  folder: { root: hub, path: site }\n  cv_sections:\n    - { key: news, fields: [title] }\n${FIELD_LINES}  paper_list: papers\n  paper_fields:\n    - { key: title, from: project_title }\n${lines}${paths}`;
 }
 
 /** The store over a hub with this settings file, holding the files `held` unsaved. */
@@ -44,7 +44,11 @@ function storeOf(settings: string, held: readonly string[] = []) {
         writes: { writeToken: () => 'a-token', renewToken: () => Promise.resolve() },
         config: () => config,
         snapshot: () => KNOWN,
-        look: { primary: () => 'hub', unsavedUnknown: () => false },
+        look: {
+            primary: () => 'hub',
+            hubs: () => [{ key: 'hub', root: 'hub', path: '' }],
+            unsavedUnknown: () => false
+        },
         heldUnsaved: (file) => file.root === 'hub' && held.includes(file.path),
         approve: () => Promise.resolve({ ok: true }),
         terminal: () => null
@@ -97,7 +101,7 @@ describe('the tip of Write the website', () => {
 
     it('is the sentence of the missing fields while website.paper_fields holds no row', () => {
         const store = storeOf(
-            'website:\n  folder: site\n  cv_sections:\n    - { key: news, fields: [title] }\n'
+            'website:\n  folder: { root: hub, path: site }\n  cv_sections:\n    - { key: news, fields: [title] }\n'
         );
         expect(store.off()).toBe(t('career.website_no_paper_fields'));
         expect(store.tip()).toBe(t('career.website_no_paper_fields'));
@@ -105,12 +109,12 @@ describe('the tip of Write the website', () => {
 
     it('is the sentence of the CV fields while website.cv_fields lacks a role', () => {
         const lines =
-            'website:\n  folder: site\n  paper_list: papers\n  cv_sections:\n    - { key: news, fields: [title] }\n  paper_fields:\n    - { key: title, from: project_title }\n';
+            'website:\n  folder: { root: hub, path: site }\n  paper_list: papers\n  cv_sections:\n    - { key: news, fields: [title] }\n  paper_fields:\n    - { key: title, from: project_title }\n';
         expect(storeOf(lines).tip()).toBe(t('career.website_no_cv_fields'));
     });
 
     it('is the sentence of the missing sections while website.cv_sections holds none', () => {
-        expect(storeOf('website:\n  folder: site\n').tip()).toBe(
+        expect(storeOf('website:\n  folder: { root: hub, path: site }\n').tip()).toBe(
             t('career.website_no_cv_sections')
         );
     });

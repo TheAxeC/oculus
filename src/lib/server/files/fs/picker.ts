@@ -1,7 +1,8 @@
 // Layer 2, server. The folder panel of POST /api/folders/pick, a program of the platform the
 // server runs on, so there is no build step and no native module: on macOS its own panel for
 // choosing folders (NSOpenPanel), opened by a JavaScript for Automation script that `osascript -l
-// JavaScript` runs, and on Linux, WSL2 among it, `zenity --file-selection --directory`. A server
+// JavaScript` runs, and on Linux, WSL2 among it, `zenity --file-selection --directory`. Asked for
+// a file (`file: true`, a Settings row of a file), the same panel takes one file in place. A server
 // started by the desktop host has a parent that shows the panel instead, as a sheet on the window
 // the reader is in: the state then holds `ask`, and no program is run.
 //
@@ -39,10 +40,11 @@ import { tokenedBody } from '../../core/auth.ts';
 
 /**
  * What a request may ask of the panel: the folder it opens at (the home folder when absent or not
- * an absolute path) and whether it takes one folder rather than several. A single-folder panel says
- * Choose on its button, and the other says Add.
+ * an absolute path), whether it takes one folder rather than several, and whether it takes one file
+ * in place of folders. A single-folder panel and a file panel say Choose on their button, and the
+ * other says Add.
  */
-type PickOptions = { start?: string; single?: boolean };
+type PickOptions = { start?: string; single?: boolean; file?: boolean };
 
 /** Whether a path is a folder on this machine. */
 function isFolder(path: string): boolean {
@@ -65,18 +67,19 @@ function pickOptionsOf(body: unknown): PickOptions {
             : undefined;
     return {
         ...(start === undefined ? {} : { start }),
-        ...(held.single === true ? { single: true } : {})
+        ...(held.single === true || held.file === true ? { single: true } : {}),
+        ...(held.file === true ? { file: true } : {})
     };
 }
 
 /**
- * The script the panel runs: folders only, starting at the folder asked for or the home folder,
- * with several folders to choose from unless one is asked for. The panel is drawn above every
- * window and takes the keyboard: `osascript` is a process with no window of its own, which
- * activating brings nothing forward for, so the script makes it an accessory app (activation policy
- * 1, which may own the key window and shows no Dock icon), sets the panel's level to the modal
- * panel level (8, NSModalPanelWindowLevel, above the windows of every app) and makes it key and
- * front before it runs.
+ * The script the panel runs: folders only, or files only when a file is asked for, starting at the
+ * folder asked for or the home folder, with several folders to choose from unless one is asked
+ * for. The panel is drawn above every window and takes the keyboard: `osascript` is a process with
+ * no window of its own, which activating brings nothing forward for, so the script makes it an
+ * accessory app (activation policy 1, which may own the key window and shows no Dock icon), sets
+ * the panel's level to the modal panel level (8, NSModalPanelWindowLevel, above the windows of
+ * every app) and makes it key and front before it runs.
  */
 export function pickerScript(options: PickOptions = {}): string {
     const start =
@@ -84,8 +87,8 @@ export function pickerScript(options: PickOptions = {}): string {
     return [
         "ObjC.import('AppKit');",
         'const panel = $.NSOpenPanel.openPanel;',
-        'panel.canChooseDirectories = true;',
-        'panel.canChooseFiles = false;',
+        `panel.canChooseDirectories = ${options.file === true ? 'false' : 'true'};`,
+        `panel.canChooseFiles = ${options.file === true ? 'true' : 'false'};`,
         'panel.canCreateDirectories = true;',
         `panel.allowsMultipleSelection = ${options.single === true ? 'false' : 'true'};`,
         `panel.prompt = ${options.single === true ? "'Choose'" : "'Add'"};`,
@@ -123,7 +126,7 @@ const PANELS: Record<
         argv: (options) => [
             'zenity',
             '--file-selection',
-            '--directory',
+            ...(options.file === true ? [] : ['--directory']),
             // A trailing slash opens the panel inside the folder rather than at its parent.
             `--filename=${options.start ?? homedir()}/`,
             ...(options.single === true ? [] : ['--multiple', '--separator=\n'])

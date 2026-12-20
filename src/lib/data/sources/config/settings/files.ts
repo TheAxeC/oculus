@@ -12,6 +12,7 @@
 import { z } from 'zod';
 import type { ProgramApps } from '../../../helpers/files/opens-in-program.ts';
 import { byKey } from '../../../helpers/guards.ts';
+import type { SettingPlace } from '../../../helpers/keys/setting-place.ts';
 import { CV_FIELD_ROLES, type CvFieldRole } from '../../../model/index.ts';
 import { catalogOf, sourcedItems, type Catalog, type CatalogEntry } from '../catalog/options.ts';
 import { valueProblem, type ValueProblem } from '../catalog/value-rule.ts';
@@ -472,17 +473,18 @@ export type CvWords = { months: string[]; open_end: string; award_time: string }
 export type WebsiteFiles = { site: string; cv: string; papers: string; industry: string };
 
 /**
- * The website the primary hub's files are written into: its folder relative to the hub, empty when
- * none is set, the command run in it once the files are written, empty for none, the rows of its
- * publications' sections in the file's order, the rows of an entry's fields in the file's order,
- * the key a section holds its entries under, the code link's name, the words of the user's place
- * among the authors, the code statuses the website links by, the address a DOI resolves at, the key
- * of its own file that holds the research lines, the rows of the CV's sections in the file's order,
- * the career lists the CV reads, the rows of a collection entry's CV fields, the word of each
- * field the CV reads or writes, the words a CV's period prints, and its four files.
+ * The website the primary hub's files are written into: its folder, a place of the workspace
+ * (data/helpers/keys/setting-place.ts), null when none is set, the command run in it once the files
+ * are written, empty for none, the rows of its publications' sections in the file's order, the rows
+ * of an entry's fields in the file's order, the key a section holds its entries under, the code
+ * link's name, the words of the user's place among the authors, the code statuses the website links
+ * by, the address a DOI resolves at, the key of its own file that holds the research lines, the
+ * rows of the CV's sections in the file's order, the career lists the CV reads, the rows of a
+ * collection entry's CV fields, the word of each field the CV reads or writes, the words a CV's
+ * period prints, and its four files.
  */
 export type WebsiteSettings = {
-    folder: string;
+    folder: SettingPlace | null;
     cv: string;
     kinds: WebsiteKind[];
     paperFields: PaperField[];
@@ -657,7 +659,7 @@ export function websiteSettings(
         CV_FIELD_ROLES.map((role) => [role, read.text(`website.cv_fields.${role}`).trim()])
     ) as CvFields;
     return {
-        folder: read.text('website.folder').trim(),
+        folder: read.place('website.folder'),
         cv: read.text('website.cv').trim(),
         kinds,
         paperFields: namedRows(config, PAPER_FIELDS_KEY, paperFieldShape, problems, keyOf),

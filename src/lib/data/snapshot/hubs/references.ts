@@ -4,7 +4,7 @@
 // depth; a vocabulary list names no record. The merge of the hubs of a workspace (hubs/merge.ts)
 // walks an entry here to resolve each such key in the entry's own hub, then in the others, naming
 // each target by the registry its collection carries, and a write (server/edit/writes/entries.ts
-// and manifest.ts) walks the fields it is given to take the hub's name off a value that names a
+// and manifest.ts) walks the fields it is given to take the hub's key off a value that names a
 // record by its id, so both walk the schema the same way and neither names a field of any
 // collection.
 

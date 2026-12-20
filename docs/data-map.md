@@ -10,12 +10,13 @@ The [templates](templates.md) give every file with its keys and a comment on eac
 
 ## The files
 
-A folder that holds `.oculus/config.yml` is a hub. A workspace's primary hub is the one its `primary:` names ([The workspace file](#the-workspace-file)), and it holds what belongs to you and to this machine. Each path below is relative to the hub, unless the key named beside it moves the file.
+A folder is a hub when its `project.yml` (or `.oculus/project.yml`) says `collection: hubs`; the record's `id:` is the hub's key, which names it everywhere, and the hub's settings are `.oculus/config.yml` in that folder. A workspace's primary hub is the one its `primary:` names ([The workspace file](#the-workspace-file)), and it holds what belongs to you and to this machine. Each path below is relative to the hub, unless the key named beside it moves the file.
 
 A finding is a fault in a hub's files that oculus reports in the Findings view, with the file and the line.
 
 | File | What it holds | Moved by |
 |---|---|---|
+| `project.yml` | the hub's record: `collection: hubs`, its key as `id:`, its `title:` | |
 | `.oculus/config.yml` | the hub's settings | |
 | `.oculus/local.yml` | this machine's values, kept out of git | |
 | `.oculus/workspaces/<name>.yml` | one workspace: its folders, its primary hub and its settings | |
@@ -54,7 +55,7 @@ A repository of the workspace may hold its own `.oculus/` folder:
 
 The Files view's menu of a folder writes these files, each from its template:
 
-- Make Folder a Hub... writes `.oculus/config.yml`, the hub files you tick (`local.yml` with its `.gitignore`, `schedules.yml`) and the data files of the collections you tick.
+- Make Folder a Hub... writes the hub's record `project.yml` with the key you give it, `.oculus/config.yml`, the hub files you tick (`local.yml` with its `.gitignore`, `schedules.yml`) and the data files of the collections you tick.
 - Make Folder a Project writes `.oculus/project.yml` with the folder's name as its `id:`. It writes nothing when that name holds `/` or `:`, or when a project of the hub the folder belongs to holds that id already, and says which.
 - Make Folder a Git Repository runs `git init`.
 - Add Repository Configuration... writes the ticked ones of a repository's missing `settings.yml`, `commands.yml`, `launch.yml` and `cpp.yml`.
@@ -64,8 +65,8 @@ The Files view's menu of a folder writes these files, each from its template:
 `.oculus/config.yml` may set these 153 keys. Oculus skips any other key and reports it as a finding.
 
 ```yaml
-portfolio_deck:           # the folder of the hub's own deck
-collections:              # the data files, the registries and the feeds, each a key, a file and the fields of what it is
+portfolio_deck:           # the folder of the hub's own deck, a place: `{ root: <workspace folder>, path: <path inside it> }`
+collections:              # the data files, the registries and the feeds, each a key, a file (a place) and the fields of what it is
 chat_context:             # the collections whose files a chat's index holds for the hub
 feed_registries:          # the registry words of the collections whose files are feeds, each read by its feed view
 leads_run_word:           # the word a line of the leads feed's meta.log holds after its date for a run of the position scout
@@ -73,19 +74,19 @@ update_tasks:             # the update tasks the update tray offers, in the tray
 project_docs:             # the documents a project card marks a project for, each a file of the project and its label
 code_dir:                 # the folder of a project that holds its code, relative to the project folder
 deck_dir:                 # the folder of a project that holds its deck, relative to the project folder
-new_entry_folders:        # where the folder of a new entry of each collection is made, and whether Add gives it one at first (by collection; for projects, by tier)
-linkedin_dir:             # the website's LinkedIn folder
+new_entry_folders:        # where the folder of a new entry of each collection is made (a place), and whether Add gives it one at first (by collection; for projects, by tier)
+linkedin_dir:             # the website's LinkedIn folder, a place: `{ root: <workspace folder>, path: <path inside it> }`
 linkedin_idea_prefix:     # the start of a LinkedIn file name that marks an idea not yet posted
-career_file:              # the career file
-memories_dir:             # the pictures of the Memories view
-wallpaper_dir:            # the wallpaper images
-secrets_dir:              # the folder of the hub that holds its secrets, relative to the hub
-notes_dir:                # the folder of the hub that holds its notes, relative to the hub
-bookmarks:                # where your bookmarks are kept
-schedules:                # where the schedules are kept
-apps_dir:                 # where the machine's apps are kept
-wallpaper.image:          # the wallpaper shown: <hub>/<file>, or random
-docs:                     # the hub's documents, each listed in a group of the view catalogue
+career_file:              # the career file, a place: `{ root: <workspace folder>, path: <path inside it> }`
+memories_dir:             # the pictures of the Memories view, a place: `{ root: <workspace folder>, path: <path inside it> }`
+wallpaper_dir:            # the wallpaper images, a place: `{ root: <workspace folder>, path: <path inside it> }`
+secrets_dir:              # the folder that holds the hub's secrets, a place `{ root, path }`
+notes_dir:                # the folder that holds the hub's notes, a place `{ root, path }`
+bookmarks:                # where your bookmarks are kept, a place: `{ root: <workspace folder>, path: <path inside it> }`
+schedules:                # where the schedules are kept, a place: `{ root: <workspace folder>, path: <path inside it> }`
+apps_dir:                 # where the machine's apps are kept, a place: `{ root: <workspace folder>, path: <path inside it> }`
+wallpaper.image:          # the wallpaper shown: <hub key>/<file>, or random
+docs:                     # the hub's documents, each listed in a group of the view catalogue, its `path` a place
 counts:                   # the views that draw a count, and where
 palette:                  # the colour token each hex is drawn as (by word)
 stages:                   # the stages of projects, with their words and flags (by word)
@@ -134,14 +135,14 @@ recover.data_dir:         # the folder under the home folder that holds the data
 recover.partitions:       # the Slurm partition of Recover's jobs, by cluster
 lint.writing_skip:        # the files the writing rules skip
 lint.writing_glyphs:      # the files the writing rules let draw arrows as icons
-audit.required_files:     # the files the audit asks a project to hold
-audit.required_sections:  # the headings a project's file must hold while a manifest key has a value
-audit.stage_folders:      # the folders a project at a stage is kept under
+audit.required_files:     # the files the audit asks a project to hold; their `folders` are places
+audit.required_sections:  # the headings a project's file must hold while a manifest key has a value; their `folders` are places
+audit.stage_folders:      # the folders a project at a stage is kept under; their `folders` are places
 audit.markers:            # the open markers the audit looks for in a project's documents and in every collection entry
 audit.provisional_mark:   # the mark that tags a manifest result as not final
 audit.deposit_freshness:  # on unless the hub sets false: compare each deposited project's deposit with its code folder and the commit of its dated run
 audit.skip_folders:       # the folders of a project whose files never change what the audit finds
-website.folder:           # the website's folder, which Write the website writes its three files into
+website.folder:           # the website's folder, which Write the website writes its three files into, a place: `{ root: <workspace folder>, path: <path inside it> }`
 website.cv:               # the command run in that folder after a write
 website.kinds:            # the sections of the website's publications, by stage and form
 website.paper_fields:     # the fields an entry of the publications writes, in order
@@ -200,13 +201,9 @@ A word the hub's values no longer give, taken out with `<word>: null` or left ou
 
 In oculus's own values a row left with no word stays. In a list or a row the hub writes itself, each such word is a finding naming the hub's file at the word's place.
 
-Oculus reads ninety keys from the primary hub's file alone: `portfolio_deck`, `career_file`, `bookmarks`, `schedules`, `apps_dir`, `app_settings`, `wallpaper.image`, `docs`, `counts`, `slurm.resource`, `slurm.log_dirs`, `slurm.scratch_roots`, `clusters.key_type`, `clusters.key_file`, `connections.failures`, `sign_in`, `recover.node_download`, `recover.data_dir`, `recover.partitions`, `lint.writing_skip`, `lint.writing_glyphs`, `literature.sources`, `literature.prefer`, `deposit.shown_statuses`, `website.folder`, `website.cv`, `website.kinds`, `website.paper_fields`, `website.paper_list`, `website.code_link_name`, `website.author_places.lead`, `website.author_places.supervisor`, `website.author_places.collaborator`, `website.code_statuses.deposited`, `website.code_statuses.review_copy`, `website.doi_origin`, `website.schema_section`, `website.file_header`, `website.site_programs`, `website.cv_sections`, `website.cv_lists`, `website.cv_entry_fields`, the forty keys of `website.cv_fields`, `website.cv_words.months`, `website.cv_words.open_end`, `website.cv_words.award_time`, `website.files.site`, `website.files.cv`, `website.files.papers`, `website.files.industry` and `links`. When another hub sets one of them, the primary's value stands and the key is a finding of that hub's file. Oculus reads the other 63 keys from each hub's own file, and a path among them resolves against the folder of that hub.
+Oculus reads ninety keys from the primary hub's file alone: `portfolio_deck`, `career_file`, `bookmarks`, `schedules`, `apps_dir`, `app_settings`, `wallpaper.image`, `docs`, `counts`, `slurm.resource`, `slurm.log_dirs`, `slurm.scratch_roots`, `clusters.key_type`, `clusters.key_file`, `connections.failures`, `sign_in`, `recover.node_download`, `recover.data_dir`, `recover.partitions`, `lint.writing_skip`, `lint.writing_glyphs`, `literature.sources`, `literature.prefer`, `deposit.shown_statuses`, `website.folder`, `website.cv`, `website.kinds`, `website.paper_fields`, `website.paper_list`, `website.code_link_name`, `website.author_places.lead`, `website.author_places.supervisor`, `website.author_places.collaborator`, `website.code_statuses.deposited`, `website.code_statuses.review_copy`, `website.doi_origin`, `website.schema_section`, `website.file_header`, `website.site_programs`, `website.cv_sections`, `website.cv_lists`, `website.cv_entry_fields`, the forty keys of `website.cv_fields`, `website.cv_words.months`, `website.cv_words.open_end`, `website.cv_words.award_time`, `website.files.site`, `website.files.cv`, `website.files.papers`, `website.files.industry` and `links`. When another hub sets one of them, the primary's value stands and the key is a finding of that hub's file. Oculus reads the other 63 keys from each hub's own file, and a place among them resolves under the workspace folder it names.
 
-A value of `bookmarks`, `schedules` or `apps_dir` resolves in this order:
-
-1. under the home folder, for `~` or a value starting with `~/`;
-2. as written, when it is absolute;
-3. against the primary hub's folder, otherwise.
+A place a hub writes names its workspace folder: `{ root: <folder>, path: <path> }`. A place with no `root`, a `root` the workspace does not list, or a path that is absolute or climbs out with `..` is a finding on the key and is not used, and oculus's value is read. Only oculus's own defaults write a place with no `root`, meaning the hub's own folder.
 
 ## This machine's values
 
@@ -245,12 +242,14 @@ A path value of `local.yml` resolves under the home folder for `~` or a value st
 ```yaml
 folders:                  # the folders it opens, in the order the Files view lists them
   - { name: research-hub, path: ~/workspace/research-hub, repository_scan_depth: 2 }
-primary: research-hub     # the hub folder whose settings, records and state are the workspace's own
+primary: main             # the key of the hub whose settings, records and state are the workspace's own
 settings:                 # your values of oculus's options for this workspace
   code_theme: vscode-dark-2026
 ```
 
 A folder's `path` is absolute or starts with `~`. Its `repository_scan_depth` is how many levels below it oculus searches for repositories, any whole number from -1: 0 searches the folder alone and -1 every level.
+
+A `primary:` that is no hub's key is a finding, "primary {key} is no hub key", and the workspace has no primary.
 
 Without `primary:` the workspace has no primary hub. It then has no bookmarks file and no schedules, Settings refuses the eighty-four keys of the primary and writes a hub's other keys only once a hub is picked, and an update task and an app's new record are refused.
 
@@ -289,7 +288,7 @@ A registry is a data file whose entries other records name by key, such as the p
 
 Each data file is named by an entry of `collections:` in `.oculus/config.yml`, which holds these fields:
 
-- `key` and `file`: the collection's key, and its file relative to the hub.
+- `key` and `file`: the collection's key, and its file, a place `{ root, path }`. The entry of the `hubs` collection names no file: every hub is a record of it, read from its folder.
 - `registry:` the registry or feed the file is: `datasets`, `venues`, `pillars`, `domains`, `funding`, `people`, `organisations`, `resources`, `literature`, `leads` or `radar`.
 - the flags, each `true` or absent:
   - `band_positions` and `band_teaching` stack the file's entries in the Focus band's positions and teaching columns;
@@ -323,6 +322,7 @@ The table gives oculus's own list of collections (`config/defaults/sources.yml`)
 | `literature` | `literature` | `.oculus/data/literature/literature.yml` | a paper kept for reading and citing, keyed by its citation key | `key` | Literature |
 | `leads` | `leads` | `.oculus/data/academic/leads.yml` | an opening the scout found | `title` | Position Leads |
 | `radar` | `radar` | `.oculus/data/literature/radar.yml` | a paper the literature scout found | `title` | Lit Watch |
+| `hubs` | `hubs` | none, read from each hub's folder | a hub | `id` | Hubs |
 
 Each file lists its entries under `entries:` (the `data` file under `datasets:`) and opens with a `schema:` block that declares every field and flags its primary key with `primary_key: true`. The file's keys are the fields its schema declares. Oculus writes `snooze`, `subtasks` and `followup` into any entry, whatever its schema.
 
@@ -396,6 +396,8 @@ The career file, at `career_file`, is one map: the goal, the next milestone with
 A record that owns a folder of work, such as a paper, a tool or a study, is a project. Its manifest is a `project.yml` at the folder's top or in its `.oculus/`, so the manifest moves, is archived and is deleted with its folder.
 
 Oculus finds the manifests by walking the hub's own folder and every folder of the workspace, to any depth. The walk stops at a record's folder, walks through a hub's folder, and skips a dot folder, `node_modules` and a symbolic link. A record is named by its `id:` key, never by its folder's name: a `project.yml` with no `id:` is a finding, "{file} has no id", and so is an `id:` that is no text or holds `/` or `:`; neither is read. Within one collection an id names one record: the first record of the id is read, the rows of the collection file before the folders the walk finds, and a second record of that id in the same collection is the finding, "{first} and {second} both hold the id {id}; {second} is not read", and is not read. Two collections may each hold a record of one id.
+
+A folder holding `.oculus/config.yml` and no hubs record is a finding on that file and no hub. Two hubs records of one key: the later in the walk's order is a finding and no hub. A hub key that is empty or holds `/` or `:` is a finding and no hub. Deleting a hub's record takes the workspace's `primary:` line with it when the line names the hub.
 
 A `project.yml` that holds `collection:` is the folder of an entry of that collection, a key of the hub's `collections:` list; one naming no collection of the list is a finding. A `project.yml` with no `collection:` is a project. Any other entry is a row of its collection file, and Make Folder for Entry, Attach Folder to Entry... and Detach Folder move an entry between its row and a folder of its own.
 
@@ -523,12 +525,12 @@ The Audit checks a field that names a path, and reports a missing path for the `
 
 ## Several hubs
 
-Every folder of the workspace that holds `.oculus/config.yml` is a hub, and oculus reads the records of all of them into one portfolio. The settings and this machine's values of several hubs combine as [The hub's settings](#the-hubs-settings) and [This machine's values](#this-machines-values) say. The rest combines as follows:
+Every folder at any depth in the workspace's folders whose record says `collection: hubs` is a hub, and oculus reads the records of all of them into one portfolio. The settings and this machine's values of several hubs combine as [The hub's settings](#the-hubs-settings) and [This machine's values](#this-machines-values) say. The rest combines as follows:
 
 - Your files: the bookmarks, the schedules, the machine's apps and their `app_settings` are the primary's. `self` names a person of any hub, resolved in the primary first.
-- A reference: every record has the id `<hub name>:<key>`, and the files hold keys. A reference names the record of its key in its own hub's file, else the record of the one other hub that holds the key. A key that two other hubs hold and its own hub does not names no record, and the Audit reports it. Each key `slurm.resource` lists resolves in the primary first, then in the one other hub that holds it.
+- A reference: every record has the id `<hub key>:<key>`, and the files hold keys. A reference names the record of its key in its own hub's file, else the record of the one other hub that holds the key. A key that two other hubs hold and its own hub does not names no record, and the Audit reports it. Each key `slurm.resource` lists resolves in the primary first, then in the one other hub that holds it.
 - A write: a change to a record goes to its own hub's file. A new project goes to any hub of the workspace, and a new entry to a hub that holds its collection. When more than one hub could take it, the form asks which, the primary first.
 
-## Repositories below a hub
+## Repositories below a hub's repository
 
-In a hub's git `info/exclude`, oculus keeps one block between `# BEGIN nested-repos` and `# END nested-repos`, listing the repositories below the hub so the hub's git ignores them, and writes that block alone, with no control.
+In the git `info/exclude` of the repository that holds a hub's folder, oculus keeps one block between `# BEGIN nested-repos` and `# END nested-repos`, listing the repositories nested in that repository, walked from its top, so that repository's git ignores them, and writes that block alone, with no control.

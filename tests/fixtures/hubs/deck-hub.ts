@@ -24,7 +24,7 @@
 // the hub's settings give its own deck order and a `publications` row of its own, and the deck
 // reader of the hub reads them from the hub's merged settings.
 
-import { cpSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readHubBeforeDecks, readOtherHub } from '../../../src/lib/data/index.ts';
 import { engineDir, loadConfig } from '../../../src/lib/data/sources/config.ts';
@@ -39,10 +39,7 @@ import { buildHubs } from '../../../src/lib/server/root/watch/build.ts';
 import type { DeckSource } from '../../../src/lib/server/content/deck/read.ts';
 import { hubTargets, primaryConfig } from '../../../src/lib/server/files/roots.ts';
 import { plantFile, scratchDir } from '../scratch.ts';
-import { workspaceWith } from './workspace.ts';
-
-/** The demo hub the two hubs are copied from. */
-const DEMO = join(import.meta.dirname, 'demo');
+import { copyDemo, plantHubRecord, workspaceWith } from './workspace.ts';
 
 /** A project deck of one slide file. */
 function deck(slide: string): Record<string, string> {
@@ -171,10 +168,10 @@ const PORTFOLIO: Record<string, string> = {
 /** The domains file of a hub copied from the demo hub. */
 const DOMAINS = '.oculus/data/pillars/domains.yml';
 
-/** The hub `far`: its settings, naming its domains file alone, and that file. */
+/** The hub `far`: its settings, naming its domains file alone by its place, and that file. */
 const FAR: Record<string, string> = {
     '.oculus/config.yml':
-        'collections:\n  - { key: domains, file: domains.yml, registry: domains }\n',
+        'collections:\n  - { key: domains, file: { root: far, path: domains.yml }, registry: domains }\n',
     'domains.yml': [
         'schema:',
         '  - { field: key, type: text, primary_key: true, required: true }',
@@ -258,8 +255,8 @@ export function factsWorkspace(): FactsWorkspace {
     const lab = join(root, 'lab');
     const kit = join(root, 'kit');
     const far = join(root, 'far');
-    cpSync(DEMO, hub, { recursive: true });
-    cpSync(DEMO, lab, { recursive: true });
+    copyDemo(hub);
+    copyDemo(lab);
     for (const [folder, one] of Object.entries(PROJECTS)) {
         const id = folder.split('/').at(-1) ?? '';
         put(join(hub, folder), {
@@ -307,6 +304,7 @@ export function factsWorkspace(): FactsWorkspace {
         ...deck(projectSlide('Lab'))
     });
     put(far, FAR);
+    plantHubRecord(far);
     const folders = [
         { name: 'hub', dir: hub },
         { name: 'lab', dir: lab },
@@ -382,7 +380,7 @@ const ORDER_PROJECTS: Record<string, string[]> = {
  */
 export function orderHub(): { dir: string; reader: DeckReader } {
     const dir = join(scratchDir('oculus-deck-order-'), 'hub');
-    cpSync(DEMO, dir, { recursive: true });
+    copyDemo(dir);
     edit(
         dir,
         '.oculus/config.yml',

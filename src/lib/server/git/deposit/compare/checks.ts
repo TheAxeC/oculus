@@ -338,7 +338,7 @@ export function watchDepositChecks(options: DepositChecksOptions): DepositChecks
         return done;
     }
 
-    /** Whether each hub's switch is on, by hub name, each hub's settings file read once. */
+    /** Whether each hub's switch is on, by hub key, each hub's settings file read once. */
     function switches(): Map<string, boolean> {
         return new Map(
             depositHubs(options.deposit()).map(({ key, hub: folder, merged }) => [

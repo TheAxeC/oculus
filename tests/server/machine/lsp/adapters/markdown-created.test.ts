@@ -132,7 +132,7 @@ function scene(
     const relay = makeRelay({
         roots: () => [
             hub
-                ? { key: 'hub', dir: root, hub: true, notes: '.oculus/notes' }
+                ? { key: 'hub', dir: root, hubs: [''], notes: ['.oculus/notes'] }
                 : { key: 'hub', dir: root }
         ],
         spawn: wire.spawn,
@@ -214,8 +214,11 @@ type Row = {
 
 const LINK = '[sec](docs/DATA.md#intro)\n';
 
-/** The hub's settings file, which makes the scratch root a hub. */
-const HUB = { '.oculus/config.yml': '{}\n' };
+/** The hub's hubs record and settings file, which make the scratch root a hub. */
+const HUB = {
+    '.oculus/project.yml': 'collection: hubs\nid: hub\ntitle: hub\n',
+    '.oculus/config.yml': '{}\n'
+};
 
 const rows: Row[] = [
     {

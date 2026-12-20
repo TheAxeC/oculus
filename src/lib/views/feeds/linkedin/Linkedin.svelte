@@ -50,7 +50,7 @@
     import type { PromptRequest } from '$lib/ui/forms/prompt';
     import { answerWords } from '../../shared/forms/answer-words';
     import { openSourceFile } from '../../shared/links/source-file';
-    import { linkedinSourcePath } from '../../shared/card/feed/post-card';
+    import { linkedinSource } from '../../shared/card/feed/post-card';
     import Reveal from '../../shared/card/Reveal.svelte';
     import {
         cadence,
@@ -75,6 +75,7 @@
     const client = useState();
     const {
         feeds: { feed },
+        fs: { hubs },
         ui: { instanceState, setInstanceState },
         writes: { addLinkedinIdea }
     } = client;
@@ -159,11 +160,8 @@
         const { hub, key } = addressOfId(answer.id);
         const folders = data?.hubFiles ?? {};
         if (hub === '' || !Object.hasOwn(folders, hub)) return;
-        openSourceFile(client, {
-            root: hub,
-            path: linkedinSourcePath(folders[hub], key),
-            line: IDEA_BODY_LINE
-        });
+        const source = linkedinSource(hubs(), hub, folders[hub], key);
+        if (source !== null) openSourceFile(client, { ...source, line: IDEA_BODY_LINE });
     }
 </script>
 

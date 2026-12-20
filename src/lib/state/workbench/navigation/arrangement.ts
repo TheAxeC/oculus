@@ -187,18 +187,19 @@ function rawWithTabs(node: unknown, tabs: unknown[]): unknown {
 /**
  * An arrangement as it is read from `layout.yml` with the hub's documents added: one pinned `doc`
  * tab per entry of `docs`, in the list's order, after the first tab of the arrangement's first leaf
- * pane (a pane with no tab takes them as its tabs). An entry whose path is already a `doc` tab of
- * the arrangement, or comes earlier in the list, adds no second tab. A node that is no arrangement,
- * or has no pane, is returned as it is, and parseArrangement refuses it.
+ * pane (a pane with no tab takes them as its tabs). An entry whose tab id is already a `doc` tab
+ * of the arrangement, or comes earlier in the list, adds no second tab. A node that is no
+ * arrangement, or has no pane, is returned as it is, and parseArrangement refuses it.
  */
 export function withDocs(node: unknown, docs: readonly DocEntry[]): unknown {
     if (docs.length === 0) return node;
     const held = new Set(rawDocIds(node));
     const tabs: unknown[] = [];
     for (const entry of docs) {
-        if (held.has(entry.path)) continue;
-        held.add(entry.path);
-        tabs.push({ view: 'doc', state: docState(entry), pinned: true });
+        const state = docState(entry);
+        if (held.has(state.id)) continue;
+        held.add(state.id);
+        tabs.push({ view: 'doc', state, pinned: true });
     }
     if (tabs.length === 0 || !isMap(node)) return node;
     const root = rawWithTabs(node.root, tabs);

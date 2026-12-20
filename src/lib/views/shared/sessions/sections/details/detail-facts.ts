@@ -256,7 +256,7 @@ type PinArea = { key: string; label: string; group: string };
 
 /**
  * The Pin menu's choices: "(scored)" first, then the areas of the session's own workspace, then
- * every other hub's projects under the hub's name, in the order they come; the area the session is
+ * every other hub's projects under the hub's key, in the order they come; the area the session is
  * pinned to marked, and "(scored)" while it is pinned to none (`pinned` the empty string).
  */
 export function pinGroups(areas: readonly PinArea[], pinned: string): MenuGroup[] {

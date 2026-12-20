@@ -344,7 +344,7 @@ export function sharedRefusal(
 }
 
 /**
- * The fields with the hub's name and a colon taken off every value that names an entry (a
+ * The fields with the hub's key and a colon taken off every value that names an entry (a
  * `foreign_key:` of the file's schema that names no vocabulary list), since the portfolio names an
  * entry by its hub and its key (data/snapshot/hubs/merge.ts) and the file of the hub holds the key.
  * A value without the prefix, the key a form sends, is kept as it is.
@@ -362,7 +362,7 @@ function hubOwnValues(
 
 /**
  * Set fields of one collection entry, found by the key the hub's file gives it. `hubKey` is the
- * name of the hub the file belongs to: a value of a field that names an entry may come with that
+ * key of the hub the file belongs to: a value of a field that names an entry may come with that
  * name in front, and is written without it. A file with no primary key is refused.
  */
 export function writeEntry(

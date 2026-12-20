@@ -20,7 +20,7 @@ import { dirname, join } from 'node:path';
 import { parse } from 'yaml';
 import { describe, expect } from 'vitest';
 import { portfolioConfigFrom } from '../../../src/lib/data/index.ts';
-import { buildOneHub } from '../../fixtures/hubs/hub-build.ts';
+import { buildOneHub, placesOfHub } from '../../fixtures/hubs/hub-build.ts';
 import { tex } from '../../../src/lib/views/academic/present/markup.ts';
 import { ENTITY_KINDS } from '../../../src/lib/data/snapshot/normalise.ts';
 import { mergeHubs } from '../../../src/lib/data/snapshot/hubs/merge.ts';
@@ -64,7 +64,7 @@ type HubRead = { hub: string; merged: Record<string, unknown>; config: Portfolio
 /** The configuration of a hub, read with the hub's own settings file over the engine's. */
 function readHub(hub: string): HubRead {
     const merged = loadConfig(engine, { hub }).config;
-    return { hub, merged, config: portfolioConfigFrom(merged) };
+    return { hub, merged, config: portfolioConfigFrom(merged, undefined, placesOfHub(hub)) };
 }
 
 /**

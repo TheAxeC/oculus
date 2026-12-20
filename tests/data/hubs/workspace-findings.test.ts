@@ -36,12 +36,12 @@ describe('a folder of the workspace that holds a project manifest', () => {
         );
         const open = workspace.open();
 
-        expect(open.roots.map((one) => [one.key, one.hub === true])).toEqual([
-            ['hub', true],
-            ['inner', false],
-            ['site', false],
-            ['holder', false],
-            ['away', false]
+        expect(open.roots.map((one) => [one.key, one.hubs ?? []])).toEqual([
+            ['hub', ['']],
+            ['inner', []],
+            ['site', []],
+            ['holder', ['hub']],
+            ['away', []]
         ]);
         expect(workspaceFindings(open, CATALOG)).toEqual([]);
     });

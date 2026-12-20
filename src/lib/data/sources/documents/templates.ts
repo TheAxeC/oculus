@@ -7,14 +7,16 @@
 //
 // The page is the one source of these files, so the template a reader copies by hand and the file
 // a control writes are the same text. A collection is one line of the commented `collections:`
-// list of the config.yml block, `#   - { key: <key>, file: "<path>", ... }`, a YAML flow map read
-// with every field it sets (the registry, the flags, the ticker and the words, as
-// data/helpers/hub-names.ts's `collectionFiles` reads an entry), and its template is the block
-// under the heading `### <path>`; a line whose heading the page lacks is no collection the controls
-// offer. A new hub's list writes each chosen line as the page has it. The page is read by the
-// caller and handed in, so this module touches no disk.
+// list of the config.yml block, `#   - { key: <key>, file: { root: <folder>, path: "<path>" }, ...
+// }`, a YAML flow map read with every field it sets (the registry, the flags, the ticker and the
+// words, as data/helpers/hub-names.ts's `collectionFiles` reads an entry), and its template is the
+// block under the heading `### <path>`, the path under the hub's folder; a line whose heading the
+// page lacks is no collection the controls offer. A new hub's list writes each chosen line as the
+// page has it with its file placed in the workspace folder that holds the hub. The page is read by
+// the caller and handed in, so this module touches no disk.
 
-import { parse } from 'yaml';
+import { parse, stringify } from 'yaml';
+import { isMap } from '../../helpers/guards.ts';
 import { collectionFiles } from '../../helpers/hub-names.ts';
 import type { CollectionEntry } from '../../model/index.ts';
 
@@ -78,16 +80,41 @@ export function collectionTemplates(page: string): CollectionTemplate[] {
 }
 
 /**
- * The config.yml of a new hub: the page's block, every other key left commented at its default,
- * with the commented collection list replaced by a list of the chosen collections, each line as
- * the page writes it, an empty list when none is chosen.
+ * Where a new hub's folder lies: the workspace folder `root` and the path inside it, `/` between
+ * its parts and the empty text at the folder's top.
  */
-export function hubConfigText(page: string, chosen: readonly CollectionTemplate[]): string {
+export type HubAt = { root: string; path: string };
+
+/**
+ * One list line of the page with its `file:` placed for the new hub at `at`: the workspace folder
+ * as its `root` and the file's path under the hub's folder joined to the hub's path inside it, one
+ * line of flow YAML; the line as the page writes it when it names no entry.
+ */
+function placedLine(line: string, at: HubAt): string {
+    const value: unknown = parse(line);
+    const entry = collectionFiles([value]).at(0);
+    if (!isMap(value) || entry === undefined) return line;
+    const path = at.path === '' ? entry.file : `${at.path}/${entry.file}`;
+    const placed = { ...value, file: { root: at.root, path } };
+    return stringify(placed, { collectionStyle: 'flow', lineWidth: 0 }).trimEnd();
+}
+
+/**
+ * The config.yml of a new hub at `at`: the page's block, every other key left commented at its
+ * default, with the commented collection list replaced by a list of the chosen collections, each
+ * line as the page writes it with its file placed in the hub's workspace folder (`placedLine`), an
+ * empty list when none is chosen.
+ */
+export function hubConfigText(
+    page: string,
+    chosen: readonly CollectionTemplate[],
+    at: HubAt
+): string {
     const lines = (templateBlock(page, CONFIG_HEADING) ?? '').split('\n');
     const list =
         chosen.length === 0
             ? ['collections: []']
-            : ['collections:', ...chosen.map((one) => `  - ${one.line}`)];
+            : ['collections:', ...chosen.map((one) => `  - ${placedLine(one.line, at)}`)];
     const start = lines.indexOf(COLLECTIONS_OPEN);
     if (start < 0) return [...lines, ...list, ''].join('\n');
     let end = start + 1;

@@ -23,7 +23,7 @@
 // build's read are the hub's findings, which a deck's tile and Focus's findings section draw.
 
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { ofHub } from '../../helpers/hub-names.ts';
 import type {
     Finding,
@@ -129,8 +129,30 @@ export function readDecks(
     if (config.portfolioDeck !== null) {
         const deck = join(read.hub, config.portfolioDeck);
         if (!(config.unnamed?.deck === true && !existsSync(deck))) {
-            reader.read({ key: hub.key, dir: hub.dir }, config.portfolioDeck);
+            const root = deckRoot(deck, { key: hub.key, dir: hub.dir }, config.workspaceFolders);
+            reader.read(root, relative(root.dir, deck));
         }
     }
     return { decks, findings: reader.findings() };
+}
+
+/**
+ * The root the portfolio deck at the folder `deck` is read under: the hub's folder when it holds
+ * the deck, else the nearest workspace folder that holds it, so a deck placed beside the hub in
+ * its workspace folder reads its slides and globs from there; the hub's folder when none does.
+ */
+function deckRoot(
+    deck: string,
+    hub: { key: string; dir: string },
+    folders: readonly { key: string; dir: string }[]
+): { key: string; dir: string } {
+    const holds = (dir: string): boolean => deck === dir || deck.startsWith(dir + sep);
+    if (holds(hub.dir)) return hub;
+    let nearest: { key: string; dir: string } | null = null;
+    for (const folder of folders) {
+        if (holds(folder.dir) && (nearest === null || folder.dir.length > nearest.dir.length)) {
+            nearest = { key: folder.key, dir: folder.dir };
+        }
+    }
+    return nearest ?? hub;
 }

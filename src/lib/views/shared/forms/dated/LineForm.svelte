@@ -27,7 +27,7 @@
         dateLabel: string;
         /** The people the line names, by field. */
         people?: LinePeopleFields;
-        /** The name of the hub of the line's record, whose people the picks offer first. */
+        /** The key of the hub of the line's record, whose people the picks offer first. */
         root: string;
         /** Why Save is disabled, already translated; '' when it is not. */
         blocked?: string;

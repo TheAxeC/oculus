@@ -35,6 +35,7 @@ export function useOwnerIndex(top: () => string): { readonly index: OwnerIndex |
                 collections: Object.values(snapshot.entities.collections),
                 folderOf,
                 folders: workspaces().folders,
+                hubs: workspaces().hubs,
                 views: views(),
                 config: config()?.config,
                 vocabs: config()?.hubs ?? null
@@ -45,8 +46,8 @@ export function useOwnerIndex(top: () => string): { readonly index: OwnerIndex |
     const index = $derived.by((): OwnerIndex | null => {
         const here = top();
         if (owners === null || here === '') return null;
-        const { folders, primary } = workspaces();
-        return ownerIndex(owners, here, tops, realHubs(folders), primary ?? '');
+        const { folders, hubs, primary } = workspaces();
+        return ownerIndex(owners, here, tops, realHubs(folders, hubs), primary ?? '');
     });
 
     return {

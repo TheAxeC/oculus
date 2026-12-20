@@ -15,58 +15,60 @@
 </script>
 
 <script lang="ts">
-    // Layer 3, view. One Markdown document as its own tab: a document of the research hub, which
-    // the `docs:` list of config/defaults/layout.yml names, one instance per path and the entry's
+    // Layer 3, view. One Markdown document as its own tab: a document of a folder of the
+    // workspace, which a place of the `docs:` list of config/defaults/layout.yml names (a folder by
+    // its name in the state's `root` and a path inside it), one instance per place and the entry's
     // label on the tab, or a document of oculus's own folder (the Apps guide and the other guides),
     // which no list needs to name.
     //
     // The document is fetched rather than selected, as a project's README is: the wire model keeps
-    // documents out of the snapshot, so state/system/docs.svelte.ts asks api/docs for this path and
-    // the shared Markdown partial draws what comes back. A figure beside the document is addressed
-    // under the hub root by the server, so it is drawn through the file route. A document of
-    // oculus's own that holds a diagram comes back with its diagrams cut out as parts of their own,
-    // and the view draws each from the diagram route in the page's text colour between the runs of
-    // prose. A press on a relative link to another Markdown file opens that document as a tab
-    // (shared/prose/jump.ts), and the heading a link names is in the tab's state as `fragment`,
-    // scrolled to once the document is drawn and then removed from the state. The prose is drawn
-    // straight into the box, so over a wallpaper the box asks for the tint and is the one surface
-    // the document is read off.
+    // documents out of the snapshot, so state/system/docs.svelte.ts asks api/docs for this place
+    // and the shared Markdown partial draws what comes back. A figure beside the document is
+    // addressed under its folder's root by the server, so it is drawn through the file route. A
+    // document of oculus's own that holds a diagram comes back with its diagrams cut out as parts
+    // of their own, and the view draws each from the diagram route in the page's text colour
+    // between the runs of prose. A press on a relative link to another Markdown file opens that
+    // document as a tab (shared/prose/jump.ts), and the heading a link names is in the tab's state
+    // as `fragment`, scrolled to once the document is drawn and then removed from the state. The
+    // prose is drawn straight into the box, so over a wallpaper the box asks for the tint and is
+    // the one surface the document is read off.
     //
     // A tab whose state carries `engine: true` is a document of oculus's own folder: its `path` is
     // relative to that folder, its id is `engine:<path>`, and it is read through api/docs'
     // `engine` read, so it draws on any hub, whatever that hub's `docs:` list holds and wherever
     // the engine folder sits. Its words are the state's `label`, or the path's last name when it
     // carries none (a tab opened from a link). The pane bar's file actions apply to the file at
-    // the engine folder's place in the hub (the answer's `engineAt`) and none is shown when the
-    // folder lies outside the hub.
+    // the engine folder's place in a workspace folder (the answer's `engineRoot` and `engineAt`)
+    // and none is shown when no folder of the workspace holds it.
     //
-    // Any other tab holds the hub path it was opened with, and the list can move an entry to
-    // another path while a saved layout names the old one. The list is read from the config
-    // channel, as the Views catalogue reads it. A tab whose path left it while one entry carries
-    // its label shows that entry and is restated to its path and id, so the saved layout holds the
-    // new path from then on; when another tab already holds that path, this one is closed and that
-    // one made the active tab of its page, so one path stays one tab. A tab matching no entry says
-    // which path it asked for. Before the config's first push the list is unknown and the tab's own
-    // path is read.
+    // Any other tab holds the place it was opened with, and the list can move an entry to another
+    // place while a saved layout names the old one. The list is read from the config channel, as
+    // the Views catalogue reads it. A tab whose place left it while one entry carries its label
+    // shows that entry and is restated to its place and id, so the saved layout holds the new place
+    // from then on; when another tab already holds that place, this one is closed and that one
+    // made the active tab of its page, so one place stays one tab. A tab of a named folder that
+    // matches no entry, as a link opens one, reads its own place; a tab naming no folder that
+    // matches no entry says which path it asked for. Before the config's first push the list is
+    // unknown and the tab's own place is read, a tab naming no folder in the folder holding the
+    // primary hub.
     //
-    // A tab of the hub whose path lies inside the engine folder, whether a saved layout holds it or
-    // an entry of a hub's list opened it, is the engine's document: it is restated to
+    // A tab of a folder whose path lies inside the engine folder, whether a saved layout holds it
+    // or an entry of the list opened it, is the engine's document: it is restated to
     // `engine: true` with the path relative to the folder, keeping its words, and closes in favour
     // of an engine tab that already shows the same document, so a guide is one tab on any hub.
-    // Where the folder lies in the hub comes from the manual's answer, which a hub tab asks for in
-    // the same render as its own read; the tab draws the loading line until the manual answers and
-    // is restated only then, and when the manual cannot be read the tab is read as a document of
-    // the hub.
+    // Where the engine folder lies comes from the manual's answer, which a tab asks for in the same
+    // render as its own read; the tab draws the loading line until the manual answers and is
+    // restated only then, and when the manual cannot be read the tab is read as a document of its
+    // folder.
     //
-    // A tab whose state names a `hub` is a document of that hub, which no `docs:` list follows. A
-    // hub document is a file of its hub's folder, which the pane's breadcrumb reads it as and the
-    // tab's right-click menu acts on (shell/panes/strip/tab-menu/tab-menu.ts): the bookmark and
+    // A document of a folder is a file of that folder, which the pane's breadcrumb reads it as and
+    // the tab's right-click menu acts on (shell/panes/strip/tab-menu/tab-menu.ts): the bookmark and
     // Open in Program items. The star and, for a file whose extension `open.program_ext` maps, Open
     // in Program also stand at the right end of the pane's breadcrumb bar
     // (shared/links/FileBarActions.svelte). An engine tab is the file at the engine folder's place
-    // in the hub for the pane's breadcrumb, the tab's menu, its icon and the Files view's sections
+    // for the pane's breadcrumb, the tab's menu, its icon and the Files view's sections
     // (navigation/pages.ts, `fileOfTab`, with the place the client state's `docPlaceFor` reads from
-    // the manual's answer), and has none where no hub of the workspace holds the folder. The tab
+    // the manual's answer), and has none where no folder of the workspace holds it. The tab
     // hands nothing to the pane's strip. Its scroll box carries `data-tab-focus`, which is where
     // the keyboard goes when a double click keeps the tab (PaneBody.svelte). The headings the
     // server's answer carries are said to the Outline, and a press on an Outline row scrolls the
@@ -106,7 +108,7 @@
     const {
         docs: { engineDocument, hubDocument, manual },
         entities: { config },
-        fs: { primary, roots },
+        fs: { primaryHub, roots },
         headings,
         layout: { activateInstance, closeInstance, hosts, restateInstance }
     } = useState();
@@ -117,26 +119,33 @@
     const label = $derived(instanceText(instance.state, 'label'));
     const fragment = $derived(instanceText(instance.state, 'fragment'));
     const isEngine = $derived(instanceFlag(instance.state, 'engine'));
-    /** The hub the tab's path is relative to: the one its state names, else the primary. */
-    const ownHub = $derived(instanceText(instance.state, 'hub'));
-    const hubName = $derived(ownHub === '' ? primary() : ownHub);
+    /** The workspace folder the tab's path is inside: the one its state names, if any. */
+    const ownRoot = $derived(instanceText(instance.state, 'root'));
     const pushed = $derived(config());
     const followed = $derived(
-        isEngine || pushed === null || path === '' || ownHub !== ''
+        isEngine || pushed === null || path === ''
             ? null
-            : followDoc(readDocs(pushed.config.docs), path, label)
+            : followDoc(readDocs(pushed.config.docs), path, label, ownRoot)
     );
-    /** The path read: the entry's, or the tab's own while the list is unknown. */
-    const reading = $derived(followed === null ? path : (followed.entry?.path ?? ''));
+    /**
+     * The place read: the entry's, the tab's own while the list is unknown, and the tab's own for
+     * a document of a named folder the list does not hold, as a link opens one.
+     */
+    const reading = $derived(
+        followed === null ? path : (followed.entry?.path ?? (ownRoot === '' ? '' : path))
+    );
+    const readRoot = $derived(followed?.entry?.root ?? ownRoot);
+    /** The folder the read place is in, by name: its own, else the one holding the primary hub. */
+    const rootName = $derived(readRoot === '' ? (primaryHub()?.root ?? '') : readRoot);
 
     /**
-     * The manual's answer, which a tab of the hub asks for because it names where the engine folder
-     * lies in the hub; an engine tab holds that place in its own answer.
+     * The manual's answer, which a tab of a folder asks for because it names where the engine
+     * folder lies in the workspace's folders; an engine tab holds that place in its own answer.
      */
     const guide = $derived(isEngine || path === '' ? null : manual());
     const waiting = $derived(guide?.loading === true);
     const engineAt = $derived(
-        guide === null || guide.loading || guide.error !== '' || guide.engineHub !== hubName
+        guide === null || guide.loading || guide.error !== '' || guide.engineRoot !== rootName
             ? ''
             : guide.engineAt
     );
@@ -154,8 +163,8 @@
               ? (followed?.entry?.label ?? nameOf(enginePath))
               : label
     );
-    /** The hub's read of the path, which a tab of the hub starts together with the manual's. */
-    const hub = $derived(isEngine || reading === '' ? null : hubDocument(reading, ownHub));
+    /** The folder's read of the path, which a tab of a folder starts together with the manual's. */
+    const hub = $derived(isEngine || reading === '' ? null : hubDocument(reading, readRoot));
     const shown = $derived.by(() => {
         // `hub` is read before the manual's answer is known, so both requests go out together.
         const own = hub;
@@ -166,8 +175,8 @@
     const barPath = $derived(
         enginePath === null ? reading : engineHubPath(enginePath, shown?.engineAt ?? '')
     );
-    /** The folder the bar's file is in: the tab's hub, or the hub that holds the engine folder. */
-    const barRoot = $derived(enginePath === null ? (hubName ?? '') : (shown?.engineHub ?? ''));
+    /** The folder the bar's file is in: the tab's, or the folder that holds the engine folder. */
+    const barRoot = $derived(enginePath === null ? rootName : (shown?.engineRoot ?? ''));
 
     let box: HTMLDivElement | undefined = $state();
     shareHeadings({
@@ -209,7 +218,7 @@
         }
         const entry = followed?.entry;
         if (followed?.moved !== true || entry === undefined || entry === null) return;
-        const open = openElsewhere(entry.path);
+        const open = openElsewhere(docState(entry).id);
         if (open === null) {
             restateInstance(instance.id, { ...instanceMap(instance.state), ...docState(entry) });
             return;

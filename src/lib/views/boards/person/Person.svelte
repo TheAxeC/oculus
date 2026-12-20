@@ -71,7 +71,7 @@
     const client = useState();
     const {
         entities: { portfolio },
-        fs: { primary, roots },
+        fs: { primary, primaryHub, roots },
         pages: { pageOf },
         selectors: { collectionsOfKey, configMap, projects, registryKey },
         source: { unsavedFile },
@@ -107,8 +107,8 @@
      */
     const source = $derived(
         join.person?.file !== undefined && hub !== primary()
-            ? fileUnder(join.person.file, roots(), primary())
-            : viewSourceFile('people', configMap(), primary())
+            ? fileUnder(join.person.file, roots(), primaryHub())
+            : viewSourceFile('people', configMap(), primaryHub())
     );
 
     /** The file of the people registry that holds the person. */

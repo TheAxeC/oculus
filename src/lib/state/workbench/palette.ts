@@ -115,7 +115,7 @@ export type PaletteItem = {
     disabled?: boolean;
 };
 
-/** The hint of a record: the name of its hub when that is not the primary `primary`, else none. */
+/** The hint of a record: the key of its hub when that is not the primary `primary`, else none. */
 function hubHint(root: string, primary: string | null): { hint?: string } {
     return root === '' || root === primary ? {} : { hint: root };
 }
@@ -161,7 +161,7 @@ export type ParsedCommand = { name: string; argument: string };
 
 /**
  * Build the complete searchable index from the values currently held by the client stores; a
- * record of a hub other than the primary `primary` is hinted with its hub's name.
+ * record of a hub other than the primary `primary` is hinted with its hub's key.
  */
 export function buildIndex(
     snapshot: Snapshot | null,

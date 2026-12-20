@@ -289,10 +289,7 @@
      */
     function ideaAsk(): Ask {
         const seed = ideaSeed(entry);
-        const hubs = client.fs
-            .roots()
-            .filter((one) => one.hub === true)
-            .map((one) => one.key);
+        const hubs = client.fs.hubs().map((one) => one.key);
         const vocabs = client.selectors.hubVocabs();
         const key = projectsKeyOf(vocabs, client.fs.primary() ?? '');
         return collectionAsk(client, key, undefined, t('board.new_project_ask'), {

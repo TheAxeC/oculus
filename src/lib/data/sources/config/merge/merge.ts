@@ -182,7 +182,7 @@ function configSource(
  * workspace file (`workspace`), the source of the display language `locale` names (`language`), the
  * words of another parse laid in place of this parse's text catalog (`words`, which a hub other
  * than the primary is read with, so its findings and records are worded as the workspace's), and
- * one file's text read instead of the disk (`instead`). `other` is the name of the hub when it is
+ * one file's text read instead of the disk (`instead`). `other` is the key of the hub when it is
  * not the primary, so a key the primary alone is read for is a finding of its settings file naming
  * that hub (hub-layer.ts). `parses` are those an earlier load returned, whose parse of a file of
  * oculus's folder is reused while the file's text is the same; they are only read.
@@ -364,12 +364,15 @@ export function sourceFile(
 /**
  * Where the values of one merged config were read from: the engine, the hub whose settings file was
  * merged (null for none) and the `from` loadConfig returned. A finding about a value names the file
- * `keyFile` gives for its key.
+ * `keyFile` gives for its key. `folders` are the workspace's folders by name and absolute
+ * directory, which the places of the values name; a place naming a folder is checked on the disk
+ * only where they are given.
  */
 export type ConfigWhere = {
     engine: string;
     hub: string | null;
     from: Readonly<Partial<Record<string, string>>>;
+    folders?: readonly { key: string; dir: string }[];
 };
 
 /** The file one key of a merged config was read from (sourceFile). */

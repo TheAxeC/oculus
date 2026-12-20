@@ -121,6 +121,7 @@ arrangements:
         - { view: people, pinned: true }
         - { view: organisations, pinned: true }
         - { view: resources, pinned: true }
+        - { view: hubs, pinned: true }
   literature:
     root:
       kind: split
@@ -343,5 +344,5 @@ focus_label_mode: short      # Focus board cards and the week's ticker lines
 map_label_mode: short        # Map tab nodes
 
 
-# Documents of the hub: one entry inside its group in the view catalogue, listed after the group's views, opening the `doc` view over api/docs, and a tab of the page its group names (see `arrangements` above). `path` is relative to the hub, `group` is the `page` of a `rail:` entry or a key of `nav_groups` above, and `label` is the tab's words. A path with no file there draws the view's own missing line. The engine lists none: a hub lists its documents in .oculus/config.yml, and this key is the hub list's `docs`.
+# Documents of the hub: one entry inside its group in the view catalogue, listed after the group's views, opening the `doc` view over api/docs, and a tab of the page its group names (see `arrangements` above). `path` is the document as a place, a workspace folder and a path inside it, `{ root: <folder>, path: <path> }`, `group` is the `page` of a `rail:` entry or a key of `nav_groups` above, and `label` is the tab's words. A path with no file there draws the view's own missing line. The engine lists none: a hub lists its documents in .oculus/config.yml, and this key is the hub list's `docs`.
 docs: []

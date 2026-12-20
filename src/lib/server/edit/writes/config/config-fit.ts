@@ -41,6 +41,8 @@ import {
 } from '../../../../data/sources/config/catalog/value-rule.ts';
 import { glyphNames } from '../../../../data/sources/config/rail.ts';
 import { below, realPath } from '../../../core/paths.ts';
+import { placeForm } from '../../../../data/helpers/keys/setting-place.ts';
+import { expandHome } from '../../../files/workspace/folders.ts';
 import { pluralWords, words } from '../../../core/words.ts';
 import type { Sources } from './config-sources.ts';
 
@@ -168,6 +170,8 @@ function sentenceOf(
             return words(text, 'server.config_key.not_a_path');
         case 'hub_path':
             return words(text, 'server.config_key.not_hub_path');
+        case 'place':
+            return words(text, 'server.config_key.not_place');
         case 'slots':
             return pluralWords(
                 text,
@@ -239,14 +243,30 @@ function listsFor(spec: CatalogEntry, ctx: Context, sources: Sources): RuleLists
 }
 
 /**
- * The reason a path of the hub does not fit, or null: inside the hub, there unless allowed absent.
+ * The reason a place does not fit, or null: a workspace folder by its name and a path inside it,
+ * the folder one the workspace lists, and the file or folder there unless allowed absent. A write
+ * whose sources hold no folders checks the form alone.
  */
-function hubPathProblem(
+function placeFitProblem(
     spec: CatalogEntry,
-    value: string,
+    value: unknown,
     ctx: Context,
-    hub: string
+    sources: Sources
 ): string | null {
+    const text = ctx.fit.text;
+    const form = placeForm(value);
+    if (form?.root === undefined) return words(text, 'server.config_key.not_place');
+    if (sources.folders === null) return null;
+    const base = sources.folders.find((one) => one.key === form.root);
+    if (base === undefined) return words(text, 'server.config_key.no_root', form.root);
+    return pathProblem(spec, form.path, ctx, expandHome(base.dir));
+}
+
+/**
+ * The reason a path inside a folder does not fit, or null: inside the folder, there unless allowed
+ * absent.
+ */
+function pathProblem(spec: CatalogEntry, value: string, ctx: Context, hub: string): string | null {
     const text = ctx.fit.text;
     const folder = spec.control === 'folder';
     const unfit = words(text, 'server.config_key.not_hub_path');
@@ -366,8 +386,7 @@ function fullProblem(
             return parkedProblem(value as string[], ctx);
         case 'folder':
         case 'file':
-            if (sources.hub === null) return words(ctx.fit.text, 'server.workspace.no_primary');
-            return hubPathProblem(spec, value as string, ctx, sources.hub);
+            return placeFitProblem(spec, value, ctx, sources);
         case 'records':
             return nestedProblem(spec, value, ctx);
         default:

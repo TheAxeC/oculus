@@ -607,25 +607,25 @@ export type TabRoot = { key: string; dir: string };
 const fileShape = z.object({ root: z.string().min(1), path: z.string().min(1) });
 
 /**
- * The path a document tab holds: relative to the folder of its hub (`hub` names a hub of the
- * workspace, absent for the primary), or to the engine folder if flagged.
+ * The path a document tab holds: relative to the workspace folder its `root` names, absent for
+ * the folder holding the primary hub, or to the engine folder if flagged.
  */
 const docShape = z.object({
     path: z.string().min(1),
     engine: z.boolean().optional(),
-    hub: z.string().min(1).optional()
+    root: z.string().min(1).optional()
 });
 
 /**
- * Where a document tab's file is: the name of the primary hub, which a tab with no `hub` is a
- * document of, and where oculus's own folder lies, the hub that holds it and its path in that hub.
- * The primary is the empty string with none, and the engine parts are empty when no hub holds the
- * folder.
+ * Where a document tab's file is: the name of the workspace folder holding the primary hub, which
+ * a tab with no `root` is a document of, and where oculus's own folder lies, the workspace folder
+ * that holds it and its path in that folder. The primary's folder is the empty string with no
+ * primary, and the engine parts are empty when no folder holds oculus's.
  */
-export type DocPlace = { primary: string; engineHub: string; engineAt: string };
+export type DocPlace = { primary: string; engineRoot: string; engineAt: string };
 
 /** The place that puts no document tab's file anywhere. */
-export const NO_PLACE: DocPlace = { primary: '', engineHub: '', engineAt: '' };
+export const NO_PLACE: DocPlace = { primary: '', engineRoot: '', engineAt: '' };
 
 /**
  * Whether a tab is a document of oculus's own folder: a doc tab whose state flags `engine`, whose
@@ -646,12 +646,13 @@ export function engineDocName(tab: { view: string; state: unknown }): string | n
 
 /**
  * The file a tab shows, or null when its view shows no one file. A document tab holds a path under
- * its hub and no root, so it is read as a file of the folder named by its `hub`, else of the
- * primary's. A document tab of oculus's own folder holds a path under that folder, which is a file
- * of `place.engineHub` at `place.engineAt` joined with it, the folder's place in a hub as the
- * server's answer for the manual gives it; it shows no file when that place is empty, since the tab
- * alone cannot place the folder in a hub. The path `.` names a root's own folder (a Present tab of
- * a deck there), which is no file, as a Files tab of a root is not.
+ * a workspace folder, so it is read as a file of the folder named by its `root`, else of the
+ * folder holding the primary hub. A document tab of oculus's own folder holds a path under that
+ * folder, which is a file of `place.engineRoot` at `place.engineAt` joined with it, the folder's
+ * place in a workspace folder as the server's answer for the manual gives it; it shows no file
+ * when that place is empty, since the tab alone cannot place the folder. The path `.` names a
+ * root's own folder (a Present tab of a deck there), which is no file, as a Files tab of a root is
+ * not.
  */
 export function fileOfTab(
     tab: { view: string; state: unknown },
@@ -661,11 +662,11 @@ export function fileOfTab(
         const doc = readAs(docShape, tab.state);
         if (doc === null) return null;
         if (doc.engine !== true) {
-            const root = doc.hub ?? place.primary;
+            const root = doc.root ?? place.primary;
             return root === '' ? null : { root, path: doc.path };
         }
-        if (place.engineHub === '' || place.engineAt === '') return null;
-        return { root: place.engineHub, path: engineHubPath(doc.path, place.engineAt) };
+        if (place.engineRoot === '' || place.engineAt === '') return null;
+        return { root: place.engineRoot, path: engineHubPath(doc.path, place.engineAt) };
     }
     const file = readAs(fileShape, tab.state);
     return file === null || file.path === '.' ? null : file;

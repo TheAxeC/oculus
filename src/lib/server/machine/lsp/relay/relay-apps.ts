@@ -164,7 +164,7 @@ function appEntry(info: AppServerInfo, feed: AppServersFeed): ServerEntry {
         refuses: (real, roots) =>
             isMachineFile(
                 real,
-                roots.map((root) => ({ dir: root.real, hub: root.hub }))
+                roots.map((root) => ({ dir: root.real, hubs: root.hubs }))
             ) || isPrivateFile(real, roots)
     };
 }

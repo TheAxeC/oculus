@@ -48,7 +48,7 @@ import {
 
 setCatalog(textCatalog(loadConfig(engineDir()).config));
 
-/** The primary hub's name. */
+/** The primary hub's key. */
 const PRIMARY = 'main';
 
 /**
@@ -70,7 +70,7 @@ const PEOPLE: Record<string, { id: string; label: string }[]> = {
 };
 
 /**
- * A client whose portfolio holds the collection in the hubs named, each carrying its hub's name,
+ * A client whose portfolio holds the collection in the hubs named, each carrying its hub's key,
  * the Literature collection keyed `literature` and naming the `literature` registry, whose user is
  * `self` and whose field choices are a field's options and each hub's people, whose workspace
  * folders are the primary and the hubs named, whose hubs' `new_entry_folders:` are `folders` (none
@@ -87,7 +87,11 @@ function clientOf(
         Object.entries(folders).map(([hub, held]) => [hub, { new_entry_folders: held }])
     );
     const client = {
-        fs: { primary: () => PRIMARY, roots: () => roots },
+        fs: {
+            primary: () => PRIMARY,
+            roots: () => roots,
+            hubs: () => roots.map(({ key }) => ({ key, root: key, path: '' }))
+        },
         entities: { config: () => null },
         selectors: {
             hubVocabs: () => ({ lists }),
@@ -329,7 +333,7 @@ describe('what a collection Add asks and writes', () => {
         ]);
     });
 
-    it("asks the box and the Folder from the setting of the hub the box opens on, and sends the place only while the box is ticked, the hub's own folder named by no root (G134)", async () => {
+    it("asks the box and the Folder from the setting of the hub the box opens on, and sends the place only while the box is ticked, the hub's own folder named by the workspace folder holding it (G134)", async () => {
         const sent: Sent[] = [];
         const setting: NewEntryFolders = {
             collections: { tasks: { place: { path: 'work/' }, folderByDefault: true } },
@@ -363,10 +367,32 @@ describe('what a collection Add asks and writes', () => {
         await ask.submit(values('true', ' notes/t1 '), picked, roots('lab'));
         await ask.submit(values('', 'work/t1'), picked, roots(PRIMARY));
         expect(sent.map((one) => one.place)).toEqual([
-            { path: 'work/t1' },
+            { root: PRIMARY, path: 'work/t1' },
             { root: 'lab', path: 'notes/t1' },
             undefined
         ]);
+    });
+
+    it("starts the Folder of a hub below its workspace folder's top at that folder, the hub's path in front of the setting's (G134)", async () => {
+        const sent: Sent[] = [];
+        const setting: NewEntryFolders = {
+            collections: { tasks: { place: { path: 'work/' }, folderByDefault: true } },
+            projects: {}
+        };
+        const client = clientOf([PRIMARY, 'lab'], sent, undefined, { [PRIMARY]: setting });
+        const nested = [
+            { key: PRIMARY, root: 'lab', path: 'hubs/main' },
+            { key: 'lab', root: 'lab', path: '' }
+        ];
+        (client.fs as unknown as { hubs: () => typeof nested }).hubs = () => nested;
+        const ask = collectionAsk(client, 'tasks', TASKS, 'Tasks', { chosen: PRIMARY });
+        expect(ask.fields.slice(-1).map(asked)).toEqual([
+            { label: t('entry_form.folder'), line: 'hubs/main/work', when: 7, root: 'lab' }
+        ]);
+        const values = ['t1', 'T', 'todo', '', '', '', PRIMARY, 'true', 'hubs/main/work/t1'];
+        const picked = [[], [], [], ['axel'], [], [], [], [], []];
+        await ask.submit(values, picked, ['', '', '', '', '', '', '', '', '']);
+        expect(sent.map((one) => one.place)).toEqual([{ root: 'lab', path: 'hubs/main/work/t1' }]);
     });
 
     /** One field of a box, a multi-pick when `multi`, else a pick, required when `required`. */
@@ -462,7 +488,11 @@ describe('what a collection Add asks and writes', () => {
  */
 function openingClient(answer: Record<string, unknown>, opened: unknown[]): ClientState {
     const client = {
-        fs: { primary: () => PRIMARY, roots: () => [{ key: PRIMARY, hub: true }] },
+        fs: {
+            primary: () => PRIMARY,
+            roots: () => [{ key: PRIMARY, hub: true }],
+            hubs: () => [{ key: PRIMARY, root: PRIMARY, path: '' }]
+        },
         entities: { config: () => null },
         writes: {
             addLead: () => Promise.resolve(answer),

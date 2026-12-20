@@ -19,16 +19,38 @@ import type { HubNotes, NoteEntry, NoteLinkRow, SearchFile } from '../../../../d
 import { NOTES_SCOPE } from '../../../../data/helpers/search/query.ts';
 import { inNotes, isNote, noteTitle } from '../../../../data/prose/markdown/note-names.ts';
 
-/** A note of a hub: the hub's root key and the note's path inside its notes folder. */
-export type NotePlace = { root: string; path: string };
+/**
+ * A note of a hub: the hub's key, the workspace folder its notes folder lies in by name, and the
+ * note's path inside the notes folder.
+ */
+export type NotePlace = { hub: string; root: string; path: string };
+
+/**
+ * The hub of `hubs` whose notes folder holds a path of a served root, the innermost when one notes
+ * folder lies in another, with the path inside it; null for a path of no hub's notes folder.
+ */
+export function notesHolding(
+    hubs: readonly HubNotes[],
+    root: string,
+    path: string
+): { hub: HubNotes; inside: string } | null {
+    let best: { hub: HubNotes; inside: string } | null = null;
+    for (const hub of hubs) {
+        if (hub.root !== root) continue;
+        const inside = inNotes(path, hub.folder);
+        if (inside === null) continue;
+        if (best === null || hub.folder.length > best.hub.folder.length) best = { hub, inside };
+    }
+    return best;
+}
 
 /** The note a file of a served root is, or null for a file of no hub's notes folder. */
 export function noteOf(hubs: readonly HubNotes[], root: string, path: string): NotePlace | null {
-    const hub = hubs.find((one) => one.root === root && one.state === 'ok');
-    if (hub === undefined) return null;
-    const inside = inNotes(path, hub.folder);
-    if (inside === null || inside === '' || !isNote(inside)) return null;
-    return { root, path: inside };
+    const held = notesHolding(hubs, root, path);
+    if (held?.hub.state !== 'ok') return null;
+    const { inside } = held;
+    if (inside === '' || !isNote(inside)) return null;
+    return { hub: held.hub.hub, root, path: inside };
 }
 
 /** The notes of a hub, in the order the section lists them. */
@@ -41,7 +63,7 @@ export type Backlink = { path: string; title: string; line: number; text: string
 
 /** The links to a note from the other notes of its hub, each note's in its order. */
 export function backlinksOf(hubs: readonly HubNotes[], note: NotePlace): Backlink[] {
-    const hub = hubs.find((one) => one.root === note.root);
+    const hub = hubs.find((one) => one.hub === note.hub);
     if (hub === undefined) return [];
     return notesOf(hub).flatMap((one) =>
         one.path === note.path
@@ -158,7 +180,7 @@ export function taggedHits(
     const key = tagKey(tag);
     return files.flatMap((file) => {
         const note = noteOf(hubs, file.root, file.path);
-        const hub = hubs.find((one) => one.root === file.root);
+        const hub = hubs.find((one) => one.hub === note?.hub);
         const entry = hub?.entries.find((one) => note !== null && one.path === note.path);
         const lines = new Set(
             (entry?.tags ?? []).filter((one) => tagKey(one.tag) === key).map((one) => one.line + 1)

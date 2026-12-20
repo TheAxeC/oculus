@@ -12,7 +12,7 @@ import * as config from '../../../../src/lib/data/sources/config.ts';
 import { carryingHandler, type OculusRequest } from '../../../../src/lib/server/root/context.ts';
 import { carriedOf, target } from '../../../../src/lib/server/edit/writes.ts';
 import { it, plantScratch } from '../../../fixtures/scratch.ts';
-import { plantState, workspaceOf } from '../../../fixtures/hubs/workspace.ts';
+import { plantHubRecord, plantState, workspaceOf } from '../../../fixtures/hubs/workspace.ts';
 import { writeState } from '../../../../src/lib/server/files/workspace/state.ts';
 import { contextFixture } from '../context-fixture.ts';
 import { createConfigCache } from '../../../../src/lib/server/root/process/config-cache.ts';
@@ -23,20 +23,31 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-/** The documents list a hub's settings file holds, one entry per path. */
-function layoutOf(...paths: string[]): string {
-    const entries = paths.map((path) => `  - { label: "${path}", path: ${path}, group: help }\n`);
+/**
+ * The documents list the settings file of the hub at the top of the workspace folder `root` holds,
+ * one entry per path, each labelled by its path and placed in that folder.
+ */
+function layoutOf(root: string, ...paths: string[]): string {
+    const entries = paths.map(
+        (path) => `  - { label: "${path}", path: { root: ${root}, path: ${path} }, group: help }\n`
+    );
     return `docs:\n${entries.join('')}`;
+}
+
+/** What a read of a documents list of these paths holds, each entry by its label. */
+function docsOf(...paths: string[]): { docs: { label: string }[] } {
+    return { docs: paths.map((label) => ({ label })) };
 }
 
 /**
  * A server context over a scratch engine and a scratch hub, and what one request through the hook
- * reads of it. The hub is the one folder of the open workspace and its primary when it holds
- * `.oculus/config.yml`, which the cache reads the hub's settings from.
+ * reads of it. The hub, a folder with the hubs record of the key `hub`, is the one folder of the
+ * open workspace and its primary, and the cache reads its settings from its `.oculus/config.yml`
+ * when it holds one.
  */
 function serving(files: Record<string, string>, hubFiles: Record<string, string> = {}) {
     const engine = plantScratch('oculus-hook-config-', files, ['config/catalogs', 'config/text']);
-    const hub = plantScratch('oculus-hook-hub-', hubFiles);
+    const hub = plantHubRecord(plantScratch('oculus-hook-hub-', hubFiles), 'hub');
     const state = plantState([{ name: 'hub', dir: hub }], 'hub');
     const context = contextFixture({
         token: 'hook-token',
@@ -93,8 +104,14 @@ function servingHubs() {
         },
         ['config/catalogs', 'config/text']
     );
-    const hub = plantScratch('oculus-hook-hub-', { '.oculus/config.yml': layoutOf('hub.md') });
-    const lab = plantScratch('oculus-hook-lab-', { '.oculus/config.yml': layoutOf('lab.md') });
+    const hub = plantHubRecord(
+        plantScratch('oculus-hook-hub-', { '.oculus/config.yml': layoutOf('hub', 'hub.md') }),
+        'hub'
+    );
+    const lab = plantHubRecord(
+        plantScratch('oculus-hook-lab-', { '.oculus/config.yml': layoutOf('lab', 'lab.md') }),
+        'lab'
+    );
     const state = plantState(
         [
             { name: 'hub', dir: hub },
@@ -154,13 +171,13 @@ describe('the config cache of the server context', () => {
     it("parses again once the hub's .oculus/config.yml is written", async () => {
         const served = serving(
             { 'config/defaults/behavior.yml': 'one: 1\n' },
-            { '.oculus/config.yml': layoutOf('a.md') }
+            { '.oculus/config.yml': layoutOf('hub', 'a.md') }
         );
-        expect(await served.ask()).toMatchObject({ docs: [{ path: 'a.md' }] });
-        expect(await served.ask()).toMatchObject({ docs: [{ path: 'a.md' }] });
+        expect(await served.ask()).toMatchObject(docsOf('a.md'));
+        expect(await served.ask()).toMatchObject(docsOf('a.md'));
         expect(served.read).toHaveBeenCalledTimes(1);
-        writeFileSync(join(served.hub, '.oculus/config.yml'), layoutOf('a.md', 'b.md'));
-        expect(await served.ask()).toMatchObject({ docs: [{ path: 'a.md' }, { path: 'b.md' }] });
+        writeFileSync(join(served.hub, '.oculus/config.yml'), layoutOf('hub', 'a.md', 'b.md'));
+        expect(await served.ask()).toMatchObject(docsOf('a.md', 'b.md'));
         expect(served.read).toHaveBeenCalledTimes(2);
         served.close();
     });
@@ -168,7 +185,7 @@ describe('the config cache of the server context', () => {
     it("keeps its read when a file of the hub's .oculus other than config.yml is written", async () => {
         const served = serving(
             { 'config/defaults/behavior.yml': 'one: 1\n' },
-            { '.oculus/config.yml': layoutOf('a.md') }
+            { '.oculus/config.yml': layoutOf('hub', 'a.md') }
         );
         await served.ask();
         writeFileSync(join(served.hub, '.oculus/bookmarks.yml'), 'entries: []\n');
@@ -180,18 +197,21 @@ describe('the config cache of the server context', () => {
     it('reads the settings file of the primary hub the open workspace names now', async () => {
         const served = serving(
             { 'config/defaults/behavior.yml': 'one: 1\n' },
-            { '.oculus/config.yml': layoutOf('a.md') }
+            { '.oculus/config.yml': layoutOf('hub', 'a.md') }
         );
-        const other = plantScratch('oculus-hook-other-', {
-            '.oculus/config.yml': layoutOf('other.md')
-        });
-        expect(await served.ask()).toMatchObject({ docs: [{ path: 'a.md' }] });
+        const other = plantHubRecord(
+            plantScratch('oculus-hook-other-', {
+                '.oculus/config.yml': layoutOf('other', 'other.md')
+            }),
+            'other'
+        );
+        expect(await served.ask()).toMatchObject(docsOf('a.md'));
         writeState(served.state, {
             open: null,
             recent: [],
             unsaved: { folders: [{ name: 'other', path: other }], primary: 'other' }
         });
-        expect(await served.ask()).toMatchObject({ docs: [{ path: 'other.md' }] });
+        expect(await served.ask()).toMatchObject(docsOf('other.md'));
         expect(served.read).toHaveBeenCalledTimes(2);
         served.close();
     });
@@ -209,8 +229,8 @@ describe('the config cache of the server context', () => {
         const file = join(served.hub, '.oculus/config.yml');
         await served.ask();
         mkdirSync(join(served.hub, '.oculus'), { recursive: true });
-        writeFileSync(file, layoutOf('a.md'));
-        expect(await served.ask()).toMatchObject({ docs: [{ path: 'a.md' }] });
+        writeFileSync(file, layoutOf('hub', 'a.md'));
+        expect(await served.ask()).toMatchObject(docsOf('a.md'));
         expect(served.read).toHaveBeenCalledTimes(2);
         rmSync(file);
         expect((await served.ask()) as { docs?: unknown }).not.toHaveProperty('docs');
@@ -220,11 +240,11 @@ describe('the config cache of the server context', () => {
 
     it("parses another hub's settings once for requests over them, and again once its .oculus/config.yml is written", () => {
         const served = servingHubs();
-        expect(served.ask()).toMatchObject([{ docs: [{ path: 'lab.md' }] }]);
-        expect(served.ask()).toMatchObject([{ docs: [{ path: 'lab.md' }] }]);
+        expect(served.ask()).toMatchObject([docsOf('lab.md')]);
+        expect(served.ask()).toMatchObject([docsOf('lab.md')]);
         expect(served.parsesOf(served.lab)).toBe(1);
-        writeFileSync(join(served.lab, '.oculus/config.yml'), layoutOf('lab.md', 'more.md'));
-        expect(served.ask()).toMatchObject([{ docs: [{ path: 'lab.md' }, { path: 'more.md' }] }]);
+        writeFileSync(join(served.lab, '.oculus/config.yml'), layoutOf('lab', 'lab.md', 'more.md'));
+        expect(served.ask()).toMatchObject([docsOf('lab.md', 'more.md')]);
         expect(served.parsesOf(served.lab)).toBe(2);
         served.close();
     });
@@ -232,13 +252,13 @@ describe('the config cache of the server context', () => {
     it('keeps no parse for a hub outside the open workspace', () => {
         const served = servingHubs();
         const outside = plantScratch('oculus-hook-outside-', {
-            '.oculus/config.yml': layoutOf('outside.md')
+            '.oculus/config.yml': layoutOf('outside', 'outside.md')
         });
         served.ask();
         served.ask();
         expect(served.parsesOf(served.lab)).toBe(1);
         const settings = carriedOf(served.context).settings;
-        expect(settings(outside).config).toMatchObject({ docs: [{ path: 'outside.md' }] });
+        expect(settings(outside).config).toMatchObject(docsOf('outside.md'));
         settings(outside);
         expect(served.parsesOf(outside)).toBe(2);
         writeState(served.state, {

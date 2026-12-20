@@ -115,7 +115,7 @@ function madeFields(home: Collection, key: string, words: string): Record<string
 }
 
 /**
- * What `:task-add` makes of a title: the fields of the task, the name of the hub it is added to and
+ * What `:task-add` makes of a title: the fields of the task, the key of the hub it is added to and
  * that hub's key of the collection, or why it adds nothing.
  */
 type TaskFields =
@@ -203,10 +203,10 @@ function noTask(said: string): TaskAdded {
 /**
  * Add the task a title makes (`taskFields`) with `write`, which is the `new-entry` write of the
  * tasks collection of the hub it names. `collections` are the tasks collections of the hubs, each
- * carrying its hub's name in `root`; the task goes to the hub `hub` names, or, with none named, to
+ * carrying its hub's key in `root`; the task goes to the hub `hub` names, or, with none named, to
  * the hub `chosenHub` gives: the one hub holding tasks, else the primary when it holds them. A
  * refusal of the title, of the key or of the collection, and a refusal of the write, come back as
- * the sentence to say; a hub named that holds no tasks collection is said by its name, no hub
+ * the sentence to say; a hub named that holds no tasks collection is said by its key, no hub
  * holding one by the workspace, and several holding one with none chosen by asking which. A hub
  * holding two tasks collections takes the task in the one `collection` names (its key in the
  * hub); with none named it is asked which, so the second is never passed over. The status is read

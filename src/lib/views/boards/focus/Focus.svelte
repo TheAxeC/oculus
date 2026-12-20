@@ -108,7 +108,7 @@
 
     const {
         clock: { minuteNow, startMinuteClock },
-        fs: { primary, roots },
+        fs: { primary, hubs: hubPlaces },
         selectors: { collectionsOfKey, configMap, hubVocabs, selfPeople },
         entities: { portfolio },
         layout: { openView },
@@ -139,7 +139,7 @@
     const filter = $derived(focusFilter(folds));
     const windows = $derived(focusWindows(folds));
     const self = $derived(selfPeople());
-    const hubs = $derived(hubList(roots(), primary()));
+    const hubs = $derived(hubList(hubPlaces(), primary()));
     const scope = $derived({ self, hubs, wordsOf: vocabOf, lists: hubVocabs() });
     /** The groups of the filter line, counted over the workspace's projects. */
     const groups = $derived(focusGroups(snapshot, filter, scope));
@@ -206,7 +206,7 @@
     }
 
     /**
-     * A grant or an application, named by its title or by its id when it has none, its hub's name
+     * A grant or an application, named by its title or by its id when it has none, its hub's key
      * after it for a hub other than the primary while the workspace has more than one; a press
      * opens its entry's page, and one whose page cannot be found is plain words.
      */

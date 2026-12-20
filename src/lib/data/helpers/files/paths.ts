@@ -3,13 +3,12 @@
 // the path of a target below a folder, whether a path runs through a hidden or dependency folder,
 // whether a change git lists lies under a folder of its repository, the deepest of several folders
 // holding a target, and which files and folders a message of the `files` channel names. The server
-// reads six of these too: `hubFolderIn` for the folder a hub's picture setting names
-// (server/content/images.ts), `hasHiddenSegment` for a document of the engine folder whose path
-// runs through a dot or dependency folder (server/content/docs.ts), `diskPath` for the disk file of
-// a file the YAML entry answers for (server/machine/lsp/adapters/yaml/hub-keys.ts),
-// `deepestHolding` for the Processes view's project of a process (server/machine/processes/read.ts)
-// and the project Submit plans for (server/machine/hpc/submit.ts), `changeUnder` for the changes of
-// one folder in the diff a commit of it would take (server/git/git-diffs.ts), in its change lists
+// reads five of these too: `hasHiddenSegment` for a document of the engine folder whose path runs
+// through a dot or dependency folder (server/content/docs.ts), `diskPath` for the disk file of a
+// file the YAML entry answers for (server/machine/lsp/adapters/yaml/hub-keys.ts), `deepestHolding`
+// for the Processes view's project of a process (server/machine/processes/read.ts) and the project
+// Submit plans for (server/machine/hpc/submit.ts), `changeUnder` for the changes of one folder in
+// the diff a commit of it would take (server/git/git-diffs.ts), in its change lists
 // (server/git/commit/folder-changes.ts) and in its commit (server/git/commit/folder-commit.ts), and
 // `foldersNamedUnder` for the deposit checks, which check a deposit again after a write in its code
 // folder (server/git/deposit/compare/checks.ts). A change made here for the page's sake changes
@@ -41,39 +40,6 @@ export function nameOf(path: string): string {
             .filter((part) => part !== '')
             .at(-1) ?? path
     );
-}
-
-/**
- * The path a hub-relative or absolute path comes to once its `.` and `..` segments are folded, or
- * null when it lies outside the hub. Both the hub and an absolute path are written with `/`.
- */
-function underHub(hub: string, path: string): string | null {
-    const root = trimSlash(hub);
-    const out: string[] = [];
-    for (const part of (path.startsWith('/') ? path : `${root}/${path}`).split('/')) {
-        if (part === '' || part === '.') continue;
-        if (part === '..') out.pop();
-        else out.push(part);
-    }
-    const folded = `/${out.join('/')}`;
-    return folded === root || folded.startsWith(`${root}/`) ? folded : null;
-}
-
-/**
- * The folder a hub's `sources.yml` key (`wallpaper_dir`, `memories_dir`) names, resolved under the
- * hub: `fallback` when the key is absent, and `fallback` with a problem when the value is no text
- * (`text`) or leaves the hub (`outside`), so a value that is wrong is said and never served.
- */
-export function hubFolderIn(
-    hub: string,
-    value: unknown,
-    fallback: string
-): { dir: string; problem: 'text' | 'outside' | null } {
-    const standard = underHub(hub, fallback) ?? trimSlash(hub);
-    if (value === undefined) return { dir: standard, problem: null };
-    if (typeof value !== 'string' || value.trim() === '') return { dir: standard, problem: 'text' };
-    const dir = underHub(hub, value.trim());
-    return dir === null ? { dir: standard, problem: 'outside' } : { dir, problem: null };
 }
 
 /** A folder without its trailing slashes, the root `/` kept as it is. */
@@ -195,10 +161,14 @@ export type FileName = { root: string; path: string };
 /** A served root as the decision of one disk file needs it: its key and its folders. */
 export type RootFolder = { key: string; dir: string; real?: string };
 
+/** The primary hub's place: the workspace folder holding it by name and its path inside it. */
+export type PrimaryPlace = { root: string; path: string };
+
 /**
  * The name of a file that lies under one of the roots: the root whose folder holds it most closely
  * and the path under that root, or null when no root holds it. A path that is not absolute is
- * already relative to the primary's folder, and names no file when the workspace has no primary. An
+ * relative to the primary hub's folder, which lies in the workspace folder `primary.root` at the
+ * path `primary.path`, and names no file when the workspace has no primary. An
  * absolute path is read against both folders of a root, its resolved `real` folder and its `dir` as
  * the workspace gives it, each without a closing `/` and an empty one skipped: a file read from
  * disk is named by the resolved folder, and a finding is written by the folder as given, so a root
@@ -209,9 +179,11 @@ export type RootFolder = { key: string; dir: string; real?: string };
 export function fileUnder(
     file: string,
     roots: readonly RootFolder[],
-    primary: string | null
+    primary: PrimaryPlace | null
 ): FileName | null {
-    if (!file.startsWith('/')) return primary === null ? null : { root: primary, path: file };
+    if (!file.startsWith('/')) {
+        return primary === null ? null : { root: primary.root, path: joinPath(primary.path, file) };
+    }
     let best: FileName | null = null;
     let depth = -1;
     for (const root of roots) {
@@ -234,11 +206,36 @@ export function fileUnder(
 export function fileNamed(
     file: string,
     roots: readonly RootFolder[],
-    primary: string | null
+    primary: PrimaryPlace | null
 ): FileName | null {
     const under = fileUnder(file, roots, primary);
     if (under !== null) return under;
     return roots.length === 0 && file.startsWith('/') ? { root: '', path: file } : null;
+}
+
+/** One hub of the workspace: its key, the workspace folder holding it by name, its path in it. */
+export type HubPlaceRef = { key: string; root: string; path: string };
+
+/**
+ * The name of a file of the hub `key`, `file` its path inside the hub's folder: under the workspace
+ * folder that holds the hub, with the hub's path in front and its `.` and `..` folded. Null for a
+ * key no hub of `hubs` has, for a hub no folder holds, for an empty path and for a path that leaves
+ * that folder.
+ */
+export function hubFileName(
+    hubs: readonly HubPlaceRef[],
+    key: string | null,
+    file: string
+): FileName | null {
+    const hub = hubs.find((one) => one.key === key);
+    if (hub === undefined || hub.root === '' || file === '') return null;
+    const kept: string[] = [];
+    for (const part of joinPath(hub.path, file).split('/')) {
+        if (part === '' || part === '.') continue;
+        if (part !== '..') kept.push(part);
+        else if (kept.pop() === undefined) return null;
+    }
+    return kept.length === 0 ? null : { root: hub.root, path: kept.join('/') };
 }
 
 /**

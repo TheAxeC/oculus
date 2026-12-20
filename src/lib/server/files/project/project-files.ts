@@ -35,7 +35,7 @@ import { fileIndexSettings } from '../../../data/sources/config.ts';
  * config `file_index` sits in.
  */
 export type FilesTarget = {
-    /** The primary hub's name and folder, or null when the workspace has none. */
+    /** The primary hub's key and folder, or null when the workspace has none. */
     primary: { key: string; dir: string } | null;
     config: PortfolioConfig;
     /** The hubs other than the primary. */

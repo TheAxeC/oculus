@@ -28,11 +28,13 @@ import { tick } from 'svelte';
 import { createSubscriber } from 'svelte/reactivity';
 import type { WriteAnswer } from '$lib/state/shared/stores/shapes';
 import {
+    PATH_FIELD,
     PRIMARY_NAME,
     appName,
     createChanges,
     folderName,
     keyName,
+    pathField,
     saveOf,
     type Changes,
     type SaveBody,
@@ -69,8 +71,9 @@ export type ScopesDeps = {
     wrote: (slots: Slot[]) => void;
 };
 
-/** A change of the workspace file itself: its primary, or a folder's name. */
-type WorkspaceChange = { primary: string } | { folder: string; name: string };
+/** A change of the workspace file itself: its primary, a folder's name, or a folder's path. */
+type WorkspaceChange =
+    { primary: string } | { folder: string; name: string } | { folder: string; path: string };
 
 /** A Save of a file whose answer has not landed, with each change it sent by its name. */
 type Out = { file: string; sent: Map<string, SaveChange> };
@@ -130,12 +133,17 @@ export type Scopes = {
     withdrawWorkspace: (name: string) => void;
     /** The change of the workspace file itself held under a name. */
     heldWorkspace: (name: string) => WorkspaceChange | undefined;
+    /** Why the last Save refused the change held under a name of its own row, or null. */
+    refusedAt: (name: string) => string | null;
     /** Run the Save that waits for the workspace file to be read, once it is. */
     resume: () => void;
 };
 
 /** The name the unsaved workspace's changes are kept under, its file having no path. */
-const UNSAVED = fileOf({ kind: 'workspace' }, { folders: [], primary: null, workspaceFile: null });
+const UNSAVED = fileOf(
+    { kind: 'workspace' },
+    { folders: [], hubs: [], primary: null, workspaceFile: null }
+);
 
 /** The change a row's held value or reset is sent as. */
 function heldOfChange(change: unknown): Held | undefined {
@@ -157,6 +165,8 @@ export function createScopes(deps: ScopesDeps): Scopes {
     });
     const inner = createChanges(() => changed());
     let saying = $state<Record<string, Message | null>>({});
+    /** The reasons of the last refused Save that name a row of their own (a folder's path). */
+    let refusedRows = $state<Record<string, string>>({});
     let asking = $state<Asking | null>(null);
     /** The Save that waits for the workspace file it was named as to be read. */
     let waiting = $state<Asking | null>(null);
@@ -323,6 +333,11 @@ export function createScopes(deps: ScopesDeps): Scopes {
         out.splice(out.indexOf(mine), 1);
         const refused = answered(answer, going.name);
         const edited = takeBacks(name, mine.sent, refused === null);
+        refusedRows = Object.fromEntries(
+            answer.refused
+                .filter((one) => one.field.startsWith(PATH_FIELD))
+                .map((one) => [one.field, one.reason])
+        );
         if (refused !== null) {
             say(name, refused);
             return false;
@@ -347,6 +362,7 @@ export function createScopes(deps: ScopesDeps): Scopes {
         if ('key' in change) return [keyName(change.file, change.key)];
         if ('app' in change) return [appName(change.app)];
         if ('primary' in change) return [PRIMARY_NAME];
+        if ('path' in change) return [pathField(change.folder)];
         return [folderName(change.folder)];
     }
 
@@ -490,6 +506,12 @@ export function createScopes(deps: ScopesDeps): Scopes {
             // its old name back, the file then naming it by the new one.
             const primary = deps.ground().primary;
             keepBack(workspace, name, (sent) => {
+                if ('path' in sent) {
+                    const dir = deps.ground().folders.find((one) => one.key === sent.folder)?.dir;
+                    return dir === undefined
+                        ? undefined
+                        : { change: { folder: sent.folder, path: dir }, whole: false };
+                }
                 if ('folder' in sent) {
                     return { change: { folder: sent.name, name: sent.folder }, whole: false };
                 }
@@ -501,6 +523,7 @@ export function createScopes(deps: ScopesDeps): Scopes {
             const held = changes.get(fileOf({ kind: 'workspace' }, deps.ground()), name);
             return held === undefined || 'key' in held || 'app' in held ? undefined : held;
         },
+        refusedAt: (name) => refusedRows[name] ?? null,
         resume
     };
 }

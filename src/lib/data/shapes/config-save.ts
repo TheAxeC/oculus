@@ -8,11 +8,12 @@
 // of a hub's key; `local`, the `.oculus/local.yml` of the hub `root` names; and `repo`, the
 // `.oculus/settings.yml` of the folder `root` names. A change sets a key of a defaults file to a
 // value (`base` the value it replaces, for a list or a family) or takes the key out of the file
-// (`reset`); in the workspace file a change may instead set `primary` to a folder's name, the empty
-// name taking it out, or give a folder a new name (`folder` and `name`); in the primary hub's
-// file a change may set or take out a setting an app declares (`app`). In a `downloads` row of a
-// `local` save a `secret` that is absent keeps the secret the file holds for that row's service, a
-// null takes it out and a text replaces it, so the page never holds a secret it did not type.
+// (`reset`); in the workspace file a change may instead set `primary` to a hub's key, the empty key
+// taking it out, give a folder a new name (`folder` and `name`) or a new path (`folder` and
+// `path`); in the primary hub's file a change may set or take out a setting an app declares
+// (`app`). In a `downloads` row of a `local` save a `secret` that is absent keeps the secret the
+// file holds for that row's service, a null takes it out and a text replaces it, so the page never
+// holds a secret it did not type.
 //
 // The digest is a hash of the file's text, which the page computes over the text it read and the
 // server over the text on disk, so a save over a file changed since it was read is refused. A
@@ -53,10 +54,11 @@ const keyChangeShape = z.union([
     z.object({ file: nameShape, key: nameShape, reset: z.literal(true) })
 ]);
 
-/** A change of the workspace file itself: its primary, or a folder's name. */
+/** A change of the workspace file itself: its primary, a folder's name, or a folder's path. */
 const workspaceChangeShape = z.union([
     z.object({ primary: z.string() }),
-    z.object({ folder: nameShape, name: z.string() })
+    z.object({ folder: nameShape, name: z.string() }),
+    z.object({ folder: nameShape, path: z.string() })
 ]);
 
 /** A setting an app declares set to a value, or taken out of the hub's `app_settings:`. */
@@ -113,4 +115,12 @@ export function isKeyChange(change: SaveChange): change is KeyChange {
 /** Whether a change sets or takes out a setting an app declares. */
 export function isAppChange(change: SaveChange): change is AppChange {
     return 'app' in change;
+}
+
+/** What the name a folder's path is held under, and a refusal of it names, starts with. */
+export const PATH_FIELD = '@path:';
+
+/** The name a folder's path is held under, and the field a refusal of the path names. */
+export function pathField(folder: string): string {
+    return `${PATH_FIELD}${folder}`;
 }

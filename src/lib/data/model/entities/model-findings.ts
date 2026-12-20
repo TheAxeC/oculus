@@ -4,7 +4,7 @@
 
 import type { Id } from './model-entities.ts';
 
-/** The record a finding is about, if one: its hub's name, its collection's key and its key. */
+/** The record a finding is about, if one: its hub's key, its collection's key and its key. */
 export type FindingRecord = { hub: string; collection: string; id: Id };
 
 /** One problem in one file, reported and carried; never thrown, never repaired by a source. */

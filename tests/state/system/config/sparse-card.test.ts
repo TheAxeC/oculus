@@ -54,7 +54,7 @@ import {
 } from '../../../../src/lib/state/system/config/scopes/scope.ts';
 import { FIXTURE_CONFIG } from '../../../server/core/reader/rows.ts';
 import { memoryStage } from '../../../views/system/workbench/workbench-fixture.ts';
-import { bareLists, config, hubRowOf, shipped, text } from '../settings/fixture.ts';
+import { TWO_HUBS, bareLists, config, hubRowOf, shipped, text } from '../settings/fixture.ts';
 
 const FILE = 'behavior.yml';
 
@@ -625,14 +625,7 @@ const LAB_READ = {
 };
 
 /** The workspace of the hubs `hub`, the primary, and `lab`. */
-const GROUND: ScopeGround = {
-    folders: [
-        { key: 'hub', dir: '/w/hub', hub: true },
-        { key: 'lab', dir: '/w/lab', hub: true }
-    ],
-    primary: 'hub',
-    workspaceFile: '.oculus/workspaces/w.yml'
-};
+const GROUND: ScopeGround = TWO_HUBS;
 
 /** The row of a key in the Hub scope of `lab`, as the Settings view draws it there. */
 function shownRow(key: string): ConfigRow {

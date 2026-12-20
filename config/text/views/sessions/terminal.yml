@@ -53,7 +53,7 @@ text:
         refused_task_gone: The task {0} is not offered by an app that acts, so nothing was started.
         refused_dependency_self: The command {0} depends on itself.
         refused_dependency_unknown: The command {0} depends on {1}, which is not a command.
-        refused_hub_unknown: The open workspace holds no hub named "{0}", so nothing was started.
+        refused_hub_unknown: The open workspace holds no hub with the key "{0}", so nothing was started.
         refused_no_agent: No agent is running in the foreground of this terminal, so nothing was typed.
         refused_no_file: 'No value for {0}: open a file in a source tab first.'
         refused_no_primary: The open workspace has no primary hub, so nothing was started; set a primary in the workspace file.

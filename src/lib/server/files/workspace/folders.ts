@@ -1,23 +1,22 @@
-// Layer 2, server. The folders of a workspace: what a workspace file's `folders:` entries and
-// `primary:` key are checked against, and what a folder is once the entries are read. A workspace
-// file and the unsaved workspace of the state read through this one function, so a folder is
-// accepted by one rule whichever holds it.
+// Layer 2, server. The folders of a workspace: what a workspace file's `folders:` entries are
+// checked against, and what a folder is once the entries are read. A workspace file and the
+// unsaved workspace of the state read through this one function, so a folder is accepted by one
+// rule whichever holds it.
 //
 // An entry is a map with a `name` (letters, digits, `.`, `_` and `-`, not `.` or `..`, once per
 // workspace) and a `path` (`~/...`, `~` or absolute). An entry that fails a check is left out with
 // a finding naming the file and the entry, and the entries around it are read: a name an earlier
 // entry holds leaves the later one out, and so does a folder whose real path an earlier entry holds
 // (a symbolic link to it included). A folder that is not on this machine is kept, with a finding,
-// so it is served as a root with nothing in it. A folder that holds `.oculus/config.yml` is a hub.
-// `primary` names a hub among the folders, and a `primary` naming anything else is a finding and
-// leaves the workspace with no primary.
+// so it is served as a root with nothing in it. Which folders inside the folders are hubs, and the
+// `primary:` that names one, are read by the open workspace (workspace/open.ts).
 //
 // An entry may carry `repository_scan_depth`, a whole number of at least -1: how many levels below
 // the folder the Repositories view looks for repositories, -1 meaning no limit. Any other value is
 // a finding on the entry and the global `repository_scan_depth` applies to the folder.
 //
-// A folder that is no hub and holds `project.yml` or `.oculus/project.yml` is a record of the
-// workspace wherever it lies, read once by the walk for records (`readHubRecords` of
+// A folder that holds `project.yml` or `.oculus/project.yml` is a record of the workspace wherever
+// it lies, read once by the walk for records (`readHubRecords` of
 // data/sources/records/manifests.ts), which gives it the hub it belongs to.
 
 import { statSync } from 'node:fs';
@@ -26,7 +25,6 @@ import { basename, isAbsolute, join, resolve } from 'node:path';
 import { parse } from 'yaml';
 import type { EngineConfigIn } from '../../../data/index.ts';
 import { SCAN_DEPTH } from '../../../data/sources/config/merge/workspace-file.ts';
-import { isHubFolder } from '../../../data/sources/records/manifests.ts';
 import { below, realPath } from '../../core/paths.ts';
 import type { StateFolder } from './state.ts';
 
@@ -35,24 +33,30 @@ export type WorkspaceFinding = { file: string; key: string; id: string; args: st
 
 /**
  * One directory the server may serve files from: the name a URL names it by, and where it is. A
- * root marked `hub` holds `.oculus/config.yml`. A root that is no hub and holds `project.yml` or
- * `.oculus/project.yml` is a record of the workspace, read once whether or not it lies in a hub
- * (`readHubRecords` of data/sources/records/manifests.ts).
+ * root holding `project.yml` or `.oculus/project.yml` is a record of the workspace, read once
+ * whether or not it lies in a hub (`readHubRecords` of data/sources/records/manifests.ts).
  */
 export type Root = {
     key: string;
     dir: string;
-    hub?: true;
     /**
-     * A hub's folder of secrets against its folder, its `secrets_dir`, once a reader of the private
-     * folders marks the root with it (data/helpers/files/private-folders.ts `withSecrets`).
+     * The folders of the hubs that lie in the root, each by its path inside the root ('' for the
+     * root's own folder), as the open workspace marks it (workspace/open.ts); none for a root that
+     * holds no hub.
      */
-    secrets?: string;
+    hubs?: string[];
     /**
-     * A hub's notes folder against its folder, its `notes_dir`, once a reader of the notes marks
-     * the root with it (data/helpers/files/private-folders.ts `withNotes`).
+     * The folders of secrets of the hubs, their `secrets_dir`, that lie in the root, each by its
+     * path inside the root, once a reader of the private folders marks the root with them
+     * (data/helpers/files/private-folders.ts `withSecrets`).
      */
-    notes?: string;
+    secrets?: string[];
+    /**
+     * The notes folders of the hubs, their `notes_dir`, that lie in the root, each by its path
+     * inside the root, once a reader of the notes marks the root with them
+     * (data/helpers/files/private-folders.ts `withNotes`).
+     */
+    notes?: string[];
     /** The entry's own `repository_scan_depth`; the global depth applies when it is absent. */
     scanDepth?: number;
 };
@@ -66,8 +70,6 @@ export type WorkspaceFolder = {
     dir: string;
     /** The folder with every link resolved, the folder as resolved when it is not there. */
     real: string;
-    /** Whether the folder holds `.oculus/config.yml`. */
-    hub: boolean;
     /** The entry's own `repository_scan_depth`, a whole number of at least -1. */
     scanDepth?: number;
     /**
@@ -127,17 +129,13 @@ function placeOf(dir: string): string {
 }
 
 /** What reading the folders of a workspace answers. */
-export type FoldersRead = {
-    folders: WorkspaceFolder[];
-    primary: string | null;
-    findings: WorkspaceFinding[];
-};
+export type FoldersRead = { folders: WorkspaceFolder[]; findings: WorkspaceFinding[] };
 
 /**
- * Read the entries and the `primary` value a workspace holds, as parsed. `file` labels the
- * findings: the workspace file, or the state file for the unsaved workspace.
+ * Read the entries a workspace holds, as parsed. `file` labels the findings: the workspace file, or
+ * the state file for the unsaved workspace.
  */
-export function readFolders(entries: unknown, primary: unknown, file: string): FoldersRead {
+export function readFolders(entries: unknown, file: string): FoldersRead {
     const findings: WorkspaceFinding[] = [];
     const raise = (key: string, id: string, ...args: string[]): void => {
         findings.push({ file, key, id, args });
@@ -146,7 +144,7 @@ export function readFolders(entries: unknown, primary: unknown, file: string): F
     const list = entries === undefined ? [] : entries;
     if (!Array.isArray(list)) {
         raise('folders', 'findings.workspace.not_a_list');
-        return { folders, primary: null, findings };
+        return { folders, findings };
     }
     list.forEach((item, index) => {
         const at = `folders[${index}]`;
@@ -194,26 +192,11 @@ export function readFolders(entries: unknown, primary: unknown, file: string): F
             path,
             dir,
             real,
-            hub: realPath(dir) !== null && isHubFolder(dir),
             ...(depth !== undefined && !wrongDepth ? { scanDepth: depth as number } : {}),
             ...(depth === undefined ? {} : { writtenDepth: depth })
         });
     });
-    if (primary === undefined || primary === null) return { folders, primary: null, findings };
-    const named = typeof primary === 'string' ? folders.find((one) => one.name === primary) : null;
-    if (named === undefined || named === null) {
-        raise(
-            'primary',
-            'findings.workspace.primary_unknown',
-            typeof primary === 'string' ? primary : JSON.stringify(primary)
-        );
-        return { folders, primary: null, findings };
-    }
-    if (!named.hub) {
-        raise('primary', 'findings.workspace.primary_not_hub', named.name);
-        return { folders, primary: null, findings };
-    }
-    return { folders, primary: named.name, findings };
+    return { folders, findings };
 }
 
 /** The roots a list of folders serves, in the folders' order. */
@@ -221,7 +204,6 @@ export function rootsOf(folders: readonly WorkspaceFolder[]): Root[] {
     return folders.map((one) => ({
         key: one.name,
         dir: one.dir,
-        ...(one.hub ? { hub: true as const } : {}),
         ...(one.scanDepth === undefined ? {} : { scanDepth: one.scanDepth })
     }));
 }

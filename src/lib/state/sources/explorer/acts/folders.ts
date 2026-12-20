@@ -1,6 +1,7 @@
-// Layer 2, client state, pure. What the folder panel's answer comes to: the paths it printed or the
-// word it was refused with, the folders an Add Folder to Workspace adds and the ones it skips, and
-// where an Open Folder goes.
+// Layer 2, client state. What the folder panel's answer comes to: the paths it printed or the word
+// it was refused with, the one path of a Choose's panel (`pickOne`, which posts through the poster
+// it is handed, read as a place by state/system/config/editors/place-choose.ts), the folders an Add
+// Folder to Workspace adds and the ones it skips, and where an Open Folder goes.
 //
 // The panel (POST /api/folders/pick) lists and serves nothing; a path it returns becomes a root
 // only through the add, and a folder is shown in a Files tab only when a served root holds it.
@@ -33,6 +34,28 @@ export function pickedOf(body: unknown, failed: string): Picked {
     const listed = readAs(pickedShape, body);
     if (listed !== null) return { ok: true, paths: listed.paths.filter((one) => one !== '') };
     return { ok: false, error: readAs(refusedShape, body)?.error ?? 'failed' };
+}
+
+/** What a one-pick panel came to: the path picked, null when cancelled, or why it did not open. */
+export type PickedOne = { ok: true; path: string | null } | { ok: false; line: string };
+
+/**
+ * Open the panel for one folder, or one file (`file`), at the absolute folder `start` when it is
+ * not empty, through `post` (the page's POST with the write token), and read what it came to.
+ */
+export async function pickOne(
+    post: (path: string, body: unknown) => Promise<{ body: unknown; failed: string }>,
+    start: string,
+    file = false
+): Promise<PickedOne> {
+    const answer = await post('/api/folders/pick', {
+        single: true,
+        ...(file ? { file: true } : {}),
+        ...(start === '' ? {} : { start })
+    });
+    const picked = pickedOf(answer.body, answer.failed);
+    if (!picked.ok) return { ok: false, line: pickerLine(picked.error) };
+    return { ok: true, path: picked.paths.at(0) ?? null };
 }
 
 /** The path of a folder without a closing slash, the form a root's `dir` is written in. */

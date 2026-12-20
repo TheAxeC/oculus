@@ -188,12 +188,12 @@ describe('the file a tab names', () => {
     const labTab = {
         view: 'doc',
         state: {
-            id: 'lab:docs/RESEARCH-APPROACH.md',
+            id: 'lab/docs/RESEARCH-APPROACH.md',
             path: 'docs/RESEARCH-APPROACH.md',
-            hub: 'lab'
+            root: 'lab'
         }
     };
-    const IN_HUB = { primary: 'hub', engineHub: 'hub', engineAt: 'tools/oculus' };
+    const IN_HUB = { primary: 'hub', engineRoot: 'hub', engineAt: 'tools/oculus' };
     const ROWS = [
         {
             row: 'an engine tab with oculus inside the primary hub',
@@ -202,33 +202,33 @@ describe('the file a tab names', () => {
             file: { root: 'hub', path: 'tools/oculus/docs/apps.md' }
         },
         {
-            row: 'an engine tab with oculus inside another hub',
+            row: 'an engine tab with oculus inside another folder of the workspace',
             tab: engineTab,
-            place: { primary: 'hub', engineHub: 'lab', engineAt: 'tools/oculus' },
+            place: { primary: 'hub', engineRoot: 'lab', engineAt: 'tools/oculus' },
             file: { root: 'lab', path: 'tools/oculus/docs/apps.md' }
         },
         {
             row: 'an engine tab with oculus in no folder of the workspace',
             tab: engineTab,
-            place: { primary: 'hub', engineHub: '', engineAt: '' },
+            place: { primary: 'hub', engineRoot: '', engineAt: '' },
             file: null
         },
         {
-            row: 'a hub document tab, which is a document of the primary hub',
+            row: 'a document tab naming no folder, a document of the folder holding the primary hub',
             tab: hubTab,
             place: IN_HUB,
             file: { root: 'hub', path: 'docs/RESEARCH-APPROACH.md' }
         },
         {
-            row: 'a document tab that names its hub',
+            row: 'a document tab that names its workspace folder',
             tab: labTab,
             place: IN_HUB,
             file: { root: 'lab', path: 'docs/RESEARCH-APPROACH.md' }
         },
         {
-            row: 'a hub document tab with no primary hub',
+            row: 'a document tab naming no folder with no primary hub',
             tab: hubTab,
-            place: { primary: '', engineHub: '', engineAt: '' },
+            place: { primary: '', engineRoot: '', engineAt: '' },
             file: null
         }
     ];

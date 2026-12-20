@@ -119,7 +119,10 @@ export type AppsWatchOptions = {
     from: () => Readonly<Record<string, string>>;
     /** The open workspace as it is now. */
     open: () => OpenWorkspace;
-    /** The folder of secrets of the hub at a folder, its `secrets_dir`, which no app reaches. */
+    /**
+     * The folder of secrets of the hub at a folder, its `secrets_dir` as an absolute folder ('' for
+     * none), which no app reaches.
+     */
     secretsDir: (dir: string) => string;
     /**
      * Call the listener when the open workspace moves; the answer takes it away. Without it the
@@ -147,14 +150,15 @@ export type AppsWatchOptions = {
 
 /**
  * The machine's apps folder: `apps_dir` of the merged config (the primary hub's
- * `.oculus/config.yml`, else oculus's default, that hub's `.oculus/apps`); null when the value is
- * relative and the workspace has no primary.
+ * `.oculus/config.yml`, a workspace folder and a path inside it, else oculus's default, that hub's
+ * `.oculus/apps`); null for oculus's default when the workspace has no primary, and for a place
+ * the workspace's folders do not hold.
  */
 function machineFolder(
     config: Readonly<Record<string, unknown>>,
     open: OpenWorkspace
 ): string | null {
-    return perOculus(open.primaryDir, config).appsDir;
+    return perOculus(open, config).appsDir;
 }
 
 /**
@@ -353,8 +357,8 @@ export function watchApps(hub: Hub, options: AppsWatchOptions): AppsWatcher {
             privateFolders: closedToApps({
                 home: options.home ?? homedir(),
                 local,
-                perOculus: perOculus(primary, config),
-                roots: withSecrets(roots, options.secretsDir)
+                perOculus: perOculus(open, config),
+                roots: withSecrets(roots, open.hubs, options.secretsDir)
             }),
             config,
             settings,

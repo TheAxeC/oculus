@@ -333,6 +333,9 @@ function sent(into: WriteTarget, body: Record<string, unknown>): ConfigKeyOutcom
 /** The settings file of a hub folder. */
 const settingsOf = (dir: string): string => join(dir, HUB_FILE);
 
+/** The folder `pictures` of lab as a place, the value most writes that name a hub send. */
+const PICTURES = { root: LAB, path: 'pictures' };
+
 /**
  * The writes that name a hub, one row per outcome: the target (`labTarget`, with or without a
  * primary, and with what `lab`'s settings file holds), the body sent, and what the primary's and
@@ -350,28 +353,28 @@ const NAMED: {
 }[] = [
     {
         row: "a folder of lab written into lab's settings file, the primary's left",
-        body: { file: 'sources.yml', key: 'memories_dir', value: 'pictures', root: LAB },
+        body: { file: 'sources.yml', key: 'memories_dir', value: PICTURES, root: LAB },
         hub: '{}\n',
-        lab: (before) => `${before}memories_dir: pictures\n`,
+        lab: (before) => `${before}memories_dir: { root: lab, path: pictures }\n`,
         records: 'lab'
     },
     {
         row: 'a hub no workspace folder carries, refused',
-        body: { file: 'sources.yml', key: 'memories_dir', value: 'pictures', root: 'nowhere' },
+        body: { file: 'sources.yml', key: 'memories_dir', value: PICTURES, root: 'nowhere' },
         refused: () => words(CATALOG, 'server.workspace.no_hub_named', 'nowhere'),
         hub: '{}\n',
         lab: (before) => before
     },
     {
-        row: 'an empty hub name, refused',
-        body: { file: 'sources.yml', key: 'memories_dir', value: 'pictures', root: '' },
+        row: 'an empty hub key, refused',
+        body: { file: 'sources.yml', key: 'memories_dir', value: PICTURES, root: '' },
         refused: () => words(CATALOG, 'server.workspace.no_hub_named', ''),
         hub: '{}\n',
         lab: (before) => before
     },
     {
-        row: 'a hub name that is a path, refused',
-        body: { file: 'sources.yml', key: 'memories_dir', value: 'pictures', root: '../x' },
+        row: 'a hub key that is a path, refused',
+        body: { file: 'sources.yml', key: 'memories_dir', value: PICTURES, root: '../x' },
         refused: () => words(CATALOG, 'server.workspace.no_hub_named', '../x'),
         hub: '{}\n',
         lab: (before) => before
@@ -384,17 +387,17 @@ const NAMED: {
         lab: (before) => before
     },
     {
-        row: 'lab whose settings file is gone, refused, and no file is made',
+        row: 'lab whose settings file is gone, its hubs record kept: the file is made',
         labFile: null,
-        body: { file: 'sources.yml', key: 'memories_dir', value: 'pictures', root: LAB },
-        refused: () => words(CATALOG, 'server.workspace.no_hub_named', LAB),
+        body: { file: 'sources.yml', key: 'memories_dir', value: PICTURES, root: LAB },
         hub: '{}\n',
-        lab: () => null
+        lab: () => 'memories_dir: { root: lab, path: pictures }\n',
+        records: 'lab'
     },
     {
         row: 'lab whose settings file does not parse, refused',
         labFile: 'stages: [\n',
-        body: { file: 'sources.yml', key: 'memories_dir', value: 'pictures', root: LAB },
+        body: { file: 'sources.yml', key: 'memories_dir', value: PICTURES, root: LAB },
         refused: () => words(CATALOG, 'server.config_key.not_parsed'),
         hub: '{}\n',
         lab: (before) => before
@@ -402,9 +405,9 @@ const NAMED: {
     {
         row: 'a folder of lab in a workspace with no primary, written into lab',
         primary: false,
-        body: { file: 'sources.yml', key: 'memories_dir', value: 'pictures', root: LAB },
+        body: { file: 'sources.yml', key: 'memories_dir', value: PICTURES, root: LAB },
         hub: '{}\n',
-        lab: (before) => `${before}memories_dir: pictures\n`,
+        lab: (before) => `${before}memories_dir: { root: lab, path: pictures }\n`,
         records: 'lab'
     },
     {
@@ -424,16 +427,16 @@ const NAMED: {
         lab: (before) => before
     },
     {
-        row: "Edit in a file with lab named: lab's value in force copied into lab's file",
+        row: "a copy with lab named: the place of lab's own folder written into lab's file",
         body: {
             file: 'sources.yml',
             key: 'memories_dir',
-            value: '.oculus/memories',
+            value: { root: LAB, path: '.oculus/memories' },
             root: LAB,
             copy: true
         },
         hub: '{}\n',
-        lab: (before) => `${before}memories_dir: .oculus/memories\n`,
+        lab: (before) => `${before}memories_dir: { root: lab, path: .oculus/memories }\n`,
         records: 'lab'
     }
 ];
@@ -462,7 +465,11 @@ describe('a write that names a hub', { tags: ['slow'] }, () => {
         const named = labTarget();
         const plain = labTarget();
         for (const made of [named, plain]) mkdirSync(join(made.hub, 'pics'));
-        const body = { file: 'sources.yml', key: 'wallpaper_dir', value: 'pics' };
+        const body = {
+            file: 'sources.yml',
+            key: 'wallpaper_dir',
+            value: { root: 'hub', path: 'pics' }
+        };
         const one = sent(named.into, { ...body, root: 'hub' });
         const two = sent(plain.into, body);
         expect([one.changed, two.changed]).toEqual([
@@ -480,7 +487,7 @@ describe('a write that names a hub', { tags: ['slow'] }, () => {
         writeFileSync(local, 'port: 8791\n');
         rmSync(settingsOf(made.lab));
         symlinkSync('local.yml', settingsOf(made.lab));
-        const body = { file: 'sources.yml', key: 'memories_dir', value: 'pictures', root: LAB };
+        const body = { file: 'sources.yml', key: 'memories_dir', value: PICTURES, root: LAB };
         expect(refusalOf(sent(made.into, body), 'sources.yml:memories_dir')).toBe(why('local'));
         expect(readFileSync(local, 'utf8')).toBe('port: 8791\n');
     });

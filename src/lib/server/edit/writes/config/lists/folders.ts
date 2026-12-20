@@ -5,12 +5,18 @@
 //
 // The file is edited over its bytes through server/edit/list-edit.ts: every other line of it is
 // kept, the entries already in the list keep the text they were written with, and the result is
-// read back and compared with the original before anything is written. Removing the folder the file
-// names as its `primary` removes the `primary:` line in the same write, and the change record holds
-// both values (`before` and `after` are the list with the primary), so taking the write back puts
-// the entry and the primary back together. A file that does not parse is never written: the write
-// is refused with the reason and the file stays as it is. A rewrite that would drop a line of the
-// list the reader wrote (a comment between two entries, an entry that is no name and path pair) is
+// read back and compared with the original before anything is written. The file's `primary` names a
+// hub by its key (its hubs record's id), so renaming a folder leaves it as it is, and the rename
+// renames every place naming the folder in the hubs' settings and the file's `settings:`
+// (folder-roots.ts); removing the folder that holds the primary hub, or giving it a path that no
+// longer holds it, removes the `primary:` line in the same write, as the delete of the primary
+// hub's record does (records/hub-delete.ts), and the change record holds both values (`before` and
+// `after` are the list with the primary), so taking the write back puts the entry and the primary
+// back together. Setting the primary refuses a key no hub of the workspace has. A folder's path set
+// in Settings is refused when it is not there, is a file, or is the real path of another folder;
+// one inside another folder is taken. A file that does not parse is never written: the write is
+// refused with the reason and the file stays as it is. A rewrite that would drop a line of the list
+// the reader wrote (a comment between two entries, an entry that is no name and path pair) is
 // refused `invalid` and writes nothing.
 //
 // A new folder is filed under a name made from the folder's base name, taken against every name in
@@ -18,7 +24,8 @@
 // a workspace serves are the folders, so adding or removing one changes what the server serves at
 // the next poll of the follower (workspace/follow.ts).
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync, type Stats } from 'node:fs';
+import { isAbsolute } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { isMap as isYamlMap, isScalar, isSeq, parse, parseDocument } from 'yaml';
 import { z } from 'zod';
@@ -31,12 +38,15 @@ import {
     pathAsWritten,
     validName
 } from '../../../../files/workspace/folders.ts';
+import { inside, realPath } from '../../../../core/paths.ts';
 import { words } from '../../../../core/words.ts';
 import { SCAN_DEPTH } from '../../../../../data/sources/config/merge/workspace-file.ts';
+import { pathField } from '../../../../../data/shapes/config-save.ts';
 import { scalarText, type FolderRefusal } from '../../../../files/workspace/folders.ts';
 import type { OpenWorkspace } from '../../../../files/workspace/open.ts';
 import { readState, writeState } from '../../../../files/workspace/state.ts';
 import { othersThan, readBack, setItems } from '../../../list-edit.ts';
+import { renameRootsIn, type Rewritten } from './folder-roots.ts';
 
 /** The top-level key of a workspace file the folders live under. */
 const FOLDERS = 'folders';
@@ -316,19 +326,64 @@ export function addFolder(open: OpenWorkspace, typed: string): FoldersOutcome {
     );
 }
 
-/** Take one entry out of the list; the primary goes with it when the entry is the primary. */
+/**
+ * The primary a list of folders keeps: the key the file names while a folder of `folders` still
+ * holds that hub's folder, and none once no folder does. A key no hub of the workspace has now is
+ * kept as it is, since the list does not decide it.
+ */
+function primaryKept(
+    open: OpenWorkspace,
+    folders: readonly FolderItem[],
+    primary: string | null
+): string | null {
+    const hub = open.hubs.find((one) => one.name === primary);
+    if (primary === null || hub === undefined) return primary;
+    const dir = realPath(hub.dir, true) ?? hub.dir;
+    const holds = folders.some((one) => {
+        const top = expandHome(one.path);
+        return inside(dir, realPath(top, true) ?? top);
+    });
+    return holds ? primary : null;
+}
+
+/**
+ * Take one entry out of the list; the primary goes with it when no folder left holds the primary
+ * hub's folder.
+ */
 export function removeFolder(open: OpenWorkspace, name: string): FoldersOutcome {
     const held = heldBy(open);
     if (!isValue(held)) return held;
     if (!held.folders.some((one) => one.name === name)) return { error: 'no-such-root' };
-    return put(open, {
-        folders: held.folders.filter((one) => one.name !== name),
-        primary: held.primary === name ? null : held.primary
-    });
+    const folders = held.folders.filter((one) => one.name !== name);
+    return put(open, { folders, primary: primaryKept(open, folders, held.primary) });
 }
 
-/** What a Settings save makes of a folders write: what it changed, or the one refusal. */
-type SaveOutcome = { changed: string[]; refused: { field: string; reason: string }[] };
+/**
+ * Take the `primary:` line out when it names the hub `key`, whose hubs record is going away; null
+ * when the primary is another hub or none, so nothing is written.
+ */
+export function dropPrimary(open: OpenWorkspace, key: string): FoldersOutcome | null {
+    const held = heldBy(open);
+    if (!isValue(held)) return held;
+    if (held.primary !== key) return null;
+    return put(open, { folders: held.folders, primary: null });
+}
+
+/** Whether a change record is the open workspace file's list and primary (`writeFolders`). */
+export function isFoldersRecord(open: OpenWorkspace | undefined, record: ChangeRecord): boolean {
+    return open?.file === record.file && record.field === FOLDERS;
+}
+
+/**
+ * What a Settings save makes of a folders write: what it changed, or the one refusal, and for a
+ * rename the other files whose places it renamed (folder-roots.ts), which a Save refused after it
+ * puts back.
+ */
+type SaveOutcome = {
+    changed: string[];
+    refused: { field: string; reason: string }[];
+    rewritten?: Rewritten[];
+};
 
 /**
  * A folders write as a Settings save reads it: a refusal worded from the server's catalog, and a
@@ -344,40 +399,42 @@ function asSave(outcome: FoldersOutcome, text: Record<string, string>): SaveOutc
     return { changed: [], refused: [{ field: FOLDERS, reason }] };
 }
 
-/** The folder names, in order, and the primary a workspace file's text holds, or null. */
+/**
+ * The folder names and paths, in order, and the primary a workspace file's text holds, or null.
+ */
 export function workspaceNames(
     source: string
-): { folders: string[]; primary: string | null } | null {
+): { folders: string[]; paths: string[]; primary: string | null } | null {
     const value = valueOf(source);
     if (value === null) return null;
-    return { folders: value.folders.map((one) => one.name), primary: value.primary };
+    return {
+        folders: value.folders.map((one) => one.name),
+        paths: value.folders.map((one) => one.path),
+        primary: value.primary
+    };
 }
 
 /**
- * Make the folder `name` the open workspace's primary, or take the primary out for an empty name.
- * A name no folder of the workspace has, and a folder that is no hub, are refused, naming it.
+ * Make the hub whose key is `key` the open workspace's primary, or take the primary out for an
+ * empty key. A key no hub of the workspace has is refused, naming it.
  */
 export function setPrimary(
     open: OpenWorkspace,
-    name: string,
+    key: string,
     text: Record<string, string>
 ): SaveOutcome {
     const held = heldBy(open);
     if (!isValue(held)) return asSave(held, text);
-    if (name !== '') {
-        const found = open.folders.find((one) => one.name === name);
-        if (found === undefined || !held.folders.some((one) => one.name === name)) {
-            return refusedName(words(text, 'server.config_save.no_folder', name));
-        }
-        if (!found.hub) return refusedName(words(text, 'server.config_save.not_hub', name));
+    if (key !== '' && !open.hubs.some((one) => one.name === key)) {
+        return refusedName(words(text, 'server.config_save.not_hub', key));
     }
-    return asSave(put(open, { folders: held.folders, primary: name === '' ? null : name }), text);
+    return asSave(put(open, { folders: held.folders, primary: key === '' ? null : key }), text);
 }
 
 /**
- * Give the folder `from` of the open workspace the name `to`; a folder that is the primary carries
- * `primary` with it. An empty name, a name a folder name cannot be, a name another folder holds and
- * a folder the workspace does not have are refused, naming the name.
+ * Give the folder `from` of the open workspace the name `to`. The primary names a hub by its key,
+ * so it stays as it is. An empty name, a name a folder name cannot be, a name another folder holds
+ * and a folder the workspace does not have are refused, naming the name.
  */
 export function renameFolder(
     open: OpenWorkspace,
@@ -396,13 +453,62 @@ export function renameFolder(
     if (held.folders.some((one) => one.name === to)) {
         return refusedName(words(text, 'server.config_save.name_taken', to));
     }
-    return asSave(
+    const saved = asSave(
         put(open, {
             folders: held.folders.map((one) => (one.name === from ? { ...one, name: to } : one)),
-            primary: held.primary === from ? to : held.primary
+            primary: held.primary
         }),
         text
     );
+    if (saved.refused.length > 0) return saved;
+    return { ...saved, rewritten: renameRootsIn(open, from, to) };
+}
+
+/**
+ * Give the folder `name` of the open workspace the path `typed`, `~` read as the home folder and
+ * written from it. A path that is not there, that is a file, or that is the real path of another
+ * folder of the workspace is refused, naming the path; a path inside another folder is taken.
+ */
+export function setFolderPath(
+    open: OpenWorkspace,
+    name: string,
+    typed: string,
+    text: Record<string, string>
+): SaveOutcome {
+    const held = heldBy(open);
+    if (!isValue(held)) return asSave(held, text);
+    const field = pathField(name);
+    const refusal = (reason: string): SaveOutcome => ({
+        changed: [],
+        refused: [{ field, reason }]
+    });
+    if (!held.folders.some((one) => one.name === name)) {
+        return refusal(words(text, 'server.config_save.no_folder', name));
+    }
+    const missing = (): SaveOutcome =>
+        refusal(words(text, 'server.config_save.path_missing', typed));
+    const dir = expandHome(typed.trim()).replace(/(.)\/+$/, '$1');
+    if (!isAbsolute(dir)) return missing();
+    let stats: Stats;
+    try {
+        stats = statSync(dir);
+    } catch {
+        return missing();
+    }
+    if (!stats.isDirectory()) return refusal(words(text, 'server.config_save.path_file', typed));
+    const real = realPath(dir, true) ?? dir;
+    const other = held.folders.find((one) => {
+        if (one.name === name) return false;
+        const top = expandHome(one.path);
+        return (realPath(top, true) ?? top) === real;
+    });
+    if (other !== undefined) {
+        return refusal(words(text, 'server.config_save.path_taken', typed, other.name));
+    }
+    const folders = held.folders.map((one) =>
+        one.name === name ? { ...one, path: pathAsWritten(dir) } : one
+    );
+    return asSave(put(open, { folders, primary: primaryKept(open, folders, held.primary) }), text);
 }
 
 /** A refusal of a name, with the sentence that names it. */

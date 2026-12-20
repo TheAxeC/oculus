@@ -8,7 +8,7 @@
     // Folder and cadence rules stay outside this card. A web address written in the snippet is a
     // link (ui/display/text/LinkedText.svelte).
 
-    import { linkedinSourcePath, openLinkedinSource, postState } from './post-card';
+    import { linkedinSource, linkedinSourcePath, openLinkedinSource, postState } from './post-card';
     import LinkedText from '$lib/ui/display/text/LinkedText.svelte';
     import Tag from '$lib/ui/controls/Tag.svelte';
     import RecordCard from '$lib/views/shared/card/record/RecordCard.svelte';
@@ -24,6 +24,7 @@
     const client = useState();
 
     const {
+        fs: { hubs },
         writes: { markPosted }
     } = client;
 
@@ -78,7 +79,7 @@
     }
 
     function edit(): void {
-        openLinkedinSource(client.layout, folder, entry.file, hub);
+        openLinkedinSource(client.layout, linkedinSource(hubs(), hub, folder, entry.file));
     }
 
     /** Open the post's page as the preview tab of the pane beside this one. */

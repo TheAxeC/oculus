@@ -9,7 +9,7 @@
 // the view draws its tiles from, which holds the photo wall of every hub of the workspace with
 // every folder under it, each picture's hub and path in the folder with its width and height so a
 // tile has its picture's shape before the picture arrives, a picture served as
-// `<hub name>/<file path>`, and the upload of one picture into the primary hub's folder itself (the
+// `<hub key>/<file path>`, and the upload of one picture into the primary hub's folder itself (the
 // first hub's when the workspace has no primary).
 //
 // An upload is behind the write token as well as the origin guard, and the name is reduced to its
@@ -146,7 +146,7 @@ export function listing(hubs: readonly HubPictures[]): Response {
 }
 
 /**
- * One picture of a photo wall, named `<hub name>/<file path>`, streamed. The hub is the part
+ * One picture of a photo wall, named `<hub key>/<file path>`, streamed. The hub is the part
  * before the first `/`, so the file path may name a folder under the wall. 404 for a hub the
  * workspace does not list and for anything not there.
  */

@@ -1,10 +1,11 @@
 // Layer 2, server (the desktop host). The folder panel in the app. The server asks for it
-// (`pick-folders`); the host shows Electron's open dialog as a sheet on the window the reader is in
-// and answers with the paths, `cancelled`, or `failed`. The sheet cannot be taken down from here,
-// so a pick is tied to the page it was shown on: when that page goes (it reloads, navigates or
-// crashes, or its window closes) before the sheet answers, the pick is answered `cancelled` at once
-// and the sheet's later answer is dropped. The server's panel is then free, nothing is added and
-// no failure is said; a sheet left on screen is cancelled by the reader and its answer ignored.
+// (`pick-folders`), for one file in place of folders when it says `file`; the host shows Electron's
+// open dialog as a sheet on the window the reader is in and answers with the paths, `cancelled`,
+// or `failed`. The sheet cannot be taken down from here, so a pick is tied to the page it was shown
+// on: when that page goes (it reloads, navigates or crashes, or its window closes) before the sheet
+// answers, the pick is answered `cancelled` at once and the sheet's later answer is dropped. The
+// server's panel is then free, nothing is added and no failure is said; a sheet left on screen is
+// cancelled by the reader and its answer ignored.
 
 import { dialog } from 'electron';
 import { homedir } from 'node:os';
@@ -17,7 +18,10 @@ export type PickAnswer = (message: MainMessage) => void;
 
 /** The picks in flight are told apart by the id the server gave them. */
 export function createPicker(windows: Windows, t: Words, answer: PickAnswer) {
-    return function pick(id: number, options: { start?: string; single?: true } = {}): void {
+    return function pick(
+        id: number,
+        options: { start?: string; single?: true; file?: true } = {}
+    ): void {
         const entry: Entry | null = windows.focused();
         if (entry === null) {
             answer({ kind: 'picked', id, cancelled: true });
@@ -44,13 +48,18 @@ export function createPicker(windows: Windows, t: Words, answer: PickAnswer) {
         entry.win.on('closed', gone);
         dialog
             .showOpenDialog(entry.win, {
-                properties: [
-                    'openDirectory',
-                    'createDirectory',
-                    ...(options.single === true ? [] : (['multiSelections'] as const))
-                ],
+                properties:
+                    options.file === true
+                        ? ['openFile']
+                        : [
+                              'openDirectory',
+                              'createDirectory',
+                              ...(options.single === true ? [] : (['multiSelections'] as const))
+                          ],
                 buttonLabel:
-                    options.single === true ? t('desktop.pick.choose') : t('desktop.pick.add'),
+                    options.single === true || options.file === true
+                        ? t('desktop.pick.choose')
+                        : t('desktop.pick.add'),
                 defaultPath: options.start ?? homedir()
             })
             .then(

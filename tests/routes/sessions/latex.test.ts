@@ -1,18 +1,20 @@
 // Layer 2, route tests. POST /api/latex: the formatting of a text, and the program a texdoc
-// request runs. The hub and the roots are synthetic folders under the system temporary directory
+// request runs. GET /api/latex of a project: the folder of a project of a hub nested in a
+// workspace folder. The hub and the roots are synthetic folders under the system temporary directory
 // and the snapshot is the case's own, so nothing of the real hub is read and nothing at all is
 // written outside it.
 //
 // Every refusal is a word (data/prose/latex.ts and data/file-ops.ts), never a sentence.
 
-import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
 import {
+    handleLatex,
     handleLatexPost,
     type LatexTarget
 } from '../../../src/lib/server/content/latex/endpoint.ts';
-import type { Formatter } from '../../../src/lib/data/prose/latex.ts';
+import { manuscriptFolder, type Formatter } from '../../../src/lib/data/prose/latex.ts';
 import { portfolioConfigFrom } from '../../../src/lib/data/index.ts';
 import { hubPlaces } from '../../../src/lib/data/sources/documents/places.ts';
 import { engineDir, loadConfig } from '../../../src/lib/data/sources/config.ts';
@@ -58,9 +60,10 @@ const TARGET: LatexTarget = {
         return id === 'hub:gamma' ? { folder: OUTLINED, root: 'hub', places: PLACES } : null;
     },
     roots: () => [
-        { key: 'hub', dir: HUB, hub: true },
+        { key: 'hub', dir: HUB, hubs: [''] },
         { key: 'docs', dir: join(HUB, 'docs') }
     ],
+    hubs: () => [{ name: 'hub', dir: HUB, root: 'hub', path: '' }],
     text: () => TEXT,
     formatting: formatting('tex-fmt'),
     building: () => latexBuild(loadConfig(engineDir()).config)
@@ -119,5 +122,33 @@ describe('POST /api/latex format', () => {
 
         expect([set.status, empty.status]).toEqual([200, 200]);
         expect(readFileSync(said, 'utf8')).toBe('set -I amsmath\npath -I amsmath\n');
+    });
+});
+
+describe('GET /api/latex of a project', () => {
+    it('finds the folder of a project of a hub nested in a workspace folder under another name by the hub key, and answers it under that workspace folder', async () => {
+        const ws = realpathSync(scratchDir('oculus-latex-nested-'));
+        const hub = join(ws, 'hubs', 'main');
+        const manuscript = manuscriptFolder(PLACES.docs) ?? '';
+        mkdirSync(join(hub, FOLDER, manuscript), { recursive: true });
+        const target: LatexTarget = {
+            ...TARGET,
+            project: (id) =>
+                id === 'main:alpha' ? { folder: FOLDER, root: 'main', places: PLACES } : null,
+            roots: () => [{ key: 'ws', dir: ws }],
+            hubs: () => [{ name: 'main', dir: hub, root: 'ws', path: 'hubs/main' }]
+        };
+        const response = await handleLatex(
+            new Request(`http://${HOST}/api/latex?id=main:alpha`, { headers: { host: HOST } }),
+            target
+        );
+
+        expect(response.status).toBe(200);
+        expect(await answer(response)).toMatchObject({
+            root: 'ws',
+            folder: `hubs/main/${FOLDER}`,
+            manuscript,
+            mains: []
+        });
     });
 });

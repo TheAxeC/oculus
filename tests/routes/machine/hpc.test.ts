@@ -30,6 +30,7 @@ const target = (over: Partial<HpcTarget> = {}): HpcTarget => {
         cancel: vi.fn(() => Promise.resolve({ status: 'ok' })),
         log: vi.fn(() => Promise.resolve({ status: 'ok', log: 'x', path: '/x' })),
         roots: () => [],
+        hubs: () => [],
         projects: () => [],
         catalog: () => ({}),
         layout: () => portfolioConfigFrom(loadConfig(engineDir()).config).layout,

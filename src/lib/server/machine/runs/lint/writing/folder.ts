@@ -206,7 +206,7 @@ export async function planFolder(
 ): Promise<LintFolderAnswer> {
     const placed = (dir: string): string => realPath(dir) ?? dir;
     const withheld = privateFolders(
-        scope.roots.map((one) => ({ dir: placed(one.dir), hub: one.hub, secrets: one.secrets })),
+        scope.roots.map((one) => ({ dir: placed(one.dir), secrets: one.secrets })),
         homedir()
     );
     if (under(folder.real, withheld)) {

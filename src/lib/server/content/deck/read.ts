@@ -28,6 +28,7 @@
 // write of a group's `slides:` (server/edit/writes/config/lists/deck/deck.ts) reads the group's
 // members, candidates and missing names through the same function.
 
+import { resolve, sep } from 'node:path';
 import { deckReader } from '../../../data/sources/documents/decks.ts';
 import type { FolderGlobs } from '../../../data/sources/documents/folder-globs.ts';
 import type { Deck, PortfolioConfig, Project } from '../../../data/model/index.ts';
@@ -39,8 +40,8 @@ import type { HubTarget } from '../../files/roots.ts';
 /**
  * What a deck is read over: the roots it may be in, the primary hub (null with none), its settings,
  * the portfolio's projects, the snapshot's records the projects' facts name, and the hubs other
- * than the primary. A deck in the root of one of those hubs is read over that hub's folder,
- * settings and projects; a deck in any other root is read over the primary.
+ * than the primary. A deck in the folder of one of those hubs is read over that hub's folder,
+ * settings and projects; a deck no such hub's folder holds is read over the primary.
  */
 export type DeckSource = {
     roots: Root[];
@@ -87,10 +88,10 @@ export function readDeck(
     if ('error' in found && found.error === 'outside') return 'outside';
     const held = source.roots.find((one) => one.key === root);
     if (held === undefined) return 'outside';
-    const owner = (source.hubs ?? []).find((one) => one.key === root);
+    const owner = deckOwner(source, resolve(held.dir, path));
     const config = owner?.config ?? source.config;
     const hub =
-        owner === undefined
+        owner === null
             ? (source.primary ?? { key: held.key, dir: held.dir })
             : { key: owner.key, dir: owner.hub };
     const words: FactWords = {
@@ -110,6 +111,27 @@ export function readDeck(
     });
     const deck = reader.read({ key: held.key, dir: held.dir }, path);
     const inherited =
-        config.unnamed?.deck === true && held.dir === hub.dir && path === config.portfolioDeck;
+        config.unnamed?.deck === true &&
+        config.portfolioDeck !== null &&
+        resolve(held.dir, path) === resolve(hub.dir, config.portfolioDeck);
     return deck.state === 'missing' && inherited ? { ...deck, state: 'unnamed' } : deck;
+}
+
+/**
+ * The hub other than the primary whose folder holds the deck folder `dir` most closely, a hub
+ * nested in another's folder taking the decks under it; null for a deck no such hub holds, which
+ * is read over the primary.
+ */
+function deckOwner(source: DeckSource, dir: string): HubTarget | null {
+    let best: HubTarget | null = null;
+    for (const one of source.hubs ?? []) {
+        const base = resolve(one.hub);
+        const holds = dir === base || dir.startsWith(`${base}${sep}`);
+        if (holds && (best === null || base.length > resolve(best.hub).length)) best = one;
+    }
+    if (best === null || source.primary === null) return best;
+    // The primary's folder may lie inside the other hub's and hold the deck more closely.
+    const primary = resolve(source.primary.dir);
+    const inPrimary = dir === primary || dir.startsWith(`${primary}${sep}`);
+    return inPrimary && primary.length > resolve(best.hub).length ? null : best;
 }

@@ -2,7 +2,8 @@
 // presentations a page holds.
 //
 // What is held here is where decks are: the portfolio deck (`portfolio_deck` of the merged config,
-// a folder of the hub) and the deck of every project that has one (the snapshot's `project.deck`),
+// a place: a workspace folder and a folder inside it, or for oculus's default a folder of the
+// primary hub) and the deck of every project that has one (the snapshot's `project.deck`),
 // both derived, so a deck added or a project given its first slide reaches the open deck menu on
 // the next push. The deck itself is asked of api/deck the first time it is wanted and held in the
 // client state's query client by its root, its folder and the kept list of the pane's filter (the
@@ -48,9 +49,9 @@
 
 import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
-import { str } from '../../data/helpers/guards.ts';
+import { placeForm, placeName } from '../../data/helpers/keys/setting-place.ts';
 import { filesNamed, folderNamed, joinPath } from '../../data/helpers/files/paths.ts';
-import { placeOf } from '../../data/snapshot/place.ts';
+import { deckRefOf } from '../../data/snapshot/place.ts';
 import { readAs } from '../../data/shapes/shapes.ts';
 import type { Deck, DeckSlide, Finding } from '../../data/model/index.ts';
 import { t } from '../shared/words/text.ts';
@@ -383,7 +384,7 @@ export function createPresent(
     queries: Queries,
     token: () => string,
     roots: () => FsRoot[],
-    primary: () => string | null
+    primaryHub: () => { root: string; path: string } | null
 ): PresentStore {
     const heard: Record<string, number | undefined> = {};
 
@@ -661,27 +662,21 @@ export function createPresent(
         return one.source === undefined || dir === undefined ? '' : joinPath(dir, one.source.path);
     }
 
-    const path = $derived(str(entities.config()?.config.portfolio_deck) ?? '');
+    const deckPlace = $derived(placeForm(entities.config()?.config.portfolio_deck));
     const portfolio = $derived.by<DeckRef | null>(() => {
-        const root = primary();
-        return path === '' || root === null ? null : { root, path };
+        const hub = primaryHub();
+        if (deckPlace === null || deckPlace.path.trim() === '') return null;
+        if (deckPlace.root === undefined && hub === null) return null;
+        return placeName(deckPlace, hub ?? { root: '', path: '' });
     });
     const projectDecks = $derived(
         Object.values(entities.portfolio()?.entities.projects ?? {})
-            .flatMap((project) =>
-                project.deck === undefined
-                    ? []
-                    : [
-                          {
-                              ref: { root: placeOf(project).root, path: project.deck },
-                              id: project.id,
-                              title:
-                                  (project.short ?? '') === ''
-                                      ? project.title
-                                      : (project.short ?? '')
-                          }
-                      ]
-            )
+            .flatMap((project) => {
+                const ref = deckRefOf(project);
+                if (ref === null) return [];
+                const short = project.short ?? '';
+                return [{ ref, id: project.id, title: short === '' ? project.title : short }];
+            })
             .sort((left, right) => left.title.localeCompare(right.title))
     );
 

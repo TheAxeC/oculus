@@ -14,6 +14,7 @@
 
 import { TASK_NAME } from '../../../helpers/run/tasks.ts';
 import { BLOCK_LISTS, type WordBlock } from '../../../shapes/boards/words.ts';
+import { placeForm, readPlace } from '../../../helpers/keys/setting-place.ts';
 import {
     classOfHex,
     familyForm,
@@ -52,6 +53,7 @@ export type ValueProblem =
     | { kind: 'colour' }
     | { kind: 'path' }
     | { kind: 'hub_path' }
+    | { kind: 'place' }
     | { kind: 'slots'; slots: string[] };
 
 /** The lists a check of a value reads, each absent when the caller does not hold it. */
@@ -238,12 +240,29 @@ function pathProblem(spec: CatalogEntry, text: string): ValueProblem | null {
     return unfit || text.split('/').includes('..') ? { kind: 'hub_path' } : null;
 }
 
+/**
+ * What is wrong with a place written as a map (data/helpers/keys/setting-place.ts): no map of a
+ * `root` and a `path` alone, or a path that is absolute or leaves its folder. A `root` naming no
+ * folder of the workspace is the reader's to find, which holds the folders.
+ */
+function placeProblem(value: unknown): ValueProblem | null {
+    if (placeForm(value) === null) return { kind: 'place' };
+    return readPlace(value, '').problem === null ? null : { kind: 'hub_path' };
+}
+
 /** What is wrong with the items of a list, each checked by the entry's `items`, bounds and form. */
 function listProblem(spec: CatalogEntry, value: unknown): ValueProblem | null {
     if (spec.items === 'number') {
         if (!Array.isArray(value) || !value.every(finite)) return { kind: 'numbers' };
         for (const item of value) {
             const problem = numberProblem(spec, item);
+            if (problem !== null) return problem;
+        }
+    } else if (spec.items === 'place') {
+        if (!Array.isArray(value)) return { kind: 'strings' };
+        for (const item of value) {
+            if (!isMap(item) && typeof item !== 'string') return { kind: 'strings' };
+            const problem = isMap(item) ? placeProblem(item) : formProblem(spec, item);
             if (problem !== null) return problem;
         }
     } else {
@@ -352,9 +371,11 @@ export function valueProblem(
         case 'glyph':
         case 'hue':
         case 'colour':
+        case 'path':
+            break;
         case 'folder':
         case 'file':
-        case 'path':
+            if (isMap(value)) return placeProblem(value);
             break;
         default:
             return null;

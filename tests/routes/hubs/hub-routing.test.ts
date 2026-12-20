@@ -51,13 +51,17 @@ function plantLab(): { dir: string; file: string } {
  */
 function withLab(base: PrimaryTarget, lab: string): PrimaryTarget {
     const workspaceFolders = [
-        { key: 'hub', dir: base.hub, hub: true as const },
-        { key: 'lab', dir: lab, hub: true as const }
+        { key: 'hub', dir: base.hub },
+        { key: 'lab', dir: lab }
     ];
-    const config = { ...base.config, workspaceFolders, hubKey: 'lab', primaryHub: 'hub' };
+    const hubs = [
+        { key: 'hub', dir: base.hub, root: 'hub', path: '' },
+        { key: 'lab', dir: lab, root: 'lab', path: '' }
+    ];
+    const config = { ...base.config, workspaceFolders, hubs, hubKey: 'lab', primaryHub: 'hub' };
     return {
         ...base,
-        config: { ...base.config, workspaceFolders },
+        config: { ...base.config, workspaceFolders, hubs },
         hubs: [{ key: 'lab', hub: lab, config }]
     };
 }

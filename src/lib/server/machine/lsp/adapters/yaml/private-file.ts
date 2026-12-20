@@ -14,7 +14,7 @@ import type { ServedRoot } from '../../uris.ts';
 
 /** The served roots as the folders of the workspace the private folders are looked for in. */
 function foldersOf(roots: readonly ServedRoot[]): HubMarked[] {
-    return roots.map((root) => ({ dir: root.real, hub: root.hub, secrets: root.secrets }));
+    return roots.map((root) => ({ dir: root.real, secrets: root.secrets }));
 }
 
 /** Whether a real path lies in the folder of secrets of any hub or in `~/.oculus`. */

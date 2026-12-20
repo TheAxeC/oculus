@@ -11,10 +11,10 @@
     // prompt.ts's `answered`: a field the request marks required keeps it off, and Enter answering
     // nothing, while it is unanswered: a typed line holding only spaces, a pick its empty choice,
     // a multi-pick no pick. A box to tick (Checkbox.svelte) shows and hides the fields asked only
-    // while it is ticked; a place is a pick of a workspace folder before its typed path, and a
-    // line that follows another holds that line's text after its prefix until it is typed itself.
-    // A box taller than the window keeps its question and its buttons in sight and scrolls the
-    // fields between them.
+    // while it is ticked, and a locked one is drawn as it stands and takes no press; a place is a
+    // pick of a workspace folder before its typed path, and a line that follows another holds that
+    // line's text after its prefix until it is typed itself. A box taller than the window keeps its
+    // question and its buttons in sight and scrolls the fields between them.
 
     import Modal from '../frame/Modal.svelte';
     import Checkbox from './Checkbox.svelte';
@@ -92,6 +92,7 @@
                             <Checkbox
                                 checked={texts[at] === 'true'}
                                 label={field.label}
+                                disabled={field.locked === true}
                                 onchange={(next: boolean) => (values[at] = next ? 'true' : '')}
                             />
                         {:else if field.roots !== undefined}

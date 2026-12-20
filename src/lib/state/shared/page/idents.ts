@@ -19,7 +19,7 @@ export function nestedStrings(value: unknown): string[] {
     return Object.values(value).flatMap(nestedStrings);
 }
 
-/** The name of the hub a feed entry is of: its `root`, and the empty text for an entry of none. */
+/** The key of the hub a feed entry is of: its `root`, and the empty text for an entry of none. */
 export function feedRoot(entry: object): string {
     return readAs(filledTextShape, readAs(mapShape, entry)?.root) ?? '';
 }

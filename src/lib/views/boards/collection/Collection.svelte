@@ -132,7 +132,7 @@
         entities: { portfolio },
         layout: { openBeside, openView },
         terminals: { composeAt },
-        fs: { primary, roots },
+        fs: { primary, primaryHub, roots, hubs: hubPlaces },
         selectors: { board, collectionOf, collectionsOfKey, configMap, projects, selfPeople },
         ui: { instanceState, setInstanceState },
         writes: { writeToken }
@@ -169,8 +169,8 @@
             schema: one.schema,
             file:
                 rootOf(one) === primary()
-                    ? viewSourceFile('collection', configMap(), primary(), key)
-                    : fileUnder(one.file, roots(), primary()),
+                    ? viewSourceFile('collection', configMap(), primaryHub(), key)
+                    : fileUnder(one.file, roots(), primaryHub()),
             faults: identityFaults(one.entries, one.primary_key ?? null, one.key_fault)
         }))
     );
@@ -182,7 +182,7 @@
     );
     const schemas = $derived(parts.map((part) => part.schema));
     /** The hubs of the Hub group, none while the workspace has one hub. */
-    const hubs = $derived(hubList(roots(), primary()));
+    const hubs = $derived(hubList(hubPlaces(), primary()));
     /** The open findings that a hub's file of this collection is missing, drawn at the top. */
     const missing = $derived(
         missingCollection(
@@ -195,7 +195,7 @@
 
     /** The collection file this view is drawn from, offered once the file has been read. */
     const source = $derived(
-        collection === null ? null : viewSourceFile('collection', configMap(), key)
+        collection === null ? null : viewSourceFile('collection', configMap(), primaryHub(), key)
     );
 
     const all = $derived(projects());

@@ -1,15 +1,15 @@
-// Layer 1, data. Raw source records and portfolio entities, with relations held as ids, and the
-// notes of a hub's notes folder as the file browser reads them. This concern module keeps entity
-// and source shapes together while data/model/index.ts is the facade; the shape of a finding is
-// model-findings.ts beside this file.
+// Layer 1, data. Raw source records and portfolio entities, with relations held as ids. This
+// concern module keeps entity and source shapes together while data/model/index.ts is the facade;
+// the shape of a finding is model-findings.ts beside this file, and the notes of a hub's notes
+// folder are files/model-notes.ts's.
 
 export type Id = string;
 
 /**
- * A record that says which hub it was read from: the name of the workspace folder that holds the
- * hub. Every record of the merged portfolio carries it, the primary hub's included; a record read
- * from one hub before the merge carries none (`rootOf` of data/helpers/hub-names.ts reads that as
- * the empty name). An audit finding uses it for the Files root its file is relative to
+ * A record that says which hub it was read from: the hub's key, the id of its hubs record. Every
+ * record of the merged portfolio carries it, the primary hub's included; a record read from one
+ * hub before the merge carries none (`rootOf` of data/helpers/hub-names.ts reads that as the empty
+ * name). An audit finding carries the same field for the Files root its file is relative to
  * (`AuditFinding`).
  */
 export type Rooted = { root?: string };
@@ -40,10 +40,17 @@ export type RegistryFiles = {
     resources: string;
 };
 
-/** One entry of the `collections:` list in the layout config: a key and a hub-relative path. */
+/**
+ * One entry of the `collections:` list in the layout config: a key and the path of its file. A
+ * settings file names the workspace folder the file lies in (`root`) and its path inside that
+ * folder; once the config is placed in the workspace (data/index.ts `portfolioConfigFrom` with the
+ * hub's folder and the workspace's folders) `file` is the path against the hub's folder, which may
+ * climb out of it with `..`, and `root` is gone. oculus's defaults name no root.
+ */
 export type CollectionFile = {
     key: string;
     file: string;
+    root?: string;
 };
 
 /**
@@ -92,6 +99,11 @@ export type RawManifest = {
      * itself). A project of a hub's folder has none.
      */
     workspaceFolder?: { root: string; dir: string; path?: string };
+    /**
+     * Set on a project read from its hub's folder: the nearest workspace folder that holds the
+     * project's folder, by name, and the folder's path inside it.
+     */
+    inFolder?: { root: string; path: string };
     /** Set when the project's folder holds its code folder (`ProjectPlaces`): it has a deposit. */
     codeFolder?: true;
 };
@@ -144,8 +156,9 @@ export type RawEntry = {
 };
 
 /**
- * The folder a record is read from: the workspace folder it lies in by name (`root`), absent for
- * the hub's own folder, its path inside that folder, and its absolute place on disk (`dir`).
+ * The folder a record is read from: the nearest workspace folder it lies in by name (`root`), its
+ * path inside that folder, and its absolute place on disk (`dir`). `root` is absent, and the path
+ * is inside the hub's own folder, only for a record no workspace folder holds.
  */
 export type RecordFolder = { root?: string; path: string; dir: string };
 
@@ -550,6 +563,11 @@ export type Project = Rooted & {
      * folder ('' at its top). A project of a hub folder has none.
      */
     workspaceFolder?: { root: string; dir: string; path?: string };
+    /**
+     * Where the folder of a project of a hub's folder is as the page names files: the nearest
+     * workspace folder that holds it, by name, and its path inside that folder.
+     */
+    inFolder?: { root: string; path: string };
     /** The web addresses or paths the manifest's `links:` lists. */
     links?: string[];
     /** The words the manifest's `tags:` lists, which the board search reads. */
@@ -824,41 +842,12 @@ export type Funding = Rooted & {
  */
 export type RepositoryRoot = { key: string; dir: string };
 
-/** A folder of the workspace by its name, marked when it is a hub. */
-export type WorkspaceRoot = RepositoryRoot & { hub?: true };
-
-// ------------------------------------------------------------------ notes
-/** One link of a note to another file of its notes folder: the file, the line and its text. */
-export type NoteLinkRow = { to: string; line: number; text: string };
-
-/** One place a note carries a tag: the tag's words and the line, counted from zero. */
-type NoteTagRow = { tag: string; line: number };
+/** A folder of the workspace by its name. */
+export type WorkspaceRoot = RepositoryRoot;
 
 /**
- * One file or folder of a hub's notes folder, by its path inside the folder: when it was written,
- * and for a note the files its links and embeds find and its tags.
+ * A hub of the workspace: its key, the `id:` of the hubs record its folder holds, its folder, and
+ * where that folder lies in the workspace, the workspace folder holding it (`root`, its name) and
+ * the path inside that folder (`path`, '' at its top).
  */
-export type NoteEntry = {
-    path: string;
-    kind: 'file' | 'dir';
-    modified: number;
-    links?: NoteLinkRow[];
-    tags?: NoteTagRow[];
-};
-
-/**
- * One hub's notes, as GET /api/fs?notes=1 answers them: the hub's workspace name, whether it is the
- * primary, and its notes folder, its path under the hub (`folder`, the hub's `notes_dir`), which is
- * read (`ok`), not there yet (`none`), a link out of the hub (`refused`) or unreadable
- * (`unreadable`, with the reason). The entries are in the order the Notes section lists them, each
- * folder's together: its folders by name, then its notes the order file does not name, newest
- * first, then the ones it names in its order, then its other files.
- */
-export type HubNotes = {
-    root: string;
-    primary: boolean;
-    folder: string;
-    state: 'ok' | 'none' | 'refused' | 'unreadable';
-    error: string;
-    entries: NoteEntry[];
-};
+export type HubFolder = { key: string; dir: string; root: string; path: string };

@@ -35,7 +35,10 @@ import { ignoreRule } from '../../src/lib/data/helpers/worktrees.ts';
 import { loadConfig } from '../../src/lib/data/sources/config.ts';
 import { mustRun, Refusal } from './programs.mjs';
 
-/** The name of the workspace's one folder, which is also the root key the page names it by. */
+/**
+ * The name of the workspace's one folder, which is also the root key the page names it by, and the
+ * key of the demo hub's record (`id: demo` in its `.oculus/project.yml`), which `primary:` names.
+ */
 export const FOLDER = 'demo';
 
 /** The manuscript, relative to the copy's top. */

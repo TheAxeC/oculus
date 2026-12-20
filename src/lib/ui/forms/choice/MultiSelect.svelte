@@ -12,7 +12,7 @@
     //
     // A choice with a `glyph` draws it before its words, on its button and on its chip, so a field
     // whose choices have a kind (the resources of a project) shows the kind on both. A choice with
-    // a `hub`, a record of a hub other than the record's own, draws that hub's name as a chip after
+    // a `hub`, a record of a hub other than the record's own, draws that hub's key as a chip after
     // its words, on its button and on its chip, so two hubs' records of one name are told apart.
     // The choice at the cursor is drawn active only while the filter box has focus, since the
     // cursor is the keyboard's and a box nobody is typing in has no choice to take with Enter.

@@ -19,12 +19,13 @@
     // address. A view that says `follow` also has a press on a relative link to a Markdown file
     // opened as a tab: the target is resolved from this document's own path (the answer's `path`)
     // in the space the answer names, the engine folder for the manual and oculus's own guides and
-    // the hub for any other document (doc-link.ts, `openingOf`). The manual opens the Help view at
-    // the heading the link names, a file of the engine folder opens as the engine's document
-    // whichever document linked to it, and any other document opens as a doc tab of the hub, which
-    // says so when the `docs:` list of config/defaults/layout.yml does not name it. A link of the
-    // engine's documents that climbs out of the engine folder is read in the hub when the folder
-    // lies in it. A link that leaves the hub, and any link of a document outside the hub (the
+    // the workspace folder the document is read in for any other document (doc-link.ts,
+    // `openingOf`). The manual opens the Help view at the heading the link names, a file of the
+    // engine folder opens as the engine's document whichever document linked to it, and any other
+    // document opens as a doc tab of that folder, under the label of the entry of the `docs:` list
+    // of config/defaults/layout.yml naming it when one does. A link of the engine's documents that
+    // climbs out of the engine folder is read in the workspace folder holding the engine folder
+    // when one does. A link that leaves the folder, and any link of a document outside it (the
     // answer's `path` is then the empty path), opens nothing and the page stays where it is.
     //
     // A right-click on the document opens the prose menu (prose-menu.ts), read as the right-click
@@ -110,18 +111,16 @@
         }
         const listed = readDocs(client.entities.config()?.config.docs);
         if (opening.kind === 'hub') {
-            const ownHub = opening.hub === '' || opening.hub === client.fs.primary();
-            const entry = ownHub ? listed.find((one) => one.path === opening.path) : undefined;
-            const named = entry ?? { label: '', path: opening.path, group: '' };
-            const hubState = ownHub
-                ? {}
-                : { id: `${opening.hub}:${opening.path}`, hub: opening.hub };
-            client.layout.openView('doc', { ...docState(named), ...hubState, ...state });
+            const { path, root } = opening;
+            const entry = listed.find((one) => one.path === path && (one.root ?? '') === root);
+            const named = entry ?? { label: '', path, group: '', ...(root === '' ? {} : { root }) };
+            client.layout.openView('doc', { ...docState(named), ...state });
             return;
         }
         const at = engineHubPath(opening.path, doc.engineAt);
-        const inPrimary = doc.engineHub === client.fs.primary();
-        const entry = listed.find((one) => inPrimary && at !== '' && one.path === at);
+        const entry = listed.find(
+            (one) => at !== '' && one.root === doc.engineRoot && one.path === at
+        );
         const label = entry?.label ?? heldLabel(opening.path);
         client.layout.openView('doc', { ...engineDocState(opening.path, label), ...state });
     }

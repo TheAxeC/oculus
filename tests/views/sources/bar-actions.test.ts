@@ -2,7 +2,8 @@
 // its pane (ui/tabs/tab-actions.svelte.ts) when one applies, and hands none for a tab that names no
 // file. Each view is rendered on the server inside a host that provides the tab actions as PaneView
 // does, which runs the view's own `handUp` as the component starts. The client serves the one
-// folder `hub`, the workspace's primary, which the star and Open in Program act on, and a source
+// folder `hub`, which holds the workspace's primary hub `hub` at its top, and which the star and
+// Open in Program act on, and a source
 // tab's draft is held in the client's ui store as its read left it.
 //
 // It does not cover the buttons the bar draws, which the look does.
@@ -36,6 +37,7 @@ beforeEach(() => {
     client = emptyClient();
     client.fs.roots = () => [{ key: 'hub', dir: '/hub', hub: true }];
     client.fs.primary = () => 'hub';
+    client.fs.primaryHub = () => ({ key: 'hub', root: 'hub', path: '' });
 });
 
 /** Draw one view for a tab and answer the actions store the host provided. */

@@ -66,7 +66,7 @@ export function useListRows(input: ListInput) {
     const names = $derived(
         placeNames(
             split.groups.map((group) => group.key).filter((key) => key !== ''),
-            hubPlaces(workspaces().folders, workspaces().primary)
+            hubPlaces(workspaces().folders, workspaces().hubs)
         )
     );
     const groups = $derived(

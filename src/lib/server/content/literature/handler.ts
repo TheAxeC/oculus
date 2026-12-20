@@ -10,8 +10,9 @@
 // The sources are the rows of `literature.sources` of the primary hub, asked through the one reader
 // (server/core/reader/). One request asks one row. The page sends one per row it has toggled on and
 // merges the answers as they arrive, so a slow source never holds a fast one. A source that does
-// not answer is that source's state in its answer (data/model/model-search.ts), never an error of
-// the route. A row whose required `auth` entry has no `downloads` row is `no-key`, asked nothing.
+// not answer is that source's state in its answer (data/model/files/model-search.ts), never an
+// error of the route. A row whose required `auth` entry has no `downloads` row is `no-key`, asked
+// nothing.
 //
 // A secret is a header or a parameter of the request to its row's addresses and is in no answer,
 // no refusal word and no message: the answers carry the hits and a state, and a stop's message

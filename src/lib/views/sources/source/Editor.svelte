@@ -261,7 +261,7 @@
 
     /** Write files into the note's attachments and insert their links at the caret. */
     async function attach(files: Attached[]): Promise<void> {
-        const answer = await attachToNote(client, root, files);
+        const answer = await attachToNote(client, { root, path }, files);
         if (answer.inserted !== '') editor?.perform({ kind: 'insert', text: answer.inserted });
         onsaid?.(answer.said);
     }

@@ -68,7 +68,7 @@ type ScheduleDraft = {
      * or hub does not read.
      */
     task: UpdateTask;
-    /** The name of the hub whose task it is; '' while no task is chosen. */
+    /** The key of the hub whose task it is; '' while no task is chosen. */
     hub: string;
     /**
      * Whether the entry being edited names a hub in its `runs` as the file holds it, so a save
@@ -365,7 +365,7 @@ export function createSchedule(
         return wordSentence(word, names) ?? t('app.schedules.outcome_failed_unknown');
     }
 
-    /** The primary hub's name, whose task an entry with no `hub` runs; null with no primary. */
+    /** The primary hub's key, whose task an entry with no `hub` runs; null with no primary. */
     function primary(): string | null {
         return entities.schedule()?.primary ?? null;
     }

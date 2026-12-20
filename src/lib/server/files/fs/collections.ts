@@ -45,7 +45,8 @@ export function collectionFile(
         return own;
     }
     const named = config.collections.find((one) => one.key === key)?.file;
-    if (named === undefined) return null;
+    // The hubs collection names no file: its records are written in their folders alone.
+    if (named === undefined || named === '') return null;
     const path = resolve(join(hub, named));
     return below(path, hub) ? path : null;
 }

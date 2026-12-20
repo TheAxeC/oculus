@@ -29,6 +29,8 @@ export function groupWords(id: MakeGroup['id']): { title: string; about: string 
 /** The line of a hub file or a repository configuration file, by its name. */
 function fileLine(key: string): string {
     switch (key) {
+        case 'record':
+            return t('files.make_hub_line_record');
         case 'config':
             return t('files.make_hub_line_config');
         case 'local':

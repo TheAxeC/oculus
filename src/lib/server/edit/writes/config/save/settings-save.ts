@@ -3,10 +3,12 @@
 // of its kind, the one each Settings write of one option goes through (config-key.ts for one
 // value, config-value.ts for a list or a family, lists/rail.ts for the rail's list, config-reset.ts
 // for a key taken out, the folders writer for the workspace file's `primary` and its folders'
-// names, and apps/app-setting.ts for a setting an app declares, which lands in the primary hub's
-// file). So each change is checked as a write of it alone is: its control, the lists its value is
-// checked against, the rail's rule, the declaration of an app's setting, and the readers of the
-// configuration. An undo puts a list or a family back as the file held it.
+// names and paths, and apps/app-setting.ts for a setting an app declares, which lands in the
+// primary hub's file). A folder's rename also renames the places naming it in the hubs' settings
+// files (lists/folder-roots.ts), which a refusal later in the save puts back. So each change is
+// checked as a write of it alone is: its control, the lists its value is checked against, the
+// rail's rule, the declaration of an app's setting, and the readers of the configuration. An undo
+// puts a list or a family back as the file held it.
 //
 // Each change is placed where the writes place its key (config-place.ts `landing`), the hub named
 // by `root` for a key of a hub's file, and the save is refused, with nothing written, when the
@@ -14,9 +16,9 @@
 // digest differs), or when one change is refused; a refusal after the first change wrote puts the
 // file back as it was, and takes out a file and folders the save made. The save is one record of
 // the change log: the values each key held before and holds after (a key the file did not hold is
-// absent), with the workspace file's primary and folder names when the file is the workspace
-// file and each app's setting under `@app:<key>`, which its undo (`undoSettings`) writes back as a
-// save of its own.
+// absent), with the workspace file's primary, folder names and paths when the file is the
+// workspace file and each app's setting under `@app:<key>`, which its undo (`undoSettings`) writes
+// back as a save of its own.
 
 import { isDeepStrictEqual } from 'node:util';
 import { parseDocument } from 'yaml';
@@ -53,7 +55,8 @@ import {
 } from '../config-place.ts';
 import { resetConfig } from '../config-reset.ts';
 import { writeConfigValue } from '../config-value.ts';
-import { renameFolder, setPrimary, workspaceNames } from '../lists/folders.ts';
+import { putBackRoots, type Rewritten } from '../lists/folder-roots.ts';
+import { renameFolder, setFolderPath, setPrimary, workspaceNames } from '../lists/folders.ts';
 import { RAIL, RAIL_FILE, writeRail } from '../lists/rail.ts';
 
 /** The key of a record's map that holds the workspace file's primary. */
@@ -61,6 +64,9 @@ const PRIMARY_AT = '@primary';
 
 /** The key of a record's map that holds the workspace file's folder names, in their order. */
 const FOLDERS_AT = '@folders';
+
+/** The key of a record's map that holds the workspace file's folder paths, in their order. */
+const PATHS_AT = '@paths';
 
 /** What the name of an app's setting in a record's maps starts with. */
 const APP_AT = '@app:';
@@ -167,6 +173,7 @@ function valuesOf(text: string | null, placement: Placement): Record<string, unk
     const names = placement.workspace && text !== null ? workspaceNames(text) : null;
     if (names !== null) {
         held[FOLDERS_AT] = names.folders;
+        held[PATHS_AT] = names.paths;
         if (names.primary !== null) held[PRIMARY_AT] = names.primary;
     }
     return held;
@@ -233,12 +240,19 @@ function runKey(into: WriteTarget, path: string, one: Placed, undoing: boolean):
     );
 }
 
-/** Run one change of the workspace file itself through the folders writer. */
-function runWorkspace(into: WriteTarget, change: SaveChange): ConfigKeyOutcome {
+/**
+ * Run one change of the workspace file itself through the folders writer; a folder's rename also
+ * says the other files whose places it renamed.
+ */
+function runWorkspace(
+    into: WriteTarget,
+    change: SaveChange
+): ConfigKeyOutcome & { rewritten?: Rewritten[] } {
     const open = into.workspace;
     const text = into.config.text;
     if (open === undefined) return refused('workspace', words(text, 'server.config_save.unsaved'));
     if ('primary' in change) return setPrimary(open, change.primary, text);
+    if ('path' in change) return setFolderPath(open, change.folder, change.path, text);
     if ('folder' in change) return renameFolder(open, change.folder, change.name, text);
     return { changed: [], refused: [] };
 }
@@ -264,8 +278,9 @@ function written(
     const { path } = placement;
     const before = heldText(path);
     const made: string[] = [];
+    const rewritten: Rewritten[] = [];
     const declarations = undoing ? undefined : into.apps?.held();
-    const runs: (() => ConfigKeyOutcome)[] = [
+    const runs: (() => ConfigKeyOutcome & { rewritten?: Rewritten[] })[] = [
         ...changes.filter(isWorkspaceChange).map((one) => () => runWorkspace(into, one)),
         ...placement.placed.map((one) => () => runKey(into, path, one, undoing)),
         ...placement.apps.map(
@@ -276,15 +291,18 @@ function written(
     for (const run of runs) {
         const outcome = run();
         for (const record of outcome.records ?? []) made.push(...(record.created ?? []));
+        rewritten.push(...(outcome.rewritten ?? []));
         if (outcome.refused.length > 0) {
+            putBackRoots(rewritten.filter((one) => one.file !== path).reverse());
             if (heldText(path) !== before) putBack(path, before, made);
             return { changed: [], refused: outcome.refused };
         }
     }
+    const others = [...new Set(rewritten.map((one) => one.file))].filter((one) => one !== path);
     const after = heldText(path);
     const values = { before: valuesOf(before, placement), after: valuesOf(after, placement) };
     if (after === before || isDeepStrictEqual(values.before, values.after)) {
-        return { changed: [], refused: [] };
+        return { changed: others, refused: [] };
     }
     const record: ChangeRecord = {
         file: path,
@@ -294,7 +312,7 @@ function written(
         undo: 'field',
         ...(before === null && made.length > 0 ? { created: made } : {})
     };
-    return { changed: [path], refused: [], records: [record] };
+    return { changed: [path, ...others], refused: [], records: [record] };
 }
 
 /**
@@ -331,13 +349,23 @@ function inverse(record: { before: unknown; after: unknown }): SaveChange[] {
             }
         });
     }
+    const paths = Array.isArray(before[PATHS_AT]) ? (before[PATHS_AT] as unknown[]) : [];
+    const moved = Array.isArray(after[PATHS_AT]) ? (after[PATHS_AT] as unknown[]) : [];
+    if (paths.length === moved.length && paths.length === was.length) {
+        paths.forEach((path, at) => {
+            const folder = was[at];
+            if (typeof path === 'string' && typeof folder === 'string' && path !== moved[at]) {
+                changes.push({ folder, path });
+            }
+        });
+    }
     const primary = typeof before[PRIMARY_AT] === 'string' ? before[PRIMARY_AT] : '';
     if (primary !== (typeof after[PRIMARY_AT] === 'string' ? after[PRIMARY_AT] : '')) {
         changes.push({ primary });
     }
     const names = new Set([...Object.keys(before), ...Object.keys(after)]);
     for (const name of names) {
-        if (name === FOLDERS_AT || name === PRIMARY_AT) continue;
+        if (name === FOLDERS_AT || name === PATHS_AT || name === PRIMARY_AT) continue;
         if (name.startsWith(APP_AT)) {
             const app = name.slice(APP_AT.length);
             changes.push(

@@ -464,7 +464,7 @@ describe('a folder that holds a hub', () => {
                     'group/other.txt': 'other\n'
                 }
             },
-            more: (base) => [{ key: 'hub', dir: join(base, 'roots/r/group/hub'), hub: true }],
+            more: (base) => [{ key: 'hub', dir: join(base, 'roots/r/group/hub'), hubs: [''] }],
             privateReal: (base) => [realpathSync(join(base, 'roots/r/group/hub/secrets'))]
         });
         const group = join(root, 'group');

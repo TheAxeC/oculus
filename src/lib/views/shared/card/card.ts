@@ -14,7 +14,7 @@ import {
     type Instance,
     type Layout
 } from '$lib/state/workbench/layout';
-import { addressOfId, placeOf, type RegistryWord } from '$lib/state/shared/page/hubs';
+import { addressOfId, deckRefOf, placeOf, type RegistryWord } from '$lib/state/shared/page/hubs';
 import { fileBytesUrl } from '$lib/state/sources/fs-transport';
 import { hasGlyph, plural, t } from '$lib/state/shared/words/text';
 import { resourceGlyph } from '$lib/state/forms/schema';
@@ -190,12 +190,12 @@ export function showDeposit(client: ClientState, id: string): void {
 
 /**
  * The deck a card's presentation control opens: the project's own deck folder (its
- * `paths.deck_dir`, else the hub's `deck_dir`), relative to the hub, and nothing for a project
- * that holds none. It is the whole of what the control decides, so which deck a card opens is a
- * plain call rather than a rendered page.
+ * `paths.deck_dir`, else the hub's `deck_dir`), by the Files root that holds the project and its
+ * path there, and nothing for a project that holds none. It is the whole of what the control
+ * decides, so which deck a card opens is a plain call rather than a rendered page.
  */
-export function deckOf(project: BoardItem['project']): string | null {
-    return project.deck ?? null;
+export function deckOf(project: BoardItem['project']): { root: string; path: string } | null {
+    return deckRefOf(project);
 }
 
 /** The glyph a lane is drawn with when its row names none, or a name the glyph vocabulary lacks. */

@@ -26,7 +26,7 @@
     import Empty from '$lib/ui/frame/Empty.svelte';
     import Surface from '$lib/ui/frame/Surface.svelte';
     import PostCard from '../../shared/card/feed/PostCard.svelte';
-    import { linkedinSourcePath, postState, promotedFile } from '../../shared/card/feed/post-card';
+    import { linkedinSource, postState, promotedFile } from '../../shared/card/feed/post-card';
     import RecordPage from '../../shared/card/record/page/RecordPage.svelte';
     import RenderedMarkdown from '../../shared/prose/RenderedMarkdown.svelte';
     import { rootOf } from '$lib/state/shared/page/hubs';
@@ -39,6 +39,7 @@
 
     const {
         feeds: { feed },
+        fs: { hubs },
         layout: { restateInstance }
     } = useState();
 
@@ -105,9 +106,10 @@
 
     {#if entry !== null}
         <Surface fitted>
+            {@const source = linkedinSource(hubs(), hub, folder, entry.file)}
             <RenderedMarkdown
-                path={linkedinSourcePath(folder, entry.file)}
-                root={hub}
+                path={source?.path ?? ''}
+                root={source?.root ?? ''}
                 text={entry.body}
                 framed
             />
