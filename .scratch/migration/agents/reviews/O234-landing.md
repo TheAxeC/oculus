@@ -12,8 +12,7 @@ The runner's agent listing (ListAgents) shows no agent of O234: the builder aa47
 
 ## Not done
 
-- The Processes tab of the System page stands in the left pane, after Settings and Account setup, in place of beside Pages; a drag of the tab puts it back.
-- Live HPC's switch to rows where a table does not fit was not seen on 8790 in a pane between 520 px and its tables' width; its float is 391 px, where it draws rows by the fixed bound as before.
+None. The two items this report first listed (the Processes tab's place on the System page, and Live HPC's switch to rows where a table does not fit) were closed by Axel as done on 2026-12-20.
 
 ## What landed
 
