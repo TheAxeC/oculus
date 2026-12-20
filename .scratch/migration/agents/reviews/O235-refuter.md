@@ -384,3 +384,105 @@ No finding of the first review was closed by removing a check.
 - The round brief's before-and-after line "end of each group" against B1.3's "At the end of the list": the brief contradicts itself; one row was built.
 
 Usage over round 1: a17fdb32195dcf894, claude-opus-5-5, 361326 tokens, 116 tool uses, 1309 s.
+
+# Repair round 2, refuted
+
+The rules file is the spec in `.scratch/migration/agents/spec.md`. Pages are cited by section, and code by `file:line` in the worktree `.agents/worktrees/migration-O235` (base 30d76d9d8). The report is in ASCII. The round's delta is 54 paths: 33 that changed against the snapshot `.agents/worktrees/migration-O235-round-2` (each `diff -u`), and 21 paths that `files.txt` does not list (`git diff 30d76d9d8`, or the whole file when it is untracked).
+
+```
+All commands were run from the root of .agents/worktrees/migration-O235. The changed-file list is the paths of `git status --short` (each untracked folder expanded with find), without .scratch/: 757 files.
+
+env -u TMPDIR xargs -0 nice -n 10 npx prettier --check --ignore-unknown <757 files>
+  Checking formatting...
+  All matched files use Prettier code style!
+env -u TMPDIR xargs -0 nice -n 10 npx eslint <the changed .ts/.svelte/.js/.mjs/.cjs>
+  utils/migrations/convert-vscode-themes.ts  0:0  warning  File ignored because no matching configuration was supplied
+  vite.config.ts  0:0  warning  File ignored because of a matching ignore pattern. ...
+  <heavy multiplication x> 2 problems (0 errors, 2 warnings)   exit=0
+LC_ALL=C xargs -0 perl -ne 'print "$ARGV:$.:$_" if /[^\x20-\x7E\n]/; close ARGV if eof' <changed files, .svg and local.yml left out>
+  config/defaults/appearance.yml lines 32, 39, 40, 53, 143, 173, 174, 197 only (accented theme names, allowed)
+the same perl over the round's 54 paths: nothing printed, exit 0
+env -u TMPDIR nice -n 10 npm run check
+  COMPLETED 4919 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
+env -u TMPDIR nice -n 10 npx vitest run tests/state tests/server/sessions tests/data/sources/config tests/views tests/ui tests/server/desktop <73 other changed test files> --maxWorkers=4 --reporter=dot
+  Test Files  252 passed (252)
+       Tests  3707 passed (3707)
+(report's evidence, same form) env -u TMPDIR nice -n 10 npx vitest run tests/state tests/server/sessions tests/data/sources/config tests/views tests/ui tests/server/desktop tests/server/root/watch/sessions-restart.test.ts --maxWorkers=4
+  Test Files  180 passed (180)
+       Tests  2381 passed (2381)
+env -u TMPDIR nice -n 10 npx vitest run tests/checks --testTimeout 0 --hookTimeout 0 --maxWorkers=4 --reporter=dot
+  Test Files  23 passed (23)
+       Tests  345 passed | 9 skipped (354)
+npx vitest run tests/server/root/watch/sessions-restart.test.ts tests/server/sessions/older-batches.test.ts --reporter=verbose
+  9 passed; sessions-restart 725ms, the 210-file cache case 145ms, the 300-file cases 134ms and 166ms
+npx vitest run tests/data/sources/config/settings/status-groups.test.ts tests/server/desktop/platform-steps.test.ts
+  Test Files  2 passed (2)   Tests  16 passed (16)
+grep -cE "shell/status|ui/menu|views/system/workbench|src/desktop|behavior.yml|config/sections|statusbar.yml" <the round's 54 paths>
+  0
+(report's evidence) awk '/^## Open items/{p=1;print;next} p&&/^## /{exit} p' .scratch/migration/orchestrator-state.md
+  the heading, empty lines and the closing paragraph; no open entry
+(report's evidence) grep -rn keptByActive src tests
+  src/lib/state/sessions/folds.ts:181, :196, :221 (function keptByActive, no export)
+(report's evidence) wc -l
+  Source.svelte 517, SessionList.svelte 520, Tree.svelte 520, Files.svelte 461, PaneBody.svelte 469, source.svelte.ts 879, server/root/context.ts 880, data/model/index.ts 880, transcripts.ts 791
+(report's evidence) diff -rq .agents/worktrees/O235-base .agents/worktrees/migration-O235 -x node_modules -x .svelte-kit -x .git -x build -x .agents | wc -l
+  748
+(report's evidence) sh utils/unused-exports.sh, compared with ../O235-base/unused-exports.txt
+  1c1 < Unused exports (222) --- > Unused exports (220)
+  122d121 < src/lib/shell/status/status-items.ts: LEFT_ITEMS, RIGHT_ITEMS
+  177d175 < src/lib/state/workbench/drag.svelte.ts: AT_END
+  183c181 < .../open/new-text-file.ts: untitledLabel --- > .../open/untitled/new-text-file.ts: untitledLabel
+(R15) git diff 30d76d9d8 -- src/lib/views/sources/source/Source.svelte
+  no hunk in the head comment's action-list paragraph
+(R12 premise) source.svelte.ts:708-710; status/tab-shown.ts:62; git show 30d76d9d8:src/lib/state/sessions/source/source.svelte.ts lines 707-708 refuse both
+(scale, for Behaviour 1) ~/.claude/projects transcripts: 144, 7.8G; ~/.codex/sessions rollouts: 162, 550M; ~/.oculus/transcript-cache.json: 1302413 bytes, 42 entries, no reach field
+.agents/scratch: absent. git status --short | wc -l: 757 before and after the review. ps: no vitest, svelte-check, knip or worktree node process.
+```
+
+Not run: `npm run diagrams`, because it writes; `tests/checks`, which holds the diagrams check, passed. The first failing runs on the code before the round cannot be rerun without putting that code back, which the ban on breakage testing forbids.
+
+## Verdicts
+
+- Step brief items 1 to 9: hold, unchanged since the review over round 1. Item 10: holds in outcome (the two lowercase hits are the temporary-folder prefixes `oculus-sessions-restart-`, values).
+- Round 1 items: A1 to A5 hold, unchanged. B1 holds (B1.1 across a restart by R1; B1.2 by R2; B1.3 to B1.7 by reading and the tests); Behaviour 1 and 3 are findings against it that break no item. B2 holds (B2.2 and B2.3 for any number of files by R7; B2.1 by R8 and R9; B2.4 holds but its words are false, Behaviour 2; B2.5 by R11; B2.6 and B2.7 hold).
+- Round 2 items: R1 holds (`cache.ts:126-136`, `:168-178`; `transcripts.ts:639`; `watch/sessions.ts:302`; `sessions-restart.test.ts`). R2 holds (`cache.ts:205-211`; the 210-file case). R3 holds (`transcripts.ts:641-648`, `joinReach`). R4 holds (`olderAsk`, `watch/sessions.ts:386-395`, `transcripts.ts:674-675`). R5 holds (`olderShown`). R6 holds (`saysEmpty`, `SessionList.svelte:429`). R7 holds (`locate.ts:106-118`). R8 holds (`folder-walk.ts`, `row-drop.ts:210-216`). R9 holds (`row-drop.ts:250-280`); Behaviour 4 is against a path the item does not name. R10 holds. R11 holds; Behaviour 5 is minor. R12 holds as written; its words are false under a copy (Behaviour 2) and its premise is wrong (Spec 2). R13 holds. R14 holds. R15 holds. R16 holds. R17 holds. R18 partial (Proof 1).
+- Step brief cases: as the first review gives them; the `status_groups` configuration cases, the bad-entry cases, the `statusbar.yml`, `README.md` and markdown-source case and the release step met; the bar, menu, hover, fold and Settings cases not verifiable here, settled by the look on landing.
+- Round 1 cases: A1 to A3 met. B1.7 batches met; B1.7 the five Last active choices met. B1.3 and B1.4 not verifiable (look). B2.1 met against fakes. B2.2 to B2.4 not verifiable (look, in the app and a Chrome tab).
+- Round 2 cases: R1, R2, R3, R4 (121 hidden rows, the extra one an archived Codex rollout; the client sends `[{ archived: true }]` once), R7, R8, R9, R11 (pure check), R13 met. R12, R14, R5 and R6 met at unit level; their drawing settled at the look.
+
+## Findings
+
+**Spec**
+
+- S1. Visible parts no brief line names, each in the builder's "Visible changes" but not in the open items: the side folder `.notes.copying` (then `-2` and on) drawn in the tree while a Replace copies (`row-drop.ts:180`); `files.replace_kept` "Not every file of it was copied, so the folder there is left as it is." and `files.refused_unread_folder` "The folder could not be read." (`files.yml:286`, `:295`); the head row of a workspace with several folders uploads into the first folder (`dragging.svelte.ts:320-323`), where R11 says "that workspace folder's top". Failure scenario: Axel sees a dot-folder appear in his tree during a Replace, never having ruled on its name. Verdict: none.
+- S2. Round 2 brief R12's premise "as a cut file's text can on any source tab today" is false: `source.svelte.ts:709` refuses a cut file on disk before and after the round, and `tab-shown.ts:62` draws no Save under a lock. The build is right for the copy only. Verdict: none.
+
+**Proof**
+
+- P1. The case 'the Save of a copy cut at the limit or not text throughout' (`tests/views/sources/source/dropped-copy.test.ts:75-91`) has no first failing run; the test was written after the change. By reading, it would fail on the snapshot's `source.svelte.ts`, which refused both. The test drives the real store. Verdict: R18 partial.
+- P2. Carried: no entry in `agents/guarded.md` names the round's test files; booked for landing.
+
+**Standards**
+
+- St1. `tests/server/root/watch/sessions-restart.test.ts:31-37` polls with a fixed 100 ms sleep up to 300 times; the rules file says a test waits on a signal, never a fixed sleep, and `Hub.subscribe` (`core/channels.ts:137`) gives one. Failure scenario: under load the first payload comes after 30 s and the test fails with "no payload came". Verdict: none.
+
+**Behaviour**
+
+- B1. `folds.ts:870` (`since = 0` for Older) with `watch/sessions.ts:386-395` and `cache.ts:12-16`: one pick of Older writes `{ claude: 0, codex: 0 }` into `transcript-cache.json` and the reach never moves forward again, so every later scan (each 15 s re-check, each 5 min clock, each file event) stats every transcript, the cache holds one entry per transcript, and after a change of the reader's digest the first scan folds every transcript from byte zero. A Last 30 days pick does the same back to its start. Follows from R1 and R4 as written; a cost the brief did not weigh. Failure scenario: after one pick of Older, every start after a landing that touches `src/lib/server/sessions` re-reads every transcript. Verdict: none.
+- B2. `source.yml:238` `truncated` "...its first 2 MB are shown and it saves nothing." drawn under a cut copy whose Save writes; `not_text` read beside a Save button says Save does nothing. The builder's open item 1; option (a), keys of the copy's own, is the right fix, (b) the lazy one. Verdict: R12 holds as written; B2.4's words are false.
+- B3. `older-batches.svelte.ts` `sentFor` key: a request for a key is sent once in the page's life. After a refused request the list shows what it holds, partial under that choice; unchecking and rechecking Archived does not retry; when the route answers ok but the worker's scan failed, the list draws "Reading the sessions..." indefinitely for that choice. Failure scenario: the server restarts while the Archived request is out; the list shows the error and checking Archived again does nothing. Verdict: none.
+- B4. `row-drop.ts:177-183`: when the rename fails after the old folder went to the Trash, nothing is restored; the copy stays under `.notes.copying` and the line does not say where the files are. Verdict: none.
+- B5. `dragging.svelte.ts:327-333` with `Tree.svelte:339-347`: the head `div` has no `ondragleave`, so a Finder drag that crosses the head row and leaves without a drop keeps the first root tinted until the next drag event over the tree. Verdict: none; settled at the look.
+
+No finding of the review over round 1 was closed by removing a check. A copy's Save still goes through `create(..., false)`, which refuses an existing file.
+
+## Declined to judge
+
+- Every case a page shows (the copy's lines and Save, the Save dialog's title, Show older, a drop on the Files view's head row, sections and space, the `.notes.copying` folder, the highlight, the tabs and the split): settled by the look on landing.
+- The first failing runs the report quotes for the other new tests: not rerun, since that needs the pre-round code put back. The report says "All ten files"; its list names nine plus `files-drop.test.ts` run alone. No decision rests on the count.
+- Whether a copy tab's view record in `views.json` is left behind after a reload: not traced.
+- Whether `keepTransient` should carry copy tabs held in a closed folder page's kept layout: not traced to a reachable state.
+- Whether the worktree's `HEAD` equals 30d76d9d8: settled by `git rev-parse HEAD`, which this review may not run.
+- The cost figures of Behaviour 1 beyond the counts: not measured.
+
+Reviewer usage: af200011961592fff, claude-opus-5-5, 288907 tokens, 79 tool uses, 986 s.

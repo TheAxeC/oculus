@@ -1,5 +1,207 @@
 # O235 report
 
+# Repair round 2
+
+## What is NOT done
+
+R1 to R17 are built and R18 is this section. These are not done:
+
+- **Guarded entries.** The new test files of this round need entries in `.scratch/migration/agents/guarded.md`, which I may not edit. They are listed under "Round 2, guarded entries the round needs".
+- **The look on landing.** No server was started and no browser driven. The look settles: the copy's two lines and its Save; the Save dialog's title; the Show older row drawn alone; a Finder drop on the Files view's head row, sections and empty space; the `.notes.copying` folder while a folder copy runs.
+- **One first failing run is missing.** The case 'the Save of a copy cut at the limit or not text throughout' (`tests/views/sources/source/dropped-copy.test.ts`, two rows) was written after the change to `src/lib/state/sessions/source/source.svelte.ts` it tests, so it has no run on the code before this round. A run now would mean taking that change out of the code, which the rule against breakage testing bans. What the code before this round did is read from `git diff HEAD -- src/lib/state/sessions/source/source.svelte.ts`: `-        if (draft.truncated) return saidOnLine(id, t('source.truncated'));` and `-        if (draft.notText) return saidOnLine(id, t('source.not_text'));`, so Save refused both copies. Every other new or changed case has its first run quoted below.
+
+## Open items
+
+`awk '/^## Open items/{p=1;print;next} p&&/^## /{exit} p' .scratch/migration/orchestrator-state.md` prints the heading, empty lines and the closing paragraph: the state file holds no open entry. This round raises two:
+
+1. **The words under a cut copy contradict its Save (R12).** R12 names the source tab's existing words, and they are what is drawn. `source.truncated` reads "This file is longer than the editor reads; its first 2 MB are shown and it saves nothing." and `source.not_text` reads "This file is not UTF-8 text throughout; it is shown read-only and nothing is saved over it." Under a copy, the Save button is drawn and writes. Options: (a) two keys of the copy's own, for example `source.copy_truncated: Only the first 2 MB of this file were read; Save writes those.` and `source.copy_not_text: This file is not UTF-8 text throughout; Save writes its text as read.`; (b) keep the brief's keys. Recommendation: (a), since the line under a copy then says what its Save does. (b) is the lazy option.
+2. **R12's premise "as a cut file's text can on any source tab today" does not hold.** A cut file on disk cannot be saved: Save refuses it before this round and after (`source.svelte.ts:709`, `if (draft.truncated && !dropped) return saidOnLine(...)`), and its bar draws no Save, because `editing` is false under a lock (`status/tab-shown.ts:62`). The work is built as R12 asks for the copy only: its Save makes a new file and writes the text as read, so no file on disk loses the part the read left out. A cut file on disk is unchanged. No ruling is needed for the build; the premise is reported so the brief's sentence is not taken as a fact.
+
+### Visible changes, before and after
+
+- Source tab over a copy cut at 2 MB, the line over it. Before: "A copy of a dropped file, not saved anywhere." and no Save. After: that line, then on its own line "This file is longer than the editor reads; its first 2 MB are shown and it saves nothing.", and the Save button.
+- Source tab over a copy that is not UTF-8 throughout. Before: the copy line alone, no Save. After: the copy line, then "This file is not UTF-8 text throughout; it is shown read-only and nothing is saved over it.", and the Save button.
+- The Save dialog of a copy. Before: "Save the new text file as". After: "Save notes.txt as" (new key `source.save_copy_as: 'Save {0} as'`).
+- A copy tab after the page is loaded again. Before: the tab stayed, an error box saying "A copy of a dropped file, not saved anywhere.". After: the tab is gone.
+- Files tree, the question when a dropped folder meets a folder of its name. Before: detail "This action is irreversible!". After: detail "The folder that is there goes to the Trash." (new key `files.replace_detail_folder`).
+- Files tree, a dropped folder holding a part that cannot be read. Before: the whole drop stopped. After: the rest is copied and the line names each part left out: "<path> was not uploaded: The folder could not be read." (new key `files.refused_unread_folder`), or for a file the existing words "The file could not be read correctly." (`files.refused_not_base64`).
+- Files tree, a Replace whose copy was not whole. Before: no such case (the old folder went to the Trash first). After: the copy is taken away, the folder there stays, and the line says "notes was not uploaded: Not every file of it was copied, so the folder there is left as it is." (new key `files.replace_kept`).
+- Files tree, while a dropped folder replaces one. Before: none. After: a folder `.notes.copying` (then `.notes.copying-2` and on if taken) shows beside `notes` until the copy is whole, then the old `notes` goes to the Trash and the copy takes its name.
+- Files view, a Finder file dropped on the workspace head row. Before: the pane opened it as a tab. After: it uploads into the top of the workspace's first folder.
+- Files view, a Finder file dropped on Open Editors, another section that is no folder, or the empty space. Before: the pane opened it as a tab. After: nothing happens.
+- Sessions list with no row in the filter while older sessions wait. Before: "No sessions." After: the Show older row alone, without "No sessions.".
+- Sessions list, Show older under Today, Last 7 days, Last 30 days, Older or the Archived state alone. Before: drawn whenever older sessions wait. After: not drawn; those choices read what they need in one request. Under Any time it is drawn while older sessions wait and the filter would show them.
+- Sessions list, Archived and Older. Before: batch by batch. After: one request each, with "Reading the sessions..." until it is answered.
+
+## R1. The reach persists across a restart
+
+`src/lib/server/sessions/cache.ts`: the cache file is `{ version, entries, reach }`. `Reach` (`cache.ts:122` doc) is `{ claude: number | null; codex: number | null; archived: boolean }`, read through `reachShape` (`cache.ts:132`), each kind `z.number().nullable().catch(null)` and `archived` `z.boolean().catch(false)`, so a missing field or a non-number reads as no reach, which is the window. The reach is read whatever the version; the entries only when the version matches. `loadCache` (`cache.ts:168`) returns `{ entries, reach }`; `saveCache` (`cache.ts:197`) writes the reach and skips the write when entries and reach are unchanged. `transcripts.ts:615` starts each scan from `joinReach(options.reach ?? NO_REACH, previous.reach)` and the scan returns the reach it read (`transcripts.ts:667`). The watcher keeps the reach it was answered (`root/watch/sessions.ts:259`).
+
+Case: `tests/server/root/watch/sessions-restart.test.ts`, 'answers the older sessions the watcher before it loaded', and `tests/server/sessions/older-batches.test.ts`, 'keeps its reach in the cache file, so a scan given none reads as far back'.
+
+## R2. The cache keeps every read entry
+
+`saveCache` keeps every entry of a file the scan read and the newest `MAX_CACHE_ENTRIES` (`cache.ts:83`, 200) of the unread ones. Case: `older-batches.test.ts`, 'keeps an entry for every file read, so a second scan folds none of them again' (210 files).
+
+## R3. The reach is kept per kind
+
+`joinReach` (`cache.ts:146`) takes the earlier value per kind and ORs `archived`. In the scan, `consider` lowers `reached[tool]` for the kind of the file only. Case: `older-batches.test.ts`, 'keeps the 40 Claude sessions of the last hours when the Codex one is two days old'.
+
+## R4. Archived and Older each read in one request
+
+The request body is `OlderAsk = { since?: number; archived?: true }` (`src/lib/data/model/model-sessions.ts`), parsed by `olderAskShape` (`src/lib/server/root/hooks.ts:197`). The watcher widens its reach to `since` for both kinds and sets `archived` (`root/watch/sessions.ts:386-388`); an empty ask reads the next batch. A scan whose reach is archived reads the file of every archived id, whatever its age, without reading back to it (`transcripts.ts:659`), and the payload says `archivedRead: true` (`server/sessions/index.ts:90`, `stores/changes.ts:143`). The client asks once per payload and choice: `olderAsk` (`src/lib/state/sessions/folds.ts:242`) and `useOlderBatches` (`src/lib/views/sessions/session-list/older-batches.svelte.ts`). Cases: `older-batches.test.ts`, 'reads every archived session in one scan, and keeps it read from then on' and 'reads every file back to the start of the Older choice in one scan'; `tests/state/sessions/last-active.test.ts`, 'what a filter asks the server to read' (12 rows); `tests/views/sessions/session-list/older-batches.client.test.ts`, 'reads every archived session in one request, and reads until its payload comes' and 'reads every file in one request for the Older choice'.
+
+## R5. Show older is drawn only when useful
+
+`olderShown` (`folds.ts:262`): false with no older file, under any choice but Any time, while the filter has a request to make, and under the Archived state alone. Cases: `last-active.test.ts`, 'the Show older row' (7 rows); `older-batches.client.test.ts`, 'sends nothing under Any time, and the Show older row asks for the next batch'.
+
+## R6. An empty list with older sessions waiting draws the Show older row alone
+
+`saysEmpty(reading, empty, older)` (`session-list.ts:84`) is `reading || (empty && !older)`; `SessionList.svelte:429` uses it. Case: `older-batches.client.test.ts`, 'the empty words of the Sessions list' (5 rows).
+
+## R7. Locate runs in chunks of 16
+
+`locatePaths` (`src/lib/state/sessions/source/locate.ts:106`) sends the paths `LOCATE_MOST` (16, `locate.ts:19`) at a time through `locateOnce` (`locate.ts:83`) and answers null when a chunk fails. The constant is the client's own: the server's `local-root.ts:74` has its own `LOCATE_MOST = 16`, and `src/lib/server/files/source/**` holds no shared module the client may import. Cases: `tests/state/sessions/source/locate.test.ts`, 'asks for 20 paths in two requests, of 16 and 4, and answers them in order' and 'answers null when a later request fails'.
+
+## R8. A walk failure is named and the rest is copied
+
+`walkFolder` (`src/lib/views/shared/explorer/tree/menu/folder-walk.ts:70`) catches a reader failure per folder (`entriesOf`, `folder-walk.ts:49`) and a file failure per file, lists each in `failed` and goes on. `copyInto` (`row-drop.ts:117`) names each in the drop's line with `files.refused_unread_folder` or `files.refused_not_base64`. Case: `tests/views/shared/explorer/folder-drop.dom.test.ts`, 'leaves out an entry that cannot be read, names it, and copies the rest', and the two rows of 'the walk of a folder dropped from Finder'.
+
+## R9. Replace copies first, then trashes, then renames
+
+`copied` (`row-drop.ts:154`): a folder that was made takes the copy directly. When one of the name exists and the answer is yes, `sideFolder` (`row-drop.ts:102`) makes `.<name>.copying` (then `-2` and on, at most `SIDE_TRIES`, `row-drop.ts:37`), the copy goes there, and only when nothing was refused does the old folder go to the Trash (`row-drop.ts:177`) and the copy take its name (`row-drop.ts:182`). A copy that is not whole is trashed and the old folder kept (`files.replace_kept`). Cases: `folder-drop.dom.test.ts`, 'copies the dropped folder beside the one there before that one goes to the Trash', 'leaves the folder there when the copy is not whole, and takes the copy away', 'holds the dropped files after Replace, and the Trash holds the old copy alone'.
+
+## R10. `replace_detail_folder`
+
+`config/text/views/sources/files.yml:293`, used at `row-ops.ts:427` when the question is for a folder (`folder: true`). Cases: `folder-drop.dom.test.ts`, 'says in its question that the folder there goes to the Trash' and 'asks about a folder of that name already there, and a no copies nothing'.
+
+## R11. A drop anywhere on the Files view is the view's
+
+`Pane.svelte:107` marks a pane given `takesDrop` with `data-takes-drop`; `Files.svelte:423` passes it. `outsideTaker` (`src/lib/state/workbench/layout/open/untitled/dropped.ts:52`) answers `view` for a target inside a marked element, and `PaneBody.svelte:342` uses it, so the pane opens no tab. The head row (`Tree.svelte:342-344`) takes the drop through `overHead` and `droppedHead` (`control/dragging.svelte.ts:327-336`), into the first root's top. Cases: `tests/views/sources/files-drop.test.ts`, 'is the view anywhere on it, and the pane elsewhere'; `tests/views/shared/explorer/head-drop.test.ts`, 'uploads into the top of the first folder of the workspace' and 'takes nothing for a workspace with no folder, or for a row of the tree'.
+
+## R12. A cut or not-text copy says so, and Save stays
+
+`Locked` gains `notes` (`save/locked-words.ts`); a copy's notes are the cut words and the not-text words, each its own (`copyNotes`, `locked-words.ts:32`, used at `:49`), drawn each on a line under the copy's line (`LockedCode.svelte:39`). `copyRefusal` (`draft.ts:537`) refuses only a copy whose file is not text, so the bar's Save (`BarActions.svelte:85`) and the bar's hand-up stay. `performSave` sends a copy as read (`source.svelte.ts:708-710`); a file on disk is refused as before (open item 2). Cases: `tests/views/sources/source/dropped-copy.test.ts`, 'the lines over the copy of a dropped file' (3 rows), 'can be saved when it is cut or not text throughout, and not when it is no text', and 'writes the text of a copy cut at the limit' / 'not text throughout to the file its question made'.
+
+## R13. A copy tab is not in the saved layout
+
+`copyTabState(name)` (`dropped.ts:85`) is `{ untitled: true, label: name, transient: true }`, used by `openCopy` (`palette-source.svelte.ts:190`). New `src/lib/state/workbench/layout/saved/transient.ts`: `lasting` (`:51`) closes every transient tab of each page, float and kept layout, drops a float left empty and the states of the tabs it closed; `serialiseLayout` (`saved.ts:514-515`) writes `lasting(held)`. `keepTransient` (`:120`) keeps this page's transient tabs when it takes an arrangement another page saved (`load.ts:95`), in their pane or the first pane, at the end. Saving the copy restates the tab to a file tab, which is saved again. Cases: `tests/state/workbench/layout/saved/layout-transient.test.ts`, 'is not in the saved arrangement of a page that holds it', 'takes a float that held only such tabs out of the saved arrangement', 'stays in its pane when the page takes the arrangement another page saved'.
+
+## R14. `source.save_copy_as`
+
+`config/text/views/sources/source.yml:244`, `save_copy_as: 'Save {0} as'`. `UntitledDeps.copy` (`untitled-save.ts:19`) picks it at `untitled-save.ts:44`, given by `tab-save.svelte.ts:50` from `isCopyDraft`. Case: `dropped-copy.test.ts`, 'names the file in the question its Save asks'.
+
+## R15. `Source.svelte`
+
+The action list of the head comment is the base's word for word (`Source.svelte:37-52`); `git diff HEAD -- src/lib/views/sources/source/Source.svelte` shows no line of that paragraph. The file is 517 lines (`wc -l`). The part moved out by concern is what the status bar draws of the file's linters: `lintStatus` (`language/lint-fixes.ts:402`), beside `lintActions`, called at `Source.svelte:391`.
+
+## R16. SessionList.svelte doc comments
+
+`SessionList.svelte:203-204`: the doc of `batches` sits over `batches`, and each doc above it over its own declaration.
+
+## R17. `keptByActive`
+
+Local to `folds.ts` (`folds.ts:221`, no `export`); `grep -rn keptByActive src tests` prints only `folds.ts`. Its cases go through `keptByFilter`.
+
+## Round 2, the first failing runs
+
+All ten files were run on the code before this round, `env -u TMPDIR nice -n 10 npx vitest run <the ten files> --maxWorkers=4`: `Test Files  10 failed (10)`, `Tests  50 failed | 8 passed (58)`. One line each:
+
+```
+older-batches.test.ts > reads the window first, then the older ones newest first, an archived one hidden => AssertionError: expected undefined to deeply equal { claude: 1797152400000, ...(2) }
+older-batches.test.ts > keeps its reach in the cache file, so a scan given none reads as far back => AssertionError: expected undefined to deeply equal { claude: 1796558400000, ...(2) }
+older-batches.test.ts > keeps an entry for every file read, so a second scan folds none of them again => AssertionError: expected [ ...(200) ] to have a length of 210 but got 200
+older-batches.test.ts > keeps the 40 Claude sessions of the last hours when the Codex one is two days old => TypeError: Cannot read properties of undefined (reading 'codex')
+older-batches.test.ts > reads every archived session in one scan, and keeps it read from then on => AssertionError: expected [] to have a length of 121 but got +0
+older-batches.test.ts > reads every file back to the start of the Older choice in one scan => AssertionError: expected [ { id: 't-000', ...(36) }, ...(11) ] to have a length of 300 but got 12
+last-active.test.ts > what a filter asks the server to read (12 rows) => TypeError: olderAsk is not a function
+last-active.test.ts > the Show older row (7 rows) => TypeError: olderShown is not a function
+sessions-restart.test.ts > answers the older sessions the watcher before it loaded => AssertionError: expected [ 'new' ] to deeply equal [ 'new', 'old-a', 'old-b' ]
+locate.test.ts > asks for 20 paths in two requests, of 16 and 4, and answers them in order => AssertionError: expected [ 20 ] to deeply equal [ 16, 4 ]
+locate.test.ts > answers null when a later request fails => AssertionError: expected [ { root: 'r', ...(1) }, ...(19) ] to be null
+head-drop.test.ts > uploads into the top of the first folder of the workspace => TypeError: dragging.overHead is not a function
+head-drop.test.ts > takes nothing for a workspace with no folder, or for a row of the tree => TypeError: empty.dragging.droppedHead is not a function
+dropped-copy.test.ts > 'a whole copy' / 'a cut copy' / 'a copy not text throughout' => AssertionError: expected { ...(2) } to deeply equal { ...(3) }
+dropped-copy.test.ts > can be saved when it is cut or not text throughout, and not when it is no text => AssertionError: expected [ ...(3) ] to deeply equal [ '', '', ...(1) ]
+dropped-copy.test.ts > names the file in the question its Save asks => Error: text key not in the text catalog (config/text/): source.save_copy_as
+folder-drop.dom.test.ts > lists every folder, parents first, and every file with the folder it is in => AssertionError: expected undefined to deeply equal []
+folder-drop.dom.test.ts > walks an empty folder to itself and no file => AssertionError: expected { folders: [ 'empty' ], files: [] } to deeply equal { folders: [ 'empty' ], ...(2) }
+folder-drop.dom.test.ts > leaves out an entry that cannot be read, names it, and copies the rest => Error: unreadable
+folder-drop.dom.test.ts > asks about a folder of that name already there, and a no copies nothing => AssertionError: expected [ 'replace:notes' ] to deeply equal [ 'replace:notes:folder' ]
+folder-drop.dom.test.ts > says in its question that the folder there goes to the Trash => Error: text key not in the text catalog (config/text/): files.replace_detail_folder
+folder-drop.dom.test.ts > copies the dropped folder beside the one there before that one goes to the Trash => AssertionError: expected [ 'replace:notes' ] to deeply equal [ 'replace:notes:folder' ]
+folder-drop.dom.test.ts > leaves the folder there when the copy is not whole, and takes the copy away => AssertionError: expected [ 'docs/notes' ] to deeply equal [ 'docs/.notes.copying' ]
+folder-drop.dom.test.ts > holds the dropped files after Replace, and the Trash holds the old copy alone => AssertionError: expected {} to deeply equal { ...(2) }
+older-batches.client.test.ts > the four cases of 'the older sessions a filter needs' => TypeError: createOlderBatches is not a function
+older-batches.client.test.ts > the five rows of 'the empty words of the Sessions list' => TypeError: saysEmpty is not a function
+layout-transient.test.ts => Error: Cannot find module '../../../../../src/lib/state/workbench/layout/saved/transient.ts'
+```
+
+`tests/views/sources/files-drop.test.ts`, run alone on the code before this round: `TypeError: outsideTaker is not a function`, `Tests  1 failed (1)`.
+
+After those runs, the client test calls `useOlderBatches(input, source)` (the hook takes the page's source unless one is given) in place of a separate `createOlderBatches`, so no export exists for the test alone; the expectations are the same. `head-drop.test.ts` holds its `preventDefault` spy apart from the event, and `files-drop.test.ts` loads jsdom through `createRequire`, for eslint and `svelte-check`; the expectations are the same. The case with no first run is named under "What is NOT done".
+
+## Round 2, files changed outside the paths, with the reason
+
+- `src/lib/data/model/model-sessions.ts`, `src/lib/data/model/index.ts`: the `OlderAsk` type and the payload's `archivedRead`.
+- `src/lib/state/client/shapes/differences.ts`: the client reads `archivedRead` off a sessions difference.
+- `src/lib/server/root/hooks.ts`, `src/lib/server/root/context.ts`, `src/lib/server/root/process/server-context.ts`, `src/routes/api/(sessions)/older-sessions/+server.ts`: the route's body is the ask.
+- `src/lib/ui/frame/Pane.svelte`: the `takesDrop` prop.
+- `src/lib/state/workbench/layout/index.ts`: exports `outsideTaker`; the shell imports the layout only through its index.
+- `src/lib/state/workbench/palette-source.svelte.ts`: `openCopy` opens the tab with `copyTabState`.
+
+## Round 2, guarded entries the round needs
+
+- `tests/server/root/watch/sessions-restart.test.ts`, 'answers the older sessions the watcher before it loaded'. Under the entry for older sessions, or new: the reach persists in the cache file across a restart.
+- `tests/server/sessions/older-batches.test.ts`, the new describes 'how far back the scan reads, across a restart', 'the cache of a scan that read many files', 'the reach of each kind', 'the archived sessions and the older ones, in one scan'. Same entry.
+- `tests/state/sessions/last-active.test.ts`, 'what a filter asks the server to read' and 'the Show older row'. Same entry.
+- `tests/views/sessions/session-list/older-batches.client.test.ts`, every case. Same entry.
+- `tests/state/sessions/source/locate.test.ts`, both cases. New entry: a drop of any number of paths is located 16 at a time.
+- `tests/views/shared/explorer/folder-drop.dom.test.ts`, the new cases of R8 to R10. Under the Files tree's drop entry.
+- `tests/views/shared/explorer/head-drop.test.ts` and `tests/views/sources/files-drop.test.ts`, every case. New entry: a Finder drop on the Files view is the view's, its head row uploading into the first folder.
+- `tests/views/sources/source/dropped-copy.test.ts`, every case. Under the entry for what a drop on a pane opens.
+- `tests/state/workbench/layout/saved/layout-transient.test.ts`, every case. New entry: a copy tab is not in the saved layout.
+
+## Round 2, existing tests and fixtures edited, before and after
+
+- `tests/server/sessions/transcript-fixture.ts`: before, the per-record helpers alone; after, also `promptAndAnswer(id, at)`, which `older-batches.test.ts` and `sessions-restart.test.ts` import in place of the same 18 lines each held (`tests/checks/tree/duplication.test.ts` holds a rule written twice under `tests` to be a finding). No other line changed except the head comment naming it.
+
+## Round 2, names grepped
+
+`grep -rln --exclude=local.yml "<name>" src tests config docs README.md` for each changed or removed name:
+
+- `olderNeeded`: nothing.
+- `keptByActive`: `src/lib/state/sessions/folds.ts` alone.
+- `createOlderBatches`: nothing.
+- `loadCache`, `saveCache`: `cache.ts`, `stores/transcripts.ts`.
+- `options.from`: `src/lib/server/root/watch/apps.ts`, `tests/views/sources/source/SaveKeyHost.svelte`, `config/catalogs/vocab.yml`, none of them the scan's option.
+- `carriesOutsideFiles`: `DropLayer.svelte`, `layout/index.ts`, `dropped.ts`.
+- `copyRefusal`, `lockedWords`, `copyTabState`, `keepTransient`, `lintStatus`, `outsideTaker`, `archivedRead`, `OlderAsk`, `replace_detail_folder`, `save_copy_as`, `refused_unread_folder`, `replace_kept`: only their definitions, their callers and their tests.
+
+## Round 2, unused exports
+
+`sh utils/unused-exports.sh` against `O235-base/unused-exports.txt`: the diff holds only lines the base lists and this step removed or moved (`status-items.ts: LEFT_ITEMS, RIGHT_ITEMS`, `drag.svelte.ts: AT_END`, `untitledLabel` at its new path) and `Unused exports (222)` to `(220)`. No new line.
+
+## Round 2, size and folder limits
+
+`wc -l`: `Source.svelte` 517, `SessionList.svelte` 520, `Tree.svelte` 520, `Files.svelte` 461, `PaneBody.svelte` 469, `source.svelte.ts` 879, `context.ts` 880, `data/model/index.ts` 880, `transcripts.ts` 791. The folders of every changed file hold at most 10 items (`ls -A | wc -l` over each); `layout/saved/` holds 8 with `transient.ts`.
+
+## Round 2, HELP.md, data-map.md, decks.md
+
+`find docs -newer .scratch/migration/agents/briefs/O235-round2.md -type f` lists only files of `docs/diagrams/`; the three files carry round 0's changes alone.
+
+## Round 2, verify, run once after the last change
+
+The 52 files changed in this round are those `find src tests config -newer .scratch/migration/agents/briefs/O235-round2.md -type f` lists, plus the generated `docs/diagrams/*`.
+
+1. `npx prettier --check --ignore-unknown <the 52 files>`: `All matched files use Prettier code style!`. `npx eslint --no-warn-ignored <the 52 files>`: no output, `eslint exit: 0`. `LC_ALL=C perl -ne 'print "$ARGV:$.:$_" if /[^\x20-\x7E\n]/; close ARGV if eof' <the 52 files>`: no output. `npm run check`: `COMPLETED 4919 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS`. `npm run diagrams`: exit 0, its last lines `docs/diagrams/channels.svg`, `docs/diagrams/writes.dot`, `docs/diagrams/writes.svg`.
+2. `env -u TMPDIR nice -n 10 npx vitest run tests/state tests/server/sessions tests/data/sources/config tests/views tests/ui tests/server/desktop tests/server/root/watch/sessions-restart.test.ts --maxWorkers=4`: `Test Files  180 passed (180)`, `Tests  2381 passed (2381)`. `env -u TMPDIR nice -n 10 npx vitest run tests/checks --testTimeout 0 --hookTimeout 0 --maxWorkers=4`: `Test Files  23 passed (23)`, `Tests  345 passed | 9 skipped (354)`. No test timed out, so none was rerun alone. What these do not cover: the look, and the browser's own drag events.
+3. `diff -rq .agents/worktrees/O235-base .agents/worktrees/migration-O235 -x node_modules -x .svelte-kit -x .git -x build -x .agents | wc -l`: 748, which holds round 0's and round 1's files with this round's. Each of this round's 52 files is inside the paths or named under "Round 2, files changed outside the paths".
+4. The first failing runs are under "Round 2, the first failing runs"; the one case without such a run is named under "What is NOT done".
+5. `ps aux | grep -E "vitest|vite|node .*migration-O235|svelte-check|esbuild" | grep -v grep`: no output. `.agents/scratch/` (the print-only `wrap.mjs`, which prints a comment block rewrapped at 100 columns, and the saved outputs of the first runs) is removed.
+
+# Repair round 1
+
 ## What is NOT done
 
 Every item of repair round 1 (A1 to A5, B1, B2) is built. Two things are left to others:
