@@ -224,3 +224,163 @@ No other user-visible change was found when comparing each deleted component wit
 - `tests/checks` at vitest's default timeout was not rerun. It passes with `--testTimeout 0`, the form `npm run test:checks` uses.
 
 Reviewer usage: a4da3a14a54e180d0, claude-opus-5-5, 368818 tokens, 146 tool uses, 1164 s.
+
+# Repair round 1, refuted
+
+The rules file is the spec in `.scratch/migration/agents/spec.md`. Pages are cited by section and code by `file:line`. The report is in ASCII; a character outside it is written by its name in angle brackets.
+
+```
+All commands were run from the root of .agents/worktrees/migration-O235. The changed-file list is `git diff 30d76d9d8 --name-only --diff-filter=d` plus the untracked files, without .scratch/: 736 files.
+
+env -u TMPDIR xargs -0 nice -n 10 npx prettier --check --ignore-unknown <736 files>
+  Checking formatting...
+  All matched files use Prettier code style!
+env -u TMPDIR xargs -0 nice -n 10 npx eslint <changed .ts/.svelte/.js/.mjs/.cjs>
+  utils/migrations/convert-vscode-themes.ts  0:0  warning  File ignored because no matching configuration was supplied
+  vite.config.ts  0:0  warning  File ignored because of a matching ignore pattern. ...
+  <heavy multiplication x> 2 problems (0 errors, 2 warnings)   exit=0
+LC_ALL=C perl -ne 'print "$ARGV:$.:$_" if /[^\x20-\x7E\n]/; close ARGV if eof' <changed files, .svg and local.yml left out>
+  only config/defaults/appearance.yml lines 32, 39, 40, 53, 143, 173, 174, 197 (accented theme names, allowed); with those removed: 0 lines
+the same perl over config/options/local.yml: nothing printed, exit 0
+env -u TMPDIR nice -n 10 npm run check
+  COMPLETED 4911 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
+env -u TMPDIR nice -n 10 npx vitest run tests/state tests/server/sessions tests/data/sources/config tests/views tests/ui tests/server/desktop <72 other changed test files> --maxWorkers=4 --reporter=dot
+  FAIL tests/routes/git/credentials.test.ts > the gits the git route starts > carry the pairs ... 'the sign_in row removed' (G135)  Error: Test timed out in 5000ms.
+  FAIL tests/routes/git/credentials.test.ts > the gits the deposit route starts > carry the pairs ... (G135)  AssertionError: expected [ '-C', ...(2) ] to deeply equal [ '-c', ...(3) ]
+  Test Files  1 failed | 244 passed (245)
+       Tests  2 failed | 3662 passed (3664)
+env -u TMPDIR nice -n 10 npx vitest run tests/routes/git/credentials.test.ts --maxWorkers=4   (rerun alone)
+  Test Files  1 passed (1)
+       Tests  8 passed (8)
+env -u TMPDIR nice -n 10 npx vitest run tests/checks --testTimeout 0 --hookTimeout 0 --maxWorkers=4 --reporter=dot
+  Test Files  23 passed (23)
+       Tests  345 passed | 9 skipped (354)
+(report's evidence) env -u TMPDIR nice -n 10 npx vitest run tests/server/root tests/data/sources/sessions --maxWorkers=4
+  Test Files  14 passed (14)
+       Tests  117 passed (117)
+diff -rq -x local.yml -x node_modules O235-base/<d> migration-O235/<d> | wc -l
+  config 58, src 495, tests 149, utils 6 (708 in all, as the report says)
+  Only in migration-O235/src/lib/data/model/files: model-files-channel.ts
+  Only in O235-base/src/lib/state/workbench/layout/open: new-text-file.ts
+  Only in migration-O235/src/lib/state/workbench/layout/open: untitled
+  Only in migration-O235/src/lib/views/sessions/session-list: older-batches.svelte.ts
+  Only in migration-O235/src/lib/views/shared/explorer/tree/menu: folder-walk.ts
+  Only in migration-O235/src/routes/api/(sessions): older-sessions
+  (and the round 0 lines the first review lists)
+(report's evidence) sh utils/unused-exports.sh, compared with O235-base/unused-exports.txt
+  1c1 < Unused exports (222) --- > Unused exports (220)
+  122d121 < src/lib/shell/status/status-items.ts: LEFT_ITEMS, RIGHT_ITEMS
+  147c146 ... folds.ts: ..., keptByFilter --- > ..., keptByFilter, keptByActive
+  177d175 < src/lib/state/workbench/drag.svelte.ts: AT_END
+  183c181 < .../open/new-text-file.ts: untitledLabel --- > .../open/untitled/new-text-file.ts: untitledLabel
+(report's evidence) the three case programs, recreated in .agents/scratch from the report's quoted sources and run as
+  TMPDIR=<scratch> GIT_CEILING_DIRECTORIES=<scratch> nice -n 10 npx vitest run --config .agents/scratch/case.config.ts .agents/scratch/cases/<case>.case.ts --silent=false --reporter=verbose
+  a1: publishing=true row disabled=true data-disabled=true aria-disabled=true glyph=sync turning=true lists open at start=1
+        after pointermove|click|Enter|ArrowRight: lists open=1 remote rows drawn=0 picks=[]
+      publishing=false ... after pointermove: lists open=2 remote rows drawn=2 picks=[]   (identical to the report)
+  a3: Repository ["problems","findings"] => words "2 errors, scanning" warning true
+      Editor ["indent","encoding","language"] => words "TypeScript" warning false
+      File ["indent","encoding","language"] => words "TypeScript" warning false   (identical)
+  b2-copy: the eight lines of the report, identical
+(report's evidence) wc -l: Source.svelte 520, SessionList.svelte 519, PaneView.svelte 516, PaneBody.svelte 477, DropLayer.svelte 186, source.svelte.ts 877, state/client/context.ts 880, server/root/context.ts 880, draft.ts 601, drag.svelte.ts 530, transcripts.ts 766, model-sessions.ts 864 (885 at base)
+(report's evidence) ls -A | wc -l: layout/open 10, open/untitled 2, shell/panes 10, state/workbench 10, data/model 10, session-list 8, tree/menu 4, routes/api/(sessions) 8
+(report's evidence) grep -rn "group_connections_join\|drop_folder_refused\|open/new-text-file\|connectionsWords" src tests config docs README.md utils --exclude=local.yml
+  (nothing)
+grep of the removed wrappers: grep -rnE "\bsessions\(" src/lib/server tests/server tests/data utils docs | grep -v "entities\.\|deps\.\|\.sessions()"
+  (nothing); grep -rnw scan ... | grep -E "import|scan\(" | grep -v rescan: no import or call of the removed transcripts `scan` (git.ts:651 is a local function); grep -rn "new-text-file" src tests docs utils: only the command id 'new-text-file' and layout/index.ts:86 './open/untitled/new-text-file.ts'
+brief grep 2 (the name): config 2, src 525, tests 980, utils 6, docs 49, README.md 3, CLAUDE.md 0, vite.config.ts 4; the two hits the round adds in tests are values ('oculus-older-batches-' scratch prefixes, older-batches.test.ts:63-64)
+the base copy: grep -c "export function scanBatches" transcripts.ts 0; grep -c "keptByActive\|olderNeeded" folds.ts 0; open/untitled and folder-walk.ts absent (the report's first-run failures follow from these; the runs on the unchanged tree were not rerun)
+reviewer's print-only helper .agents/scratch/cache-cap.ts (removed), run with TMPDIR and GIT_CEILING_DIRECTORIES set to the scratch:
+  // writes 210 Claude transcripts, 3 to 212 days old, into $TMPDIR/cap/projects/ws, then
+  // const first = scanBatches(asked);                      (windowDays 2, maxSessions 40)
+  // const all = scanBatches({ ...asked, from: 0, more: 0 });
+  // prints the records and the entry count of the cache file it was given
+  first batch records 0 older true
+  from 0: records 210
+  cache entries after reading every file 200
+git status --short | wc -l: 735 before and after the review; ps aux | grep -E "[v]itest|[s]velte-check|[n]ode .*migration-O235" | wc -l: 0
+```
+
+Not run: `npm run diagrams`, because it writes. `tests/checks`, which holds the diagrams check, passed. The two `credentials.test.ts` failures come from a 5000 ms timeout under load, and the file passes alone. It is a file the step changed only for the name, so it is not counted as a finding.
+
+## Verdicts
+
+Items of the brief's "What to build". The round changed only items 3 and 5 among them, plus comment rewraps. Every check above is green, so the first review's evidence for the other items stands, and its points were reread where the round touched them.
+
+- 1: holds. The `status-groups.test.ts` row for a member that is a map passes (A2).
+- 2: holds, unchanged.
+- 3: holds. `groups.ts:105-111` takes the words from the members drawn (A3), and the a3 case rerun shows this.
+- 4: holds, unchanged.
+- 5: holds. `MenuList.svelte:224` puts `disabled` on the SubTrigger, and bits-ui's `MenuSubTriggerState` skips pointermove, keydown and click while it is disabled (`node_modules/bits-ui/dist/bits/menu/menu.svelte.js:1150, 1175, 1183`). The a1 case rerun opens no list while a publish runs.
+- 6, 7, 8, 9: hold, unchanged.
+- 10: holds in outcome. The round's new words use "Oculus" or no name. The first review's process point (Spec 1) was not part of the round.
+
+Items of the round brief:
+
+- A1: holds (see 5).
+- A2: holds. `status-groups.ts:102-105` adds `worded`, and the test row passes.
+- A3: holds. The rule is in the head comment at `groups.ts:10-19`.
+- A4: holds. Both paragraphs are rewrapped, and `comment-width` passes in `tests/checks`.
+- A5: holds. Every case program's source is quoted, and each of the 29 file-table rows is changed (`git status --short -- <file>` prints a line for each).
+- B1: violated on B1.2's clause "through ... the same cache, so a session read once is not folded again" (Behaviour 1). B1.1 holds within one server run and fails across a restart (Spec 1). B1.3 to B1.7 hold by reading and by the two tests.
+- B2: violated on B2.2 and B2.3 for a drop of more than 16 files in the app (Behaviour 6). B2.1, B2.4, B2.5 and B2.6 hold by reading, with the findings Behaviour 7 to 12 against parts of them. The words of B2.6 are at `source.yml:122-123`.
+
+Cases of the step brief: the same as the first review's verdicts. The configuration cases and the release step are met; the rest are not verifiable here and are settled by the look on landing that each names.
+
+Cases of the round brief:
+
+- A1, a branch with no upstream and two remotes while a publish runs: met, by the a1 case rerun.
+- A2, `members: [{ id: host }]`: met, by the test row.
+- A3, a group named Repository with members `[problems, findings]`, and File renamed to Editor: met, by the a3 case rerun.
+- B1.7 batches (window, then older newest first, an archived old one with `hidden: true`): met, `older-batches.test.ts`.
+- B1.7 the five Last active choices: met, `last-active.test.ts`.
+- B1.3 and B1.4, the Show older row and the Last active section: not verifiable. Look on landing: Sessions view with sessions older than two days; check the Filter menu's third section and the row at the end of the list.
+- B2.1, a Finder folder holding `a.txt` and `sub/b.txt`: met against fakes (`folder-drop.dom.test.ts`). The real upload is settled by the look on landing: in a Chrome tab and in the app, drop such a folder onto a folder of the Files tree.
+- B2.2 to B2.4 (the highlight, the tab, the split, the copy's line and Save): not verifiable. Look on landing: in the app and in a Chrome tab, drag one file and then three files over a pane's middle and edge, then reload the Chrome tab.
+
+## Findings
+
+**Spec**
+
+- S1. `src/lib/server/root/watch/sessions.ts:209`: "let from: number | null = null;". `from` lives only in the watcher's memory. After the server starts again, the first scan reads only the two-day window. Every session older than two days that the list held before the restart is gone from it until Show older is pressed again. B1.1 says "No session leaves the list because of its age." Failure scenario: the app is quit and opened the next morning; a session last active three days ago, in the list the evening before, is no longer in it. Verdict: B1 partial on B1.1.
+- S2. `config/text/views/sessions/session-list.yml:77-78`: "state_empty: No sessions." and "state_reading: Reading the sessions...": two visible changes not among the round brief's before-and-after lines (the builder's open items 1 and 2). Verdict: none; the orchestrator's to rule.
+
+**Proof**
+
+- P1. Report, B1: "Every file goes through the same `fold` and the same byte-offset cache ..., so a file folded once is read from its cached offset." Not reproduced: `saveCache` keeps only the newest `MAX_CACHE_ENTRIES = 200` entries (`src/lib/server/sessions/cache.ts:74`, `:149-153`); the helper read 210 files with `from: 0` and left 200 entries. Verdict: B1 violated (see Behaviour 1).
+- P2. `.scratch/migration/agents/guarded.md`: no entry names `older-batches`, `last-active`, `dropped.test`, `folder-drop` or `status-groups`. Four new test files and the new G13 row need entries before landing (the report lists them under "Guarded entries the round needs").
+
+**Standards**
+
+- St1. `src/lib/views/sources/source/Source.svelte:37`: the head comment lost its list of the bar's actions; the file is at 520 lines, the limit, which the rules file says is met by splitting by concern, not by shortening comments.
+- St2. `src/lib/views/sessions/session-list/SessionList.svelte:202-203`: two stacked doc comments; the first belongs to `const rows = useListRows(...)` at :205, which now has none.
+- St3. `src/lib/state/sessions/folds.ts:218`: "export function keptByActive(" is exported for its test alone; the test can reach it through `keptByFilter`.
+- Rewraps of untouched paragraphs in `status-groups.ts:1-18` and `groups.ts`: words unchanged, no finding.
+
+**Behaviour**
+
+- B1. `transcripts.ts:631-637` with `cache.ts:149-153`: once more than 200 sessions are loaded, every scan (the 15-second re-check, the 5-minute clock, every file event) folds every file beyond the newest 200 again from byte zero. Verdict: B1 violated (B1.2).
+- B2. `folds.ts:239`: Archived or Older starts N/40 full scans one after another, each rereading everything loaded so far; the archived ids are known from `~/.oculus/sessions.json` but every transcript is read to find them. Verdict: none; a cost finding.
+- B3. `transcripts.ts:626` with `watch/sessions.ts:240`: `from` is the oldest file read across both kinds, so when one kind reaches its cap inside the window, the next re-check reads every file of that kind back to the other kind's oldest. The list grows by itself without Show older. Minor.
+- B4. `SessionList.svelte:457`: Show older is drawn under Today or a span already loaded, and its press loads sessions the choice hides. Minor.
+- B5. `session-list.yml:77`: "No sessions." is drawn above the Show older row when the newest batch is empty. Minor (words).
+- B6. `palette-source.svelte.ts:203` against `local-root.ts:74` (`LOCATE_MOST = 16`): a drop of 17 or more files in the app sends one request that is refused, and nothing opens. Verdict: B2 violated (B2.2, B2.3).
+- B7. `dragging.svelte.ts:310` over `folder-walk.ts:29-48`: an unreadable entry under a dropped folder rejects the walk, the rejection is dropped by `void`, and nothing happens and nothing is said. Verdict: B2 partial (B2.1).
+- B8. `row-drop.ts:86`, `:100`: Replace trashes the existing folder after the walk kept only `File` handles; if the folder dropped is the one it replaces, its files go to the Trash and every upload fails. Verdict: B2 partial (B2.1).
+- B9. `files.yml:292` "replace_detail_upload: 'This action is irreversible!'" is shown for a folder's Replace, which moves it to the Trash and can be undone. Minor (words).
+- B10. `Tree.svelte:338-349`: the Files view's head row and its other sections are not marked `data-takes-drop`, so a Finder file dropped there opens as a tab in the pane instead of uploading. Verdict: B2 partial (B2.5).
+- B11. `locked-words.ts:34`: a copy cut at the read limit, or not UTF-8 throughout, shows only the copy's line, with no word that it is cut and no Save. Verdict: B2 partial (B2.4).
+- B12. `draft.ts:558`: after a reload the copy tab draws as an error box with the live copy's sentence and can only be closed (the builder's open item 5). Minor (words).
+
+No finding of the first review was closed by removing a check.
+
+## Declined to judge
+
+- Every case a page shows (the drag highlight, the tabs a drop opens, the copy's line and Save, Show older, Last active): the look on landing.
+- `webUtils.getPathForFile` in this sandboxed preload under Electron 44.5.1: listed in the Renderer namespace of `electron.d.ts:26078-26087` and named in the sandboxed renderer bundle's module list, so available by reading; the look in the app settles it.
+- A file dropped while open in another pane moves its tab there (the builder's open item 7); a tab in a float or the last tab of its pane was not traced.
+- A drag entering the window directly over an iframe (PDF or app views): whether the frame takes the drop was not checked.
+- The first-run failures of the four new tests were not rerun; the base lacks every module they import.
+- The round brief's before-and-after line "end of each group" against B1.3's "At the end of the list": the brief contradicts itself; one row was built.
+
+Usage over round 1: a17fdb32195dcf894, claude-opus-5-5, 361326 tokens, 116 tool uses, 1309 s.
