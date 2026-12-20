@@ -11,8 +11,16 @@
 // poll in which `squeue` answered and only `sacct` or `sinfo` did not is `slurm_down` with this
 // poll's queue and every table whose command answered, so the queue and Recover's reading stay
 // live; the table whose command failed keeps the rows of the last poll in which that command
-// answered, and the payload names it in `stale` with the time they came from.
-import { queueIsCurrent, type HpcJob, type HpcPayload } from '../../../data/model/index.ts';
+// answered, and the payload names it in `stale` with the time they came from. A poll that read the
+// queue then reads the GPUs of its running jobs that ask for one, each on its own node, in a run
+// of its own behind the page, and hands its payload out again with the readings.
+import {
+    queueIsCurrent,
+    type HpcGpuReading,
+    type HpcJob,
+    type HpcLogin,
+    type HpcPayload
+} from '../../../data/model/index.ts';
 import { toldFailure, type FailureRow } from '../../../data/sources/config.ts';
 import { fillPlaceholders } from '../../../data/helpers/findings/finding-text.ts';
 import type { LogPaths } from './actions.ts';
@@ -22,6 +30,7 @@ import {
     parseSacct,
     parseSinfo,
     parseSqueue,
+    SACCT_FIELDS,
     SEC_CONNECTED,
     SEC_RC,
     SEC_RECOVER,
@@ -33,8 +42,10 @@ import {
     SEC_SINFO_RC,
     SEC_SQUEUE_ERR,
     splitSections
-} from './parse.ts';
-import { isFinished, PREWARM_MAX, prewarmLogs } from './prewarm.ts';
+} from './poll/parse.ts';
+import { isFinished, PREWARM_MAX, prewarmLogs } from './poll/prewarm.ts';
+import { gpuCommand, parseGpuAnswer } from './poll/gpu.ts';
+import { loginCommand, parseLogin } from './poll/login.ts';
 import { run, RunTimeout, type Connection, type Runner, type RunResult } from './ssh.ts';
 
 /**
@@ -133,7 +144,8 @@ const POLL_TIMEOUT_MS = 40000;
  * command's code or `timeout`'s 124. Each command's stderr goes through one file, written anew by
  * each and removed after the last, into a section of its own, so Slurm's messages are read apart
  * from ssh's warnings and a login banner; where no such file can be made they are dropped.
- * `recover` is the commands of Recover's section, last.
+ * Then the login node's section (poll/login.ts), and `recover`, the commands of Recover's section,
+ * last.
  */
 export function batchCommand(days: number, recover = ''): string {
     return [
@@ -144,7 +156,7 @@ export function batchCommand(days: number, recover = ''): string {
         `echo "${SEC_SQUEUE_ERR}"`,
         `cat "$oculus_err"`,
         `echo "${SEC_SACCT}"`,
-        `timeout ${SACCT_SECS} sacct -u "$USER" -S ${dateFrom(days)} -o JobID,JobName%60,State,ExitCode,Elapsed,End,ReqMem,MaxRSS,TotalCPU,AllocCPUS,NNodes,ElapsedRaw -Pn 2>"$oculus_err"`,
+        `timeout ${SACCT_SECS} sacct -u "$USER" -S ${dateFrom(days)} -o ${SACCT_FIELDS} -Pn 2>"$oculus_err"`,
         `echo "${SEC_SACCT_RC}$?"`,
         `echo "${SEC_SACCT_ERR}"`,
         `cat "$oculus_err"`,
@@ -154,6 +166,7 @@ export function batchCommand(days: number, recover = ''): string {
         `echo "${SEC_SINFO_ERR}"`,
         `cat "$oculus_err"`,
         `[ "$oculus_err" = /dev/null ] || rm -f "$oculus_err"`,
+        loginCommand(),
         ...(recover === '' ? [] : [`echo "${SEC_RECOVER}"`, recover])
     ].join('\n');
 }
@@ -170,6 +183,19 @@ export function recoverCommand(recover: string): string {
         `echo "${SEC_RECOVER}"`,
         recover
     ].join('\n');
+}
+
+/**
+ * Milliseconds the GPU read of a poll is given: every job's `srun` runs at once under its own
+ * limit on the cluster (poll/gpu.ts), so the read ends soon after the slowest node answers.
+ */
+const GPU_TIMEOUT_MS = 20000;
+
+/** The running jobs that ask for a GPU, whose GPUs a poll reads on their own nodes. */
+function gpuJobs(jobs: readonly HpcJob[]): string[] {
+    return jobs
+        .filter((job) => job.state === 'RUNNING' && job.gpus !== '' && job.gpus !== '0')
+        .map((job) => job.id);
 }
 
 /** The code ssh exits with when it could not connect, or the connection broke. */
@@ -286,7 +312,10 @@ export const RETRY_MIN = 2;
  * poll in which `squeue` answered but whose ssh exit says the cluster was not reached keeps the
  * old queue.
  */
-type Rows = Pick<HpcPayload, 'jobs' | 'running' | 'pending' | 'total' | 'recent' | 'sinfo'>;
+type Rows = Pick<
+    HpcPayload,
+    'jobs' | 'running' | 'pending' | 'total' | 'recent' | 'sinfo' | 'login'
+>;
 const NO_ROWS: Rows = { jobs: [], running: 0, pending: 0, total: 0, recent: [], sinfo: [] };
 
 /**
@@ -295,6 +324,11 @@ const NO_ROWS: Rows = { jobs: [], running: 0, pending: 0, total: 0, recent: [], 
  */
 type Times = { recent: string | null; sinfo: string | null };
 const NO_TIMES: Times = { recent: null, sinfo: null };
+
+/** The login node's reading as a part of the rows, none while no poll has read it. */
+function loginOf(login: HpcLogin | undefined): Pick<Rows, 'login'> {
+    return login === undefined ? {} : { login };
+}
 
 /** The connection of the settings, its host, user name and key file alone. */
 export function connectionOf(settings: HpcSettings): Connection {
@@ -355,6 +389,26 @@ export function watchHpc(out: ClusterOut, options: HpcOptions): HpcWatcher {
     let prewarmDue = false;
     /** The prewarm in flight, if there is one: one at a time, and nothing waits on it. */
     let prewarming: Promise<void> | null = null;
+    /**
+     * The last reading of each running job's GPUs, by job id, which the jobs of every poll carry
+     * until the next read answers, so a job's GPU line stays while its GPUs are read again.
+     */
+    let gpuReadings = new Map<string, HpcGpuReading[]>();
+    /** The GPU read in flight, if there is one: one at a time, and nothing waits on it. */
+    let gpuReading: Promise<void> | null = null;
+    /**
+     * The jobs with the last reading of their GPUs, and a job the last read did not answer for with
+     * none.
+     */
+    const withGpus = (jobs: HpcJob[]): HpcJob[] =>
+        jobs.map((job) => {
+            const read = gpuReadings.get(job.id);
+            if (read !== undefined) return { ...job, gpuRead: read };
+            if (job.gpuRead === undefined) return job;
+            const unread = { ...job };
+            delete unread.gpuRead;
+            return unread;
+        });
     /**
      * Whether close() has been called, read through a call so a check before an await never stands
      * in for the check after it.
@@ -468,7 +522,7 @@ export function watchHpc(out: ClusterOut, options: HpcOptions): HpcWatcher {
             }
             // The queue is this poll's, and so is each table whose command answered.
             const now = new Date().toISOString();
-            const jobs = parseSqueue(parts.squeue);
+            const jobs = withGpus(parseSqueue(parts.squeue));
             const recentRead = parts.sacctCode === 0;
             const sinfoRead = parts.sinfoCode === 0;
             rows = {
@@ -477,7 +531,8 @@ export function watchHpc(out: ClusterOut, options: HpcOptions): HpcWatcher {
                 pending: jobs.filter((job) => job.state === 'PENDING').length,
                 total: jobs.length,
                 recent: recentRead ? parseSacct(parts.sacct) : rows.recent,
-                sinfo: sinfoRead ? parseSinfo(parts.sinfo) : rows.sinfo
+                sinfo: sinfoRead ? parseSinfo(parts.sinfo) : rows.sinfo,
+                ...loginOf(parseLogin(parts.login) ?? rows.login)
             };
             times = {
                 recent: recentRead ? now : times.recent,
@@ -503,6 +558,7 @@ export function watchHpc(out: ClusterOut, options: HpcOptions): HpcWatcher {
                       }
                     : degraded(failure.status, failure.hint, now)
             );
+            readGpus();
         } catch (error) {
             prewarmDue = false;
             if (stopped() || began !== asking) return;
@@ -562,10 +618,10 @@ export function watchHpc(out: ClusterOut, options: HpcOptions): HpcWatcher {
      * The prewarm the last poll whose `sacct` answered asked for, started behind the page and
      * joined by nothing: not the poll gate below, not the promise a Refresh press waits on. A press
      * that asked for a refresh would otherwise wait on a directory walk whose cost is the cluster's
-     * to set, so a poll may run beside a prewarm and the watcher holds three connections at most:
-     * one poll, one quota read and one prewarm, each with its own budget. A prewarm still running
-     * when the next such poll lands is left to finish, and that poll's rows get their turn when it
-     * does.
+     * to set, so a poll may run beside a prewarm and the watcher holds four connections at most:
+     * one poll, one quota read, one prewarm and one GPU read, each with its own budget. A prewarm
+     * still running when the next such poll lands is left to finish, and that poll's rows get their
+     * turn when it does.
      */
     const startPrewarm = (): void => {
         if (prewarming !== null || !prewarmDue || stopped()) return;
@@ -574,6 +630,32 @@ export function watchHpc(out: ClusterOut, options: HpcOptions): HpcWatcher {
             prewarming = null;
             startPrewarm();
         });
+    };
+    /**
+     * Read the GPUs of the running jobs that ask for one, each on its own node (poll/gpu.ts),
+     * behind the page as the prewarm is: a poll that read the queue starts it, and nothing waits
+     * on it. Its answer replaces every reading, so a job that ended or printed nothing has none,
+     * and the last payload is handed out again with its jobs carrying the new readings. A read
+     * begun under an older connection or window drops its answer; one that fails keeps the last
+     * readings, and the next poll reads again.
+     */
+    const readGpus = (): void => {
+        const ids = gpuJobs(rows.jobs);
+        const command = gpuCommand(ids);
+        if (gpuReading !== null || command === '' || stopped()) return;
+        const began = asking;
+        gpuReading = (async (): Promise<void> => {
+            try {
+                const result = await runner(connectionOf(current), command, GPU_TIMEOUT_MS);
+                if (stopped() || began !== asking) return;
+                gpuReadings = parseGpuAnswer(result.stdout, ids);
+                rows = { ...rows, jobs: withGpus(rows.jobs) };
+                const held = out.latest();
+                if (held !== undefined) out.publish({ ...held, jobs: withGpus(held.jobs) });
+            } catch {
+                // A failed read keeps the last readings.
+            }
+        })().finally(() => (gpuReading = null));
     };
     /**
      * The poll in flight, if there is one, and the one follow-up poll every refresh asked for
@@ -658,6 +740,7 @@ export function watchHpc(out: ClusterOut, options: HpcOptions): HpcWatcher {
                 lastOk = '';
                 quota = [];
                 prewarmDue = false;
+                gpuReadings = new Map();
                 asked.clear();
                 options.logPaths?.clear();
                 out.publish(degraded('starting'));

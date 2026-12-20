@@ -3,7 +3,9 @@
 // typed filter draws instead, the listings that failed, the git decoration, the problem marks, the
 // bookmark stars and the presses that write into the record. The Files view and a project card both
 // build their tree from this, each from the roots it draws, the folder it is rooted at and the
-// record it owns.
+// record it owns. Where the files come from is the client the tree is built from: Live HPC's Files
+// section hands it one whose file and explorer stores read and write a cluster's folders
+// (state/sources/fs-parts/cluster-files.svelte.ts), and marks its tree `bare`.
 //
 // Everything here is read from the owner's record (`filesViewOf`), so a record of the wrong shape
 // is an empty tree, and a press writes nothing into a record that was cleared with its tab
@@ -76,6 +78,11 @@ export type RootedInput = {
      * no ignored entry (a project card's) lists none from its first draw.
      */
     toggles?: Pick<FilesView, 'showHidden' | 'showIgnored'>;
+    /**
+     * Whether the tree's files are no folder of this machine (a cluster's, whose stores the client
+     * it is built from carries), which draws no git mark, no problem mark and no bookmark star.
+     */
+    bare?: boolean;
 };
 
 export type RootedTree = ReturnType<typeof createRootedTree>;
@@ -161,7 +168,7 @@ export function createRootedTree(client: ClientState, input: RootedInput) {
      */
     const fold = $derived(
         statusFold(
-            repositories('all').flatMap((group) => {
+            (input.bare === true ? [] : repositories('all')).flatMap((group) => {
                 const git = gitFor(group.shown);
                 return git !== null && git.repository && git.error === null
                     ? [{ dir: group.base, git }]
@@ -171,6 +178,7 @@ export function createRootedTree(client: ClientState, input: RootedInput) {
     );
     /** What the Problems view counts for a row: its errors and warnings, from the store's fold. */
     function problemOf(root: string, path: string, kind: 'file' | 'dir'): ProblemMark | null {
+        if (input.bare === true) return null;
         return problemMarkOf(
             kind === 'dir' ? problems.folderCounts(root, path) : problems.fileCounts(root, path),
             kind
@@ -179,7 +187,7 @@ export function createRootedTree(client: ClientState, input: RootedInput) {
 
     const marks = $derived(bookmarks());
     /** The row keys a bookmark of the reader's own names, which the tree draws its star from. */
-    const marked = $derived(markedKeys(marks.entries));
+    const marked = $derived(input.bare === true ? [] : markedKeys(marks.entries));
     /**
      * The open folders on screen the server would not list. Without this a root whose directory
      * has moved is drawn as an open folder holding nothing, which is the one thing it is not. Only

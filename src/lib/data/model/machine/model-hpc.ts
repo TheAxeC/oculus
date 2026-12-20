@@ -15,6 +15,17 @@ export type ToldFailure = { kind: string; fix: string };
  * not answer) or `error` (anything else).
  */
 type HpcStatus = 'starting' | 'ok' | 'unreachable' | 'slurm_down' | 'error';
+
+/**
+ * One GPU of a running job as `nvidia-smi` read it on the job's node: its use in percent, and its
+ * memory used and in all, in MiB.
+ */
+export type HpcGpuReading = { util: number; used: number; total: number };
+
+/**
+ * A job of the queue. `gpus` is the count of GPUs it asks for, empty for none; `gpuRead` is what
+ * the last read of a running job's GPUs answered, one reading per GPU, absent until one answered.
+ */
 export type HpcJob = {
     id: string;
     name: string;
@@ -29,18 +40,29 @@ export type HpcJob = {
     priority: string;
     start: string;
     reason: string;
+    gpuRead?: HpcGpuReading[];
 };
+
+/**
+ * A finished job of the accounting window. `gpuHeld` is the GPUs it held, null for none; `gpuUse`
+ * their average use in percent and their largest memory where the cluster records them, null where
+ * it records neither, each part null where it records only the other.
+ */
 export type HpcRecent = {
     id: string;
     name: string;
+    partition: string;
     state: string;
     exit: string;
     elapsed: string;
+    start: string;
     end: string;
     memPct: number | null;
     memUsed: string;
     memReq: string;
     cpuPct: number | null;
+    gpuHeld: { count: number; type: string } | null;
+    gpuUse: { util: number | null; mem: string | null } | null;
 };
 export type HpcPartition = {
     partition: string;
@@ -50,6 +72,37 @@ export type HpcPartition = {
     gres: string;
 };
 export type HpcQuotaItem = { name: string; used: string; limit: string; pct: number };
+
+/**
+ * One program of the cluster account running on the login node, as `ps` read it: its process id,
+ * how long it has run in `ps`'s own form (`[[dd-]hh:]mm:ss`), its CPU percent, the memory it holds
+ * in KiB, and its command line.
+ */
+export type HpcProgram = {
+    pid: string;
+    elapsed: string;
+    cpu: number;
+    rssKib: number;
+    command: string;
+};
+
+/**
+ * One terminal session of the cluster account on the login node: a tmux session, with the socket
+ * its server listens on, its window count and when it was made (ISO), or a screen session, whose
+ * `socket` is `<pid>.<name>` as `screen -ls` lists it and which carries neither. `attached` is
+ * whether a terminal is attached to it.
+ */
+export type HpcMux = {
+    kind: 'tmux' | 'screen';
+    socket: string;
+    name: string;
+    windows: number | null;
+    attached: boolean;
+    created: string | null;
+};
+
+/** The login node's reading of a poll: the account's own programs and its terminal sessions. */
+export type HpcLogin = { programs: HpcProgram[]; sessions: HpcMux[] };
 
 /**
  * What `ssh -G` says the connection of a cluster resolves to, read with the options the poll
@@ -77,6 +130,8 @@ export type HpcPayload = {
     recent: HpcRecent[];
     sinfo: HpcPartition[];
     quota: HpcQuotaItem[];
+    /** The login node's reading of the last poll that answered for it, absent before one. */
+    login?: HpcLogin;
     updated: string;
     /**
      * When the cluster last answered for the queue, so a failed poll can say how old the queue

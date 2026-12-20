@@ -95,9 +95,9 @@ type AnsweredMain = MainState & { build: BuildOutcome };
 
 /**
  * The state of a project: the served root that holds it (the workspace folder holding its hub, or
- * its repository's root), its folder under that root, the folder its mains sit in against that folder,
- * and one state per main file. The folder is empty for a project of a repository, which is its
- * root's top.
+ * its repository's root), its folder under that root, the folder its mains sit in against that
+ * folder, and one state per main file. The folder is empty for a project of a repository, which is
+ * its root's top.
  */
 export type ProjectAnswer = {
     root: string;

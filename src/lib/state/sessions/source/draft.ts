@@ -13,9 +13,18 @@
 // A draft over a file on disk holds `base`, the hash of the bytes it last read or wrote, which a
 // save sends so that the server refuses a file that is not the one the tab read, and `disk`, what
 // the server's channel for the file last said of it (disk.svelte.ts).
+//
+// A file of a cluster's folder (address.ts `CLUSTER_ROOT`), opened from Live HPC's Files section,
+// is read and saved through the cluster route over ssh, with the page's token, by the same rules:
+// the same cut, the same test of its bytes and the same `base`; no channel follows it.
 
 import { z } from 'zod';
-import { LOCAL_ROOT, OCULUS_CONFIG_ROOT } from '../../../data/helpers/files/address.ts';
+import {
+    CLUSTER_FILES_PATH,
+    LOCAL_ROOT,
+    OCULUS_CONFIG_ROOT,
+    clusterOfRoot
+} from '../../../data/helpers/files/address.ts';
 import { isWholeText } from '../../../data/helpers/files/text-kind.ts';
 import { optionalTextShape, readAs, readJson } from '../../../data/shapes/shapes.ts';
 import { TEXT_LIMIT } from '../../sources/fs.ts';
@@ -24,6 +33,7 @@ import type { HeadStage } from '../../sources/repositories/file-git.ts';
 import { fileBytesUrl } from '../../sources/fs.svelte.ts';
 import { digestOf, readCappedBytes } from '../../sources/fs-transport.ts';
 import { answerRefusal, refusedAnswer } from '../../shared/answers/answers.ts';
+import { postWithToken, type TokenSource } from '../../shared/stores/token-post.ts';
 import { t } from '../../shared/words/text.ts';
 
 /**
@@ -396,15 +406,18 @@ export function sourceInfoUrl(root: string, path: string): string {
 export async function loadSource(
     root: string,
     path: string,
-    limit: number = TEXT_LIMIT
+    limit: number = TEXT_LIMIT,
+    tokens?: TokenSource
 ): Promise<SourceLoad> {
     try {
-        const response = await fetch(fileBytesUrl(root, path), { cache: 'no-cache' });
+        const response = await bytesOf(root, path, tokens);
         if (!response.ok) {
-            // A `:local` path's 404 names why there is no file (a folder, a link loop); any other
+            // A `:local` path's 404 names why there is no file (a folder, a link loop), and a
+            // cluster's read the remote's own words (no connection, no such file); any other
             // refusal carries no body.
             const said: unknown = await response.json().catch(() => null);
-            const error = refusedAnswer(response.status, answerRefusal(said));
+            const remote = clusterFile(root) ? readAs(saidShape, said)?.error : undefined;
+            const error = remote ?? refusedAnswer(response.status, answerRefusal(said));
             return { ok: false, error, status: response.status };
         }
         const held = await readCappedBytes(response, limit);
@@ -418,6 +431,33 @@ export async function loadSource(
     } catch (error) {
         return failure(error instanceof Error ? error.message : String(error));
     }
+}
+
+/** The words a cluster route's refusal carries. */
+const saidShape = z.object({ error: z.string() });
+
+/**
+ * One file's bytes: from the file route, or, for a folder of a cluster, from the cluster route's
+ * read, which runs ssh and so is posted with the page's token.
+ */
+function bytesOf(root: string, path: string, tokens?: TokenSource): Promise<Response> {
+    if (!clusterFile(root)) return fetch(fileBytesUrl(root, path), { cache: 'no-cache' });
+    if (tokens === undefined) return Promise.reject(new Error(t('source.cluster_no_token')));
+    return postWithToken(CLUSTER_FILES_PATH, { op: 'read', root, path }, tokens);
+}
+
+/** Whether a root is a cluster's folder, which no channel follows and no workspace serves. */
+export function clusterFile(root: string): boolean {
+    return clusterOfRoot(root) !== null;
+}
+
+/** Where a save is sent and what it carries: the source route, or the cluster route's write. */
+export function saveRequest<Body extends { root: string }>(
+    body: Body
+): [Body | (Body & { op: 'write' }), string] {
+    return clusterFile(body.root)
+        ? [{ op: 'write', ...body }, CLUSTER_FILES_PATH]
+        : [body, '/api/source'];
 }
 
 /** A read that got no text and no refusal of the server's: the sentence says why. */
@@ -458,6 +498,8 @@ export async function loadHeadFile(
  */
 export async function loadSourceReadonly(root: string, path: string): Promise<boolean> {
     if (root === OCULUS_CONFIG_ROOT) return true;
+    // A cluster's file is written by its save over ssh, which says when the cluster refuses it.
+    if (clusterFile(root)) return false;
     try {
         const response = await fetch(sourceInfoUrl(root, path));
         if (!response.ok) return false;

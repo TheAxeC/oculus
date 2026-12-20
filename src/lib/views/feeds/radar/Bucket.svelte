@@ -1,11 +1,11 @@
 <script lang="ts">
     // Layer 3, view partial of views/feeds/radar/Radar.svelte. One ordered radar bucket and its
-    // cards, without owning feed rules. The bucket is the group every grouping of a view is drawn
-    // as (ui/controls/heads/GroupHead.svelte), headed by the bucket's glyph, where it has one, and
-    // its label in the bucket's hue, the unknown tone `toneOf` gives for a colour that names no
-    // hue, with the count of its papers; it folds by its control, and the radar keeps the fold. The
-    // cards are drawn in the shared card grid (views/shared/card/record/CardGrid.svelte), each with
-    // its own relevance bar, so the bucket's hue is the heading's alone.
+    // cards, without owning feed rules. The bucket is the heading every group of cards or tiles is
+    // drawn with (ui/controls/heads/GroupHead.svelte), headed by the bucket's glyph, where it has
+    // one, and its label in the bucket's hue, the unknown tone `toneOf` gives for a colour that
+    // names no hue, with the count of its papers; it folds by its control, and the radar keeps the
+    // fold. The cards are drawn in the shared card grid (views/shared/card/record/CardGrid.svelte),
+    // each with its own relevance bar, so the bucket's hue is the heading's alone.
 
     import GroupHead from '$lib/ui/controls/heads/GroupHead.svelte';
     import RadarCard from '../../shared/card/feed/RadarCard.svelte';

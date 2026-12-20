@@ -86,7 +86,7 @@
     import { entryChoices } from '$lib/state/forms/schema';
     import type { RegistryWord } from '$lib/state/shared/page/hubs';
     import { useState } from '$lib/state/client/use';
-    import { said } from '../settings/said';
+    import { said } from '$lib/views/shared/writes/said';
     import InlineItems from './InlineItems.svelte';
     import PlaceControl from './PlaceControl.svelte';
     import SecretBox from './SecretBox.svelte';

@@ -18,9 +18,9 @@
 <script lang="ts">
     // Layer 3, view. LinkedIn reads its Markdown-folder feed, draws posting cadence and two card
     // sections, Ideas and Posted, and keeps its search and its folded sections in this view
-    // instance's saved state. Each section is the group every grouping of a view is drawn as
-    // (ui/controls/heads/GroupHead.svelte), headed with the count of the posts the search leaves,
-    // folded by `ideas` or `posted` under `folded`, its cards in the shared card grid
+    // instance's saved state. Each section is the heading every group of cards or tiles is drawn
+    // with (ui/controls/heads/GroupHead.svelte), headed with the count of the posts the search
+    // leaves, folded by `ideas` or `posted` under `folded`, its cards in the shared card grid
     // (views/shared/card/record/CardGrid.svelte); a post asked to be revealed opens its folded
     // section before it is scrolled to. Add asks for the title and the category in a prompt, writes
     // the idea file and opens it at its body.

@@ -59,6 +59,7 @@ import {
     type PeopleOf
 } from '../../../data/shapes/boards/roles.ts';
 import { projectPeople } from '../../../data/shapes/boards/takes.ts';
+import { onNoLane } from '../../../data/shapes/boards/lanes.ts';
 import { wordsShape } from '../../../data/shapes/boards/words.ts';
 import { readAs } from '../../../data/shapes/shapes.ts';
 import type { WordsOf } from '../../../data/shapes/vocab-keys.ts';
@@ -81,7 +82,6 @@ import {
     laneItems,
     lanes,
     tierWords,
-    unplaced,
     waiting,
     type AwaitingRow,
     type TierWord,
@@ -556,9 +556,8 @@ function awaitingTotal(strip: Waiting): number {
 
 /**
  * How many rows the kept sections lack against the whole ones. The command center counts its
- * overdue, dated and snoozed lines, its venue-load rows and the projects its rows of manifests
- * behind and of projects on no lane name; the tasks section its lines, dated or not; the awaiting
- * box the names it lists; each lane and each column of the band its cards.
+ * overdue, dated and snoozed lines and its venue-load rows; the tasks section its lines, dated or
+ * not; the awaiting box the names it lists; each lane and each column of the band its cards.
  */
 function hiddenOf(whole: FocusSections, kept: FocusSections): FocusHidden {
     const lines = (pick: (week: Ticker) => TickerItem[]): number =>
@@ -567,11 +566,7 @@ function hiddenOf(whole: FocusSections, kept: FocusSections): FocusHidden {
         lines((week) => week.overdue) +
         lines((week) => week.deadlines) +
         lines((week) => week.snoozed) +
-        missing(whole.week.venueLoad, kept.week.venueLoad, (one) => one.id ?? one.label) +
-        (whole.week.behind?.count ?? 0) -
-        (kept.week.behind?.count ?? 0) +
-        (whole.week.unplaced?.count ?? 0) -
-        (kept.week.unplaced?.count ?? 0);
+        missing(whole.week.venueLoad, kept.week.venueLoad, (one) => one.id ?? one.label);
     const laneHidden = Object.fromEntries(
         Object.entries(whole.lanes).map(([key, held]) => [
             key,
@@ -610,11 +605,12 @@ function entryAt(
  * Whether Mine only would hide a row of the page the windows in force draw (`whole`), read before
  * any other choice of the filter, as a project board reads its own before any filter: whether a
  * record the page's sections draw is one Mine only does not keep. The records are each lane card's
- * project, the projects no lane takes, each ticker line's project, entry or funding scheme, each
- * band card's entry, and the grants and applications the Awaiting box lists. Every live project the
- * venue-load and manifests-behind rows count is on a lane or is one no lane takes, and the Awaiting
- * box's other rows count lane projects. A record is read under its own hub's roles, and a ticker
- * line that names people of its own by those people, as `linePeopleRule` reads it.
+ * project, each ticker line's project, entry or funding scheme, each band card's entry, and the
+ * grants and applications the Awaiting box lists, and the projects no lane takes
+ * (data/shapes/boards/lanes.ts `onNoLane`), since every live project the venue-load rows count is
+ * on a lane or is one of those. The Awaiting box's other rows count lane projects. A record is read
+ * under its own hub's roles, and a ticker line that names people of its own by those people, as
+ * `linePeopleRule` reads it.
  */
 function mineWouldHide(
     snapshot: Snapshot,
@@ -635,7 +631,8 @@ function mineWouldHide(
         one !== undefined && !keepsScheme(one, held.collections, rule, scope);
     const projects = Object.values(held.projects);
     if (Object.values(whole.lanes).some((lane) => lane.some(project))) return true;
-    if (unplaced(projects, config, scope.wordsOf).some(project)) return true;
+    const noLane = (one: Project): boolean => onNoLane(one, scope.wordsOf(rootOf(one)));
+    if (projects.filter(noLane).some(project)) return true;
     const week = whole.week;
     const lines = [...week.overdue, ...week.deadlines, ...week.tasks, ...week.snoozed];
     // A scheme's follow-up names the collection of its hub whose entry names the funding registry.

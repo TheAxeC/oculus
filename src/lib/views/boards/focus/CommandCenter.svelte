@@ -18,15 +18,19 @@
     // `openLine`), the collection's view when that page cannot be found; a lead line reveals the
     // lead in the Leads view; refresh lines ask the shell for the Update tray through the ui store.
     //
-    // The lines of Needs attention beside the board's own two rows are the views' own, each handed
-    // by its registration's `attention` hook over the portfolio the Focus filter keeps, already
-    // worded, and gathered in the board's fixed order (command-lines.ts): the Inbox's, LinkedIn's
-    // and Venues' before the two rows, the Repositories', Deposits', Sessions' and Calendar's after
-    // them. A press on a line opens what the line names: a view, a record revealed in it or the tab
-    // state it is opened with, or a session. A line that covers several items (the threads of the
-    // plate, the repositories with work not pushed) folds open to them, closed until the reader
-    // opens it, the fold kept in the tab's state by the board; a thread's sender and subject are
-    // drawn as the characters they hold, since a mail header is not Markdown.
+    // The lines of Needs attention and At a glance are the views' own, each handed by its
+    // registration's `attention` hook over the portfolio the Focus filter keeps, already worded,
+    // and gathered in the order of the group's list of the layout's `command_center:`
+    // (state/boards/focus/fix.ts `commandCenter`, command-lines.ts). The lines of To fix are the
+    // audit's open findings of the kinds its list names, read from the open rows of the findings
+    // store (state/system/findings/findings.svelte.ts), over the projects the Focus filter keeps
+    // (fix.ts `fixItems`), each naming its project by the board's label mode and saying the
+    // finding's sentence. A press on a line opens what the line names: a view, a record revealed
+    // in it or the tab state it is opened with, or a session; a line of To fix opens the view where
+    // its finding is set right. A line that covers several items (the threads of the plate, the
+    // repositories with work not pushed) folds open to them, closed until the reader opens it, the
+    // fold kept in the tab's state by the board; a thread's sender and subject are drawn as the
+    // characters they hold, since a mail header is not Markdown.
     //
     // The right of the heading row holds one button per usage account with a window read, its label
     // and its windows' use (command-lines.ts `usageButtons`), a click on it opening the Usage view;
@@ -40,12 +44,14 @@
         tickerCategories,
         type TickerItem
     } from '$lib/state/boards/ticker';
-    import type { FoldKey, Snapshot } from '$lib/state/boards/focus';
+    import { focusLabel, type FoldKey, type Snapshot } from '$lib/state/boards/focus';
+    import { commandCenter, fixItems } from '$lib/state/boards/focus/fix';
     import { refresh } from '$lib/state/feeds/feeds';
     import { t } from '$lib/state/shared/words/text';
     import { instanceMap, recordField } from '$lib/state/workbench/layout';
+    import { openFocusFindings } from '$lib/state/workbench/navigation/status';
     import { act, fileBlock, openLine, rowMaker, type SectionProps } from './rows';
-    import { AFTER, BEFORE, attentionRun, usageButtons } from './command-lines';
+    import { attentionRun, fixRun, usageButtons, type CommandPress } from './command-lines';
     import CommandCenterView from './CommandCenterView.svelte';
     import { useState } from '$lib/state/client/use';
     import { vocabOf } from '$lib/state/shared/words/tones';
@@ -54,10 +60,12 @@
 
     const {
         entities: { usage },
+        findings,
         inbox: { state: inboxState },
         layout: { openView },
         registry,
         schedule: { offered, taskLabel },
+        selectors: { configMap },
         terminals: { openSession },
         ui: { instanceState, requestUpdateTray, setInstanceState }
     } = client;
@@ -154,19 +162,35 @@
         };
     });
 
+    /** The words of the three listed groups in drawing order, by the layout's `command_center:`. */
+    const lists = $derived(commandCenter(configMap()).groups);
+
     /**
-     * The views' lines of Needs attention, over the portfolio the Focus filter keeps: the run
-     * before the board's own two rows and the run after them, each with what its rows open and
-     * which of them fold.
+     * The lines of Needs attention, To fix and At a glance over the portfolio the Focus filter
+     * keeps, each with what its rows open and which of them fold.
      */
     const attention = $derived.by(() => {
         if (snapshot === null) return null;
         const scope = { snapshot, now };
+        const projects = Object.values(snapshot.entities.projects);
+        const mode = configMap().focus_label_mode;
         return {
-            before: attentionRun(BEFORE, registry, client, scope, isOpen),
-            after: attentionRun(AFTER, registry, client, scope, isOpen)
+            needs: attentionRun(lists.needs_attention, registry, client, scope, isOpen),
+            fix: fixRun(fixItems(lists.to_fix, findings.open(), projects), (project) =>
+                focusLabel(project, mode)
+            ),
+            glance: attentionRun(lists.at_a_glance, registry, client, scope, isOpen)
         };
     });
+
+    /** The press of one row of the three listed groups, by the row's id. */
+    function pressOf(id: string): CommandPress | undefined {
+        return (
+            attention?.needs.presses.get(id) ??
+            attention?.fix.presses.get(id) ??
+            attention?.glance.presses.get(id)
+        );
+    }
 
     /** The buttons of the heading row for the usage accounts, by account. */
     const usageRow = $derived(usageButtons(usage()?.accounts ?? []));
@@ -223,13 +247,18 @@
     }
 
     /**
-     * Open what one line of Needs attention names: a session in the page's Terminal tab, or a view,
-     * opened with the tab state the line gives and with the fields it sets written over the state
-     * of the tab it lands on.
+     * Open what one line of the command center names: a session in the page's Terminal tab, the
+     * board's own Findings section opened and scrolled into view, or a view, opened with the tab
+     * state the line gives and with the fields it sets written over the state of the tab it lands
+     * on.
      */
     function pickAttention(id: string): void {
-        const press = attention?.before.presses.get(id) ?? attention?.after.presses.get(id);
+        const press = pressOf(id);
         if (press === undefined) return;
+        if ('findings' in press) {
+            openFocusFindings(openView, { instanceState, setInstanceState });
+            return;
+        }
         if ('session' in press) {
             openSession({
                 session: press.session,
@@ -247,7 +276,7 @@
 
     /** The press of the fold control of a line of Needs attention, by the line's row. */
     function foldAttention(id: string): void {
-        const key = attention?.before.folds.get(id) ?? attention?.after.folds.get(id);
+        const key = attention?.needs.folds.get(id) ?? attention?.glance.folds.get(id);
         if (key !== undefined) onfold(key);
     }
 
@@ -264,17 +293,16 @@
 </script>
 
 <CommandCenterView
-    {week}
     {view}
     {open}
     {hidden}
     {ontoggle}
-    attentionRows={attention?.before.rows ?? []}
-    laterRows={attention?.after.rows ?? []}
+    attentionRows={attention?.needs.rows ?? []}
+    fixRows={attention?.fix.rows ?? []}
+    glanceRows={attention?.glance.rows ?? []}
     onfold={foldAttention}
     {usageRow}
     refreshRows={refreshView.rows}
-    {onproject}
     onpick={pick}
     onaction={run}
     onattention={pickAttention}

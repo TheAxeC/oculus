@@ -28,12 +28,13 @@
     // the first Escape, so the tray stays open behind it and the next Escape closes it. A press on
     // the ground beside it closes it, and a schedule dialog left open goes with it.
     //
-    // Schedules and Tasks are each the group every grouping of a view is drawn as
-    // (ui/controls/heads/GroupHead.svelte). The tray has no pane state, so it holds whether each of
-    // the two is open for the life of the page, across its closing and opening, and saves nothing.
+    // Schedules and Tasks are each a section with the explorer heading
+    // (ui/tree/TreeSection.svelte), sticking at the tray's top while its rows scroll, the rows
+    // under the heading's name. The tray has no pane state, so it holds whether each of the two is
+    // open for the life of the page, across its closing and opening, and saves nothing.
 
     import Confirm from '$lib/ui/controls/confirm/Confirm.svelte';
-    import GroupHead from '$lib/ui/controls/heads/GroupHead.svelte';
+    import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import Glyph from '$lib/ui/display/Glyph.svelte';
     import Modal from '$lib/ui/frame/Modal.svelte';
     import ScheduleDialog from './ScheduleDialog.svelte';
@@ -167,65 +168,70 @@
                     open={schedulesOpen}
                     ontoggle={() => (schedulesOpen = !schedulesOpen)}
                 />
-                <GroupHead
-                    data-tasks
-                    aria-label={t('app.tasks.tasks')}
-                    label={t('app.tasks.tasks')}
-                    open={tasksOpen}
-                    ontoggle={() => (tasksOpen = !tasksOpen)}
-                >
-                    <div class="tasks">
-                        {#if schedule.noTasks() !== ''}
-                            <p class="none">{schedule.noTasks()}</p>
-                        {/if}
-                        {#each tasks as task (task.key)}
-                            <div class="task" data-task={task.kind} data-hub={task.hub}>
+                <section class="part" data-tasks aria-label={t('app.tasks.tasks')}>
+                    <TreeSection
+                        id="tasks"
+                        label={t('app.tasks.tasks')}
+                        open={tasksOpen}
+                        ontoggle={() => (tasksOpen = !tasksOpen)}
+                        sticky
+                        keep
+                        plain
+                        headingCase="none"
+                    >
+                        <div class="tasks">
+                            {#if schedule.noTasks() !== ''}
+                                <p class="none">{schedule.noTasks()}</p>
+                            {/if}
+                            {#each tasks as task (task.key)}
+                                <div class="task" data-task={task.kind} data-hub={task.hub}>
+                                    <ToolButton
+                                        label={task.label}
+                                        title={task.note}
+                                        glyph={running === task.key ? 'sync' : undefined}
+                                        turning={running === task.key}
+                                        active={running === task.key}
+                                        disabled={running !== null || chatting}
+                                        onclick={() => start(task)}
+                                    />
+                                    {#if task.from !== null}
+                                        <span class="last">{lastLine(task.from, task.last)}</span>
+                                        <span class="sep" aria-hidden="true">
+                                            {t('sessions.meta_sep')}
+                                        </span>
+                                    {/if}
+                                    <span class="next" data-next>{task.next}</span>
+                                    <ToolButton
+                                        label={t('app.tasks.schedule')}
+                                        compact
+                                        onclick={() =>
+                                            schedule.openDialog({
+                                                task: task.kind,
+                                                hub: task.hub,
+                                                name: task.label
+                                            })}
+                                    />
+                                    {#if task.from === 'inbox'}
+                                        <span class="note">
+                                            <Glyph name="info" />
+                                            {task.note}
+                                        </span>
+                                    {/if}
+                                </div>
+                            {/each}
+                            <div class="task" data-task="chat">
                                 <ToolButton
-                                    label={task.label}
-                                    title={task.note}
-                                    glyph={running === task.key ? 'sync' : undefined}
-                                    turning={running === task.key}
-                                    active={running === task.key}
+                                    label={t('app.chat')}
+                                    glyph="chat"
+                                    title={t('server.chat.seed_portfolio')}
+                                    active={chatting}
                                     disabled={running !== null || chatting}
-                                    onclick={() => start(task)}
+                                    onclick={chat}
                                 />
-                                {#if task.from !== null}
-                                    <span class="last">{lastLine(task.from, task.last)}</span>
-                                    <span class="sep" aria-hidden="true">
-                                        {t('sessions.meta_sep')}
-                                    </span>
-                                {/if}
-                                <span class="next" data-next>{task.next}</span>
-                                <ToolButton
-                                    label={t('app.tasks.schedule')}
-                                    compact
-                                    onclick={() =>
-                                        schedule.openDialog({
-                                            task: task.kind,
-                                            hub: task.hub,
-                                            name: task.label
-                                        })}
-                                />
-                                {#if task.from === 'inbox'}
-                                    <span class="note">
-                                        <Glyph name="info" />
-                                        {task.note}
-                                    </span>
-                                {/if}
                             </div>
-                        {/each}
-                        <div class="task" data-task="chat">
-                            <ToolButton
-                                label={t('app.chat')}
-                                glyph="chat"
-                                title={t('server.chat.seed_portfolio')}
-                                active={chatting}
-                                disabled={running !== null || chatting}
-                                onclick={chat}
-                            />
                         </div>
-                    </div>
-                </GroupHead>
+                    </TreeSection>
+                </section>
                 {#if said !== ''}
                     <p class="said">{said}</p>
                 {/if}
@@ -248,8 +254,8 @@
 {/if}
 
 <style>
-    /* The tray is the scroller its group strips stick in, so the strips take its own top padding
-       off their `top` (ui/frame/Pane.svelte, `--pane-pad-top`) and stand at its top edge whole. */
+    /* The tray is the scroller its section headings stick in, so they take its own top padding off
+       their `top` (ui/frame/Pane.svelte, `--pane-pad-top`) and stand at its top edge whole. */
     .tray {
         --pane-pad-top: 12px;
         position: relative;
@@ -292,9 +298,12 @@
         font-size: var(--fs-md);
     }
 
+    /* The tasks stand under their heading's name, as the Schedules' rows do
+       (ScheduleList.svelte). */
     .tasks {
         display: grid;
         gap: 6px;
+        padding: 4px 0 0 calc(var(--icon-box) * var(--text-scale, 1) + 12px);
     }
 
     .task {

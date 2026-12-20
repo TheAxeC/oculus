@@ -23,9 +23,16 @@
 // is data/prose/latex.ts's, exported from here so the views read it by the same rule, and so is the
 // path below a folder (`pathUnder`, data/helpers/files/paths.ts). The names the make items of the
 // Files view offer and write by (`MakeItems`, `HUB_FILE`, `HUB_RECORD`, `HUB_CHOICES`) are
-// data/helpers/hub-names.ts's, exported from here for the tree's menu and dialogs.
+// data/helpers/hub-names.ts's, exported from here for the tree's menu and dialogs. The root of a
+// cluster's folder in Live HPC's Files section and its reading back (`clusterRoot`,
+// `clusterOfRoot`) are data/helpers/files/address.ts's, exported from here for the tree's rows and
+// menu, which hold no Trash, undo or bookmark for a cluster's file.
 
-export { OCULUS_CONFIG_ROOT } from '../../data/helpers/files/address.ts';
+export {
+    OCULUS_CONFIG_ROOT,
+    clusterOfRoot,
+    clusterRoot
+} from '../../data/helpers/files/address.ts';
 export { opensInProgram } from '../../data/helpers/files/opens-in-program.ts';
 export { pathUnder } from '../../data/helpers/files/paths.ts';
 export { isLatexLanguage } from '../../data/prose/latex.ts';

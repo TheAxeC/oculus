@@ -49,8 +49,10 @@
 // resolves a press and approves a save by and the command form draws under its fields, so the
 // lines the form shows are the lines its Save approves; `data/helpers/run/limiter`, the
 // sliding-window count of the app limits, which the page applies to a frame's calls and the
-// server to a host's, so the two count by one rule; `data/helpers/editor`, the order that
-// resolves a tab's editor options (`resolveEditor`) and their types, which the source tab and
+// server to a host's, so the two count by one rule; `data/helpers/run/slurm-time`, the seconds a
+// Slurm time says, which the server reads a finished job's CPU time by and Live HPC a running job's
+// used fraction of its limit by, so the two read a time one way; `data/helpers/editor`, the order
+// that resolves a tab's editor options (`resolveEditor`) and their types, which the source tab and
 // the diff view resolve a tab's options through; and `data/helpers/search/**`, the Search view
 // refusing a query before it sends it and the search route refusing the same query when it arrives,
 // from one rule and one argument list (`query`), and the Search view drawing the replacement of
@@ -141,6 +143,9 @@
 // project boards and the rail read the thresholds and the cadence through it, and the config check
 // words the finding of a refused one by the same entry, so a refused number reads its default on
 // the page as on the server.
+// `data/sources/config/sections/command-center` holds the reading of the layout's
+// `command_center:`, the lines of the Focus command center's groups: the Focus board draws its
+// groups by it and the config check words its findings from it, so the two read the map one way.
 // `data/shapes/project-facts` holds the words a project's records are drawn by (a person's name
 // else key, a pillar's or a domain's title else key, a venue's short name else name, a vocabulary
 // word's label else the word, a code-deposit state's words): the project card, the boards' filter
@@ -347,6 +352,7 @@ export const ALLOWED: Record<string, string[]> = {
         'data/helpers/run/marker',
         'data/helpers/run/chain',
         'data/helpers/run/limiter',
+        'data/helpers/run/slurm-time',
         'data/helpers/editor/editor',
         'data/helpers/search/**',
         'data/file-ops',
@@ -371,6 +377,7 @@ export const ALLOWED: Record<string, string[]> = {
         'data/sources/config/catalog/value-rule',
         'data/sources/config/settings/hub-slice',
         'data/sources/config/sections/focus',
+        'data/sources/config/sections/command-center',
         'data/places/hub-address',
         'data/prose/languages',
         'data/prose/literature',

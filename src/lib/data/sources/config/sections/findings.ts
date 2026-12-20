@@ -18,6 +18,7 @@ import { keyFile, keyPlace, type ConfigWhere } from '../merge/merge.ts';
 import { textCatalog } from '../merge/text.ts';
 import { railFindings } from '../rail.ts';
 import { boardsFindings, categoriesFindings } from './boards.ts';
+import { COMMAND_CENTER, commandCenterFindings } from './command-center.ts';
 import { countsFindings } from './counts.ts';
 import { languageFindings } from './languages.ts';
 import { themeFindings } from './themes.ts';
@@ -48,5 +49,7 @@ export const READER_FINDINGS: readonly ReaderFindings[] = [
     (where, config) => boardsFindings(config, filesOf(where), textCatalog(config)),
     (where, config) => categoriesFindings(config, filesOf(where), textCatalog(config)),
     (where, config) => vocabFindings(config, filesOf(where), textCatalog(config)),
-    (where, config) => countsFindings(config, keyFile(where, 'counts'), textCatalog(config))
+    (where, config) => countsFindings(config, keyFile(where, 'counts'), textCatalog(config)),
+    (where, config) =>
+        commandCenterFindings(config, keyFile(where, COMMAND_CENTER), textCatalog(config))
 ];

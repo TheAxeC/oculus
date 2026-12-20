@@ -50,6 +50,7 @@ import { join, relative } from 'node:path';
 import { z } from 'zod';
 import { TEXT_LIMIT } from '../../data/file-ops.ts';
 import { REPO_SETTINGS } from '../../data/helpers/editor/editor.ts';
+import { explorerOrder } from '../../data/helpers/files/paths.ts';
 import { isWholeText } from '../../data/helpers/files/text-kind.ts';
 import { isMap } from '../../data/helpers/guards.ts';
 import type { FolderMarks } from '../../data/helpers/hub-names.ts';
@@ -326,10 +327,7 @@ export function listDir(
     } catch {
         return { error: 'missing' };
     }
-    entries.sort((left, right) => {
-        if (left.kind !== right.kind) return left.kind === 'dir' ? -1 : 1;
-        return left.name.localeCompare(right.name);
-    });
+    entries.sort(explorerOrder);
     return { entries, at: found.path };
 }
 

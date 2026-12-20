@@ -25,6 +25,7 @@ import { grouped, type MenuItem } from '$lib/ui/menu/menu-items';
 import { absoluteOf, fileTabState } from '$lib/state/workbench/navigation/pages';
 import { tabDeck } from '$lib/state/life/present';
 import {
+    clusterOfRoot,
     languageOf,
     markdownPreviewState,
     MARKDOWN_PREVIEW_VIEW,
@@ -181,6 +182,12 @@ export type RowMenuFacts = {
     attach?: boolean;
     /** Whether the folder is a record's own folder, which offers Detach Folder. */
     detach?: boolean;
+    /**
+     * Whether the row is a cluster's (`clusterOfRoot`), whose menu holds only what the cluster
+     * route runs: opening, the terminal, Cut, Copy and Paste, New File..., New Folder...,
+     * Upload..., the two copies, Rename... and Delete for Good.
+     */
+    remote?: boolean;
 };
 
 /**
@@ -313,8 +320,54 @@ export function rowFacts(
         makeGit: kind !== 'file' && row.up !== true && made?.git === true,
         makeRepository: kind !== 'file' && row.up !== true && made?.repository === true,
         attach: kind !== 'file' && row.up !== true && made?.attach === true,
-        detach: kind !== 'file' && row.up !== true && made?.detach === true
+        detach: kind !== 'file' && row.up !== true && made?.detach === true,
+        remote: clusterOfRoot(row.root) !== null
     };
+}
+
+/**
+ * The items of a cluster's row: Open to the Side and the terminal on a file, New File... and New
+ * Folder... and the terminal on a folder or root, then Cut, Copy and Paste (no Cut or Copy on a
+ * root), Upload... on a folder or root, the two copies, and Rename... and Delete for Good (on no
+ * root); with two or more rows selected, Cut and Copy, the two copies and Delete for Good.
+ */
+function remoteMenu(
+    facts: RowMenuFacts,
+    item: (id: string, label: string) => MenuItem,
+    t: Words
+): MenuItem[] {
+    const terminal = [item(ROW_TERMINAL, t('files.menu_terminal'))];
+    const copies = [
+        item(ROW_COPY_PATH, t('files.menu_copy_path')),
+        item(ROW_COPY_RELATIVE, t('files.menu_copy_relative'))
+    ];
+    const cutCopy = [item(ROW_CUT, t('files.menu_cut')), item(ROW_COPY, t('files.menu_copy'))];
+    const paste = { ...item(ROW_PASTE, t('files.menu_paste')), disabled: !facts.clipboard };
+    const remove = item(ROW_DELETE, t('files.menu_delete_for_good'));
+    if (facts.selection > 1) return grouped([cutCopy, copies, [remove]]);
+    if (facts.kind === 'file') {
+        return grouped([
+            [item(ROW_OPEN_SIDE, t('files.menu_open_side'))],
+            terminal,
+            cutCopy,
+            copies,
+            [item(ROW_RENAME, t('files.menu_rename')), remove]
+        ]);
+    }
+    const created = [
+        item(ROW_NEW_FILE, t('files.menu_new_file')),
+        item(ROW_NEW_FOLDER, t('files.menu_new_folder'))
+    ];
+    const upload = [item(ROW_UPLOAD, t('files.menu_upload'))];
+    if (facts.kind === 'root') return grouped([created, terminal, [paste], upload, copies]);
+    return grouped([
+        created,
+        terminal,
+        [...cutCopy, paste],
+        upload,
+        copies,
+        [item(ROW_RENAME, t('files.menu_rename')), remove]
+    ]);
 }
 
 /**
@@ -339,13 +392,15 @@ export function rowFacts(
  * and Add Folder to Workspace... with Remove Folder from Workspace on a root the reader added.
  * Compare with Selected needs a file selected for compare. With two or more rows selected the menu
  * is the one for the selection: Compare Selected for exactly two files, Cut and Copy, the two
- * copies of every path, and Delete. Each item carries the key hint its id has in `hints`.
+ * copies of every path, and Delete. Each item carries the key hint its id has in `hints`. A
+ * cluster's row has the items of `remoteMenu` instead.
  */
 export function rowMenu(facts: RowMenuFacts, t: Words): MenuItem[] {
     const item = (id: string, label: string): MenuItem => {
         const hint = facts.hints?.[id];
         return hint === undefined ? { id, label } : { id, label, hint };
     };
+    if (facts.remote === true) return remoteMenu(facts, item, t);
     const terminal = item(ROW_TERMINAL, t('files.menu_terminal'));
     const reveal = item(ROW_REVEAL, t('files.menu_reveal'));
     const place = [

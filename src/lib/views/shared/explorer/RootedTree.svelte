@@ -9,8 +9,10 @@
     // actions, and the root menu's Remove asks first (the confirm below) before it takes a root out
     // of the workspace. A refusal of a pick or of the removal is said on the tab's own note line
     // (`answerAt`), which the Files view lays over its foot and a project card draws above its
-    // tree, so the tree draws no refusal line of its own. The header, the `..` row and the Add
-    // Folder control are the caller's: a tree given none draws none.
+    // tree, so the tree draws no refusal line of its own. The header, the `..` row, the Add Folder
+    // control and the controls a caller adds to a row (`rowActions`) are the caller's: a tree
+    // given none draws none. A caller that says failures in a form of its own hands it as
+    // `failed`, which then draws each folder that failed to list.
 
     import type { Snippet } from 'svelte';
     import Confirm from '$lib/ui/controls/confirm/Confirm.svelte';
@@ -51,6 +53,16 @@
         arrowsHidden?: boolean;
         /** The words of the record whose own folder a row is, while Show What Points Here is on. */
         pointsOf?: (root: string, path: string) => string | null;
+        /**
+         * Controls of the caller's drawn on a row after the row's own, handed the row and the
+         * tabindex they take, such as the x of a cluster's folder opened by Go to folder.
+         */
+        rowActions?: Snippet<[TreeRow, number]>;
+        /**
+         * The words of an open folder that failed to list, drawn in the caller's own form for a
+         * failure; none draws each in the failure box.
+         */
+        failed?: Snippet<[string]>;
     };
 
     let {
@@ -63,7 +75,9 @@
         onreorder,
         onmoveheader,
         arrowsHidden = false,
-        pointsOf
+        pointsOf,
+        rowActions,
+        failed
     }: Props = $props();
 
     /** The roots the reader may move, in the order the workspace writes them. */
@@ -89,7 +103,12 @@
 </script>
 
 {#each tree.failures as failure (treeKey(failure.root, failure.path))}
-    <Empty error message={t('files.listing_failed', failure.path || failure.root, failure.error)} />
+    {@const words = t('files.listing_failed', failure.path || failure.root, failure.error)}
+    {#if failed}
+        {@render failed(words)}
+    {:else}
+        <Empty error message={words} />
+    {/if}
 {/each}
 <Tree
     rows={tree.shown}
@@ -119,6 +138,7 @@
     onrefused={(note: string, told: boolean) => tree.tab.answerAt(owner, { note, told })}
     {arrowsHidden}
     {pointsOf}
+    {rowActions}
 />
 {#if tree.filtering && matchedNothing(tree.shown)}
     <Empty message={t('files.filter_none')} glyph={t('files.none_glyph')} />

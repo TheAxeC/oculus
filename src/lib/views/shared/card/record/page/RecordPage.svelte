@@ -4,13 +4,13 @@
     // with no tint, one column at a gap of 12 px, the outcome line of the last write on a
     // `Surface`, in the danger colour for a view that says so (`saidError`), the record's card, the
     // section of the open findings about the record the view names (`findingsOf`, with a hub's own
-    // beside them, `findingsAlso`, findings/FindingsSection.svelte), then, for a record whose page counts its projects (`row`),
-    // the row of count buttons (RecordCounts.svelte), then the page's blocks. A project's, a
-    // person's and an entry's page hand the row and draw each block under its small label
-    // (RecordField.svelte); a record with no project and no project waiting on it draws no row. A
-    // lead's and a Lit Watch paper's page, the career file, a project set and a LinkedIn post hand
-    // no row, and draw their sections as they choose. With no tint under it, a block a view draws
-    // outside a card sits on a `Surface` of its own.
+    // beside them, `findingsAlso`, findings/FindingsSection.svelte), then, for a record whose page
+    // counts its projects (`row`), the row of count buttons (RecordCounts.svelte), then the page's
+    // blocks. A project's, a person's and an entry's page hand the row and draw each block under
+    // its small label (RecordField.svelte); a record with no project and no project waiting on it
+    // draws no row. A lead's and a Lit Watch paper's page, the career file, a project set and a
+    // LinkedIn post hand no row, and draw their sections as they choose. With no tint under it, a
+    // block a view draws outside a card sits on a `Surface` of its own.
     //
     // A board opens a page as the preview tab of the pane beside it, which the next record opened
     // takes over. Typing anywhere in the tab keeps the tab, so a half-typed form is never replaced.
@@ -55,7 +55,9 @@
          * (../findings/FindingsSection.svelte); a page about no record lists none.
          */
         findingsOf?: FindingRecord;
-        /** Findings the section lists beside those about the record: a hub's own, by their files. */
+        /**
+         * Findings the section lists beside those about the record: a hub's own, by their files.
+         */
         findingsAlso?: FindingRow[];
         /** The record's row of count buttons, drawn under the card; none draws no row. */
         row?: RecordRow;

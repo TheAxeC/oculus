@@ -1,23 +1,21 @@
-// Layer 2, client state. Collection cards and the two attention rows of projects for Focus: the
-// manifests behind their docs and the projects no lane shows, work in flight or ideas of the
-// Projects and Personal boards. All values are derived from the supplied snapshot and config; the
-// view resolves configured colours through toneOf. A record is read under the words of its own hub
-// when `wordsOf` (data/shapes/vocab-keys.ts) gives them: a project's stage, and the row of
-// `fund_stages`, `position_stages` or `teaching_stages` of the entry's hub its status falls in; the
-// stages of the band's columns are those of every hub's words.
+// Layer 2, client state. Collection cards for Focus's band, and the date a dated entry's line and
+// card read. All values are derived from the supplied snapshot and config; the view resolves
+// configured colours through toneOf. An entry is read under the words of its own hub when
+// `wordsOf` (data/shapes/vocab-keys.ts) gives them: the row of `fund_stages`, `position_stages` or
+// `teaching_stages` of the entry's hub its status falls in; the stages of the band's columns are
+// those of every hub's words.
 
 import { z } from 'zod';
-import type { Collection, Entry, Id, Project, Snapshot } from '../../../data/model/index.ts';
+import type { Collection, Entry, Snapshot } from '../../../data/model/index.ts';
 import { readPeriod } from '../../../data/helpers/dates.ts';
 import { text as str } from '../../../data/helpers/guards.ts';
-import { focusNumber } from '../../../data/sources/config/sections/focus.ts';
 import {
     bareId,
     flaggedCollections,
     registryCollections,
     rootOf
 } from '../../../data/helpers/hub-names.ts';
-import { hasWord, type WordsOf } from '../../../data/shapes/vocab-keys.ts';
+import type { WordsOf } from '../../../data/shapes/vocab-keys.ts';
 import {
     anyValueShape,
     fieldItemsShape,
@@ -25,45 +23,7 @@ import {
     rowsShape,
     wordShape
 } from '../../../data/shapes/shapes.ts';
-import { closesDeadline, deadlineMet, labelOf } from '../focus.ts';
-
-/** How many project links an attention row of projects draws before its "(+N more)". */
-const ROW_LINKS = 4;
-
-/**
- * The manifest-lag attention line, with the four project links it draws and the remainder count.
- */
-export type ManifestBehind = {
-    count: number;
-    projects: { id: Id; label: string; days: number }[];
-    more: number;
-};
-
-/**
- * The attention row of the projects no lane shows, with the four project links it draws and the
- * remainder count, the shape of the manifest-lag line.
- */
-export type Unplaced = {
-    count: number;
-    projects: { id: Id; label: string }[];
-    more: number;
-};
-
-/**
- * The attention row of the projects `unplaced` of state/boards/focus.ts gives, in title order, or
- * null when there are none.
- */
-export function unplacedRow(missing: Project[]): Unplaced | null {
-    if (missing.length === 0) return null;
-    const sorted = [...missing].sort((a, b) => a.title.localeCompare(b.title));
-    return {
-        count: sorted.length,
-        projects: sorted
-            .slice(0, ROW_LINKS)
-            .map((project) => ({ id: project.id, label: labelOf(project) })),
-        more: Math.max(0, sorted.length - ROW_LINKS)
-    };
-}
+import { closesDeadline, deadlineMet } from '../focus.ts';
 
 /** One card of the band above the lanes. */
 export type BandItem = {
@@ -98,37 +58,6 @@ export type Band = {
     applications: BandStage[];
     education: BandStage[];
 };
-
-/**
- * The projects whose stage carries `live` in `stages` of their own hub's words whose manifest lags
- * their documents past the grace of `stale_lag_days` under `focus:`.
- */
-export function manifestsBehind(
-    projects: Project[],
-    config: Record<string, unknown>,
-    wordsOf?: WordsOf
-): ManifestBehind | null {
-    const grace = focusNumber(config, 'stale_lag_days');
-    if (grace === null) return null;
-    const stale = projects
-        .filter(
-            (project) =>
-                hasWord(wordsOf?.(rootOf(project)) ?? config, 'stages', 'live', project.stage) &&
-                project.staleDays !== undefined &&
-                project.staleDays >= grace
-        )
-        .sort((a, b) => (b.staleDays ?? 0) - (a.staleDays ?? 0) || a.title.localeCompare(b.title));
-    if (stale.length === 0) return null;
-    return {
-        count: stale.length,
-        projects: stale.slice(0, ROW_LINKS).map((project) => ({
-            id: project.id,
-            label: labelOf(project),
-            days: project.staleDays ?? 0
-        })),
-        more: Math.max(0, stale.length - ROW_LINKS)
-    };
-}
 
 /** The lists of stages of config/catalogs/vocab.yml the band's three columns stack cards by. */
 type StageList = 'fund_stages' | 'position_stages' | 'teaching_stages';

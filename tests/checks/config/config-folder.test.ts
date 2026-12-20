@@ -168,6 +168,7 @@ describe("oculus's own config directory", () => {
             'floats',
             'boards',
             'counts',
+            'command_center',
             'docs',
             'focus_label_mode',
             'map_label_mode'

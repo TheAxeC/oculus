@@ -46,15 +46,16 @@
     // field like any pick. A Revert while the write is out leaves the field as the Revert left it
     // (`unlessReverted`).
     //
-    // Each section is the group every grouping of a view is drawn as
-    // (ui/controls/heads/GroupHead.svelte), headed with its name and folded by it under `folded` of
-    // the tab's state (views/shared/card/pane-fold.ts), beside the edits the draft keeps there. The
-    // groups are `formGroups` of state/forms/record-fields.ts, so no field of a schema is left
-    // undrawn.
+    // Each section has the explorer heading (ui/tree/TreeSection.svelte), headed with its name in
+    // its own letter case, sticking at the top of the pane while its fields scroll, and folded by
+    // its name under `folded` of the tab's state (views/shared/card/pane-fold.ts), beside the edits
+    // the draft keeps there; its folded fields stay in the page, hidden until found, and its fields
+    // stand under the heading's name. The groups are `formGroups` of state/forms/record-fields.ts,
+    // so no field of a schema is left undrawn.
 
     import Tag from '$lib/ui/controls/Tag.svelte';
     import Empty from '$lib/ui/frame/Empty.svelte';
-    import GroupHead from '$lib/ui/controls/heads/GroupHead.svelte';
+    import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import Pane from '$lib/ui/frame/Pane.svelte';
     import Toolbar from '$lib/ui/frame/toolbar/Toolbar.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
@@ -278,26 +279,34 @@
             />
         {:else}
             {#each groups as group (group.name)}
-                <GroupHead
-                    data-section={group.name}
-                    label={group.name}
-                    open={fold.open(group.name)}
-                    ontoggle={() => fold.toggle(group.name)}
-                >
-                    <EntryForm
-                        fields={group.fields}
-                        {valueOf}
-                        onedit={edit}
-                        {writable}
-                        {changed}
-                        choices={target.choices}
-                        note={target.note}
-                        {refusals}
-                        {empty}
-                        addPerson={addTo(target.root)}
-                        people={target.people}
-                    />
-                </GroupHead>
+                <div class="group" data-section={group.name}>
+                    <TreeSection
+                        id={`form:${group.name}`}
+                        label={group.name}
+                        open={fold.open(group.name)}
+                        ontoggle={() => fold.toggle(group.name)}
+                        sticky
+                        keep
+                        plain
+                        headingCase="none"
+                    >
+                        <div class="fields">
+                            <EntryForm
+                                fields={group.fields}
+                                {valueOf}
+                                onedit={edit}
+                                {writable}
+                                {changed}
+                                choices={target.choices}
+                                note={target.note}
+                                {refusals}
+                                {empty}
+                                addPerson={addTo(target.root)}
+                                people={target.people}
+                            />
+                        </div>
+                    </TreeSection>
+                </div>
             {/each}
             {#if result.length > 0}
                 <p class="result">
@@ -315,6 +324,10 @@
         display: flex;
         flex-direction: column;
         gap: 12px;
+    }
+
+    .fields {
+        padding: 4px 8px 0 calc(var(--icon-box) * var(--text-scale, 1) + 12px);
     }
 
     /* The status words close the bar. */

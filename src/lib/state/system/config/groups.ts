@@ -79,7 +79,7 @@ export type Row = ConfigRow | AppSettingRow | FileRow;
 export type Section = { id: string; title: string; rows: Row[] };
 
 /** One file a heading draws from: a file the options folder describes, or the machine's file. */
-type FileLine = {
+export type FileLine = {
     /**
      * The file's name: the described file's under config/options/ (`behavior.yml`,
      * `catalogs/vocab.yml`), or the path of the machine's file.
@@ -176,7 +176,7 @@ function folderGroup(
         kind: 'file',
         id: `${id}:${file}`,
         file,
-        title: file,
+        title: fileTitle(file),
         path: file,
         help: described ? describedAs(file) : '',
         section: '',

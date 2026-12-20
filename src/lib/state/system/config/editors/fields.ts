@@ -750,6 +750,21 @@ export type Committed =
     | { write: false; unset: true };
 
 /**
+ * The value a number box's text makes for an option whose control is a number, or why none is: a
+ * decimal, whole when the entry says so and inside its range, `-0` written as `0`; empty text is
+ * refused and says so. The Settings row and Live HPC's days box both read a number by it, so the
+ * two accept the same values.
+ */
+export function numberValue(spec: CatalogEntry, input: string): Committed {
+    if (input.trim() === '') return { write: false, said: message('empty') };
+    const number = decimalOf(input);
+    if (number === null) return { write: false, said: message('notNumber') };
+    const trouble = troubleOf(valueProblem(spec, number), spec);
+    if (trouble !== null) return { write: false, said: troubleMessage(trouble) };
+    return { write: true, value: number };
+}
+
+/**
  * The value a control's input makes for an option set one key at a time. A number's trimmed text
  * must be a decimal that is whole when the entry says so and inside its range, and `-0` is written
  * as `0`; empty text writes nothing and says so. A text is written once it has the form the entry
@@ -799,14 +814,8 @@ export function commitValue(
         case 'colour':
             if (input !== '') return { write: true, value: input };
             return emptyIsValue(spec) ? { write: true, value: '' } : { write: false };
-        case 'number': {
-            if (input.trim() === '') return { write: false, said: message('empty') };
-            const number = decimalOf(input);
-            if (number === null) return { write: false, said: message('notNumber') };
-            const trouble = troubleOf(valueProblem(spec, number), spec);
-            if (trouble !== null) return { write: false, said: troubleMessage(trouble) };
-            return { write: true, value: number };
-        }
+        case 'number':
+            return numberValue(spec, input);
         case 'folder':
         case 'file': {
             if (input.trim() === '') {

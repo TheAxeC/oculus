@@ -1,11 +1,48 @@
 // Layer 2, server. The injected ssh runner for Live HPC and the ssh options every ssh this module
 // family starts is given, the copy's included. A command runs on a cluster's connection: its host,
 // and the user name and the key file of this machine's row for it, each its own argument, so no
-// value of a hub's or a machine's file is read by ssh as an option or a second word. Its small
-// result shape makes every caller testable without opening a connection.
+// value of a hub's or a machine's file is read by ssh as an option or a second word. A command may
+// be handed text for its standard input, which a write of a cluster's file sends its text on, and
+// its output is decoded once, when it ends. Its small result shape makes every caller testable
+// without opening a connection.
 import { spawn } from 'node:child_process';
 
-export type RunResult = { stdout: string; stderr: string; code: number };
+/** A sink of a stream's chunks: add each as it comes, then read the bytes or the text once. */
+type ByteSink = {
+    add: (part: Uint8Array) => void;
+    bytes: () => Uint8Array;
+    text: () => string;
+};
+
+/**
+ * A new empty sink, where the chunks of a child's output stream are kept until it ends, then
+ * joined and decoded once, so a multi-byte character whose bytes two chunks split reads whole.
+ */
+function byteSink(): ByteSink {
+    const parts: Uint8Array[] = [];
+    const bytes = (): Uint8Array => {
+        const whole = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+        let at = 0;
+        for (const part of parts) {
+            whole.set(part, at);
+            at += part.length;
+        }
+        return whole;
+    };
+    return {
+        add: (part) => parts.push(part),
+        bytes,
+        text: () => new TextDecoder().decode(bytes())
+    };
+}
+
+/**
+ * What a remote command answered: its stdout and its stderr, each decoded once from every byte it
+ * wrote, its exit code, and the bytes of its stdout as they came (`bytes`), which a read of a
+ * cluster's file hashes and tells text from by; a runner that holds no bytes, as a test's stand-in,
+ * gives none, and the stdout's own bytes stand in.
+ */
+export type RunResult = { stdout: string; stderr: string; code: number; bytes?: Buffer };
 
 /**
  * What ssh connects with: the host (an ssh alias, a DNS name or an address, never starting with a
@@ -17,7 +54,8 @@ export type Runner = (
     connection: Connection,
     remote: string,
     timeoutMs: number,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    input?: string
 ) => Promise<RunResult>;
 
 /**
@@ -81,16 +119,18 @@ export class RunTimeout extends Error {
 }
 
 /**
- * Run one remote command. The timeout and the `signal` end the child the same way: SIGTERM, and
- * SIGKILL `KILL_GRACE_MS` later when it has not ended. A signal that is already aborted starts no
- * child. The timeout rejects with a `RunTimeout`, whose message is `timeout`, and an abort with
- * `aborted`.
+ * Run one remote command, with `input` written to its standard input and the input then closed
+ * (a command given none reads an empty input). The timeout and the `signal` end the child the
+ * same way: SIGTERM, and SIGKILL `KILL_GRACE_MS` later when it has not ended. A signal that is
+ * already aborted starts no child. The timeout rejects with a `RunTimeout`, whose message is
+ * `timeout`, and an abort with `aborted`. The output is decoded once, when the command ends.
  */
 export function run(
     connection: Connection,
     remote: string,
     timeoutMs: number,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    input?: string
 ): Promise<RunResult> {
     return new Promise((resolve, reject) => {
         if (signal?.aborted === true) {
@@ -98,11 +138,13 @@ export function run(
             return;
         }
         const child = spawn(SSH_PROGRAM, [...sshArgs(connection), remote]);
-        let stdout = '';
-        let stderr = '';
+        const stdout = byteSink();
+        const stderr = byteSink();
         let force: ReturnType<typeof setTimeout> | null = null;
-        child.stdout.on('data', (part) => (stdout += String(part)));
-        child.stderr.on('data', (part) => (stderr += String(part)));
+        child.stdout.on('data', (part: Buffer) => stdout.add(part));
+        child.stderr.on('data', (part: Buffer) => stderr.add(part));
+        child.stdin.on('error', () => undefined);
+        child.stdin.end(input ?? '');
         const stop = (error: Error): void => {
             child.kill('SIGTERM');
             force = setTimeout(() => {
@@ -110,7 +152,7 @@ export function run(
             }, KILL_GRACE_MS);
             reject(error);
         };
-        const timer = setTimeout(() => stop(new RunTimeout(stdout)), timeoutMs);
+        const timer = setTimeout(() => stop(new RunTimeout(stdout.text())), timeoutMs);
         const aborted = (): void => stop(new Error('aborted'));
         signal?.addEventListener('abort', aborted, { once: true });
         const done = (): void => {
@@ -124,7 +166,13 @@ export function run(
         });
         child.on('close', (code) => {
             done();
-            resolve({ stdout, stderr, code: code ?? 1 });
+            const bytes = Buffer.from(stdout.bytes());
+            resolve({
+                stdout: bytes.toString('utf8'),
+                stderr: stderr.text(),
+                code: code ?? 1,
+                bytes
+            });
         });
     });
 }

@@ -261,10 +261,11 @@
 
     /* The one thing that scrolls: min-height zero is what lets it, inside a column flex box. A
        sticky element sticks inside the body's padding, so its top padding is published as
-       `--pane-pad-top`, which a group's heading strip (ui/controls/heads/GroupHead.svelte) and a
-       table's header row (ui/display/table/Table.svelte) take off their `top`, so they stick at
-       the body's top edge and nothing scrolls through a band above them. A scroller of its own
-       inside the body that holds them sets `--pane-pad-top` to its own top padding. */
+       `--pane-pad-top`, which a group's heading strip (ui/controls/heads/GroupHead.svelte), a
+       sticky section heading (ui/tree/TreeSection.svelte) and a table's header row
+       (ui/display/table/Table.svelte) take off their `top`, so they stick at the body's top edge
+       and nothing scrolls through a band above them. A scroller of its own inside the body that
+       holds them sets `--pane-pad-top` to its own top padding. */
     .body {
         --pane-pad-top: 10px;
         flex: 1 1 auto;

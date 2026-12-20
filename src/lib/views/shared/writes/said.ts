@@ -1,6 +1,7 @@
 // Layer 3, view helper. The words of the Settings view that depend on a value: a message of the
 // rows module worded from the catalog and the default line of a row. Nothing here is drawn; the
-// partials call these so each sentence is worded in one place.
+// partials call these so each sentence is worded in one place, and so does every other view that
+// writes a setting (Live HPC's days box), so a setting's refusal reads the same everywhere.
 
 import { plural, t } from '$lib/state/shared/words/text';
 import { oneStop, type Message } from '$lib/state/system/config/messages';

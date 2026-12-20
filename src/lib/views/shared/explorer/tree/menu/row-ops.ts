@@ -1,6 +1,7 @@
 // Layer 3, view partial. What a pick of a Files row's menu does when it writes: New File... and New
 // Folder... start the name input, Rename... starts it on the row, Cut, Copy and Paste work the
-// explorer store's clipboard, Delete asks its question and then moves the row to the Trash,
+// explorer store's clipboard, Delete asks its question and then moves the row to the Trash (a
+// cluster's row, which has no Trash, is deleted for good once the question naming it is answered),
 // Upload... reads the files a chooser hands over and posts them one by one, and Select for Compare
 // and the two compare items choose and open the comparison of two files.
 //
@@ -20,6 +21,7 @@
 
 import {
     ancestorsOf,
+    clusterOfRoot,
     parentOf,
     setExpanded,
     treeKey,
@@ -60,11 +62,18 @@ export const ROW_COMPARE_SELECTED = 'compare-selected';
 /**
  * The questions the view draws: the delete of one row, the delete of several (their names, how many
  * are files and how many folders), a drag's move into a folder, and the undo of a delete. The
- * others are the explorer's own.
+ * others are the explorer's own. A delete with `forGood` is a cluster's, which has no Trash.
  */
 export type AskedQuestion =
-    | { kind: 'delete'; name: string; folder: boolean; unsaved: boolean }
-    | { kind: 'delete-many'; names: string[]; files: number; folders: number; unsaved: boolean }
+    | { kind: 'delete'; name: string; folder: boolean; unsaved: boolean; forGood?: true }
+    | {
+          kind: 'delete-many';
+          names: string[];
+          files: number;
+          folders: number;
+          unsaved: boolean;
+          forGood?: true;
+      }
     | { kind: 'move'; names: string[]; into: string }
     | { kind: 'undo-delete' }
     | (Question & { upload?: boolean });
@@ -202,24 +211,34 @@ export function rowOpsPicker(deps: RowOpsDeps, t: Words): (row: TreeRow, pick: s
 
     /**
      * Delete the rows acted on: one question for all of them, none while `files.confirm_delete`
-     * is off, then one move to the Trash with every path.
+     * is off, then one move to the Trash with every path. A cluster's rows are deleted for good,
+     * which is always asked first.
      */
     async function remove(row: TreeRow): Promise<void> {
         const rows = acted(row);
         const only = rows.at(0);
         if (only === undefined) return;
-        if (deps.confirmDelete?.() !== false) {
+        const forGood = rows.some((one) => clusterOfRoot(one.root) !== null);
+        if (forGood || deps.confirmDelete?.() !== false) {
             const unsaved = rows.some((one) => deps.draftOf(one));
             const folders = rows.filter(holdsContents).length;
+            const good = forGood ? { forGood: true as const } : {};
             const sure = await deps.confirm(
                 rows.length === 1
-                    ? { kind: 'delete', name: only.name, folder: holdsContents(only), unsaved }
+                    ? {
+                          kind: 'delete',
+                          name: only.name,
+                          folder: holdsContents(only),
+                          unsaved,
+                          ...good
+                      }
                     : {
                           kind: 'delete-many',
                           names: rows.map((one) => one.name),
                           files: rows.length - folders,
                           folders,
-                          unsaved
+                          unsaved,
+                          ...good
                       }
             );
             if (!sure) return;
@@ -307,9 +326,25 @@ function lines(...parts: string[]): string {
  * The words of a question, in VS Code's English: the delete of one row, of several (what is
  * selected decides whether it says files, directories and their contents, or both), the move of a
  * drag, the undo of a delete, the permanent delete after a failed Trash and the replace of a name
- * that is taken. Only a delete to the Trash may be silenced.
+ * that is taken. Only a delete to the Trash may be silenced. A delete for good names the row, or
+ * lists the rows, and says it cannot be undone.
  */
 export function askedWords(question: AskedQuestion, t: Words): AskedWords {
+    if ((question.kind === 'delete' || question.kind === 'delete-many') && question.forGood) {
+        const many = question.kind === 'delete-many';
+        return {
+            message: many
+                ? t('files.delete_for_good_many', question.names.length)
+                : t('files.delete_for_good_question', question.name),
+            detail: lines(
+                many ? namesListed(question.names, t) : '',
+                t('files.delete_for_good_detail'),
+                question.unsaved ? t('files.delete_detail_unsaved') : ''
+            ),
+            confirm: t('files.delete_for_good_button'),
+            forgettable: false
+        };
+    }
     switch (question.kind) {
         case 'delete':
             return {

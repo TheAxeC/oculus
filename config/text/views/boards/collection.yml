@@ -35,6 +35,7 @@ text:
         person_glyph: collab
         no_funding: No funding
         no_funding_sub: Active and manuscript projects with no scheme attached.
+        no_status: No status
         pin_glyph: pin
         pin_to_top: Pin to Top
         project_category: Category

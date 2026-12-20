@@ -17,10 +17,10 @@
     // (views/shared/card/record/page/RecordPage.svelte): the strategy card, with the goal, the next
     // milestone and its day, the note and the order of work, then the career record the website's
     // CV is written from, the groups Positions, Degrees, Awards, References and Profiles, each the
-    // group every grouping of a view is drawn as (ui/controls/heads/GroupHead.svelte), folded by
-    // the list's key (views/shared/card/pane-fold.ts), a card per row (CareerCard.svelte). What the
-    // groups hold, and the hue of each list and of the strategy card, is
-    // state/forms/career-view.ts: `careerShown` and `STRATEGY_TONE`. The keyboard cursor the
+    // heading every group of cards or tiles is drawn with (ui/controls/heads/GroupHead.svelte),
+    // folded by the list's key (views/shared/card/pane-fold.ts), a card per row
+    // (CareerCard.svelte). What the groups hold, and the hue of each list and of the strategy card,
+    // is state/forms/career-view.ts: `careerShown` and `STRATEGY_TONE`. The keyboard cursor the
     // instance holds is drawn on its card. The page holds no form: Edit, on every card and in the
     // toolbar, opens the editor on the career file beside the page
     // (views/boards/editor/Editor.svelte), where a row is added, changed and removed and Save

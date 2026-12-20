@@ -11,12 +11,15 @@
     // The section reads where each Sign in stands from POST /api/connect/git (`status`) when it is
     // drawn and after each press, and again every few seconds while a Sign in waits on the reader;
     // the wait is cleared when the section is taken away. No client id or token is ever drawn.
+    //
+    // The section has the explorer heading (ui/tree/TreeSection.svelte) as every part of Account
+    // setup has (AccountSetup.svelte), which places its steps under the heading's name.
 
     import CopyValue from './CopyValue.svelte';
     import Empty from '$lib/ui/frame/Empty.svelte';
     import Field from '$lib/ui/forms/Field.svelte';
     import Glyph from '$lib/ui/display/Glyph.svelte';
-    import GroupHead from '$lib/ui/controls/heads/GroupHead.svelte';
+    import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import TextInput from '$lib/ui/forms/TextInput.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import type { GitFlow, GitHosts } from '$lib/state/life/accounts';
@@ -89,122 +92,144 @@
     }
 </script>
 
-<GroupHead
-    data-provider="git"
-    label={t('accounts.git_heading')}
-    open={fold.open('git')}
-    ontoggle={() => fold.toggle('git')}
->
-    {#if held.helperRefused !== ''}
-        <p class="missing">{held.helperRefused}</p>
-    {/if}
-    {#if held.hosts.length === 0}
-        <p class="missing" data-git-none>{held.none}</p>
-    {/if}
-    {#each held.hosts as host (host.key)}
-        <section class="host" data-git-host={host.key}>
-            <h3>{host.name}</h3>
-            {#if host.missing !== ''}
-                <p class="missing">{host.missing}</p>
-            {:else}
-                <ol class="steps">
-                    <li>
-                        {t('accounts.git_step_register', host.address)}
-                        {#if host.register !== ''}
-                            <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the address is the host's own registration page, rather than a route id resolve() takes -->
-                            <a href={host.register} target="_blank" rel="noopener noreferrer"
-                                >{host.register} <Glyph name={t('accounts.link_glyph')} /></a
-                            >
-                        {/if}
-                    </li>
-                    <li>
-                        <Field label={t('accounts.git_client_id_field')}>
-                            <TextInput
-                                value={typed[host.key] ?? ''}
-                                label={t('accounts.git_client_id_field')}
-                                oninput={(value: string) =>
-                                    (typed = { ...typed, [host.key]: value })}
-                            />
-                        </Field>
-                        <ToolButton
-                            label={t('accounts.save')}
-                            disabled={pressing !== ''}
-                            onclick={() => void press(host.key, 'client_id', typed[host.key] ?? '')}
-                        />
-                        {#if host.clientSaved}
-                            <span class="said">{t('accounts.git_client_saved')}</span>
-                        {/if}
-                    </li>
-                    <li>
-                        {#if host.flow?.state === 'waiting'}
-                            <p>{t('accounts.git_type_code')}</p>
-                            <CopyValue value={host.flow.code} />
-                            {#if host.flow.address.startsWith('https://')}
-                                <!-- eslint-disable svelte/no-navigation-without-resolve -- the address is the host's own device page from its answer, rather than a route id resolve() takes -->
-                                <a
-                                    href={host.flow.address}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    >{host.flow.address}
-                                    <Glyph name={t('accounts.link_glyph')} /></a
-                                >
-                                <!-- eslint-enable svelte/no-navigation-without-resolve -->
+<div class="part" data-provider="git">
+    <TreeSection
+        id="git"
+        label={t('accounts.git_heading')}
+        open={fold.open('git')}
+        ontoggle={() => fold.toggle('git')}
+        sticky
+        keep
+        plain
+        headingCase="none"
+    >
+        <div class="rows">
+            {#if held.helperRefused !== ''}
+                <p class="missing">{held.helperRefused}</p>
+            {/if}
+            {#if held.hosts.length === 0}
+                <p class="missing" data-git-none>{held.none}</p>
+            {/if}
+            {#each held.hosts as host (host.key)}
+                <section class="host" data-git-host={host.key}>
+                    <h3>{host.name}</h3>
+                    {#if host.missing !== ''}
+                        <p class="missing">{host.missing}</p>
+                    {:else}
+                        <ol class="steps">
+                            <li>
+                                {t('accounts.git_step_register', host.address)}
+                                {#if host.register !== ''}
+                                    <!-- eslint-disable svelte/no-navigation-without-resolve -- the address is the host's own registration page, rather than a route id resolve() takes -->
+                                    <a
+                                        href={host.register}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        >{host.register}
+                                        <Glyph name={t('accounts.link_glyph')} /></a
+                                    >
+                                    <!-- eslint-enable svelte/no-navigation-without-resolve -->
+                                {/if}
+                            </li>
+                            <li>
+                                <Field label={t('accounts.git_client_id_field')}>
+                                    <TextInput
+                                        value={typed[host.key] ?? ''}
+                                        label={t('accounts.git_client_id_field')}
+                                        oninput={(value: string) =>
+                                            (typed = { ...typed, [host.key]: value })}
+                                    />
+                                </Field>
+                                <ToolButton
+                                    label={t('accounts.save')}
+                                    disabled={pressing !== ''}
+                                    onclick={() =>
+                                        void press(host.key, 'client_id', typed[host.key] ?? '')}
+                                />
+                                {#if host.clientSaved}
+                                    <span class="said">{t('accounts.git_client_saved')}</span>
+                                {/if}
+                            </li>
+                            <li>
+                                {#if host.flow?.state === 'waiting'}
+                                    <p>{t('accounts.git_type_code')}</p>
+                                    <CopyValue value={host.flow.code} />
+                                    {#if host.flow.address.startsWith('https://')}
+                                        <!-- eslint-disable svelte/no-navigation-without-resolve -- the address is the host's own device page from its answer, rather than a route id resolve() takes -->
+                                        <a
+                                            href={host.flow.address}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            >{host.flow.address}
+                                            <Glyph name={t('accounts.link_glyph')} /></a
+                                        >
+                                        <!-- eslint-enable svelte/no-navigation-without-resolve -->
+                                    {/if}
+                                    <ToolButton
+                                        label={t('accounts.cancel')}
+                                        disabled={pressing !== ''}
+                                        onclick={() => void press(host.key, 'cancel')}
+                                    />
+                                {:else}
+                                    <ToolButton
+                                        label={t('accounts.git_sign_in')}
+                                        disabled={pressing !== '' || !host.clientSaved}
+                                        onclick={() => void press(host.key, 'sign_in')}
+                                    />
+                                {/if}
+                                {#if host.flow !== null}
+                                    <p class="state" role="status">{flowWords(host.flow)}</p>
+                                {/if}
+                            </li>
+                            {#if host.login !== ''}
+                                <li>
+                                    <span class="said"
+                                        >{t('accounts.git_signed_in', host.login)}</span
+                                    >
+                                    <ToolButton
+                                        label={t('accounts.git_sign_out')}
+                                        disabled={pressing !== ''}
+                                        onclick={() => void press(host.key, 'sign_out')}
+                                    />
+                                </li>
                             {/if}
-                            <ToolButton
-                                label={t('accounts.cancel')}
-                                disabled={pressing !== ''}
-                                onclick={() => void press(host.key, 'cancel')}
-                            />
-                        {:else}
-                            <ToolButton
-                                label={t('accounts.git_sign_in')}
-                                disabled={pressing !== '' || !host.clientSaved}
-                                onclick={() => void press(host.key, 'sign_in')}
-                            />
-                        {/if}
-                        {#if host.flow !== null}
-                            <p class="state" role="status">{flowWords(host.flow)}</p>
-                        {/if}
-                    </li>
-                    {#if host.login !== ''}
-                        <li>
-                            <span class="said">{t('accounts.git_signed_in', host.login)}</span>
-                            <ToolButton
-                                label={t('accounts.git_sign_out')}
-                                disabled={pressing !== ''}
-                                onclick={() => void press(host.key, 'sign_out')}
-                            />
-                        </li>
+                        </ol>
                     {/if}
-                </ol>
-            {/if}
-            {#if (said[host.key] ?? '') !== ''}
-                <Empty error message={said[host.key]} />
-            {/if}
-        </section>
-    {/each}
-    {#if held.unlisted.length > 0}
-        <section class="host" data-git-unlisted>
-            <h3>{t('accounts.git_unlisted_heading')}</h3>
-            {#each held.unlisted as one (one.key)}
-                <p class="missing">{one.missing}</p>
-                {#if one.login !== ''}
-                    <span class="said">{t('accounts.git_signed_in', one.login)}</span>
-                {/if}
-                <ToolButton
-                    label={t('accounts.git_sign_out')}
-                    disabled={pressing !== ''}
-                    onclick={() => void press(one.key, 'sign_out')}
-                />
-                {#if (said[one.key] ?? '') !== ''}
-                    <Empty error message={said[one.key]} />
-                {/if}
+                    {#if (said[host.key] ?? '') !== ''}
+                        <Empty error message={said[host.key]} />
+                    {/if}
+                </section>
             {/each}
-        </section>
-    {/if}
-</GroupHead>
+            {#if held.unlisted.length > 0}
+                <section class="host" data-git-unlisted>
+                    <h3>{t('accounts.git_unlisted_heading')}</h3>
+                    {#each held.unlisted as one (one.key)}
+                        <p class="missing">{one.missing}</p>
+                        {#if one.login !== ''}
+                            <span class="said">{t('accounts.git_signed_in', one.login)}</span>
+                        {/if}
+                        <ToolButton
+                            label={t('accounts.git_sign_out')}
+                            disabled={pressing !== ''}
+                            onclick={() => void press(one.key, 'sign_out')}
+                        />
+                        {#if (said[one.key] ?? '') !== ''}
+                            <Empty error message={said[one.key]} />
+                        {/if}
+                    {/each}
+                </section>
+            {/if}
+        </div>
+    </TreeSection>
+</div>
 
 <style>
+    /* The hosts stand under the heading's name in one column, as Account setup's parts do. */
+    .rows {
+        display: grid;
+        gap: 10px;
+        padding: 4px 8px 0 calc(var(--icon-box) * var(--text-scale, 1) + 12px);
+    }
     .host {
         display: grid;
         gap: 8px;

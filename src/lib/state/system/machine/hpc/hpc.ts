@@ -1,13 +1,15 @@
 // Layer 2, client state. Pure formatting, tone and word choices for the Live HPC view and the
-// status bar's HPC item keep display policy out of their components, and the reading of each
-// cluster of the `hpc` channel's message.
+// status bar's HPC item keep display policy out of their components: a running job's used fraction
+// of its limit, a finished job's outcome words and colour, the reading of each cluster of the `hpc`
+// channel's message, and what a Live HPC pane holds of its own, the fold of each heading of each
+// cluster and the folders Go to folder opened under each cluster's Files.
 import {
     queueIsCurrent,
     type HpcJob,
     type HpcMessage,
-    type HpcPartition,
     type HpcPayload
 } from '../../../../data/model/index.ts';
+import { slurmSeconds } from '../../../../data/helpers/run/slurm-time.ts';
 import { z } from 'zod';
 import { anyNumberShape, readAs, unchangedAs } from '../../../../data/shapes/shapes.ts';
 import { clock } from '../../../shared/words/format.ts';
@@ -16,6 +18,7 @@ import { resolutionShape } from './setup.ts';
 export { queueIsCurrent } from '../../../../data/model/index.ts';
 export type {
     HpcJob,
+    HpcLogin,
     HpcMessage,
     HpcPartition,
     HpcPayload,
@@ -94,24 +97,51 @@ export function failed(payload: Pick<HpcPayload, 'status'>): boolean {
     );
 }
 
+/**
+ * The fraction of its time limit a running job has used, at most 1; null for a job that is not
+ * running and for a limit that is no time (`UNLIMITED`, `NOT_SET`) or is none, so such a job
+ * draws its time alone. A limit in day form is read as its hours (`2-00:00:00`, 48 hours).
+ */
 export function walltimeFraction(job: HpcJob): number | null {
     if (job.state !== 'RUNNING') return null;
-    const seconds = (value: string): number | null => {
-        let text = value;
-        let days = 0;
-        if (text.includes('-')) {
-            const split = text.split('-', 2);
-            days = Number(split[0]) || 0;
-            text = split[1];
-        }
-        const parts = text.split(':').map(Number);
-        if (parts.some(Number.isNaN)) return null;
-        while (parts.length < 3) parts.unshift(0);
-        return ((days * 24 + parts[0]) * 60 + parts[1]) * 60 + parts[2];
-    };
-    const used = seconds(job.time);
-    const limit = seconds(job.limit);
-    return used === null || !limit ? null : Math.min(1, used / limit);
+    const used = slurmSeconds(job.time);
+    const limit = slurmSeconds(job.limit);
+    return used === null || limit === null || limit === 0 ? null : Math.min(1, used / limit);
+}
+
+/** A finished job's catalog word by the scheduler's state, for the states that have one. */
+const OUTCOMES: Readonly<Record<string, () => string>> = {
+    COMPLETED: () => t('hpc.outcome_completed'),
+    CANCELLED: () => t('hpc.outcome_cancelled'),
+    FAILED: () => t('hpc.outcome_failed'),
+    OUT_OF_MEMORY: () => t('hpc.outcome_out_of_memory'),
+    TIMEOUT: () => t('hpc.outcome_timeout'),
+    NODE_FAIL: () => t('hpc.outcome_node_fail'),
+    PREEMPTED: () => t('hpc.outcome_preempted'),
+    BOOT_FAIL: () => t('hpc.outcome_boot_fail'),
+    DEADLINE: () => t('hpc.outcome_deadline'),
+    REVOKED: () => t('hpc.outcome_revoked'),
+    SPECIAL_EXIT: () => t('hpc.outcome_special_exit')
+};
+
+/** A finished job's colour: green for completed, grey for cancelled, red for every other state. */
+export function outcomeTone(state: string): string {
+    return state === 'COMPLETED' ? 'green' : state === 'CANCELLED' ? 'slate' : 'red';
+}
+
+/**
+ * A finished job's outcome as one line: its catalog word, the scheduler's own word for a state
+ * with none, then the exit code and the signal of its `code:signal` exit, each when it is not 0
+ * ("Failed, exit code 1, signal 9", "Cancelled, signal 15", "Completed").
+ */
+export function outcomeWords(state: string, exit: string): string {
+    const [code = '0', signal = '0'] = exit.split(':');
+    const parts = [
+        Object.hasOwn(OUTCOMES, state) ? OUTCOMES[state]() : state,
+        ...(/^0*$/.test(code) ? [] : [t('hpc.exit_code', code)]),
+        ...(/^0*$/.test(signal) ? [] : [t('hpc.exit_signal', signal)])
+    ];
+    return parts.join(t('hpc.outcome_join'));
 }
 /**
  * The words of a failed poll: the short word of the head's pill and the status bar, and the
@@ -151,75 +181,155 @@ export function stateTone(state: string): string {
 export function efficiencyTone(pct: number | null): string | undefined {
     return pct === null ? undefined : pct >= 90 ? 'green' : pct < 25 ? 'red' : 'amber';
 }
+/** A time (ISO) in the form `startLabel` gives, read in the reader's own time zone. */
+export function localLabel(iso: string): string {
+    const at = new Date(iso);
+    if (Number.isNaN(at.getTime())) return iso;
+    const two = (value: number): string => String(value).padStart(2, '0');
+    return `${two(at.getMonth() + 1)}-${two(at.getDate())} ${two(at.getHours())}:${two(at.getMinutes())}`;
+}
 export function startLabel(value: string): string {
     const found = /^\d{4}-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value);
     return found ? `${found[1]}-${found[2]} ${found[3]}:${found[4]}` : value;
 }
-export type PartitionMeter = {
-    name: string;
-    idle: number;
-    mixed: number;
-    allocated: number;
-    total: number;
-    gpu: boolean;
+
+/**
+ * The headings of one cluster's part of Live HPC that fold: the cluster's own, then its sections
+ * in drawing order.
+ */
+export type HpcSection =
+    | 'cluster'
+    | 'jobs'
+    | 'pending'
+    | 'running'
+    | 'finished'
+    | 'capacity'
+    | 'disk'
+    | 'login'
+    | 'login_recover'
+    | 'login_programs'
+    | 'login_sessions'
+    | 'log'
+    | 'files';
+
+/**
+ * Whether each heading of a cluster is open in a new pane: the cluster, Your jobs with its Pending,
+ * Running and Finished, and its capacity open, since they are what the view is opened for; disk,
+ * the Login node, the Log and the Files closed; the three groups under the Login node (Recover,
+ * Your programs, tmux and screen) open, so opening the Login node shows them.
+ */
+const SECTION_DEFAULTS: Readonly<Record<HpcSection, boolean>> = {
+    cluster: true,
+    jobs: true,
+    pending: true,
+    running: true,
+    finished: true,
+    capacity: true,
+    disk: false,
+    login: false,
+    login_recover: true,
+    login_programs: true,
+    login_sessions: true,
+    log: false,
+    files: false
 };
-export function partitionMeters(rows: HpcPartition[]): PartitionMeter[] {
-    const found = new Map<string, PartitionMeter>();
-    for (const row of rows) {
-        const meter = found.get(row.partition) ?? {
-            name: row.partition,
-            idle: 0,
-            mixed: 0,
-            allocated: 0,
-            total: 0,
-            gpu: false
-        };
-        const state = row.state.toLowerCase();
-        if (state.startsWith('idle')) meter.idle += row.nodes;
-        else if (state.startsWith('mix')) meter.mixed += row.nodes;
-        else meter.allocated += row.nodes;
-        meter.total += row.nodes;
-        meter.gpu ||= /gpu/i.test(row.partition) || /gpu/i.test(row.gres);
-        found.set(row.partition, meter);
-    }
-    return [...found.values()];
-}
 
 /**
- * What a Live HPC pane keeps of its own: whether its capacity, finished jobs and Login node groups
- * are open, and whether the sinfo table under the meters is open. Each is the reader's, per pane,
- * and goes when the tab closes.
+ * What a Live HPC pane keeps of its own: each heading's fold the reader set, by
+ * `<cluster>/<heading>`, and each partition's of Cluster capacity, by
+ * `<cluster>/partition:<partition>` (`folds`), and the folders Go to folder opened as trees of
+ * their own under each cluster's Files, by cluster (`places`). Each is the reader's, per pane, and
+ * goes when the tab closes.
  */
-export type HpcViewState = { capacity: boolean; sinfo: boolean; recent: boolean; login: boolean };
+export type HpcViewState = {
+    folds: Record<string, boolean>;
+    places: Record<string, string[]>;
+};
+
+/** What a new pane holds: every heading and partition at its default, no folder. */
+const HPC_DEFAULTS: HpcViewState = { folds: {}, places: {} };
 
 /**
- * The folds a new pane shows: the capacity open, since it is the glance, and the sinfo table, the
- * finished jobs and the Login node section closed.
+ * The held state of a Live HPC pane: each missing or unreadable key is read as its default, and a
+ * fold or a folder that is not of its kind is passed over, so a state held in another shape reads
+ * every heading at its default.
  */
-const HPC_DEFAULTS: HpcViewState = { capacity: true, sinfo: false, recent: false, login: false };
-
-/** The held state of a Live HPC pane: each missing or non-boolean key is read as its default. */
 const hpcStateShape = z.object({
-    capacity: z.boolean().catch(HPC_DEFAULTS.capacity),
-    sinfo: z.boolean().catch(HPC_DEFAULTS.sinfo),
-    recent: z.boolean().catch(HPC_DEFAULTS.recent),
-    login: z.boolean().catch(HPC_DEFAULTS.login)
+    folds: z
+        .record(z.string(), z.unknown())
+        .transform((held) =>
+            Object.fromEntries(
+                Object.entries(held).filter(
+                    (entry): entry is [string, boolean] => typeof entry[1] === 'boolean'
+                )
+            )
+        )
+        .catch({}),
+    places: z
+        .record(z.string(), z.unknown())
+        .transform((held) =>
+            Object.fromEntries(
+                Object.entries(held).map(([cluster, paths]) => [
+                    cluster,
+                    Array.isArray(paths) ? paths.filter((one) => typeof one === 'string') : []
+                ])
+            )
+        )
+        .catch({})
 }) satisfies z.ZodType<HpcViewState>;
 
-/** The held state of a Live HPC pane, each missing or non-boolean key read as its default. */
+/** The held state of a Live HPC pane, each missing or unreadable key read as its default. */
 export function parseHpcState(raw: unknown): HpcViewState {
     return readAs(hpcStateShape, raw) ?? { ...HPC_DEFAULTS };
 }
 
-/**
- * The state after one fold's toggle, or null when the fold already stands as held. The browser
- * fires `toggle` when the `open` attribute drawn from the held state takes effect, and that event
- * must write nothing.
- */
-export function toggledHpcState(
+/** Whether one heading of one cluster is open: as the reader set it, else its default. */
+export function sectionOpen(held: HpcViewState, cluster: string, section: HpcSection): boolean {
+    return held.folds[`${cluster}/${section}`] ?? SECTION_DEFAULTS[section];
+}
+
+/** The state with one heading of one cluster folded the other way. */
+export function toggledSection(
     held: HpcViewState,
-    key: keyof HpcViewState,
-    open: boolean
-): HpcViewState | null {
-    return held[key] === open ? null : { ...held, [key]: open };
+    cluster: string,
+    section: HpcSection
+): HpcViewState {
+    const key = `${cluster}/${section}`;
+    return { ...held, folds: { ...held.folds, [key]: !sectionOpen(held, cluster, section) } };
+}
+
+/** The key of one partition's fold under one cluster's Cluster capacity. */
+const partitionKey = (cluster: string, partition: string): string =>
+    `${cluster}/partition:${partition}`;
+
+/** Whether one partition of one cluster shows its node groups: as the reader set it, else not. */
+export function partitionOpen(held: HpcViewState, cluster: string, partition: string): boolean {
+    return held.folds[partitionKey(cluster, partition)] ?? false;
+}
+
+/** The state with one partition of one cluster folded the other way. */
+export function toggledPartition(
+    held: HpcViewState,
+    cluster: string,
+    partition: string
+): HpcViewState {
+    const key = partitionKey(cluster, partition);
+    return { ...held, folds: { ...held.folds, [key]: !partitionOpen(held, cluster, partition) } };
+}
+
+/** The folders Go to folder opened under one cluster's Files, in the order they were opened. */
+export function placesOf(held: HpcViewState, cluster: string): string[] {
+    return held.places[cluster] ?? [];
+}
+
+/** The state with a folder opened under one cluster's Files, or taken out; once each. */
+export function withPlace(
+    held: HpcViewState,
+    cluster: string,
+    path: string,
+    kept: boolean
+): HpcViewState {
+    const others = placesOf(held, cluster).filter((one) => one !== path);
+    const places = { ...held.places, [cluster]: kept ? [...others, path] : others };
+    return { ...held, places };
 }

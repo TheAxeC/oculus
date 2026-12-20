@@ -52,6 +52,7 @@ import { normalisePath } from '../../sources/fs.ts';
 import { entryPageState } from '../../forms/page-entry.ts';
 import { t } from '../../shared/words/text.ts';
 import { wordOf } from '../../shared/words/key-titles.ts';
+import { instanceFolded } from '../../shared/page/folds.ts';
 import type { ListedColumn } from '../../../data/shapes/boards/columns.ts';
 import { freshPicks, withoutExcluded } from '../board/state.ts';
 
@@ -130,8 +131,9 @@ export type CollectionMode = 'cards' | 'list';
 
 /**
  * What the view holds per instance: the search box, the picks of its bar's groups and slices, Mine
- * only, how it draws its entries and the list's columns. A picked value keeps the entries that hold
- * it and none picked keeps every entry, as on a project board (state/boards/collection/bar.ts).
+ * only, how it draws its entries, the list's columns and the status strips folded. A picked value
+ * keeps the entries that hold it and none picked keeps every entry, as on a project board
+ * (state/boards/collection/bar.ts).
  */
 export type CollectionState = {
     search: string;
@@ -150,6 +152,8 @@ export type CollectionState = {
     columns?: string[];
     /** The ids of the entries whose long text is drawn whole rather than cut to its clamp. */
     more: string[];
+    /** The keys of the status strips folded (state/shared/page/folds.ts). */
+    folded: string[];
     /** The palette destination, cleared by the view after it scrolls and flashes the card. */
     reveal?: string;
 };
@@ -177,6 +181,7 @@ export function parseCollectionState(raw: unknown): CollectionState {
         filters: withoutExcluded(freshPicks(filters), excluded),
         excluded: freshPicks(excluded),
         more: [...more],
+        folded: instanceFolded(raw),
         ...(columns === undefined ? {} : { columns: [...columns] }),
         ...(reveal === undefined ? {} : { reveal })
     };

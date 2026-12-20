@@ -17,7 +17,7 @@
     // Layer 3, view. The venue catalogue: theme facets, and the venues' cards in one section per
     // row of `venue_categories` that holds one, in the list's order, then an "other" section for
     // the venues whose category no row names (state/sources/registries/venues.ts `venueSections`).
-    // Each section is the group every grouping of a view is drawn as
+    // Each section is the heading every group of cards or tiles is drawn with
     // (ui/controls/heads/GroupHead.svelte), headed with its count, and folds by its control, which
     // the tab keeps under `folded`; a section whose row carries `ribbon: true` draws the month
     // ribbon of its venues' deadlines and meetings over its cards, which are drawn in the shared

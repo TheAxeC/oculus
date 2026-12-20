@@ -5,13 +5,13 @@
     // row names (its key when it names no words) in the muted text colour with the count of the
     // cards on its lanes, its lanes muted when its row says so; a `full_width` cluster draws each
     // of its lanes as a section of its own headed by the lane's label in the lane's colour, the
-    // cluster's glyph and the lane's count. Each is the group every grouping of a view is drawn as
-    // (ui/controls/heads/GroupHead.svelte) and folds by its control; the fold is the Focus tab's,
-    // under the key `groupFold` gives the cluster or the lane, so a reload and a move of the tab
-    // keep it. Folded, a group's lanes are hidden until found and stay mounted, so the browser's
-    // find-in-page searches their cards, and a match inside them unfolds the group. A lane naming
-    // no cluster of the list is drawn in none. A card is lanes/LaneCard.svelte, drawn from what
-    // this module works out for it: its status marks, its facts (state/boards/focus.ts
+    // cluster's glyph and the lane's count. Each is the heading every group of cards or tiles is
+    // drawn with (ui/controls/heads/GroupHead.svelte) and folds by its control; the fold is the
+    // Focus tab's, under the key `groupFold` gives the cluster or the lane, so a reload and a move
+    // of the tab keep it. Folded, a group's lanes are hidden until found and stay mounted, so the
+    // browser's find-in-page searches their cards, and a match inside them unfolds the group. A
+    // lane naming no cluster of the list is drawn in none. A card is lanes/LaneCard.svelte, drawn
+    // from what this module works out for it: its status marks, its facts (state/boards/focus.ts
     // `laneFacts`), its deadline, the people it waits on or that it is blocked, its move menu, and
     // the press on its venue, which opens the venue's page (views/shared/card/card.ts
     // `venueOpener`). The projects on each lane are the ones the Focus filter keeps, which the

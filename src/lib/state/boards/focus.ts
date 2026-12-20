@@ -55,6 +55,7 @@ import { catalogOf, type CatalogEntry } from '../../data/sources/config/catalog/
 import { rolesOf } from '../../data/shapes/boards/roles.ts';
 import { venueWords } from '../../data/shapes/project-facts.ts';
 import { projectRole } from '../../data/shapes/boards/takes.ts';
+import { laneHolds, laneTaking } from '../../data/shapes/boards/lanes.ts';
 import { projectStatusWords, toneOf } from '../shared/words/tones.ts';
 import { hasText } from '../shared/words/text.ts';
 import { waitingLabel } from './waiting.ts';
@@ -344,35 +345,15 @@ function titleOrder(a: Project, b: Project): number {
 }
 
 /**
- * Whether a lane may hold a project at all: a lane with `chips` (Blocked, Backburner) holds only a
- * project whose stage does not carry `terminal` in `stages`, since done work waits on nothing;
- * every other lane holds any.
- */
-function holds(
-    lane: Lane,
-    project: Pick<Project, 'stage'>,
-    config: Record<string, unknown>
-): boolean {
-    return lane.chips.length === 0 || !hasWord(config, 'stages', 'terminal', project.stage);
-}
-
-/**
- * The lane a project sits on: the first lane, in the order of `focus_lanes`, whose `chips` holds
- * one of the project's chips; else the first whose `stages` holds its stage; else none. Chips and
- * stage are compared as written. A lane that may not hold the project (`holds`) is passed over, so
- * a project at a `terminal` stage is on no chip lane, and on whatever lane its stage gives.
+ * The lane a project sits on, by the rule of data/shapes/boards/lanes.ts `laneTaking`, which the
+ * audit's finding on a project no lane takes reads too.
  */
 function laneOf(
     project: Pick<Project, 'stage' | 'chips'>,
     all: Lane[],
     config: Record<string, unknown>
 ): Lane | undefined {
-    const open = all.filter((lane) => holds(lane, project, config));
-    const stage = project.stage ?? '';
-    return (
-        open.find((lane) => lane.chips.some((chip) => project.chips.includes(chip))) ??
-        open.find((lane) => stage !== '' && lane.stages.includes(stage))
-    );
+    return laneTaking(project, all, config);
 }
 
 /**
@@ -462,13 +443,13 @@ export function laneItems(
 }
 
 /**
- * Whether the board may move a project onto a lane: the lane may hold it (`holds`), it takes a move
- * (`Lane.move`), and the word the move writes is a word of the vocabulary, of `chips` for a chip
- * and of `stages` for a stage. So a move's write is never refused in part, and a project at a
+ * Whether the board may move a project onto a lane: the lane may hold it (`laneHolds`), it takes a
+ * move (`Lane.move`), and the word the move writes is a word of the vocabulary, of `chips` for a
+ * chip and of `stages` for a stage. So a move's write is never refused in part, and a project at a
  * `terminal` stage is never sent to a chip lane, which would leave it off the board.
  */
 function movable(project: Project, lane: Lane, config: Record<string, unknown>): boolean {
-    if (!holds(lane, project, config) || lane.move === null) return false;
+    if (!laneHolds(lane, project, config) || lane.move === null) return false;
     const vocabulary = lane.move.kind === 'chip' ? config.chips : config.stages;
     return vocabKeys(vocabulary).includes(lane.move.word);
 }
@@ -536,28 +517,6 @@ function moveOnto(
         chips.every((chip, at) => chip === project.chips[at]);
     if (!same) fields['status.chips'] = chips;
     return Object.keys(fields).length === 0 ? null : fields;
-}
-
-/**
- * The projects of any tier whose stage carries `live` (work in flight) or `idea` in `stages` and
- * that no lane of `focus_lanes` takes, each read under its own hub's words, so the board is not
- * showing them: with the shipped lanes, which give every such stage a lane, none, and a hub whose
- * lanes leave out a stage or the Idea row lists them.
- */
-export function unplaced(
-    projects: Project[],
-    config: Record<string, unknown>,
-    wordsOf?: WordsOf
-): Project[] {
-    const own = hubLanes(config, wordsOf);
-    return projects.filter((project) => {
-        const { lanes: held, words } = own(rootOf(project));
-        return (
-            (hasWord(words, 'stages', 'live', project.stage) ||
-                hasWord(words, 'stages', 'idea', project.stage)) &&
-            laneOf(project, held, words) === undefined
-        );
-    });
 }
 
 /** The projects the awaiting box counts under each name, each once. */

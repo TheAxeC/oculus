@@ -1,13 +1,14 @@
-In flight (1 of 6 slots in use):
-- O234 (headings and narrow rows: Live HPC's narrow jobs as labelled blocks under Pending, Running and Finished sections with the explorer heading, every finished job of the days window with a days box, a Files section by the Files tree over ssh; Settings' sub-sections as nested strips and one box per file; no title line on collection views, which group by status; the Views catalogue as thin headings and rows; the Apps state line, Debug's buttons and Recover's Log; Focus's two command center groups, a session waiting only on a permission prompt, the deposits line) (rulings 951, 954, 955, 958, 959, 960, 967); built, reviewed (agents/reviews/O234-refuter.md); repair round 1 built and reviewed; repair round 2 sent 2026-12-19 with rulings 972 to 979. Repair round 2 reviewed (agents/reviews/O234-refuter.md); rulings 990 (b) and 991 (b) given 2026-12-20; next /land O234.
+In flight (0 of 6 slots in use): none.
 
 Queued, in order (1 step):
-- O235 (the status bar's groups: Connections, Repository and File, each one item opening a menu of its members, under one setting `status_groups`; the findings item's glyph flag) (ruling 969); prepared after O234 lands; O230 and O232 have landed.
+- O235 (the status bar's groups: Connections, Repository and File, each one item opening a menu of its members, under one setting `status_groups`; the findings item's glyph flag; the software's name written Oculus, with a capital O, in place of oculus) (ruling 969, ruling "Oculus with a capital O"); next, by `/spec O235`.
 
 Owed looks: none.
 
 
 Landed, newest first:
+- `~/Applications/oculus.app` replaced by the build of main with O234 staged, 2026-12-20, no release; the builds before it moved to the Trash at each swap.
+- O234 (headings and narrow rows: Live HPC's sections with the explorer heading, Your jobs with Pending, Running, Finished and Log, a job as one row with its details where a table does not fit, a finished job's start and end, the Files section over ssh, the Login node's own programs and sessions with Stop, the GPU read; Usage drawn as Live HPC; Processes as rows where its table does not fit; Settings' strips and one box per file; collection views grouped by status; the Views catalogue as thin rows; the Apps state line; Debug's buttons and Recover's Log; Focus's command center groups; the deposits line), 2026-12-20; `agents/reviews/O234-landing.md`.
 - `~/Applications/oculus.app` replaced by the build of main with O230 staged, 2026-12-20, no release; the builds before it in the Trash as `oculus-O230-first` to `oculus-O230-ninth`.
 - O230 (hubs as records with their cards and findings, research-hub's hub moved to hubs/main, every settings place as folder and path, a folder's path editable in Settings with Choose, the status bar's repository; the Hubs view pinned on the Registries page, the hub card's projects strip and its counts that open their collections) (rulings 947, 949, 952, 963, 992, 993); landed 2026-12-20 from base cae5cf79f, landing report agents/reviews/O230-landing.md; the research hub's move to hubs/main on disk in the hub, uncommitted.
 - `~/Applications/oculus.app` replaced by the build of main with O232 staged, 2026-12-19, no release; the build before it in the Trash as `oculus-235559.app`.

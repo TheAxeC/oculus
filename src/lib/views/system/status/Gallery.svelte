@@ -25,24 +25,25 @@
     // table draws one row per hue those words wear. A word added to any of the three lists of
     // config/catalogs/vocab.yml appears here with nothing written in this file.
     //
-    // Each of the eight sections is the group every grouping of a view is drawn as
-    // (ui/controls/heads/GroupHead.svelte), nested in the Gallery group, and folds by its key, kept
-    // under `folded` of the pane's state through the pane's folds (views/shared/card/pane-fold.ts);
-    // the lists inside Chips and Tags are headed by a sub-heading
+    // Each of the eight sections has the explorer heading (ui/tree/TreeSection.svelte), nested one
+    // level and one indent under the Gallery's heading and sticking under it while its samples
+    // scroll, and folds by its key, kept under `folded` of the pane's state through the pane's
+    // folds (views/shared/card/pane-fold.ts), its folded samples kept in the page, hidden until
+    // found; the lists inside Chips and Tags are headed by a sub-heading
     // (ui/controls/heads/SubHead.svelte).
     //
     // The Status view draws this outside its own `Surface`. Over a wallpaper each sample card is
     // its own surface, and the bar and every other section's body are read off a `Surface`. The
-    // table is drawn on none: its header row stays over its rows, under both groups' strips, as the
-    // pane scrolls (`stays`), so the header row paints the panel solid, the rows carry the surface
-    // themselves and nothing is drawn behind the header row.
+    // table is drawn on none: its header row stays over its rows, under both sticky headings, as
+    // the pane scrolls (`stays`), so the header row paints the panel solid, the rows carry the
+    // surface themselves and nothing is drawn behind the header row.
 
     import Card from '$lib/ui/frame/card/Card.svelte';
     import Chip from '$lib/ui/controls/Chip.svelte';
     import Confirm from '$lib/ui/controls/confirm/Confirm.svelte';
     import Empty from '$lib/ui/frame/Empty.svelte';
     import FoldControl from '$lib/ui/controls/heads/FoldControl.svelte';
-    import GroupHead from '$lib/ui/controls/heads/GroupHead.svelte';
+    import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import SubHead from '$lib/ui/controls/heads/SubHead.svelte';
     import Meter from '$lib/ui/display/meters/Meter.svelte';
     import Search from '$lib/ui/controls/text/Search.svelte';
@@ -85,6 +86,20 @@
     const cursor = $derived(cardCursor(instance.state));
     /** The folds of the sections, by key, kept in the pane's state. */
     const fold = usePaneFold();
+    /**
+     * How every section of the Gallery is headed: one level under the Gallery's heading and one
+     * indent in, sticking under it, its folded body kept in the page, and its body a box of
+     * samples rather than a list of rows, its name in its own letter case.
+     */
+    const NESTED = {
+        level: 2,
+        depth: 1,
+        noTopLine: true,
+        sticky: true,
+        keep: true,
+        plain: true,
+        headingCase: 'none'
+    } as const;
 
     /** A word as the chips and the tags draw it. */
     function sample(key: string): Sample {
@@ -269,161 +284,207 @@
         </Toolbar>
     </Surface>
 
-    <GroupHead
+    <TreeSection
+        {...NESTED}
+        id="gallery:cards"
         label={t('gallery.cards')}
         open={fold.open('cards')}
         ontoggle={() => fold.toggle('cards')}
     >
-        <div class="cards">
-            <Card id="plain" cursor={cursor === 'plain'} title={t('gallery.card_plain')}>
-                {#snippet meta()}
-                    {#each chips.slice(0, 2) as chip (chip.key)}
-                        <Chip label={chip.label} tone={chip.tone} glyph={chip.glyph} />
-                    {/each}
-                {/snippet}
-                {t('gallery.card_body')}
-            </Card>
-            <Card
-                id="tone"
-                cursor={cursor === 'tone'}
-                title={t('gallery.card_tone')}
-                tone={rows[0]?.tone}
-            >
-                {t('gallery.card_body')}
-                {#snippet footer()}
-                    {t('gallery.card_footer')}
-                {/snippet}
-            </Card>
-            <Card id="pinned" cursor={cursor === 'pinned'} title={t('gallery.card_pinned')} pinned>
-                {t('gallery.card_body')}
-            </Card>
-            <RecordCard
-                id="record"
-                cursor={cursor === 'record'}
-                title={t('gallery.card_record')}
-                tone={rows[1]?.tone}
-                actions={recordActions}
-                strip={['page', 'edit']}
-                dated={{ target: { id: '' }, blocked: t('gallery.record_blocked') }}
-                {text}
-                projects={sampleProjects}
-            />
+        <div class="sample">
+            <div class="cards">
+                <Card id="plain" cursor={cursor === 'plain'} title={t('gallery.card_plain')}>
+                    {#snippet meta()}
+                        {#each chips.slice(0, 2) as chip (chip.key)}
+                            <Chip label={chip.label} tone={chip.tone} glyph={chip.glyph} />
+                        {/each}
+                    {/snippet}
+                    {t('gallery.card_body')}
+                </Card>
+                <Card
+                    id="tone"
+                    cursor={cursor === 'tone'}
+                    title={t('gallery.card_tone')}
+                    tone={rows[0]?.tone}
+                >
+                    {t('gallery.card_body')}
+                    {#snippet footer()}
+                        {t('gallery.card_footer')}
+                    {/snippet}
+                </Card>
+                <Card
+                    id="pinned"
+                    cursor={cursor === 'pinned'}
+                    title={t('gallery.card_pinned')}
+                    pinned
+                >
+                    {t('gallery.card_body')}
+                </Card>
+                <RecordCard
+                    id="record"
+                    cursor={cursor === 'record'}
+                    title={t('gallery.card_record')}
+                    tone={rows[1]?.tone}
+                    actions={recordActions}
+                    strip={['page', 'edit']}
+                    dated={{ target: { id: '' }, blocked: t('gallery.record_blocked') }}
+                    {text}
+                    projects={sampleProjects}
+                />
+            </div>
         </div>
-    </GroupHead>
+    </TreeSection>
 
-    <GroupHead
+    <TreeSection
+        {...NESTED}
+        id="gallery:chips"
         label={t('gallery.chips')}
         open={fold.open('chips')}
         ontoggle={() => fold.toggle('chips')}
     >
-        <Surface>
-            {#each groups as group (group.list)}
-                <div class="words">
-                    <SubHead label={group.heading} />
-                    {#if form !== 'filled'}
-                        <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                        {@render chipRow(group.words, false)}
-                    {/if}
-                    {#if form !== 'outline'}
-                        <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                        {@render chipRow(group.words, true)}
-                    {/if}
-                </div>
-            {/each}
-        </Surface>
-    </GroupHead>
+        <div class="sample">
+            <Surface>
+                {#each groups as group (group.list)}
+                    <div class="words">
+                        <SubHead label={group.heading} />
+                        {#if form !== 'filled'}
+                            <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                            {@render chipRow(group.words, false)}
+                        {/if}
+                        {#if form !== 'outline'}
+                            <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                            {@render chipRow(group.words, true)}
+                        {/if}
+                    </div>
+                {/each}
+            </Surface>
+        </div>
+    </TreeSection>
 
-    <GroupHead
+    <TreeSection
+        {...NESTED}
+        id="gallery:tags"
         label={t('gallery.tags')}
         open={fold.open('tags')}
         ontoggle={() => fold.toggle('tags')}
     >
-        <Surface>
-            <!-- The same words without the capsule and without a hue, which is what everything
+        <div class="sample">
+            <Surface>
+                <!-- The same words without the capsule and without a hue, which is what everything
                      a surface lists that is not a status word is drawn as. -->
-            {#each groups as group (group.list)}
-                <div class="words">
-                    <SubHead label={group.heading} />
-                    <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                    {@render tagRow(group.words)}
-                </div>
-            {/each}
-        </Surface>
-    </GroupHead>
+                {#each groups as group (group.list)}
+                    <div class="words">
+                        <SubHead label={group.heading} />
+                        <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                        {@render tagRow(group.words)}
+                    </div>
+                {/each}
+            </Surface>
+        </div>
+    </TreeSection>
 
-    <GroupHead
+    <TreeSection
+        {...NESTED}
+        id="gallery:meters"
         label={t('gallery.meters')}
         open={fold.open('meters')}
         ontoggle={() => fold.toggle('meters')}
     >
-        <Surface>
-            <div class="meters">
-                {#each leading as row (row.tone)}
-                    <Meter
-                        value={row.count / most}
-                        tone={row.tone}
-                        label={t('gallery.meter', row.chip)}
-                        text={String(row.count)}
-                    />
-                {/each}
-            </div>
-        </Surface>
-    </GroupHead>
+        <div class="sample">
+            <Surface>
+                <div class="meters">
+                    {#each leading as row (row.tone)}
+                        <Meter
+                            value={row.count / most}
+                            tone={row.tone}
+                            label={t('gallery.meter', row.chip)}
+                            text={String(row.count)}
+                        />
+                    {/each}
+                </div>
+            </Surface>
+        </div>
+    </TreeSection>
 
-    <GroupHead
+    <TreeSection
+        {...NESTED}
+        id="gallery:table"
         label={t('gallery.table')}
         open={fold.open('table')}
         ontoggle={() => fold.toggle('table')}
     >
-        <Table {columns} rows={shown} rowKey="tone" {cell} sortable stays />
-    </GroupHead>
+        <div class="sample">
+            <Table {columns} rows={shown} rowKey="tone" {cell} sortable stays />
+        </div>
+    </TreeSection>
 
-    <GroupHead
+    <TreeSection
+        {...NESTED}
+        id="gallery:confirm"
         label={t('gallery.confirm')}
         open={fold.open('confirm')}
         ontoggle={() => fold.toggle('confirm')}
     >
-        <Surface>
-            <ToolButton label={t('gallery.confirm_open')} onclick={() => (asking = true)} />
-            {#if asking}
-                <Confirm
-                    message={t('gallery.confirm_message')}
-                    detail={t('gallery.confirm_detail')}
-                    confirm={t('ui.confirm_ok')}
-                    cancel={t('ui.confirm_cancel')}
-                    onconfirm={() => (asking = false)}
-                    oncancel={() => (asking = false)}
-                />
-            {/if}
-        </Surface>
-    </GroupHead>
+        <div class="sample">
+            <Surface>
+                <ToolButton label={t('gallery.confirm_open')} onclick={() => (asking = true)} />
+                {#if asking}
+                    <Confirm
+                        message={t('gallery.confirm_message')}
+                        detail={t('gallery.confirm_detail')}
+                        confirm={t('ui.confirm_ok')}
+                        cancel={t('ui.confirm_cancel')}
+                        onconfirm={() => (asking = false)}
+                        oncancel={() => (asking = false)}
+                    />
+                {/if}
+            </Surface>
+        </div>
+    </TreeSection>
 
-    <GroupHead
+    <TreeSection
+        {...NESTED}
+        id="gallery:ticker"
         label={t('gallery.ticker')}
         open={fold.open('ticker')}
         ontoggle={() => fold.toggle('ticker')}
     >
-        <Surface>
-            <Ticker rows={tickerRows} {folder} />
-        </Surface>
-    </GroupHead>
+        <div class="sample">
+            <Surface>
+                <Ticker rows={tickerRows} {folder} />
+            </Surface>
+        </div>
+    </TreeSection>
 
-    <GroupHead
+    <TreeSection
+        {...NESTED}
+        id="gallery:empty"
         label={t('gallery.empty')}
         open={fold.open('empty')}
         ontoggle={() => fold.toggle('empty')}
     >
-        <Surface>
-            <Empty message={t('gallery.empty_message')} glyph={t('gallery.empty_glyph')} />
-        </Surface>
-    </GroupHead>
+        <div class="sample">
+            <Surface>
+                <Empty message={t('gallery.empty_message')} glyph={t('gallery.empty_glyph')} />
+            </Surface>
+        </div>
+    </TreeSection>
 </div>
 
 <style>
+    /* Each section's samples stand under its heading's name and 12px over the next heading. */
     .gallery {
         display: flex;
         flex-direction: column;
-        gap: 18px;
+        gap: 12px;
+    }
+
+    .sample {
+        padding: 4px 8px 0
+            calc(
+                (var(--icon-box) + var(--tree-indent)) * var(--text-scale, 1) + 12px + 2 *
+                    var(--tree-guide-gap)
+            );
     }
 
     /* One list's words under its sub-heading, the next list 12 px below. */

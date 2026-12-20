@@ -60,7 +60,8 @@
     // room; in every row the name gives way to the controls before any control does. Words given
     // as `gives`, drawn after the count and before `after`, give way before the name: they are cut
     // with an ellipsis down to the width of 3 characters while the name is drawn whole, and the
-    // name is cut only once they are at that least.
+    // name is cut only once they are at that least. A `whole` row of text keeps its words at their
+    // whole width, and its end gives way, cut with an ellipsis, as a usage window's reset words do.
     //
     // The row sets `--row-bg` to its own background in each state (rest, hover, selected). A holder
     // that draws beside the row rather than inside it, as a graph row does its lanes (CommitRow,
@@ -70,6 +71,7 @@
     // row and never for the keyboard's focus: a tooltip opened by an arrow key would cover the row
     // the next arrow key goes to.
 
+    import { depthFrom } from './row/depth-from';
     import Tooltip from '../menu/Tooltip.svelte';
     import RowLine from './row/RowLine.svelte';
     import TreeActions from './row/TreeActions.svelte';
@@ -100,6 +102,7 @@
         nameStyle,
         trailing = false,
         yielding = false,
+        whole = false,
         title,
         id,
         nav,
@@ -116,8 +119,10 @@
         drag
     }: TreeItemProps = $props();
 
+    /** The depth the tree this row is in is drawn from (row/depth-from.ts). */
+    const from = depthFrom();
     /** The levels the row stands in, one guide each; a depth below 0 draws none. */
-    const levels = $derived(Math.max(0, depth));
+    const levels = $derived(depth < 0 ? 0 : depth + from);
 
     /**
      * Whether the row's field takes the name's place, the row having no label to draw. A field is
@@ -225,7 +230,7 @@
     onfocusout={left}
 >
     {#if onclick === undefined}
-        <span class="main text" class:labelled={field !== undefined && !inPlace}>
+        <span class="main text" class:labelled={field !== undefined && !inPlace} class:whole>
             <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
             {@render line()}
         </span>
@@ -392,6 +397,11 @@
         margin-right: auto;
     }
 
+    /* A row of text whose words are kept whole keeps their whole width, and the end gives way. */
+    .main.text.whole {
+        min-width: min-content;
+    }
+
     /* A row of text lays its parts out as the button's line does. */
     .main.text {
         gap: 4px;
@@ -440,6 +450,13 @@
         flex: 0 0 auto;
         padding: 0 var(--tree-end-inset) 0 4px;
         font-family: var(--font-num);
+    }
+
+    /* The end gives way when the row is short of room, as a box on a section's head does, so the
+       controls drawn on hover stay inside the row; its words end in an ellipsis on their line. */
+    .end {
+        flex-shrink: 1;
+        white-space: nowrap;
     }
 
     /* A slot given nothing to show takes no room. */

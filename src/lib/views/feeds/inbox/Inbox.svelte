@@ -27,7 +27,7 @@
     // Everything drawn here comes from the `inbox` channel, so the view holds no copy of the plate
     // and a publish redraws it. Search, the folded sections and the Triaged fold are this view
     // instance's own state; the note, the answer and the archive are writes through the mail
-    // endpoint. Each section and Triaged is the group every grouping of a view is drawn as
+    // endpoint. Each section and Triaged is the heading every group of cards or tiles is drawn with
     // (ui/controls/heads/GroupHead.svelte), headed with its count; a section folds by its kind
     // under `folded` (`unsorted`, `reply`, `action`, `info`), Triaged by `triagedOpen`, which
     // starts closed, and a thread asked to be revealed opens its folded section before it is

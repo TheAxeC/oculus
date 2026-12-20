@@ -15,6 +15,8 @@ glyphs:
   open_preview: "[v]"
   preview_side: "[>]"
   submit_job: "[>]"
+  job_log: "log"
+  job_cancel: "[x]"
   copy: "[c]"
   goto: ">>"
   replace: "[r]"

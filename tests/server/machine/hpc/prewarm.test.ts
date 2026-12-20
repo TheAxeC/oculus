@@ -6,7 +6,7 @@ import {
     listingCommand,
     parseListing,
     pickFromListing
-} from '../../../../src/lib/server/machine/hpc/prewarm.ts';
+} from '../../../../src/lib/server/machine/hpc/poll/prewarm.ts';
 
 describe('HPC log prewarm', () => {
     it('lists the folders of slurm.log_dirs in their order and picks by the first that holds the job (G13)', () => {

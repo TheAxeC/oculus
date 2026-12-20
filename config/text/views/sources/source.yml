@@ -74,6 +74,7 @@ text:
         bar_save_title: 'Save ({0})'
         binary: This file is not UTF-8 text throughout on disk; the editor saves nothing over it.
         cannot_open: 'Cannot open: {0}'
+        cluster_no_token: A file of a cluster is read with the page's write token, and this read had none.
         cmd_app_output: 'Show Output of {0}'
         cmd_app_restart: 'Restart {0}'
         cmd_blame: 'Git: Toggle Git Blame Editor Decoration'

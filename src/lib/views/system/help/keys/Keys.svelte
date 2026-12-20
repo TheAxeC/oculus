@@ -20,12 +20,15 @@
     // workbench's keys are resolved with the rail's chords as the workbench counts them, and the
     // editor's are read once Monaco has loaded, the list saying so until then.
     //
-    // Each section is the group every grouping of a view is drawn as
-    // (ui/controls/heads/GroupHead.svelte), headed with its label; it folds by its group under
-    // `folded` of the pane's state through the pane's folds (views/shared/card/pane-fold.ts), and a
-    // search leaves a folded section folded.
+    // Each section has the explorer heading (ui/tree/TreeSection.svelte), its label in its own
+    // letter case, staying at the top of the view while its keys scroll under it; its keys are a
+    // list of two columns, the keys and what they do, and the keys' column is one width in every
+    // section, the width of the longest keys of the list. A section folds by its group under
+    // `folded` of the pane's state through the pane's folds (views/shared/card/pane-fold.ts); a
+    // folded section's keys stay in the page, hidden until found, so the browser's find-in-page
+    // reaches them; and a search leaves a folded section folded.
 
-    import GroupHead from '$lib/ui/controls/heads/GroupHead.svelte';
+    import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import Pane from '$lib/ui/frame/Pane.svelte';
     import Search from '$lib/ui/controls/text/Search.svelte';
     import { t } from '$lib/state/shared/words/text';
@@ -113,6 +116,23 @@
     );
     const apps = $derived(appRows(appShell.keyRows()));
     const groups = $derived(grouped([...workbench, ...monaco, ...editing, ...apps], search));
+    /**
+     * The width of the keys' column, the same in every section: the characters of the longest
+     * keys of a row in the keys' face, and the gap between two keys, 10rem at the least.
+     */
+    const keyColumn = $derived.by(() => {
+        const widths = groups.flatMap((section) =>
+            section.rows.map((row) => ({
+                chars: row.keys.reduce((sum, key) => sum + key.length, 0),
+                gaps: Math.max(0, row.keys.length - 1)
+            }))
+        );
+        const widest = widths.reduce(
+            (most, one) => (one.chars + one.gaps > most.chars + most.gaps ? one : most),
+            { chars: 0, gaps: 0 }
+        );
+        return `max(10rem, calc(${String(widest.chars)}ch + ${String(widest.gaps * 8)}px))`;
+    });
 </script>
 
 <Pane title={t('views.keys')} tinted>
@@ -124,17 +144,22 @@
             fill
         />
     {/snippet}
-    <div class="view" data-instance={instance.id}>
+    <div class="view" data-instance={instance.id} style:--key-column={keyColumn}>
         {#if editor === null}
             <p class="note">{t('keys.loading')}</p>
         {:else if 'error' in editor}
             <p class="note">{t('keys.editor_failed', editor.error)}</p>
         {/if}
         {#each groups as section (section.group)}
-            <GroupHead
+            <TreeSection
                 label={groupLabel(section.group)}
+                id={`keys:${section.group}`}
                 open={fold.open(section.group)}
                 ontoggle={() => fold.toggle(section.group)}
+                sticky
+                keep
+                plain
+                headingCase="none"
             >
                 <dl>
                     {#each section.rows as row (`${row.keys.join(' ')}:${row.meaning}`)}
@@ -144,7 +169,7 @@
                         <dd>{row.meaning}</dd>
                     {/each}
                 </dl>
-            </GroupHead>
+            </TreeSection>
         {:else}
             <p class="note">{t('keys.empty', search.trim())}</p>
         {/each}
@@ -152,30 +177,37 @@
 </Pane>
 
 <style>
-    /* The view is the scroller its group strips stick in, so the strips take its own top padding
-       off their `top` (ui/frame/Pane.svelte, `--pane-pad-top`) and stand at its top edge whole. */
+    /* The view is the scroller its section headings stick in, so the headings take its own top
+       padding off their `top` (ui/frame/Pane.svelte, `--pane-pad-top`) and stand at its top edge
+       whole. The headings run from edge to edge, as an explorer's do. */
     .view {
         --pane-pad-top: 8px;
         display: flex;
         flex-direction: column;
-        gap: 12px;
         height: 100%;
         overflow: auto;
-        padding: 8px 16px 16px;
+        padding: 8px 0 16px;
         box-sizing: border-box;
     }
 
+    /* The keys stand under the heading's name, their column one width in every section, narrowed
+       to half the list where the pane is narrower than it. */
     dl {
         display: grid;
-        grid-template-columns: minmax(10rem, max-content) 1fr;
+        grid-template-columns: min(var(--key-column), 50%) 1fr;
         gap: 2px 16px;
         margin: 0;
+        padding: 2px 16px 10px calc(var(--icon-box) * var(--text-scale, 1) + 12px);
     }
 
+    /* The keys' face sets the width of a character, which the column's width counts in. */
     dt {
         display: flex;
         flex-wrap: wrap;
         gap: 4px 8px;
+        font-family: var(--font-mono);
+        font-size: var(--fs-sm);
+        font-weight: 700;
     }
 
     dd {

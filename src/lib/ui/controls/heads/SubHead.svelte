@@ -1,11 +1,10 @@
 <script lang="ts">
-    // Layer 3, primitive. A heading inside a group (GroupHead.svelte beside it heads the group): a
-    // plain label in one style, with no fold, no pin and no strip, so every sub-heading of a view
-    // reads alike and none of them is taken for a group of its own. It draws Settings' section
-    // titles (views/system/workbench/settings/List.svelte), the Gallery's sub-headings
-    // (views/system/status/Gallery.svelte) and the Catalogue's (views/system/workbench/
-    // Catalogue.svelte). It takes any other attribute it is given, so Settings' section title keeps
-    // the `data-toc-target` its table of contents scrolls to.
+    // Layer 3, primitive. A heading inside a group (GroupHead.svelte beside it, or
+    // ui/tree/TreeSection.svelte, heads the group): a plain label in one style, with no fold, no
+    // pin and no strip, so every sub-heading of a view reads alike and none of them is taken for a
+    // group of its own. It draws the Gallery's sub-headings (views/system/status/Gallery.svelte)
+    // and the heading of the Recover view's log (views/sources/data/recover/RecoverLog.svelte). It
+    // takes any other attribute it is given, such as a `data-*` a view finds the heading by.
 
     import type { HTMLAttributes } from 'svelte/elements';
 

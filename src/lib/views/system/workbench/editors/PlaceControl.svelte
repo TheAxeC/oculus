@@ -33,7 +33,7 @@
     import Select from '$lib/ui/forms/choice/Select.svelte';
     import SuggestInput from '$lib/ui/forms/choice/SuggestInput.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
-    import { said } from '../settings/said';
+    import { said } from '$lib/views/shared/writes/said';
 
     type Props = {
         spec: CatalogEntry;

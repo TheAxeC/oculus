@@ -3,8 +3,9 @@
 // Every reader of a served file's bytes builds the address here, the page's reads and downloads,
 // the editor's picture addresses and the figure a Present slide draws, so the escaping is one rule.
 // The name of the socket channel that says when a served file changes on disk is built and read
-// here too, since the page names it and the server reads the name back. It imports nothing from
-// node, so the page and the server both reach it.
+// here too, since the page names it and the server reads the name back, and so are the special
+// roots: `:oculus`, `:local` and a cluster's folder (`:hpc:<cluster>:<folder>`), which the cluster
+// route serves over ssh. It imports nothing from node, so the page and the server both reach it.
 
 /**
  * The name oculus's own `config/` folder is read under by the Settings view. A folder of a
@@ -20,6 +21,55 @@ export const OCULUS_CONFIG_ROOT = ':oculus';
  * (server/files/source/local-root.ts); every other route refuses it as a root it does not serve.
  */
 export const LOCAL_ROOT = ':local';
+
+/**
+ * How the name of a folder of a cluster starts, as Live HPC's Files section lists and the editor
+ * opens it: `:hpc:<cluster>:<folder>`, the cluster's key of `slurm.resource` and the folder on the
+ * cluster the tree is rooted at, empty for the cluster account's home, with a row's path under it.
+ * No workspace folder can carry it either. Only the cluster route serves it (`/api/hpc/files`,
+ * server/machine/hpc/files/), over the cluster's ssh, never the file or source routes.
+ */
+const CLUSTER_ROOT = ':hpc:';
+
+/** The address of the cluster route, which every read and write of a cluster's file is sent to. */
+export const CLUSTER_FILES_PATH = '/api/hpc/files';
+
+/**
+ * The name a cluster's folder is read under: its cluster's key, then the folder, empty for home,
+ * escaped as an address segment, since a root's name holds no `/` (a draft's file is its root's
+ * name, a `/` and the path).
+ */
+export function clusterRoot(cluster: string, folder: string): string {
+    return `${CLUSTER_ROOT}${cluster}:${encodeURIComponent(folder)}`;
+}
+
+/**
+ * The cluster and the folder a root names, or null for a root that is no cluster's. A cluster's key
+ * holds no colon, so the folder is everything after the first colon past the prefix.
+ */
+export function clusterOfRoot(root: string): { cluster: string; folder: string } | null {
+    if (!root.startsWith(CLUSTER_ROOT)) return null;
+    const rest = root.slice(CLUSTER_ROOT.length);
+    const at = rest.indexOf(':');
+    if (at <= 0) return null;
+    try {
+        return { cluster: rest.slice(0, at), folder: decodeURIComponent(rest.slice(at + 1)) };
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * The path on the cluster a row of a cluster's tree stands at: under the folder the tree is rooted
+ * at, or, under the home tree, the path as it is, which the remote shell reads from the account's
+ * home; the tree's own folder is `.` at home.
+ */
+export function clusterPath(folder: string, path: string): string {
+    const under = path.replace(/^\/+|\/+$/g, '');
+    if (folder === '') return under === '' ? '.' : under;
+    if (under === '') return folder;
+    return `${folder.replace(/\/+$/, '')}/${under}`;
+}
 
 /** The address of the read-only route over oculus's own `config/` folder. */
 const OCULUS_CONFIG_PATH = '/api/oculus-config';

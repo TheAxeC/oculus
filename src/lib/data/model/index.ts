@@ -380,6 +380,11 @@ export type AuditFinding = Rooted & {
     /** The path of an existing file below the folder the `root` names, else the empty text. */
     file: string;
     kind: AuditKind;
+    /**
+     * The catalog key the message is worded from (`audit.msg_deposit_behind`), by which Focus's To
+     * fix group tells the kinds of work it lists apart.
+     */
+    key: string;
     message: string;
     signature: string;
     /** What a row of the finding offers to set it right: `website`, Write the website. */
@@ -615,10 +620,14 @@ export type {
     ClusterRow,
     ClusterSetup,
     ClusterSetupCluster,
+    HpcGpuReading,
     HpcJob,
+    HpcLogin,
     HpcMessage,
+    HpcMux,
     HpcPartition,
     HpcPayload,
+    HpcProgram,
     HpcQuotaItem,
     HpcRecent,
     SubmitPlan,

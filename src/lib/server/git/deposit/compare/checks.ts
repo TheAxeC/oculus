@@ -10,12 +10,14 @@
 //
 // The mark (`DepositMark`) is read for every row whose mirror is made, a row being a project whose
 // folder holds its code folder, whatever its status, tier or hub switch: the number of files its
-// Changes would list (index/stage.ts `changeCount`) and the first tag that applies, in the order
-// of `DepositTag`. Never fetched is a mirror never fetched, as below; changes not committed is a
-// count above 0, the code folder's tree or the index differing from HEAD; commits not pushed is a
-// HEAD with commits that `origin/main` lacks, or commits and no remote, a remote with no `main`
-// reading so; reproduction behind is a reproduction verdict of `REPRODUCTION_FINDINGS`, read where
-// the reproduction check ran.
+// Changes would list (index/stage.ts `changeCount`), the number of its commits not pushed
+// (`ahead`), and the first tag that applies, in the order of `DepositTag`. Never fetched is a
+// mirror never fetched, as below, which counts no commit not pushed, since what its remote holds is
+// not known; changes not committed is a count above 0, the code folder's tree or the index
+// differing from HEAD; commits not pushed is a HEAD with commits that `origin/main` lacks, or
+// commits and no remote, a remote with no `main` reading so, their number `ahead`; reproduction
+// behind is a reproduction verdict of `REPRODUCTION_FINDINGS`, read where the reproduction check
+// ran.
 //
 // The checks run when the first portfolio is published, which is the server's start; for the
 // projects whose deposit fields changed, when a later portfolio is published; for one project,
@@ -225,15 +227,16 @@ async function remoteFacts(at: Where): Promise<RemoteFacts> {
 }
 
 /**
- * Whether the mirror holds commits its remote's `main` lacks: commits and no remote, commits and a
- * remote with no `main`, or `HEAD` ahead of `origin/main`. A mirror with no commit holds none.
+ * How many commits the mirror holds that its remote's `main` lacks: every commit of `HEAD` with no
+ * remote or with a remote with no `main`, else the commits of `HEAD` `origin/main` lacks. A mirror
+ * with no commit holds none, and a count that cannot be read counts none.
  */
-async function unpushed(at: Where, remote: boolean): Promise<boolean> {
-    if (!(await revParse(at, ['--verify', '--quiet', 'HEAD'])).ok) return false;
-    if (!remote) return true;
-    if (!(await revParse(at, ['--verify', '--quiet', REMOTE_MAIN])).ok) return true;
-    const counted = await countCommits(at, `${REMOTE_MAIN}..HEAD`);
-    return counted.ok && Number.parseInt(counted.output.trim(), 10) > 0;
+async function unpushedCount(at: Where, remote: boolean): Promise<number> {
+    if (!(await revParse(at, ['--verify', '--quiet', 'HEAD'])).ok) return 0;
+    const based = remote && (await revParse(at, ['--verify', '--quiet', REMOTE_MAIN])).ok;
+    const counted = await countCommits(at, based ? `${REMOTE_MAIN}..HEAD` : 'HEAD');
+    const count = counted.ok ? Number.parseInt(counted.output.trim(), 10) : 0;
+    return Number.isFinite(count) ? count : 0;
 }
 
 /**
@@ -461,12 +464,14 @@ export function watchDepositChecks(options: DepositChecksOptions): DepositChecks
         } catch (error) {
             log(`deposit checks: ${one.id}: ${reason(error)}`);
         }
-        if (facts.never) return { tag: 'never_fetched', changes };
-        if (changes > 0) return { tag: 'uncommitted', changes };
-        if (await unpushed(at, facts.remote)) return { tag: 'unpushed', changes };
+        // What a remote never fetched holds is not known, so its commits to push are counted none.
+        const ahead = facts.never ? 0 : await unpushedCount(at, facts.remote);
+        if (facts.never) return { tag: 'never_fetched', changes, ahead };
+        if (changes > 0) return { tag: 'uncommitted', changes, ahead };
+        if (ahead > 0) return { tag: 'unpushed', changes, ahead };
         const verdict = check?.reproduction?.state ?? '';
-        if (REPRODUCTION_FINDINGS.includes(verdict)) return { tag: 'reproduction', changes };
-        return { tag: null, changes };
+        if (REPRODUCTION_FINDINGS.includes(verdict)) return { tag: 'reproduction', changes, ahead };
+        return { tag: null, changes, ahead };
     }
 
     /** Keep the results and the marks, write the results, publish both and build the audit. */

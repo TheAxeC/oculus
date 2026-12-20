@@ -76,6 +76,7 @@ import {
 import type { Keeps } from '../structure/cross-links.ts';
 import { stageGroup } from '../structure/map-bar.ts';
 import { NO_FUNDING, STATUS_FIELD, fieldWords } from './index.ts';
+import { statusField, statusOf } from './status-strips.ts';
 
 /** The facet key the status slices are stored under. */
 export const STATUS_FACET = STATUS_FIELD;
@@ -211,12 +212,6 @@ function isWhole(text: string): boolean {
     return /^\d{1,9}$/.test(text.trim());
 }
 
-/** The entry's status word, the empty text for none. */
-function statusOf(entry: Entry): string {
-    const status = entry.fields[STATUS_FIELD];
-    return typeof status === 'string' ? status.trim() : '';
-}
-
 /** The field marked `filter: true` of the schemas, each once, in the order the files name them. */
 function filteredFields(schemas: BarInput['schemas']): SchemaField[] {
     const fields = new Map<string, SchemaField>();
@@ -226,11 +221,6 @@ function filteredFields(schemas: BarInput['schemas']): SchemaField[] {
         }
     }
     return [...fields.values()];
-}
-
-/** The status field of the schemas, the first that names one. */
-function statusField(schemas: BarInput['schemas']): SchemaField | undefined {
-    return schemas.flatMap((schema) => schema ?? []).find((one) => one.field === STATUS_FIELD);
 }
 
 /** One group's rule: the values a record carries for it, an entry or a project of a strip. */

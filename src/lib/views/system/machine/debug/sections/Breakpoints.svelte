@@ -232,15 +232,7 @@
 <div class="breakpoints" data-debug-breakpoints>
     <TreeView label={t('debug.breakpoints')} {rows} ontoggle={() => ontoggle()}>
         {#snippet children(nav: TreeNav)}
-            <TreeSection
-                label={t('debug.breakpoints')}
-                id="head"
-                {nav}
-                {count}
-                {open}
-                {ontoggle}
-                showActions
-            >
+            <TreeSection label={t('debug.breakpoints')} id="head" {nav} {count} {open} {ontoggle}>
                 {#snippet actions(reach: number)}
                     <ToolButton
                         label={t('debug.function_add')}

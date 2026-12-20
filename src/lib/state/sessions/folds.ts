@@ -24,6 +24,7 @@ import { TASKS_FOLDER, taskFile, terminalSession } from '../../data/model/index.
 import { HUB_FILE } from '../../data/helpers/hub-names.ts';
 import { isTaskName } from '../../data/helpers/run/tasks.ts';
 import { localDay } from '../shared/words/format.ts';
+import { waitsOnReader } from './hooks.ts';
 import { terminalKindWord, terminalTabTitle } from './terminal/terminal-lists.ts';
 
 export { ago } from '../../data/helpers/dates.ts';
@@ -124,14 +125,19 @@ export function listFilterOf(state: unknown): ListFilter {
     return readAs(listFilterShape, state) ?? LIST_FILTER;
 }
 
-/** Whether a session is waiting on the reader: its latest hook is a notification. */
+/**
+ * Whether a session is waiting on the reader: it is live and its latest hook is a permission
+ * prompt (`waitsOnReader`). A session whose latest hook is the notification that it finished its
+ * turn and sits at its prompt (`idle_prompt`) waits on nobody, so Focus, the Sessions badge and the
+ * Session list leave it out alike.
+ */
 export function needsInput(row: GroupedSession): boolean {
-    return row.live && row.hook?.event === 'notification';
+    return row.live && waitsOnReader(row.hook);
 }
 
 /**
  * The one state a row shows at its left and the filter reads: archived when the reader archived
- * it, needs input when its latest hook asks for the reader, ended when its process is gone, and
+ * it, needs input when its latest hook is a permission prompt, ended when its process is gone, and
  * otherwise what the registry says (working or idle).
  */
 export function rowState(row: GroupedSession, archived: boolean): ListStateKey {

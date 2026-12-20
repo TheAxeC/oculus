@@ -85,6 +85,11 @@ export type TreeItemProps = {
     trailing?: boolean;
     /** Lay the controls out in the order written, each box giving way as its caller styles it. */
     yielding?: boolean;
+    /**
+     * Keep the words of a row of text whole when the row is short of room, so the end gives way
+     * instead: a row whose words are columns that must all show, as a usage window's share.
+     */
+    whole?: boolean;
     /** The tooltip, when it says more than the name does. */
     title?: string;
     /** The row's id in the tree it is drawn in. */

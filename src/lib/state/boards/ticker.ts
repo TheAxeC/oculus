@@ -44,13 +44,7 @@ import {
     type TickerItem,
     type TickerTarget
 } from './board/ticker-lines.ts';
-import {
-    entryDate,
-    manifestsBehind,
-    unplacedRow,
-    type ManifestBehind,
-    type Unplaced
-} from './focus/focus-lanes.ts';
+import { entryDate } from './focus/focus-lanes.ts';
 import type { FocusWindows } from './focus/tab.ts';
 import {
     closesDeadline,
@@ -59,7 +53,6 @@ import {
     settled,
     snoozed,
     statusFlag,
-    unplaced,
     venueLabel,
     type Tally
 } from './focus.ts';
@@ -159,12 +152,6 @@ export type Ticker = {
     tasks: TickerItem[];
     venueLoad: Tally[];
     snoozed: TickerItem[];
-    behind: ManifestBehind | null;
-    /**
-     * The projects of the Projects or Personal board whose stage is in flight or an idea and that
-     * no lane takes.
-     */
-    unplaced: Unplaced | null;
 };
 
 /** An ISO date a `YYYY-MM-DD` string holds, and the empty string for anything else. */
@@ -576,9 +563,7 @@ export function ticker(
             ...datedFirst([...datedTasks, ...openEntries])
         ].filter(listed),
         venueLoad: venueLoad(liveProjects, snapshot.entities.venues, warn),
-        snoozed: asleep,
-        behind: manifestsBehind(liveProjects, config, wordsOf),
-        unplaced: unplacedRow(unplaced(projects, config, wordsOf))
+        snoozed: asleep
     };
 }
 
@@ -734,18 +719,11 @@ export function hasTasks(groups: TaskGroups): boolean {
  * whatever a view draws a row as is a list here.
  */
 export type CommandGroups = Record<
-    'overdue' | 'categories' | 'snoozed' | 'attention' | 'refresh',
+    'overdue' | 'categories' | 'snoozed' | 'attention' | 'fix' | 'glance' | 'refresh',
     readonly unknown[]
 >;
 
-/**
- * Whether the command center has a row to show, the lines naming the projects behind their docs
- * and the projects on no lane included.
- */
-export function hasCommandRows(
-    groups: CommandGroups,
-    week: Pick<Ticker, 'behind' | 'unplaced'> | null
-): boolean {
-    const rows = Object.values(groups).reduce((sum, rows) => sum + rows.length, 0);
-    return rows > 0 || (week?.behind ?? null) !== null || (week?.unplaced ?? null) !== null;
+/** Whether the command center has a row to show in any of its groups. */
+export function hasCommandRows(groups: CommandGroups): boolean {
+    return Object.values(groups).some((rows) => rows.length > 0);
 }

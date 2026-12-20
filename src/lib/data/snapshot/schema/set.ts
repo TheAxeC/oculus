@@ -50,7 +50,9 @@ export function withSchemas(set: SchemaSet, added: NamedSchema[]): SchemaSet {
  */
 export type EngineConfigAt = { root: string; path: string };
 
-/** Where a hub's folder lies in the workspace: the workspace folder holding it and the path in it. */
+/**
+ * Where a hub's folder lies in the workspace: the workspace folder holding it and the path in it.
+ */
 export type HubAt = { root: string; path: string };
 
 /**

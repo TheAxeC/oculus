@@ -65,9 +65,12 @@ export type DepositTag = 'never_fetched' | 'uncommitted' | 'unpushed' | 'reprodu
 
 /**
  * What the run of the deposit checks read of one made mirror of a row: the one tag it draws, or
- * none, and the number of files its Changes would list, staged and not.
+ * none, the number of files its Changes would list, staged and not, and the number of its commits
+ * not pushed (`ahead`), none for a mirror whose remote was never fetched. The Deposits view tags
+ * its rows by it, and Focus's At a glance names a deposit's work not pushed by `changes` and
+ * `ahead` (state/workbench/rail-badges/rail-badges.svelte.ts `depositLines`).
  */
-export type DepositMark = { tag: DepositTag | null; changes: number };
+export type DepositMark = { tag: DepositTag | null; changes: number; ahead: number };
 
 /** Where the mirror is and what state it is in. */
 export type MirrorState = {

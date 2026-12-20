@@ -22,7 +22,7 @@ import {
     SEC_SACCT,
     SEC_SACCT_RC,
     SEC_SINFO
-} from '../../../../../src/lib/server/machine/hpc/parse.ts';
+} from '../../../../../src/lib/server/machine/hpc/poll/parse.ts';
 import { watchHpc } from '../../../../../src/lib/server/machine/hpc/poll.ts';
 import {
     clusterPlace,
@@ -48,6 +48,7 @@ import {
 import type { PlanRow } from '../../../../../src/lib/server/machine/runs/recover/plan.ts';
 import { it, scratchDir } from '../../../../fixtures/scratch.ts';
 import { loginNode, shell, standIns, type Stand } from './harness.ts';
+import { clusterOptions } from '../../hpc/watch-options.ts';
 
 /** A process as the deps read it: its start time and its command line. */
 type ProcessInfo = { start: string; command: string };
@@ -514,16 +515,7 @@ describe('a Recover run on the cluster', () => {
             };
             vi.useFakeTimers({ toFake: ['Date'] });
             const watcher = watchHpc(out, {
-                resource: 'cluster',
-                name: 'cluster',
-                host: 'cluster',
-                failures: [],
-                days: 1,
-                pollMin: 20,
-                quotaMin: 60,
-                prewarm: false,
-                logDirs: ['.'],
-                words: { sshExited: 'ssh exited {0}', slurmLate: 'late', overrun: 'overrun' },
+                ...clusterOptions(),
                 recover: { command: () => 'echo section', take },
                 runner: (_connection, command) => {
                     calls.push(command);

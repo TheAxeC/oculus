@@ -12,6 +12,7 @@ text:
         col_pid: PID
         col_started: Started
         col_user: User
+        line_pid: 'PID {0}'
         empty: No process matches the patterns.
         failed: 'The last read failed: {0}'
         failed_cancelled: the read was stopped

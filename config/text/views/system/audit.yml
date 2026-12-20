@@ -44,6 +44,7 @@ text:
         msg_setting_shape: 'wrong shape, ignored'
         msg_no_lead: 'no lead'
         msg_no_board: 'on no board ({0}, {1}, {2})'
+        msg_no_lane: 'stage {0}: on no Focus lane'
         msg_terminal_lane_chip: 'stage {0} done, chip {1} keeps it on Focus'
         no_tier: no tier
         no_role: no role

@@ -15,11 +15,20 @@ text:
         col_model: Model
         col_output: Output
         col_tool: Tool
+        account: Account
         context: '{0}% context'
         cost: ${0}
+        down_for: down {0}
         duration_days_hours: '{0}d {1}h'
         duration_hours_minutes: '{0}h {1}m'
         duration_minutes: '{0}m'
+        fact_billing: Billing
+        fact_email: E-mail
+        fact_hub: Hub
+        fact_organisation: Organisation
+        fact_plan: Plan
+        fact_refresher: Refresher
+        fact_tool: Tool
         five_hour: 5 hour
         history: Last seven days
         live: Live sessions
@@ -27,11 +36,11 @@ text:
         no_data: No current rate-limit data was found.
         no_history: No token use was recorded in the last seven days.
         no_line: No Claude status-line data yet. Install utils/claude-usage.sh as Claude Code's statusLine command.
-        no_window: no window open
+        no_share: '-'
+        no_window: No 5-hour window is open
         primary: Primary
         refresh: Refresh now
         refresh_refused: 'refresh refused: {0}'
-        refresher: 'refresher: {0}'
         refresher_down: 'down since {0}: {1}'
         refresher_logged_out: 'logged out since {0}: Claude Code is not logged in'
         refresher_login_required: Claude Code needs a login
@@ -49,13 +58,14 @@ text:
         refusal_failed: the server did not answer
         refusal_forbidden: the write token was refused
         refusal_not_found: no such account
-        resets_in: resets in {0}
+        reset_time: '[{0}]'
+        resets_in: Resets in {0}
         secondary: Secondary
         session: Session {0}
+        share: '{0}%'
         seven_day: 7 day
         total: Total
         weekly_model: '{0} this week'
-        window_text: '{0}% | {1}'
     views:
         usage: Usage
         usage_glyph: coin

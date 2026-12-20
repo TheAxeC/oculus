@@ -80,7 +80,7 @@ export function filterRows(
         const own: TreeRow = {
             root: root.key,
             path,
-            name: top?.name ?? root.key,
+            name: top?.name ?? root.name ?? root.key,
             kind: 'dir',
             size: 0,
             depth: 0,

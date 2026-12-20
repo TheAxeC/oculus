@@ -1,8 +1,9 @@
 <script lang="ts">
-    // Layer 3, view partial. The log box owns loading, output, empty, and failure states while its
-    // controls repeat or close the selected tail. The tail carries the refresh glyph, which turns
-    // while the log is read (`status` is `loading`), from the press until the read answers; a read
-    // in flight when the cluster stops answering turns until its answer, the control disabled.
+    // Layer 3, view partial. The box of one cluster's Log section in Live HPC, in every width: the
+    // selected job's log under its name and the controls that read its tail again or close it,
+    // with its loading, output, empty and failure states. The tail carries the refresh glyph, which
+    // turns while the log is read (`status` is `loading`), from the press until the read answers; a
+    // read in flight when the cluster stops answering turns until its answer, the control disabled.
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import { t } from '$lib/state/shared/words/text';
     let {
@@ -32,7 +33,7 @@
     );
 </script>
 
-<section>
+<li class="box" role="none">
     <header>
         <b>{t('hpc.log_job', id)}</b>
         <span>
@@ -48,12 +49,13 @@
         </span>
     </header>
     <pre>{body}</pre>
-</section>
+</li>
 
 <style>
-    section {
+    /* The box stands at the indent of the section's rows. */
+    .box {
         border: 1px solid var(--line);
-        margin-top: 10px;
+        margin: 4px 8px 6px var(--hpc-rows);
     }
     header {
         display: flex;

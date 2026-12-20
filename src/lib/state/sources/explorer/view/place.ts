@@ -57,6 +57,8 @@ export type FsEntry = {
 export type FsRoot = {
     key: string;
     dir: string;
+    /** The name its row shows where that is not its key, such as `~` for a cluster's home. */
+    name?: string;
     /** The folder's path as the workspace file writes it (`~/workspace/cathedra`), when sent. */
     path?: string;
     real?: string;

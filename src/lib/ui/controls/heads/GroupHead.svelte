@@ -1,7 +1,7 @@
 <script lang="ts">
     // Layer 3, primitive. A group of a view that folds, or that does not (below): its section, its
-    // heading and its body. It is the one heading every grouping of a view is drawn with, so the
-    // strip, its rounding, the space under it, the fold control and the colour rule are written
+    // heading and its body. It is the one heading every group of cards or tiles is drawn with, so
+    // the strip, its rounding, the space under it, the fold control and the colour rule are written
     // here once and no view draws an element of its own around a heading or sets space between a
     // heading and its body. The section takes any other attribute it is given (a `data-*`, an
     // `aria-label`, a drop target's `ondragover` and `ondrop`, a drag source's `draggable` and
@@ -24,16 +24,16 @@
     // a group nested in the body stands its strip under this one, and a table's sticky header row
     // stands under them all (ui/display/table/Table.svelte). The section tells them the space under
     // a strip (`--group-strip-gap`), so a part scrolled into view can keep clear of both: the
-    // Settings list scrolls a row under the strips (views/system/workbench/settings/List.svelte),
-    // and the Present Overview's rule form scrolls its labels under the strips and the space
-    // (views/academic/present/arrange/RuleForm.svelte). A custom property cannot read itself
-    // on one element, so the section carries the height from above in a second one
-    // (`--group-above`), which the strip's `top` and the body's sum read. A sticky element sticks
-    // inside its scroller's padding, so the strip takes the pane body's top padding, which
-    // ui/frame/Pane.svelte publishes as `--pane-pad-top`, off its `top`: it then sticks at the
-    // body's top edge, and nothing scrolling under it shows in a band above it. A scroller of its
-    // own that holds the strips, inside the pane body or under no pane, sets `--pane-pad-top` to
-    // its own top padding, so the strips stick at its top edge instead.
+    // Present Overview's rule form scrolls its labels under the strips and the space
+    // (views/academic/present/arrange/RuleForm.svelte). A sticky explorer heading
+    // (ui/tree/TreeSection.svelte) sets the same two properties, so a table under it does the
+    // same. A custom property cannot read itself on one element, so the section carries the
+    // height from above in a second one (`--group-above`), which the strip's `top` and the body's
+    // sum read. A sticky element sticks inside its scroller's padding, so the strip takes the pane
+    // body's top padding, which ui/frame/Pane.svelte publishes as `--pane-pad-top`, off its `top`:
+    // it then sticks at the body's top edge, and nothing scrolling under it shows in a band above
+    // it. A scroller of its own that holds the strips, inside the pane body or under no pane, sets
+    // `--pane-pad-top` to its own top padding, so the strips stick at its top edge instead.
     //
     // A group given no `ontoggle` does not fold: its strip draws no fold control and its body is
     // always open, for a view whose groups are places in a list it arranges rather than sections
@@ -59,32 +59,27 @@
     // reveal finds them, and the browser's find-in-page searches them; a match inside fires
     // `beforematch`, which unfolds the group through `ontoggle`. The event bubbles, so a match in a
     // folded group inside a folded group reaches both, and `found` presses only a folded group, so
-    // each opens once. The Gallery group of Status does not hold to this: it starts folded and
-    // draws nothing while closed, so the Gallery's body is mounted when it opens, and neither a
-    // reveal nor find-in-page reaches a card in it while it is closed. The component holds no
-    // state: each view keeps which of its groups are folded, a pane in its saved state under
-    // `folded` (state/shared/page/folds.ts `instanceFolded`, `foldedWith`).
+    // each opens once. The component holds no state: each view keeps which of its groups are
+    // folded, a pane in its saved state under `folded` (state/shared/page/folds.ts
+    // `instanceFolded`, `foldedWith`).
     //
     // A heading drawn inside a tree (ui/tree/TreeView.svelte) takes `row`: its strip is then the
     // tree's row, which arrows walk to and Left and Right fold, so the list stays one stop of the
     // focus order and the fold control is out of it. A press on the control hands the focus to the
     // strip, where the tree's keys are read. The look of the strip is the same.
     //
-    // The views that draw it: the project boards (views/boards/projects/Projects.svelte); Focus's
-    // `columns` clusters, the lanes of a `full_width` cluster and the band
-    // (views/boards/focus/lanes/Lanes.svelte, views/boards/focus/lanes/Band.svelte); Venues; Lit
-    // Watch's buckets and Dismissed (views/feeds/radar/Bucket.svelte, Radar.svelte); Position
-    // Leads' Expired and run log; the Inbox's sections and Triaged; LinkedIn's Ideas and Posted;
-    // the groups of a deck in the Present view's Overview, which do not fold
-    // (views/academic/present/arrange/Group.svelte); the Pillars sections; the Catalogue's groups;
-    // the Keys sections; the Settings groups (views/system/workbench/settings/List.svelte); the
-    // editor view's form sections; the Status view's hooks and Gallery, with the Gallery's sections
-    // nested in it (Hooks.svelte, views/system/status/Gallery.svelte); the Processes view's app
-    // hosts (AppHosts.svelte); the Usage view's Live and History; the HPC view's capacity, disk
-    // quota, finished jobs and Login node (Capacity.svelte, Quota.svelte, Recent.svelte,
-    // Login.svelte); each provider of Account setup; and the Update tray's Schedules and Tasks
-    // (shell/rail/UpdateTray.svelte, ScheduleList.svelte). A record's page draws its blocks under
-    // small labels instead (views/shared/card/record/RecordField.svelte).
+    // It heads groups of cards and tiles. The views that draw it: the project boards
+    // (views/boards/projects/Projects.svelte) and a project set's page
+    // (views/boards/listing/Listing.svelte); Focus's `columns` clusters, the lanes of a
+    // `full_width` cluster and the band (views/boards/focus/lanes/Lanes.svelte,
+    // views/boards/focus/lanes/Band.svelte); Venues; Lit Watch's buckets and Dismissed
+    // (views/feeds/radar/Bucket.svelte, Radar.svelte); Position Leads' Expired and run log; the
+    // Inbox's sections and Triaged; LinkedIn's Ideas and Posted; the groups of a deck in the
+    // Present view's Overview, which do not fold (views/academic/present/arrange/Group.svelte);
+    // the Pillars sections; the Career page's groups; and a collection's status strips
+    // (views/boards/collection/StatusStrips.svelte). A grouping of rows, text or a form is a
+    // section with the explorer heading instead (ui/tree/TreeSection.svelte), and a record's page
+    // draws its blocks under small labels (views/shared/card/record/RecordField.svelte).
 
     import type { Snippet } from 'svelte';
     import type { HTMLAttributes } from 'svelte/elements';

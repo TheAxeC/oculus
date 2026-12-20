@@ -65,7 +65,9 @@ export function hubCountState(
     return { filters: hubs.length > 0 ? { hub: [hub] } : {}, excluded: {} };
 }
 
-/** The website of the primary hub as its card reads it: its folder and the files it writes there. */
+/**
+ * The website of the primary hub as its card reads it: its folder and the files it writes there.
+ */
 export type HubWebsite = { folder: SettingPlace; files: string[] };
 
 /**

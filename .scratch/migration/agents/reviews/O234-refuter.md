@@ -506,3 +506,27 @@ B4. Visible changes without before/after lines: Usage: the per-account Refresh i
 - The builder's count of five runs of the last round. Only its report records it.
 
 Usage: ad45c0aadaede5972, claude-opus-5-5, 369369 tokens, 112 tool uses, 1120 s.
+
+## Closed
+
+First review:
+- S1 (which settings files set `command_center`): ruled by Axel, open item 970 (a).
+- S2 (the days box case of a hub `config.yml` setting `slurm.days`): a premise found wrong that the step absorbs. `slurm.days` is no hub key (`src/lib/data/shapes/hub-keys.ts`), so the days box writes the key where its Settings row writes it (`src/lib/views/system/machine/hpc/jobs/Days.svelte`, `KEY = 'slurm.days'`); no change.
+- S3 (item 8, the Apps state line): met. On 8790 the Apps view draws each app's state on its own line under its title ("waiting for approval", "approved").
+- S4 (row buttons holding their width in the wide tables): fixed in round 2 and at landing; the controls lie over the row's right end and take no width (`Shown.svelte` `.row-tools`, `position: absolute`).
+
+Review over round 2:
+- S1 (the Findings view's files): not on main; the landing carries no file under `src/lib/views/system/findings/` (`ls` prints "No such file or directory").
+- S2 (GPU use only in the narrow pane): fixed at landing under ruling 990 (b) and G171; the wide Pending and Running table and the Finished table each carry a GPU column (`Jobs.svelte`, `Finished.svelte`).
+- S3 (the No funding card in List mode): fixed at landing; List mode draws the card's projects as rows (`src/lib/views/boards/collection/NoFundingRows.svelte`).
+- S4 (the GPU read under G169 and G7): ruled by Axel, open item 990 (b); booked as G171 in `agents/guarded.md`, named in G7.
+- S5 (the builder's inline script and banned git commands): ruled by Axel, open item 991 (b).
+- S6 (`walltimeFraction` uncapped): fixed at landing; it caps at 1 (`src/lib/state/system/machine/hpc/hpc.ts`).
+- P1 (file-scope mutable in tests): fixed at landing; `plainSplit` is gone and `clusterOptions()` builds the options on each call (`tests/server/machine/hpc/watch-options.ts`).
+- P2: no finding.
+- T1 (eleven head comments naming GroupHead the heading of every grouping): fixed at landing; the grep for "the group every grouping" under `src` prints nothing.
+- T2 (three test files that start processes): fixed at landing; each is tagged slow.
+- B1 (row controls reflowing the table): fixed at landing; the controls lie over the row and take no width.
+- B2 (the Refresh text button beside Go to folder): fixed at landing; Refresh is one of the Files heading's controls, with New File, New Folder and Collapse.
+- B3 (node marks counted as idle): fixed at landing; a node marked `$`, `*`, `^` or `%` counts as not usable (`capacity.ts` `OUT_MARKS`).
+- B4 (visible changes without before and after lines): the lines were given to Axel at the landing's looks on 8790.

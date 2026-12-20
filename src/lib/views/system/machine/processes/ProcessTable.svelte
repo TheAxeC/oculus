@@ -8,7 +8,16 @@
     // are on its group's strip (Processes.svelte). The command is the first column and takes the
     // width the others leave, the folder is last. The table primitive draws one sorted body, so
     // this draws its own body and takes its ordering from the primitive's `order`.
+    //
+    // Where Processes.svelte finds the table does not fit its pane (`narrow`), each process is
+    // drawn as the Login node of Live HPC draws a program (../hpc/login/Own.svelte): its command
+    // whole on the first line, breaking where it is longer than the line, and under it, small and
+    // muted, its PID, when it started, its CPU and its memory. A press on the process opens its
+    // Parent, User and Folder under it as label and value rows, as a finished job of Live HPC opens
+    // its details (../hpc/jobs/JobLine.svelte); a second press closes them. The rows keep the order
+    // of the sort last chosen, the program first and bold, and the fold of shells as in the table.
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
+    import RowButton from '$lib/ui/controls/RowButton.svelte';
     import FoldControl from '$lib/ui/controls/heads/FoldControl.svelte';
     import { order } from '$lib/ui/display/table/table-rows';
     import { humanSize } from '$lib/state/boards/board';
@@ -23,6 +32,8 @@
     type Props = {
         /** The terminal the table is of, or null for the processes matched by name. */
         group: ProcessGroup | null;
+        /** Whether the pane is narrower than its bound, which draws each process as lines. */
+        narrow?: boolean;
         /** The processes matched by name, the rows of a table of no terminal. */
         matched?: ProcessRow[];
         sort: ProcessesSort;
@@ -31,7 +42,44 @@
         open?: boolean;
         ontoggle?: () => void;
     };
-    let { group, matched = [], sort, onsort, open = false, ontoggle }: Props = $props();
+    let {
+        group,
+        narrow = false,
+        matched = [],
+        sort,
+        onsort,
+        open = false,
+        ontoggle
+    }: Props = $props();
+
+    /** The processes whose details are open in a narrow pane, by PID; they close with the view. */
+    let opened: number[] = $state([]);
+
+    /** Open or close a process's details in a narrow pane. */
+    function toggleDetails(pid: number): void {
+        opened = opened.includes(pid) ? opened.filter((one) => one !== pid) : [...opened, pid];
+    }
+
+    /** A process's facts in a narrow pane's details, those it has. */
+    function details(row: ProcessRow, listed: boolean): { label: string; value: string }[] {
+        return [
+            ...(listed && row.ppid > 0
+                ? [{ label: t('processes.col_parent'), value: String(row.ppid) }]
+                : []),
+            { label: t('processes.col_user'), value: row.user },
+            ...(row.folder === '' ? [] : [{ label: t('processes.col_folder'), value: row.folder }])
+        ];
+    }
+
+    /** What a narrow pane's second line says of a process, the facts it has. */
+    function facts(row: ProcessRow, listed: boolean): string[] {
+        return [
+            t('processes.line_pid', row.pid),
+            stamp(row.started),
+            ...(listed ? [`${row.cpu.toFixed(1)}%`] : []),
+            ...(listed && row.memory > 0 ? [humanSize(row.memory)] : [])
+        ];
+    }
 
     const columns: { key: ProcessesSort['key']; label: string; numeric?: boolean }[] = [
         { key: 'command', label: t('processes.col_command') },
@@ -70,63 +118,117 @@
     </tr>
 {/snippet}
 
-<table>
-    <thead>
-        <tr>
-            {#each columns as column (column.key)}
-                <th
-                    scope="col"
-                    class:numeric={column.numeric === true}
-                    class:command-cell={column.key === 'command'}
-                    aria-sort={ariaSort(column.key)}
-                >
-                    <ToolButton plain label={column.label} onclick={() => onsort(column.key)} />
-                </th>
+{#snippet lines(row: ProcessRow, listed: boolean, head: boolean, inFold: boolean)}
+    {@const shown = opened.includes(row.pid)}
+    <div class="process" class:head class:folded={inFold} data-pid={row.pid}>
+        <RowButton expanded={shown} onclick={() => toggleDetails(row.pid)}>
+            <span class="name">{row.command}</span>
+            <span class="second">
+                {#each facts(row, listed) as word, at (at)}
+                    <span>{word}</span>
+                {/each}
+            </span>
+        </RowButton>
+        {#if shown}
+            {#each details(row, listed) as one (one.label)}
+                <span class="fact" title={one.value}>
+                    <span class="label">{one.label}</span>
+                    <span class="value">{one.value}</span>
+                </span>
             {/each}
-        </tr>
-    </thead>
-    {#if group === null}
-        <tbody>
+        {/if}
+    </div>
+{/snippet}
+
+{#snippet shellsFold(target: ProcessGroup)}
+    {@const shells = plural('processes.shells', target.fold.length, target.fold.length)}
+    <span class="fold-line">
+        <FoldControl name={shells} {open} ontoggle={() => ontoggle?.()} chevron />
+        <span>{shells}</span>
+    </span>
+{/snippet}
+
+{#if narrow}
+    <div class="narrow" data-terminal={group?.terminal}>
+        {#if group === null}
             {#each sorted(matched) as row (row.pid)}
                 <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                {@render line(row, true, false, false)}
+                {@render lines(row, true, false, false)}
             {/each}
-        </tbody>
-    {:else}
-        {@const shells = plural('processes.shells', group.fold.length, group.fold.length)}
-        <tbody data-terminal={group.terminal}>
+        {:else}
             {#if group.head.pid > 0}
                 <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                {@render line(group.head, group.listed, true, false)}
+                {@render lines(group.head, group.listed, true, false)}
             {/if}
             {#each sorted(group.rows) as row (row.pid)}
                 <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                {@render line(row, true, false, false)}
+                {@render lines(row, true, false, false)}
             {/each}
             {#if group.fold.length > 0}
-                <tr class="fold" data-fold={group.terminal}>
-                    <td colspan="8">
-                        <span class="fold-line">
-                            <FoldControl
-                                name={shells}
-                                {open}
-                                ontoggle={() => ontoggle?.()}
-                                chevron
-                            />
-                            <span>{shells}</span>
-                        </span>
-                    </td>
-                </tr>
+                <div class="process fold" data-fold={group.terminal}>
+                    <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                    {@render shellsFold(group)}
+                </div>
                 {#if open}
                     {#each sorted(group.fold) as row (row.pid)}
                         <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                        {@render line(row, true, false, true)}
+                        {@render lines(row, true, false, true)}
                     {/each}
                 {/if}
             {/if}
-        </tbody>
-    {/if}
-</table>
+        {/if}
+    </div>
+{:else}
+    <table>
+        <thead>
+            <tr>
+                {#each columns as column (column.key)}
+                    <th
+                        scope="col"
+                        class:numeric={column.numeric === true}
+                        class:command-cell={column.key === 'command'}
+                        aria-sort={ariaSort(column.key)}
+                    >
+                        <ToolButton plain label={column.label} onclick={() => onsort(column.key)} />
+                    </th>
+                {/each}
+            </tr>
+        </thead>
+        {#if group === null}
+            <tbody>
+                {#each sorted(matched) as row (row.pid)}
+                    <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                    {@render line(row, true, false, false)}
+                {/each}
+            </tbody>
+        {:else}
+            <tbody data-terminal={group.terminal}>
+                {#if group.head.pid > 0}
+                    <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                    {@render line(group.head, group.listed, true, false)}
+                {/if}
+                {#each sorted(group.rows) as row (row.pid)}
+                    <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                    {@render line(row, true, false, false)}
+                {/each}
+                {#if group.fold.length > 0}
+                    <tr class="fold" data-fold={group.terminal}>
+                        <td colspan="8">
+                            <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                            {@render shellsFold(group)}
+                        </td>
+                    </tr>
+                    {#if open}
+                        {#each sorted(group.fold) as row (row.pid)}
+                            <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                            {@render line(row, true, false, true)}
+                        {/each}
+                    {/if}
+                {/if}
+            </tbody>
+        {/if}
+    </table>
+{/if}
 
 <style>
     table {
@@ -218,6 +320,75 @@
     /* A long folder is cut with an ellipsis at a width of its own; its title holds it whole. */
     .folder {
         max-width: 28em;
+    }
+
+    /* A narrow pane's process: the table row's padding, line height and hairline, its command
+       whole on the first line and its facts small and muted on the second, as a program of the
+       Login node of Live HPC is drawn. */
+    .process {
+        display: flex;
+        flex-direction: column;
+        padding: 3px 8px 2px 2px;
+        border-bottom: 1px solid var(--line);
+        line-height: calc(var(--button-line) * var(--text-scale, 1));
+        color: var(--ink-txt, var(--ink));
+    }
+
+    :global(body.rice) .process {
+        border-bottom-style: dotted;
+    }
+
+    .process.folded {
+        padding-left: calc(8px + 1.25em);
+    }
+
+    .process.fold {
+        color: var(--muted-txt, var(--muted));
+    }
+
+    .process:hover .name {
+        color: var(--accent-txt, var(--accent));
+    }
+
+    .name {
+        overflow-wrap: anywhere;
+    }
+
+    .head .name {
+        font-weight: 700;
+    }
+
+    .second {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: 8px;
+        font-family: var(--font-num);
+        font-variant-numeric: tabular-nums;
+        font-size: var(--fs-sm);
+        color: var(--muted-txt, var(--muted));
+    }
+
+    /* A detail: the label muted at the left, the value at the right, cut at its end when the pane
+       is narrower than it; its title holds it whole. */
+    .fact {
+        display: flex;
+        gap: 8px;
+        padding-left: 6px;
+        font-size: var(--fs-sm);
+    }
+
+    .fact .label {
+        flex: none;
+        color: var(--muted-txt, var(--muted));
+    }
+
+    .fact .value {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        text-align: right;
     }
 
     /* A long command line or folder is cut with an ellipsis; its title holds it whole. */

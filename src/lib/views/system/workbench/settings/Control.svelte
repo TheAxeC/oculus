@@ -39,7 +39,7 @@
     import Editor from '../editors/Editor.svelte';
     import FieldControl from '../editors/FieldControl.svelte';
     import PlaceControl from '../editors/PlaceControl.svelte';
-    import { plainText, said } from './said';
+    import { plainText, said } from '$lib/views/shared/writes/said';
 
     const {
         ui: { instanceState, setInstanceState, registerTabSave, markRefused }

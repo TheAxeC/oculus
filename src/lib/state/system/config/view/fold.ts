@@ -2,13 +2,15 @@
 // entries (a list, a multi, a parked list, a family, the rail list), the Fields list of a row whose
 // entries have fields, and each nested list or map of a card, named by its path of steps. Each is
 // drawn under a disclosure line with its title and the number of entries or fields, so a long value
-// such as the shipped themes takes one line until the reader opens it.
+// such as the shipped themes takes one line until the reader opens it. The description of a file's
+// box (settings/other-rows/FileBox.svelte) folds the same way, kept under the file's name.
 //
 // A part holding more than FOLD_AFTER entries starts folded and a shorter one unfolded; the Fields
-// list always starts folded. What the reader folds or unfolds is kept per row and part in the
-// Settings tab's instance state, beside the query and the drafts (typed.ts, editors/slots.ts), so
-// it holds across a reload and on another page. A search with something to show in a part (an
-// entry's text, a family's key, a field's name or help) unfolds it while the query stands.
+// list and a file's description always start folded. What the reader folds or unfolds is kept per
+// row and part in the Settings tab's instance state, beside the query and the drafts (typed.ts,
+// editors/slots.ts), so it holds across a reload and on another page. A search with something to
+// show in a part (an entry's text, a family's key, a field's name or help, a word of a file's
+// description) unfolds it while the query stands.
 //
 // A press under a query folds or unfolds its part at once and stands for that query: it is held
 // under `searchFolds` with the query's words, it leaves the fold kept for an empty search as it
@@ -25,10 +27,10 @@ import { queryWords, readQuery, settingsQuery } from '../typed.ts';
 const FOLD_AFTER = 5;
 
 /**
- * The part of a row a disclosure line folds: its editor of entries, its Fields list, or the nested
- * list at a path.
+ * The part of a row a disclosure line folds: its editor of entries, its Fields list, the nested
+ * list at a path, or the description of a file's box.
  */
-export type FoldPart = 'entries' | 'fields' | Step[];
+export type FoldPart = 'entries' | 'fields' | 'about' | Step[];
 
 /** The folds a tab holds, by part and row id; a record that is not one reads as none. */
 const foldsShape = z.record(z.string(), z.boolean()).catch({});
@@ -60,9 +62,12 @@ function pressesOf(state: unknown): Record<string, boolean> {
     return held?.words === queryWords(settingsQuery(state)) ? held.presses : {};
 }
 
-/** Whether a part starts folded: the Fields list always, the entries past FOLD_AFTER. */
+/**
+ * Whether a part starts folded: the Fields list and a file's description always, the entries past
+ * FOLD_AFTER.
+ */
 function foldedAtFirst(part: FoldPart, count: number): boolean {
-    return part === 'fields' || count > FOLD_AFTER;
+    return part === 'fields' || part === 'about' || count > FOLD_AFTER;
 }
 
 /** The fold the reader left on a part, or undefined when they left none. */

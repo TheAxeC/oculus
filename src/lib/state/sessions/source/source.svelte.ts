@@ -28,12 +28,14 @@ import { refusalSentence, refusalWord } from '../../shared/answers/answers.ts';
 import {
     LIBRARY_FILE,
     LIFETIME,
+    clusterFile,
     diskFileOf,
     draftOf,
     keptEdits,
     loadHeadFile,
     loadSource,
     loadSourceReadonly,
+    saveRequest,
     taken,
     unread,
     type HeadStage,
@@ -249,7 +251,8 @@ export function createSource(
      * root of a file outside the workspace is served wherever the file is.
      */
     function unserved(root: string): boolean {
-        return root !== LOCAL_ROOT && deps.served()?.includes(root) === false;
+        if (root === LOCAL_ROOT || clusterFile(root)) return false;
+        return deps.served()?.includes(root) === false;
     }
 
     /** What a file that cannot be read is, by whether its folder is served. */
@@ -360,13 +363,17 @@ export function createSource(
             // A version at HEAD or in the index is read from the git route and is never written.
             const [answer, readonly]: [SourceLoad, boolean] =
                 head === undefined
-                    ? await Promise.all([loadSource(root, path), loadSourceReadonly(root, path)])
+                    ? await Promise.all([
+                          loadSource(root, path, undefined, writes),
+                          loadSourceReadonly(root, path)
+                      ])
                     : [await loadHeadFile(root, path, head), true];
             if (sourceDraft(id).file !== file) return;
             if (!answer.ok) {
                 // A draft restored with the page whose root is not served keeps its text and says
-                // the folder is not served, rather than that the file cannot be opened.
-                if (answer.status === 404 && sourceDraft(id).loaded) {
+                // the folder is not served, rather than that the file cannot be opened. A cluster's
+                // folder is never served, so its tab says at once why the cluster did not answer.
+                if (answer.status === 404 && sourceDraft(id).loaded && !clusterFile(root)) {
                     if (deps.served() === null && !deps.rootsFailed()) {
                         unsettled.set(id, { file, error: t('source.cannot_open', answer.error) });
                         return;
@@ -383,8 +390,9 @@ export function createSource(
             const held = sourceDraft(id);
             const edited = held.loaded && held.text !== held.saved && held.text !== answer.content;
             updateDraft(id, edited ? keptEdits(held, answer, readonly) : taken(answer, readonly));
-            // Oculus's own config folder is no served root, so no channel follows its files.
-            if (head === undefined && root !== OCULUS_CONFIG_ROOT) disk.track(id, root, path);
+            // Oculus's own config folder is no served root, and nothing watches a cluster's file.
+            const followed = root !== OCULUS_CONFIG_ROOT && !clusterFile(root);
+            if (head === undefined && followed) disk.track(id, root, path);
         });
     }
 
@@ -505,7 +513,7 @@ export function createSource(
         }
         if (draft.text !== draft.saved && draft.disk !== 'unserved') return;
         if (!(await deps.readsAsText(id, place.root, place.path))) return;
-        const answer = await loadSource(place.root, place.path);
+        const answer = await loadSource(place.root, place.path, undefined, writes);
         if (ui.instanceState(id) === undefined) return;
         const held = sourceDraft(id);
         if (held.file !== draft.file) return;
@@ -581,7 +589,7 @@ export function createSource(
             updateDraft(id, { text: draft.saved, message: '' });
             return;
         }
-        const answer = await loadSource(place.root, place.path);
+        const answer = await loadSource(place.root, place.path, undefined, writes);
         if (ui.instanceState(id) === undefined || sourceDraft(id).file !== draft.file) return;
         const held = sourceDraft(id);
         if (answer.ok) {
@@ -810,7 +818,10 @@ export function createSource(
         );
     }
 
-    /** Send one whole-file save through POST /api/source, told to the page when it landed. */
+    /**
+     * Send one whole-file save through POST /api/source, or a cluster's file through the cluster
+     * route, told to the page when it landed.
+     */
     async function postSave(body: {
         root: string;
         path: string;
@@ -818,7 +829,8 @@ export function createSource(
         base?: string;
         create?: boolean;
     }): Promise<WriteAnswer> {
-        const answer = await writes.send(body, '/api/source', { asked: ['changed'] });
+        const [sent, address] = saveRequest(body);
+        const answer = await writes.send(sent, address, { asked: ['changed'] });
         if (answer.ok) {
             saved(body.root, body.path);
             for (const listener of [...saveListeners]) listener(body.root, body.path);

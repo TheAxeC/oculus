@@ -1,8 +1,8 @@
 // Layer 2, server. The log path of many finished jobs at once, resolved from listings so the first
 // press on a log is as fast as the second.
-import { logRungs, safePath, validId, type LogRung } from './actions.ts';
+import { logRungs, safePath, validId, type LogRung } from '../actions.ts';
 import { dateFrom } from './parse.ts';
-import { run, type Connection, type RunResult, type Runner } from './ssh.ts';
+import { run, type Connection, type RunResult, type Runner } from '../ssh.ts';
 
 /**
  * The glob of one rung of the on-demand search in actions.ts (`logRungs`), without a job id in it:

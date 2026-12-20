@@ -31,6 +31,10 @@ text:
         delete_detail: You can restore this file from the Trash.
         delete_detail_many: You can restore these files from the Trash.
         delete_detail_unsaved: "Your changes will be lost if you don't save them."
+        delete_for_good_button: Delete for Good
+        delete_for_good_detail: This cannot be undone.
+        delete_for_good_many: 'Delete the following {0} items for good?'
+        delete_for_good_question: 'Delete {0} for good?'
         delete_many_both: Are you sure you want to delete the following {0} files and directories and their contents?
         delete_many_files: Are you sure you want to delete the following {0} files?
         delete_many_folders: Are you sure you want to delete the following {0} directories and their contents?
@@ -150,6 +154,7 @@ text:
         menu_copy_relative: Copy Relative Path
         menu_cut: Cut
         menu_delete: Delete
+        menu_delete_for_good: Delete for Good
         menu_download: Download...
         menu_find: Find in Folder...
         menu_attach_folder: Attach Folder to Entry...

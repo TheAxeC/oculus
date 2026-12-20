@@ -1,15 +1,16 @@
 // Layer 2, server. The audit's sections over the projects and collections: the open markers left in
 // a document, a manifest field a live project has not filled in, a manifest naming no lead, a
-// reproduced status that carries `dated` with no date, a project no board takes, a project at a
-// terminal stage carrying the chip of a Focus chip lane, a field long enough to stop being a
-// glance, a collection entry whose period or link wants doing, and the conventions the hub's own
-// `audit:` setting names (setting.ts): a file a project must hold, a heading a file must hold while
-// a manifest key has a value, the folders a project at a stage is kept under, and every part of the
-// setting that is not of its shape. A hub that sets no `audit:` is held to none of those
-// conventions. A stage word or a form written as a chip, and a tier that is missing or no word of
-// `tiers`, are the manifest check's findings (data/snapshot/validate.ts and the manifest schema)
-// and are not scanned here. A finding about a project or an entry names it (`projectAbout`,
-// `entryAbout`), and is drawn on that record's card and page.
+// reproduced status that carries `dated` with no date, a project no board takes, a project in
+// flight or an idea no Focus lane takes, a project at a terminal stage carrying the chip of a Focus
+// chip lane, a field long enough to stop being a glance, a collection entry whose period or link
+// wants doing, and the conventions the hub's own `audit:` setting names (setting.ts): a file a
+// project must hold, a heading a file must hold while a manifest key has a value, the folders a
+// project at a stage is kept under, and every part of the setting that is not of its shape. A hub
+// that sets no `audit:` is held to none of those conventions. A stage word or a form written as a
+// chip, and a tier that is missing or no word of `tiers`, are the manifest check's findings
+// (data/snapshot/validate.ts and the manifest schema) and are not scanned here. A finding about a
+// project or an entry names it (`projectAbout`, `entryAbout`), and is drawn on that record's card
+// and page.
 
 import { existsSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -405,8 +406,10 @@ export function settingProblems(input: AuditInput, add: (f: Raised) => void): vo
 /**
  * The placement of a project on every tier: a manifest naming no lead; a project no board of
  * `boards:` takes, named by its tier, the user's role on it and its stage, each read as "no tier",
- * "no role" or "no stage" where it has none; and a project at a stage carrying `terminal` that
- * carries a chip of a Focus chip lane, which the lane does not hold.
+ * "no role" or "no stage" where it has none; a project in flight or an idea that no lane of its
+ * hub's `focus_lanes` takes, named by its stage, which the Focus board shows nowhere; and a
+ * project at a stage carrying `terminal` that carries a chip of a Focus chip lane, which the lane
+ * does not hold.
  */
 function placement(input: AuditInput, project: Project, add: (f: Raised) => void): void {
     const { rules, catalog } = input;
@@ -429,6 +432,17 @@ function placement(input: AuditInput, project: Project, add: (f: Raised) => void
                 project.stage ?? words(catalog, 'audit.no_stage')
             ),
             signed: [project.tier ?? '', role ?? '', project.stage ?? '']
+        });
+    }
+    if (rules.onNoLane(project)) {
+        const stage = project.stage ?? '';
+        add({
+            scope,
+            where: 'stage',
+            kind: 'manifest',
+            ...file,
+            ...sentence('audit.msg_no_lane', rules.stageLabel(stage)),
+            signed: [stage]
         });
     }
     if (project.stage === undefined || !rules.terminalStages.has(project.stage)) return;

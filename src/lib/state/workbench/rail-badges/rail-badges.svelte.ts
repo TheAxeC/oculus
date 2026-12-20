@@ -9,14 +9,16 @@
 // (`countFlags`): the rail sums the views whose row says `rail: true`, Talks & Events among them,
 // and no list of views in code decides it.
 //
-// It also words the lines each view hands the Focus board's Needs attention through its
-// registration's `attention` hook (navigation/registry.ts `AttentionLine`), read from the same
-// stores its badges read, each in its view's catalog: a repository of the Repositories list, a
-// deposit mirror never among them, and a deposit's mirror with changed files or commits not pushed;
-// a session waiting for its reader's answer; an event of today not yet ended; the threads waiting
-// on an answer or an action; the days since the last LinkedIn post past its cadence; and each venue
-// carrying too many in-flight papers. A view with several items hands one line naming how many,
-// which folds open to a line for each; a view with one names it on its line.
+// It also words the lines each view hands the Focus command center through its registration's
+// `attention` hook (navigation/registry.ts `AttentionLine`), drawn under Needs attention or At a
+// glance as the layout's `command_center:` places the view, read from the same stores its badges
+// read, each in its view's catalog: a repository of the Repositories list with changed files or
+// commits not pushed, a deposit mirror never among them; a deposit whose mark of the deposit checks
+// counts changed files or commits not pushed; a session waiting for its reader's answer; an event
+// of today not yet ended; the threads waiting on an answer or an action; the days since the last
+// LinkedIn post past its cadence; and each venue carrying too many in-flight papers. A view with
+// several items hands one line naming how many, which folds open to a line for each; a view with
+// one names it on its line.
 
 import { focusNumber } from '../../../data/sources/config/sections/focus.ts';
 import type { Catalog } from '../../../data/sources/config/catalog/options.ts';
@@ -325,10 +327,11 @@ export function createRailBadges(
 
     /**
      * The sessions of the Session list in its "needs input" state, which the list draws for a live
-     * session whose latest hook is a notification; an archived session is drawn as archived and
-     * left out. The archived mark is the channel's: between an Archive press and the channel's
-     * answer the list draws the press while this count reads the channel, and once the channel
-     * gives the row the mark the list and the count agree.
+     * session whose latest hook is a permission prompt (sessions/folds.ts `needsInput`); a session
+     * that only finished its turn waits on nobody and is left out, and an archived session is drawn
+     * as archived and left out. The archived mark is the channel's: between an Archive press and
+     * the channel's answer the list draws the press while this count reads the channel, and once
+     * the channel gives the row the mark the list and the count agree.
      */
     function sessionInputCount(): number {
         const rows = sessionRows(entities.sessions()?.workspaces ?? []);
@@ -519,19 +522,24 @@ export function createRailBadges(
     }
 
     /**
-     * Each deposit of `rows` whose mirror is made and has work not pushed, from the mirror's state
-     * on the `mirrors` channel; a press opens the Deposits view with that deposit chosen.
+     * Each deposit of `rows` with work not pushed, read from the mark the Deposits view tags its
+     * row by (`DepositMark` on the `deposits` channel), so Focus and the view count one thing one
+     * way: the files its Changes list (`changes`), the code folder's edits not yet synced into the
+     * mirror among them, and its commits not pushed (`ahead`), each said when it is not zero. A
+     * deposit with neither draws no line whatever its tag, and none is drawn before the first run
+     * of the deposit checks has sent its marks. A press opens the Deposits view with that deposit
+     * chosen.
      */
     function depositLines(
         rows: readonly DepositRow[],
         name: (row: DepositRow) => string
     ): AttentionLine[] {
-        const how = untrackedChanges(selectors.configMap());
-        const states = entities.mirrors() ?? {};
+        const marks = entities.deposits()?.marks ?? {};
         const glyph = t('deposits.attention_glyph');
         const items = rows.flatMap((row): AttentionLine[] => {
-            const work = row.made ? gitWork(byKey(states, row.mirror) ?? null, how) : null;
-            if (work === null) return [];
+            const mark = byKey(marks, row.id);
+            if (mark === undefined || mark.changes + mark.ahead === 0) return [];
+            const work = { changed: mark.changes, ahead: mark.ahead, unpublished: false };
             const press = { view: 'deposits', set: { chosen: row.id } };
             return [{ key: row.id, glyph, label: workWords(name(row), work), press }];
         });

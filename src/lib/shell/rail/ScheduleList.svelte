@@ -14,12 +14,12 @@
     // the Run now pressed also draws the sync glyph turning before its words until the start is
     // answered, and no glyph at rest.
     //
-    // The section is the group every grouping of a view is drawn as
-    // (ui/controls/heads/GroupHead.svelte), with Add at its heading's right end. The tray has no
-    // pane state, so the tray holds whether the section is folded for the life of the page,
-    // unsaved.
+    // The section has the explorer heading (ui/tree/TreeSection.svelte), with Add drawn at all
+    // times at its heading's right end, a control that adds to the section; its rows stand under
+    // the heading's name, as the tray's Tasks do (UpdateTray.svelte). The tray has no pane state,
+    // so the tray holds whether the section is folded for the life of the page, unsaved.
 
-    import GroupHead from '$lib/ui/controls/heads/GroupHead.svelte';
+    import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
@@ -67,117 +67,131 @@
     }
 </script>
 
-<GroupHead
-    data-schedules
-    aria-label={t('app.schedules.heading')}
-    label={t('app.schedules.heading')}
-    {open}
-    {ontoggle}
->
-    {#snippet actions()}
-        <ToolButton
-            label={t('app.schedules.add')}
-            onclick={() => schedule.openDialog({})}
-            disabled={busy}
-        />
-    {/snippet}
-    <div class="schedules">
-        {#each schedule.unread() as line (line)}
-            <p class="said" data-schedule-unread>{line}</p>
-        {/each}
-        {#if schedule.none() !== ''}
-            <p class="note" data-schedule-none>{schedule.none()}</p>
-        {/if}
-        <ul class="rows">
-            {#each rows as row (row.key)}
-                <li class="row" data-schedule={row.name} data-paused={row.paused || undefined}>
-                    <div class="line">
-                        {#if row.name !== ''}
-                            <strong class="name">{row.name}</strong>
-                        {/if}
-                        {#if row.what !== ''}
-                            <span class="what">{row.what}</span>
-                        {/if}
-                        {#if row.pattern !== ''}
-                            <code class="pattern">{row.pattern}</code>
-                        {/if}
-                        {#if row.paused}
-                            <span class="paused" data-paused-mark>{t('app.schedules.paused')}</span>
-                        {/if}
-                    </div>
-                    {#if row.problem !== ''}
-                        <p class="said" data-schedule-problem>{row.problem}</p>
-                    {/if}
-                    {#if row.next !== ''}
-                        <span class="next" data-next>{row.next}</span>
-                    {/if}
-                    {#if row.runs.length > 0}
-                        <ul class="runs">
-                            {#each row.runs as run (run.key)}
-                                <li data-run>
-                                    {#if run.terminal !== null}
-                                        {@const id = run.terminal.id}
-                                        <ToolButton
-                                            label={run.text}
-                                            compact
-                                            onclick={() => onshow(id)}
-                                        />
-                                    {:else}
-                                        <span>{run.text}</span>
-                                    {/if}
-                                </li>
-                            {/each}
-                        </ul>
-                    {/if}
-                    <div class="actions">
-                        {#if row.readable}
-                            <ToolButton
-                                label={t('app.schedules.edit')}
-                                compact
-                                disabled={busy}
-                                onclick={() => schedule.openDialog({ at: row.at })}
-                            />
+{#snippet add(tabindex: number)}
+    <ToolButton
+        small
+        label={t('app.schedules.add')}
+        {tabindex}
+        onclick={() => schedule.openDialog({})}
+        disabled={busy}
+    />
+{/snippet}
+
+<section class="part" data-schedules aria-label={t('app.schedules.heading')}>
+    <TreeSection
+        id="schedules"
+        label={t('app.schedules.heading')}
+        {open}
+        {ontoggle}
+        actions={add}
+        showActions
+        sticky
+        keep
+        plain
+        headingCase="none"
+    >
+        <div class="schedules">
+            {#each schedule.unread() as line (line)}
+                <p class="said" data-schedule-unread>{line}</p>
+            {/each}
+            {#if schedule.none() !== ''}
+                <p class="note" data-schedule-none>{schedule.none()}</p>
+            {/if}
+            <ul class="rows">
+                {#each rows as row (row.key)}
+                    <li class="row" data-schedule={row.name} data-paused={row.paused || undefined}>
+                        <div class="line">
+                            {#if row.name !== ''}
+                                <strong class="name">{row.name}</strong>
+                            {/if}
+                            {#if row.what !== ''}
+                                <span class="what">{row.what}</span>
+                            {/if}
+                            {#if row.pattern !== ''}
+                                <code class="pattern">{row.pattern}</code>
+                            {/if}
                             {#if row.paused}
+                                <span class="paused" data-paused-mark
+                                    >{t('app.schedules.paused')}</span
+                                >
+                            {/if}
+                        </div>
+                        {#if row.problem !== ''}
+                            <p class="said" data-schedule-problem>{row.problem}</p>
+                        {/if}
+                        {#if row.next !== ''}
+                            <span class="next" data-next>{row.next}</span>
+                        {/if}
+                        {#if row.runs.length > 0}
+                            <ul class="runs">
+                                {#each row.runs as run (run.key)}
+                                    <li data-run>
+                                        {#if run.terminal !== null}
+                                            {@const id = run.terminal.id}
+                                            <ToolButton
+                                                label={run.text}
+                                                compact
+                                                onclick={() => onshow(id)}
+                                            />
+                                        {:else}
+                                            <span>{run.text}</span>
+                                        {/if}
+                                    </li>
+                                {/each}
+                            </ul>
+                        {/if}
+                        <div class="actions">
+                            {#if row.readable}
                                 <ToolButton
-                                    label={t('app.schedules.resume')}
+                                    label={t('app.schedules.edit')}
                                     compact
                                     disabled={busy}
-                                    onclick={() => press(() => schedule.resume(row))}
+                                    onclick={() => schedule.openDialog({ at: row.at })}
                                 />
-                            {:else}
+                                {#if row.paused}
+                                    <ToolButton
+                                        label={t('app.schedules.resume')}
+                                        compact
+                                        disabled={busy}
+                                        onclick={() => press(() => schedule.resume(row))}
+                                    />
+                                {:else}
+                                    <ToolButton
+                                        label={t('app.schedules.pause')}
+                                        compact
+                                        disabled={busy}
+                                        onclick={() => press(() => schedule.pause(row))}
+                                    />
+                                {/if}
                                 <ToolButton
-                                    label={t('app.schedules.pause')}
-                                    compact
+                                    label={t('app.schedules.run_now')}
+                                    glyph={starting === row.key ? 'sync' : undefined}
+                                    turning={starting === row.key}
+                                    compact={starting !== row.key}
                                     disabled={busy}
-                                    onclick={() => press(() => schedule.pause(row))}
+                                    onclick={() => runNow(row)}
                                 />
                             {/if}
                             <ToolButton
-                                label={t('app.schedules.run_now')}
-                                glyph={starting === row.key ? 'sync' : undefined}
-                                turning={starting === row.key}
-                                compact={starting !== row.key}
+                                label={t('app.schedules.delete')}
+                                compact
                                 disabled={busy}
-                                onclick={() => runNow(row)}
+                                onclick={() => ondelete(row.at, row.name)}
                             />
-                        {/if}
-                        <ToolButton
-                            label={t('app.schedules.delete')}
-                            compact
-                            disabled={busy}
-                            onclick={() => ondelete(row.at, row.name)}
-                        />
-                    </div>
-                </li>
-            {/each}
-        </ul>
-    </div>
-</GroupHead>
+                        </div>
+                    </li>
+                {/each}
+            </ul>
+        </div>
+    </TreeSection>
+</section>
 
 <style>
+    /* The rows stand under the heading's name, as the tray's tasks do (UpdateTray.svelte). */
     .schedules {
         display: grid;
         gap: 6px;
+        padding: 4px 0 0 calc(var(--icon-box) * var(--text-scale, 1) + 12px);
     }
 
     .said,

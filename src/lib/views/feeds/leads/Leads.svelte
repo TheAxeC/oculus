@@ -18,9 +18,9 @@
     // keeps search plus the Expired and run-log folds in this view instance's state (`expiredOpen`,
     // `runlogOpen`, each starting closed). The live cards and the expired ones are drawn in the
     // shared card grid (views/shared/card/record/CardGrid.svelte); Expired and the run log are each
-    // the group every grouping of a view is drawn as (ui/controls/heads/GroupHead.svelte), Expired
-    // with the count of the expired leads the search leaves. The bar's right end holds the count of
-    // the live leads, as a board shows its count.
+    // the heading every group of cards or tiles is drawn with (ui/controls/heads/GroupHead.svelte),
+    // Expired with the count of the expired leads the search leaves. The bar's right end holds the
+    // count of the live leads, as a board shows its count.
     //
     // Add asks the new lead's title, writes the lead to the leads file of the primary hub (else the
     // first), dated today, and opens the lead's page, where the rest is filled in. A lead's title

@@ -8,10 +8,10 @@
     // and no text, so an open output is read from the server when it opens and again each time the
     // size in its row changes.
     //
-    // The rows are the group every grouping of a view is drawn as
-    // (ui/controls/heads/GroupHead.svelte), headed with their count and folded under the key
-    // `hosts` in the pane's state (views/shared/card/pane-fold.ts).
-    import GroupHead from '$lib/ui/controls/heads/GroupHead.svelte';
+    // The rows are a section with the explorer heading (ui/tree/TreeSection.svelte), headed with
+    // their count and folded under the key `hosts` in the pane's state
+    // (views/shared/card/pane-fold.ts), as the Processes view's other groups are.
+    import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import { usePaneFold } from '$lib/views/shared/card/pane-fold';
     import { stamp } from '$lib/state/shared/words/format';
@@ -77,72 +77,82 @@
     }
 </script>
 
-<GroupHead
-    data-app-hosts
-    label={t('processes.hosts_title')}
-    count={rows.length}
-    open={fold.open('hosts')}
-    ontoggle={() => fold.toggle('hosts')}
->
-    <div class="hosts">
-        {#each rows as row (row.app)}
-            <div class="host" data-host={row.app}>
-                <div class="line">
-                    <span class="name">{nameOf(row)}</span>
-                    {#if row.pid > 0}
-                        <span class="meta">{t('processes.host_pid', row.pid.toString())}</span>
-                        <span class="meta">{t('processes.host_started', stamp(row.started))}</span>
+<div class="group" data-app-hosts>
+    <TreeSection
+        id="app-hosts"
+        label={t('processes.hosts_title')}
+        count={rows.length}
+        open={fold.open('hosts')}
+        ontoggle={() => fold.toggle('hosts')}
+        sticky
+        keep
+        plain
+        headingCase="none"
+    >
+        <div class="hosts">
+            {#each rows as row (row.app)}
+                <div class="host" data-host={row.app}>
+                    <div class="line">
+                        <span class="name">{nameOf(row)}</span>
+                        {#if row.pid > 0}
+                            <span class="meta">{t('processes.host_pid', row.pid.toString())}</span>
+                            <span class="meta"
+                                >{t('processes.host_started', stamp(row.started))}</span
+                            >
+                        {/if}
+                        <span class="state">{stateOf(row)}</span>
+                        <span class="actions">
+                            {#if row.state === 'running' || row.state === 'starting'}
+                                <ToolButton
+                                    small
+                                    label={t('processes.stop')}
+                                    onclick={() => onstop(row)}
+                                />
+                            {/if}
+                            {#if row.state === 'ended'}
+                                <ToolButton
+                                    small
+                                    label={t('processes.host_restart')}
+                                    onclick={() => onrestart(row)}
+                                />
+                            {/if}
+                            {#if row.state === 'waiting' && row.waiting === 'approval'}
+                                <ToolButton
+                                    small
+                                    label={t('processes.host_approve')}
+                                    onclick={() => onapprove(row)}
+                                />
+                            {/if}
+                            <ToolButton
+                                small
+                                label={shown.includes(row.app)
+                                    ? t('processes.host_output_hide')
+                                    : t('processes.host_output_show')}
+                                onclick={() => toggle(row)}
+                            />
+                        </span>
+                    </div>
+                    {#if shown.includes(row.app)}
+                        {#if (lines[row.app] ?? []).length === 0}
+                            <p class="empty">{t('processes.host_output_empty')}</p>
+                        {:else}
+                            <pre class="output">{(lines[row.app] ?? []).join('\n')}</pre>
+                        {/if}
                     {/if}
-                    <span class="state">{stateOf(row)}</span>
-                    <span class="actions">
-                        {#if row.state === 'running' || row.state === 'starting'}
-                            <ToolButton
-                                small
-                                label={t('processes.stop')}
-                                onclick={() => onstop(row)}
-                            />
-                        {/if}
-                        {#if row.state === 'ended'}
-                            <ToolButton
-                                small
-                                label={t('processes.host_restart')}
-                                onclick={() => onrestart(row)}
-                            />
-                        {/if}
-                        {#if row.state === 'waiting' && row.waiting === 'approval'}
-                            <ToolButton
-                                small
-                                label={t('processes.host_approve')}
-                                onclick={() => onapprove(row)}
-                            />
-                        {/if}
-                        <ToolButton
-                            small
-                            label={shown.includes(row.app)
-                                ? t('processes.host_output_hide')
-                                : t('processes.host_output_show')}
-                            onclick={() => toggle(row)}
-                        />
-                    </span>
                 </div>
-                {#if shown.includes(row.app)}
-                    {#if (lines[row.app] ?? []).length === 0}
-                        <p class="empty">{t('processes.host_output_empty')}</p>
-                    {:else}
-                        <pre class="output">{(lines[row.app] ?? []).join('\n')}</pre>
-                    {/if}
-                {/if}
-            </div>
-        {/each}
-    </div>
-</GroupHead>
+            {/each}
+        </div>
+    </TreeSection>
+</div>
 
 <style>
+    /* The programs stand under the heading's name, as the Processes view's tables do. */
     .hosts {
         display: flex;
         flex-direction: column;
         gap: 6px;
         min-width: 0;
+        padding: 4px 0 0 calc(var(--icon-box) * var(--text-scale, 1) + 12px);
     }
 
     .line {

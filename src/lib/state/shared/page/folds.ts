@@ -1,7 +1,8 @@
 // Layer 2, client state, pure. Which groups of a view are folded, kept in the tab's saved state as
 // `folded`, the keys of its folded groups. Every view whose groups fold
-// (ui/controls/heads/GroupHead.svelte) reads and writes the list through these, and the parsers of
-// the views' states read it here, so it sits with the page addresses every layer of state shares.
+// (ui/tree/TreeSection.svelte, ui/controls/heads/GroupHead.svelte) reads and writes the list
+// through these, and the parsers of the views' states read it here, so it sits with the page
+// addresses every layer of state shares.
 
 import { z } from 'zod';
 import { fieldItemsShape, readAs } from '../../../data/shapes/shapes.ts';

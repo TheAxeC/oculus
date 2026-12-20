@@ -15,7 +15,7 @@
     // each column hides; a column that had cards before the filter is drawn with its count and
     // what it hides, even when the filter leaves it none.
     //
-    // The band is the group every grouping of a view is drawn as
+    // The band is the heading every group of cards or tiles is drawn with
     // (ui/controls/heads/GroupHead.svelte), headed in the muted text colour with the count of the
     // cards it draws, and folds by its control. Its fold is the Focus tab's, under the key
     // `groupFold` gives the band, so a reload and a move of the tab keep it. Folded, its columns

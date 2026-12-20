@@ -1,7 +1,7 @@
 // Layer 2, client state. The sentences the Settings rows answer with, as the catalog key of each in
 // config/text/views/system/workbench.yml and the values it fills in. A module here holds no
 // sentence: it answers a message, and the view words it with `said` of
-// views/system/workbench/settings/said.ts, so every sentence is in the catalog and every key below
+// views/shared/writes/said.ts, so every sentence is in the catalog and every key below
 // is held to a reader and a word by tests/checks/source/keys.test.ts.
 
 /** The catalog key of every message, by the name a module answers it under. */

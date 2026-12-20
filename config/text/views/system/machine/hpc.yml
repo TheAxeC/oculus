@@ -5,22 +5,29 @@ text:
         as_of_late: as of {0}, the next poll is late
         badge_pending: pending
         badge_running: running
+        asks: '{0}, {1} CPU, {2} GPU, {3}'
+        bar_allocated:
+            one: '{0} node allocated, full'
+            other: '{0} nodes allocated, full'
+        bar_idle:
+            one: '{0} node idle, free'
+            other: '{0} nodes idle, free'
+        bar_mixed:
+            one: '{0} node mixed, partly in use'
+            other: '{0} nodes mixed, partly in use'
+        bar_out:
+            one: '{0} node down, drained, reserved, in maintenance or not responding, not usable'
+            other: '{0} nodes down, drained, reserved, in maintenance or not responding, not usable'
         cancel_confirm: Cancel job {0}? This runs scancel and cannot be undone.
         cancel_ok: Cancel Job
         capacity_label: '{0} partition capacity'
-        capacity_summary:
-            one: sinfo table ({0} row)
-            other: sinfo table ({0} rows)
         capacity_title: Cluster capacity
         close: close
-        col_actions: Actions
-        col_avail: Avail
         col_cpu: CPU
         col_elapsed: Elapsed
         col_end: End
         col_exit: Exit
         col_gpu_col: GPU
-        col_gres: GRES per node
         col_job: Job
         col_limit: Limit
         col_mem: Mem
@@ -30,21 +37,55 @@ text:
         col_prio: Prio
         col_reason: Node / Reason
         col_start: Est. start
+        col_started: Start
         col_state: State
         col_time: Time
         col_used: Used
         controls_offline: the cluster is not answering
+        days_after: days
+        detail_asks: Asks
+        detail_cpu: CPU use
+        detail_ended: Ended
+        detail_gpu: GPU
+        detail_gpu_use: GPU use
+        detail_job: Job
+        detail_memory: Memory
+        detail_partition: Partition
+        detail_ran: Ran
+        detail_reason: Reason
+        detail_start: Start
+        detail_started: Started
+        detail_state: State
+        days_before: last
+        days_label: Days back the finished jobs are read
+        days_title: "How many days back the finished jobs of every cluster are read, the setting slurm.days: a change here shows in every cluster's Finished"
         disk: disk
         disk_label: '{0} disk usage'
         error: error
         error_msg: The poll of the cluster failed.
         every: every {0}m
+        exit_code: exit code {0}
+        exit_signal: signal {0}
         fetch_failed: fetch failed
         failure_told: '{0}. {1}'
         fetching: Fetching job status...
-        field_line: '{0}: {1}'
-        footer: Polls squeue, sacct, sinfo, and disk quota on {0}. See the HPC how-to.
+        files_close: 'Close {0}'
+        files_failed: 'The cluster did not answer: {0}'
+        files_go_failed: 'Cannot open {0}: {1}'
+        files_go_label: Go to folder
+        files_go_title: Type a folder on the cluster and press Enter to open it under Files.
+        files_title: Files
+        finished_title: Finished
         gpu: gpu
+        gpu_count:
+            one: '{0} GPU'
+            other: '{0} GPUs'
+        gpu_held_use: '{0}: {1}'
+        gpu_join: ', '
+        gpu_live: '{0}% use, {1} of {2} GiB'
+        gpu_typed: '{0} x {1}'
+        gpu_use_both: '{0}% use, {1} memory'
+        gpu_use_memory: '{0} memory'
         hint_overrun: Slurm answered, and the rest of the poll ran past its time limit
         hint_slurm_late: no answer within the time limit
         hint_ssh_exited: ssh exited {0}
@@ -76,10 +117,13 @@ text:
         row_unwritable: 'The row could not be written: {0}'
         idle_count: '{0} idle'
         last_ok: last reached {0}
+        line_time: '{0} / {1}'
         live: live
         loading: loading...
-        log: log
+        log: Log
         log_job: log | job {0}
+        log_none: Press log on a running or finished job to read its log here.
+        log_title: Log
         login_col_dataset: Dataset
         login_col_done: On disk
         login_col_hub: Hub
@@ -94,10 +138,82 @@ text:
         login_stop_confirm: Stop the Recover fetch of {0} in {1}? A partial file resumes at the next Fetch.
         login_stop_title: End the Recover session of {0}
         login_title: Login node
+        jobs_title: Your jobs
+        login_recover_title: Recover
+        login_programs_title: Your programs
+        login_sessions_title: tmux and screen
+        login_programs_none: None of your programs runs on the login node.
+        login_sessions_none: No tmux or screen session of yours is on the login node.
+        login_col_command: Program
+        login_col_pid: PID
+        login_col_ran: Running for
+        login_col_cpu: CPU
+        login_col_memory: Memory
+        login_col_session: Session
+        login_col_kind: Kind
+        login_col_windows: Windows
+        login_col_made: Started
+        login_cpu: '{0}%'
+        login_pid: 'PID {0}'
+        login_attached: attached
+        login_detached: detached
+        login_own_stop_title: Stop {0} on the login node
+        login_own_stop_failed: 'Stopping {0} failed: {1}'
+        login_program_stop_confirm: Stop the program {0} (PID {1}) on the login node? This sends it kill and cannot be undone.
+        login_session_stop_confirm: End the {0} session {1} on the login node? Every program in it ends, and this cannot be undone.
         memory_efficiency: '{0} of {1} ({2}%)'
-        no_jobs: No jobs in the queue for you right now.
+        no_finished: No job of yours finished in the window.
+        node_allocated: allocated
+        node_booting: booting
+        node_completing: completing
+        node_down: down
+        node_drained: drained
+        node_draining: draining
+        node_failed: failed
+        node_failing: failing
+        node_future: future
+        node_group:
+            one: '{0} node {1}'
+            other: '{0} nodes {1}'
+        node_idle: idle
+        node_join: ', '
+        node_maintenance: in maintenance
+        node_mark_maintenance: maintenance
+        node_mark_not_responding: not responding
+        node_mark_off: 'off'
+        node_mark_planned: planned
+        node_mark_power_down_due: power down due
+        node_mark_powering_down: powering down
+        node_mark_powering_up: powering up
+        node_mark_reboot_due: reboot due
+        node_mark_rebooting: rebooting
+        node_mixed: mixed
+        node_planned: planned
+        node_reserved: reserved
+        node_unknown: unknown
+        nodes:
+            one: '{0} node'
+            other: '{0} nodes'
+        login_windows:
+            one: '{0} window'
+            other: '{0} windows'
         no_output: (no output)
+        no_pending: No job of yours waits in the queue.
+        no_running: No job of yours runs.
         none: '-'
+        outcome_boot_fail: Boot failure
+        outcome_cancelled: Cancelled
+        outcome_completed: Completed
+        outcome_deadline: Deadline
+        outcome_failed: Failed
+        outcome_join: ', '
+        outcome_node_fail: Node failure
+        outcome_out_of_memory: Out of memory
+        outcome_preempted: Preempted
+        outcome_revoked: Revoked
+        outcome_special_exit: Special exit
+        outcome_timeout: Timeout
+        pending_title: Pending
         percent: '{0}%'
         pill_pending: ' | {0} pending'
         pill_running:
@@ -106,18 +222,18 @@ text:
         polling: polling cluster...
         queue_empty: queue empty
         queue_summary: '{0} running | {1} pending | {2} total'
-        recent_title: Recent (finished)
         refresh_now: Refresh now
         resolution: 'ssh connects to {0} as {1} on port {2}, offering {3}'
         resolution_error: 'ssh -G could not read the connection: {0}'
         retrying: retrying every {0}m
+        running_title: Running
         slurm_down: Slurm down
         slurm_down_msg: The cluster was reached over ssh, and Slurm did not answer.
         slurm_partial_msg: The cluster answered for the queue, and Slurm did not answer for the tables marked stale.
         stale_from: stale, from {0}
+        start_estimate: '~{0}'
         stale_never: stale, not read since the server started
         tail: tail
-        time_over_limit: '{0} / {1}'
         toolbar: Live HPC controls of {0}
         unconfigured: no cluster
         unreachable: unreachable

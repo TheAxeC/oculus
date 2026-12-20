@@ -3,11 +3,11 @@
     // control that copies it. The block is built here, by state/sessions/hooks.ts, from the address
     // the page was served on, so what a reader installs posts to the server that drew it. An origin
     // the caller could not read leaves the section out, since a block that posts nowhere helps
-    // nobody. The section is the group every grouping of a view is drawn as
-    // (ui/controls/heads/GroupHead.svelte), folded under the key `hooks` in the tab's state
-    // (views/shared/card/pane-fold.ts).
+    // nobody. The section has the explorer heading (ui/tree/TreeSection.svelte), folded under the
+    // key `hooks` in the tab's state (views/shared/card/pane-fold.ts), its folded block kept in the
+    // page, hidden until found.
 
-    import GroupHead from '$lib/ui/controls/heads/GroupHead.svelte';
+    import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import { usePaneFold } from '$lib/views/shared/card/pane-fold';
     import { hooksSnippet } from '$lib/state/sessions/hooks';
@@ -46,24 +46,36 @@
 </script>
 
 {#if origin !== ''}
-    <GroupHead
-        data-hooks
-        label={t('status.hooks_title')}
-        open={fold.open('hooks')}
-        ontoggle={() => fold.toggle('hooks')}
-    >
-        <p>{t('status.hooks_help')}</p>
-        <pre>{snippet}</pre>
-        <div class="controls">
-            <ToolButton label={t('status.hooks_copy')} onclick={copy} />
-            {#if said !== ''}
-                <span class="said">{said}</span>
-            {/if}
-        </div>
-    </GroupHead>
+    <div class="hooks" data-hooks>
+        <TreeSection
+            id="hooks"
+            label={t('status.hooks_title')}
+            open={fold.open('hooks')}
+            ontoggle={() => fold.toggle('hooks')}
+            keep
+            plain
+            headingCase="none"
+        >
+            <div class="rows">
+                <p>{t('status.hooks_help')}</p>
+                <pre>{snippet}</pre>
+                <div class="controls">
+                    <ToolButton label={t('status.hooks_copy')} onclick={copy} />
+                    {#if said !== ''}
+                        <span class="said">{said}</span>
+                    {/if}
+                </div>
+            </div>
+        </TreeSection>
+    </div>
 {/if}
 
 <style>
+    /* The block stands under the heading's name, as a row's words do under an explorer heading. */
+    .rows {
+        padding: 4px 8px 4px calc(var(--icon-box) * var(--text-scale, 1) + 12px);
+    }
+
     p {
         margin: 0 0 6px;
         color: var(--muted-txt, var(--muted));

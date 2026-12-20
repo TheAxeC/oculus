@@ -13,7 +13,7 @@ import { localDefaults, type LocalConfig } from '../../../../src/lib/data/source
 import { createPortMover } from '../../../../src/lib/server/root/process/context/port.ts';
 import { machineValues } from '../../../../src/lib/server/root/process/context/machine-values.ts';
 import { localRows, type LocalScope } from '../../../../src/lib/state/system/config/rows.ts';
-import { said } from '../../../../src/lib/views/system/workbench/settings/said.ts';
+import { said } from '../../../../src/lib/views/shared/writes/said.ts';
 import { installRealText } from '../../../views/shared/real-text.ts';
 import { shipped } from './fixture.ts';
 

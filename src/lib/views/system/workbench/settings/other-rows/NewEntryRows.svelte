@@ -6,8 +6,8 @@
     // line oculus's defaults set shows the hub's own folder that way), in the app Choose, which
     // opens the panel of POST /api/folders/pick at the line's folder as a place row's Choose does
     // (editors/PlaceControl.svelte), a pick outside every folder of the workspace filling in
-    // nothing and saying so under the line until the line's place changes, and the box "Give it a folder", which says whether the
-    // Add form's box of that name starts ticked
+    // nothing and saying so under the line until the line's place changes, and the box "Give it a
+    // folder", which says whether the Add form's box of that name starts ticked
     // (state/system/config/other-rows/entry-folder-rows.ts). A change is held by the row writer as
     // the change of the whole value and written by the scope's Save, as every other change of the
     // view is; the write checks it by the setting's own reader. The collections are named as their
@@ -30,7 +30,7 @@
     import type { RowWriter } from '$lib/state/system/config/scopes/write';
     import { registrationLabel } from '$lib/state/workbench/navigation/registry';
     import { t } from '$lib/state/shared/words/text';
-    import { said } from '../said';
+    import { said } from '$lib/views/shared/writes/said';
 
     const client = useState();
 

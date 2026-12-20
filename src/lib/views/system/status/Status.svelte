@@ -17,17 +17,18 @@
     // (Hooks.svelte) and the Gallery of every primitive (Gallery.svelte). It is the view that says
     // whether the data layer underneath is alive.
     //
-    // The Gallery is a group that starts closed, by the pane-state key `showGallery`, and its body
-    // is mounted only while the group is open, so a closed Gallery draws none of its samples and
-    // closing it takes them off the page. Its Reset stands in the group's heading, drawn only while
-    // the group is open, and calls the mounted body.
+    // The Gallery is a section with the explorer heading (ui/tree/TreeSection.svelte) that sticks
+    // at the top of the pane while its samples scroll, and starts closed, by the pane-state key
+    // `showGallery`; its body is mounted only while the section is open, so a closed Gallery draws
+    // none of its samples and closing it takes them off the page. Its Reset stands among the
+    // heading's controls, drawn only while the section is open, and calls the mounted body.
     //
     // The view draws cards, so the pane asks for no tint, and over a wallpaper the sample cards
     // paint their own fill. What it draws outside them is read off a `Surface`: the facts and the
     // hooks. The Gallery stands outside that `Surface`, since a card inside one paints nothing
     // (ui/frame/card/Card.svelte), and its own sections carry their own surfaces.
 
-    import GroupHead from '$lib/ui/controls/heads/GroupHead.svelte';
+    import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import Pane from '$lib/ui/frame/Pane.svelte';
     import Surface from '$lib/ui/frame/Surface.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
@@ -92,11 +93,12 @@
     }
 </script>
 
-{#snippet galleryTools()}
+{#snippet galleryTools(tabindex: number)}
     <ToolButton
-        bare
+        compact
         label={t('gallery.reset')}
         glyph={t('gallery.reset_glyph')}
+        {tabindex}
         onclick={() => {
             gallery?.reset();
         }}
@@ -127,18 +129,20 @@
                 <Hooks origin={servedOrigin()} />
             </div>
         </Surface>
-        <div class="samples">
-            <GroupHead
-                data-section="gallery"
+        <div class="samples" data-section="gallery">
+            <TreeSection
+                id="gallery"
                 label={t('gallery.title')}
                 open={showGallery}
                 ontoggle={toggleGallery}
                 actions={showGallery ? galleryTools : undefined}
+                showActions
+                sticky
+                plain
+                headingCase="none"
             >
-                {#if showGallery}
-                    <Gallery bind:this={gallery} {instance} />
-                {/if}
-            </GroupHead>
+                <Gallery bind:this={gallery} {instance} />
+            </TreeSection>
         </div>
     </div>
 </Pane>

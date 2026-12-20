@@ -14,6 +14,7 @@ import { skippedTiers, wordsWith } from '../../../data/shapes/vocab-keys.ts';
 import { DEPOSIT_STATUSES, REPRODUCED_STATUSES } from '../../../data/shapes/project-facts.ts';
 import { rolesOf, type Role } from '../../../data/shapes/boards/roles.ts';
 import { boardsTaking, takeContext } from '../../../data/shapes/boards/takes.ts';
+import { onNoLane } from '../../../data/shapes/boards/lanes.ts';
 import { bareId, PROJECTS_TARGET, type Holders } from '../../../data/helpers/hub-names.ts';
 import type {
     AuditFinding,
@@ -78,6 +79,11 @@ export type AuditRules = {
      * `focus_lanes`, which a project at a terminal stage does not carry.
      */
     laneChips: Set<string>;
+    /**
+     * Whether a project is work in flight or an idea that no lane of `focus_lanes` takes, so the
+     * Focus board shows it nowhere (data/shapes/boards/lanes.ts `onNoLane`, the board's own rule).
+     */
+    onNoLane: (project: Project) => boolean;
     /** The rows of `roles:`, highest first, which a project's role is read by. */
     roles: Role[];
     /**
@@ -196,6 +202,7 @@ export function auditRules(
         skipTiers: new Set(skippedTiers(config)),
         terminalStages: flagged('stages', 'terminal'),
         laneChips: laneChipsOf(config.focus_lanes),
+        onNoLane: (project) => onNoLane(project, config),
         roles: rolesOf(config),
         boardsOf: (project, self) => boardsTaking(project, takeContext(config, self)),
         publicStages: flagged('stages', 'public'),
@@ -357,6 +364,7 @@ export function collector(
                 ...named,
                 ...(record === undefined ? {} : { record: { ...record, hub: root } }),
                 hub: root,
+                key,
                 message:
                     count === undefined
                         ? findingText(catalog, key, ...args)
@@ -371,14 +379,19 @@ export function collector(
 export const NO_FILE = '';
 
 /**
- * The scope a finding about a project is filed under: the project's hub-relative folder, and the
- * key of its root for a project read from a repository. A repository's folder is an absolute path
- * of this machine, and a muted signature, which reads the scope, is written to the `audit_ignore:`
- * list of the open workspace file's `settings:`, a file that may be tracked and must hold no
- * machine path.
+ * The scope a finding about a project is filed under: the project's hub-relative folder, and for a
+ * project read outside its hub's folder the key of the workspace folder that holds it, followed by
+ * the project's path inside that folder when it is not the folder itself, so two projects of one
+ * workspace folder are two scopes. Such a folder's path is an absolute path of this machine, and a
+ * muted signature, which reads the scope, is written to the `audit_ignore:` list of the open
+ * workspace file's `settings:`, a file that may be tracked and must hold no machine path.
  */
 export function scopeOf(project: Pick<Project, 'folder' | 'workspaceFolder'>): string {
-    return project.workspaceFolder?.root ?? project.folder;
+    const place = project.workspaceFolder;
+    if (place === undefined) return project.folder;
+    return place.path === undefined || place.path === ''
+        ? place.root
+        : `${place.root}/${place.path}`;
 }
 
 /**

@@ -59,9 +59,9 @@ import {
     hubMoveOnto,
     lanes,
     lanesIn,
-    projectLane,
-    unplaced
+    projectLane
 } from '../../../../src/lib/state/boards/focus.ts';
+import { onNoLane } from '../../../../src/lib/data/shapes/boards/lanes.ts';
 import { archival, orphans } from '../../../../src/lib/state/boards/structure/lines.ts';
 import { realProjects } from '../../../../src/lib/state/sources/registries/venues.ts';
 import { setCatalog } from '../../../../src/lib/state/shared/words/text.ts';
@@ -515,7 +515,7 @@ describe('the Focus lanes', () => {
     ])('$name', (row) => {
         const one = project(row.id);
         expect(projectLane(one, () => CONFIG)?.key).toEqual(row.lane);
-        expect(unplaced([one], CONFIG)).toEqual([]);
+        expect(onNoLane(one, CONFIG)).toBe(false);
     });
 
     /** The shipped config with the lane `key` of `focus_lanes` given the fields `over`. */

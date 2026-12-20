@@ -11,7 +11,9 @@
 // the diff a commit of it would take (server/git/git-diffs.ts), in its change lists
 // (server/git/commit/folder-changes.ts) and in its commit (server/git/commit/folder-commit.ts), and
 // `foldersNamedUnder` for the deposit checks, which check a deposit again after a write in its code
-// folder (server/git/deposit/compare/checks.ts). A change made here for the page's sake changes
+// folder (server/git/deposit/compare/checks.ts). `explorerOrder` is the order a folder's entries
+// are listed in, for this machine's folders (server/files/fs.ts) and the cluster's
+// (server/machine/hpc/files/remote.ts). A change made here for the page's sake changes
 // those answers as well.
 //
 // A `files` message is `{ root, folders? }`: `root` is the watched folder, and `folders`, when
@@ -361,4 +363,13 @@ export function foldersNamedUnder(
     const named = namedFolders(root, folders);
     if (named === null) return holds(root, folder) || holds(folder, root);
     return named.some((one) => holds(folder, `/${one}`));
+}
+
+/** The order the Files tree lists a folder's entries in: the folders first, each part by name. */
+export function explorerOrder(
+    left: { kind: 'file' | 'dir'; name: string },
+    right: { kind: 'file' | 'dir'; name: string }
+): number {
+    if (left.kind !== right.kind) return left.kind === 'dir' ? -1 : 1;
+    return left.name.localeCompare(right.name);
 }

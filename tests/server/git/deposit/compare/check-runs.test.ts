@@ -432,8 +432,8 @@ describe('what a run of the deposit checks covers and what it survives', () => {
                 name: row.name,
                 runs: row.runs,
                 one: row.runs.some((run) => run.ids.includes('hub:one'))
-                    ? { tag: 'uncommitted', changes: 1 }
-                    : { tag: null, changes: 0 },
+                    ? { tag: 'uncommitted', changes: 1, ahead: 0 }
+                    : { tag: null, changes: 0, ahead: 0 },
                 timers: 0,
                 fetched: false
             }))

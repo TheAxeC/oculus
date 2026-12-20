@@ -504,7 +504,7 @@
     }
 
     /* Under 700 px the table is drawn over the list, from the top-left of the body, above the
-       list's sticky group strips (ui/controls/heads/GroupHead.svelte, `z-index: 2`). */
+       list's sticky group headings (ui/tree/TreeSection.svelte, `z-index: 2`). */
     .contents.over {
         position: absolute;
         z-index: 3;
@@ -518,7 +518,7 @@
         box-shadow: var(--shadow);
     }
 
-    /* The list is the scroller its group strips stick in, and it has no top padding, so the strips
+    /* The list is the scroller its group headings stick in, and it has no top padding, so they
        take nothing off their `top` (ui/frame/Pane.svelte, `--pane-pad-top`) and stand at its top
        edge whole. */
     .list {

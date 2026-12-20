@@ -14,7 +14,7 @@
 <script lang="ts">
     // Layer 3, view. Lit Watch reads the radar socket feed, groups live papers by vocabulary, and
     // keeps the search, the folded buckets and the Dismissed fold in this view instance's saved
-    // state. Each bucket and Dismissed is the group every grouping of a view is drawn as
+    // state. Each bucket and Dismissed is the heading every group of cards or tiles is drawn with
     // (ui/controls/heads/GroupHead.svelte, through Bucket.svelte for a bucket), and its cards are
     // drawn in the shared card grid (views/shared/card/record/CardGrid.svelte). A bucket folds by
     // its key under `folded`, Dismissed by `dismissedOpen`, which starts closed; a search leaves

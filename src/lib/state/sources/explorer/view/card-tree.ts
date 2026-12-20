@@ -38,6 +38,15 @@ export function notesTreeKey(tab: string): string {
     return `${tab}${CARD_TREE}#notes`;
 }
 
+/**
+ * The key of the record a tree of Live HPC's Files section keeps its state under: the tab's id,
+ * the prefix and the tree's root, a cluster's folder (address.ts `clusterRoot`), percent-encoded
+ * so it holds no `/` or `#`, and cleared with the tab as a card's is.
+ */
+export function clusterTreeKey(tab: string, root: string): string {
+    return `${tab}${CARD_TREE}${encodeURIComponent(root)}`;
+}
+
 /** The start of every key a tab's cards keep their trees under. */
 export function cardTreePrefix(tab: string): string {
     return `${tab}${CARD_TREE}`;

@@ -177,13 +177,13 @@ export function treeRows(
         rows.push({
             root: root.key,
             path,
-            name: top?.name ?? root.key,
+            name: top?.name ?? root.name ?? root.key,
             kind: 'dir',
             size: 0,
             depth: 0,
             open
         });
-        if (open) walk(root.key, path, 1, top?.name ?? root.key);
+        if (open) walk(root.key, path, 1, top?.name ?? root.name ?? root.key);
     }
     return rows;
 }

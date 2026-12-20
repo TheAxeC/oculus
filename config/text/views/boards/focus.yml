@@ -10,7 +10,6 @@ text:
         cluster_now: 'Now: do these'
         cluster_parked: Parked / on hold
         command:
-            behind_refresh: 'behind their docs: refresh'
             command_center: Command center
             command_center_glyph: live
             conference_call: call closes in {0}d
@@ -24,6 +23,10 @@ text:
             dlcat_position: applications
             dlcat_task: tasks
             dlcat_teaching: teaching
+            fix_cv_glyph: warn
+            fix_deposit_glyph: published
+            fix_reproduction_glyph: reproduced
+            fix_website: Website
             funding_deadline: funding deadline in {0}d
             generic_in: '{0} in {1}d'
             glyph_conference: conference
@@ -41,7 +44,11 @@ text:
             grp_attention_label: Needs attention
             grp_deadlines_glyph: deadline
             grp_deadlines_label: Deadlines & dates
+            grp_fix_glyph: warn
+            grp_fix_label: To fix
             grp_followups_glyph: followup
+            grp_glance_glyph: info
+            grp_glance_label: At a glance
             grp_overdue_glyph: overdue
             grp_overdue_label: Overdue
             grp_refresh_label: Refresh live data
@@ -51,10 +58,6 @@ text:
             inbox_glyph: inbox
             kind_other: other
             last_refreshed: last refreshed {0}d ago
-            manifests:
-                one: manifest
-                other: manifests
-            more: (+{0} more)
             never_run: never run
             next_month: next month
             overdue_deadline: deadline {0}d ago
@@ -70,10 +73,6 @@ text:
             snoozed_glyph: snooze
             submission_deadline: submission deadline in {0}d
             this_month: this month
-            unplaced_glyph: compass
-            unplaced:
-                one: project whose stage is on no lane of the board
-                other: projects whose stage is on no lane of the board
             word_application: application
             word_commitment: commitment
             word_conference: conference call

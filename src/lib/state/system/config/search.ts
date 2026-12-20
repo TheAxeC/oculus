@@ -6,14 +6,18 @@
 // whatever the case. An empty query keeps every row. The result carries the count of the rows kept
 // and the groups and sections that still hold one; the list draws every row and hides the others
 // (settings/List.svelte), and an editor draws the entries a word is found in (view/matches.ts).
+// A file a heading draws from (its line, `lines` of the group) answers the plain words in its
+// title, its description and the heading's words, so a word of a file's description keeps the
+// file's group even when none of its rows answers; the filters, which read a row's key path or
+// its Modified mark, keep no file.
 //
 // Under an empty query a group that says why it holds no row (its files are loading, unreadable,
 // cut or unparsed, or its folder is not listed) is kept, so the reader sees why. Under a typed
-// query a group that holds no row is dropped, as the table of contents drops it. A row named in
-// `keep` is kept whatever the query: the view keeps the rail's row while the tab was opened to show
-// it.
+// query a group that holds no row and no file answering it is dropped, as the table of contents
+// drops it. A row named in `keep` is kept whatever the query: the view keeps the rail's row while
+// the tab was opened to show it.
 
-import { saysWhyEmpty, type Group, type Row, type Section } from './groups.ts';
+import { saysWhyEmpty, type FileLine, type Group, type Row, type Section } from './groups.ts';
 import { MODIFIED_FILTER, readQuery, type Query } from './typed.ts';
 import { partTexts } from './view/fold.ts';
 
@@ -27,6 +31,13 @@ function answers(row: Row, query: Query, heading: string): boolean {
     const fields = [row.title, row.path, row.section, row.help, heading, ...inside].map((field) =>
         field.toLowerCase()
     );
+    return query.words.every((word) => fields.some((field) => field.includes(word)));
+}
+
+/** Whether a file a heading draws from answers a typed query's plain words; filters keep none. */
+function lineAnswers(line: FileLine, query: Query, heading: string): boolean {
+    if (query.modified || query.ids.length > 0 || query.words.length === 0) return false;
+    const fields = [line.title, line.description, heading].map((field) => field.toLowerCase());
     return query.words.every((word) => fields.some((field) => field.includes(word)));
 }
 
@@ -48,19 +59,30 @@ export function withModifiedFilter(query: string, on: boolean): string {
 /** The groups and sections of a result still holding a row, with the count of the rows. */
 export type Found = { count: number; groups: Group[] };
 
-/** What a result keeps: the rows of each group by its id, and its sections and rows. */
-type Kept = { groups: Map<string, number>; sections: Set<string>; rows: Set<string> };
+/** What a result keeps: the rows of each group and of each section by its id, and its rows. */
+type Kept = { groups: Map<string, number>; sections: Map<string, number>; rows: Set<string> };
 
 /** What the groups of a result keep, which the list shows and the rest of its rows hides. */
 export function keptIn(groups: Group[]): Kept {
-    const kept: Kept = { groups: new Map(), sections: new Set(), rows: new Set() };
+    const kept: Kept = { groups: new Map(), sections: new Map(), rows: new Set() };
     for (const group of groups) {
         const rows = group.sections.flatMap((section) => section.rows);
         kept.groups.set(group.id, rows.length);
-        for (const section of group.sections) kept.sections.add(section.id);
+        for (const section of group.sections) kept.sections.set(section.id, section.rows.length);
         for (const row of rows) kept.rows.add(row.id);
     }
     return kept;
+}
+
+/**
+ * The folds a typed query's result opens in the list: each group it keeps, and each titled section
+ * strip holding a row it keeps (a folder group's one section has no title and no strip).
+ */
+export function matchedFolds(groups: Group[]): string[] {
+    return groups.flatMap((group) => [
+        group.id,
+        ...group.sections.filter((section) => section.title !== '').map((section) => section.id)
+    ]);
 }
 
 /** The groups with the rows that answer the query, and how many rows that is. */
@@ -78,7 +100,8 @@ export function searchGroups(groups: Group[], query: string, keep: readonly stri
             if (rows.length > 0) sections.push({ ...section, rows });
             count += rows.length;
         }
-        if (sections.length > 0 || (!typed && saysWhyEmpty(group))) {
+        const described = group.lines.some((line) => lineAnswers(line, read, group.title));
+        if (sections.length > 0 || described || (!typed && saysWhyEmpty(group))) {
             kept.push({ ...group, sections });
         }
     }

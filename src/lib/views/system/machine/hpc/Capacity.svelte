@@ -1,194 +1,173 @@
 <script lang="ts">
-    // Layer 3, view partial. Partition rows aggregate sinfo into idle, mixed, and allocated
-    // segments while retaining the full source table. The meters and the table are the group every
-    // grouping of a view is drawn as (ui/controls/heads/GroupHead.svelte), headed Cluster capacity
-    // with the count of partitions, and the table folds again inside it; both folds stand as the
-    // pane holds them. Rows older than the queue carry the stale mark at the right end of the
-    // heading, which is drawn even with no rows, so the mark shows; with no rows the group holds no
-    // meters and no sinfo table.
-    //
-    // In a narrow pane (`narrow`, which Hpc.svelte measures) the sinfo table is a list of two-line
-    // rows (NarrowRow.svelte): the partition, then its avail, nodes, state and gres. Every field is
-    // on the two lines, so a row has no fold.
-    import GroupHead from '$lib/ui/controls/heads/GroupHead.svelte';
-    import NarrowRow from './NarrowRow.svelte';
-    import StaleMark from './StaleMark.svelte';
+    // Layer 3, view partial. The rows of one cluster's Cluster capacity section in Live HPC, in
+    // every width: each partition one explorer row (ui/tree/TreeItem.svelte) in columns, its name,
+    // its GPU tag, its bar and its idle nodes at the right, so the bars start and the counts stand
+    // at the same place on every line. The name column is as wide as the longest name, up to a
+    // limit past which a name is cut with an ellipsis. A bar is the partition's nodes in four parts
+    // (capacity.ts): idle (free) green, mixed (partly in use) amber, allocated (full) red, and the
+    // nodes down, drained, reserved or in maintenance grey, each part with hover words naming its
+    // nodes and what they are. A press on a partition opens its node groups under it, one row per
+    // row of `sinfo` for it, each with a dot in its part's colour, its nodes and their state in
+    // words ("5 nodes idle, off" for `idle~`), and at the right the GPUs a node of the group holds;
+    // which partitions are open is kept by cluster in the pane's held state (hpc.ts
+    // `partitionOpen`). The section's heading carries the count of partitions and the stale mark
+    // of rows older than the queue (Cluster.svelte); with no rows the section holds nothing.
     import Tag from '$lib/ui/controls/Tag.svelte';
-    import Table from '$lib/ui/display/table/Table.svelte';
-    import type { Column } from '$lib/ui/display/table/table-rows';
+    import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import {
-        partitionMeters,
-        toggledHpcState,
+        partitionOpen,
+        toggledPartition,
         type HpcPartition,
         type HpcViewState
     } from '$lib/state/system/machine/hpc/hpc';
-    import { plural, t } from '$lib/state/shared/words/text';
+    import {
+        nodeGroups,
+        partitionMeters,
+        partWords,
+        type NodePart
+    } from '$lib/state/system/machine/hpc/capacity';
+    import { t } from '$lib/state/shared/words/text';
     let {
+        cluster,
         rows,
-        stale,
-        narrow,
         held,
         onheld
     }: {
+        /** The key of the cluster, which the folds of its partitions are kept under. */
+        cluster: string;
         rows: HpcPartition[];
-        /**
-         * The time the rows came from when they are older than the queue, null when no poll has
-         * read them since the server started, and undefined when they are the queue's.
-         */
-        stale?: string | null;
-        /** Whether the pane is narrower than its bound, which draws each row in two lines. */
-        narrow: boolean;
         /** The folds as this pane holds them. */
         held: HpcViewState;
         /** Keep the folds' new state in the pane's instance state. */
         onheld: (next: HpcViewState) => void;
     } = $props();
     const meters = $derived(partitionMeters(rows));
-    // sinfo answers one row per partition and node state, so the partition name repeats and cannot
-    // key a row; the key is the row's position, which is unique and which the browser insists on.
-    const tableRows = $derived(rows.map((row, at) => ({ ...row, key: `${row.partition}:${at}` })));
-    const columns: Column[] = [
-        { key: 'partition', label: t('hpc.col_partition') },
-        { key: 'avail', label: t('hpc.col_avail') },
-        { key: 'nodes', label: t('hpc.col_nodes'), numeric: true },
-        { key: 'state', label: t('hpc.col_state') },
-        { key: 'gres', label: t('hpc.col_gres') }
-    ];
-
-    /** The sinfo table's summary: one row, or that many rows. */
-    function summary(count: number): string {
-        return plural('hpc.capacity_summary', count, count);
-    }
-
-    /**
-     * Keep the sinfo table's new fold. The toggle the `open` attribute itself fires finds the fold
-     * already as held and writes nothing.
-     */
-    function toggled(event: Event & { currentTarget: HTMLDetailsElement }): void {
-        const next = toggledHpcState(held, 'sinfo', event.currentTarget.open);
-        if (next !== null) onheld(next);
-    }
+    /** The width of the name column: the longest name, up to 16 characters. */
+    const nameWidth = $derived(
+        `${Math.min(16, Math.max(4, ...meters.map((meter) => meter.name.length)))}ch`
+    );
+    /** The parts of a bar, in the order they are drawn. */
+    const PARTS: readonly NodePart[] = ['idle', 'mixed', 'allocated', 'out'];
 </script>
 
-<!-- A grid of small meters, several to a row, so twenty partitions do not push the queue off the
-     screen: the queue is what the view is opened for, and the capacity is the glance above it. -->
-{#if meters.length || stale !== undefined}
-    <GroupHead
-        data-capacity
-        label={t('hpc.capacity_title')}
-        count={meters.length}
-        open={held.capacity}
-        ontoggle={() => onheld({ ...held, capacity: !held.capacity })}
-    >
-        {#snippet actions()}
-            <StaleMark {stale} />
-        {/snippet}
-        {#if rows.length}
-            <div class="meters">
-                {#each meters as meter (meter.name)}
-                    <div class="meter">
-                        <span class="name">{meter.name}</span>
+{#each meters as meter (meter.name)}
+    {@const open = partitionOpen(held, cluster, meter.name)}
+    <li class="partition" role="none" style:--hpc-name={nameWidth}>
+        <TreeItem
+            label={meter.name}
+            name={t('hpc.capacity_label', meter.name)}
+            depth={2}
+            expanded={open}
+            onclick={() => onheld(toggledPartition(held, cluster, meter.name))}
+        >
+            {#snippet words()}
+                <span class="columns">
+                    <span class="pname">{meter.name}</span>
+                    <span class="tag">
                         {#if meter.gpu}
                             <Tag label={t('hpc.gpu')} tone="violet" />
                         {/if}
-                        <span class="bar" aria-label={t('hpc.capacity_label', meter.name)}>
-                            <i class="idle" style={`flex:${meter.idle}`}></i>
-                            <i class="mixed" style={`flex:${meter.mixed}`}></i>
-                            <i class="allocated" style={`flex:${meter.allocated}`}></i>
-                        </span>
-                        <span class="count">{t('hpc.idle_count', meter.idle)}</span>
-                    </div>
-                {/each}
-            </div>
-            <details class="sinfo" open={held.sinfo} ontoggle={toggled}>
-                <summary>{summary(rows.length)}</summary>
-                {#if narrow}
-                    <ul>
-                        {#each tableRows as row (row.key)}
-                            <NarrowRow>
-                                {#snippet first()}
-                                    {row.partition}
-                                {/snippet}
-                                {#snippet second()}
-                                    <span>{row.avail}</span>
-                                    <span>{row.nodes}</span>
-                                    <span>{row.state}</span>
-                                    <span>{row.gres}</span>
-                                {/snippet}
-                            </NarrowRow>
-                        {/each}
-                    </ul>
-                {:else}
-                    <div class="scroll">
-                        <Table {columns} rows={tableRows} rowKey="key" />
-                    </div>
-                {/if}
-            </details>
-        {/if}
-    </GroupHead>
-{/if}
+                    </span>
+                </span>
+            {/snippet}
+            {#snippet detail()}
+                <span class="bar" aria-label={t('hpc.capacity_label', meter.name)}>
+                    {#each PARTS as part (part)}
+                        {#if meter[part] > 0}
+                            <i
+                                class={part}
+                                style={`flex:${meter[part]}`}
+                                title={partWords(part, meter[part])}
+                            ></i>
+                        {/if}
+                    {/each}
+                </span>
+            {/snippet}
+            {#snippet end()}
+                <span class="idle-count">{t('hpc.idle_count', meter.idle)}</span>
+            {/snippet}
+        </TreeItem>
+    </li>
+    {#if open}
+        {#each nodeGroups(rows, meter.name) as group (group.key)}
+            <li role="none">
+                <TreeItem label={group.words} depth={3}>
+                    {#snippet words()}
+                        <span class="dot" style={`--tone: var(--c-${group.tone})`}></span>
+                        {group.words}
+                    {/snippet}
+                    {#snippet end()}
+                        {group.gpus}
+                    {/snippet}
+                </TreeItem>
+            </li>
+        {/each}
+    {/if}
+{/each}
 
 <style>
-    /* The meters, with the space between them and the sinfo table under them. */
-    .meters {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
-        gap: 4px 16px;
-        margin-bottom: 10px;
-    }
-    .meter {
-        display: flex;
-        gap: 8px;
+    /* The name and the tag columns keep one width on every line, so the bars start together. */
+    .columns {
+        display: inline-flex;
         align-items: center;
-        min-width: 0;
-        min-height: calc(var(--tree-row) * var(--text-scale, 1));
+        gap: 8px;
     }
-    .name {
-        min-width: 0;
+
+    .pname {
+        width: var(--hpc-name);
         overflow: hidden;
         text-overflow: ellipsis;
-        white-space: nowrap;
-        font-size: var(--fs-md);
     }
-    .count {
-        font-size: var(--fs-sm);
+
+    .tag {
+        display: inline-flex;
+        width: 5ch;
     }
+
+    /* The bar takes the width the row leaves between the tag and the count. */
     .bar {
         display: flex;
         height: 8px;
-        flex: 1;
+        margin: 0 4px;
         background: var(--chip);
         overflow: hidden;
         border-radius: var(--radius-pill);
     }
+
     i {
         min-width: 0;
     }
+
     .idle {
         background: var(--c-green);
     }
+
     .mixed {
         background: var(--c-amber);
     }
+
     .allocated {
         background: var(--c-red);
     }
-    /* The sinfo table's disclosure words. */
-    summary {
-        cursor: pointer;
-        font-size: var(--fs-sm);
+
+    .out {
+        background: var(--c-slate);
     }
-    summary:focus-visible {
-        outline: 1px solid var(--accent);
-        outline-offset: 1px;
+
+    /* The count of idle nodes ends at the same place on every line, at the least width of its words
+       for a two-digit count, so the bars end together too. */
+    .idle-count {
+        display: inline-block;
+        min-width: 7ch;
+        text-align: right;
     }
-    /* A table wider than the pane scrolls inside its own box. A box that scrolls sideways is the
-       box the header row sticks in, and it never scrolls up or down, so the header row stands at
-       its top: offset by the group's heading strip, as Table.svelte offsets it in the view's own
-       scroller, it would sit over the first row. */
-    .scroll {
-        --group-strip: 0px;
-        min-width: 0;
-        overflow-x: auto;
+
+    .dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-right: 6px;
+        border-radius: var(--radius-pill);
+        background: var(--tone);
     }
 </style>

@@ -7,9 +7,9 @@
     // 63"), a collection with none left out (state/boards/collection/hub-card.ts `hubCounts`). A
     // collection's tag is a press that opens its view on the hub's entries alone (`hubCountState`),
     // as a field's record tags open their record (EntryFields.svelte); the projects' tag is drawn
-    // without a press, since the card's strip opens the projects by stage. On the card the lines are
-    // drawn as the card's fields are (EntryFields.svelte): the label in small accent capitals and
-    // the value beside it. On the hub's own page (`page`) each is a field of the page
+    // without a press, since the card's strip opens the projects by stage. On the card the lines
+    // are drawn as the card's fields are (EntryFields.svelte): the label in small accent capitals
+    // and the value beside it. On the hub's own page (`page`) each is a field of the page
     // (card/record/RecordField.svelte), the label over the value. The hub's findings are drawn by
     // the record's findings mark on its card and section on its page (hub-read.ts).
 

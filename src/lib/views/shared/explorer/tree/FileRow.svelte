@@ -6,7 +6,7 @@
     // filter matched marked. A file holding errors or warnings draws their count before the letter,
     // as `9+` from ten and in the colour of the worst, and the name takes that colour in place of
     // git's; a folder holding some draws a dot in the worst colour at 40% opacity. A row's star and
-    // its new-tab control show on hover.
+    // its new-tab control show on hover; a cluster's row has no star.
     //
     // In a tree that draws no arrows (`arrowsHidden`) the twistie is not drawn, so a folder shows
     // whether it is open by its icon: the icon theme's open and closed folders when the theme has
@@ -33,6 +33,7 @@
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
     import { ownOpenFolder } from '$lib/ui/display/icon-theme/held.svelte';
     import {
+        clusterOfRoot,
         namePartsOf,
         rowKey,
         rowOpens,
@@ -182,7 +183,7 @@
 {/snippet}
 
 {#snippet actions(reach: number)}
-    {#if row.up !== true}
+    {#if row.up !== true && clusterOfRoot(row.root) === null}
         <ToolButton
             label={marked ? t('files.menu_remove_bookmark') : t('files.menu_add_bookmark')}
             title={marked

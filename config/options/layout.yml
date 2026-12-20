@@ -285,6 +285,27 @@ options:
                 control: number
                 min: 0
                 whole: true
+    command_center:
+        heading: boards
+        section: Focus board
+        help: "The lines of three groups of the Focus board's command center, each group's list in drawing order: needs_attention and at_a_glance name views, each drawing the lines its view hands the board, and to_fix names kinds of the audit's open findings, one line per finding over the projects the Focus filter keeps. A view or kind named in no list draws no line, and a group with no line is not drawn. A word that names no line of its group, a word named twice, a group that is no list and a group name that is none of the three are findings, the rest drawn once each. A workspace file sets it whole, a group it leaves out drawing no line; a hub's .oculus/config.yml does not take it."
+        holds: record
+        fields:
+            needs_attention:
+                help: 'what is kept empty, the views whose lines it draws in drawing order: inbox, linkedin, session-list, calendar, repositories, deposits and venues'
+                control: multi
+                options: [inbox, linkedin, session-list, calendar, repositories, deposits, venues]
+                empty: true
+            to_fix:
+                help: 'the work the audit found, the kinds of its open findings in drawing order: deposit_behind, reproduction_behind and cv_left_out'
+                control: multi
+                options: [deposit_behind, reproduction_behind, cv_left_out]
+                empty: true
+            at_a_glance:
+                help: 'information, the views whose lines it draws in drawing order: inbox, linkedin, session-list, calendar, repositories, deposits and venues'
+                control: multi
+                options: [inbox, linkedin, session-list, calendar, repositories, deposits, venues]
+                empty: true
     focus_label_mode:
         heading: boards
         section: Project labels

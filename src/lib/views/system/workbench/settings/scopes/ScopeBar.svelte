@@ -34,7 +34,7 @@
     } from '$lib/state/system/config/scopes/scope';
     import type { SettingsFindings } from '$lib/state/system/config/view/findings';
     import FindingLine from '$lib/views/shared/card/record/findings/FindingLine.svelte';
-    import { said } from '../said';
+    import { said } from '$lib/views/shared/writes/said';
     import type { Scopes } from './scopes.svelte';
 
     type Props = {

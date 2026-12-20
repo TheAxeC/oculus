@@ -406,7 +406,7 @@ const COMPUTED_PREFIXES = [
         // A sentence of the Settings rows is a message of the rows module: its catalog key and the
         // values to fill in. The keys are the module's own list, so a message added there without
         // a word fails here.
-        file: 'lib/views/system/workbench/settings/said.ts',
+        file: 'lib/views/shared/writes/said.ts',
         start: 't(message.key',
         keys: () => Object.values(SETTINGS_MESSAGES)
     },

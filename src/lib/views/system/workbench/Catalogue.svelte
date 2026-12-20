@@ -32,12 +32,15 @@
     // place in its strip kept, in the catalogue's own pane too. A unique view another page or a
     // float holds is shown there by the menu, and a drop carries it to where it is dropped.
     //
-    // Each group is the group every grouping of a view is drawn as
-    // (ui/controls/heads/GroupHead.svelte), headed with its glyph and label and with its key chord
-    // at the line's right end; it folds by its label under `folded` of the pane's state, through
-    // the pane's folds (views/shared/card/pane-fold.ts), so two groups of one label fold together.
-    // A view an app contributes is listed under the title of its container, drawn as a sub-heading
-    // (ui/controls/heads/SubHead.svelte) on a row of its own above the run of views that share it.
+    // The catalogue is one explorer tree (ui/tree/TreeView.svelte), drawn as the Pages view draws
+    // its pages: each group a thin heading (ui/tree/TreeSection.svelte) with its glyph, its label
+    // and its key chord at the line's right end, and each view, document and Add app from folder
+    // one explorer row (ui/tree/TreeItem.svelte) with its glyph, its name, and right after the name
+    // the key that opens it, muted, and its live badge. A group folds by its label under `folded`
+    // of the pane's state, through the pane's folds (views/shared/card/pane-fold.ts), so two groups
+    // of one label fold together. A view an app contributes is listed under the title of its
+    // container, drawn as a heading of the same kind nested in its group over the run of views
+    // that share it, folding under the group's label and the title.
     //
     // The sections and the keys are the fold of state/workbench/navigation/catalogue.ts, the same
     // one the shell's keyboard counts its chords over, so the key drawn beside an entry is the key
@@ -51,15 +54,22 @@
 
     import ContextMenu from '$lib/ui/menu/ContextMenu.svelte';
     import Chip from '$lib/ui/controls/Chip.svelte';
-    import GroupHead from '$lib/ui/controls/heads/GroupHead.svelte';
-    import SubHead from '$lib/ui/controls/heads/SubHead.svelte';
     import type { MenuItem } from '$lib/ui/menu/menu-items';
     import Pane from '$lib/ui/frame/Pane.svelte';
-    import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
+    import TreeItem from '$lib/ui/tree/TreeItem.svelte';
+    import TreeSection from '$lib/ui/tree/TreeSection.svelte';
+    import TreeView from '$lib/ui/tree/TreeView.svelte';
+    import type { TreeNav } from '$lib/ui/tree/tree-keys';
     import AskConfirm from '$lib/views/shared/writes/AskConfirm.svelte';
     import type { Ask } from '$lib/views/shared/writes/ask';
     import {
+        APPS_GROUP,
         arrange,
+        catalogueIds,
+        catalogueRows,
+        endsWithAdd,
+        runKey,
+        sectionRuns,
         docPick,
         docState,
         groupGlyph,
@@ -79,8 +89,8 @@
     import {
         badgeOf,
         registrationGlyph,
-        registrationHeading,
         registrationLabel,
+        type Registration,
         type ViewProps
     } from '$lib/state/workbench/navigation/registry';
     import { useState } from '$lib/state/client/use';
@@ -127,12 +137,17 @@
      * view, or the Apps view the group starts with. A group no section lists is drawn below with
      * Add app from folder alone.
      */
-    const APPS_GROUP = 'apps';
     const appsGroup = $derived(groups.find((group) => group.id === APPS_GROUP));
-    const appsListed = $derived(
-        sections.some((section) => section.items.some((view) => view.group === APPS_GROUP))
-    );
+    const appsListed = $derived(sections.some(endsWithAdd));
     let asked: Ask | null = $state(null);
+
+    /** The ids of a group's head, a run's head, a view's row, a document's row and Add app's. */
+    const { head: headId, run: runId, view: viewId, doc: docId, add: addId } = catalogueIds;
+
+    /** The rows as the keyboard walks them: each head, then the rows under it while it is open. */
+    const keyRows = $derived(
+        catalogueRows(sections, fold.open, appsListed ? undefined : appsGroup?.label)
+    );
 
     /** The hover words of one entry: its name and, when a chord reaches it, the key. */
     function hint(label: string, pick: string): string {
@@ -244,140 +259,190 @@
 <Pane title={t('views.catalogue')} tinted>
     <div class="view" data-instance={instance.id} data-catalogue>
         <p class="hint">{t('workbench.catalogue_hint')}</p>
-        <!-- Keyed by position: two config groups may carry the same label. -->
-        {#each sections as section, index (index)}
-            {#if section.label === null}
-                <div data-group="">
-                    <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                    {@render entries(section)}
-                </div>
-            {:else}
-                {@const label = section.label}
-                <GroupHead
-                    data-group={label}
-                    {label}
-                    glyph={groupGlyph(section)}
-                    open={fold.open(label)}
-                    ontoggle={() => fold.toggle(label)}
-                >
-                    {#snippet actions()}
-                        {#if section.chord !== undefined}
-                            <span class="chord">{section.chord}</span>
-                        {/if}
-                    {/snippet}
-                    <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                    {@render entries(section)}
-                </GroupHead>
-            {/if}
-        {/each}
-        {#if !appsListed && appsGroup !== undefined}
-            <GroupHead
-                data-group={appsGroup.label}
-                label={appsGroup.label}
-                glyph={appsGroup.glyph}
-                open={fold.open(appsGroup.label)}
-                ontoggle={() => fold.toggle(appsGroup.label)}
-            >
-                <div class="entries">
-                    <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                    {@render addApp()}
-                </div>
-            </GroupHead>
-        {/if}
+        <TreeView label={t('views.catalogue')} rows={keyRows}>
+            {#snippet children(nav: TreeNav)}
+                <!-- Keyed by position: two config groups may carry the same label. -->
+                {#each sections as section, at (at)}
+                    {#if section.label === null}
+                        <ul class="top" role="none">
+                            <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                            {@render entries(section, at, nav, null)}
+                        </ul>
+                    {:else}
+                        {@const label = section.label}
+                        <TreeSection
+                            {label}
+                            id={headId(at)}
+                            {nav}
+                            glyph={groupGlyph(section)}
+                            open={fold.open(label)}
+                            ontoggle={() => fold.toggle(label)}
+                            showActions
+                        >
+                            <!-- The group's key chord, words rather than a control, drawn always
+                                 at the head's right end. -->
+                            {#snippet actions()}
+                                {#if section.chord !== undefined}
+                                    <span class="key" data-group-chord>{section.chord}</span>
+                                {/if}
+                            {/snippet}
+                            <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                            {@render entries(section, at, nav, label)}
+                        </TreeSection>
+                    {/if}
+                {/each}
+                {#if !appsListed && appsGroup !== undefined}
+                    <TreeSection
+                        label={appsGroup.label}
+                        id={headId(sections.length)}
+                        {nav}
+                        glyph={appsGroup.glyph}
+                        open={fold.open(appsGroup.label)}
+                        ontoggle={() => fold.toggle(appsGroup.label)}
+                    >
+                        <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                        {@render addApp(sections.length, nav, 2)}
+                    </TreeSection>
+                {/if}
+            {/snippet}
+        </TreeView>
     </div>
 </Pane>
 <AskConfirm asking={asked} onclose={() => (asked = null)} />
 
-{#snippet entries(section: Section)}
-    <div class="entries">
-        {#each section.items as view, at (view.id)}
-            {@const subtitle = registrationHeading(view)}
-            {#if subtitle !== '' && subtitle !== registrationHeading(section.items[at - 1] ?? {})}
-                <div class="subhead">
-                    <SubHead label={subtitle} />
-                </div>
-            {/if}
-            {@const badge = badgeOf(view, client)}
-            {@const key = keyOf(order, view.id)}
-            {@const label = registrationLabel(view)}
-            <ContextMenu
-                {label}
-                items={itemsOf(view.id)}
-                onpick={(pick: string) => picked(view.id, pick)}
-            >
-                <!-- A drag starts on the entry; its button is pressed as it is. -->
-                <!-- svelte-ignore a11y_no_static_element_interactions -->
-                <div
-                    class="entry"
-                    onpointerdown={(event) => press(view.id, undefined, label, event)}
+<!-- The rows of one section: its views, each run sharing a container's title under a heading of
+     its own, then its documents, then Add app from folder for the Apps group. `label` is the
+     group's, null for the views no group heads, whose rows stand at the tree's top. -->
+{#snippet entries(section: Section, at: number, nav: TreeNav, label: string | null)}
+    {@const level = label === null ? 1 : 2}
+    {#each sectionRuns(section) as run, place (place)}
+        {#if run.title === ''}
+            {#each run.items as view (view.id)}
+                <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                {@render viewRow(view, at, nav, level)}
+            {/each}
+        {:else}
+            {@const key = runKey(label ?? '', run.title)}
+            <li class="run" role="none">
+                <TreeSection
+                    label={run.title}
+                    id={runId(at, place)}
+                    {nav}
+                    {level}
+                    noTopLine
+                    open={fold.open(key)}
+                    ontoggle={() => fold.toggle(key)}
                 >
-                    <ToolButton
-                        {label}
-                        title={hint(label, view.id)}
-                        glyph={registrationGlyph(view)}
-                        dataView={view.id}
-                        onclick={(event: MouseEvent) => open(view.id, undefined, event)}
-                    />
-                    {#if key !== ''}
-                        <span class="key" aria-hidden="true">{key}</span>
-                    {/if}
-                    {#if badge.glyph !== '' || badge.text !== ''}
-                        <span class="badge" title={badge.title} aria-hidden="true">
-                            <Chip label={badge.text} glyph={badge.glyph} tone={badge.tone} filled />
-                        </span>
-                    {/if}
-                </div>
-            </ContextMenu>
-        {/each}
-        {#each section.docs as entry (docPick(entry))}
-            {@const key = keyOf(order, docPick(entry))}
-            {@const state = docState(entry)}
+                    {#each run.items as view (view.id)}
+                        <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                        {@render viewRow(view, at, nav, level + 1)}
+                    {/each}
+                </TreeSection>
+            </li>
+        {/if}
+    {/each}
+    {#each section.docs as entry (docPick(entry))}
+        {@const key = keyOf(order, docPick(entry))}
+        {@const state = docState(entry)}
+        {#snippet keyed()}
+            <span class="key">{key}</span>
+        {/snippet}
+        <li
+            class="entry"
+            role="none"
+            data-doc={entry.path}
+            onpointerdown={(event) => press(DOC_VIEW, state, entry.label, event)}
+        >
             <ContextMenu
                 label={entry.label}
                 items={hereItems}
                 onpick={(pick: string) => openHere(DOC_VIEW, state, pick)}
             >
-                <!-- svelte-ignore a11y_no_static_element_interactions -->
-                <div
-                    class="entry"
-                    onpointerdown={(event) => press(DOC_VIEW, state, entry.label, event)}
-                >
-                    <ToolButton
-                        label={entry.label}
-                        title={hint(entry.label, docPick(entry))}
-                        glyph={t('views.doc_glyph')}
-                        dataDoc={entry.path}
-                        onclick={(event: MouseEvent) => void openDoc(entry, event)}
-                    />
-                    {#if key !== ''}
-                        <span class="key" aria-hidden="true">{key}</span>
-                    {/if}
-                </div>
+                <TreeItem
+                    label={entry.label}
+                    glyph={t('views.doc_glyph')}
+                    id={docId(at, entry)}
+                    {nav}
+                    {level}
+                    depth={level - 2}
+                    title={hint(entry.label, docPick(entry))}
+                    detail={key === '' ? undefined : keyed}
+                    onclick={(event: MouseEvent) => void openDoc(entry, event)}
+                />
             </ContextMenu>
-        {/each}
-        {#if section.items.some((view) => view.group === APPS_GROUP)}
-            <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-            {@render addApp()}
-        {/if}
-    </div>
+        </li>
+    {/each}
+    {#if endsWithAdd(section)}
+        <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+        {@render addApp(at, nav, level)}
+    {/if}
 {/snippet}
 
-{#snippet addApp()}
-    <ToolButton
-        label={t('apps.menu_add')}
-        glyph={t('apps.add_glyph')}
-        dataView="add-app"
-        onclick={() => void apps.addFromPanel()}
-    />
+<!-- One view's row: its glyph and name, then the key that opens it muted and its live badge, both
+     right after the name. A drag starts on the row; a press on it opens the view. -->
+{#snippet viewRow(view: Registration, at: number, nav: TreeNav, level: number)}
+    {@const badge = badgeOf(view, client)}
+    {@const key = keyOf(order, view.id)}
+    {@const label = registrationLabel(view)}
+    {@const badged = badge.glyph !== '' || badge.text !== ''}
+    {#snippet keyed()}
+        <span class="after">
+            {#if key !== ''}
+                <span class="key">{key}</span>
+            {/if}
+            {#if badged}
+                <span class="badge" title={badge.title} aria-hidden="true">
+                    <Chip label={badge.text} glyph={badge.glyph} tone={badge.tone} filled />
+                </span>
+            {/if}
+        </span>
+    {/snippet}
+    <li
+        class="entry"
+        role="none"
+        data-view={view.id}
+        onpointerdown={(event) => press(view.id, undefined, label, event)}
+    >
+        <ContextMenu
+            {label}
+            items={itemsOf(view.id)}
+            onpick={(pick: string) => picked(view.id, pick)}
+        >
+            <TreeItem
+                {label}
+                glyph={registrationGlyph(view)}
+                id={viewId(at, view.id)}
+                {nav}
+                {level}
+                depth={level - 2}
+                title={hint(label, view.id)}
+                detail={key === '' && !badged ? undefined : keyed}
+                onclick={(event: MouseEvent) => open(view.id, undefined, event)}
+            />
+        </ContextMenu>
+    </li>
+{/snippet}
+
+{#snippet addApp(at: number, nav: TreeNav, level: number)}
+    <li class="entry" role="none" data-view="add-app">
+        <TreeItem
+            label={t('apps.menu_add')}
+            glyph={t('apps.add_glyph')}
+            id={addId(at)}
+            {nav}
+            {level}
+            depth={level - 2}
+            onclick={() => void apps.addFromPanel()}
+        />
+    </li>
 {/snippet}
 
 <style>
-    /* The view grows with what it holds and the pane body scrolls it, so the group strips stick at
-       the body's top edge (ui/frame/Pane.svelte, `--pane-pad-top`). */
+    /* The view grows with what it holds and the pane body scrolls it, as the Pages view's does. */
     .view {
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 8px;
         padding: 8px 12px 16px;
     }
 
@@ -387,28 +452,37 @@
         font-size: var(--fs-sm);
     }
 
-    /* A sub-heading's row takes a line of its own above the run of entries it heads. */
-    .subhead {
-        flex-basis: 100%;
-    }
-
-    .chord,
+    /* The key that opens an entry and a group's chord, muted in the number font. */
     .key {
         font-family: var(--font-num);
         font-size: var(--fs-xs);
         color: var(--muted-txt, var(--muted));
     }
 
-    .entries {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
+    /* A row's own space is where a drag starts, so the pointer says it can be carried. */
+    .entry {
+        cursor: grab;
+        user-select: none;
     }
 
-    .entry {
-        display: flex;
+    .run {
+        min-width: 0;
+    }
+
+    /* The rows of the views no group heads, at the tree's top. */
+    .top {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    /* The key and the badge stand together right after the name, as the catalogue's entries draw
+       them, 4px apart. */
+    .after {
+        display: inline-flex;
         align-items: center;
         gap: 4px;
+        min-width: 0;
     }
 
     .badge {

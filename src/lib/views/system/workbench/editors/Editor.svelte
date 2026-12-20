@@ -68,7 +68,7 @@
         type Entry
     } from '$lib/state/system/config/view/matches';
     import { useState } from '$lib/state/client/use';
-    import { said } from '../settings/said';
+    import { said } from '$lib/views/shared/writes/said';
     import Cards from './Cards.svelte';
     import Fold from './Fold.svelte';
 

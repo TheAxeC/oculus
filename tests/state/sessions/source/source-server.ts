@@ -1,6 +1,8 @@
 // Layer 4, test helper. A fake server for the source store: files held by root and path, the page's
 // reads and saves answered as the server answers them (a save carrying a base the file no longer
-// holds is refused `changed`), and the file's channel told what another program did to it. The
+// holds is refused `changed`), and the file's channel told what another program did to it. A file
+// under a cluster's root is read through the cluster route's POST, from the same files, or refused
+// with the remote's words while the cluster cannot be reached (`unreach`). The
 // source store is made over it with no client around it, so a case sees exactly what the store
 // sent and what each tab holds. `settled` waits on the requests: every read and save the store
 // made, until the store has taken the whole answer in. For that to hold of a read, its SHA-256
@@ -13,6 +15,7 @@ import { createHash } from 'node:crypto';
 import { SvelteMap } from 'svelte/reactivity';
 import { onTestFinished, vi } from 'vitest';
 import type { Message } from '../../../../src/lib/data/model/index.ts';
+import { CLUSTER_FILES_PATH } from '../../../../src/lib/data/helpers/files/address.ts';
 import {
     createSource,
     type SourceDeps
@@ -25,6 +28,9 @@ import type {
 
 export const hashOf = (content: string): string =>
     createHash('sha256').update(content).digest('hex');
+
+/** What a read of the cluster route asks for. */
+type Asked = { op: string; root: string; path: string };
 
 /** The bytes a digest is asked of, whether given as a view or as a buffer. */
 function bytesOf(data: BufferSource): Uint8Array {
@@ -162,6 +168,8 @@ export function server(
 
     let own: ((key: string) => void) | null = null;
     const writes = {
+        writeToken: () => 'token',
+        renewToken: () => Promise.resolve(),
         send: (body: Record<string, unknown>) => {
             sent.push(body);
             const end = begin();
@@ -170,12 +178,25 @@ export function server(
         }
     } as unknown as WritesStore;
 
-    vi.stubGlobal('fetch', (url: string) => {
+    /** Why the cluster route cannot reach the cluster, or the empty string while it can. */
+    let unreachable = '';
+
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
         const end = begin();
         if (url.startsWith('/api/source')) {
             return Promise.resolve(answered(JSON.stringify({ ok: true, readonly: false }), end));
         }
-        const key = decodeURIComponent(url.replace('/api/file/', ''));
+        // The cluster route's read: the file under its root and path, or the remote's words.
+        const posted = typeof init?.body === 'string' ? init.body : '';
+        const asked = url === CLUSTER_FILES_PATH ? (JSON.parse(posted) as Asked) : null;
+        if (asked !== null && unreachable !== '') {
+            const said = JSON.stringify({ ok: false, error: unreachable });
+            return Promise.resolve(new Response(said, { status: 404 })).finally(end);
+        }
+        const key =
+            asked === null
+                ? decodeURIComponent(url.replace('/api/file/', ''))
+                : `${asked.root}/${asked.path}`;
         fileReads.push(key);
         const content = raw.get(key) ?? files.get(key);
         if (content === undefined) {
@@ -218,6 +239,10 @@ export function server(
         /** The file's folder left the workspace, and the channel says nothing is served there. */
         unserve(key: string): void {
             say(key, null, false);
+        },
+        /** The cluster route cannot reach the cluster, and says why in these words. */
+        unreach(words: string): void {
+            unreachable = words;
         },
         /** The save route tells the channel of the tab's own write before it answers. */
         tellOwnWrites(): void {

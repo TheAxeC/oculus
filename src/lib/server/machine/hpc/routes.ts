@@ -1,14 +1,18 @@
-// Layer 2, server. The one POST handler for refresh, cancel, log, clusters, plan and submit applies
-// the token gate before dispatching an injected action target. A cancel and a log name the cluster
-// the job's row came from (`resource`) and act on that cluster's connection alone; a key that is
-// not one of `slurm.resource` is refused before any runner. `clusters` answers the clusters the
-// Submit box offers for a job script and the one picked at the start, `plan` what Submit would do
-// with the script on the cluster the reader picked, and `submit` runs the plan the reader confirmed
-// (submit.ts); a refusal is a 200 with its word, and a body that is no such request a 400.
+// Layer 2, server. The one POST handler for refresh, cancel, log, stop_login, clusters, plan and
+// submit applies the token gate before dispatching an injected action target. `stop_login` names a
+// cluster and one row of its Login node (a program or a terminal session, poll/login.ts
+// `loginStopOf`), stops it on that cluster's connection and polls the cluster again. A cancel and a
+// log name the cluster the job's row came from (`resource`) and act on that cluster's connection
+// alone; a key that is not one of `slurm.resource` is refused before any runner. `clusters` answers
+// the clusters the Submit box offers for a job script and the one picked at the start, `plan` what
+// Submit would do with the script on the cluster the reader picked, and `submit` runs the plan the
+// reader confirmed (submit.ts); a refusal is a 200 with its word, and a body that is no such
+// request a 400.
 import { json } from '@sveltejs/kit';
 import { isMap } from '../../../data/helpers/guards.ts';
 import { gatedBody } from '../../core/auth.ts';
-import { cancel, validId } from './actions.ts';
+import { cancel, stopLogin, validId } from './actions.ts';
+import { loginStopOf } from './poll/login.ts';
 import type { ClusterConnection } from './clusters/connections.ts';
 import { planSubmit, runSubmit, submitChoices, type SubmitDeps } from './submit.ts';
 
@@ -17,6 +21,7 @@ export type HpcTarget = SubmitDeps & {
     refreshAll: () => Promise<void>;
     token: string;
     cancel?: typeof cancel;
+    stopLogin?: typeof stopLogin;
     /** The log read on one cluster, over that cluster's remembered log paths. */
     log: (
         connection: ClusterConnection,
@@ -64,6 +69,16 @@ export async function handleHpc(request: Request, target: HpcTarget): Promise<Re
             confirm: body.confirm
         };
         return json(await runSubmit(asked, target));
+    }
+    if (action === 'stop_login') {
+        const { resource } = body;
+        const row = loginStopOf(body.target);
+        if (typeof resource !== 'string' || row === null) return badAction();
+        const place = target.connection(resource);
+        if ('missing' in place) return json({ status: 'error', hint: place.missing });
+        const answer = await (target.stopLogin ?? stopLogin)(place.connection, row);
+        if (answer.status === 'ok') await target.refresh(resource);
+        return json(answer);
     }
     const { id, resource } = body;
     if (

@@ -7,7 +7,9 @@
 // the chords over the same sections, so a key and the entry it opens are read from one fold.
 //
 // The readers of the three `layout.yml` keys the fold is built from are here too, since the page
-// hands the shell what they read and the Views view reads them for itself.
+// hands the shell what they read and the Views view reads them for itself. So is the shape of the
+// Views view's tree: a section's runs of views under one title, the ids of its rows and the rows
+// in the order its keyboard walks them (`catalogueRows`), which hold no state of their own.
 //
 // The paths of a document of oculus's own folder are here as well, since the doc view, the prose
 // links and the tab rules all read them: the state of an engine document tab (`engineDocState`),
@@ -16,7 +18,7 @@
 // folder's place in the hub (`engineRelative`, `engineHubPath`).
 
 import { z } from 'zod';
-import { registrationGlyph, type Registration } from './registry.ts';
+import { registrationGlyph, registrationHeading, type Registration } from './registry.ts';
 import { chordShape } from '../../../data/helpers/keys/oculus/rail-letters.ts';
 import { arrangementKeys, glyphNames, readRail } from '../../../data/sources/config/rail.ts';
 import { isMap } from '../../../data/helpers/guards.ts';
@@ -398,4 +400,77 @@ export function onCataloguePage(
 /** The registrations the view catalogue lists: every one that does not say it is unlisted. */
 export function listedViews(views: Registration[]): Registration[] {
     return views.filter((view) => view.listed !== false);
+}
+
+/** The group an app's views are listed in, whose section ends with Add app from folder. */
+export const APPS_GROUP = 'apps';
+
+/** One run of a section's views side by side under one title, the empty title for none. */
+export type SectionRun = { title: string; items: Registration[] };
+
+/** The runs of a section's views in its order, each the views side by side of one title. */
+export function sectionRuns(section: Section): SectionRun[] {
+    const runs: SectionRun[] = [];
+    for (const view of section.items) {
+        const title = registrationHeading(view);
+        const last = runs.at(-1);
+        if (last?.title === title) last.items.push(view);
+        else runs.push({ title, items: [view] });
+    }
+    return runs;
+}
+
+/** The fold key of a group, its label, and of a run nested in it, the label and the title. */
+export const runKey = (label: string, title: string): string => `${label}/${title}`;
+
+/**
+ * The ids the catalogue's tree gives a group's head, a run's head, a view's row, a document's row
+ * and Add app from folder's row, each with the place of its section.
+ */
+export const catalogueIds = {
+    head: (at: number): string => `group:${at}`,
+    run: (at: number, run: number): string => `run:${at}:${run}`,
+    view: (at: number, view: string): string => `view:${at}:${view}`,
+    doc: (at: number, entry: DocEntry): string => `doc:${at}:${docPick(entry)}`,
+    add: (at: number): string => `add:${at}`
+};
+
+/** Whether a section ends with Add app from folder: it lists a view of the Apps group. */
+export const endsWithAdd = (section: Section): boolean =>
+    section.items.some((view) => view.group === APPS_GROUP);
+
+/**
+ * The catalogue's rows as the tree's keyboard walks them: each group's head, then the rows under
+ * it while it is open (`open` of the group's label, or of the run's key), and the Apps group's
+ * head with its Add app row after the sections when `apps` names a group the sections leave out.
+ */
+export function catalogueRows(
+    sections: readonly Section[],
+    open: (key: string) => boolean,
+    apps: string | undefined
+): { id: string; parent: string | null; open?: boolean }[] {
+    const ids = catalogueIds;
+    const rows: { id: string; parent: string | null; open?: boolean }[] = [];
+    sections.forEach((section, at) => {
+        const label = section.label;
+        const shown = label === null || open(label);
+        const parent = label === null ? null : ids.head(at);
+        if (parent !== null) rows.push({ id: parent, parent: null, open: shown });
+        if (!shown) return;
+        sectionRuns(section).forEach((run, place) => {
+            const under = run.title === '' ? parent : ids.run(at, place);
+            const runOpen = run.title === '' || open(runKey(label ?? '', run.title));
+            if (under !== parent) rows.push({ id: under ?? '', parent, open: runOpen });
+            if (!runOpen) return;
+            for (const view of run.items) rows.push({ id: ids.view(at, view.id), parent: under });
+        });
+        for (const entry of section.docs) rows.push({ id: ids.doc(at, entry), parent });
+        if (endsWithAdd(section)) rows.push({ id: ids.add(at), parent });
+    });
+    if (apps !== undefined) {
+        const head = ids.head(sections.length);
+        rows.push({ id: head, parent: null, open: open(apps) });
+        if (open(apps)) rows.push({ id: ids.add(sections.length), parent: head });
+    }
+    return rows;
 }

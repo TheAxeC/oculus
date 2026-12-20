@@ -28,13 +28,13 @@
     // clusters of `slurm.resource`, one part each under its name (ClusterSteps.svelte), read from
     // POST /api/clusters and read again once a row is saved.
     //
-    // Each provider is the group every grouping of a view is drawn as
-    // (ui/controls/heads/GroupHead.svelte), its ready tag at the heading's right end, folded by the
-    // provider's key under `folded` of the pane's state through the pane's folds
-    // (views/shared/card/pane-fold.ts).
+    // Each provider is a section with the explorer heading (ui/tree/TreeSection.svelte), its ready
+    // tag at the heading's right end, folded by the provider's key under `folded` of the pane's
+    // state through the pane's folds (views/shared/card/pane-fold.ts); its steps stand under the
+    // heading's name.
 
     import Empty from '$lib/ui/frame/Empty.svelte';
-    import GroupHead from '$lib/ui/controls/heads/GroupHead.svelte';
+    import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import Pane from '$lib/ui/frame/Pane.svelte';
     import Tag from '$lib/ui/controls/Tag.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
@@ -59,6 +59,12 @@
 
     /** The folds of the providers, by key, kept in the pane's state. */
     const fold = usePaneFold();
+    /**
+     * How every part is headed, as GitSteps.svelte heads the git part: sticking at the top of the
+     * pane while its steps scroll, its folded steps kept in the page, hidden until found, its body
+     * a form rather than a list of rows, and its name in its own letter case.
+     */
+    const PART = { sticky: true, keep: true, plain: true, headingCase: 'none' } as const;
 
     $effect(() => {
         void loadSetup();
@@ -95,6 +101,17 @@
     {/if}
 {/snippet}
 
+<!-- The ready tag of each provider, drawn at its heading's right end at all times. -->
+{#snippet googleReady()}
+    <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+    {@render ready('google')}
+{/snippet}
+
+{#snippet microsoftReady()}
+    <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+    {@render ready('microsoft')}
+{/snippet}
+
 <Pane title={t('views.account_setup')} tinted>
     <div class="setup" data-instance={instance.id}>
         <Intro html={t('accounts.setup_intro')} trusted />
@@ -114,74 +131,83 @@
         {:else if held === null}
             <Intro html={t('accounts.reading')} trusted />
         {:else}
-            <GroupHead
-                data-provider="google"
-                label={t('accounts.google_heading')}
-                open={fold.open('google')}
-                ontoggle={() => fold.toggle('google')}
-            >
-                {#snippet actions()}
-                    <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                    {@render ready('google')}
-                {/snippet}
-                {#if held.missing.google !== ''}
-                    <p class="missing" data-missing="google">{held.missing.google}</p>
-                {:else}
-                    <div class="provider">
-                        <GoogleSteps scopes={scopesOf(held, 'google')} />
-                        <HalfForm provider="google" named={named('google')} />
+            <div class="part" data-provider="google">
+                <TreeSection
+                    id="google"
+                    label={t('accounts.google_heading')}
+                    open={fold.open('google')}
+                    ontoggle={() => fold.toggle('google')}
+                    end={googleReady}
+                    {...PART}
+                >
+                    <div class="rows">
+                        {#if held.missing.google !== ''}
+                            <p class="missing" data-missing="google">{held.missing.google}</p>
+                        {:else}
+                            <div class="provider">
+                                <GoogleSteps scopes={scopesOf(held, 'google')} />
+                                <HalfForm provider="google" named={named('google')} />
+                            </div>
+                        {/if}
                     </div>
-                {/if}
-            </GroupHead>
-            <GroupHead
-                data-provider="microsoft"
-                label={t('accounts.microsoft_heading')}
-                open={fold.open('microsoft')}
-                ontoggle={() => fold.toggle('microsoft')}
-            >
-                {#snippet actions()}
-                    <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                    {@render ready('microsoft')}
-                {/snippet}
-                {#if held.missing.microsoft !== ''}
-                    <p class="missing" data-missing="microsoft">{held.missing.microsoft}</p>
-                {:else}
-                    <div class="provider">
-                        <MicrosoftSteps
-                            redirects={[held.redirects.calendar, held.redirects.mail]}
-                            permissions={scopesOf(held, 'microsoft')}
-                        />
-                        <HalfForm provider="microsoft" named={named('microsoft')} />
+                </TreeSection>
+            </div>
+            <div class="part" data-provider="microsoft">
+                <TreeSection
+                    id="microsoft"
+                    label={t('accounts.microsoft_heading')}
+                    open={fold.open('microsoft')}
+                    ontoggle={() => fold.toggle('microsoft')}
+                    end={microsoftReady}
+                    {...PART}
+                >
+                    <div class="rows">
+                        {#if held.missing.microsoft !== ''}
+                            <p class="missing" data-missing="microsoft">{held.missing.microsoft}</p>
+                        {:else}
+                            <div class="provider">
+                                <MicrosoftSteps
+                                    redirects={[held.redirects.calendar, held.redirects.mail]}
+                                    permissions={scopesOf(held, 'microsoft')}
+                                />
+                                <HalfForm provider="microsoft" named={named('microsoft')} />
+                            </div>
+                        {/if}
                     </div>
-                {/if}
-            </GroupHead>
+                </TreeSection>
+            </div>
             <GitSteps hosts={held.git} />
         {/if}
-        <GroupHead
-            data-provider="clusters"
-            label={t('accounts.clusters_heading')}
-            open={fold.open('clusters')}
-            ontoggle={() => fold.toggle('clusters')}
-        >
-            {#if clusters === null && clustersFailed}
-                <Empty error message={t('accounts.cluster_unreachable')} />
-            {:else if clusters === null}
-                <Intro html={t('accounts.reading')} trusted />
-            {:else if clusters.clusters.length === 0}
-                <p class="missing">{clusters.hint}</p>
-            {:else}
-                {#each clusters.clusters as cluster (cluster.resource)}
-                    <section class="provider" data-cluster-part={cluster.resource}>
-                        <h3>{cluster.name}</h3>
-                        <ClusterSteps
-                            {cluster}
-                            keyMissing={clusters.keyMissing}
-                            onsaved={() => void loadClusters()}
-                        />
-                    </section>
-                {/each}
-            {/if}
-        </GroupHead>
+        <div class="part" data-provider="clusters">
+            <TreeSection
+                id="clusters"
+                label={t('accounts.clusters_heading')}
+                open={fold.open('clusters')}
+                ontoggle={() => fold.toggle('clusters')}
+                {...PART}
+            >
+                <div class="rows">
+                    {#if clusters === null && clustersFailed}
+                        <Empty error message={t('accounts.cluster_unreachable')} />
+                    {:else if clusters === null}
+                        <Intro html={t('accounts.reading')} trusted />
+                    {:else if clusters.clusters.length === 0}
+                        <p class="missing">{clusters.hint}</p>
+                    {:else}
+                        {#each clusters.clusters as cluster (cluster.resource)}
+                            <section class="provider" data-cluster-part={cluster.resource}>
+                                <h3>{cluster.name}</h3>
+                                <ClusterSteps
+                                    {cluster}
+                                    keyMissing={clusters.keyMissing}
+                                    onsaved={() => void loadClusters()}
+                                />
+                            </section>
+                        {/each}
+                    {/if}
+                </div>
+            </TreeSection>
+        </div>
     </div>
 </Pane>
 
@@ -191,6 +217,13 @@
         gap: 16px;
         min-width: 0;
     }
+    /* A part's steps stand under its heading's name, the parts' words in one column. */
+    .rows {
+        display: grid;
+        gap: 10px;
+        padding: 4px 8px 0 calc(var(--icon-box) * var(--text-scale, 1) + 12px);
+    }
+
     .waiting {
         margin: 0;
         color: var(--ink-txt, var(--ink));

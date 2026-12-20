@@ -137,8 +137,8 @@ type Scope = {
 };
 
 /**
- * The scope of the hub whose key is `root`: the primary's, or another hub's folder, scan rules and a
- * project lookup that takes the id inside that hub. Null for a key that is no hub of the
+ * The scope of the hub whose key is `root`: the primary's, or another hub's folder, scan rules and
+ * a project lookup that takes the id inside that hub. Null for a key that is no hub of the
  * workspace.
  */
 function within(into: DocTarget, root: string): Scope | null {

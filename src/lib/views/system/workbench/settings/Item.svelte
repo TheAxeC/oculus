@@ -72,7 +72,7 @@
     import Control from './Control.svelte';
     import Gear from './Gear.svelte';
     import { scopesHere } from './scopes/context';
-    import { defaultWords, said } from './said';
+    import { defaultWords, said } from '$lib/views/shared/writes/said';
 
     const { ui } = useState();
 

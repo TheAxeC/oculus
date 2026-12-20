@@ -8,17 +8,28 @@
 </script>
 
 <script lang="ts">
-    // Layer 3, view. One collection file as its own tab: the file's title, the bar under the header
-    // (a project board's two lines, drawn by views/shared/forms/bar/FilterBar.svelte and
-    // SliceLine.svelte), an Add that asks the new entry's fields and opens its page, and its
-    // entries as one card each in the shared card grid (views/shared/card/record/CardGrid.svelte)
-    // or, with List pressed in the toolbar (the Cards and List buttons of
-    // views/shared/forms/bar/ModeButtons.svelte), as one table (EntryList.svelte) whose columns the
-    // toolbar's Columns menu shows and hides. Each hub's entries are drawn in their collection's
-    // order (state/boards/collection/ `cardOrder`): the pinned ones first, then by the `sort:` of
-    // that hub's `collections:` entry, then in the file's order; a write that changes a sorted
-    // field moves the card to its place. The title of a card or row with a key opens its page, the
-    // `entry` view's tab, where the entry is deleted and whose Edit opens the editor.
+    // Layer 3, view. One collection file as its own tab: the bar under the header (a project
+    // board's two lines, drawn by views/shared/forms/bar/FilterBar.svelte and SliceLine.svelte), an
+    // Add that asks the new entry's fields and opens its page, and its entries as one card each in
+    // the shared card grid (views/shared/card/record/CardGrid.svelte) or, with List pressed in the
+    // toolbar (the Cards and List buttons of views/shared/forms/bar/ModeButtons.svelte), as one
+    // table (EntryList.svelte) whose columns the toolbar's Columns menu shows and hides. The pane
+    // draws no title line (`titled: false`), since the tab's label names the view. Each hub's
+    // entries are drawn in their collection's order (state/boards/collection/ `cardOrder`): the
+    // pinned ones first, then by the `sort:` of that hub's `collections:` entry, then in the file's
+    // order; a write that changes a sorted field moves the card to its place. The title of a card
+    // or row with a key opens its page, the `entry` view's tab, where the entry is deleted and
+    // whose Edit opens the editor.
+    //
+    // A collection whose schema has a status field draws its entries, the cards or the list's rows,
+    // in one folding strip per status (StatusStrips.svelte over state/boards/collection/
+    // status-strips.ts `statusStrips`): the strips of the field's options in their order, a strip
+    // per status no option names after them, and the entries with no status last under "No status".
+    // A strip none of the entries the bar keeps falls into is not drawn. The No funding card is a
+    // last strip of its own, headed by the bar's No funding slice word with the count of its
+    // projects, holding the card in the cards mode and the card's projects as rows in the list mode
+    // (NoFundingRows.svelte). A collection with no status field draws one grid or one table, the
+    // card the grid's last in the cards mode and above the table in the list mode.
     //
     // It is registered once per collection view the page is given and reads which collection it is
     // from the id of the instance it was mounted as, exactly as Projects.svelte reads which board
@@ -75,6 +86,7 @@
     import SliceLine from '../../shared/forms/bar/SliceLine.svelte';
     import ModeButtons from '../../shared/forms/bar/ModeButtons.svelte';
     import EntryList from './EntryList.svelte';
+    import StatusStrips from './StatusStrips.svelte';
     import NoFundingCard from '../../shared/card/record/sets/NoFundingCard.svelte';
     import { openListing } from '../../shared/card/record/sets/listing';
     import { copyBibtex, literatureCardActions } from '$lib/views/shared/card/feed/literature-card';
@@ -110,6 +122,7 @@
         type Strips
     } from '$lib/state/boards/collection/bar';
     import { cardOrder } from '$lib/state/boards/collection/card-order';
+    import { statusStrips } from '$lib/state/boards/collection/status-strips';
     import { mapPreset, withExclude, withPick, type BoardItem } from '$lib/state/boards/board';
     import {
         drawnProjects,
@@ -263,6 +276,10 @@
                 .map((entry) => ({ entry, part }))
         )
     );
+    /** One entry drawn, with the hub's part of the collection it is read from. */
+    type Shown = (typeof shown)[number];
+    /** The entries shown in one strip per status, or null for a collection with no status field. */
+    const byStatus = $derived(statusStrips(shown, (one) => one.entry, schemas));
     const columns = $derived(entryColumns(schemas, held.columns));
     /** The entries shown of the files whose entry names the `literature` registry. */
     const shownPapers = $derived(
@@ -428,7 +445,56 @@
 
 <AddAsk ask={asking} onclose={() => (asking = null)} />
 
-<Pane title={title()} toolbar={tools} {bar}>
+<!-- `list` as the mode draws it: a table, or a card grid ending in No funding if `withCard`. -->
+{#snippet drawn(list: Shown[], withCard: boolean)}
+    {#if held.mode === 'list'}
+        <EntryList
+            rows={list.map((one) => ({ entry: one.entry, schema: one.part.schema }))}
+            {columns}
+            onpage={pageOpener}
+            reveal={held.reveal}
+            onrevealed={() => write({ reveal: '' })}
+        />
+    {:else}
+        <CardGrid role="list">
+            {#each list as { entry, part } (entrySpot(entry))}
+                <Reveal id={entry.id} wanted={held.reveal} onrevealed={() => write({ reveal: '' })}>
+                    <EntryCard
+                        {entry}
+                        cursor={cursor === identityValue(entry)}
+                        collection={key}
+                        schema={part.schema}
+                        projects={all}
+                        statuses={lifecycle}
+                        file={part.file}
+                        fault={part.faults.get(entrySpot(entry))}
+                        onsaid={(words: string) => (said = words)}
+                        lead={filtered.lead(entry)}
+                        keeps={filtered.strip}
+                        more={held.more.includes(entry.id)}
+                        onmore={() => toggleMore(entry.id)}
+                        onpage={pageOpener(entry)}
+                        extra={taskCardActions(
+                            part.collection,
+                            entry,
+                            configMap(),
+                            startAgent
+                        ).concat(
+                            literatureCardActions(part.collection, entry, writeToken, (words) => {
+                                said = words;
+                            })
+                        )}
+                    />
+                </Reveal>
+            {/each}
+            {#if withCard && filtered.card}
+                <NoFundingCard {...noFunding} />
+            {/if}
+        </CardGrid>
+    {/if}
+{/snippet}
+
+<Pane title={title()} titled={false} toolbar={tools} {bar}>
     <div class="collection" data-instance={instance.id} data-collection={instance.view}>
         {#each missing as row (row.id)}
             <Surface>
@@ -440,64 +506,25 @@
             empty={shown.length === 0 && !filtered.card}
             message={t('collection.empty')}
         >
-            {#if held.mode === 'list'}
-                {#if filtered.card}
+            {#if byStatus === null}
+                {#if held.mode === 'list' && filtered.card}
                     <CardGrid role="list">
                         <NoFundingCard {...noFunding} />
                     </CardGrid>
                 {/if}
-                <EntryList
-                    rows={shown.map((one) => ({ entry: one.entry, schema: one.part.schema }))}
-                    {columns}
-                    onpage={pageOpener}
-                    reveal={held.reveal}
-                    onrevealed={() => write({ reveal: '' })}
-                />
+                <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                {@render drawn(shown, true)}
             {:else}
-                <CardGrid role="list">
-                    {#each shown as { entry, part } (entrySpot(entry))}
-                        <Reveal
-                            id={entry.id}
-                            wanted={held.reveal}
-                            onrevealed={() => write({ reveal: '' })}
-                        >
-                            <EntryCard
-                                {entry}
-                                cursor={cursor === identityValue(entry)}
-                                collection={key}
-                                schema={part.schema}
-                                projects={all}
-                                statuses={lifecycle}
-                                file={part.file}
-                                fault={part.faults.get(entrySpot(entry))}
-                                onsaid={(words: string) => (said = words)}
-                                lead={filtered.lead(entry)}
-                                keeps={filtered.strip}
-                                more={held.more.includes(entry.id)}
-                                onmore={() => toggleMore(entry.id)}
-                                onpage={pageOpener(entry)}
-                                extra={taskCardActions(
-                                    part.collection,
-                                    entry,
-                                    configMap(),
-                                    startAgent
-                                ).concat(
-                                    literatureCardActions(
-                                        part.collection,
-                                        entry,
-                                        writeToken,
-                                        (words) => {
-                                            said = words;
-                                        }
-                                    )
-                                )}
-                            />
-                        </Reveal>
-                    {/each}
-                    {#if filtered.card}
-                        <NoFundingCard {...noFunding} />
-                    {/if}
-                </CardGrid>
+                <StatusStrips
+                    strips={byStatus}
+                    folded={held.folded}
+                    onfolded={(folded: string[]) => write({ folded })}
+                    reveal={held.reveal}
+                    idOf={(one: Shown) => one.entry.id}
+                    {drawn}
+                    noFunding={filtered.card ? noFunding : undefined}
+                    list={held.mode === 'list'}
+                />
             {/if}
         </SaidBody>
     </div>

@@ -1,8 +1,7 @@
-// Layer 2, route tests. POST /api/latex: the formatting of a text, and the program a texdoc
-// request runs. GET /api/latex of a project: the folder of a project of a hub nested in a
-// workspace folder. The hub and the roots are synthetic folders under the system temporary directory
-// and the snapshot is the case's own, so nothing of the real hub is read and nothing at all is
-// written outside it.
+// Layer 2, route tests. POST /api/latex: the formatting of a text, and the program a texdoc request
+// runs. GET /api/latex of a project: the folder of a project of a hub nested in a workspace folder.
+// The hub and the roots are synthetic folders under the system temporary directory and the snapshot
+// is the case's own, so nothing of the real hub is read and nothing at all is written outside it.
 //
 // Every refusal is a word (data/prose/latex.ts and data/file-ops.ts), never a sentence.
 

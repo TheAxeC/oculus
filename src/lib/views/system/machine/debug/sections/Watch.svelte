@@ -63,7 +63,6 @@
                 count={watched.length}
                 {open}
                 {ontoggle}
-                showActions
             >
                 {#snippet actions(reach: number)}
                     <ToolButton

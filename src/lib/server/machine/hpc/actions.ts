@@ -1,8 +1,10 @@
 // Layer 2, server. Explicit Live HPC actions, each on the connection of the cluster the job's row
-// came from. IDs, remembered log paths and the folders of `slurm.log_dirs` are validated before
-// any of them can enter a remote command.
+// came from, and the Stop of a program or a terminal session of the account on its login node. IDs,
+// remembered log paths and the folders of `slurm.log_dirs` are validated before any of them can
+// enter a remote command.
 import { FORM_PATTERNS } from '../../../data/sources/config/catalog/value-rule.ts';
 import { run, type Connection, type Runner } from './ssh.ts';
+import { loginStopCommand, type LoginStop } from './poll/login.ts';
 
 export const JOB_ID = /^\d+(_\d+)?(\.\w+)?$/;
 export const SAFE_PATH = /^\/[^'"\\\s][^'"\\\n]*$/;
@@ -95,6 +97,18 @@ export async function cancel(
     return result.code === 0
         ? { status: 'ok' }
         : { status: 'error', hint: result.stderr.trim() || 'scancel failed' };
+}
+
+/** Stop one of the account's programs or terminal sessions on the login node. */
+export async function stopLogin(
+    connection: Connection,
+    target: LoginStop,
+    runner: Runner = run
+): Promise<{ status: string; hint?: string }> {
+    const result = await runner(connection, loginStopCommand(target), CANCEL_TIMEOUT_MS);
+    return result.code === 0
+        ? { status: 'ok' }
+        : { status: 'error', hint: result.stderr.trim() || 'the stop failed' };
 }
 
 /**
