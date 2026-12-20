@@ -1,7 +1,7 @@
 In flight (0 of 6 slots in use): none.
 
 Queued, in order (1 step):
-- O235 (the status bar's groups: Connections, Repository and File, each one item opening a menu of its members, under one setting `status_groups`; the findings item's glyph flag; the software's name written Oculus, with a capital O, in place of oculus) (ruling 969, ruling "Oculus with a capital O"); a Collapse All button in Settings and the Workspace scope's Folders and primary hub rows in a section (ruling "O235 additions"); open items 994 and 995 ruled; brief written, being prepared for its builder.
+- O235 (the status bar's groups: Connections, Repository and File, each one item opening a menu of its members, under one setting `status_groups`; the findings item's glyph flag; the software's name written Oculus, with a capital O, in place of oculus) (ruling 969, ruling "Oculus with a capital O"); a Collapse All button in Settings and the Workspace scope's Folders and primary hub rows in a section (ruling "O235 additions"); building (builder launched 2026-12-20).
 
 Owed looks: none.
 

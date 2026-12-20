@@ -25,7 +25,16 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
 - step: O235
-  landing: preparing
+  base: 30d76d9d8
+  worktree: .agents/worktrees/migration-O235
+  executor: agent
+  session_id: ac59860c010df6131 (claude-opus-5-5)
+  worker: claude:opus (ordo-high)
+  launched: 2026-12-20
+  report: .scratch/migration/agents/reviews/O235-report.md
+  round: 0
+  brief_check: .scratch/migration/agents/reviews/O235-brief-check.md (a39aafd9faf2fbf33, claude-opus-5-5, 249827 tokens, 73 tool uses, 485 s)
+  landing: not-started
 ```
 
 ## The standing demands (from Axel, in force)
@@ -1205,7 +1214,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - 2026-12-20 (O232 landed; paused). O232, findings on their records, landed on main from base b310b49ee with the fixes at landing its booking lists, rulings 981 to 986 among them (booking in `plan.md` under the O232 line, landing report `agents/reviews/O232-landing.md`). `~/Applications/oculus.app` is the build of main with O232 staged (the build before it in the Trash as `oculus-235559.app`); the saved layout's dead Findings tab was removed once (`~/.oculus/layouts.json.before-O232`, `views.json.before-O232`). Pause lifted by Axel 2026-12-20 ("Please go"). Next: /refute O230 over round 1 and /land O230; /refute O234 over round 2 and /land O234; then O235. In flight: O230, O234 (built, waiting). Open items: none.
 - 2026-12-20 (O234 landed). Roadmap entry O (the cockpit-to-oculus migration). Plan step O234 of the open steps: headings and narrow rows, landed on main from base cd3df40e0 with the fixes at landing its booking lists (booking in `plan.md` under the O234 line, landing report `agents/reviews/O234-landing.md`). `~/Applications/oculus.app` is the build of main with O234 staged, pid 90822; the builds before it were moved to the Trash at each swap. Open items: none. Next: `/spec O235` (ruling 969, and the ruling "Oculus with a capital O").
 - 2026-12-20 (O235 stopped at /spec). Roadmap entry O (the cockpit-to-oculus migration). Plan step O235: the status bar's groups, the name Oculus, Collapse All in Settings and the Workspace scope's section. Stopped at /spec on open item 994 (Q1 to Q5); no brief, worktree or dispatch entry. Next: `/spec O235` once Axel rules.
-- 2026-12-20 (O235 preparing). Open item 995 ruled; the brief is written with the brief check's findings closed (`agents/reviews/O235-brief-check.md`, Closed); next: the preparation commit, the worktree and the builder.
+- 2026-12-20 (O235 building). Prepared at base 30d76d9d8 (worktree `.agents/worktrees/migration-O235`, base copy `.agents/worktrees/O235-base`); builder ac59860c010df6131 (claude-opus-5-5) launched. In flight (1 of 6): O235. Open items: none.
 - 2026-12-18 (O229 landed). O229, records and folders, landed on main from base 16f162022 with twelve fixes at landing (booking in `plan.md` under the O229 line, landing report `agents/reviews/O229-landing.md`). The research hub's data change (brief item 14) and the `id:` lines of the six other repositories' manifests are on disk, uncommitted, for Axel. `~/Applications/oculus.app` is the build of main with O229 landed, swapped in 2026-12-19 (the build before it in the Trash as `oculus-before-O229-fixes.app`); on 8790 the Funding and Education & Service views draw every card and a record's own folder offers Detach Folder. Next: O230 and O232, then O234. In flight: none. Open items: none.
 - 2026-12-17 (O233 landed; O229 building). O233, Live HPC in a narrow pane, landed on main from base 1e28f0770 with three fixes at landing (booking in `plan.md` under the O233 line, landing report `agents/reviews/O233-landing.md`). `~/Applications/oculus.app` is the build of main with O233 staged (the build before it in the Trash as `oculus-before-O233.app`). Rulings 938, 940 and the `hub` field booked; O229's builder carries the rule for a record's hub. In flight: O229. Next: O230 and O232, side by side, after O229 lands. Open items: none.
 - 2026-12-17 (O229 stopped at /spec a third time, does not converge, open item 936; O233 building). O229's brief check done (`agents/reviews/O229-brief-check.md`). In flight: O233. Open items: 936.
