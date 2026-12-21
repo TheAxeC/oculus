@@ -1,6 +1,7 @@
 id: oculus
 title: 'Oculus'
 stage: released
+pillars: [software]
 tier: software
 lead: [axel-faes]
 status:
