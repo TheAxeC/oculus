@@ -486,3 +486,215 @@ No finding of the review over round 1 was closed by removing a check. A copy's S
 - The cost figures of Behaviour 1 beyond the counts: not measured.
 
 Reviewer usage: af200011961592fff, claude-opus-5-5, 288907 tokens, 79 tool uses, 986 s.
+
+# Repair round 3 with its send-back, refuted
+
+The rules file is `.scratch/migration/agents/spec.md`. Pages are cited by section, code by `file:line` in `.agents/worktrees/migration-O235` (base 30d76d9d8). The round's delta: 117 paths of the snapshot's `files.txt` changed since the snapshot (one deleted, `tests/views/shared/explorer/head-drop.test.ts`), plus 277 paths changed now that `files.txt` does not list.
+
+```
+All commands were run from the root of .agents/worktrees/migration-O235. The changed-file list is the paths of `git status --short` (untracked folders expanded with find, deletions left out), without .scratch/: 1018 files, 8 deleted.
+
+env -u TMPDIR xargs -0 nice -n 10 npx prettier --check --ignore-unknown <1018 files>
+  Checking formatting...
+  All matched files use Prettier code style!
+env -u TMPDIR xargs -0 nice -n 10 npx eslint <the changed .ts/.svelte/.js/.mjs/.cjs>
+  utils/migrations/convert-vscode-themes.ts  0:0  warning  File ignored because no matching configuration was supplied
+  vite.config.ts  0:0  warning  File ignored because of a matching ignore pattern. ...
+  <heavy multiplication x> 2 problems (0 errors, 2 warnings)
+LC_ALL=C xargs -0 perl -ne 'print "$ARGV:$.:$_" if /[^\x20-\x7E\n]/; close ARGV if eof' <changed files, .svg and local.yml left out>
+  config/defaults/appearance.yml lines 32, 39, 40, 53, 143, 173, 174, 197 only (accented theme names, allowed); exit=0
+the same perl over config/options/local.yml: nothing printed, exit=0
+env -u TMPDIR nice -n 10 npm run check
+  COMPLETED 4935 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
+bash -c 'env -u TMPDIR nice -n 10 npx vitest run tests/state tests/server/sessions tests/data/sources/config tests/views tests/ui tests/server/desktop <108 other changed test files> --maxWorkers=4 --reporter=dot'
+  Test Files  293 passed (293)
+       Tests  4088 passed (4088)
+env -u TMPDIR nice -n 10 npx vitest run tests/checks --testTimeout 0 --hookTimeout 0 --maxWorkers=4 --reporter=dot
+  Test Files  23 passed (23)
+       Tests  345 passed | 9 skipped (354)
+env -u TMPDIR nice -n 10 npx vitest run tests/server/git/deposit/deposit-rows.test.ts tests/server/root/watch/deck-folders.test.ts --maxWorkers=4 --reporter=verbose
+  deposit-rows 'reads the first tag that applies, ...' 4063ms; 'fetches every made mirror with a remote, ...' 4073ms
+  Test Files  2 passed (2)   Tests  21 passed (21)
+env -u TMPDIR nice -n 10 npx vitest run tests/server/root/watch/deck-folders.test.ts --reporter=verbose
+  case C9 2853ms (the file carries `// @module-tag slow`, tests/server/root/watch/deck-folders.test.ts:8)
+env -u TMPDIR nice -n 10 npx vitest run tests/server/sessions/scan-thread.test.ts tests/server/files/ops-paste.test.ts tests/server/git/folder.test.ts tests/server/sessions/whole-record.test.ts tests/server/machine/output-whole.test.ts tests/routes/docs/memories.test.ts --maxWorkers=4 --reporter=verbose
+  scan-thread 'is answered from a read of its start, and is whole once its fold lands' (257 MiB) 1260ms; ops-paste 40 MB case 398ms; folder.test 450 changes 916ms; all passed
+diff -rq -x local.yml -x node_modules O235-base/<d> migration-O235/<d> | wc -l
+  config 65, src 696, tests 222, utils 6 (989; the report says 990)
+  Only in O235-base: folder-changes.ts, LanguageItems.svelte, LatexItem.svelte, RepoItems.svelte, SourceItems.svelte, state/system/apps/frame/bytes.ts, layout/open/new-text-file.ts, views/sources/repositories/changes
+nice -n 10 sh utils/unused-exports.sh, compared name by name with ../O235-base/unused-exports.txt
+  Unused exports (222) -> (216); the one name not in the base list: src/lib/state/workbench/layout/open/untitled/new-text-file.ts:untitledLabel (the base's, moved)
+brief grep 2: grep -rIn "\boculus\b" config src tests utils docs README.md CLAUDE.md vite.config.ts --exclude=local.yml | grep -v "\.oculus\|oculus\.\(lsp\|lint\|app\)\|oculus/" | wc -l
+  1598
+the same grep over the round's added lines (snapshot delta, plus the base diff of the unlisted paths)
+  src/lib/state/sources/repositories/repositories.svelte.ts: "counts the views draw catch up with a change made outside oculus before its watcher sees it;" (the snapshot reads "Oculus" at its line 161)
+  the other hits: scratch-folder prefixes, 'oculus-uploads', `oculus: 'file'`, and the app API parameter `activate(oculus)` in app test sources
+grep -rnw <each constant of the send-back's lists and of round 3's L1 to L7> src
+  left: LOG_ENTRIES state.ts:61,:338; FIRST_READ_TURNS transcript-routes.ts:38; FIRST_READ_BYTES :45; MAX_SECONDARY group.ts:44,:329; SHOWN commands.ts:25; FILES_MAX decorations.ts:34,:174; CACHE_MAX desk.ts:13,:128; LOG_LINES Leads.svelte:112; DESCRIPTION_MAX deposit.ts:79 (each named by the report); every other name: no hit
+grep -rn "whole: true\|whole:" src/lib/server/sessions/stores/transcripts.ts; grep -rn "WRITE_MAX_BYTES\|too_large" src/lib/state/sessions/source/draft.ts src/lib/server/machine/lsp/held/answers.ts
+  nothing; nothing
+grep -n "copy_not_text\|dropped_directory" config/text/views/sources/source.yml
+  117, 122 (the report cites 119 and 124)
+wc -l over the changed src .ts and .svelte files
+  src/lib/state/sessions/terminals.svelte.ts 881, src/lib/views/sessions/terminal/grid/TerminalGrid.svelte 521 (as the report says); no other over
+ls -la .agents; stat
+  .agents holds plan.yaml only; .agents/scratch absent; .agents last changed Dec 21 20:21:16; O235-report.md last written Dec 21 20:22:06; no file under src tests config docs utils is newer than the report
+ps aux | grep -E "[v]itest|[s]velte-check|[k]nip|[n]ode .*migration-O235" | wc -l
+  0
+```
+
+Not run: `npm run diagrams`, because it writes; `tests/checks`, which holds the diagrams check, passed. The first failing runs on the code before each change were not rerun: that needs the old code put back. Q4's and S3's timings were not rerun: the store copy is removed.
+
+## Verdicts
+
+The round 1 brief's "Verify before you report":
+- 1 (prettier, eslint, the character check, `npm run check`, diagrams): holds.
+- 2 (the vitest runs): holds.
+- 3 (`diff -rq`, every changed file inside the paths or named): holds.
+- 4 (each new test's failing first run): violated for the cases the report itself lists (Proof 1).
+- 5 (no process left): holds.
+
+Round 3 items:
+- C1: holds.
+- C2: holds.
+- C3: holds as ruled (Axel's open item B, option (a)).
+- F1 to F5: hold.
+- B5: holds by reading. The look settles it.
+- S1: holds.
+- S2: holds, with Q1 replacing its rule for the window's files.
+- S3: holds as quoted. Not verifiable.
+- B3: holds.
+- St1: holds.
+- L1: holds for `TEXT_LIMIT`, but two sentences it makes false are left (Standards 3).
+- L2: holds.
+- L3: holds for `MAX_FILESIZE`. The search is still cut at 500 hits (Spec 1a).
+- L4 to L7: hold.
+
+Send-back items:
+- Q1: holds by the builder's reading: a file whose unread part fits in one 8 MiB piece is folded whole, and that read is the same bytes as S2's read of the start. Behaviour 2 covers the cost.
+- Q2: holds.
+- Q3: holds.
+- Q4: holds as quoted. Not verifiable.
+
+The send-back's limit groups:
+- Git and program output: holds.
+- Git: holds. `LOG_ENTRIES` is handed back with its proof.
+- LaTeX and literature: holds.
+- Decks: holds.
+- Sessions: holds. `MAX_SECONDARY` and `FIRST_READ_*` are handed back with their proof.
+- Mail and calendar: holds. The ICS expansion is under "Declined to judge".
+- Terminals and processes: partial (Spec 1f, 1g, 1j).
+- Output panels and logs: holds.
+- Apps: partial (Spec 1d, 1e).
+- Runs and schedules: holds.
+- Files: holds.
+- Search and history lists: holds for the names the send-back gives. Spec 1a to 1c are outside them.
+
+The six constants handed back:
+- `LOG_ENTRIES` holds. Every reader of `log` takes `.at(0)`, `[0]` or `.length` (the grep above), and no app tool reads it.
+- `MAX_SECONDARY` holds. `secondaryAreas` has no reader beyond `group.ts:135` and `model-sessions.ts:305`, `:422`.
+- `FIRST_READ_TURNS` and `FIRST_READ_BYTES` hold. They size the first read, and `endPass` with its `head` reaches every turn (`transcript-routes.ts:166-200`).
+- `SHOWN` holds. The overflow menu holds the rest.
+- `FILES_MAX` holds. Past it the page is told that every file changed and asks again.
+- `CACHE_MAX` holds. A dropped answer is fetched again.
+
+Cases:
+- Q1 (a 257 MiB window file): met. The test passes, 1260 ms.
+- Q2 (a new thread reads no subagent transcript again, tokens 4242): met.
+- Q3 (201 entries kept, a file gone dropped): met.
+- Q4: not verifiable.
+- One case per limit group: met by the passing files. Their first runs are taken from the report.
+- C1 (3 MB file and a non-UTF-8 byte, saved byte for byte): met at unit level. The look settles the browser.
+- C2 (PNG and PDF, not saved): met at unit level. The look settles the drawing.
+- C3: met at unit level.
+- F (Merge, Replace, a head-row drop over two roots): met (`folder-drop.dom.test.ts`, `head-drop.dom.test.ts`).
+- L1 to L7 (5 MB, 40 MB, 3 MB search, 450 changes, 100 KB untracked, 250 turns, 20 paths): met at unit level. The Timeline drawing is settled by the look.
+- B3 and St1: met.
+
+## Spec
+
+- S1. Hand-picked limits on what the reader opens, saves, searches, lists or sees remain. The send-back does not name them, the report does not hand them back, and the rule "No magic numbers" binds every item:
+  - a. `config/defaults/behavior.yml:579` `max_hits: 500`, read at `src/routes/api/(files)/search/+server.ts:30`, and the fold at `src/lib/server/files/search/search.ts:426-430`: "if (total >= room) { truncated = true; return;". Failure: a search for a common word over the hub shows 500 hits and no way to reach the rest.
+  - b. `behavior.yml:581` `max_names: 100000`, with `FileRows.svelte:80-81` and `config/text/app.yml:105` "The list stops at {0} names; the files past them are not listed.". The round removed `FILE_ROWS` (200) from the same list and kept this cap. Failure: Cmd+P cannot find a file past the 100000th name.
+  - c. `behavior.yml:580` `timeout_s: 10`: a time limit after which a root's search or its file list stops.
+  - d. `behavior.yml:1026` `apps.max_mb: 20` (docs/apps.md:820 "megabytes in an app, or in a custom editor's file"). It is enforced at `src/lib/server/machine/apps/routes/document.ts:88` "if (bytes.length > options.limits().bytes) return refusal('too_large');", at `apps/tools/workspace/workspace.ts:149` and `:198`, and at `apps/tools/scm.ts:122` and `:131`. Failure: a 30 MB CSV opened in an app's custom editor is refused. L1 made the source editor open any size.
+  - e. `behavior.yml:1030` `apps.scan_entries: 10000`, at `workspace.ts:184` "if (names.length >= scope.env.scanEntries()) break;". It is in the same file whose `WALK_LIMIT` the send-back removed.
+  - f. `src/lib/server/machine/pty/panes/ended.ts:57` "const OUTPUT_BYTES = 1024 * 1024;". An ended task terminal keeps only the last 1 MiB of its output. Failure: a build task that printed 5 MB shows only its tail once it ends.
+  - g. `src/lib/server/machine/apps/tools/run/stream-terminals.ts:28` "const RING_BYTES = 1024 * 1024;". An app's stream terminal replays only its last 1 MiB to a page that attaches or reloads.
+  - h. `src/lib/state/system/config/view/matches.ts:27` "const SEARCH_DRAWN = 25;". A Settings search picks at most 25 entries per row.
+  - i. `src/lib/ui/forms/choice/SuggestInput.svelte:55` "const LIMIT = 80;" with `:75` "return matches.slice(0, LIMIT);". Suggestions past 80 cannot be reached.
+  - j. `src/lib/server/machine/pty/start/chat.ts:167` "name: name.slice(0, 80)". A chat terminal's name is cut at 80 characters, while the send-back removed the terminal name's `NAME_MAX`.
+  - k. `behavior.yml:123` `file_index.max_per_project: 400` (`server/files/project/project-files.ts:5`). A card's file finder lists at most 400 files.
+  - l. `src/lib/server/machine/runs/lint/writing/comment-worker.mjs:32` "const LONG_LINE = 2000;" with `:74`. After one long line the writing check answers no comment for the rest of the file.
+- S2. `src/lib/state/sources/repositories/repositories.svelte.ts:139`: "counts the views draw catch up with a change made outside oculus before its watcher sees it;". Item 10 of the step brief made this word "Oculus" (the snapshot's line 161). The round's `cp` of the file from the base copy put the lowercase word back. Failure: the name regresses in a comment, and the report's verify says no hit in words.
+- S3. Open item 1 (terminal scrollback) recommends (a), "one setting the reader chooses". Round 3 rules out a setting for a removed limit ("no replacement threshold, no 'Open Anyway' question and no setting for it"), and the options offer none that keeps the whole history. Failure: Axel is asked to choose between a ruled-out option and the lazy one.
+- S4. `src/lib/server/files/fs/operations/staged.ts:96-106` (`landStaged`) copies an upload of more than one piece to `.<name>.<uuid>` beside its target, then renames it. While a large upload lands, the Files tree can show that hidden file, the same kind of part F3 removed (`.notes.copying`). It is in no before-and-after line. Verdict: none. The look settles it.
+
+## Proof
+
+- P1. Cases with no failing first run on the code before their change, each named by the report ("What is NOT done" of both sections). The send-back says "a case written after its code is a finding". They are:
+  - `mail/whole.test.ts` 'ends on a page it already gave': its final form passes on the old code, an audit.
+  - The two `calendar/whole.test.ts` cases were changed after their red run.
+  - In `run.test.ts`, the name half.
+  - `output-whole.test.ts` was red only on half-changed code.
+  - `transcript-routes.test.ts` and `transcript-follow.client.test.ts` were red only on the new code.
+  - `source.test.ts` 'keeps every copy of a file over 51 saves': no run on the old code.
+  - `kept-lists.test.ts` was red after the cut moved.
+  - Seven removals have no case: `WALK_LIMIT` (apps workspace), `STDERR_LINES`, `OUTPUT_LINES`, `WRITES_KEPT`, `lsp/held/answers.ts` `readText`, the rename's large path, the host-manager output.
+  - From round 3: the C2 `layout-transient` case (an audit); `scan-thread.test.ts` 'is written only when an entry or the reach changed', changed after its red run; the L4 client tests; and the L1 adaptations (`autosave.client`, `draft-entry`, `row-writer`, `options-pages`, `settings/fixture.ts`).
+- P2. The "Repair round 3" section states things the tree no longer holds, under the send-back's section and with no note that they are replaced:
+  - L1: "The language server's edit still refuses a file over the most a write carries (`WRITE_MAX_BYTES`, `loadForEdit`, `draft.ts`)". The grep prints nothing.
+  - S2: "`takeNewest` considers the window's files with `whole: true`" and the case 'is read whole before the answer, whatever its size'. Neither exists (the grep above; `scan-thread.test.ts:281` now reads 'is answered from a read of its start, and is whole once its fold lands').
+  - "Round 3, limits outside the round" lists `MAX_CACHE_ENTRIES`, `WRITE_MAX_BYTES`, `SAVE_MAX_BYTES`, `MAX_DRAFT_BYTES`, `PER_SOCKET`, `NAMES_SHOWN`, `READ_MAX_BYTES`, `PROMPT_CHARS` and `turn_cut` as still in the code. They are gone.
+  - Round 3's open item 2 (13 s of subagent reads on a new thread) is still listed, though Q2 fixed it.
+  - Failure: the orchestrator books stale open items and limits.
+- P3. The send-back's verify 5 and round 3's verify 2 say the round's added lines hold no lowercase hit in words. That is false (Spec 2).
+- P4. `.agents/scratch/` removed: the send-back (report :132) and round 3 (:416) both say so. The orchestrator found four helpers there after the hand-back. The folder is absent now. `.agents` last changed at 20:21:16 and the report was last written at 20:22:06. The stamps do not show who removed it.
+- P5. Neither round 3 section lists the edits to existing assertions with their before and after, which the rules file asks for ("The report lists every edit to an existing assertion ..."). An example is `tests/server/sessions/transcripts.test.ts:221-260`: the `cut` fields were dropped and `{ cap: 20 }` removed. These edits read as strengthened, but they are not listed.
+- P6. Line references not taken again after the last change: `source.yml:119` and `:124` (now 117 and 122), and `files.yml:295` (now 293). Minor.
+
+## Standards
+
+- St1. Comment paragraphs edited and not rewrapped at 100 columns:
+  - `src/lib/server/core/git/run.ts:188` " * reason; the time limit, not ok, not answered, not run; a non-zero" (68 columns). "exit," would fit.
+  - `repositories.svelte.ts:131` " * Run a read a write waits on (Push's read of the commits ahead) with the root" (80 columns), followed by "marked busy ...".
+- St2. Sentences that L1 makes false, unchanged:
+  - `config/text/views/system/workbench.yml:321`: "settings_origin_none: '{0} has no {1}, or one that does not read as text, is longer than the file window reads or is a link out of the folder.'".
+  - `src/lib/state/sources/explorer/view/place.ts:97`: " * longer than the file window reads or is reached through a link out of the folder.".
+  - `settingsText` (`src/lib/server/files/fs.ts:415-424`) now reads the file whole.
+  - Failure: the Settings view tells the reader that a folder's settings file is too long when there is no such limit.
+- St3. `tests/server/sessions/scan-thread.test.ts:279-296` writes and folds 257 MiB under `{ timeout: 120000 }`. It took 1260 ms on a quiet machine, and the file carries no slow tag. The rules file says a test that cannot run well under a second is tagged slow. Raising the timeout is not that. It runs in `npm test`.
+- St4. Rule departures the report lists:
+  - `git ls-files --others --exclude-standard` and `git log -1`.
+  - `/tmp/x` and the session scratch folder written.
+  - A `cat >>` heredoc appended to `tests/server/files/search.test.ts`.
+  - `rm` on `folder-changes.ts`, `uncut-reads.svelte.ts` and a placeholder.
+  - `cp` of `repositories.svelte.ts` from the base copy, which caused Spec 2 and St1's second line.
+  - `sed -i.bak` on a helper.
+  - `cat >>` and `rm` on `tests/ui/controls/editor/lsp-transport.test.ts.new`.
+
+  Each is against the round brief and the send-back ("no `cat >>`, `rm` or `cp` on a source file", "no `git` command but ...", "no write outside the worktree").
+- St5. These files are over the size limits and changed by the step: `src/lib/state/sessions/terminals.svelte.ts` (881) and `src/lib/views/sessions/terminal/grid/TerminalGrid.svelte` (521). Round 0 changed them for the name, and the rules file says a changed file over the limit is split. This finding is carried over from round 0, not this round.
+
+## Behaviour
+
+- B1. The background pass writes the whole cache file after every fold: `transcripts.ts:802` "saveCache(file.cache, { [file.path]: entry }, file.cache.file.reach);". `saveCache` (`cache.ts:~372-421`) then runs `existsSync` over every transcript and subagent entry and `writeJsonAtomic` of the whole file. Q4 gives that file as 20,588,548 bytes. Any re-read of a subagent stamp sets `agentsRead` (`agentsHeld().put`), so every scan in which a live session or a subagent transcript grew also writes the whole file. Q4's pass rose from about 31 to 35 s (round 3) to about 44 s, and the report gives other causes. My judgment: these writes are a cause too. Not measured. Failure: while an agent works, each 15 s re-check and each file event stringifies and writes about 20 MB on the scan thread.
+- B2. The cost of the first answer grows with the number of transcripts not yet read:
+  - Every file whose unread part fits in one piece is folded whole before the answer (`foldedNow`, `transcripts.ts:493-496`).
+  - Every larger file reads up to 16 MiB (`standIn`, `:477-480`).
+  - Under a reach of 0, or after a landing that changes `readerDigest`, that covers every transcript on disk.
+
+  The 3 s figure is on 148 transcripts (not rerun). Failure: a store of a few thousand small transcripts on a cold cache holds the first answer for as long as it takes to read all of them. Q1's words, "waits on no transcript's full read", are met only per file.
+- B3. The slow deposit-rows and deck-folders cases. My judgment by reading: this round's changes on their paths are name words, `maxBuffer: Number.POSITIVE_INFINITY` (`deposit-git.ts:298`, `core/git/run.ts:255`), comment edits and the `olderSessions` context hook (`root/context.ts:664`). None of these plausibly slows them. The round added heavy cases that run beside them in a four-worker run: scan-thread's 257 MiB case (untagged), ops-paste's 40 MB, a 12000-line debug console, 10500 apps scm resources. They plausibly add the load. `deck-folders.test.ts` is tagged slow and outside `npm test`. The deposit-rows cases take about 4.06 to 4.07 s alone here, against a 5 s default.
+
+## Declined to judge
+
+- Q4's and S3's timings: the store copy and `time-scan.ts` are removed.
+- The first failing runs the report quotes: they need the old code put back.
+- Whether `seriesOccurrences` (`calendar/ics.ts:179-191`) equals ical.js's expansion for every rule. The comparison helper is gone. Whether a rule ical.js neither completes nor carries past the window can loop now that `MAX_STEPS` is gone was not traced.
+- Whether the builder started no agent and wrote nothing outside the worktree in the send-back: that is settled by its transcript, which this review does not read.
+- Who removed `.agents/scratch/`, and when, beyond the stamps above.
+- Every case a page shows (the drop tabs in Chrome, the head row's tint, the Merge question, the long lists drawn through VirtualRows and PagedRows, the Commands bar's overflow menu, `Confirm`'s scrolling detail): the look on landing.
+- deposit-rows and deck-folders timings at the base: the base copy runs no tests here.
+
+Usage: ab2909edafe3fc4fb, claude-opus-5-5, 359908 tokens, 121 tool uses, 1459 s
