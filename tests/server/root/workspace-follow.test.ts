@@ -105,7 +105,7 @@ function started() {
         ...inertDependencies(),
         stateFolder: () => state,
         readMachine: scratchReadMachine(engine),
-        createWorkspace: (dir) => createWorkspace(dir, clock, 1),
+        createWorkspace: (dir) => createWorkspace(dir, { clock, every: 1 }),
         watchPortfolio: (
             _hub: unknown,
             paths: Parameters<ContextDependencies['watchPortfolio']>[1]

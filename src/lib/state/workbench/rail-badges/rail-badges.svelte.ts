@@ -538,7 +538,7 @@ export function createRailBadges(
      * mirror among them, and its commits not pushed (`ahead`), each said when it is not zero. A
      * deposit with neither draws a line only when the deposit check found it behind, by the number
      * of files it differs in: a deposit whose remote holds commits this machine lacks. So every
-     * deposit the audit finds behind has its line. The reproductions behind their deposit follow on
+     * deposit the check finds behind has its line. The reproductions behind their deposit follow on
      * a line of their own, by the verdicts the view's reproduction behind tag is drawn for
      * (`REPRODUCTION_FINDINGS`), each while the manifest still names the commit the check read. A
      * press opens the Deposits view with that deposit chosen.

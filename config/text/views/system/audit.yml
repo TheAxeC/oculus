@@ -23,16 +23,10 @@ text:
             other: '{0} provisional results'
         msg_required_section: '{0} set, no heading {2}'
         msg_docs_ahead: 'docs {1}d newer than manifest'
-        msg_deposit_behind:
-            one: 'deposit behind: 1 file'
-            other: 'deposit behind: {0} files'
         msg_reproduction_no_commit: 'reproduced {0}, no reproduced.commit'
         msg_reproduction_not_a_hash: 'not a hash; quote it'
         msg_reproduction_ambiguous: 'hash matches several commits'
         msg_reproduction_not_held: 'commit not in deposit'
-        msg_reproduction_older:
-            one: 'reproduction 1 commit behind'
-            other: 'reproduction {0} commits behind'
         msg_reproduced_undated: 'reproduced {0}, no reproduced.date'
         msg_collection_missing: collection file missing
         msg_entry_no_title: missing title

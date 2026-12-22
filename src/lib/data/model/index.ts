@@ -380,7 +380,7 @@ export type AuditFinding = Rooted & {
     /** The path of an existing file below the folder the `root` names, else the empty text. */
     file: string;
     kind: AuditKind;
-    /** The catalog key the message is worded from (`audit.msg_deposit_behind`). */
+    /** The catalog key the message is worded from (`audit.msg_no_lead`). */
     key: string;
     message: string;
     signature: string;

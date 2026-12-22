@@ -35,6 +35,8 @@ dispatch:           # steps in flight, up to six (Z632)
   round: 0
   brief_check: "agents/reviews/O236-brief-check.md (ad9e6dac8a042080a, claude-opus-5-6, 310076 tokens, 58 tool uses, 7.1 minutes)"
   landing: not-started
+- step: O237
+  landing: preparing
 ```
 
 ## The standing demands (from Axel, in force)
@@ -199,10 +201,9 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
-
-
 ## Closed items
 
+- 1005 (2026-12-22, O237 at /spec), three visible parts of O237: where Float this page and Make this a page are picked, where Workbenches shows a floated workbench, how the settings file writes a float. Ruled 2026-12-22: Q1 (b), Q2 (a), Q3 (a) (plan.md Rulings "O237 action places", "O237 floated workbench", "O237 float settings") (the user).
 - 1004 (2026-12-22, at O235's landing), the 32 test files of O235 that no entry of `agents/guarded.md` named. Ruled 2026-12-22: (a), each group gets an entry; written as G173 to G182, `comment-thread.test.ts` added to G71 (the user).
 - 1003 (2026-12-22, O235 at its review over round 6), how a hover text longer than the window is read. Ruled 2026-12-22: (a), the hover bubble stops at the window's height, stays open while the pointer is on it and scrolls by the wheel and the keys; made at O235's landing (the user).
 - Closed 2026-12-22 by Axel: 1002, the limits older than O235 that hide or lose something are removed in O235's round 6 before it lands (`agents/briefs/O235-round6.md`, ruling "O235 round 6"); leaving them in is no option. One of the list named to him, an update task's prompt over 1000 characters, loses nothing (`updateTaskOf` compares with the server's own short sentence) and stays. Kept too: pages with a press for more, previews of text shown whole elsewhere, ranges the reader sets in Settings, time limits on stuck commands, the rates and shapes of an app's calls, zoom ranges, the loop guard of `view/folders.ts:35`.

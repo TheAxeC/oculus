@@ -65,6 +65,6 @@ export const GET: RequestHandler = ({ request, locals }) => handleFs(request, ta
 export const POST: RequestHandler = async ({ request, locals }) => {
     const answer = await handleFsWrite(request, locals.server.token, target(locals));
     // A switch or a save changed the workspace file or the state; the held workspace is read again.
-    locals.server.workspace.changed();
+    await locals.server.workspace.changed();
     return answer;
 };

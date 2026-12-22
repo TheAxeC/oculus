@@ -133,9 +133,10 @@ export type ReproductionFreshness =
     | Unchecked;
 
 /**
- * The reproduction verdicts that are a finding: a run older, a commit the deposit does not hold, no
- * commit named, a value that is no hash, a short hash several commits begin with. A row of the
- * Deposits view draws its reproduction behind tag for them, and a project card its Reproduced tag.
+ * The reproduction verdicts of a run that is not at the deposit: a run older, a commit the deposit
+ * does not hold, no commit named, a value that is no hash, a short hash several commits begin with.
+ * The audit raises a finding for each but the first. A row of the Deposits view draws its
+ * reproduction behind tag for them, and a project card its Reproduced tag.
  */
 export const REPRODUCTION_FINDINGS: readonly string[] = [
     'older',

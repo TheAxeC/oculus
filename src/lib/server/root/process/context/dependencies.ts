@@ -40,6 +40,7 @@ import {
     type SchedulesOptions,
     type SchedulesWatcher
 } from '../../../machine/runs/schedules/watch.ts';
+import { workspaceReads } from '../../../machine/threads/workspace-reads.ts';
 import { watchUsageRefresh } from '../../../machine/usage/refresh.ts';
 import { watchUsage } from '../../../machine/usage/watch.ts';
 import { createWorkspace } from '../../../files/workspace/follow.ts';
@@ -121,7 +122,7 @@ export const contextDependencies: ContextDependencies = {
     loadConfig,
     mintToken,
     stateFolder: defaultStateFolder,
-    createWorkspace,
+    createWorkspace: (dir) => createWorkspace(dir, { reads: workspaceReads }),
     createHub: () => new Hub(),
     createTerminals: (hub, streams, text) => new Terminals(hub, { streams, text }),
     createRelay,

@@ -601,7 +601,7 @@ A letter then a digit opens a view. The letter is the group's `chord` (on its `r
 | arrows, Home / End, a letter | in a tree: move a row, open or close a folder, first / last row, next row starting with that letter |
 | Delete | close the focused unpinned tab |
 | f1, p1-p6, e1-e4, s1-s9, c1-c7, l1-l3, r1-r7, b1-b3, t1, y1-y8 | open a view of a group (f Focus, p Projects, e Incoming, s Explorer, c Academic Life, l Pillars, r Registries, b Literature, t Present, y System) |
-| w1-w3 | Live HPC, Usage, Workbenches |
+| w1, w2 | Live HPC, Usage |
 | a1-a9 | the Apps view, then the apps and the views they add |
 | h1 / h2 / h3-h7 / h8, h9 | Help / Keyboard Shortcuts / the Apps guide, Templates, Data map, Palette and Decks guide, in the Help page's order / the hub's `docs:` entries of the Help group |
 | j / k, i / o | move the card cursor left / right, up / down a row |

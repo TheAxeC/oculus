@@ -91,7 +91,7 @@
 <g id="node17" class="node">
 <title>folder server/root to folder server/machine</title>
 <polygon fill="none" stroke="none" points="92.33,-817.16 77.67,-817.16 77.67,-804.68 92.33,-804.68 92.33,-817.16"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="85" y="-808.52" font-family="Helvetica,Arial,sans-serif" font-size="8.00">65</text>
+<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="85" y="-808.52" font-family="Helvetica,Arial,sans-serif" font-size="8.00">66</text>
 </g>
 <!-- folder server/root&#45;&gt;folder server/root to folder server/machine -->
 <g id="edge22" class="edge">
@@ -321,7 +321,7 @@
 <g id="node36" class="node">
 <title>folder server/machine to folder server/files</title>
 <polygon fill="none" stroke="none" points="168.33,-605 153.67,-605 153.67,-592.52 168.33,-592.52 168.33,-605"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="161" y="-596.36" font-family="Helvetica,Arial,sans-serif" font-size="8.00">31</text>
+<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="161" y="-596.36" font-family="Helvetica,Arial,sans-serif" font-size="8.00">32</text>
 </g>
 <!-- folder server/machine&#45;&gt;folder server/machine to folder server/files -->
 <g id="edge60" class="edge">

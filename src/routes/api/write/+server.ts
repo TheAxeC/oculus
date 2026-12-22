@@ -23,6 +23,6 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         )
     );
     // A write may have changed the workspace file or the state; the held workspace is read again.
-    locals.server.workspace.changed();
+    await locals.server.workspace.changed();
     return answer;
 };

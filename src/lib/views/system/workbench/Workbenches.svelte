@@ -1,14 +1,14 @@
 <script module lang="ts">
-    // Layer 3, view registration. Workbenches is the last tab of the float docked at the right edge
-    // that config/defaults/layout.yml ships, and the third entry of the catalogue's Float group,
-    // which `w` then `3` opens.
+    // Layer 3, view registration. Workbenches is a tab of the System page, between Pages and
+    // Processes, and the last entry of that page's group in the catalogue, so no other entry's key
+    // depends on it.
     import type { ViewRegistration } from '$lib/state/workbench/navigation/registry';
     export const registration: ViewRegistration = {
         id: 'workbenches',
         label: 'views.workbenches',
         glyph: 'views.workbenches_glyph',
-        group: 'float',
-        order: 2,
+        group: 'views',
+        order: 8,
         unique: true
     };
 </script>

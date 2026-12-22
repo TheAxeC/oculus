@@ -145,7 +145,7 @@ export function workspaceOf(stateFolder: string): Workspace {
         stateFolder,
         open: () => openWorkspace(stateFolder),
         subscribe: () => noop,
-        changed: noop,
+        changed: () => Promise.resolve(),
         close: noop
     };
 }

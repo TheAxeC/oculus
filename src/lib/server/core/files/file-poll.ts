@@ -45,7 +45,7 @@ function reason(error: unknown): string {
  * append and an in-place write each move. A missing file and one the stat refuses are values too,
  * so the file appearing, going and coming back are changes like any other. No file is `absent`.
  */
-function signature(file: string | null): string {
+export function signature(file: string | null): string {
     if (file === null) return 'absent';
     try {
         const stat = statSync(file, { throwIfNoEntry: false });
@@ -72,14 +72,15 @@ export type FilePoll = {
  * every signature is a change, so a file nothing has read yet is read at the first tick. A tick
  * whose `changed` closed the poll schedules no next one. The file is a path, or a function that
  * names the path at each tick and answers null when no file is meant any more, so a poll follows
- * a place that is resolved again at every tick.
+ * a place that is resolved again at every tick. `sign` says what of the place counts as a change,
+ * what a stat says of it unless the caller gives another.
  */
 export function pollFile(
     file: string | (() => string | null),
-    options: { clock: Clock; every: number },
+    options: { clock: Clock; every: number; sign?: (file: string | null) => string },
     changed: () => void
 ): FilePoll {
-    const { clock, every } = options;
+    const { clock, every, sign = signature } = options;
     const place = (): string | null => (typeof file === 'function' ? file() : file);
     let seen = '';
     let timer: Timer | null = null;
@@ -89,14 +90,14 @@ export function pollFile(
         timer = clock.setTimeout(() => {
             timer = null;
             if (closed) return;
-            if (signature(place()) !== seen) changed();
+            if (sign(place()) !== seen) changed();
             tick();
         }, every);
     };
     tick();
     return {
         reading(): void {
-            seen = signature(place());
+            seen = sign(place());
         },
         close(): void {
             closed = true;

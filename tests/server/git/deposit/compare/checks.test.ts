@@ -29,7 +29,6 @@ import type {
     Project,
     ReproductionFreshness
 } from '../../../../../src/lib/data/model/index.ts';
-import { pluralFindingText } from '../../../../../src/lib/data/helpers/findings/finding-text.ts';
 import { byKey } from '../../../../../src/lib/data/helpers/guards.ts';
 import { hubId } from '../../../../../src/lib/data/helpers/hub-names.ts';
 import { Hub } from '../../../../../src/lib/server/core/channels.ts';
@@ -49,7 +48,7 @@ import {
     writeCommit,
     writeInside
 } from '../../../../fixtures/hubs/deposit-world.ts';
-import { catalog, findingsOf, said } from '../../../../routes/docs/audit-fixture.ts';
+import { findingsOf, said } from '../../../../routes/docs/audit-fixture.ts';
 import { TEXT } from '../../../text.ts';
 
 isolateDepositGit();
@@ -104,9 +103,6 @@ function saying(key: string, value: () => string): () => string {
     return () => said(key, value());
 }
 
-/** The finding of a commit older than the deposit by two commits. */
-const OLDER = (): string => pluralFindingText(catalog, 'audit.msg_reproduction_older', 2, 2);
-
 /** The mirrors no fetch has run in, which hold no FETCH_HEAD and so no time of a last fetch. */
 const UNFETCHED = ['cloned', 'unread'];
 
@@ -145,7 +141,7 @@ const ROWS: Row[] = [
             count: 2,
             paths: [{ letter: 'M', path: 'a.py' }]
         })),
-        finding: OLDER
+        finding: () => null
     },
     {
         name: 'side',
@@ -171,7 +167,7 @@ const ROWS: Row[] = [
             count: 2,
             paths: [{ letter: 'M', path: 'a.py' }]
         })),
-        finding: OLDER
+        finding: () => null
     },
     {
         name: 'ambiguous',
@@ -281,7 +277,7 @@ const ROWS: Row[] = [
             deposit: { state: 'behind', paths: [{ letter: 'M', path: 'a.py' }] },
             reproduction: { state: 'current', commit: commits.third }
         }),
-        finding: () => pluralFindingText(catalog, 'audit.msg_deposit_behind', 1, 1)
+        finding: () => null
     },
     {
         name: 'never-fetched',

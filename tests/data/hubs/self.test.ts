@@ -166,7 +166,7 @@ describe('the user the key self names', { tags: ['slow'] }, () => {
             stateFolder: saved.state,
             open: () => saved.open,
             subscribe: () => () => undefined,
-            changed: () => undefined,
+            changed: () => Promise.resolve(),
             close: () => undefined
         });
         expect(marked(channels.latest('portfolio')?.payload as Snapshot)).toEqual([]);

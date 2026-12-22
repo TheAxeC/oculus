@@ -7,7 +7,7 @@
 // whether a file read before may hold a newer record, so the stamps are kept with both, in the
 // transcript cache (cache.ts `AgentEntry`), and a file is read again only when either changed.
 
-import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
+import { closeSync, fstatSync, openSync, readSync, statSync } from 'node:fs';
 import { z } from 'zod';
 import { agentsInMemory, type AgentEntries } from '../cache.ts';
 import { stampShape } from '../record.ts';
@@ -77,13 +77,20 @@ function lastStampOf(fd: number, size: number): number | null {
 /**
  * The stamps of one owner, kept in `kept`: a scan thread's in the transcript cache it holds, so a
  * new thread reads them from the cache file, and a single read's in memory. A file is read again
- * only when its size or its modification time differs from the one its kept stamp was read at.
+ * only when its size or its modification time differs from the one its kept stamp was read at. A
+ * scan asks for every subagent's transcript, so whether one changed is read without opening it:
+ * opening each costs a scan most of its time where a virus scanner checks every open.
  */
 export function createStamps(kept: AgentEntries = agentsInMemory()): Stamps {
     return {
         of(path) {
+            const held = kept.get(path);
             let fd: number;
             try {
+                const now = statSync(path);
+                if (held?.stamp?.size === now.size && held.stamp.mtime === now.mtimeMs) {
+                    return held.stamp.at;
+                }
                 fd = openSync(path, 'r');
             } catch {
                 kept.drop(path);
@@ -91,10 +98,6 @@ export function createStamps(kept: AgentEntries = agentsInMemory()): Stamps {
             }
             try {
                 const { size, mtimeMs } = fstatSync(fd);
-                const held = kept.get(path);
-                if (held?.stamp?.size === size && held.stamp.mtime === mtimeMs) {
-                    return held.stamp.at;
-                }
                 const at = lastStampOf(fd, size);
                 kept.put({ ...held, path, stamp: { size, mtime: mtimeMs, at } });
                 return at;
