@@ -33,7 +33,8 @@ dispatch:           # steps in flight, up to six (Z632)
   session_id: "accd01968bafbe21d (claude-opus-5-6)"
   report: .scratch/migration/agents/reviews/O236-report.md
   builder_usage: "333427 tokens, 417 tool uses, 81.2 minutes"
-  round: 0
+  reviewer_report: "agents/reviews/O236-refuter.md (a344762e0c4cf892f, claude-opus-5-6, 286827 tokens, 37 tool uses, 8.9 minutes)"
+  round: 1
   brief_check: "agents/reviews/O236-brief-check.md (ad9e6dac8a042080a, claude-opus-5-6, 310076 tokens, 58 tool uses, 7.1 minutes)"
   landing: not-started
 - step: O237
