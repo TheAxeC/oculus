@@ -1,7 +1,7 @@
 In flight (3 of 6 slots in use):
 - O236 (session names shared with Claude both ways, the names already given copied over once, a third Oculus hook for running sessions, the Status page's hooks part naming it; in Processes, an ended process saying what it waits for, and each long command one line that opens whole on a press) (rulings "O236 session names", "O236 process lines"). Built and reviewed; its builder makes the repairs of round 1.
 - O237 (floats with a page's kind of layout, Float this page and Make this a page, the default float with Live HPC on top and Usage below, the hovers of the row buttons) (rulings "O237 float layouts", "O237 default float", "O237 floated workbench", "O237 float settings", "O237 action places", "O237 row hovers"). Prepared, its brief checked; its builder runs.
-- O238 (usage and HPC each an item of its own in the status bar, the machine and the server one item, the Connections group gone, their buttons out of Focus's command center, Focus's findings flowing over both columns) (ruling "O238 status bar usage"). Prepared, its brief checked; its builder comes next.
+- O238 (usage and HPC each an item of its own in the status bar, the machine and the server one item, the Connections group gone, their buttons out of Focus's command center, Focus's findings flowing over both columns) (ruling "O238 status bar usage"). Prepared, its brief checked; its builder runs.
 
 Queued, in order: nothing.
 

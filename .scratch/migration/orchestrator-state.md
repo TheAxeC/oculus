@@ -50,8 +50,17 @@ dispatch:           # steps in flight, up to six (Z632)
   brief_check: "agents/reviews/O237-brief-check.md (a58832e04fd680b98, claude-opus-5-6, 222273 tokens, 77 tool uses, 7.5 minutes)"
   landing: not-started
 - step: O238
+  base: 5f3595bbd
+  worktree: .agents/worktrees/migration-O238
+  executor: agent
+  worker: claude:opus
+  launched: 2026-12-22
+  session_id: "afa33d0301a8a3c41 (claude-opus-5-6)"
+  report: .scratch/migration/agents/reviews/O238-report.md
+  round: 0
+  shared_paths: "src/lib/shell/status/entries/bar-entries.svelte.ts with migration O237: that step changes only openUnsaved there, a hand merge of one named function; src/lib/data/model/index.ts with migration O237: this step changes one comment, of HostInfo; docs/diagrams/ with migration O236 and O237: generated, so the later landing runs npm run diagrams again"
   brief_check: "agents/reviews/O238-brief-check.md (a269423ddf5eda3a1, claude-opus-5-6, 321434 tokens, 59 tool uses, 7.9 minutes)"
-  landing: preparing
+  landing: not-started
 ```
 
 ## The standing demands (from Axel, in force)
