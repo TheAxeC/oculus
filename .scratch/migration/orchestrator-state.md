@@ -49,6 +49,9 @@ dispatch:           # steps in flight, up to six (Z632)
   shared_paths: "docs/diagrams/ with migration O236: generated, so the later landing runs npm run diagrams again"
   brief_check: "agents/reviews/O237-brief-check.md (a58832e04fd680b98, claude-opus-5-6, 222273 tokens, 77 tool uses, 7.5 minutes)"
   landing: not-started
+- step: O238
+  brief_check: "agents/reviews/O238-brief-check.md (a269423ddf5eda3a1, claude-opus-5-6, 321434 tokens, 59 tool uses, 7.9 minutes)"
+  landing: preparing
 ```
 
 ## The standing demands (from Axel, in force)
